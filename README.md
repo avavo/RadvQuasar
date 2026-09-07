@@ -93,11 +93,10 @@ reproduction command. Raw outputs are preserved unedited; interpretations live
 in separate documents. A harness/probe name is never evidence that the GPU
 operation ran. See [`docs/validation-and-evidence.md`](docs/validation-and-evidence.md).
 
-## License / redistribution warning
+## License
 
-`LICENSE` currently grants **no** reuse rights (intentionally, pending a
-provenance/license review). Samsung vendor blobs (`vulkan.samsung.so`,
-`libdrm_sgpu.so`, kernel snapshots under `vendor/`) are proprietary and
-**must not** be pushed to a public repo — they are git-ignored by design.
-Pick a project license (and confirm what is redistributable vs. reference-only)
-before making this repository public. See `source-analysis/license-inventory.md`.
+Project code and docs are MIT-licensed (see `LICENSE`, copyright 2026 avavo).
+Samsung vendor blobs (`vulkan.samsung.so`, `libdrm_sgpu.so`, kernel snapshots
+under `vendor/`) stay under their own proprietary licenses and are **not**
+covered by the MIT grant — do not make the repo public without removing them.
+See `vendor/README.md` and `source-analysis/license-inventory.md`.
