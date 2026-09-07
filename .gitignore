@@ -32,7 +32,6 @@ data/memory-dumps/
 data/queue-dumps/
 data/command-captures/
 captures/raw/
-*.log
 *.tmp
 
 # Archives
