@@ -10,8 +10,9 @@ CMakeFiles/
 *.a
 *.obj
 
-# Prebuilt / proprietary binaries (do not commit).
-# Get these from your device / NDK / GitHub Releases instead.
+# Prebuilt / proprietary binaries.
+# Tracked for vendor/ and packages/ (device blobs and test fixtures).
+# Stray build outputs elsewhere stay ignored.
 *.so
 *.ko
 *.elf
@@ -21,10 +22,9 @@ CMakeFiles/
 *.bin
 *.core
 *.dmp
-vendor/*.so
-vendor/**/*.so
-packages/**/lib/*.so
-packages/**/*.so
+!vendor/*.so
+!vendor/**/*.so
+!packages/**/*.so
 
 # Device dumps and private lab material
 data/raw/
@@ -51,10 +51,6 @@ __pycache__/
 .idea/
 *.user
 *.suo
-
-# Samsung kernel snapshot (2.5 GB, reference-only, stays local).
-# See vendor/README.md for provenance and hashes.
-vendor/SM-S926B-opensource/
 
 # Secrets and local machine state
 .env
