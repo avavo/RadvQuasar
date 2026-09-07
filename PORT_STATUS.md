@@ -1,4 +1,37 @@
-# Estado consolidado do port — 2026-09-06
+# Estado consolidado do port — 2026-09-07
+
+**Último avanço: saída e descritor relocados; descritor construído pelo probe.**
+Seis submits positivos e controle sem dispatch passaram. O snapshot de descritor
+Samsung já não é necessário no modo construído. Programa/metadata seguem em VA
+fixa; próximo bloqueio é sua separação e relocação.
+[Evidências e limites](data/devices/SM-S926B/2026-09-07-relocation-01/RESULTS.md).
+
+## Marco anterior — shader conhecido
+
+**Atualização mais recente: primeiro shader compute executado via submit próprio.**
+Quatro testes com fence/readback passaram, usando programa compilado e capturado
+do driver Samsung, sem Vulkan/libdrm no processo de submit. Controle sem dispatch:
+fence conclui e memória permanece intacta. Ainda não há compilador independente
+nem RADV funcional; shader/dados usam VAs fixos da captura.
+[Evidências e próximo bloqueio: ABI de recursos/relocação](data/devices/SM-S926B/2026-09-07-shader-01/RESULTS.md).
+
+## Marco anterior da mesma data — command processor
+
+**Marco atual: primeira execução GPU verificável via command processor no SM-S926B.**
+BO → VA_MAP → BO_LIST → IB → CS_SUBMIT → WAIT_CS/fence → CPU readback passou
+em quatro submits, com três valores de saída e guardas intactas. Não é shader
+nem RADV/Vulkan funcional. O primeiro submit falhou com page fault na VA do IB;
+adicionar somente EXECUTABLE ao mapeamento do IB resolveu o caso.
+
+[Resultados completos, falha preservada e ponto de retomada](data/devices/SM-S926B/2026-09-07-cs-01/RESULTS.md).
+Próximo bloqueio: shader mínimo e estado de dispatch SGPU com origem comprovada.
+Probe: `radv-xclipse940/tools/sgpu-cs-probe.c`; build validado: `build-cs-20260907-02`.
+
+## Snapshot histórico preservado — 2026-09-06
+
+The table and paragraphs below are the 2026-09-06 snapshot. They intentionally
+retain the then-current “CS pending” wording; the 2026-09-07 reports above are
+the authoritative update.
 
 O trabalho avançou para **memória/VM, importação e sincronização por CPU validadas
 no SM-S926B via ADB**, sem root e com SELinux Enforcing. Ainda não há prova de

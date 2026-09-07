@@ -8,8 +8,12 @@ The documentation is layered from platform and kernel foundations to execution, 
 | Platform and kernel | `01`–`13`, `25`, `28` |
 | Execution and ISA | `14`–`19`, `26` |
 | Vulkan and Android | `20`–`24` |
-| Uncertainty and results | `27`, `29` |
+| Uncertainty and results | `27`, `29`, `30-current-status-2026-09-07.md` |
 
 Every chapter should link to raw artifacts and experiment reports when a statement moves beyond the initial plan.
+
+Read [`30-current-status-2026-09-07.md`](30-current-status-2026-09-07.md) first
+for the current evidence. Earlier “not demonstrated” wording is historical and
+is retained to preserve the reasoning trail.
 
 The repository also publishes the **5 dois meios** plan in `artifacts/PLANO_Xclipse_Open_940.pdf` and the separate technical `artifacts/RAMIFICACAO_Xclipse_Open_940.pdf`. The second PDF contains only the mapped Xclipse/kernel/GPU/firmware/DRM/Vulkan/OpenCL structure; it is not the repository directory tree.

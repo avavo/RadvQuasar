@@ -1,6 +1,8 @@
 # Memory Model
 
-**Status:** first reversible memory path confirmed; full residency, cache, and synchronization model pending.
+**Status (updated 2026-09-07):** CPU/GPU access to bounded GTT BOs, explicit
+CACHESYNC transitions, fence completion and readback are confirmed for one
+compute program. Full residency and cache semantics remain open.
 
 The SGPU probe successfully executed a bounded memory sequence on `/dev/dri/renderD128`: it requested a 64 KiB GEM object in the GTT domain with 4 KiB alignment, obtained a handle, queried a mmap offset, mapped it into the process, wrote `0xAB` across the allocation, unmapped the CPU view, mapped the object into GPU virtual address `0x8000000`, unmapped that VA range, and closed the GEM handle.
 
@@ -17,7 +19,10 @@ The source UAPI defines AMDGPU-derived domains and flags, including GTT, VRAM, C
 
 ## Important limits
 
-The successful CPU map does not prove that a GPU instruction read or wrote the buffer. The VA map does not prove that a command processor consumed the mapping. No command stream was submitted by `sgpu_raw_probe.c`, and no GPU readback was performed. The next memory phase must therefore study cache visibility, DMA-BUF ownership, residency, page tables, faults, and synchronization before any custom submission.
+The successful CPU map alone does not prove GPU access; the separate shader report
+now supplies that missing fence/readback evidence. `sgpu_raw_probe.c` remains a
+no-submit control. DMA-BUF ownership, general residency, page tables and faults
+still require separate tests.
 
 The device capture reports `dma-coherent` in the Device Tree and `ids_flags=0x4` in the device information. These are source/driver signals that require careful interpretation; they are not a complete cache-coherency specification.
 

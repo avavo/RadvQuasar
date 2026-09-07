@@ -1,6 +1,11 @@
 # Reset and Recovery
 
-**Status:** planned investigation; no result is claimed until an evidence record is linked.
+**Status (updated 2026-09-07):** one intentional bad IB mapping produced a
+context reset and page fault; the process was then able to run fresh contexts
+successfully. A full reset/recovery matrix remains open.
+
+Evidence: [failed submit](../data/devices/SM-S926B/2026-09-07-cs-01/submit-01.log),
+[successful submits](../data/devices/SM-S926B/2026-09-07-shader-01/RESULTS.md).
 
 ## Purpose
 
@@ -14,8 +19,8 @@ The project plan identifies this area as necessary for an independent Xclipse dr
 
 | Question | Evidence required | Current state | Confidence |
 | --- | --- | --- | --- |
-| What is known? | Raw artifact, source path, or reproducible output. | Initial plan only. | Hypothesis until an artifact is attached. |
-| What is executable? | A test that reaches the target layer and validates a result. | Not demonstrated by the plan. | Not established. |
+| What is known? | Raw artifact, source path, or reproducible output. | Fault/reset from missing IB EXECUTABLE; later fresh-context completion/readback. | Confirmed for this recovery observation |
+| What is executable? | A test that reaches the target layer and validates a result. | Fresh contexts submit and complete after the failed context. | Confirmed for tested sequence |
 | What can be reused? | License and provenance review. | Pending archive inventory. | Not established. |
 
 ## Method

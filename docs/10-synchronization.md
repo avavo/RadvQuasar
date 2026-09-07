@@ -1,6 +1,11 @@
 # Synchronization
 
-**Status:** planned investigation; no result is claimed until an evidence record is linked.
+**Status (updated 2026-09-07):** CPU cache transitions and GPU completion through
+`WAIT_CS` are validated for the bounded compute submit. GPU syncobj chunks and
+timeline semantics remain open.
+
+Evidence: [CS report](../data/devices/SM-S926B/2026-09-07-cs-01/RESULTS.md) and
+[shader report](../data/devices/SM-S926B/2026-09-07-shader-01/RESULTS.md).
 
 ## Purpose
 
@@ -14,8 +19,8 @@ The project plan identifies this area as necessary for an independent Xclipse dr
 
 | Question | Evidence required | Current state | Confidence |
 | --- | --- | --- | --- |
-| What is known? | Raw artifact, source path, or reproducible output. | Initial plan only. | Hypothesis until an artifact is attached. |
-| What is executable? | A test that reaches the target layer and validates a result. | Not demonstrated by the plan. | Not established. |
+| What is known? | Raw artifact, source path, or reproducible output. | `GEM_OP_CACHESYNC`, CS seqno, `WAIT_CS` and CPU readback. | Confirmed for tested path |
+| What is executable? | A test that reaches the target layer and validates a result. | Fence completion plus one-word shader/CP effect. | Confirmed for tested path |
 | What can be reused? | License and provenance review. | Pending archive inventory. | Not established. |
 
 ## Method

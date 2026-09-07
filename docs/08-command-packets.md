@@ -1,6 +1,11 @@
 # Command Packets
 
-**Status:** planned investigation; no result is claimed until an evidence record is linked.
+**Status (updated 2026-09-07):** a small packet set is source-correlated and
+validated: `SET_SH_REG`, `DISPATCH_DIRECT`, `ACQUIRE_MEM`, and padding `NOP`.
+This is not a claim that all packets or AMDGPU packet semantics are portable.
+
+Evidence: [decoded compute capture](../data/devices/SM-S926B/2026-09-07-shader-01/decoded-compute.txt)
+and [independent dispatch report](../data/devices/SM-S926B/2026-09-07-shader-01/RESULTS.md).
 
 ## Purpose
 
@@ -14,8 +19,8 @@ The project plan identifies this area as necessary for an independent Xclipse dr
 
 | Question | Evidence required | Current state | Confidence |
 | --- | --- | --- | --- |
-| What is known? | Raw artifact, source path, or reproducible output. | Initial plan only. | Hypothesis until an artifact is attached. |
-| What is executable? | A test that reaches the target layer and validates a result. | Not demonstrated by the plan. | Not established. |
+| What is known? | Raw artifact, source path, or reproducible output. | Packet framing plus Samsung source and decoded capture. | Confirmed for this path |
+| What is executable? | A test that reaches the target layer and validates a result. | Independent IB dispatch with fence/readback. | Confirmed for this shader/queue |
 | What can be reused? | License and provenance review. | Pending archive inventory. | Not established. |
 
 ## Method

@@ -1,5 +1,18 @@
 # Validation Results
-# Validation Results
+
+**Current evidence index (updated 2026-09-07).** The older rows below are kept
+as a historical inventory; the detailed current reports are linked here.
+
+| New milestone | Evidence |
+| --- | --- |
+| BO → VA → BO list → IB → CS → GPU fence → CPU readback | [CS report](../data/devices/SM-S926B/2026-09-07-cs-01/RESULTS.md) |
+| Samsung shader dispatch captured and independently reproduced | [Shader report](../data/devices/SM-S926B/2026-09-07-shader-01/RESULTS.md) |
+| Output/descriptor relocation and synthesized descriptor | [Relocation report](../data/devices/SM-S926B/2026-09-07-relocation-01/RESULTS.md) |
+| Negative controls and saved-log audits | 17 targeted tests pass in `radv-xclipse940/tests/test_cs_evidence.py`, `test_shader_evidence.py`, and `test_relocation_evidence.py` |
+
+The current consolidated status is [30-current-status-2026-09-07.md](30-current-status-2026-09-07.md).
+
+## Historical inventory
 
 This document is a results index, not a claim that all planned milestones have passed. It records the strongest evidence currently extracted from the supplied package.
 

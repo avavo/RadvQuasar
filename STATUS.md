@@ -1,5 +1,22 @@
 # Project Status
 
+> Última atualização: relocação de saída/descritor e descritor próprio passaram
+> no S926B; programa/metadata ainda fixos.
+> [Resultados](data/devices/SM-S926B/2026-09-07-relocation-01/RESULTS.md).
+
+> Último marco 2026-09-07: shader compute capturado do Samsung executou por ioctl
+> próprio, com fence/readback e controle sem dispatch. Compilador independente,
+> integração RADV e WSI continuam pendentes.
+> [Resultados](data/devices/SM-S926B/2026-09-07-shader-01/RESULTS.md).
+
+> Atualização 2026-09-07: primeira execução CP WRITE_DATA comprovada no SM-S926B:
+> CS + fence + readback em quatro submits. Shader/RADV seguem pendentes.
+> [Estado atual](PORT_STATUS.md) e [evidências](data/devices/SM-S926B/2026-09-07-cs-01/RESULTS.md).
+
+The remainder of this file is the original 2026-09-05 status snapshot. It is
+historical; use `PORT_STATUS.md` and `docs/30-current-status-2026-09-07.md` for
+the current state.
+
 > Atualização local de 2026-09-06: consulte [PORT_STATUS.md](PORT_STATUS.md) e
 > [a auditoria do erro de importação](radv-xclipse940/docs/LOCAL_FINDINGS.md).
 > O texto de 2026-09-05 abaixo é histórico; novos probes de memória/importação

@@ -17,11 +17,17 @@ The UAPI header exposes `AMDGPU_VA_OP_MAP`, `AMDGPU_VA_OP_UNMAP`, `AMDGPU_VM_PAG
 
 ## What remains unknown
 
-The project still needs the page-table hierarchy, PTE encoding, invalidation timing, fault reporting, residency rules, protected-memory behavior, and interaction between TTM/GART/IOMMU and the SGPU firmware. The probe's successful map/unmap sequence is a prerequisite result, not proof that executable GPU virtual memory is ready for custom work.
+The project still needs the page-table hierarchy, PTE encoding, invalidation
+timing, residency rules, protected-memory behavior, and interaction between
+TTM/GART/IOMMU and SGPU firmware. Executable GPU VA is now proven for the bounded
+IB and program mappings in the linked reports; that does not generalize to
+arbitrary addresses or workloads.
 
 ## Safety boundary
 
-Do not test arbitrary GPU virtual addresses, executable mappings, or opaque command buffers until reset and recovery are understood. Keep mappings bounded and cleanly released.
+Keep new GPU virtual-address tests bounded and cleanly released. The tested
+executable mappings were limited to fresh BOs with explicit fence/readback and
+context-state checks; opaque whole-stream replay remains prohibited.
 
 ## References
 
