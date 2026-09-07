@@ -1,5 +1,106 @@
 # Estado consolidado do port — 2026-09-07
 
+**Último avanço: literal `0x12345678` capturado e executado em todo o fluxo.**
+O compilador Samsung mudou somente o DWORD `+0x10` (`0x42 → 0x12345678`); a
+captura, o emissor C, o parser SPIR-V e o template offline passaram no S926B
+com fence/readback, wrap e controle sem dispatch. 85 auditorias direcionadas
+passam.
+[Relatório](data/devices/SM-S926B/2026-09-07-literal12345678-01/RESULTS.md).
+
+**Último avanço: ciclo de recursos/submit extraído para API reutilizável e
+confirmado no S926B.** `sgpu_submit_run()` recebe programa/descritor por memória,
+cria BO/VA/BO-list/IB/context, submete, espera fence, faz CACHESYNC e retorna
+readback/erros brutos. Probe e cliente de chamadas repetidas passaram; quatro
+chamadas no mesmo processo fecharam seus fds e duas execuções produziram efeitos
+de memória observáveis. VAs relocadas e SPIR-V compacto também passaram.
+[Evidências](data/devices/SM-S926B/2026-09-07-submit-api-01/RESULTS.md). O descritor
+fornecido pelo chamador também passou com fence/readback; a repetição
+instrumentada está em [descriptor-api-02](data/devices/SM-S926B/2026-09-07-descriptor-api-02/RESULTS.md).
+Naquele marco, os auditores somavam 77; com o literal novo, a bateria vigente
+é de 85 testes, todos passando.
+
+**Último avanço: SPIR-V → frontend/IR → emissor C → GPU confirmado.**
+Módulos+1/+66, IDs renumerados, wrap e controle negativo passaram. Dez entradas
+incompatíveis/malformadas rejeitadas antes de abrir a GPU. 64 auditorias passaram.
+Subconjunto explícito; próximo: API de recursos/submit reutilizável no backend.
+[Evidências e reprodução](data/devices/SM-S926B/2026-09-07-spirv-01/RESULTS.md).
+
+## Marco anterior — emissor C
+
+**Último avanço: emissor C integrado executa sem arquivos de captura.**
+`src/sgpu_program.c` gera programa/metadata; probe constrói descritor e executa
+com fence/readback. +1/+65/+66, wrap e controle negativo passaram. Cinco programas
+emitidos no Android conferidos byte a byte; 59 auditorias. Próximo: representação
+de shader para alimentar a API, ainda restrita ao kernel conhecido.
+[Evidências e reprodução](data/devices/SM-S926B/2026-09-07-emitter-01/RESULTS.md).
+
+## Marco anterior — literal66
+
+**Último avanço: +66 construído localmente e executado com fence/readback.**
+Só o literal em+0x10 muda41→42 em relação a+65. Gerador restrito reproduz agora
+1/2/64/65/66; 55 auditorias passaram. Próximo bloqueio: literal com vários bytes
+(0x12345678), ainda por capturar/validar. Continua dependente do template Samsung.
+[Evidências](data/devices/SM-S926B/2026-09-07-add66-01/RESULTS.md).
+
+## Marco anterior — constantes64/65
+
+**Último avanço: fronteira64/65 e construção offline restrita executada na GPU.**
++64 usa 8000C002; +65 usa 8000FF02 seguido de literal41. Ambas passaram com
+fence/readback, wrap e controle negativo. Gerador local reproduz1/2/64/65 com
+hashes idênticos às capturas; seu arquivo+65 também executou. Ainda depende do
+template Samsung. 51 auditorias passaram.
+[Resultados e próximo bloqueio](data/devices/SM-S926B/2026-09-07-constants-01/RESULTS.md).
+
+## Marco anterior — add2
+
+**Último avanço: constante +1→+2 isolada em um byte nativo e validada na GPU.**
+DWORD +0x0c: 80008102→80008202; restante do programa e IB iguais. Três entradas,
+wrap uint32, fence/readback e controle negativo passaram. Próximo: observar uma
+constante maior no compilador para delimitar a representação, sem extrapolar ISA.
+[Evidências](data/devices/SM-S926B/2026-09-07-add2-01/RESULTS.md).
+
+## Marco anterior — add1
+
+**Último avanço: soma uint32 `value + 1u` confirmada por submit próprio.**
+Três entradas, incluindo FFFFFFFF→0, com fence/readback e controle negativo.
+Entrada no IB preservada; resultado diferente aparece na memória. Próximo:
+comparar captura `+2u` para isolar o campo de constante, sem presumir ISA.
+[Evidências](data/devices/SM-S926B/2026-09-07-add1-01/RESULTS.md).
+
+## Marco anterior — índice32
+
+**Último avanço: terceiro índice (32) confirmado com escrita em +0x80.**
+Só o byte nativo +0x20 mudou; IB idêntico ao índice16. Dois valores, fence/readback
+e controle negativo passaram. Próximo bloqueio: operação aritmética isolada.
+[Evidências](data/devices/SM-S926B/2026-09-07-index32-01/RESULTS.md).
+
+## Marco anterior — índice17
+
+**Último avanço: correlação nativa índice 16→17 confirmada por submit próprio.**
+Uma única mudança de byte no programa capturado (+0x20: 40→44) deslocou a escrita
+de +0x40 para +0x44; IB idêntico, fence/readback em dois valores e controle negativo.
+Ainda não é decodificação geral da ISA nem compilador independente.
+[Evidências](data/devices/SM-S926B/2026-09-07-index17-01/RESULTS.md).
+
+## Marco anterior — separação de metadata
+
+**Último avanço: bloco +0x140 separado do BO programa; origem zerada.**
+Dois valores com fence/readback passaram, assim como o controle sem dispatch.
+Isso não prova que o shader consuma a nova cópia. Próximo passo: variante GLSL
+de índice 16→17 e comparação do código nativo capturado.
+[Evidências](data/devices/SM-S926B/2026-09-07-metadata-01/RESULTS.md).
+
+## Marco anterior — relocação do programa
+
+**Último avanço: programa relocado para `0x100240000` com fence e readback.**
+Dois valores passaram e o controle sem dispatch preservou toda a saída.
+Instruções intactas; somente um DWORD de metadata e dois campos de IB ajustados.
+Próximo bloqueio: separar metadata e determinar seu papel; ainda sem compilador
+independente ou RADV funcional.
+[Evidências](data/devices/SM-S926B/2026-09-07-program-01/RESULTS.md).
+
+## Marco anterior — relocação de recursos
+
 **Último avanço: saída e descritor relocados; descritor construído pelo probe.**
 Seis submits positivos e controle sem dispatch passaram. O snapshot de descritor
 Samsung já não é necessário no modo construído. Programa/metadata seguem em VA

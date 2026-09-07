@@ -6,6 +6,47 @@ e devem ser lidos na data indicada.
 
 ## Último estágio comprovado
 
+O compilador Samsung foi capturado para o literal `0x12345678`: o BO nativo
+mudou somente em `+0x10`, de `0x00000042` para `0x12345678`. O emissor C e o
+template offline reproduzem os 64 KiB; submits diretos e o fluxo SPIR-V → IR →
+emissor → API executaram no S926B com fence/readback, wrap e controle negativo.
+[Captura](../data/devices/SM-S926B/2026-09-07-literal12345678-01/RESULTS.md),
+[emissor](../data/devices/SM-S926B/2026-09-07-literal12345678-02/RESULTS.md),
+[SPIR-V](../data/devices/SM-S926B/2026-09-07-literal12345678-03/RESULTS.md).
+
+Nesta sessão o ciclo de recursos e submit foi extraído para
+`radv-xclipse940/src/sgpu_submit.c`, exposto por `include/sgpu_submit.h` e
+chamado tanto pelo probe quanto por `tools/sgpu-submit-client.c`. No S926B, uma
+chamada de preparação e dois submits positivos retornaram `CS_SUBMIT raw=0`,
+`WAIT_CS raw=0`, fence concluída e exatamente uma palavra alterada; o controle
+sem dispatch teve fence, mas zero alterações. A mesma execução foi repetida em
+um único processo com programa em memória do chamador, e todas as quatro
+chamadas fecharam o fd. Variantes com VAs relocadas e SPIR-V compacto passaram.
+[Relatório e logs](../data/devices/SM-S926B/2026-09-07-submit-api-01/RESULTS.md).
+Uma repetição isolada forneceu o descritor por memória do chamador (sem
+`split_metadata`) e obteve `11223344 → 11223386` com fence/readback.
+[Descritor instrumentado](../data/devices/SM-S926B/2026-09-07-descriptor-api-02/RESULTS.md).
+
+Frontend SPIR-V restrito extrai push uint32 + constante → store SSBO, gera IR
+e usa o emissor C. Execução GPU confirmada para+1/+66, inclusive IDs renumerados,
+wrap e controle negativo. Rejeita dez fixtures antes de abrir o render node.
+
+Emissor C `sgpu_program_emit_add` gera o kernel restrito sem carregar capturas.
+O executável Android constrói programa/metadata/descritor e executa+1/+65/+66,
+com fence/readback/wrap e controle negativo. Cinco saídas do emissor C foram
+comparadas integralmente às capturas. Ainda não há frontend SPIR-V/NIR geral.
+
+Programa+66 construído localmente passou com fence/readback e wrap. Seu literal
+em+0x10 é42, única diferença para+65. Naquele marco, o gerador restrito aceitava
+1/2/64/65/66; a captura posterior de `0x12345678` confirmou a forma literal
+completa, ainda dependente do programa-base Samsung.
+
+Constantes64/65 confirmaram duas representações: DWORD8000C002 para64 e
+8000FF02 seguido de DWORD41 para65. Ambas executaram com fence/readback/wrap e
+controle negativo. Gerador offline restrito reproduziu1/2/64/65 a partir do
+template+2, com hashes idênticos às capturas; o arquivo+65 construído também
+executou. Isso ainda depende do programa-base Samsung.
+
 No SM-S926B (Xclipse 940, serial ADB `RQCWC05E23D`) foram comprovados:
 
 ```text
@@ -23,7 +64,31 @@ shader observável, não apenas `ioctl()==0`.
 Depois, a saída foi movida para `0x300180000` e `0x400180000`, e o descritor
 para `0x100150000`; todas as variantes passaram. Um descritor de 16 bytes
 construído pelo probe também passou. O programa e sua metadata ainda usam o BO
-capturado em `0x100040000` e convenções de USER_DATA não generalizadas.
+capturado, mas agora também executaram em `0x100240000`: dois valores com
+fence/readback e controle sem dispatch passaram. Foram ajustados PGM_LO,
+USER_DATA1 e um DWORD em +0x140; instruções intactas. As convenções de USER_DATA
+e o papel da metadata ainda não estão generalizados.
+
+Depois, o bloco +0x140 foi copiado para 0x100050140 no BO de descritores e a
+origem zerada. Dois valores com fence/readback e controle negativo passaram.
+A co-localização com código não é necessária neste teste; o consumo efetivo
+da cópia nova pelo shader não foi demonstrado.
+
+A variante GLSL índice17 também passou por submit próprio, em dois valores.
+Uma única diferença de byte no BO nativo (+0x20: 40→44) correspondeu à escrita
+em +0x44 em vez de +0x40, com IB idêntico. Correlação limitada, não ISA geral.
+
+Índice32 também confirmado: byte +0x20 = 0x80, escrita em +0x80, restante do BO
+idêntico; dois valores com fence/readback e controle negativo. Três pontos são
+consistentes com deslocamento em bytes, ainda sem formato geral da instrução.
+
+Soma `value + 1u` confirmada em três entradas (incluindo FFFFFFFF→0), fence,
+guardas e controle negativo. Mesmo IB do baseline, programa Samsung diferente;
+entrada e resultado esperado separados. Não há identificação geral do opcode.
+
+Add2 também passou: só byte +0x0d difere de add1 (81→82); três entradas,
+incluindo FFFFFFFE→0, fence/readback e controle negativo. Campo de constante
+correlacionado para1/2, sem intervalo/codificação geral demonstrados.
 
 ## O que está confirmado
 
@@ -35,9 +100,9 @@ capturado em `0x100040000` e convenções de USER_DATA não generalizadas.
 | Queue | COMPUTE IP 1, instance 0, ring 1; rings reportados `0x7`, alinhamento IB 32/32 |
 | Submit | CS raw/errno preservados, seqno retornado; `WAIT_CS` com prazo absoluto monotônico |
 | Completion | Fence concluído (`status=0`) e CACHESYNC antes do readback |
-| GPU effect | Exatamente uma palavra escrita; guardas intactas; valores `DEADBEEF`, `13579BDF`, `2468ACE0` |
-| Shader path | Programa e descritor capturados do submit Samsung; bytes do programa preservados e executados |
-| Relocação parcial | Saída e descritor relocados nos endereços testados; descritor mínimo sintetizado |
+| GPU effect | Exatamente uma palavra escrita; guardas intactas; soma `+1u/+2u` e wrap uint32 confirmados |
+| Shader path | Programas capturados do submit Samsung; bytes preservados e executados por submit próprio |
+| Relocação parcial | Saída, descritor, programa e metadata relocados nos endereços testados |
 
 ## O que foi refutado ou permanece aberto
 
@@ -57,28 +122,53 @@ capturado em `0x100040000` e convenções de USER_DATA não generalizadas.
 
 ## Artefatos principais
 
+- [API de recursos/submit e execução](../data/devices/SM-S926B/2026-09-07-submit-api-01/RESULTS.md)
+- [Descritor fornecido pelo chamador](../data/devices/SM-S926B/2026-09-07-descriptor-api-02/RESULTS.md)
+- [Literal 32-bit capturado/emissor](../data/devices/SM-S926B/2026-09-07-literal12345678-01/RESULTS.md)
+- [SPIR-V e template offline do literal](../data/devices/SM-S926B/2026-09-07-literal12345678-03/RESULTS.md)
+- [Contrato do backend](../radv-xclipse940/include/sgpu_submit.h)
+- [Cliente de chamadas repetidas](../radv-xclipse940/tools/sgpu-submit-client.c)
+
+- [Frontend SPIR-V e execução](../data/devices/SM-S926B/2026-09-07-spirv-01/RESULTS.md)
+- [API da IR/frontend](../radv-xclipse940/include/sgpu_shader.h)
+
+- [Emissor C e execução sem arquivos](../data/devices/SM-S926B/2026-09-07-emitter-01/RESULTS.md)
+- [API de emissão](../radv-xclipse940/include/sgpu_program.h)
+
+- [Literal66 construído e executado](../data/devices/SM-S926B/2026-09-07-add66-01/RESULTS.md)
+
+- [Constantes64/65 e construção restrita](../data/devices/SM-S926B/2026-09-07-constants-01/RESULTS.md)
+- [Gerador de template](../radv-xclipse940/tools/sgpu-constant-template.py)
+
 - [Shader e dispatch](../data/devices/SM-S926B/2026-09-07-shader-01/RESULTS.md)
+- [Relocação do programa](../data/devices/SM-S926B/2026-09-07-program-01/RESULTS.md)
+- [Separação de metadata](../data/devices/SM-S926B/2026-09-07-metadata-01/RESULTS.md)
+- [Correlação índice17](../data/devices/SM-S926B/2026-09-07-index17-01/RESULTS.md)
+- [Terceiro ponto índice32](../data/devices/SM-S926B/2026-09-07-index32-01/RESULTS.md)
+- [Soma uint32](../data/devices/SM-S926B/2026-09-07-add1-01/RESULTS.md)
+- [Constante add2](../data/devices/SM-S926B/2026-09-07-add2-01/RESULTS.md)
 - [Relocação e descritor](../data/devices/SM-S926B/2026-09-07-relocation-01/RESULTS.md)
 - [CS/IB inicial](../data/devices/SM-S926B/2026-09-07-cs-01/RESULTS.md)
 - [Probe shader](../radv-xclipse940/tools/sgpu-shader-probe.c)
 - [Construtor de IB](../radv-xclipse940/tools/sgpu-shader-ib.h)
 - [Capturador de ioctls](../radv-xclipse940/tools/sgpu-capture-ioctl.c)
-- [Auditorias](../radv-xclipse940/tests/test_shader_evidence.py) e
-  [relocação](../radv-xclipse940/tests/test_relocation_evidence.py)
+- [Auditorias](../radv-xclipse940/tests) (`test_*_evidence.py`)
 
-Os três auditores de evidência somam 17 testes direcionados,
+Os dezessete auditores de evidência somam 85 testes direcionados,
 todos aprovados. A descoberta automática de toda a pasta ainda inclui testes
 históricos que exigem argumentos do script ou caminhos legados; isso não invalida
 os auditores direcionados e está registrado como manutenção separada.
 
 ## Próximo bloqueio técnico
 
-Separar a metadata apontada por `USER_DATA1`, identificar quais bytes do BO de
-programa são código versus dados, e testar a relocação do programa com todos os
-ponteiros ajustados. Em paralelo, variar uma operação simples do GLSL e comparar
-as capturas para obter uma correlação limitada de instruções. Só depois disso
-avaliar um backend NIR/ACO. Cada variação deve alterar uma hipótese por vez e
-manter o protocolo de fence/readback/recovery.
+O próximo bloqueio é substituir o contrato fixo por objetos de pipeline,
+descritor e recursos com validação incremental. A API reutilizável já aceita o
+programa por memória e preserva fence/erros/instrumentação; frontend SPIR-V/IR
+restrito está testado. Depois será necessário ampliar a IR sem assumir ISA AMD,
+seguido de integração RADV/Eden. A expansão geral de constantes/ISA não é
+pré-requisito para a API, mas continua bloqueio para shaders arbitrários.
+
+O bloco apontado por `USER_DATA1` foi separado, mas seu papel continua aberto. A relocação conjunta do programa/metadata passou dentro da região alta 1; a necessidade individual de cada ponteiro ainda não foi provada. Depois da constante maior, avaliar um subconjunto restrito de instruções; só então um backend NIR/ACO. Cada variação deve alterar uma hipótese por vez e manter o protocolo de fence/readback/recovery.
 
 ## Reprodução
 

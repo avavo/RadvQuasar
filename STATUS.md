@@ -1,5 +1,59 @@
 # Project Status
 
+> Marco vigente: captura Samsung e execução independente do literal
+> `0x12345678` passaram em captura, emissor, SPIR-V/API e template offline,
+> incluindo wrap e controle negativo. 85 auditorias direcionadas passam.
+> [Captura](data/devices/SM-S926B/2026-09-07-literal12345678-01/RESULTS.md),
+> [fluxo SPIR-V](data/devices/SM-S926B/2026-09-07-literal12345678-03/RESULTS.md).
+
+> Marco vigente: `sgpu_submit_run()` extraiu o ciclo BO/VA/BO-list/IB/CS/fence/
+> readback para backend reutilizável. Probe e cliente de quatro chamadas no
+> mesmo processo passaram no S926B; VAs relocadas e SPIR-V compacto também.
+> O descritor fornecido pelo chamador também passou com fence/readback.
+> [Resultados](data/devices/SM-S926B/2026-09-07-submit-api-01/RESULTS.md) e
+> [repetição instrumentada](data/devices/SM-S926B/2026-09-07-descriptor-api-02/RESULTS.md).
+
+> Marco vigente: frontend SPIR-V restrito em C traduz para IR/emissor e executa
+> no S926B. Renumeração e rejeições verificadas; 64 auditorias passaram.
+> [Resultados](data/devices/SM-S926B/2026-09-07-spirv-01/RESULTS.md).
+
+> Marco vigente: emissor C em src/sgpu_program.c integrado ao probe/build;
+> executável gera o kernel e roda sem arquivos de captura. 59 auditorias passaram.
+> [Resultados](data/devices/SM-S926B/2026-09-07-emitter-01/RESULTS.md).
+
+> Marco vigente: +66 construído pelo gerador restrito passou no S926B com wrap,
+> fence/readback e controle negativo. Próximo: literal de32 bits. 55 auditorias.
+> [Resultados](data/devices/SM-S926B/2026-09-07-add66-01/RESULTS.md).
+
+> Marco vigente: constantes64/65 e programa+65 construído de template validados
+> por submit próprio. Gerador offline limitado a1/2/64/65; 51 auditorias passaram.
+> [Resultados](data/devices/SM-S926B/2026-09-07-constants-01/RESULTS.md).
+
+> Marco vigente: add1/add2 diferem em um byte nativo; efeito confirmado por
+> submit próprio em três entradas, incluindo wrap. 45 auditorias passaram.
+> [Resultados](data/devices/SM-S926B/2026-09-07-add2-01/RESULTS.md).
+
+> Marco vigente: `value + 1u` executado por submit próprio, três entradas e wrap
+> uint32 confirmados por fence/readback. Próximo: captura comparativa `+2u`.
+> [Resultados](data/devices/SM-S926B/2026-09-07-add1-01/RESULTS.md).
+
+> Marco vigente: índice32 confirma o terceiro ponto de deslocamento, com fence,
+> readback e IB idêntico ao baseline. Próximo: correlacionar `value + 1u`.
+> [Resultados](data/devices/SM-S926B/2026-09-07-index32-01/RESULTS.md).
+
+> Marco vigente: variante GLSL índice17 capturada e executada por submit próprio;
+> diferença nativa de um byte, fence/readback e IB igual ao índice16.
+> [Resultados](data/devices/SM-S926B/2026-09-07-index17-01/RESULTS.md).
+
+> Marco vigente: bloco +0x140 em outro BO, origem zerada, fence/readback em dois
+> valores e controle negativo passaram. Uso efetivo de USER_DATA1 ainda aberto.
+> [Resultados](data/devices/SM-S926B/2026-09-07-metadata-01/RESULTS.md).
+
+> Última atualização: programa relocado para `0x100240000`; dois submits com
+> fence/readback e controle sem dispatch passaram. Metadata ainda não separada;
+> próximo bloqueio é seu papel/ABI, depois correlação do código nativo.
+> [Resultados](data/devices/SM-S926B/2026-09-07-program-01/RESULTS.md).
+
 > Última atualização: relocação de saída/descritor e descritor próprio passaram
 > no S926B; programa/metadata ainda fixos.
 > [Resultados](data/devices/SM-S926B/2026-09-07-relocation-01/RESULTS.md).
