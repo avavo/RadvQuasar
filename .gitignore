@@ -52,6 +52,14 @@ __pycache__/
 *.user
 *.suo
 
+# Files named aux.* cannot be committed from Windows: the MSYS runtime used by
+# Git for Windows resolves the DOS reserved device name AUX and reports ENOENT
+# even though the files exist and read fine via Win32. Only these 3 exact
+# paths are affected (verified 2026-09-07); hashes in vendor/AUX_UNTRACKED_SHA256.txt.
+vendor/SM-S926B-opensource/SM-S926B_16_Opensource/Kernel/kernel/drivers/gpu/drm/nouveau/nvkm/subdev/i2c/aux.c
+vendor/SM-S926B-opensource/SM-S926B_16_Opensource/Kernel/kernel/drivers/gpu/drm/nouveau/nvkm/subdev/i2c/aux.h
+vendor/SM-S926B-opensource/SM-S926B_16_Opensource/Kernel/kernel/include/soc/arc/aux.h
+
 # Secrets and local machine state
 .env
 *.pem
