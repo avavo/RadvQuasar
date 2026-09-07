@@ -1,0 +1,25 @@
+COMMAND SUBMISSION
+
+CS submit ainda não foi executado pelo probe atual.
+
+Antes de submeter:
+- contexto criado
+- BO válido
+- VA mapeado
+- engine/ip correto identificado
+- sync object/fence estabelecido
+
+Primeiro CS recomendado:
+um pacote mínimo não destrutivo, idealmente um comando suportado pela engine que não leia/escreva memória arbitrária sem validação.
+
+Desafios:
+- engine IDs
+- ring type
+- IB address/length
+- BO list
+- dependency/sync
+- alignment
+- PM4 opcode
+- privilege bits
+
+Tracepoints sgpu_job_dependency e similares podem ajudar a entender o scheduler mesmo antes de descobrir todos os detalhes do PM4.

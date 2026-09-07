@@ -1,0 +1,27 @@
+DMA-HEAP / MEMÓRIA
+
+/listagem observada de /dev/dma_heap/:
+Visíveis ao processo:
+- system
+- system-secure-gpu_buffer-secure (observado na listagem do dispositivo)
+- system-secure-vframe-secure
+- system-secure-vstream-secure
+- system-uncached
+
+Outros heaps existiam mas estavam com acesso negado: camera, secure_camera-secure, camera-uncached, camerapool-uncached, camerapool, crypto, vscaler-secure, crypto-uncached, tui-secure, vframe-secure.
+
+/proc/meminfo relevante:
+- CmaTotal: 372736 kB
+- CmaFree: 22092 kB
+- DmaHeapPool: 40112 kB
+- GpuSwap: 25104 kB
+- GpuTotal: 241212 kB
+- system: 127640 kB
+- system-uncached: 239528 kB
+- RbinTotal: 409600 kB
+- RbinAlloced: 0 kB
+- RbinFree: 68792 kB
+- RbinCached: 340808 kB
+
+Hipótese principal:
+o SGPU pode exigir origem/tipo/metadata de buffer diferente do heap system genérico que foi usado no teste. Isso precisa ser validado experimentalmente.

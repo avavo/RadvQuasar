@@ -1,0 +1,30 @@
+ISA / ACO / GFX
+
+A análise do driver stock revelou:
+- Gfx10GenerateCmdDraw
+- Gfx10ClearDccComputeSetFirstPixelMsaa
+- VANGOGH:gfx1033
+- VANGOGHLITE:gfx1040
+
+Isso sugere investigar RADV/ACO com famílias GFX10.x como ponto de partida experimental.
+
+Não concluir:
+'Xclipse 940 = Vangogh'.
+
+Investigar:
+- target LLVM/ACO usado pelo Mesa
+- opcodes e encoding aceitos
+- wave64
+- número de CUs/SAs/SEs
+- scalar/vector ISA
+- cache policies
+- descriptor model
+- image instructions
+- atomics
+- barriers
+- LDS
+- DS/SMEM/VMEM
+- event/wait
+- formato de PM4
+
+A geração de ISA com ACO para um target parecido pode ser usada para análise estática. Não prova que o firmware/KMD aceitará o pacote PM4 correspondente.

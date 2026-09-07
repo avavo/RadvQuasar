@@ -1,0 +1,43 @@
+{
+  "project": "radv-xclipse",
+  "version": "1.0.0-rc1",
+  "build_date": "2026-09-04",
+  "target_device": "Samsung Galaxy S24 (SM-S921B / Exynos 2400)",
+  "gpu": "Samsung Xclipse 940 (SGPU)",
+  "vulkan_api_version": "1.3.296",
+  "mesa_base_version": "26.2.0-devel",
+  "mesa_components": [
+    "src/amd/vulkan (RADV)",
+    "src/amd/common (ac_gpu_info)",
+    "src/amd/compiler (ACO)",
+    "src/compiler/nir",
+    "src/vulkan/wsi"
+  ],
+  "architecture_hypothesis": {
+    "primary": "GFX10_3 / CHIP_VANGOGH",
+    "runtime_override_env": "RADV_SGPU_GFX_LEVEL (values: 10_1, 10_3, 11)",
+    "kmd_driver": "sgpu (Samsung SGPU KMD)",
+    "drm_node": "/dev/dri/renderD128",
+    "cu_count": 12,
+    "simd_per_cu": 2,
+    "shader_arrays": 2,
+    "shader_engines": 1,
+    "wavefront_size": 64
+  },
+  "format_policies": {
+    "textureCompressionBC": false,
+    "textureCompressionASTC_LDR": true,
+    "textureCompressionETC2": true
+  },
+  "safety_gates": {
+    "submit_gate": "RADV_XCLIPSE_ENABLE_SUBMIT=1 (required to allow KMD command submission during bring-up)",
+    "dma_heap_workaround": "active (/dev/dma_heap/system-uncached, /dev/dma_heap/system)"
+  },
+  "binaries": {
+    "radv_driver": "lib/libvulkan_radeon.so (19.5 MB real Mesa RADV)",
+    "hal_module": "hw/vulkan.radv_eden.so (Android HAL Vulkan 1.3)",
+    "cpp_runtime": "lib/libc++_shared.so (NDK AArch64)",
+    "vulkan_probe": "bin/vk_radv_probe (Vulkan discovery, BO, map, CS verification)",
+    "lowlevel_probe": "bin/test_standalone (Direct DRM, libdrm_sgpu, DMA-heap probe)"
+  }
+}

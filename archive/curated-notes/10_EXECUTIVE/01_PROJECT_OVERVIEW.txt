@@ -1,0 +1,26 @@
+RADV XCLIPSE 940 — 01 Project Overview
+========================================================================
+Source: 01_PROJECT_OVERVIEW.txt
+
+PROJETO: RADV XCLIPSE 940
+
+Objetivo:
+Tentar executar/adaptar Mesa RADV em Samsung Xclipse 940 usando o caminho SGPU/DRM existente no Android, inicialmente reaproveitando libdrm_sgpu.so e depois resolvendo memória, VA/VM, command submission, sincronização e execução de shaders.
+
+Hipótese central:
+O SGPU da Samsung expõe uma ABI fortemente inspirada em AMDGPU/libdrm_amdgpu. A existência de amdgpu_* exportados, drmCommandWrite/Read, DRM_AMDGPU_CS e consultas de GPU sugere que parte da camada de winsys pode ser reutilizada. Isso NÃO prova compatibilidade semântica completa.
+
+Meta de bring-up:
+1) abrir renderD128
+2) inicializar dispositivo
+3) consultar GPU
+4) criar contexto
+5) alocar/importar BO
+6) mapear VA/VM
+7) construir submissão CS
+8) enviar trabalho
+9) observar fence/sync
+10) só depois validar shader/ISA/ACO e Vulkan/WSI/Eden.
+
+Princípio adotado:
+Não assumir que 'AMD-like' = 'AMD idêntico'. Validar cada camada com evidência observável.

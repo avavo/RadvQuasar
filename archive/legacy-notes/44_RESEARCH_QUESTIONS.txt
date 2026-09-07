@@ -1,0 +1,28 @@
+PERGUNTAS DE PESQUISA
+
+Memória:
+1. Quem exporta o DMA-BUF do gpu_buffer?
+2. Qual heap o stock Vulkan usa para imagens/buffers?
+3. Que metadata acompanha o dma-buf?
+4. O SGPU exige secure/protection_id?
+
+KMD:
+5. Qual DRM handler atende PRIME FD->handle?
+6. Que struct representa BO SGPU?
+7. Quais flags GEM/VA são especiais?
+8. Como o SMMU é programado para o GPU?
+
+Scheduler:
+9. Qual engine é usada para graphics/compute?
+10. Como o job é empacotado no SGPU?
+11. Qual firmware PFP/ME/MEC executa o pacote?
+
+Shader:
+12. qual target ACO corresponde melhor?
+13. instruction encoding é realmente AMD-compatible?
+14. descriptor/texture/sampler state segue GFX10?
+
+Android:
+15. quem escolhe vulkan.samsung.so vs RADV?
+16. qual namespace permite libdrm_sgpu.so?
+17. como gralloc/export/import entra na swapchain?

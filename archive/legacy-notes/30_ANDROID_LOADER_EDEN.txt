@@ -1,0 +1,18 @@
+ANDROID LOADER / DRIVER SELECTION
+
+Questão principal:
+por que Eden pode ignorar uma libvulkan_radeon.so colocada manualmente?
+
+Possibilidades:
+- Vulkan loader Android seleciona hw layer diferente
+- manifest de HAL/module
+- namespace linker
+- path/vendor namespace
+- Eden possui integração própria
+- vulkan.radv_eden.so é apenas bridge e não substitui loader selection
+
+Prova necessária:
+registrar nome/caminho do módulo carregado, PID/process maps e resultados de vkEnumeratePhysicalDevices/vkGetPhysicalDeviceProperties.
+
+Sinal de sucesso:
+antes do jogo, driverID deve ser mesa/radv e não SAMSUNG_PROPRIETARY.

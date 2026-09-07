@@ -1,0 +1,16 @@
+INTERPRETAÇÃO DOS TARGETS GFX
+
+Fato observado:
+VANGOGH:gfx1033 e VANGOGHLITE:gfx1040 aparecem no driver Samsung.
+
+Fato separado:
+Samsung publicamente descreve Xclipse 940 como arquitetura AMD RDNA 3.
+
+Não misturar:
+marketing/descrição arquitetural != target interno de compiler/KMD.
+
+Hipótese útil:
+o Samsung stack pode usar uma variante/abstração de GFX10.x para organizar comandos e shader compilation.
+
+Consequência:
+GFX1033/GFX1040 podem ser excelentes pontos de partida de estudo no RADV, mas o target final deve ser descoberto pela comparação de ISA e comportamento, não apenas pela string.

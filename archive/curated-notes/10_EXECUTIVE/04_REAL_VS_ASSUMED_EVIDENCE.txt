@@ -1,0 +1,24 @@
+RADV XCLIPSE 940 — 04 Real Vs Assumed Evidence
+========================================================================
+Source: 36_REAL_VS_ASSUMED_EVIDENCE.txt
+
+EVIDÊNCIA REAL VS HIPÓTESE
+
+REAL:
+- renderD128 é SGPU
+- libdrm_sgpu existe e pode ser carregada
+- device_initialize/query/context funcionam
+- BO import falha
+- IOMMU/SMMU existe e está ativo
+- gpu_buffer_dma_heap é definido no DTS
+- libdrm_sgpu exporta ampla API amdgpu-like
+- stock Vulkan tem strings Gfx10/Vangogh
+
+HIPÓTESE:
+- gpu_buffer_dma_heap é obrigatório para import
+- Xclipse aceita ISA idêntica a um target AMD específico
+- PM4 do RADV pode ser aceito sem tradução
+- metadata stock pode ser diretamente reproduzida
+- Eden aceitará RADV ao corrigir somente manifest/path
+
+Não promover hipótese a fato sem teste.

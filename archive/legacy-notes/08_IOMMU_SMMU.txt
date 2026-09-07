@@ -1,0 +1,23 @@
+IOMMU/SMMU
+
+Módulos observados:
+- samsung_iommu_v9
+- samsung_iommu_group_v9
+- exynos_cpif_iommu_v9
+- exynos_pcie_iommu
+
+Infraestrutura observada:
+- /sys/kernel/tracing/events/iommu
+- /sys/kernel/iommu_groups
+- /sys/class/iommu
+- dezenas de *sysmmu em /sys
+- /sys/devices/platform/19840000.sysmmu/iommu e vários equivalentes
+
+Importância:
+O SGPU usa um domínio de tradução de endereços. Uma compatibilidade AMDGPU-like de BO/VA/VM pode existir na API de libdrm sem que o mapeamento semântico seja idêntico ao KMD AMD.
+
+Implicações para RADV:
+- BO import deve produzir um objeto que o KMD consiga mapear
+- VA pode ser controlado por VM/IOVA Samsung
+- flags de proteção/cache podem ser relevantes
+- metadata/dma-buf attachment pode alterar a aceitação

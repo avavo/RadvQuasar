@@ -1,0 +1,25 @@
+RADV XCLIPSE 940 — 06 Memory Model Analysis
+========================================================================
+Source: 24_MEMORY_MODEL_ANALYSIS.txt
+
+ANÁLISE DO MODELO DE MEMÓRIA
+
+Há pelo menos três categorias úteis para experimento:
+A) system
+B) system-uncached
+C) system-secure-gpu_buffer
+
+C é definido no DTS como carveout reservado, secure, protection_id=9 e alinhamento 64 KiB.
+
+Isso sugere que a camada SGPU diferencia classes de memória de maneira que um BO genérico não necessariamente reproduz.
+
+Perguntas técnicas:
+- PRIME_FD_TO_HANDLE aceita todos os dma-buf fds ou apenas exporters compatíveis?
+- o exporter do Samsung DMA heap popula metadata necessário?
+- o SGPU confere flags secure/protection_id?
+- o BO import cria handle GEM ou um objeto proprietário?
+- a faixa física do carveout já possui contrato com o sysmmu?
+- o alignment 64 KiB é requisito de hardware, KMD ou somente heap?
+
+Experimento mínimo:
+para o mesmo tamanho, criar buffers em system, system-uncached e gpu heap e comparar import, query_info e VA.

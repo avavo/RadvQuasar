@@ -1,0 +1,29 @@
+NOVO SCAFFOLD radv-xclipse940
+
+Foi criado um scaffold limpo (~290 linhas) para bring-up.
+
+sgpu_backend.c:
+- abre /dev/dri/renderD128
+- dlopen /vendor/lib64/libdrm_sgpu.so
+- procura símbolos como amdgpu_device_initialize, amdgpu_cs_submit, sgpu_bo_alloc, sgpu_cs_submit
+- atualmente apenas verifica presença de símbolos
+- NÃO aloca BO real, NÃO mapeia VA e NÃO submete GPU
+
+xclipse_profile.c:
+- usa dados estáticos já capturados
+- 12 CUs
+- 1 SE
+- 2 SA/SE
+- 2 SIMD/CU
+- wavefront 64
+
+EVIDENCE.md/DESIGN.md:
+- declaram explicitamente que é camada de bring-up
+- não reivindicam driver de produção
+- não assumem compatibilidade de ABI sem validação
+
+Probe:
+xclipse-sgpu-probe é read-only e não deve submeter trabalho GPU.
+
+Limitação central:
+esse scaffold não substitui os artefatos de runtime antigos; ele precisa ser complementado pelo teste de BO/VA/CS real.

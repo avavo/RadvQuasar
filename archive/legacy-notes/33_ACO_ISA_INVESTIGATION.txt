@@ -1,0 +1,14 @@
+ROTA DE INVESTIGAÇÃO ACO -> ISA
+
+Passos:
+1. identificar versão do Mesa/RADV usado no pacote
+2. identificar target backend escolhido
+3. gerar shader simples com ACO para candidatos GFX10.x
+4. obter dump ISA
+5. comparar instruções/encoding com pistas do driver Samsung
+6. mapear recursos: wave64, LDS, SGPR/VGPR, descriptors, images, barriers
+7. localizar qualquer código/strings de ISA no driver stock
+8. correlacionar geração de PM4 e dispatch/draw
+
+Importante:
+se o hardware usar ISA parecida com RDNA/GFX10, isso reduz trabalho de compiler adaptation, mas não elimina KMD/PM4/firmware.

@@ -1,0 +1,43 @@
+RADV XCLIPSE 940 — 04 Architecture Graph
+========================================================================
+Source: 47_ARCHITECTURE_GRAPH.txt
+
+ARQUITETURA EM ASCII
+
+                  Android / Eden
+                        |
+                        v
+                Vulkan Loader/Bridge
+                        |
+                        v
+                 libvulkan_radeon.so
+                        |
+                        v
+                RADV / winsys AMDGPU
+                        |
+                        v
+                 libdrm_sgpu.so
+                        |
+              +---------+---------+
+              |                   |
+              v                   v
+        DRM ioctls           DMA-BUF/Heap
+              |                   |
+              +---------+---------+
+                        |
+                        v
+                   SGPU KMD
+                        |
+                        v
+                 IOMMU/SMMU v9
+                        |
+                        v
+                   Xclipse 940
+                        |
+                 +------+------+
+                 |             |
+              firmware       memory
+              PFP/ME/MEC     carveouts/heaps
+
+Shader side:
+NIR -> ACO -> ISA/GFX target -> command/state setup -> CS/PM4 -> SGPU -> GPU

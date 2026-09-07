@@ -1,0 +1,17 @@
+PRÓXIMOS PASSOS PRIORIZADOS
+
+P0 - Reproduzir exatamente o fail de BO import.
+P1 - Identificar o heap GPU correto e comparar system/system-uncached/system-secure-gpu_buffer.
+P2 - Fazer strace capturando open/ioctl/close/mmap e errno.
+P3 - Identificar implementação do samsung,dma-heap-carveout e protection_id=9 no kernel.
+P4 - Descobrir definição de &gpu_buffer no DTS.
+P5 - Validar BO import pelo helper original e, se necessário, reproduzir PRIME FD->handle diretamente.
+P6 - Fazer VA map e VM realmente.
+P7 - Fazer CS submit mínimo e esperar fence.
+P8 - Só após P7 partir para PM4/ISA/ACO.
+P9 - Integrar memória Vulkan/RADV.
+P10 - Validar driver selection no Eden.
+P11 - WSI, swapchain, gralloc e DCC/metadata.
+
+Regra:
+não pular para ACO/overrides de GFX10 enquanto o KMD não executar um primeiro trabalho verificável.

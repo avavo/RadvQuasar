@@ -1,0 +1,31 @@
+TESTE RUNTIME HISTÓRICO
+
+Último resultado resumido do test_standalone:
+RADV XCLIPSE ABI TEST
+- abriu /dev/dri/renderD128: OK
+- dlopen /vendor/lib64/libdrm_sgpu.so: OK
+- ARM64 Android 34
+- amdgpu_device_initialize: SUCCESS
+- DRM: 3.42.0
+- GPU ID: 0x73a0
+- family: 147
+- amdgpu_cs_ctx_create: SUCCESS
+- amdgpu_cs_ctx_free: SUCCESS
+- DMA-Heap allocation: SUCCESS, fd de exemplo 7
+- amdgpu_bo_import: FAIL, retorno -1
+
+O teste não chegou a provar:
+- BO usable depois do import
+- amdgpu_bo_va_op
+- GPU VA mapping real
+- CS submit
+- PM4 executado
+- fence/sync
+- renderização
+- Vulkan RADV em Eden
+
+Sequência conhecida do test_standalone:
+open(renderD128) -> dlopen(libdrm_sgpu.so) -> amdgpu_device_initialize -> amdgpu_query_info(DEV_INFO) -> amdgpu_cs_ctx_create -> DMA-Heap alloc -> amdgpu_bo_import -> amdgpu_bo_va_op -> amdgpu_cs_ctx_free -> amdgpu_device_deinitialize
+
+Problema operacional posterior:
+os binários test_standalone/vk_radv_probe não estavam mais presentes em /sdcard/Download/radv. A reconstrução deles passou a ser necessária.

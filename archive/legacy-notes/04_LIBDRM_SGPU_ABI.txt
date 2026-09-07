@@ -1,0 +1,49 @@
+LIBDRM_SGPU - ABI OBSERVADA
+
+Biblioteca: /vendor/lib64/libdrm_sgpu.so
+NEEDED observado:
+- libdrm.so
+- libc++.so
+- libc.so
+- libm.so
+- libdl.so
+
+Exports amdgpu_* encontrados incluem:
+- amdgpu_device_initialize/deinitialize/get_fd
+- amdgpu_query_info
+- amdgpu_query_gpu_info
+- amdgpu_query_hw_ip_count/info
+- amdgpu_query_heap_info
+- amdgpu_query_firmware_version
+- amdgpu_query_sw_info
+- amdgpu_query_sensor_info
+- amdgpu_query_video_caps_info
+- amdgpu_get_marketing_name
+- amdgpu_bo_alloc
+- amdgpu_bo_import/export
+- amdgpu_bo_query_info
+- amdgpu_bo_set_metadata
+- amdgpu_bo_cpu_map/unmap
+- amdgpu_bo_va_op
+- amdgpu_bo_va_op_raw
+- amdgpu_bo_wait_for_idle
+- amdgpu_create_bo_from_user_mem
+- amdgpu_bo_list_*
+- amdgpu_cs_ctx_create/create2/create3/free
+- amdgpu_cs_submit
+- amdgpu_cs_submit_raw
+- amdgpu_cs_submit_raw2
+- amdgpu_va_range_alloc/free/query
+- amdgpu_vm_reserve_vmid/unreserve_vmid
+- syncobj/semaphore helpers
+
+Imports relevantes:
+- drmIoctl
+- drmCommandWrite
+- drmCommandWriteRead
+- drmPrimeFDToHandle
+- drmPrimeHandleToFD
+- drmSyncobj*
+
+Conclusão:
+A biblioteca é claramente próxima da família libdrm_amdgpu e contém extensão Samsung/SGPU. A compatibilidade precisa ser medida por comportamento, não apenas pelos nomes dos símbolos.

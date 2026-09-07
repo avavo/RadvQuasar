@@ -1,0 +1,18 @@
+RADV XCLIPSE 940 — 08 Risk Register
+========================================================================
+Source: 42_RISK_REGISTER.txt
+
+RISCOS TÉCNICOS
+
+R1: ABI aparenta AMD, mas semântica pode ser diferente.
+R2: BO import pode depender de exporter/metadata proprietário.
+R3: heaps secure podem ter políticas não acessíveis ao Termux.
+R4: PM4 do RADV pode não ser aceito pelo firmware SGPU.
+R5: ISA alvo pode só ser parcialmente compatível.
+R6: WSI/Android pode ser uma camada adicional de incompatibilidade.
+R7: testes falsos positivos de Eden são possíveis se driver stock for carregado.
+R8: alterar GFX target cedo pode mascarar um problema de KMD/memória.
+R9: qualquer CS experimental incorreto pode causar GPU fault.
+
+Mitigação:
+progredir do read-only para BO/VA e só então para uma submissão mínima controlada.

@@ -1,0 +1,36 @@
+DISPOSITIVO OBSERVADO
+
+Plataforma do diagnóstico mais recente:
+- Samsung SM-S721B
+- Exynos 2400e / s5e9945
+- codinome citado: r12s
+- GPU: Xclipse 940
+- render node: /dev/dri/renderD128
+- driver DRM: sgpu
+- sysfs: /sys/class/drm/renderD128 -> ../../devices/platform/22200000.sgpu/drm/renderD128
+- device node: /sgpu@22200000
+- OF compatible: samsung-sgpu,samsung-sgpu
+- driver platform: /sys/bus/platform/drivers/sgpu
+
+Nota: houve referências anteriores a S926B/Exynos 2400 e S24+, mas o diagnóstico recente desta linha usa SM-S721B/S5E9945. Não misturar os dois alvos sem registrar a troca.
+
+GPU info reportada por test_standalone:
+- GPU ID: 0x73a0
+- family: 147
+- DRM: 3.42.0
+
+Propriedades Vulkan stock observadas em Xclipse 940:
+- vendorID: 0x144d
+- deviceID: 0x2600200
+- driverID: 21 (SAMSUNG_PROPRIETARY)
+- driverName: Samsung Proprietary driver
+- driverInfo: 24.0.534, git hash 1900168dcb
+- API: 1.3.279
+- ~168 extensões reportadas
+
+Shader core properties consultadas:
+- shaderEngineCount = 1
+- shaderArraysPerEngineCount = 2
+- computeUnitsPerShaderArray = 6
+- total de CUs ativos = 12
+- wavefrontSize = 64

@@ -1,0 +1,13 @@
+RADV XCLIPSE 940 — 07 User Supplied Source Notes
+========================================================================
+Source: 49_USER_SUPPLIED_SOURCE_NOTES.txt
+
+NOTAS DE FONTE FORNECIDAS DURANTE A INVESTIGAÇÃO
+
+- O usuário executou os comandos em Termux/Android.
+- O usuário confirmou que o test_standalone antigo fazia dlopen em runtime.
+- O usuário confirmou que deseja logs em /sdcard/Download/radv/.
+- A fonte do kernel usada para análise é ~/x940, com árvore Exynos.
+- O arquivo s5e9945-dma-heap.dtsi pertence a essa árvore.
+
+Estas notas servem somente para preservar contexto operacional do projeto.

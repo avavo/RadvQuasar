@@ -1,0 +1,26 @@
+RADV XCLIPSE 940 — 04 Reproduction Checklist
+========================================================================
+Source: 38_REPRODUCTION_CHECKLIST.txt
+
+CHECKLIST DE REPRODUÇÃO
+
+[ ] confirmar modelo/alvo do aparelho
+[ ] confirmar /dev/dri/renderD128
+[ ] confirmar driver=sgpu
+[ ] carregar libdrm_sgpu.so
+[ ] query GPU
+[ ] create/free context
+[ ] listar /dev/dma_heap
+[ ] testar system
+[ ] testar system-uncached
+[ ] testar system-secure-gpu_buffer
+[ ] capturar errno do import
+[ ] strace ioctl
+[ ] localizar &gpu_buffer no DTS
+[ ] localizar driver samsung,dma-heap-carveout
+[ ] testar VA map
+[ ] testar CS mínimo
+[ ] testar fence
+[ ] confirmar driver RADV no Eden
+[ ] render offscreen
+[ ] testar WSI

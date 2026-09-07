@@ -1,0 +1,24 @@
+RADV XCLIPSE 940 — 06 Minimal Experiment Protocol
+========================================================================
+Source: 52_MINIMAL_EXPERIMENT_PROTOCOL.txt
+
+PROTOCOLO DE EXPERIMENTO MÍNIMO
+
+1. Escolher buffer pequeno (ex.: 4 KiB ou maior conforme alinhamento).
+2. Tentar heap system.
+3. Registrar fd do dma-buf.
+4. Chamar amdgpu_bo_import.
+5. Registrar retorno e errno imediatamente.
+6. Repetir em system-uncached.
+7. Repetir em system-secure-gpu_buffer se o acesso for permitido.
+8. Comparar ioctl PRIME/DRM via strace.
+9. Só depois testar VA map.
+10. Nunca submeter shader/PM4 antes de validar o caminho de memória.
+
+Artefatos por execução:
+- stdout/stderr
+- strace
+- dmesg/tracepoint se permitido
+- heap usado
+- tamanho/alinhamento
+- retorno/errno

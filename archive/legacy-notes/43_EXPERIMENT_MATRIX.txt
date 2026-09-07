@@ -1,0 +1,28 @@
+MATRIZ DE EXPERIMENTOS
+
+Experimento A: DMA heap system -> import
+Objetivo: baseline.
+
+Experimento B: system-uncached -> import
+Objetivo: verificar influência de cache flags.
+
+Experimento C: system-secure-gpu_buffer -> import
+Objetivo: verificar heap dedicado ao SGPU.
+
+Experimento D: import + bo_query_info
+Objetivo: descobrir handle/flags/domain.
+
+Experimento E: import + va_op
+Objetivo: provar mapeamento.
+
+Experimento F: BO nativo via amdgpu_bo_alloc
+Objetivo: comparar com DMA-BUF import.
+
+Experimento G: CS mínimo
+Objetivo: provar command submission.
+
+Experimento H: shader trivial
+Objetivo: conectar ACO/ISA ao hardware.
+
+Experimento I: RADV device enumerado no Eden
+Objetivo: provar integração real.

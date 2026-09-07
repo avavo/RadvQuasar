@@ -1,0 +1,36 @@
+RADV XCLIPSE 940 — 02 Stock Samsung Vulkan
+========================================================================
+Source: 03_STOCK_SAMSUNG_VULKAN.txt
+
+DRIVER VULKAN PROPRIETÁRIO SAMSUNG
+
+A implementação stock é vulkan.samsung.so, diferente do RADV Mesa.
+
+Características observadas:
+- não é Mesa
+- binário grande e monolítico (~44 MB em análise citada)
+- possui milhares de referências a amdgpu (~10018 no levantamento citado)
+- não exporta diretamente toda a API de DRM/BO/CS; a lógica de submissão parece estar interna ao binário e/ou delegada em runtime
+- exporta helpers sgr_intf_* relacionados a gralloc/metadata
+- exporta vkEnumeratePhysicalDevices
+
+Strings e símbolos importantes:
+- Gfx10GenerateCmdDraw
+- Gfx10ClearDccComputeSetFirstPixelMsaa
+- SCOption_*
+- CbDbCachePolicyLru*
+- VANGOGH:gfx1033
+- VANGOGHLITE:gfx1040
+
+Interpretação:
+O driver parece usar conceitos/organização PAL/GFX10.x internamente. Isso é uma pista para ACO/ISA, não uma prova de identidade do hardware com uma GPU AMD Vangogh.
+
+Recursos Vulkan stock relevantes já observados:
+- VK_KHR_ray_tracing_pipeline
+- VK_KHR_ray_tracing_maintenance1
+- VK_EXT_descriptor_buffer
+- VK_EXT_graphics_pipeline_library
+- várias extensões AMD
+
+Advertência:
+Extensões Vulkan não provam compatibilidade de ISA, PM4, BO metadata, IOMMU ou KMD.

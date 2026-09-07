@@ -1,0 +1,19 @@
+GLOSSÁRIO
+
+RADV = driver Vulkan Mesa para GPUs AMD.
+SGPU = stack/kernel GPU Samsung.
+libdrm_sgpu = fork/extensão Samsung de libdrm com API amdgpu-like.
+BO = Buffer Object.
+DMA-BUF = mecanismo Linux para compartilhar buffers entre subsistemas.
+DMA-Heap = interface para alocar buffers compartilháveis.
+VA = Virtual Address.
+VM = Virtual Memory.
+CS = Command Submission.
+PM4 = família de pacotes/comandos usados no caminho AMD-like estudado.
+ACO = compiler backend de shaders da Mesa/RADV.
+NIR = representação intermediária de shader da Mesa.
+WSI = Window System Integration.
+DCC = Delta Color Compression.
+SMMU/IOMMU = tradução/proteção de endereços DMA.
+Eden = emulador/ambiente Android usado nos testes de Vulkan Windows/PC.
+Gralloc = alocador Android de buffers gráficos.

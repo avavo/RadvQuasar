@@ -1,0 +1,19 @@
+ROOT / PERMISSÕES
+
+Sem root:
+- análise ELF/strings/readelf/nm
+- compilar probes
+- chamar render node se permissões permitirem
+- usar APIs da libdrm
+- gerar shaders/ISA
+
+Com root ou permissões elevadas:
+- dmesg completo
+- sysfs sensível
+- tracepoints de kernel dependendo de configuração
+- ptrace/process maps de outros processos
+- acesso a heaps protegidos
+
+Observação:
+/sys/kernel/tracing/events/iommu existe, mas acesso de escrita/enable pode exigir root.
+/proc/iomem foi negado no diagnóstico.

@@ -1,0 +1,19 @@
+MATRIZ DE EVIDÊNCIAS
+
+Item | Estado | Evidência
+renderD128 | PROVADO | open do test standalone
+libdrm_sgpu | PROVADO | dlopen e símbolos
+amdgpu_device_initialize | PROVADO | retorno SUCCESS
+GPU query | PROVADO | ID 0x73a0/family 147
+CS context create/free | PROVADO | SUCCESS
+DMA heap alloc | PROVADO | fd retornado
+BO import | FALHA | -1
+VA map real | NÃO PROVADO | não passou import
+CS submit | NÃO PROVADO | teste parou antes
+GPU execution | NÃO PROVADO | sem submit
+RADV ativo no Eden | NÃO PROVADO | antigo teste foi falso positivo
+ACO ISA executável | NÃO PROVADO | análise estática apenas
+IOMMU ativo | PROVADO | módulos/sysfs/tracing
+GPU DMA heap | PROVADO | DTS gpu_buffer_dma_heap
+Samsung PAL/GFX10 strings | PROVADO | strings/símbolos de vulkan.samsung.so
+Identidade literal com AMD Vangogh | NÃO PROVADO | só nomes internos

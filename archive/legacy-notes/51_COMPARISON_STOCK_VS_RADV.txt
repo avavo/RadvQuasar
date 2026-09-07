@@ -1,0 +1,18 @@
+STOCK SAMSUNG VS RADV — COMPARAÇÃO
+
+Aspecto | Stock Samsung | RADV alvo
+Driver Vulkan | proprietário | Mesa RADV
+User-space DRM | libdrm_sgpu | pode reutilizar libdrm_sgpu
+Render node | renderD128 | renderD128
+GPU query | funciona | funciona via ABI
+Context | funciona | funciona no probe
+BO import | implementação conhecida no stock, ainda a estudar | falha no teste atual
+VA/VM | interno/stock | pendente
+CS | interno/stock | pendente
+Shader | fluxo Samsung/PAL-like | NIR/ACO
+ISA | desconhecida em detalhe | ainda não provada
+WSI | Samsung/gralloc | pendente
+Eden | stock é carregado quando RADV não é selecionado | seleção ainda não provada
+
+Objetivo da comparação:
+obter o mínimo de diferença necessário entre caminho que funciona e caminho RADV.

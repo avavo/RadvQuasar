@@ -1,0 +1,18 @@
+RADV XCLIPSE 940 — 01 Eden Integration
+========================================================================
+Source: 12_EDEN_INTEGRATION.txt
+
+EDEN
+
+Observação histórica importante:
+Um teste em Eden chegou a renderizar Little Nightmares usando uma lib customizada, mas foi posteriormente descoberto que Eden estava ignorando essa .so e carregando o driver Samsung padrão. Portanto o sucesso visual NÃO prova RADV ativo.
+
+Pacote Eden:
+- vulkan.radv_eden.so é tratado como helper de integração
+- libvulkan_radeon.so é a implementação RADV principal
+
+Problema geral:
+Eden pode escolher driver por manifest, namespace, hw modules, Vulkan loader rules ou integração interna.
+
+Prova necessária:
+registrar explicitamente a biblioteca carregada e o caminho de driver durante o processo Eden, além de enumerar driverID/driverName da instância/device.

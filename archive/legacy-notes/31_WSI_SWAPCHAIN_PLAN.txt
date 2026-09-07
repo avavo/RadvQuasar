@@ -1,0 +1,18 @@
+WSI / SWAPCHAIN
+
+WSI só deve ser atacado depois do compute/render offscreen básico.
+
+Componentes:
+- VkSurface Android
+- ANativeWindow
+- gralloc
+- dma-buf
+- image allocation
+- format/modifier
+- acquire/release fence
+- PRESENT
+
+O driver stock possui helpers sgr_intf_* relacionados a gralloc/metadata, sugerindo uma camada Samsung específica.
+
+Meta:
+reutilizar o mecanismo Android necessário sem deixar a WSI mascarar problemas de hardware bring-up.

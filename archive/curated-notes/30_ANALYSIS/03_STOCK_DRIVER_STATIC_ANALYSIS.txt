@@ -1,0 +1,23 @@
+RADV XCLIPSE 940 — 03 Stock Driver Static Analysis
+========================================================================
+Source: 35_STOCK_DRIVER_STATIC_ANALYSIS.txt
+
+ANÁLISE ESTÁTICA DO STOCK DRIVER
+
+vulkan.samsung.so:
+- ~44 MB em levantamento citado
+- numerosas referências a amdgpu
+- strings de PAL/Gfx10
+- funções Gfx10* para draw/clear/cache
+- opções SCOption_*
+- políticas CbDbCachePolicyLru*
+- integração com gralloc via helpers sgr_intf_*
+
+libdrm_sgpu.so:
+- fork/extensão Samsung da família libdrm_amdgpu
+- exporta APIs amdgpu_*
+- chama drmCommandWrite, drmCommandWriteRead, drmIoctl
+- expõe funções sgpu_* internas
+
+Interesse:
+comparar callsites de BO, VA, CS, sync no driver stock com as chamadas que RADV produziria.

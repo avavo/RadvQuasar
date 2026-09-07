@@ -1,0 +1,21 @@
+RADV XCLIPSE 940 — 04 Dcc Metadata Considerations
+========================================================================
+Source: 32_DCC_METADATA_CONSIDERATIONS.txt
+
+DCC / METADATA
+
+Strings do stock incluem Gfx10ClearDccComputeSetFirstPixelMsaa e políticas de cache CbDb.
+
+Isso indica que compression/metadata podem ser parte significativa da cadeia de imagens.
+
+Para o primeiro bring-up:
+- desabilitar compressão/modifiers quando possível
+- usar formatos simples
+- evitar DCC/FMASK/metadata complexos
+- testar buffer linear simples
+
+Depois:
+- estudar metadata Samsung
+- comparar gralloc modifiers
+- comparar DCC behavior
+- estudar cache policies

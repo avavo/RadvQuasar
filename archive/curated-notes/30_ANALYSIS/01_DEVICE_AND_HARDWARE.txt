@@ -1,0 +1,97 @@
+RADV XCLIPSE 940 — 01 Device And Hardware
+========================================================================
+Source: 02_DEVICE_AND_HARDWARE.txt
+
+RADV / XCLIPSE 940 — DISPOSITIVO E HARDWARE
+==========================================
+
+DISPOSITIVO USADO NOS ÚLTIMOS TESTES
+-------------------------------------
+- Modelo: Samsung SM-S721B
+- SoC: Exynos 2400e / s5e9945
+- GPU: Xclipse 940
+- O trabalho também referencia um S24+ SM-S926B em análises de firmware/driver; não misturar os dois aparelhos sem indicação explícita.
+
+DRM / SYSFS
+-----------
+Foi observado:
+
+- /dev/dri/renderD128 = GPU 3D / SGPU
+- driver associado = sgpu
+- sysfs aproximado:
+  /sys/class/drm/renderD128 -> ../../devices/platform/22200000.sgpu/drm/renderD128
+- node DT:
+  /sgpu@22200000
+- OF compatible:
+  samsung-sgpu,samsung-sgpu
+- driver em /sys/bus/platform/drivers/sgpu
+
+Outro render node:
+- /dev/dri/renderD129 = exynos-drmdpu / display/composition
+
+PERMISSÕES OBSERVADAS
+---------------------
+Em um dump anterior /dev/dri/renderD128 apareceu como dispositivo DRM com permissões rw para usuários/grupos relevantes (root:graphics, major 226, minor 128).
+
+INFORMAÇÕES GPU OBSERVADAS
+--------------------------
+Durante o teste via libdrm_sgpu:
+- DRM version: 3.42.0
+- GPU ID: 0x73a0
+- DRM family: 147
+- amdgpu_device_initialize(): SUCCESS
+
+VULKAN STOCK — DADOS OBSERVADOS
+-------------------------------
+- vendorID: 0x144d
+- deviceID: 0x2600200
+- driverID: 21 = SAMSUNG_PROPRIETARY
+- driverName: Samsung Proprietary driver
+- driverInfo version: 24.0.534
+- git hash: 1900168dcb
+- device API: 1.3.279
+- extensões Vulkan observadas: 168
+
+Extensões notáveis relatadas:
+- VK_KHR_ray_tracing_pipeline
+- VK_KHR_ray_tracing_maintenance1
+- VK_EXT_descriptor_buffer
+- VK_EXT_graphics_pipeline_library
+- várias extensões AMD
+
+VK_AMD_shader_core_properties observado:
+- shaderEngineCount = 1
+- shaderArraysPerEngineCount = 2
+- computeUnitsPerShaderArray = 6
+- total ativo = 12 CUs
+- wavefrontSize = 64
+
+FIRMWARE SGPU
+-------------
+- sgpu_fw_version = 2.23.0
+- sgpu_rtl_cl_number = 0x0004ea15
+- me_fw_version = 0x00000005
+- mec_fw_version = 0x00000004
+- pfp_fw_version = 0x00000007
+- rlc_fw_version = 0x00000001
+- demais campos principais relatados como 0
+
+DEVFREQ / THERMAL / KERNEL
+---------------------------
+Logs anteriores mostraram frequências mínimas SGPU alterando entre aproximadamente:
+- 252000
+- 400000
+- 650000
+
+Também há módulos Samsung relacionados a profiler, DVFS e thermal.
+
+ATENÇÃO SOBRE GFX / RDNA
+-------------------------
+O marketing Samsung identifica Xclipse 940 como AMD RDNA 3.
+Porém, análise estática do driver proprietário mostrou strings internas:
+- VANGOGH:gfx1033
+- VANGOGHLITE:gfx1040
+- várias referências a Gfx10*
+- zero ocorrências relevantes de RDNA/gfx11 na análise relatada.
+
+Isso é uma pista de backend/modelo de compilação, mas NÃO prova que Xclipse 940 seja literalmente uma GPU AMD Vangogh nem que o KMD/PM4/ISA sejam idênticos aos AMD. O uso de nomes GFX10.x deve ser tratado como evidência do target interno do software Samsung.

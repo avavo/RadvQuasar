@@ -1,0 +1,19 @@
+DECISION LOG
+
+Decisão 1:
+Não chamar a renderização anterior no Eden de prova de RADV após descobrir carregamento do driver Samsung stock.
+
+Decisão 2:
+Usar libdrm_sgpu existente antes de reescrever uma camada DRM inteira, porque a ABI base já funciona em device init/query/context.
+
+Decisão 3:
+Não alterar ACO/GFX target como primeira correção do BO import.
+
+Decisão 4:
+Investigar DMA heaps e kernel DTS porque o dispositivo possui um heap GPU dedicado.
+
+Decisão 5:
+Instalar/usar strace 7.2 para capturar a syscall real em vez de inferir pelo retorno `-1`.
+
+Decisão 6:
+Separar fatos observados de hipóteses sobre Vangogh/GFX10.

@@ -1,0 +1,63 @@
+# Build outputs (do not commit)
+build/
+build-android/
+build-host-tests/
+builddir/
+out/
+.cmake/
+CMakeFiles/
+*.o
+*.a
+*.obj
+
+# Prebuilt / proprietary binaries (do not commit).
+# Get these from your device / NDK / GitHub Releases instead.
+*.so
+*.ko
+*.elf
+*.apk
+*.aab
+*.img
+*.bin
+*.core
+*.dmp
+vendor/*.so
+vendor/**/*.so
+packages/**/lib/*.so
+packages/**/*.so
+
+# Device dumps and private lab material
+data/raw/
+data/memory-dumps/
+data/queue-dumps/
+data/command-captures/
+captures/raw/
+*.log
+*.tmp
+
+# Archives
+*.zip
+*.tar
+*.tar.gz
+*.7z
+*.rar
+
+# Python / venv / cache
+.cache/
+.venv/
+__pycache__/
+*.pyc
+.vs/
+.idea/
+*.user
+*.suo
+
+# Samsung kernel snapshot (2.5 GB, reference-only, stays local).
+# See vendor/README.md for provenance and hashes.
+vendor/SM-S926B-opensource/
+
+# Secrets and local machine state
+.env
+*.pem
+*.key
+*.token

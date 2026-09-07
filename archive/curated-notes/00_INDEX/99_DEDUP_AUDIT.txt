@@ -1,0 +1,18 @@
+RADV XCLIPSE 940 — DEDUPLICATION / CLEANUP AUDIT
+============================================================
+
+Sources:
+- radv.zip (user supplied)
+- radv_xclipse940_reports_2026-09-06.zip (previous consolidated dossier)
+
+Cleanup rules:
+1. Exact whitespace-normalized duplicate contents are kept once.
+2. The canonical 00–53 project reports from the previous dossier are preferred over older same-topic copies.
+3. Raw evidence is retained once and separated from interpretation.
+4. Similar topics are not merged when the documents serve different roles (e.g. raw log vs analysis).
+5. Markdown report content was converted to UTF-8 .txt for consistent packaging.
+
+Result:
+- Clean, standardized folder hierarchy.
+- No exact duplicate text documents remain in the packaged set.
+- Historical analysis/source documents that are materially different are retained and explicitly placed under reference.

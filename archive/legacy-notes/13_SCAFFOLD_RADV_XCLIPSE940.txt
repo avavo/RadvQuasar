@@ -1,0 +1,57 @@
+SCAFFOLD RADV-XCLIPSE940 — O QUE ELE FAZ E O QUE NÃO FAZ
+=======================================================
+
+Foi criado um novo scaffold/repositório chamado radv-xclipse940, separado dos pacotes RADV antigos.
+
+ESCOPO APROXIMADO
+-----------------
+~290 linhas de C/Meson, voltadas a bring-up/diagnóstico.
+
+sgpu_backend.c
+-------------
+- abre /dev/dri/renderD128
+- faz dlopen("/vendor/lib64/libdrm_sgpu.so")
+- procura símbolos com dlsym
+- verifica presença de:
+  - amdgpu_device_initialize
+  - amdgpu_cs_submit
+  - sgpu_bo_alloc
+  - sgpu_cs_submit
+- NÃO chama efetivamente essas operações de GPU.
+
+xclipse_profile.c
+-----------------
+Mantém dados estáticos já capturados, como:
+- 12 CUs
+- 1 SE
+- 2 SA/SE
+- 2 SIMD/CU
+- wavefront 64
+
+Documentação
+------------
+EVIDENCE.md / DESIGN.md deixam explícito que é um bring-up layer e não uma implementação de driver completa.
+O projeto deliberadamente não assume compatibilidade de ioctl/ABI sem validação.
+
+xclipse-sgpu-probe
+------------------
+É read-only e não deve submeter trabalho à GPU.
+
+LIMITAÇÃO
+---------
+O scaffold não substitui os outputs que faltavam:
+- test_standalone.txt
+- test_import_trace.txt
+- dma_heap.txt
+- strings reais da libdrm_sgpu.so
+- nm/readelf de símbolos
+
+PAPEL CORRETO DO SCAFFOLD
+-------------------------
+Ele serve para:
+- documentar o contrato observado
+- validar carregamento de biblioteca
+- organizar fases
+- impedir que o projeto pule diretamente para ISA sem provar o KMD
+
+Ele NÃO serve para afirmar que RADV já conversa semanticamente com o SGPU em runtime.

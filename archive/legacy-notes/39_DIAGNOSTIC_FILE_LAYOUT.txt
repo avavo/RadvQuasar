@@ -1,0 +1,18 @@
+LAYOUT RECOMENDADO DE ARQUIVOS
+
+/sdcard/Download/radv/
+├── radv_xclipse940_reports/
+├── test_standalone.txt
+├── test_import_trace.txt
+├── dma_heap.txt
+├── s5e9945_dma_heap.txt
+├── memory_vm_current.txt
+├── drm_abi_hints_current.txt
+├── libdrm_sgpu_symbols.txt
+├── libdrm_sgpu_strings.txt
+├── amdgpu_symbols_needed.txt
+├── sgpu_diagnostico.txt
+└── sgpu_abi_diagnostico.txt
+
+Regra de logs:
+sempre usar tee para preservar stdout/stderr e facilitar comparação entre testes.

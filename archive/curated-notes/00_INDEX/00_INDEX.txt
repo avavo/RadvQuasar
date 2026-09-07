@@ -1,0 +1,108 @@
+RADV XCLIPSE 940 — FINAL CONSOLIDATED DOSSIER
+============================================================
+
+This archive merges the previously generated RADV Xclipse 940 dossier with the user-supplied radv.zip.
+All text is UTF-8 .txt, grouped by purpose. Exact duplicate content was removed. Redundant older topic copies were also excluded where a canonical report already exists; raw evidence is preserved once.
+
+STRUCTURE
+10_EXECUTIVE/    project state, summary, evidence quality
+20_EVIDENCE_RAW/  raw device/test/source outputs
+30_ANALYSIS/      hardware, stock driver, SGPU ABI, RADV architecture
+40_BRINGUP/       BO/VA/CS/sync/runtime bring-up
+50_ANDROID_EDEN/  loader, WSI, DMA-BUF/metadata integration
+60_ISA_ACO/       compiler/ISA/GFX investigation
+70_TIMELINE_LOGS/ timeline, commands, decisions, experiments, risks
+80_REFERENCE/     glossary, comparisons, source notes, proof of work
+
+FILE COUNT
+89
+
+FILES
+- 00_INDEX/README.txt
+- 10_EXECUTIVE/01_PROJECT_OVERVIEW.txt
+- 10_EXECUTIVE/02_EXECUTIVE_SUMMARY.txt
+- 10_EXECUTIVE/03_STATUS_SNAPSHOT.txt
+- 10_EXECUTIVE/04_REAL_VS_ASSUMED_EVIDENCE.txt
+- 20_EVIDENCE_RAW/05_RADV_PACKAGES.txt
+- 20_EVIDENCE_RAW/07_DMA_HEAP.txt
+- 20_EVIDENCE_RAW/08_IOMMU_SMMU.txt
+- 20_EVIDENCE_RAW/09_IOCTL_DRM_AMDGPU.txt
+- 20_EVIDENCE_RAW/13_SCAFFOLD_RADV_XCLIPSE940.txt
+- 20_EVIDENCE_RAW/15_FAILURES_AND_OPEN_QUESTIONS.txt
+- 20_EVIDENCE_RAW/17_EVIDENCE_MATRIX.txt
+- 20_EVIDENCE_RAW/19_RAW_MEMORY_VM.txt
+- 20_EVIDENCE_RAW/20_RAW_DMA_HEAP_DTS.txt
+- 20_EVIDENCE_RAW/21_RAW_SYMBOLS_NEEDED.txt
+- 20_EVIDENCE_RAW/22_RAW_TRACE_STATUS.txt
+- 20_EVIDENCE_RAW/23_KERNEL_SGPU_MAP.txt
+- 20_EVIDENCE_RAW/26_IOCTL_INVESTIGATION_METHOD.txt
+- 20_EVIDENCE_RAW/37_ROOT_AND_PERMISSIONS.txt
+- 20_EVIDENCE_RAW/39_DIAGNOSTIC_FILE_LAYOUT.txt
+- 20_EVIDENCE_RAW/Vulkan.txt
+- 20_EVIDENCE_RAW/amdgpu_symbols_needed.txt
+- 20_EVIDENCE_RAW/device_identity.txt
+- 20_EVIDENCE_RAW/dma_heap.txt
+- 20_EVIDENCE_RAW/dmesg_gpu.txt
+- 20_EVIDENCE_RAW/drm_abi_hints_current.txt
+- 20_EVIDENCE_RAW/drm_nodes.txt
+- 20_EVIDENCE_RAW/dt_resources.txt
+- 20_EVIDENCE_RAW/gpu_libs.txt
+- 20_EVIDENCE_RAW/libdrm_sgpu_strings.txt
+- 20_EVIDENCE_RAW/libdrm_sgpu_symbols.txt
+- 20_EVIDENCE_RAW/memory_vm_current.txt
+- 20_EVIDENCE_RAW/modules.txt
+- 20_EVIDENCE_RAW/nested_analysis.txt
+- 20_EVIDENCE_RAW/qlqr_nome.txt
+- 20_EVIDENCE_RAW/radv_renderD128.txt
+- 20_EVIDENCE_RAW/render.txt
+- 20_EVIDENCE_RAW/s5e9945_dma_heap.txt
+- 20_EVIDENCE_RAW/sgpu.txt
+- 20_EVIDENCE_RAW/sgpu_abi_diagnostico_copy.txt
+- 20_EVIDENCE_RAW/sgpu_amdgpu_abi_probe_copy.txt
+- 20_EVIDENCE_RAW/sgpu_diagnostico-1.txt
+- 20_EVIDENCE_RAW/sgpu_strings.txt
+- 20_EVIDENCE_RAW/sgpu_symbols.txt
+- 20_EVIDENCE_RAW/sgpu_sysfs.txt
+- 20_EVIDENCE_RAW/test_import_trace.txt
+- 20_EVIDENCE_RAW/test_standalone.txt
+- 20_EVIDENCE_RAW/vkjson-1.txt
+- 20_EVIDENCE_RAW/vkjson.txt
+- 20_EVIDENCE_RAW/vulkan_key_fields.txt
+- 20_EVIDENCE_RAW/vulkan_summary.txt
+- 20_EVIDENCE_RAW/vulkan_symbols.txt
+- 30_ANALYSIS/01_DEVICE_AND_HARDWARE.txt
+- 30_ANALYSIS/02_STOCK_SAMSUNG_VULKAN.txt
+- 30_ANALYSIS/03_STOCK_DRIVER_STATIC_ANALYSIS.txt
+- 30_ANALYSIS/04_LIBDRM_SGPU_ABI.txt
+- 30_ANALYSIS/05_RADV_ARCHITECTURE.txt
+- 30_ANALYSIS/06_MEMORY_MODEL_ANALYSIS.txt
+- 40_BRINGUP/01_BO_IMPORT_HYPOTHESES.txt
+- 40_BRINGUP/02_VA_VM_BRINGUP.txt
+- 40_BRINGUP/03_CS_SUBMIT_BRINGUP.txt
+- 40_BRINGUP/04_SYNC_FENCE_PLAN.txt
+- 40_BRINGUP/05_RUNTIME_TESTS.txt
+- 40_BRINGUP/06_MINIMAL_EXPERIMENT_PROTOCOL.txt
+- 50_ANDROID_EDEN/01_EDEN_INTEGRATION.txt
+- 50_ANDROID_EDEN/02_ANDROID_LOADER_EDEN.txt
+- 50_ANDROID_EDEN/03_WSI_SWAPCHAIN_PLAN.txt
+- 50_ANDROID_EDEN/04_DCC_METADATA_CONSIDERATIONS.txt
+- 60_ISA_ACO/01_ACO_ISA_INVESTIGATION.txt
+- 60_ISA_ACO/02_ISA_ACO_GFX10.txt
+- 60_ISA_ACO/03_GFX_TARGET_INTERPRETATION.txt
+- 70_TIMELINE_LOGS/01_PROJECT_TIMELINE.txt
+- 70_TIMELINE_LOGS/02_COMMAND_LOG.txt
+- 70_TIMELINE_LOGS/03_NEXT_STEPS.txt
+- 70_TIMELINE_LOGS/04_REPRODUCTION_CHECKLIST.txt
+- 70_TIMELINE_LOGS/05_EXPERIMENT_MATRIX.txt
+- 70_TIMELINE_LOGS/06_RESEARCH_QUESTIONS.txt
+- 70_TIMELINE_LOGS/07_DECISION_LOG.txt
+- 70_TIMELINE_LOGS/08_RISK_REGISTER.txt
+- 80_REFERENCE/01_GLOSSARY.txt
+- 80_REFERENCE/02_COMPARISON_STOCK_VS_RADV.txt
+- 80_REFERENCE/03_COMMAND_TEMPLATES.txt
+- 80_REFERENCE/04_ARCHITECTURE_GRAPH.txt
+- 80_REFERENCE/05_INTERPRETATION_RETURN_NEG1.txt
+- 80_REFERENCE/06_PROOF_OF_WORK.txt
+- 80_REFERENCE/07_USER_SUPPLIED_SOURCE_NOTES.txt
+- 80_REFERENCE/HISTORICAL_An_lise_completa_de_.txt
+- 80_REFERENCE/HISTORICAL_Compara_o_dos_tr_s_pacotes.txt

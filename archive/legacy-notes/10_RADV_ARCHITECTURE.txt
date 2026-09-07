@@ -1,0 +1,31 @@
+ARQUITETURA ALVO
+
+Camadas:
+Aplicação/Eden
+ -> loader Vulkan
+ -> RADV Vulkan
+ -> radv_amdgpu_winsys
+ -> libdrm_sgpu.so
+ -> /dev/dri/renderD128
+ -> SGPU KMD
+ -> IOMMU/SMMU
+ -> Xclipse 940
+
+Camadas ainda não validadas:
+- WSI Android/gralloc
+- dma-buf import/export completo
+- BO metadata/DCC
+- VA/VM
+- CS/PM4
+- sync/fences
+- código shader real executado pela GPU
+
+Bring-up recomendado em ordem:
+1. device/query/context
+2. BO alloc/import
+3. VA mapping
+4. command submission
+5. sync
+6. memória Vulkan
+7. shader compiler/ISA
+8. WSI/swapchain/Eden

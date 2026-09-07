@@ -1,0 +1,15 @@
+# Git attributes: keep line endings and diff behavior sane.
+* text=auto eol=lf
+
+# Large text captures: treat as text, allow diff.
+*.txt text
+*.log text
+*.json text
+*.md text
+
+# Binary artifacts that may appear locally (all git-ignored, listed for safety).
+*.so binary
+*.ko binary
+*.elf binary
+*.png binary
+*.pdf binary

@@ -1,0 +1,16 @@
+LINHA DO TEMPO RESUMIDA
+
+1. Foi criado/experimentado um port inicial RADV/Xclipse.
+2. Foram produzidos vários pacotes, inclusive versões integradas ao Eden.
+3. Um teste visual funcionou em jogo, depois descobriu-se que o Eden estava usando o driver Samsung stock.
+4. A investigação migrou para ABI real do SGPU.
+5. libdrm_sgpu.so foi analisada e mostrou forte relação com libdrm_amdgpu.
+6. test_standalone provou device init/query/context.
+7. DMA heap allocation funcionou.
+8. BO import falhou com -1.
+9. O teste binário se perdeu do diretório atual.
+10. strace 7.2 foi instalado para permitir reconstrução precisa.
+11. O kernel/DTS s5e9945 foi investigado.
+12. Foi encontrado o gpu_buffer_dma_heap com carveout/secure/protection_id=9/alignment 64 KiB.
+13. IOMMU/SMMU Samsung foi confirmado.
+14. O próximo foco passou a ser memória/BO import, depois VA/CS, depois ISA/ACO.

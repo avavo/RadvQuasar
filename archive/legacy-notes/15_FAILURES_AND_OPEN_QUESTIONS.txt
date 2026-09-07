@@ -1,0 +1,70 @@
+FALHAS E PERGUNTAS ABERTAS
+===========================
+
+FALHAS CONFIRMADAS
+-------------------
+1. amdgpu_bo_import() falha com -1 no teste de runtime.
+2. test_standalone original não está mais presente na localização usada posteriormente.
+3. test_import_trace.txt não contém um trace útil porque o binário correto não foi encontrado/executado pelo strace.
+4. /proc/iomem está bloqueado no contexto usado.
+5. alguns DMA-heaps estão sujeitos a permission denied em Termux.
+6. Eden anteriormente não demonstrou carregar de forma confiável o RADV customizado.
+
+QUESTÕES SOBRE MEMÓRIA
+----------------------
+- Qual heap o vulkan.samsung.so usa para buffers Vulkan?
+- O heap correto é system, system-uncached ou system-secure-gpu_buffer?
+- O PRIME FD precisa vir de um allocator específico?
+- O DMA-BUF carrega metadata específica?
+- protection_id=9 tem papel no acesso do SGPU ao buffer?
+- Qual é a definição da região &gpu_buffer?
+- Qual é o alinhamento efetivo esperado pelo KMD?
+
+QUESTÕES SOBRE IMPORT
+---------------------
+- Qual ioctl exato falha?
+- Qual errno real é retornado?
+- É DRM_IOCTL_PRIME_FD_TO_HANDLE ou outra etapa?
+- O SGPU exige metadata/flags que o dma_heap genérico não fornece?
+- amdgpu_bo_import no fork Samsung diverge do upstream?
+
+QUESTÕES SOBRE VA/VM
+--------------------
+- amdgpu_bo_va_op usa a mesma struct/flags da UAPI AMD?
+- Há tradução interna para SMMU IOVA?
+- Há necessidade de flags Samsung adicionais?
+
+QUESTÕES SOBRE CS
+------------------
+- amdgpu_cs_submit chega a ser aceito pelo SGPU?
+- O command stream usa PM4 realmente compatível?
+- Há firmware/MEC/ME/PFP específicos?
+- O queue/context setup tem campos adicionais?
+
+QUESTÕES SOBRE ISA/ACO
+----------------------
+- O target interno gfx1033/gfx1040 é só naming ou indica compatibilidade de ISA real?
+- O hardware aceita as instruções que ACO emite para o target escolhido?
+- DCC/cache/image instructions coincidem?
+- Existem opcodes ou packet formats Samsung-specific?
+
+QUESTÕES SOBRE EDEN
+-------------------
+- Qual arquivo exatamente o loader escolhe?
+- O helper vulkan.radv_eden.so participa da seleção ou apenas da integração?
+- O JSON é suficiente para override?
+- O driver é filtrado pela ABI Android/namespace?
+
+QUESTÕES DE SEGURANÇA / ACESSO
+------------------------------
+- Quais operações exigem root?
+- Quais tracepoints podem ser lidos como usuário comum?
+- O dmesg pode ser acessado no ambiente atual?
+
+REGRA DE OURO
+-------------
+Não avançar para otimizações de desempenho ou compatibilidade de jogos enquanto:
+- BO import
+- VA
+- CS submit
+não forem comprovados com evidência de runtime.

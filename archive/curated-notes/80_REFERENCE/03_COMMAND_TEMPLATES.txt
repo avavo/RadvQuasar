@@ -1,0 +1,33 @@
+RADV XCLIPSE 940 — 03 Command Templates
+========================================================================
+Source: 46_COMMAND_TEMPLATES.txt
+
+TEMPLATES DE COMANDO
+
+# testar presença do device
+ls -l /dev/dri/renderD128
+
+# conferir driver
+readlink -f /sys/class/drm/renderD128/device/driver
+cat /sys/class/drm/renderD128/device/modalias 2>/dev/null
+
+# heaps
+ls -la /dev/dma_heap/
+
+# DTS
+sed -n '1,130p' ~/x940/kernel/arch/arm64/boot/dts/exynos/s5e9945-dma-heap.dtsi
+
+grep -RIn "gpu_buffer" ~/x940/kernel/arch/arm64/boot/dts/exynos 2>/dev/null | head -100
+
+grep -RIn 'samsung,dma-heap-carveout' ~/x940/kernel 2>/dev/null | head -100
+
+grep -RIn 'protection_id' ~/x940/kernel 2>/dev/null | head -100
+
+# símbolos
+readelf -Ws /vendor/lib64/libdrm_sgpu.so | grep -E 'amdgpu_|sgpu_'
+
+# tracing
+strace -f -e trace=openat,openat2,ioctl,close,mmap,munmap ./test_standalone 2>&1 | tee test_import_trace.txt
+
+# dmesg, quando permitido
+su -c 'dmesg | grep -iE "sgpu|drm|gpu|iommu|fault|error"'

@@ -1,0 +1,34 @@
+IOCTL DRM/AMDGPU
+
+A investigação está usando a UAPI AMDGPU como referência, sem assumir identidade total do SGPU.
+
+Comandos DRM_AMDGPU conhecidos na UAPI upstream analisada:
+GEM_CREATE 0x00
+GEM_MMAP 0x01
+CTX 0x02
+BO_LIST 0x03
+CS 0x04
+INFO 0x05
+GEM_METADATA 0x06
+GEM_WAIT_IDLE 0x07
+GEM_VA 0x08
+WAIT_CS 0x09
+GEM_OP 0x10
+GEM_USERPTR 0x11
+WAIT_FENCES 0x12
+VM 0x13
+FENCE_TO_HANDLE 0x14
+SCHED 0x15
+USERQ 0x16
+USERQ_SIGNAL 0x17
+USERQ_WAIT 0x18
+GEM_LIST_HANDLES 0x19
+
+Ponto crítico:
+O número 0x04 passado a drmCommandWriteRead por amdgpu_cs_submit_raw é o número do comando DRM_AMDGPU_CS, não necessariamente o número hexadecimal final da syscall ioctl. O valor final depende de DRM_COMMAND_BASE, _IOC e do tamanho da struct.
+
+Evidência estática:
+amdgpu_cs_submit_raw e amdgpu_cs_submit_raw2 foram vistos chamando drmCommandWriteRead com comando 4 e estrutura de 24 bytes.
+
+Próximo objetivo:
+observar request, tamanho, errno e argumentos de DRM PRIME/GEM/VA/CS usando strace ou código próprio, em vez de adivinhar valores.

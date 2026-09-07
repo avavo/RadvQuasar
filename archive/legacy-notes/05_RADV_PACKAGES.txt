@@ -1,0 +1,33 @@
+PACOTES/PERFIS CONHECIDOS
+
+1) RADV Xclipse Port.zip
+- protótipo antigo
+- 2 arquivos
+- zip ~4,287,149 bytes
+- libvulkan_radeon_work.so ~17,947,640 bytes
+- meta.json
+- considerado protótipo inicial/insuficiente
+
+2) radv_xclipse_s24_package.zip
+- pacote mais completo para diagnóstico
+- 13 arquivos
+- ~6,571,453 bytes
+- lib/libvulkan_radeon.so ~19,491,032 bytes
+- lib/libc++_shared.so ~9,236,352 bytes
+- hw/vulkan.radv_eden.so ~9,944 bytes
+- cópia raiz de vulkan.radv_eden.so
+- bin/vk_radv_probe
+- bin/test_standalone
+- scripts/docs/config/checksums
+- etc/radv_xclipse.json
+- caminhos internos com barras invertidas em uma versão, potencialmente problemáticos no Android/Linux
+
+3) radv-xclipse940-eden-fixed.zip
+- pacote reduzido
+- 3 arquivos
+- ~6,493,023 bytes
+- mesma libvulkan_radeon.so e libc++_shared.so do pacote 2
+- sem probes/scripts/config extras
+
+Interpretacão do helper:
+vulkan.radv_eden.so parece ser uma camada/helper de integração Eden. A engine principal RADV é libvulkan_radeon.so.

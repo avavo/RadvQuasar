@@ -1,0 +1,25 @@
+STATUS SNAPSHOT - 2026-09-06
+
+NOTA DE CONSOLIDAÇÃO: quadro histórico abaixo. Ver PORT_STATUS.md.
+BO import: encontrado tipo incorreto (1 em vez de 2) no test_standalone fornecido.
+VA/VM: probe_SM-S721B.txt já registra map/unmap bem-sucedidos via ioctl direto.
+Novos probes executados no SM-S926B: memória, importação, VA de BO importado,
+contexto e sync_file CPU passaram. CS/fence GPU continuam pendentes.
+Logs: data/devices/SM-S926B/2026-09-06-bringup/RESULTS.md.
+
+CAMADA 0 - DEVICE: OK
+CAMADA 1 - DRM NODE: OK
+CAMADA 2 - libdrm_sgpu LOAD: OK
+CAMADA 3 - DEVICE INIT/QUERY: OK
+CAMADA 4 - CONTEXT: OK
+CAMADA 5 - DMA HEAP ALLOCATION: OK
+CAMADA 6 - BO IMPORT: OK (PRIME direto + libdrm, 4/64 KiB, repetição 10/10)
+CAMADA 7 - VA/VM: OK (nativo e BO importado, map/unmap)
+CAMADA 8 - CS SUBMIT: PENDENTE
+CAMADA 9 - FENCE/SYNC: OK (syncobj/sync_file CPU; fence GPU pendente)
+CAMADA 10 - SHADER/ISA: INVESTIGAÇÃO ESTÁTICA
+CAMADA 11 - RADV NO EDEN: NÃO PROVADO
+CAMADA 12 - WSI: PENDENTE
+
+Interpretação:
+o projeto fechou memory/BO e sync CPU no SM-S926B; continua antes de CS/compute GPU.

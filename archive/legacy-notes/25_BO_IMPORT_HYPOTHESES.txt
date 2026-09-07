@@ -1,0 +1,13 @@
+HIPÓTESES PARA amdgpu_bo_import = -1
+
+H1: DMA-BUF exporter incompatível com PRIME import.
+H2: heap system escolhido não é o heap que o SGPU usa para GPU.
+H3: metadata/flags não batem com o que SGPU espera.
+H4: tamanho/alinhamento do buffer não atende requisito SGPU.
+H5: o import exige um ioctl Samsung adicional não exposto pela função padrão.
+H6: o fd é válido para dma_heap mas não é aceito pelo render node/namespace daquele processo.
+H7: a função retorna -1 mascarando errno interno; precisamos capturar errno ou logging.
+H8: há diferença entre dma-buf import para gralloc e import para BO GPU.
+
+Não escolher H1-H8 sem experimento.
+A evidência mais promissora atualmente é a existência do gpu_buffer_dma_heap dedicado.

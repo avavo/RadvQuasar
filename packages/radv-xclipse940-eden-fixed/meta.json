@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "RADV Xclipse 940 SGPU",
+  "description": "Mesa RADV experimental build for Samsung Xclipse 940 SGPU",
+  "author": "RADV-Xclipse Project",
+  "packageVersion": "1",
+  "vendor": "Mesa",
+  "driverVersion": "Mesa 26.2.0-devel",
+  "minApi": 34,
+  "libraryName": "libvulkan_radeon.so"
+}

@@ -1,0 +1,22 @@
+RADV XCLIPSE 940 — 05 Interpretation Return Neg1
+========================================================================
+Source: 53_INTERPRETATION_OF_RETURN_NEG1.txt
+
+O QUE `-1` SIGNIFICA
+
+O valor -1, isoladamente, não identifica a causa.
+
+Possibilidades:
+- errno definido para EBADF/EINVAL/EOPNOTSUPP/EACCES/etc.
+- wrapper normalizou erro negativo de uma API interna
+- ioctl falhou e a função converteu para -1
+- PRIME FD inválido para aquele render node
+
+Portanto, o objetivo imediato é obter:
+1. errno
+2. request ioctl
+3. fd de origem
+4. caminho do exporter
+5. handler do kernel
+
+Isso permite transformar o fail em uma hipótese testável.

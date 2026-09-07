@@ -1,0 +1,15 @@
+RADV XCLIPSE 940 — 02 Executive Summary
+========================================================================
+Source: 18_EXECUTIVE_SUMMARY.txt
+
+RESUMO EXECUTIVO
+
+O projeto atingiu o ponto em que a hipótese AMDGPU-like deixou de ser apenas especulação. A libdrm_sgpu exporta uma quantidade extensa de amdgpu_* e usa primitivas DRM padrão, inclusive drmCommandWriteRead.
+
+O teste real já abre o render node, inicializa o dispositivo, consulta informações e cria/destrói contexto. Isso é forte evidência de compatibilidade ABI básica.
+
+A primeira barreira concreta é BO import. O kernel possui IOMMU/SMMU Samsung ativo e um DMA heap explicitamente reservado para GPU chamado system-secure-gpu_buffer, com carveout, secure, protection_id=9 e alignment de 64 KiB.
+
+Portanto, o caminho de memória merece prioridade absoluta. Ainda não existe prova de que RADV consiga mapear ou submeter qualquer trabalho ao Xclipse 940.
+
+A análise estática do Samsung Vulkan mostra nomes Gfx10/VANGOGH/VANGOGHLITE e wave64, sugerindo um caminho plausível de investigação com ACO/GFX10.x, mas isso é uma hipótese de compatibilidade, não uma confirmação.

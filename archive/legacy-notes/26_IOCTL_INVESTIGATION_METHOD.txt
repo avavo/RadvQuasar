@@ -1,0 +1,19 @@
+MÉTODO DE INVESTIGAÇÃO DE IOCTL
+
+Não usar apenas os números 0x00, 0x04 etc. Esses são comandos DRM, não necessariamente requests finais da syscall.
+
+Método A: strace
+Capturar open/openat, ioctl, close, mmap, munmap.
+Registrar fd, request, retorno e errno.
+
+Método B: instrumentar código C
+Antes/depois de drmIoctl/drmCommandWrite/Read, imprimir fd, command, buffer size e retorno.
+
+Método C: static analysis da libdrm_sgpu.so
+Disassemblar wrapper amdgpu_bo_import e seguir a chamada para drmPrimeFDToHandle/drmIoctl/drmCommandWrite.
+
+Método D: kernel source
+Localizar handlers de DRM SGPU para o request e a struct UAPI.
+
+Saída desejada:
+user-space call -> DRM request -> kernel handler -> objeto GEM/SGPU -> IOMMU mapping.

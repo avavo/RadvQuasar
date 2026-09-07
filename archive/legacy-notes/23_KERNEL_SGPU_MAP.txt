@@ -1,0 +1,34 @@
+MAPA DO KERNEL/SGPU
+
+DRM node:
+/dev/dri/renderD128
+
+Driver:
+sgpu
+
+Sysfs:
+/sys/class/drm/renderD128/device/driver -> /sys/bus/platform/drivers/sgpu
+
+Platform node:
+/sgpu@22200000
+
+Firmware/SGPU values capturados:
+sgpu_fw_version=2.23.0
+sgpu_rtl_cl_number=0x0004ea15
+me_fw_version=0x00000005
+mec_fw_version=0x00000004
+pfp_fw_version=0x00000007
+rlc_fw_version=0x00000001
+
+Tracepoint names observados incluem sgpu_job_dependency e sgpu_pio_map_queue_* e sgpu_pm_monitor_update.
+
+Kernel modules relevantes:
+gpu_sched
+drm_ttm_helper
+drm_display_helper
+samsung_iommu_v9
+samsung_iommu_group_v9
+sgpu
+
+Conclusão:
+existe infraestrutura suficiente no kernel para investigar scheduling, IOMMU, memória e runtime SGPU sem depender apenas de user-space.

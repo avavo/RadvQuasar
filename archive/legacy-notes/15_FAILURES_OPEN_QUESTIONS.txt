@@ -1,0 +1,23 @@
+FALHAS E QUESTÕES ABERTAS
+
+Falhas observadas:
+1. amdgpu_bo_import retornou -1
+2. test_standalone não estava mais disponível em /sdcard/Download/radv
+3. vk_radv_probe também não estava disponível no diretório atual
+4. test_import_trace.txt existia como referência, mas nenhum strace real havia sido executado naquela etapa
+5. /proc/iomem: Permission denied
+6. vários DMA-heaps: Permission denied
+7. um teste antigo de Eden deu falso positivo por carregamento do driver Samsung stock
+
+Questões:
+- qual heap deve alimentar BO de GPU?
+- por que PRIME_FD_TO_HANDLE ou equivalente falha?
+- qual struct/metadata é exigida pelo SGPU?
+- como o KMD associa dma-buf ao espaço VA?
+- quais flags cache/secure/protection são necessárias?
+- quais ioctls de VA/VM são aceitos?
+- quais parâmetros de CS o firmware exige?
+- qual PM4 é gerado pelo Samsung?
+- ACO gera ISA executável no Xclipse 940?
+- a GPU aceita um conjunto GFX10.x sem adaptações?
+- como Eden realmente seleciona o driver?

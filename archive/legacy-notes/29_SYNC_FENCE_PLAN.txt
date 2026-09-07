@@ -1,0 +1,12 @@
+SYNC / FENCES
+
+A libdrm_sgpu possui símbolos de syncobj, semaphores e funções de wait.
+
+Plano:
+- provar submit
+- obter fence ou syncobj
+- aguardar completion
+- verificar se scheduler registra job
+- verificar se não há page fault
+
+Não assumir que o mecanismo de fence do RADV precisa ser alterado imediatamente; primeiro comprovar qual caminho libdrm_sgpu já suporta.

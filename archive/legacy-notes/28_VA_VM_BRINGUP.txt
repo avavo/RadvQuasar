@@ -1,0 +1,19 @@
+VA/VM
+
+Funções disponíveis em libdrm_sgpu:
+- amdgpu_bo_va_op
+- amdgpu_bo_va_op_raw
+- amdgpu_va_range_alloc/free/query
+- amdgpu_vm_reserve_vmid/unreserve_vmid
+
+O fato dessas funções existirem prova API user-space, não prova que todos os flags AMD tenham a mesma semântica.
+
+Experimento recomendado:
+1. criar/importar BO
+2. obter handle
+3. criar/reservar range
+4. executar map com size pequeno e alinhamento conservador
+5. consultar retorno/errno
+6. unmap/free
+
+Capturar exatamente quais ioctls e quais campos mudam entre sucesso e falha.
