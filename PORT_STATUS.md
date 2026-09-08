@@ -1,5 +1,22 @@
 # Estado consolidado do port — 2026-09-07
 
+**Última integração concluída:** NIR distingue PUSH/SSBO0 e seleciona encoder
+e convenção corretos. SSBO+1/+2/cópias e regressão push passaram no S926B.
+[Retomada](data/devices/SM-S926B/2026-09-08-nir-ssbo-gpu-01/RESULTS.md).
+
+**Encoding SSBO confirmado no backend próprio:** emitter C restrito +1/+2,
+input[0] -> output[16], convenção de descriptor isolada, fences/guards/wrap
+passaram. Próximo: conectar NIR ao modo SSBO explícito.
+[Estado vigente](data/devices/SM-S926B/2026-09-08-ssbo-encoding-01/RESULTS.md).
+
+**Nova referência SSBO:** load +1/+2 e wrap comprovados via Samsung, não pelo
+backend próprio. Estado de argumentos difere do modo push; próxima adaptação
+está delimitada no [relatório](data/devices/SM-S926B/2026-09-08-ssboread-reference-01/RESULTS.md).
+
+**Retomada mais recente:** cópias locais normalizadas pelo NIR e executadas
+no S926B; referência direta equivalente validada antes da GPU.
+[Relatório](data/devices/SM-S926B/2026-09-08-nir-copy-gpu-01/RESULTS.md).
+
 **Atualização 2026-09-08: NIR integrado e executado na GPU.** Mesa 24.3.4
 spirv_to_nir, dump NIR, lowering restrito e emitter/API existentes passaram
 no S926B com +1/+2/+66/+0x12345678, wrap e controles. Legado preservado. Próximo bloqueio:

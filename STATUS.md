@@ -1,5 +1,22 @@
 # Project Status
 
+> NIR -> SSBO[0]+1/+2 -> emitter/API -> fence/readback confirmado no S926B,
+> incluindo cópias e regressão push. 34 checks host e116 auditorias passam.
+> Próximo bloqueio: offsets/recursos além da forma fixa.
+> [Estado vigente](data/devices/SM-S926B/2026-09-08-nir-ssbo-gpu-01/RESULTS.md).
+
+> Encoding SSBO próprio +1/+2 executado no S926B: 8 casos, wrap, guards e
+> no-dispatch passaram. Push recompilado também passou. 111 auditorias.
+> NIR SSBO ainda pendente. [Retomada](data/devices/SM-S926B/2026-09-08-ssbo-encoding-01/RESULTS.md).
+
+> Novo avanço: leitura SSBO +1/+2 capturada e executada pela referência Samsung,
+> com wrap. Descoberto delta nativo em0x28 e mudança de estado SH[2e42]/SH[2e13].
+> Ainda não integrada ao emitter/NIR próprio. [Evidências](data/devices/SM-S926B/2026-09-08-ssboread-reference-01/RESULTS.md).
+
+> 2026-09-08, avanço: shader com cópias locais passou via NIR na GPU apesar de
+> rejeitado pelo parser antigo; comparado a referência direta com igualdade
+> IR/programa antes do submit. [Resultados](data/devices/SM-S926B/2026-09-08-nir-copy-gpu-01/RESULTS.md).
+
 > 2026-09-08: SPIR-V -> Mesa spirv_to_nir -> NIR -> lowering Xclipse -> emitter
 > -> SGPU CS/fence/readback passou no S926B para +1/+2/+66/+0x12345678, com wrap, guards e
 > controles. 23 checks host e 98 auditorias passam. Backend ainda restrito;

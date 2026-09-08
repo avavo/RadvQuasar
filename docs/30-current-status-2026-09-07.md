@@ -6,6 +6,23 @@ e devem ser lidos na data indicada.
 
 ## Último estágio comprovado
 
+NIR SSBO integrado e executado: +1/+2/cópias, referência semântica push e
+regressão push+66 passaram;116 auditorias. Índices e recursos ainda fixos.
+[Estado vigente](../data/devices/SM-S926B/2026-09-08-nir-ssbo-gpu-01/RESULTS.md).
+
+Encoding SSBO +1/+2 agora executado pelo emitter/API próprios, com wrap,
+input preservado, guards e no-dispatch; regressão push passou. NIR ainda não
+conectado a esse modo. [Retomada](../data/devices/SM-S926B/2026-09-08-ssbo-encoding-01/RESULTS.md).
+
+Referência nova (não backend próprio): leitura SSBO +1/+2 capturada, executada
+e comparada; wrap passou. Antes de integrar, adaptar explicitamente convenção
+de argumentos SH[2e42]/SH[2e13] e inicialização do BO input.
+[Ponto de retomada](../data/devices/SM-S926B/2026-09-08-ssboread-reference-01/RESULTS.md).
+
+Avanço posterior: shader com cópias locais executado via NIR, embora rejeitado
+pelo parser antigo. Comparação com SPIR-V direto equivalente passou, incluindo
+wrap, guards e controles. [Estado vigente](../data/devices/SM-S926B/2026-09-08-nir-copy-gpu-01/RESULTS.md).
+
 Atualização 2026-09-08: Mesa spirv_to_nir -> NIR -> lowering Xclipse ->
 emitter -> SGPU -> fence/readback comprovado para +1/+2/+66/+0x12345678. Ambos os
 frontends passaram em duas entradas, wrap e no-dispatch; 32 submits total.
