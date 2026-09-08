@@ -6,6 +6,19 @@ e devem ser lidos na data indicada.
 
 ## Último estágio comprovado
 
+Atualização 2026-09-08: Mesa spirv_to_nir -> NIR -> lowering Xclipse ->
+emitter -> SGPU -> fence/readback comprovado para +1/+2/+66/+0x12345678. Ambos os
+frontends passaram em duas entradas, wrap e no-dispatch; 32 submits total.
+98 auditorias e 23 checks host passaram. Limites de ISA/SSBO permanecem;
+dmesg indisponível e falha ADB acidental no +2 preservada/recuperada.
+[Retomada vigente NIR](../data/devices/SM-S926B/2026-09-08-nir-gpu-01/RESULTS.md).
+
+Pipeline restrito sgpu_pipeline_create/dispatch/destroy agora mantém programa
+nativo próprio. Testado no S926B com SPIR-V original sobrescrito após criação:
+duas chamadas positivas com fence/readback, binding1 rejeitado antes da GPU e
+controle sem dispatch passaram. 88 testes de evidência aprovados.
+[Retomada vigente](../data/devices/SM-S926B/2026-09-07-pipeline-01/RESULTS.md).
+
 O compilador Samsung foi capturado para o literal `0x12345678`: o BO nativo
 mudou somente em `+0x10`, de `0x00000042` para `0x12345678`. O emissor C e o
 template offline reproduzem os 64 KiB; submits diretos e o fluxo SPIR-V → IR →
@@ -160,6 +173,11 @@ históricos que exigem argumentos do script ou caminhos legados; isso não inval
 os auditores direcionados e está registrado como manutenção separada.
 
 ## Próximo bloqueio técnico
+
+Atualização pipeline-01: o objeto CPU de pipeline já existe e foi testado.
+Próximo passo concreto: ownership e reuso do BO de saída/binding entre submits;
+o backend ainda recria BOs/contexto em cada chamada. Preservar o layout conhecido
+antes de testar ranges/offsets variáveis. O texto abaixo descreve a etapa anterior.
 
 O próximo bloqueio é substituir o contrato fixo por objetos de pipeline,
 descritor e recursos com validação incremental. A API reutilizável já aceita o

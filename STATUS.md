@@ -1,5 +1,14 @@
 # Project Status
 
+> 2026-09-08: SPIR-V -> Mesa spirv_to_nir -> NIR -> lowering Xclipse -> emitter
+> -> SGPU CS/fence/readback passou no S926B para +1/+2/+66/+0x12345678, com wrap, guards e
+> controles. 23 checks host e 98 auditorias passam. Backend ainda restrito;
+> não é compilador ISA genérico. [Resultados](data/devices/SM-S926B/2026-09-08-nir-gpu-01/RESULTS.md).
+
+> Marco vigente: pipeline restrito com programa próprio/reutilizável passou no
+> S926B, incluindo binding inválido e controle negativo. 88 auditorias passam.
+> [Resultados](data/devices/SM-S926B/2026-09-07-pipeline-01/RESULTS.md).
+
 > Marco vigente: captura Samsung e execução independente do literal
 > `0x12345678` passaram em captura, emissor, SPIR-V/API e template offline,
 > incluindo wrap e controle negativo. 85 auditorias direcionadas passam.

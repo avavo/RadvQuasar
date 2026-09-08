@@ -1,5 +1,17 @@
 # Estado consolidado do port — 2026-09-07
 
+**Atualização 2026-09-08: NIR integrado e executado na GPU.** Mesa 24.3.4
+spirv_to_nir, dump NIR, lowering restrito e emitter/API existentes passaram
+no S926B com +1/+2/+66/+0x12345678, wrap e controles. Legado preservado. Próximo bloqueio:
+operações/recursos além do kernel nativo fixo, não CS.
+[Retomada NIR](data/devices/SM-S926B/2026-09-08-nir-gpu-01/RESULTS.md).
+
+**Marco vigente: objeto pipeline restrito executado no S926B.** Compila SPIR-V
+uma vez, mantém programa próprio e reutiliza-o em dois submits com fence/readback;
+binding inválido rejeitado antes da GPU e controle negativo passaram. 88 testes
+de evidência passam. Próximo: ownership/reuso de BO de saída entre chamadas.
+[Resultados e retomada](data/devices/SM-S926B/2026-09-07-pipeline-01/RESULTS.md).
+
 **Último avanço: literal `0x12345678` capturado e executado em todo o fluxo.**
 O compilador Samsung mudou somente o DWORD `+0x10` (`0x42 → 0x12345678`); a
 captura, o emissor C, o parser SPIR-V e o template offline passaram no S926B
