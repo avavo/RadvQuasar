@@ -1,5 +1,10 @@
 # Estado consolidado do port — 2026-09-07
 
+**Atualização mais recente:** NIR -> SSBO[1]+1 -> encoder -> CS/fence/readback
+comprovado no S926B, com wrap, guards e no-dispatch. Regressões SSBO0 e push
+passam;36 checks host e120 auditorias. Índices maiores e [1]+2 ainda rejeitados.
+[Retomada dos três passos](data/devices/SM-S926B/2026-09-08-three-steps-03/RESULTS.md).
+
 **Última integração concluída:** NIR distingue PUSH/SSBO0 e seleciona encoder
 e convenção corretos. SSBO+1/+2/cópias e regressão push passaram no S926B.
 [Retomada](data/devices/SM-S926B/2026-09-08-nir-ssbo-gpu-01/RESULTS.md).

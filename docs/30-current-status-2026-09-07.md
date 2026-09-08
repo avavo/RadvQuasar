@@ -6,6 +6,12 @@ e devem ser lidos na data indicada.
 
 ## Último estágio comprovado
 
+NIR input[1]+1 executado pelo encoder/API próprios. Descoberta, implementação
+e integração foram documentadas separadamente. 36 checks host,120 auditorias,
+regressões SSBO0+2/push+66 e comparações legado passaram. Próximo bloqueio:
+offsets maiores/composição ainda sem evidência, não compilador genérico.
+[Estado mais recente](../data/devices/SM-S926B/2026-09-08-three-steps-03/RESULTS.md).
+
 NIR SSBO integrado e executado: +1/+2/cópias, referência semântica push e
 regressão push+66 passaram;116 auditorias. Índices e recursos ainda fixos.
 [Estado vigente](../data/devices/SM-S926B/2026-09-08-nir-ssbo-gpu-01/RESULTS.md).

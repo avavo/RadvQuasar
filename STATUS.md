@@ -1,5 +1,10 @@
 # Project Status
 
+> Três passos concluídos: referência input[1], encoder próprio e NIR no S926B.
+> SSBO[1]+1 tem fence/readback/wrap/guards/control comprovados; regressões passam.
+> 36 checks host e 120 auditorias. Próximo: provar outro offset/composição.
+> [Estado vigente](data/devices/SM-S926B/2026-09-08-three-steps-03/RESULTS.md).
+
 > NIR -> SSBO[0]+1/+2 -> emitter/API -> fence/readback confirmado no S926B,
 > incluindo cópias e regressão push. 34 checks host e116 auditorias passam.
 > Próximo bloqueio: offsets/recursos além da forma fixa.
