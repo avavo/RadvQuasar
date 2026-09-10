@@ -1,5 +1,19 @@
 # Estado consolidado do port — 2026-09-07
 
+**2026-09-09:** par SSBO63/64 validado em referência e encoder próprio; carry
+para bit8 sem mudança de formato observada. Ainda não prova largura total.
+[Revisão e resultados](data/devices/SM-S926B/2026-09-09-carry-review-01/RESULTS.md).
+
+**Mais recente, com ADB:** SSBO[2]+1 e índice calculado executados pelo backend
+próprio; passes Mesa e push+66 revalidados. 61 checks host,126 auditorias.
+Offsets arbitrários ainda não provados.
+[Retomada](data/devices/SM-S926B/2026-09-08-index2-gpu-01/RESULTS.md).
+
+**Atualização offline:** passes Mesa folding/algebraic reutilizados;57 checks
+host,123 auditorias e seis comparações integrais de programas passaram.
+Sem ADB nesta sessão; prova GPU permanece no marco three-steps-03.
+[Próxima validação](data/devices/SM-S926B/2026-09-08-upstream-reuse-host-01/RESULTS.md).
+
 **Atualização mais recente:** NIR -> SSBO[1]+1 -> encoder -> CS/fence/readback
 comprovado no S926B, com wrap, guards e no-dispatch. Regressões SSBO0 e push
 passam;36 checks host e120 auditorias. Índices maiores e [1]+2 ainda rejeitados.

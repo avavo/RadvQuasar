@@ -1,5 +1,18 @@
 # Project Status
 
+> Carry SSBO63/64 capturado e executado pelo encoder/API: e05000fc→e0500100,
+> oito casos com fence/readback/guards/control passaram. Sem generalização;
+> NIR permanece0/1/2. [Estado vigente](data/devices/SM-S926B/2026-09-09-carry-review-01/RESULTS.md).
+
+> S926B: passes Mesa revalidados e SSBO[2]+1 capturado, integrado e executado
+> por NIR/encoder próprio, incluindo índice calculado e regressão push+66.
+> 61 checks host,126 auditorias. [Estado vigente](data/devices/SM-S926B/2026-09-08-index2-gpu-01/RESULTS.md).
+
+> Reuso upstream: folding/algebraic Mesa integrados, seis novas formas com
+> equivalência byte a byte. 57 checks host e123 auditorias passam.
+> ADB sem dispositivo: frontend novo ainda não reexecutado na GPU; offsets
+> continuam restritos. [Retomada](data/devices/SM-S926B/2026-09-08-upstream-reuse-host-01/RESULTS.md).
+
 > Três passos concluídos: referência input[1], encoder próprio e NIR no S926B.
 > SSBO[1]+1 tem fence/readback/wrap/guards/control comprovados; regressões passam.
 > 36 checks host e 120 auditorias. Próximo: provar outro offset/composição.

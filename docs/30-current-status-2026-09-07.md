@@ -6,6 +6,19 @@ e devem ser lidos na data indicada.
 
 ## Último estágio comprovado
 
+SSBO63/64 via encoder/API, oito casos passaram; NIR continua0/1/2. Comparação
+integral e carry registrado; sem liberar intervalos ou supor máscara.
+[Retomada](../data/devices/SM-S926B/2026-09-09-carry-review-01/RESULTS.md).
+
+Hardware novamente validado: NIR/Mesa -> SSBO[2]+1 -> encoder -> fence/readback,
+incluindo índice calculado e regressão push+66. 61 checks host,126 auditorias.
+[Estado vigente](../data/devices/SM-S926B/2026-09-08-index2-gpu-01/RESULTS.md).
+
+Atualização de frontend, validada offline: Mesa folding/algebraic em ciclo,
+57 checks host e123 auditorias; seis formas novas geram bytes idênticos aos
+casos diretos. ADB ausente; não é nova prova GPU nem generalização de offsets.
+[Retomada atual](../data/devices/SM-S926B/2026-09-08-upstream-reuse-host-01/RESULTS.md).
+
 NIR input[1]+1 executado pelo encoder/API próprios. Descoberta, implementação
 e integração foram documentadas separadamente. 36 checks host,120 auditorias,
 regressões SSBO0+2/push+66 e comparações legado passaram. Próximo bloqueio:
