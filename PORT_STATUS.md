@@ -1,5 +1,17 @@
 # Estado consolidado do port — 2026-09-07
 
+**A/B:** regra experimental por offset em bytes validada por predições novas,
+sem liberar o NIR. Perfil0..65532 alinhado4, excetoalias64; não é limite da ISA.
+[Evidência](data/devices/SM-S926B/2026-09-12-ab-review-01/RESULTS.md).
+
+**Atualização:**1025 preserva a forma1024, mudando literal1000→1004; executado
+via NIR. Offsets observados integrados ao lowering, sem aceitar intervalos.
+[Retomada](data/devices/SM-S926B/2026-09-12-index1025-review-01/RESULTS.md).
+
+**2026-09-12:** dez passos concluídos;1024 usa forma distinta, não e0501000.
+Encoder próprio validado em1023/1024; NIR continua0/1/2. Próximo: capturar1025.
+[Evidência](data/devices/SM-S926B/2026-09-12-ten-steps-01/RESULTS.md).
+
 **2026-09-09:** par SSBO63/64 validado em referência e encoder próprio; carry
 para bit8 sem mudança de formato observada. Ainda não prova largura total.
 [Revisão e resultados](data/devices/SM-S926B/2026-09-09-carry-review-01/RESULTS.md).

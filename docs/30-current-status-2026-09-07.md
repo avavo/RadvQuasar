@@ -6,6 +6,18 @@ e devem ser lidos na data indicada.
 
 ## Último estágio comprovado
 
+Regra A/B opt-in validada em nove novos índices; limite recurso64KiB separado
+do limite ISA desconhecido.76 checks NIR host,138 auditorias, teste C do domínio.
+[Estado vigente](../data/devices/SM-S926B/2026-09-12-ab-review-01/RESULTS.md).
+
+NIR→encoder→GPU validado em4/63/64/1023/1024/1025;76 checks host e135 auditorias.
+Não mais limitado a NIR0/1/2; continuam apenas pontos observados, não ranges.
+[Estado vigente](../data/devices/SM-S926B/2026-09-12-index1025-review-01/RESULTS.md).
+
+1023/1024 executados por emitter/API; encontrada mudança de forma no limiar
+semântico0x1000. Stride4/16 gera bytes iguais para mesmo endereço físico.
+61 checks host,132 auditorias. [Estado vigente](../data/devices/SM-S926B/2026-09-12-ten-steps-01/RESULTS.md).
+
 SSBO63/64 via encoder/API, oito casos passaram; NIR continua0/1/2. Comparação
 integral e carry registrado; sem liberar intervalos ou supor máscara.
 [Retomada](../data/devices/SM-S926B/2026-09-09-carry-review-01/RESULTS.md).

@@ -1,5 +1,17 @@
 # Project Status
 
+> Modelo A/B por byte offset implementado opt-in no BO64KiB; duas capturas
+> novas e36 casos GPU, incluindo sete índices sem captura.138 auditorias.
+> Limite ISA de B ainda desconhecido. [Retomada](data/devices/SM-S926B/2026-09-12-ab-review-01/RESULTS.md).
+
+> NIR agora executa os offsets comprovados4/63/64/1023/1024/1025, incluindo
+> ambas as formas de addressing. 48 casos GPU,76 checks host,135 auditorias.
+> [Estado vigente](data/devices/SM-S926B/2026-09-12-index1025-review-01/RESULTS.md).
+
+> Dez passos: stride normalizado na referência e transição real de forma em
+> SSBO1023→1024. Ambas executadas pelo encoder próprio com fence/readback.
+> 61 checks host,132 auditorias. [Retomada](data/devices/SM-S926B/2026-09-12-ten-steps-01/RESULTS.md).
+
 > Carry SSBO63/64 capturado e executado pelo encoder/API: e05000fc→e0500100,
 > oito casos com fence/readback/guards/control passaram. Sem generalização;
 > NIR permanece0/1/2. [Estado vigente](data/devices/SM-S926B/2026-09-09-carry-review-01/RESULTS.md).
