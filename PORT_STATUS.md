@@ -1,5 +1,10 @@
 # Estado consolidado do port — 2026-09-07
 
+**A/B model02:** quantidade relativa à base sustentada por relocação, sem
+segunda forma nas fronteiras testadas; largura total desconhecida. Próximo:
+validar recurso128KiB antes de testar bit16. NIR fechado e opt-in mantido.
+[Relatório](data/devices/SM-S926B/2026-09-12-ab-model-02/RESULTS.md).
+
 **A/B:** regra experimental por offset em bytes validada por predições novas,
 sem liberar o NIR. Perfil0..65532 alinhado4, excetoalias64; não é limite da ISA.
 [Evidência](data/devices/SM-S926B/2026-09-12-ab-review-01/RESULTS.md).

@@ -6,6 +6,10 @@ e devem ser lidos na data indicada.
 
 ## Último estágio comprovado
 
+A/B model02: novas fronteiras, B com base relocada, regressões0/1/2/push66;
+40 submits,76 checks host e141 auditorias. Limite ISA permanece desconhecido.
+[Estado vigente](../data/devices/SM-S926B/2026-09-12-ab-model-02/RESULTS.md).
+
 Regra A/B opt-in validada em nove novos índices; limite recurso64KiB separado
 do limite ISA desconhecido.76 checks NIR host,138 auditorias, teste C do domínio.
 [Estado vigente](../data/devices/SM-S926B/2026-09-12-ab-review-01/RESULTS.md).

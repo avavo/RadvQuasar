@@ -1,5 +1,9 @@
 # Project Status
 
+> A/B model02: fronteiras2000/8000 e relocação da base com literal B fixo
+> passaram;40 submits incluindo SSBO0/1/2 e push66.76 host,141 auditorias.
+> NIR/opt-in preservados. [Retomada](data/devices/SM-S926B/2026-09-12-ab-model-02/RESULTS.md).
+
 > Modelo A/B por byte offset implementado opt-in no BO64KiB; duas capturas
 > novas e36 casos GPU, incluindo sete índices sem captura.138 auditorias.
 > Limite ISA de B ainda desconhecido. [Retomada](data/devices/SM-S926B/2026-09-12-ab-review-01/RESULTS.md).
