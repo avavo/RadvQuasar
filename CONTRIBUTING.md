@@ -1,4 +1,4 @@
-# Contributing
+# Contributing to Quasar
 
 Contributions should improve evidence, documentation, tooling, or reproducibility without overstating what has been demonstrated.
 

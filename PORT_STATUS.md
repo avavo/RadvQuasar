@@ -1,4 +1,29 @@
-# Estado consolidado do port — 2026-09-07
+# Quasar — estado consolidado do port
+
+**Atual:** camada XIR normaliza endereços em bytes e separa o contrato de
+recurso, sem ampliar NIR.40 submits GPU comparativos,76 host,159 auditorias.
+[Técnico](data/devices/SM-S926B/2026-09-14-xir-resource-01/RESULTS.md) ·
+[Renomeação e pendências](data/devices/SM-S926B/2026-09-14-quasar-rename-01/RESULTS.md).
+
+**Pipeline:** `sgpu_pipeline_create_xir` agora possui ownership e validação de
+recurso no host; falta ligar o cliente NIR a esse objeto e repetir o submit.
+[Relatório](data/devices/SM-S926B/2026-09-14-quasar-pipeline-xir-01/RESULTS.md).
+
+Código ativo em `quasar/`; nomes antigos em evidências/builds são históricos.
+
+**Bit17:** recurso256KiB e20000/20004/20008 passaram;40 submits próprios,
+76 checks host,155 auditorias. Próximo: predizer3fffc sem ampliar recurso.
+[Relatório](data/devices/SM-S926B/2026-09-14-ab-resource256-01/RESULTS.md).
+
+**Último ponto:**1fffc funciona na forma B prevista, sem captura nova;
+4 submits e150 auditorias passaram,76 checks host. Bit17 ainda não testado;
+exige recurso maior antes de offset20000. NIR fechado.
+[Relatório](data/devices/SM-S926B/2026-09-14-ab128-lastword-01/RESULTS.md).
+
+**2026-09-14:** BO128KiB validado isoladamente; B atravessaffff com o mesmo
+formato, literal10000, predições10004/10008 passaram.36 submits,76 host,147
+auditorias. Largura total desconhecida; NIR/opt-in mantidos.
+[Relatório](data/devices/SM-S926B/2026-09-14-ab-resource128-01/RESULTS.md).
 
 **A/B model02:** quantidade relativa à base sustentada por relocação, sem
 segunda forma nas fronteiras testadas; largura total desconhecida. Próximo:
@@ -191,7 +216,7 @@ adicionar somente EXECUTABLE ao mapeamento do IB resolveu o caso.
 
 [Resultados completos, falha preservada e ponto de retomada](data/devices/SM-S926B/2026-09-07-cs-01/RESULTS.md).
 Próximo bloqueio: shader mínimo e estado de dispatch SGPU com origem comprovada.
-Probe: `radv-xclipse940/tools/sgpu-cs-probe.c`; build validado: `build-cs-20260907-02`.
+Probe: `archive/radv-xclipse940/tools/sgpu-cs-probe.c`; build validado: `build-cs-20260907-02`.
 
 ## Snapshot histórico preservado — 2026-09-06
 
@@ -205,13 +230,13 @@ submissão ou execução de shader pela GPU por estes probes.
 
 [Resultados e logs da execução no aparelho](data/devices/SM-S926B/2026-09-06-bringup/RESULTS.md).
 O contrato para continuar no estágio CS está em
-[CS_BRINGUP.md](radv-xclipse940/docs/CS_BRINGUP.md).
+[CS_BRINGUP.md](quasar/docs/CS_BRINGUP.md).
 
 O achado principal é um defeito verificável no `test_standalone` fornecido: passa
 tipo `1` a `amdgpu_bo_import`, enquanto a biblioteca fornecida exige `2` para
 DMA-BUF e retorna `-1` para `1` antes de PRIME. O antigo diagnóstico de heap
 incompatível não pode ser inferido desse erro. O substituto é
-`radv-xclipse940/build-android/sgpu-import-probe`, com fonte disponível.
+`archive/radv-xclipse940/build-android/sgpu-import-probe`, com fonte disponível.
 
 | Área | Evidência e estado atual |
 | --- | --- |
@@ -230,9 +255,9 @@ Syncobj sinalizado por CPU não comprova conclusão de trabalho GPU. O aparelho
 conectado é SM-S926B; as capturas antigas SM-S721B permanecem separadas. O hash
 da libdrm do SM-S926B corresponde exatamente ao binário auditado.
 
-- [Achados, hashes e endereços ELF](radv-xclipse940/docs/LOCAL_FINDINGS.md)
-- [Build, testes e comandos para o aparelho](radv-xclipse940/BUILDING.md)
-- [Validação local: 13 testes, build e limites](radv-xclipse940/docs/VALIDATION-2026-09-06.md)
+- [Achados, hashes e endereços ELF](quasar/docs/LOCAL_FINDINGS.md)
+- [Build, testes e comandos para o aparelho](archive/radv-xclipse940/BUILDING.md)
+- [Validação local: 13 testes, build e limites](quasar/docs/VALIDATION-2026-09-06.md)
 
 Os documentos antigos permanecem como histórico. Em particular, dizer que toda
 VA/VM está sem evidência contradiz `probe_SM-S721B.txt`; dizer que o port está

@@ -1,4 +1,4 @@
-# Documentation Index
+# Quasar — Documentation Index
 
 The documentation is layered from platform and kernel foundations to execution, ISA, compiler, Vulkan, Android integration, security, and validation. The numbered chapters follow the investigation order in `ROADMAP.md`; they are not claims that every layer is already understood.
 

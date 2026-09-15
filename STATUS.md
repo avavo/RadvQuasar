@@ -1,4 +1,27 @@
-# Project Status
+# Quasar — Project Status
+
+> NIR → XIR com byte offsets/recurso separado → emitter → GPU validado em40
+> submits;76 host,159 auditorias. Código em quasar/, legado em archive/.
+> [Retomada](data/devices/SM-S926B/2026-09-14-xir-resource-01/RESULTS.md).
+
+> API reutilizável `sgpu_pipeline_create_xir` adicionada: ownership do programa
+> e contrato set/binding/bytes validados no host; dispatch XIR prepara SSBO sem
+> split de metadata. [Evidência](data/devices/SM-S926B/2026-09-14-quasar-pipeline-xir-01/RESULTS.md).
+
+> Active code moved to `quasar/`. Historical `archive/radv-xclipse940/build-*`, Mesa
+> caches and recorded evidence paths are preserved. Former name: RadvXclipse.
+
+> Recurso256KiB e bit17 confirmados:20000 capturado,20004/20008 previstos;
+> 40 submits próprios,76 host,155 auditorias. NIR fechado.
+> [Retomada](data/devices/SM-S926B/2026-09-14-ab-resource256-01/RESULTS.md).
+
+> B em1fffc previsto sem captura e comprovado:4 submits, fence/readback/wrap/
+> guards/control passaram.76 host,150 auditorias. Próximo: recurso256KiB/bit17.
+> [Retomada](data/devices/SM-S926B/2026-09-14-ab128-lastword-01/RESULTS.md).
+
+> Recurso128KiB e bit16 de B comprovados:10000 capturado,10004/10008 previstos
+> sem captura;36 submits próprios passaram.76 host,147 auditorias; NIR fechado.
+> [Retomada](data/devices/SM-S926B/2026-09-14-ab-resource128-01/RESULTS.md).
 
 > A/B model02: fronteiras2000/8000 e relocação da base com literal B fixo
 > passaram;40 submits incluindo SSBO0/1/2 e push66.76 host,141 auditorias.
@@ -132,7 +155,7 @@ historical; use `PORT_STATUS.md` and `docs/30-current-status-2026-09-07.md` for
 the current state.
 
 > Atualização local de 2026-09-06: consulte [PORT_STATUS.md](PORT_STATUS.md) e
-> [a auditoria do erro de importação](radv-xclipse940/docs/LOCAL_FINDINGS.md).
+> [a auditoria do erro de importação](quasar/docs/LOCAL_FINDINGS.md).
 > O texto de 2026-09-05 abaixo é histórico; novos probes de memória/importação
 > foram implementados, compilados e executados no SM-S926B. Memória, importação,
 > VA de BO importado e sincronização CPU passaram; CS/compute GPU seguem pendentes.

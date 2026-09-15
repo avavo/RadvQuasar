@@ -1,102 +1,58 @@
-# RADV-Xclipse 940 — Experimental RADV Bring-Up for Samsung Xclipse 940
+# Quasar — experimental Vulkan backend for Samsung Xclipse 940
 
-Experimental, evidence-driven bring-up of a Mesa RADV-style Vulkan path for the
-Samsung Xclipse 940 (Exynos 2400, `samsung-sgpu` DRM driver).
+Quasar is an evidence-driven, experimental GPU backend for Xclipse 940 / Exynos
+2400. Former project name: RadvXclipse. It is not a production Vulkan ICD.
 
-> Canonical status: [`PORT_STATUS.md`](PORT_STATUS.md).
-> Device results (SM-S926B, 2026-09-06):
-> [`data/devices/SM-S926B/2026-09-06-bringup/RESULTS.md`](data/devices/SM-S926B/2026-09-06-bringup/RESULTS.md).
-> Roadmap: [`ROADMAP.md`](ROADMAP.md).
+## Current state
 
-## What is validated / what is not
+Direct SGPU compute submission, GPU fence completion and CPU readback are
+verified on the SM-S926B. A deliberately restricted Mesa SPIR-V → NIR path
+and an independently emitted, capture-derived shader profile also run on-device.
 
-Validated on-device (SM-S926B via ADB, no root, SELinux Enforcing):
+Addressing A/B is experimental: explicit points through byte offset0x20008
+have been verified with resources up to256KiB. This is not proof of a complete
+ISA or a generic compiler. NIR keeps its existing exact whitelist.
+Graphics, WSI and a production-complete driver remain out of scope.
 
-- Native SGPU GEM create, CPU map/touch, VA map/unmap, close (10/10 repeats).
-- DMA-BUF PRIME import + libdrm corrected import (`handle_type=2`) on
-  `system` / `system-uncached` heaps, 4 KiB and 64 KiB.
-- VA map/unmap of imported BOs.
-- Context creation/destruction, CPU-signalled `sync_file` / syncobj export/import.
+- [Current status](PORT_STATUS.md)
+- [256KiB/bit17 evidence](data/devices/SM-S926B/2026-09-14-ab-resource256-01/RESULTS.md)
+- [Roadmap](ROADMAP.md)
+- [Build guide](quasar/BUILDING.md)
 
-Not demonstrated by these probes:
+## Layout
 
-- GPU command submission, fence-by-GPU, compute dispatch, shader execution
-  with GPU readback, Eden/WSI integration, or a production-ready Vulkan ICD.
-- Packaged `.so` files are build artifacts / test fixtures, not proof of an
-  independent working driver.
+- `quasar/`: active source, headers, scripts, tests, profiles and engineering docs.
+- `archive/radv-xclipse940/build-*/`: immutable historical build snapshots.
+- `archive/radv-xclipse940/deps-nir-20260907/`: existing Mesa/toolchain cache; not rebranded upstream code.
+- `data/devices/`, `evidence/`, `reports/`: device evidence and dated reports.
+- `vendor/`, `packages/`, `archive/`: third-party inputs and historical artifacts.
+- `docs/`: engineering documentation.
 
-A legacy handle-type bug (`1` passed to `amdgpu_bo_import` where the bundled
-`libdrm_sgpu` requires `2` for DMA-BUF) is audited in
-[`radv-xclipse940/docs/LOCAL_FINDINGS.md`](radv-xclipse940/docs/LOCAL_FINDINGS.md).
+Historical names, recorded commands and hashes are deliberately retained in
+evidence. SGPU, Xclipse, Mesa, RADV and Samsung ABI symbols keep their actual
+technical names; renaming the project does not rename hardware or upstream code.
 
-## Repository layout
+## Build
 
-```text
-README.md / PORT_STATUS.md / ROADMAP.md   canonical entry points
-docs/                 structured engineering docs (ch. 00-29 + evidence)
-radv-xclipse940/      main engineering scaffold (src, include, tools, tests,
-                      scripts, profiles, docs) — see its BUILDING.md
-  BUILDING.md         NDK r27 / API 34 / AArch64 build + on-device runbook
-  docs/               CS_BRINGUP, LOCAL_FINDINGS, VALIDATION-2026-09-06, …
-data/devices/         per-device validated captures (SM-S721B, SM-S926B)
-evidence/             raw device captures (device-captures/) + consolidation notes
-reports/              analysis reports + raw bring-up report snapshot
-source-analysis/      kernel/source inventory and cross-references
-packages/             on-device test packages (scripts + manifests;
-                      binaries are git-ignored, see packages/README.md)
-vendor/               proprietary / device blobs (git-ignored) + open-source
-                      kernel snapshot reference (see vendor/README.md)
-tools/ / tests/       repo-level probe/test policy (implementation lives in
-                      radv-xclipse940/tools, tests)
-artifacts/            published plan PDFs
-archive/              legacy notes, curated note snapshots, historical docs,
-                      repo snapshots — not canonical, kept for provenance
-```
-
-Key docs:
-
-- Build & run: [`radv-xclipse940/BUILDING.md`](radv-xclipse940/BUILDING.md)
-- CS contract: [`radv-xclipse940/docs/CS_BRINGUP.md`](radv-xclipse940/docs/CS_BRINGUP.md)
-- Findings/hashes: [`radv-xclipse940/docs/LOCAL_FINDINGS.md`](radv-xclipse940/docs/LOCAL_FINDINGS.md)
-- Validation: [`radv-xclipse940/docs/VALIDATION-2026-09-06.md`](radv-xclipse940/docs/VALIDATION-2026-09-06.md)
-- Doc index: [`docs/README.md`](docs/README.md)
-
-## Quickstart (build probes, Windows + NDK)
-
-In `radv-xclipse940/`, with PowerShell:
+Run from the repository root with the Android NDK available. Always choose a
+new output directory for experiments.
 
 ```powershell
-.\scripts\build-android.ps1 -Analyze
-.\scripts\test-host.ps1 -Python python
+./quasar/scripts/build-submit-client.ps1 -SsboEncoding -OutputDirectory quasar/build-submit-local-01
+./quasar/scripts/build-nir-client.ps1 -HostOnly -OutputDirectory quasar/build-nir-host-local-01
 ```
 
-Push to device and run (see `BUILDING.md` for the full matrix):
+The NIR script reuses the existing immutable Mesa cache by default; use
+`-Dependencies` and `-MesaBuild` to select another prepared cache/build.
+See [BUILDING.md](quasar/BUILDING.md) for device validation and limitations.
 
-```powershell
-adb shell mkdir -p /data/local/tmp/radv-bringup
-adb push build-android/. /data/local/tmp/radv-bringup/
-adb shell chmod 755 /data/local/tmp/radv-bringup/sgpu-memory-probe /data/local/tmp/radv-bringup/sgpu-import-probe /data/local/tmp/radv-bringup/xclipse-profile-test
-```
+## Evidence and licensing
 
-On-device (`adb shell`):
+An ioctl success alone is not GPU execution. Require completion, observable
+readback, guards and controls; preserve raw errors and unavailable diagnostics.
+See [evidence policy](docs/validation-and-evidence.md).
 
-```sh
-cd /data/local/tmp/radv-bringup
-timeout 20 ./sgpu-memory-probe --memory > native-memory.txt 2>&1
-timeout 20 ./sgpu-import-probe --heap /dev/dma_heap/system-uncached > vendor-import.txt 2>&1
-```
-
-## Evidence policy
-
-Every non-trivial claim must link to a report, raw artifact, source path, or
-reproduction command. Raw outputs are preserved unedited; interpretations live
-in separate documents. A harness/probe name is never evidence that the GPU
-operation ran. See [`docs/validation-and-evidence.md`](docs/validation-and-evidence.md).
-
-## License
-
-Project code and docs are MIT-licensed (see `LICENSE`, copyright 2026 avavo).
-Samsung vendor blobs (`vulkan.samsung.so`, `libdrm_sgpu.so`, kernel snapshots
-under `vendor/`) stay under their own proprietary licenses and are **not**
-covered by the MIT grant — do not make the repo public without removing them.
-See `vendor/README.md` and `source-analysis/license-inventory.md`.
+Project code/docs retain their existing MIT license and attribution. Samsung
+source, firmware and proprietary binaries retain their own licensing; see
+[NOTICE.md](NOTICE.md), [vendor](vendor/README.md) and
+[license inventory](source-analysis/license-inventory.md).

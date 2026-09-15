@@ -1,4 +1,4 @@
-# Roadmap
+# Quasar roadmap
 
 The project advances by evidence, not by directory count. Each phase has an entry criterion and an exit artifact. The current order prioritizes the Device Tree and the platform contract before any unsafe or opaque GPU submission.
 

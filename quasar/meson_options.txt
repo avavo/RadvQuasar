@@ -1,0 +1,4 @@
+option('sgpu_uapi_dir', type: 'string', value: '',
+  description: 'Directory containing Samsung sgpu_drm.h and drm.h; enables direct DRM memory probe')
+option('sgpu_cp_dir', type: 'string', value: '',
+  description: 'Samsung sgpu source directory containing soc15d.h; enables submit/pipeline clients')

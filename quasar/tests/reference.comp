@@ -1,0 +1,37 @@
+#version 450
+#ifndef INPUT_INDEX
+#define INPUT_INDEX 0
+#endif
+#ifndef OUTPUT_INDEX
+#define OUTPUT_INDEX 16
+#endif
+layout(local_size_x=1, local_size_y=1, local_size_z=1) in;
+#ifdef SSBO_STRIDE16
+struct Slot { uint value; uint pad[3]; };
+layout(set=0, binding=0, std430) buffer Output { Slot slots[]; } output_data;
+#else
+layout(set=0, binding=0, std430) buffer Output { uint words[]; } output_data;
+#endif
+layout(push_constant) uniform Parameters { uint value; } parameters;
+void main() {
+#ifdef SSBO_STRIDE16
+    // Physical byte offsets match words[4] -> words[16], scalar uint32 accesses.
+    output_data.slots[4].value = output_data.slots[1].value + 1u;
+#elif defined(SSBO_READ)
+#ifdef ADD_TWO
+    output_data.words[OUTPUT_INDEX] = output_data.words[INPUT_INDEX] + 2u;
+#else
+    output_data.words[OUTPUT_INDEX] = output_data.words[INPUT_INDEX] + 1u;
+#endif
+#elif defined(ADD_LITERAL)
+    output_data.words[OUTPUT_INDEX] = parameters.value + uint(ADD_LITERAL);
+#elif defined(ADD_CONSTANT)
+    output_data.words[OUTPUT_INDEX] = parameters.value + uint(ADD_CONSTANT);
+#elif defined(ADD_TWO)
+    output_data.words[OUTPUT_INDEX] = parameters.value + 2u;
+#elif defined(ADD_ONE)
+    output_data.words[OUTPUT_INDEX] = parameters.value + 1u;
+#else
+    output_data.words[OUTPUT_INDEX] = parameters.value;
+#endif
+}

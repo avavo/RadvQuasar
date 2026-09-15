@@ -1,0 +1,6 @@
+/builddir
+/build
+/.cache
+*.o
+*.a
+*.so

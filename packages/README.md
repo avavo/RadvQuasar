@@ -7,5 +7,5 @@
 
 Prebuilt `.so` files inside these packages are committed as test fixtures
 (NDK runtime, local driver builds). To rebuild from source, use
-`radv-xclipse940/scripts/build-android.ps1`
-(see `radv-xclipse940/BUILDING.md`).
+`quasar/scripts/build-android.ps1`
+(see `quasar/BUILDING.md`).

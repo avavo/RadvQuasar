@@ -1,10 +1,29 @@
-# Estado atual do port — 2026-09-07
+# Quasar — estado atual do port
 
 Este é o índice técnico vigente. Os relatórios de experimento preservam os
 logs completos; capítulos anteriores que dizem “não demonstrado” são históricos
 e devem ser lidos na data indicada.
 
 ## Último estágio comprovado
+
+XIR com offsets em bytes e contrato de recurso separado, NIR→XIR→emitter→GPU:
+40 submits comparativos,76 host,159 auditorias. Código ativo em quasar/;
+builds/cache históricos em archive/radv-xclipse940/. NIR não ampliado.
+[Estado vigente](../data/devices/SM-S926B/2026-09-14-xir-resource-01/RESULTS.md).
+
+256KiB/bit17:20000 e predições20004/20008,40 submits,76 host,155 auditorias.
+Regressões64/128/push66 preservadas; próximo3fffc; NIR fechado.
+[Estado vigente](../data/devices/SM-S926B/2026-09-14-ab-resource256-01/RESULTS.md).
+
+B em1fffc (índice32767): predição sem captura,4 casos GPU completos,76 host,
+150 auditorias. Regra128 acrescenta só esse ponto; não libera intervalo/NIR.
+Próximo: baseline de dados256KiB antes de testar bit17/offset20000.
+[Estado vigente](../data/devices/SM-S926B/2026-09-14-ab128-lastword-01/RESULTS.md).
+
+2026-09-14: recurso128KiB, bit16 de B,10000/10004/10008 com fence/readback,
+wrap/guards/control;36 submits incluindo regressões.76 checks NIR,147 auditorias.
+Somente três pontos novos na API opt-in; largura total desconhecida e NIR fechado.
+[Estado vigente](../data/devices/SM-S926B/2026-09-14-ab-resource128-01/RESULTS.md).
 
 A/B model02: novas fronteiras, B com base relocada, regressões0/1/2/push66;
 40 submits,76 checks host e141 auditorias. Limite ISA permanece desconhecido.

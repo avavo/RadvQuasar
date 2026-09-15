@@ -43,6 +43,8 @@ captures/raw/
 
 # Python / venv / cache
 /radv-xclipse940/deps-nir-20260907/
+/quasar/deps-nir-20260907/
+/archive/radv-xclipse940/deps-nir-20260907/
 .cache/
 .venv/
 __pycache__/
