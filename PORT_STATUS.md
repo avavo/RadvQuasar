@@ -1,5 +1,15 @@
 # Quasar — estado consolidado do port
 
+**Atual:** `sgpu_pipeline_create_nir` encapsula SPIR-V/NIR/XIR/emissão e libera
+NIR temporário. Validado em 43 submits, 76 checks host e 166 auditorias.
+Próximo: recursos GPU persistentes entre dispatches.
+[Relatório](data/devices/SM-S926B/2026-09-15-nir-constructor-01/RESULTS.md).
+
+**2026-09-15:** integração cliente NIR → pipeline XIR → GPU concluída.
+40 submits comparativos com ownership/reuso, fence/readback/guards/wrap/controle;
+76 checks host e 162 auditorias. Próximo: construtor SPIR-V/NIR reutilizável.
+[Relatório](data/devices/SM-S926B/2026-09-15-pipeline-nir-01/RESULTS.md).
+
 **Atual:** camada XIR normaliza endereços em bytes e separa o contrato de
 recurso, sem ampliar NIR.40 submits GPU comparativos,76 host,159 auditorias.
 [Técnico](data/devices/SM-S926B/2026-09-14-xir-resource-01/RESULTS.md) ·

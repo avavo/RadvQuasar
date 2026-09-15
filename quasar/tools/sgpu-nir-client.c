@@ -1,16 +1,12 @@
-#include "sgpu_nir.h"
 #include "sgpu_program.h"
-#include "sgpu_xir.h"
-#ifdef __ANDROID__
-#include "sgpu_submit.h"
-#endif
+#include "sgpu_pipeline.h"
 #include <errno.h>
 #include <inttypes.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 
-int main(int argc, char **argv)
+static int run_client(int argc, char **argv, struct sgpu_pipeline **owned)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
     bool emit_program = argc == 4 && !strcmp(argv[2], "--emit-program");
@@ -33,24 +29,15 @@ int main(int argc, char **argv)
     size_t bytes = fread(words, 1, sizeof(words), f);
     bool bad = ferror(f) || fgetc(f) != EOF;
     if (fclose(f) || bad) return 1;
-    struct nir_shader *nir = NULL;
-    int rc = sgpu_nir_frontend(words, bytes, &nir, stdout);
-    printf("nir_frontend_rc=%d gpu_opened=0\n", rc);
+    struct sgpu_xir_resource resource={.set=0,.binding=0,.bytes=65536};
+    int rc=sgpu_pipeline_create_nir(words,bytes,&resource,owned,stdout);
+    printf("nir_pipeline_create rc=%d gpu_opened=0 constructor=spirv_nir\n",rc);
     if (rc) return 1;
+    struct sgpu_pipeline *pipeline=*owned;
     struct sgpu_shader_ir ir = {0}, old_ir = {0};
-    rc = sgpu_nir_lower(nir, &ir, stdout);
-    sgpu_nir_destroy(nir);
-    printf("nir_lower_rc=%d gpu_opened=0\n", rc);
-    if (rc) return 1;
-    struct sgpu_xir xir;
-    const struct sgpu_xir_resource resource={.set=0,.binding=0,.bytes=65536};
-    rc=sgpu_xir_lower(&ir,&xir);
-    printf("xir_lower_rc=%d gpu_opened=0\n",rc);
-    if (rc) return 1;
-    sgpu_xir_dump(&xir,&resource,stdout);
-    bool ssbo = xir.input == SGPU_XIR_SSBO_U32;
-    rc = sgpu_xir_emit(&xir,&resource,program,sizeof(program));
-    if (rc) { printf("emitter_rc=%d\n", rc); return 1; }
+    if (sgpu_pipeline_get_shader_ir(pipeline,&ir) ||
+        sgpu_pipeline_copy_program(pipeline,program,sizeof(program))) return 1;
+    bool ssbo = ir.input_kind == SGPU_SHADER_INPUT_SSBO0;
     uint64_t checksum = UINT64_C(14695981039346656037);
     const unsigned char *program_bytes = (const unsigned char *)program;
     for (size_t i = 0; i < sizeof(program); i++)
@@ -108,28 +95,46 @@ int main(int argc, char **argv)
         (external_reference && !strcmp(argv[2], "--submit-reference"))) {
         const uint32_t inputs[] = {0x13579bdf, 0x2468ace0, UINT32_MAX, 0x13579bdf};
         uint32_t new_results[4] = {0};
+        /* Prove that the object owns its emitted program and copied contract. */
+        memset(words,0xa5,sizeof(words));
+        memset(program,0xa5,sizeof(program));
+        memset(&resource,0xa5,sizeof(resource));
+        puts("nir_pipeline_inputs_overwritten=1 native_capture_files_opened=0");
+        for (unsigned n=0;n<3;n++) {
+            struct sgpu_pipeline_dispatch invalid={.set=n==0,.binding=n==1,
+                .range=n==2 ? 131072:65536,.log=stdout};
+            struct sgpu_submit_result rejected;
+            rc=sgpu_pipeline_dispatch(pipeline,&invalid,&rejected);
+            bool rejected_ok=rc==-ENOTSUP && rejected.status==rc &&
+                !rejected.cs.called && !rejected.wait.called && !rejected.context;
+            printf("nir_pipeline_negative case=%u rc=%d pass=%u\n",n,rc,rejected_ok);
+            if (!rejected_ok) return 1;
+        }
         /* NIR and legacy each use the same API with fresh contexts/BOs. */
         for (unsigned path = 0; path < 2; path++) {
             for (unsigned test = 0; test < 4; test++) {
                 struct sgpu_submit_request request = {
-                    .program=path ? old_program : program, .program_bytes=sizeof(program),
+                    .program=old_program, .program_bytes=sizeof(old_program),
                     .output_va=0x300080000ULL, .program_va=0x100240000ULL,
-                    .descriptor_va=0x100050000ULL, .target_index=xir.store.byte_offset/4,
+                    .descriptor_va=0x100050000ULL, .target_index=ir.output_index,
                     .input=inputs[test], .expected=inputs[test] + ir.add_constant,
                     .submit=true, .skip_dispatch=test == 3, .log=stdout,
-                    .ssbo_read=ssbo && path==0,
-                    /* Diagnostic seed API still uses DWORD indices; convert
-                     * only at this boundary, after XIR validation/emission. */
-                    .ssbo_input_index=ssbo && path==0 ? xir.load.byte_offset/4:0,
-                    .output_bytes=resource.bytes,
+                    .output_bytes=65536,
                 };
                 struct sgpu_submit_result result;
                 printf("NIR_TEST path=%s case=%u input=%08x expected=%08x control=%u\n",
                        path ? "legacy" : "nir", test, request.input,
                        request.expected, request.skip_dispatch);
-                rc = sgpu_submit_run(&request, &result);
+                if (path) rc=sgpu_submit_run(&request,&result);
+                else {
+                    struct sgpu_pipeline_dispatch dispatch={.set=0,.binding=0,.range=65536,
+                        .input=inputs[test],.expected=inputs[test]+ir.add_constant,
+                        .skip_dispatch=test==3,.log=stdout};
+                    rc=sgpu_pipeline_dispatch(pipeline,&dispatch,&result);
+                }
                 bool pass = !rc && result.cs.called && result.cs.raw == 0 &&
-                    result.wait.called && result.wait.raw == 0 && result.fence_completed &&
+                    !result.cs.error && result.wait.called && result.wait.raw == 0 &&
+                    !result.wait.error && !result.wait_status && result.fence_completed &&
                     result.readback_valid && !result.bad_guards &&
                     result.before.state_valid && result.after.state_valid &&
                     result.before.state2_valid && result.after.state2_valid &&
@@ -142,11 +147,24 @@ int main(int argc, char **argv)
                 else pass = pass && new_results[test] == result.readback;
                 printf("NIR_TEST_RESULT path=%u case=%u rc=%d pass=%u readback=%08x fence=%u\n",
                        path, test, rc, pass, result.readback, result.fence_completed);
-                if (!pass) return 1; /* Do not continue after a failed submit. */
+                if (!pass) return 1;
             }
         }
         puts("nir_gpu_comparison=PASS");
     }
 #endif
     return 0;
+}
+
+int main(int argc, char **argv)
+{
+    struct sgpu_pipeline *owned=NULL;
+    int rc=run_client(argc,argv,&owned);
+    if (owned) {
+        sgpu_pipeline_destroy(owned);
+        bool submitted=!rc && argc>=3 &&
+            (!strcmp(argv[2],"--submit") || !strcmp(argv[2],"--submit-reference"));
+        printf("nir_pipeline_destroyed=1 reused_dispatches=%u\n",submitted ? 4u:0u);
+    }
+    return rc;
 }

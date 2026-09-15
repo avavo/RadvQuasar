@@ -13,6 +13,10 @@ and [build guide](BUILDING.md).
 - Restricted semantic lowering: `sgpu_nir_lower.c`; exact observed cases only.
 - Xclipse IR: `sgpu_xir.c/.h`; byte offsets and resource contract, fail-closed.
 - Native profile encoder: `sgpu_program.c`; opaque capture-derived forms.
+- Reusable CPU program and checked binding contract: `sgpu_pipeline.c`;
+  used by the NIR Android client and verified with repeated GPU dispatches.
+- SPIR-V/NIR pipeline constructor: `sgpu_pipeline_nir.c`; owns temporary NIR
+  and returns the CPU pipeline. GPU dispatch adapter: `sgpu_pipeline_dispatch.c`.
 - Submission/resource lifecycle: `sgpu_submit.c`; actual Samsung SGPU UAPI.
 
 The legacy SPIR-V parser remains an independent comparison path. Introducing

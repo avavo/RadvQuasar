@@ -1,8 +1,10 @@
 #include "sgpu_pipeline.h"
+#include "sgpu_pipeline_internal.h"
 #include "sgpu_shader.h"
 #include "sgpu_program.h"
 #include <errno.h>
 #include <stdlib.h>
+#include <string.h>
 
 struct sgpu_pipeline {
     struct sgpu_shader_ir ir;
@@ -31,8 +33,9 @@ int sgpu_pipeline_create_xir(const struct sgpu_xir *ir,
                              const struct sgpu_xir_resource *resource,
                              struct sgpu_pipeline **out)
 {
-    if (!ir || !resource || !out) return -EINVAL;
+    if (!out) return -EINVAL;
     *out=NULL;
+    if (!ir || !resource) return -EINVAL;
     struct sgpu_pipeline *p=calloc(1,sizeof(*p));
     if (!p) return -ENOMEM;
     int rc=sgpu_xir_emit(ir,resource,p->program,sizeof(p->program));
@@ -51,18 +54,29 @@ int sgpu_pipeline_create_xir(const struct sgpu_xir *ir,
     return 0;
 }
 void sgpu_pipeline_destroy(struct sgpu_pipeline *p) { free(p); }
-int sgpu_pipeline_dispatch(const struct sgpu_pipeline *p,
-                          const struct sgpu_pipeline_dispatch *d,
-                          struct sgpu_submit_result *r)
+int sgpu_pipeline_get_shader_ir(const struct sgpu_pipeline *p, struct sgpu_shader_ir *out)
 {
-    if (!r) return -EINVAL;
-    *r=(struct sgpu_submit_result){.status=-EINVAL};
-    if (!p || !d || !d->log) return -EINVAL;
-    if (d->set || d->binding || d->range!=65536) {
-        r->status=-ENOTSUP;
+    if (!p || !out) return -EINVAL;
+    *out=p->ir;
+    return 0;
+}
+int sgpu_pipeline_copy_program(const struct sgpu_pipeline *p, uint32_t *out, size_t bytes)
+{
+    if (!p || !out || bytes<sizeof(p->program)) return -EINVAL;
+    memcpy(out,p->program,sizeof(p->program));
+    return 0;
+}
+int sgpu_pipeline_prepare_dispatch(const struct sgpu_pipeline *p,
+                                   const struct sgpu_pipeline_dispatch *d,
+                                   struct sgpu_submit_request *out)
+{
+    if (!p || !d || !d->log || !out) return -EINVAL;
+    const struct sgpu_xir_resource resource=p->xir_source ? p->resource :
+        (struct sgpu_xir_resource){.bytes=65536};
+    if (d->set!=resource.set || d->binding!=resource.binding || d->range!=resource.bytes) {
         fprintf(d->log,"pipeline_binding_rejected set=%u binding=%u range=%zu gpu_opened=0 rc=%d\n",
-                d->set,d->binding,d->range,r->status);
-        return r->status;
+                d->set,d->binding,d->range,-ENOTSUP);
+        return -ENOTSUP;
     }
     fprintf(d->log,"pipeline_dispatch constant=%u index=%u program_reused=1\n",
             p->ir.add_constant,p->ir.output_index);
@@ -81,5 +95,6 @@ int sgpu_pipeline_dispatch(const struct sgpu_pipeline *p,
         request.ssbo_input_index=p->xir.load.byte_offset/4;
         request.output_bytes=p->resource.bytes;
     }
-    return sgpu_submit_run(&request,r);
+    *out=request;
+    return 0;
 }

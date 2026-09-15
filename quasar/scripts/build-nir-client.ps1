@@ -1,11 +1,13 @@
 param(
     [Parameter(Mandatory=$true)][string]$OutputDirectory,
     [switch]$HostOnly,
+    [switch]$ConstructorTests,
     [string]$MesaBuild,
     [string]$Dependencies,
     [string]$Ndk = "$env:LOCALAPPDATA/Android/Sdk/ndk/27.0.12077973"
 )
 $ErrorActionPreference='Stop'
+if ($ConstructorTests -and !$HostOnly) { throw 'ConstructorTests is a host-only executable' }
 $project=(Resolve-Path "$PSScriptRoot/..").Path
 # Reuse archived historical Mesa builds/caches without rewriting their contents.
 # Callers may select a separately prepared cache without editing the script.
@@ -42,7 +44,9 @@ foreach ($root in @($mesa,$MesaBuild)) {
     }
 }
 $sources=@('tools/sgpu-nir-client.c','src/sgpu_nir_frontend.c','src/sgpu_nir_lower.c',
-           'src/sgpu_shader.c','src/sgpu_program.c','src/sgpu_xir.c')
+           'src/sgpu_shader.c','src/sgpu_program.c','src/sgpu_xir.c',
+           'src/sgpu_pipeline.c','src/sgpu_pipeline_nir.c')
+if ($ConstructorTests) { $sources[0]='tests/test_pipeline_nir.c' }
 $linkFlags=@('-Wl,--start-group')
 $libs=@('src/compiler/spirv/libvtn.a','src/compiler/nir/libnir.a','src/compiler/libcompiler.a',
         'src/util/libmesa_util.a','src/util/libmesa_util_sse41.a',
@@ -50,12 +54,13 @@ $libs=@('src/compiler/spirv/libvtn.a','src/compiler/nir/libnir.a','src/compiler/
 if (!$HostOnly) {
     $kernel=(Resolve-Path "$project/../vendor/SM-S926B-opensource/SM-S926B_16_Opensource/Kernel/kernel").Path
     $flags+=@('-fPIE',"-I$kernel/include/uapi/drm","-I$kernel/drivers/gpu/drm/samsung/gpu/sgpu")
-    $sources+=@('src/sgpu_submit.c','src/sgpu_layout.c')
+    $sources+=@('src/sgpu_submit.c','src/sgpu_layout.c','src/sgpu_pipeline_dispatch.c')
     $linkFlags+=@('-pie','-static-libstdc++','-Wl,-z,max-page-size=16384','-llog','-lm')
 } else { $linkFlags+=@('-lws2_32') }
 $objects=@()
-$headerFiles=@('include/sgpu_nir.h','include/sgpu_shader.h','include/sgpu_program.h','include/sgpu_xir.h')
-if (!$HostOnly) { $headerFiles+=@('include/sgpu_submit.h','include/sgpu_layout.h','src/sgpu_submit_ib.h') }
+$headerFiles=@('include/sgpu_nir.h','include/sgpu_shader.h','include/sgpu_program.h','include/sgpu_xir.h',
+               'include/sgpu_pipeline.h','include/sgpu_submit.h','src/sgpu_pipeline_internal.h')
+if (!$HostOnly) { $headerFiles+=@('include/sgpu_layout.h','src/sgpu_submit_ib.h') }
 foreach ($source in $sources) {
     $obj=Join-Path $output ((Split-Path $source -Leaf)+'.o')
     $sourceFlags=$flags
@@ -66,6 +71,7 @@ foreach ($source in $sources) {
     Copy-Item -LiteralPath "$project/$source" -Destination $output
 }
 $binary=Join-Path $output $(if ($HostOnly) {'sgpu-nir-client.exe'} else {'sgpu-nir-client'})
+if ($ConstructorTests) { $binary=Join-Path $output 'sgpu-pipeline-nir-test.exe' }
 $libPaths=@($libs | ForEach-Object {Join-Path $MesaBuild $_})
 & $linker @linkPrefix @objects @linkFlags @libPaths '-Wl,--end-group' -o $binary
 if ($LASTEXITCODE) { throw 'NIR client link failed' }

@@ -6,6 +6,15 @@ e devem ser lidos na data indicada.
 
 ## Último estágio comprovado
 
+Construtor SPIR-V/NIR encapsulado: 43 submits (40 comparativos, 3 legado),
+76 checks host e 166 auditorias. Programa pertencente ao pipeline; NIR temporário
+liberado na API. Próximo: lifetime de recursos GPU persistentes.
+[Retomada](../data/devices/SM-S926B/2026-09-15-nir-constructor-01/RESULTS.md).
+
+2026-09-15: cliente NIR integrado ao pipeline XIR reutilizável. 40 submits
+comparativos após sobrescrever as entradas do chamador; 76 checks host e
+162 auditorias. [Retomada](../data/devices/SM-S926B/2026-09-15-pipeline-nir-01/RESULTS.md).
+
 XIR com offsets em bytes e contrato de recurso separado, NIR→XIR→emitter→GPU:
 40 submits comparativos,76 host,159 auditorias. Código ativo em quasar/;
 builds/cache históricos em archive/radv-xclipse940/. NIR não ampliado.

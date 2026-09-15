@@ -1,5 +1,14 @@
 # Quasar — Project Status
 
+> 2026-09-15: construtor SPIR-V → NIR → pipeline reutilizável concluído.
+> 43 submits (40 comparativos + 3 pipeline legado), 76 checks host, 166 auditorias.
+> Próximo: lifetime de BOs persistentes entre dispatches.
+> [Retomada](data/devices/SM-S926B/2026-09-15-nir-constructor-01/RESULTS.md).
+
+> 2026-09-15: cliente NIR usa pipeline XIR reutilizável, validado em 40 submits
+> comparativos após sobrescrever os dados do chamador. 76 checks host e 162
+> auditorias passaram. [Retomada](data/devices/SM-S926B/2026-09-15-pipeline-nir-01/RESULTS.md).
+
 > NIR → XIR com byte offsets/recurso separado → emitter → GPU validado em40
 > submits;76 host,159 auditorias. Código em quasar/, legado em archive/.
 > [Retomada](data/devices/SM-S926B/2026-09-14-xir-resource-01/RESULTS.md).

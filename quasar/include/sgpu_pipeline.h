@@ -12,6 +12,17 @@ int sgpu_pipeline_create(const uint32_t *spirv, size_t bytes,
 int sgpu_pipeline_create_xir(const struct sgpu_xir *ir,
                              const struct sgpu_xir_resource *resource,
                              struct sgpu_pipeline **out);
+/* Mesa-enabled builds only. CPU-only constructor; owns/destroys temporary NIR.
+ * Input is borrowed for this call. On failure *out is NULL; dump is optional.
+ * Accepts the existing validated SPIR-V subset, not arbitrary untrusted modules. */
+int sgpu_pipeline_create_nir(const uint32_t *spirv, size_t bytes,
+                             const struct sgpu_xir_resource *resource,
+                             struct sgpu_pipeline **out, FILE *dump);
+/* Copy diagnostics/export data without exposing mutable pipeline storage. */
+int sgpu_pipeline_get_shader_ir(const struct sgpu_pipeline *pipeline,
+                                struct sgpu_shader_ir *out);
+int sgpu_pipeline_copy_program(const struct sgpu_pipeline *pipeline,
+                               uint32_t *out, size_t bytes);
 void sgpu_pipeline_destroy(struct sgpu_pipeline *pipeline);
 struct sgpu_pipeline_dispatch {
     uint32_t set, binding;

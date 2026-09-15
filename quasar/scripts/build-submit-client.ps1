@@ -25,7 +25,8 @@ if ($SsboEncoding) {
 }
 if ($Pipeline) {
     $sources[0]=Join-Path $project 'tools/sgpu-pipeline-client.c'
-    $sources+=@((Join-Path $project 'src/sgpu_pipeline.c'),(Join-Path $project 'src/sgpu_shader.c'))
+    $sources+=@((Join-Path $project 'src/sgpu_pipeline.c'),(Join-Path $project 'src/sgpu_shader.c'),
+        (Join-Path $project 'src/sgpu_pipeline_dispatch.c'),(Join-Path $project 'src/sgpu_xir.c'))
     $binary=Join-Path $output 'sgpu-pipeline-client'
 }
 & $clang @flags @sources -pie '-Wl,-z,max-page-size=16384' -o $binary
@@ -48,6 +49,10 @@ $inputs=@((Join-Path $project 'src/sgpu_submit_ib.h'),
     (Join-Path $uapi 'sgpu_drm.h'),(Join-Path $uapi 'drm.h'),
     (Join-Path $sgpu 'soc15d.h'),(Join-Path $sgpu 'gfx_v10_0.c'))
 if ($Pipeline) {
+    foreach ($header in @('include/sgpu_xir.h','src/sgpu_pipeline_internal.h')) {
+        $inputs+=Join-Path $project $header
+        Copy-Item -LiteralPath (Join-Path $project $header) -Destination $output
+    }
     $inputs+=@((Join-Path $project 'include/sgpu_pipeline.h'),(Join-Path $project 'include/sgpu_shader.h'))
     foreach ($source in $sources) { Copy-Item -LiteralPath $source -Destination $output }
     Copy-Item -LiteralPath (Join-Path $project 'include/sgpu_pipeline.h') -Destination $output

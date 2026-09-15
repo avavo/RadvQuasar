@@ -45,7 +45,7 @@ if sgpu_uapi_dir != ''
       include_directories: [sgpu_inc, cp_inc])
     executable('sgpu-submit-client', 'tools/sgpu-submit-client.c',
       link_with: [common, submit], include_directories: inc, dependencies: dl_dep)
-    pipeline = static_library('sgpu_pipeline', 'src/sgpu_pipeline.c', include_directories: inc)
+    pipeline = static_library('sgpu_pipeline', ['src/sgpu_pipeline.c', 'src/sgpu_pipeline_dispatch.c'], include_directories: inc)
     executable('sgpu-pipeline-client', 'tools/sgpu-pipeline-client.c',
       link_with: [pipeline, common, submit], include_directories: inc, dependencies: dl_dep)
   endif
