@@ -2,12 +2,14 @@ param(
     [Parameter(Mandatory=$true)][string]$OutputDirectory,
     [switch]$HostOnly,
     [switch]$ConstructorTests,
+    [switch]$SessionClient,
     [string]$MesaBuild,
     [string]$Dependencies,
     [string]$Ndk = "$env:LOCALAPPDATA/Android/Sdk/ndk/27.0.12077973"
 )
 $ErrorActionPreference='Stop'
 if ($ConstructorTests -and !$HostOnly) { throw 'ConstructorTests is a host-only executable' }
+if ($ConstructorTests -and $SessionClient) { throw 'Select one client' }
 $project=(Resolve-Path "$PSScriptRoot/..").Path
 # Reuse archived historical Mesa builds/caches without rewriting their contents.
 # Callers may select a separately prepared cache without editing the script.
@@ -47,6 +49,7 @@ $sources=@('tools/sgpu-nir-client.c','src/sgpu_nir_frontend.c','src/sgpu_nir_low
            'src/sgpu_shader.c','src/sgpu_program.c','src/sgpu_xir.c',
            'src/sgpu_pipeline.c','src/sgpu_pipeline_nir.c')
 if ($ConstructorTests) { $sources[0]='tests/test_pipeline_nir.c' }
+if ($SessionClient) { $sources[0]='tools/sgpu-nir-session-client.c' }
 $linkFlags=@('-Wl,--start-group')
 $libs=@('src/compiler/spirv/libvtn.a','src/compiler/nir/libnir.a','src/compiler/libcompiler.a',
         'src/util/libmesa_util.a','src/util/libmesa_util_sse41.a',
@@ -54,7 +57,7 @@ $libs=@('src/compiler/spirv/libvtn.a','src/compiler/nir/libnir.a','src/compiler/
 if (!$HostOnly) {
     $kernel=(Resolve-Path "$project/../vendor/SM-S926B-opensource/SM-S926B_16_Opensource/Kernel/kernel").Path
     $flags+=@('-fPIE',"-I$kernel/include/uapi/drm","-I$kernel/drivers/gpu/drm/samsung/gpu/sgpu")
-    $sources+=@('src/sgpu_submit.c','src/sgpu_layout.c','src/sgpu_pipeline_dispatch.c')
+    $sources+=@('src/sgpu_submit.c','src/sgpu_layout.c','src/sgpu_pipeline_dispatch.c','src/sgpu_pipeline_session.c')
     $linkFlags+=@('-pie','-static-libstdc++','-Wl,-z,max-page-size=16384','-llog','-lm')
 } else { $linkFlags+=@('-lws2_32') }
 $objects=@()
@@ -72,6 +75,7 @@ foreach ($source in $sources) {
 }
 $binary=Join-Path $output $(if ($HostOnly) {'sgpu-nir-client.exe'} else {'sgpu-nir-client'})
 if ($ConstructorTests) { $binary=Join-Path $output 'sgpu-pipeline-nir-test.exe' }
+if ($SessionClient) { $binary=Join-Path $output $(if ($HostOnly) {'sgpu-nir-session-client.exe'} else {'sgpu-nir-session-client'}) }
 $libPaths=@($libs | ForEach-Object {Join-Path $MesaBuild $_})
 & $linker @linkPrefix @objects @linkFlags @libPaths '-Wl,--end-group' -o $binary
 if ($LASTEXITCODE) { throw 'NIR client link failed' }

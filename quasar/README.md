@@ -18,6 +18,9 @@ and [build guide](BUILDING.md).
 - SPIR-V/NIR pipeline constructor: `sgpu_pipeline_nir.c`; owns temporary NIR
   and returns the CPU pipeline. GPU dispatch adapter: `sgpu_pipeline_dispatch.c`.
 - Submission/resource lifecycle: `sgpu_submit.c`; actual Samsung SGPU UAPI.
+- Persistent pipeline adapter: `sgpu_pipeline_session.c`; owns the uploaded GPU
+  copy independently of the CPU pipeline. NIR scalar SSBO[16] += 1 is verified
+  across repeated dispatches without CPU feedback; other alias forms are rejected.
 
 The legacy SPIR-V parser remains an independent comparison path. Introducing
 XIR does not imply arbitrary offsets, generic ISA lowering or a complete Vulkan

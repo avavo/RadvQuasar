@@ -121,7 +121,8 @@ int sgpu_nir_lower(nir_shader *nir, struct sgpu_shader_ir *out, FILE *log)
                     bool push = resource(d, false, 0, values);
                     bool ssbo = false;
                     /* Exact observed scalar addressing cases, not a range. */
-                    const unsigned indices[] = {0,1,2,4,63,64,1023,1024,1025};
+                    /* Scalar input[16]/output[16]/+1 observed in session-01. */
+                    const unsigned indices[] = {0,1,2,4,16,63,64,1023,1024,1025};
                     for (unsigned n = 0; n < sizeof(indices)/sizeof(indices[0]); n++) {
                         if (resource(d, true, indices[n], values)) {
                             ssbo = true;

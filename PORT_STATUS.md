@@ -1,6 +1,16 @@
 # Quasar — estado consolidado do port
 
-**Atual:** `sgpu_pipeline_create_nir` encapsula SPIR-V/NIR/XIR/emissão e libera
+**Atual:** NIR conectado à sessão persistente. Acumulação SSBO[16] += 1 com
+pipeline CPU destruído antes do CS; 49 submits, 88 host, 174 auditorias.
+Próximo: trocar programa compatível sem recriar o BO de dados.
+[Relatório](data/devices/SM-S926B/2026-09-15-nir-persistent-01/RESULTS.md).
+
+**Etapa anterior:** sessões SGPU mantêm contexto/BO_LIST/BOs entre submits. Acumulação
+nativa SSBO[16] += 1, sem feedback CPU, passou com outro seed/wrap/controle.
+53 submits, incluindo erro de referência intencional; 76 checks host, 170 auditorias.
+[Relatório](data/devices/SM-S926B/2026-09-15-session-01/RESULTS.md). Próximo: NIR + sessão persistente.
+
+**Etapa anterior:** `sgpu_pipeline_create_nir` encapsula SPIR-V/NIR/XIR/emissão e libera
 NIR temporário. Validado em 43 submits, 76 checks host e 166 auditorias.
 Próximo: recursos GPU persistentes entre dispatches.
 [Relatório](data/devices/SM-S926B/2026-09-15-nir-constructor-01/RESULTS.md).

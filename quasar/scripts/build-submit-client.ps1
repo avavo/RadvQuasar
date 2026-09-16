@@ -1,9 +1,11 @@
 param([Parameter(Mandatory=$true)][string]$OutputDirectory,
     [switch]$Pipeline,
     [switch]$SsboEncoding,
+    [switch]$Session,
+    [switch]$SessionFailure,
     [string]$Ndk = "$env:LOCALAPPDATA\Android\Sdk\ndk\27.0.12077973")
 $ErrorActionPreference='Stop'
-if ($Pipeline -and $SsboEncoding) { throw 'Select one client' }
+if (([int]$Pipeline.IsPresent+[int]$SsboEncoding.IsPresent+[int]$Session.IsPresent+[int]$SessionFailure.IsPresent) -gt 1) { throw 'Select one client' }
 $project=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $kernel=(Resolve-Path (Join-Path $project '../vendor/SM-S926B-opensource/SM-S926B_16_Opensource/Kernel/kernel')).Path
 $uapi=Join-Path $kernel 'include/uapi/drm'
@@ -23,10 +25,18 @@ if ($SsboEncoding) {
     $sources[0]=Join-Path $project 'tools/sgpu-ssbo-client.c'
     $binary=Join-Path $output 'sgpu-ssbo-client'
 }
+if ($Session) {
+    $sources[0]=Join-Path $project 'tools/sgpu-session-client.c'
+    $binary=Join-Path $output 'sgpu-session-client'
+}
+if ($SessionFailure) {
+    $sources[0]=Join-Path $project 'tools/sgpu-session-failure-client.c'
+    $binary=Join-Path $output 'sgpu-session-client'
+}
 if ($Pipeline) {
     $sources[0]=Join-Path $project 'tools/sgpu-pipeline-client.c'
     $sources+=@((Join-Path $project 'src/sgpu_pipeline.c'),(Join-Path $project 'src/sgpu_shader.c'),
-        (Join-Path $project 'src/sgpu_pipeline_dispatch.c'),(Join-Path $project 'src/sgpu_xir.c'))
+        (Join-Path $project 'src/sgpu_pipeline_dispatch.c'),(Join-Path $project 'src/sgpu_pipeline_session.c'),(Join-Path $project 'src/sgpu_xir.c'))
     $binary=Join-Path $output 'sgpu-pipeline-client'
 }
 & $clang @flags @sources -pie '-Wl,-z,max-page-size=16384' -o $binary

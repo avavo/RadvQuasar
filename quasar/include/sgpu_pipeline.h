@@ -3,7 +3,7 @@
 #include "sgpu_submit.h"
 #include "sgpu_xir.h"
 struct sgpu_pipeline;
-/* CPU-owned immutable program. GPU resources remain per-submit for now. */
+/* CPU-owned immutable program; supports one-shot dispatch or explicit sessions. */
 int sgpu_pipeline_create(const uint32_t *spirv, size_t bytes,
                          struct sgpu_pipeline **out);
 /* Create the same immutable pipeline object from validated XIR.  The resource
@@ -35,4 +35,11 @@ struct sgpu_pipeline_dispatch {
 int sgpu_pipeline_dispatch(const struct sgpu_pipeline *pipeline,
                           const struct sgpu_pipeline_dispatch *dispatch,
                           struct sgpu_submit_result *result);
+/* Validate binding and upload once; no CS. Session owns the copied GPU program
+ * and may outlive pipeline. Initial input seeds the SSBO once. Subsequent calls
+ * use sgpu_submit_session_step/close; the log must outlive the session. */
+int sgpu_pipeline_session_open(const struct sgpu_pipeline *pipeline,
+                               const struct sgpu_pipeline_dispatch *initial,
+                               struct sgpu_submit_session **out,
+                               struct sgpu_submit_result *result);
 #endif

@@ -12,7 +12,8 @@ static int compare(struct sgpu_shader_ir semantic)
     memset(actual,0xa5,sizeof(actual));memset(expected,0xa5,sizeof(expected));
     if (sgpu_xir_lower(&semantic,&ir) || ir.load.byte_offset!=semantic.input_index*4 ||
         ir.store.byte_offset!=64 || ir.scalar_bytes!=4) return 1;
-    int rc=semantic.input_kind==SGPU_SHADER_INPUT_SSBO0 ?
+    int rc=semantic.input_kind==SGPU_SHADER_INPUT_SSBO0 && semantic.input_index==16 ?
+        sgpu_program_emit_ssbo_inplace_add1(expected,sizeof(expected)) : semantic.input_kind==SGPU_SHADER_INPUT_SSBO0 ?
         sgpu_program_emit_ssbo_add_index(expected,sizeof(expected),semantic.add_constant,semantic.input_index) :
         sgpu_program_emit_add(expected,sizeof(expected),semantic.add_constant);
     if (rc || sgpu_xir_emit(&ir,&binding,actual,sizeof(actual)) || memcmp(actual,expected,sizeof(actual))) return 1;
@@ -39,7 +40,7 @@ int main(void)
 {
     struct sgpu_shader_ir semantic={.add_constant=1,.output_index=16,.local_size={1,1,1},
         .input_kind=SGPU_SHADER_INPUT_SSBO0};
-    const uint32_t indices[]={0,1,2,4,63,64,1023,1024,1025};
+    const uint32_t indices[]={0,1,2,4,16,63,64,1023,1024,1025};
     for (unsigned n=0;n<sizeof(indices)/sizeof(indices[0]);n++) {
         semantic.input_index=indices[n];
         if (compare(semantic)) return 1;

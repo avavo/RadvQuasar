@@ -6,6 +6,17 @@ e devem ser lidos na data indicada.
 
 ## Último estágio comprovado
 
+NIR → XIR → sessão persistente, alias SSBO[16] += 1, sem feedback CPU.
+Pipeline CPU destruído antes do CS; 49 submits, 88 host, 174 auditorias.
+Próximo bloqueio: rebind de programa mantendo o buffer, hoje fixo na sessão.
+[Estado vigente](../data/devices/SM-S926B/2026-09-15-nir-persistent-01/RESULTS.md).
+
+### Etapas anteriores
+
+BOs persistentes e acumulação nativa in-place sem realimentação CPU comprovados.
+53 submits (1 erro de referência proposital), 76 host, 170 auditorias.
+[Estado vigente](../data/devices/SM-S926B/2026-09-15-session-01/RESULTS.md).
+
 Construtor SPIR-V/NIR encapsulado: 43 submits (40 comparativos, 3 legado),
 76 checks host e 166 auditorias. Programa pertencente ao pipeline; NIR temporário
 liberado na API. Próximo: lifetime de recursos GPU persistentes.

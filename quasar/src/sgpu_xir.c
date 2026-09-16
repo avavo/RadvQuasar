@@ -6,7 +6,7 @@
 static bool observed_offset(uint32_t offset)
 {
     switch (offset) {
-    case 0: case 4: case 8: case 16: case 252: case 256:
+    case 0: case 4: case 8: case 16: case 64: case 252: case 256:
     case 4092: case 4096: case 4100: return true;
     default: return false;
     }
@@ -52,6 +52,8 @@ int sgpu_xir_emit(const struct sgpu_xir *ir, const struct sgpu_xir_resource *res
         (ir->input==SGPU_XIR_SSBO_U32 &&
          ir->load.byte_offset>resource->bytes-ir->scalar_bytes)) return -EINVAL;
     if (resource->bytes!=65536) return -ENOTSUP;
+    if (ir->input==SGPU_XIR_SSBO_U32 && ir->load.byte_offset==64)
+        return sgpu_program_emit_ssbo_inplace_add1(destination,bytes);
     if (ir->input==SGPU_XIR_SSBO_U32)
         return sgpu_program_emit_ssbo_add_resource(destination,bytes,ir->add_constant,
                                                   ir->load.byte_offset,resource->bytes);

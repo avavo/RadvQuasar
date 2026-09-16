@@ -13,6 +13,9 @@
  */
 #define SGPU_ADD_PROGRAM_BYTES 65536u
 int sgpu_program_emit_add(uint32_t *destination, size_t bytes, uint32_t constant);
+/* Isolated addressing experiment: scalar SSBO[16] += 1, 64KiB resource.
+ * Predict the existing form-A byte-offset field at 64; aliasing is opt-in. */
+int sgpu_program_emit_ssbo_inplace_add1(uint32_t *destination, size_t bytes);
 /* Capture-derived, bounded SSBO[16] = SSBO[0] + {1,2}. No generic ISA claim. */
 int sgpu_program_emit_ssbo_add(uint32_t *destination, size_t bytes, uint32_t constant);
 /* Index 0: +1/+2; indices 1/2/4/63/64/1023/1024/1025: +1 only. No interval.

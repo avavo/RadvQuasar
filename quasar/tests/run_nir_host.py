@@ -22,6 +22,7 @@ def main():
     parser.add_argument('--algebraic', action='store_true', help='Test upstream identities')
     parser.add_argument('--export-programs', action='store_true', help='Compare complete emitted files')
     parser.add_argument('--wide-offsets', action='store_true', help='Test exact extended SSBO cases')
+    parser.add_argument('--inplace', action='store_true', help='Test observed scalar SSBO[16] += 1')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
     base = '''#version 450
@@ -115,6 +116,23 @@ void main() { BODY }
         for index in (4, 1024, 1025):
             cases.append((f'offset-add2-reject-{index}', base.replace('BODY',
                 f'output_data.words[16]=output_data.words[{index}]+2u;'), False, True))
+    if args.inplace:
+        inplace = base.replace('BODY', 'output_data.words[16]=output_data.words[16]+1u;')
+        cases.append(('inplace', inplace, True, True))
+        for name, body in (
+            ('inplace-copy', 'uint v=output_data.words[16]; output_data.words[16]=v+1u;'),
+            ('inplace-fold', 'output_data.words[16]=output_data.words[8u+8u]+(3u-2u);'),
+        ):
+            cases.append((name, base.replace('BODY', body), True, True))
+            equivalents[name] = 'inplace'
+        for name, source in (
+            ('inplace-add2-reject', inplace.replace('+1u', '+2u')),
+            ('inplace-index15-reject', inplace.replace('words[16]', 'words[15]')),
+            ('inplace-index17-reject', inplace.replace('words[16]', 'words[17]')),
+            ('inplace-volatile-reject', inplace.replace('buffer Output', 'volatile buffer Output')),
+            ('inplace-two-stores-reject', inplace.replace('+1u;', '+1u; output_data.words[16]=output_data.words[16]+1u;')),
+        ):
+            cases.append((name, source, False, True))
     records = []
     checksums = {}
 

@@ -88,8 +88,21 @@ static int cache(FILE *log, int fd, const struct buffer *b, bool cpu, bool outpu
     return call(log,fd, cpu ? "CACHE_CPU" : "CACHE_GPU", DRM_IOCTL_AMDGPU_GEM_OP, &op);
 }
 static void preserve(int *rc, int next) { if (!*rc) *rc=next; }
-int sgpu_submit_run(const struct sgpu_submit_request *request, struct sgpu_submit_result *result)
+struct sgpu_submit_session {
+    int fd;
+    uint32_t context, list, steps;
+    uint64_t seqno;
+    struct buffer bo[4];
+    struct sgpu_submit_request request;
+    uint32_t baseline[262144/4];
+    bool pending, failed;
+};
+int sgpu_submit_session_open(const struct sgpu_submit_request *request,
+                             struct sgpu_submit_session **out_session,
+                             struct sgpu_submit_result *result)
 {
+    if (!out_session) return -EINVAL;
+    *out_session=NULL;
     if (!result) return -EINVAL;
     *result=(struct sgpu_submit_result){.status=-EINVAL};
     if (!request || !request->log || !request->program || request->program_bytes!=BO_BYTES ||
@@ -101,11 +114,12 @@ int sgpu_submit_run(const struct sgpu_submit_request *request, struct sgpu_submi
         (request->target_index!=16 && request->target_index!=17 && request->target_index!=32) ||
         request->expected==sentinel || (request->clear_original && !request->split_metadata) ||
         (request->split_metadata && request->descriptor) ||
-        (!request->ssbo_read && (request->ssbo_input_index || request->ssbo_rule))) return -EINVAL;
+        (!request->ssbo_read && (request->ssbo_input_index || request->ssbo_rule || request->ssbo_inplace))) return -EINVAL;
     const uint32_t *program=request->program;
     uint32_t output_bytes=request->output_bytes ? request->output_bytes : BO_BYTES;
     if (output_bytes!=BO_BYTES &&
         ((output_bytes!=131072 && output_bytes!=262144) || !request->ssbo_read || !request->ssbo_rule)) return -EINVAL;
+    if (request->ssbo_inplace && (output_bytes!=BO_BYTES || request->ssbo_input_index!=16 || request->ssbo_rule)) return -EINVAL;
     if (request->ssbo_read) {
         if (request->target_index != 16 || request->split_metadata || request->descriptor)
             return -EINVAL;
@@ -113,7 +127,8 @@ int sgpu_submit_run(const struct sgpu_submit_request *request, struct sgpu_submi
         bool matched=false;
         if (request->ssbo_rule && request->ssbo_input_index >= output_bytes/4) return -EINVAL;
         for (uint32_t c=1;c<=2;c++) {
-            int emit_rc = request->ssbo_rule ?
+            int emit_rc = request->ssbo_inplace ?
+                (c==1 ? sgpu_program_emit_ssbo_inplace_add1(reference,sizeof(reference)):-EINVAL) : request->ssbo_rule ?
                 sgpu_program_emit_ssbo_add_resource(reference,sizeof(reference),c,request->ssbo_input_index * 4,output_bytes) :
                 sgpu_program_emit_ssbo_add_index(reference,sizeof(reference),c,request->ssbo_input_index);
             if (!emit_rc &&
@@ -124,14 +139,16 @@ int sgpu_submit_run(const struct sgpu_submit_request *request, struct sgpu_submi
     if (program[0x140/4]!=0x40140 || program[0x144/4]!=0x00100001 ||
         program[0x148/4] || program[0x14c/4]!=0x0003dfac) return -EINVAL;
     FILE *log=request->log;
-    bool submit=request->submit, split_metadata=request->split_metadata, clear_original=request->clear_original;
+    bool split_metadata=request->split_metadata, clear_original=request->clear_original;
     uint64_t output_va=request->output_va, program_va=request->program_va, descriptor_va=request->descriptor_va;
-    uint32_t value=request->input, expected=request->expected, target_index=request->target_index;
+    uint32_t value=request->input, target_index=request->target_index;
+    struct sgpu_submit_session *session=calloc(1,sizeof(*session));
+    if (!session) { result->status=-ENOMEM; return -ENOMEM; }
+    struct buffer *bo=session->bo;
+    for (unsigned i=0;i<4;i++) bo[i].cpu=MAP_FAILED;
     int fd=open("/dev/dri/renderD128", O_RDWR|O_CLOEXEC);
-    if (fd<0) { int error=errno;fprintf(log,"open_render_raw=%d errno=%d\n",fd,error);result->status=error ? -error:-EIO;return result->status; }
+    if (fd<0) { int error=errno;fprintf(log,"open_render_raw=%d errno=%d\n",fd,error);result->status=error ? -error:-EIO;free(session);return result->status; }
     int rc=0; uint32_t context=0, list=0;
-    bool pending=false, completed=false, verified=false;
-    struct buffer bo[4]={{.cpu=MAP_FAILED},{.cpu=MAP_FAILED},{.cpu=MAP_FAILED},{.cpu=MAP_FAILED}};
     struct drm_amdgpu_info_device dev={0};
     if ((rc=query(log,fd, AMDGPU_INFO_DEV_INFO, &dev, sizeof(dev)))) goto out;
     fprintf(log,"device=0x%x chip_rev=0x%x family=%u va_min=0x%" PRIx64 " va_max=0x%" PRIx64 "\n",
@@ -250,7 +267,8 @@ int sgpu_submit_run(const struct sgpu_submit_request *request, struct sgpu_submi
     if (request->ssbo_read) {
         bo[1].cpu[request->ssbo_input_index]=value;
         fprintf(log,"ssbo_seed index=%u value=%08x calling_convention=descriptor_ud2_rsrc2_6\n",request->ssbo_input_index,value);
-        fprintf(log,"negative_control=PASS output_sentinel_input_seeded_before_submit\n");
+        fprintf(log,"negative_control=PASS %s\n",request->ssbo_inplace ?
+            "output_target_seeded_rest_sentinel_before_submit":"output_sentinel_input_seeded_before_submit");
     } else fprintf(log,"%s\n","negative_control=PASS output_all_sentinel_before_submit");
     struct drm_amdgpu_bo_list_entry entries[4]={{.bo_handle=bo[0].handle},{.bo_handle=bo[1].handle},{.bo_handle=bo[2].handle},{.bo_handle=bo[3].handle}};
     union drm_amdgpu_bo_list bl={.in={.operation=AMDGPU_BO_LIST_OP_CREATE,.bo_number=4,
@@ -258,8 +276,50 @@ int sgpu_submit_run(const struct sgpu_submit_request *request, struct sgpu_submi
     if ((rc=call(log,fd,"BO_LIST_CREATE",DRM_IOCTL_AMDGPU_BO_LIST,&bl))) goto out;
     list=bl.out.list_handle;result->bo_list=list;
     fprintf(log,"bo_list=%u count=4 entries=%u:0,%u:0 plus_shader=3:0,descriptor=4:0 entry_size=%zu\n",list,bo[0].handle,bo[1].handle,sizeof(entries[0]));
-    if ((rc=cache(log,fd,&bo[0],false,false)) || (rc=cache(log,fd,&bo[1],false,true))) goto out;
-    if ((rc=cache(log,fd,&bo[2],false,false)) || (rc=cache(log,fd,&bo[3],false,false))) goto out;
+    session->fd=fd; session->context=context; session->list=list;
+    session->request=*request;
+    session->request.program=NULL; session->request.descriptor=NULL;
+    result->prepared=true; result->status=0;
+    *out_session=session;
+    fprintf(log,"session_open=PASS context=%u bo_list=%u uploads=1 output_seeded_once=1\n",context,list);
+    return 0;
+out:
+    session->fd=fd; session->context=context; session->list=list;
+    session->request=*request;
+    result->status=rc;
+    return sgpu_submit_session_close(session,result);
+}
+int sgpu_submit_session_step(struct sgpu_submit_session *session,
+                             uint32_t input, uint32_t expected, bool skip_dispatch,
+                             struct sgpu_submit_result *result)
+{
+    if (!result) return -EINVAL;
+    *result=(struct sgpu_submit_result){.status=-EINVAL};
+    if (!session) return -EINVAL;
+    if (session->failed || session->pending) {result->status=-EIO;return -EIO;}
+    if (session->steps==UINT32_MAX || expected==sentinel ||
+        (session->request.ssbo_read && input!=session->request.input)) return -EINVAL;
+    const struct sgpu_submit_request *request=&session->request;
+    int fd=session->fd, rc=0;
+    uint32_t context=session->context, list=session->list;
+    struct buffer *bo=session->bo;
+    FILE *log=request->log;
+    uint32_t output_bytes=bo[1].bytes, target_index=request->target_index;
+    uint32_t value=request->input;
+    bool completed=false, verified=false;
+    result->context=context; result->bo_list=list;
+    for (unsigned i=0;i<4;i++) result->handles[i]=bo[i].handle;
+    fprintf(log,"session_step=%u context=%u bo_list=%u handles=%u,%u,%u,%u output_cpu_writes=0 previous=%08x\n",
+        ++session->steps,context,list,bo[0].handle,bo[1].handle,bo[2].handle,bo[3].handle,bo[1].cpu[target_index]);
+    if ((rc=state(log,fd,context,"before",&result->before))) goto after;
+    if (session->steps>1 && (rc=cache(log,fd,&bo[0],true,false))) goto after;
+    for (unsigned i=0;i<IB_DWORDS;i++) bo[0].cpu[i]=PACKET3(PACKET3_NOP,0x3fff);
+    uint64_t metadata_va=(request->split_metadata ? bo[3].va:bo[2].va)+0x140;
+    if ((rc=shader_ib(bo[0].cpu,input,bo[3].va,bo[2].va,metadata_va,skip_dispatch,request->ssbo_read))) goto after;
+    for (unsigned i=0;i<IB_DWORDS;i++) fprintf(log,"ib[%u]=0x%08x\n",i,bo[0].cpu[i]);
+    memcpy(session->baseline,(const void*)bo[1].cpu,output_bytes);
+    if ((rc=cache(log,fd,&bo[0],false,false)) || (rc=cache(log,fd,&bo[1],false,true))) goto after;
+    if ((rc=cache(log,fd,&bo[2],false,false)) || (rc=cache(log,fd,&bo[3],false,false))) goto after;
     struct drm_amdgpu_cs_chunk_ib ib={.va_start=bo[0].va,.ib_bytes=IB_DWORDS*4,.ip_type=AMDGPU_HW_IP_COMPUTE,.ring=1};
     struct drm_amdgpu_cs_chunk chunk={.chunk_id=AMDGPU_CHUNK_ID_IB,.length_dw=sizeof(ib)/4,.chunk_data=(uintptr_t)&ib};
     uint64_t pointers[]={(uintptr_t)&chunk};
@@ -268,12 +328,11 @@ int sgpu_submit_run(const struct sgpu_submit_request *request, struct sgpu_submi
         " chunk_ptr=0x%" PRIx64 " data_ptr=0x%" PRIx64 "\n",context,chunk.chunk_id,chunk.length_dw,
         (uint64_t)cs.in.chunks,pointers[0],(uint64_t)chunk.chunk_data);
     result->prepared=true;
-    if (!submit) {fprintf(log,"%s\n","prepared=PASS CS_not_called");goto out;}
     rc=call_recorded(log,fd,"CS_SUBMIT",DRM_IOCTL_AMDGPU_CS,&cs,&result->cs);
     if (rc) goto after;
-    pending=true;result->seqno=cs.out.handle;
+    session->pending=true;result->seqno=cs.out.handle;
     fprintf(log,"cs_seqno=%" PRIu64 "\n",(uint64_t)cs.out.handle);
-    if (!cs.out.handle) {rc=-EIO;goto after;}
+    if (!cs.out.handle || cs.out.handle<=session->seqno) {rc=-EIO;goto after;}
     struct timespec now;
     if (clock_gettime(CLOCK_MONOTONIC,&now)) {rc=-errno;goto after;}
     union drm_amdgpu_wait_cs wait={.in={.handle=cs.out.handle,
@@ -285,12 +344,13 @@ int sgpu_submit_run(const struct sgpu_submit_request *request, struct sgpu_submi
     fprintf(log,"wait_union_raw=0x%" PRIx64 " status_valid=%u\n",(uint64_t)wait.out.status,rc==0);
     if (rc) goto after;
     if (wait.out.status) {rc=-ETIMEDOUT;goto after;}
-    pending=false;completed=true;
+    session->pending=false;completed=true;
     if ((rc=cache(log,fd,&bo[1],true,true))) goto after;
+    session->seqno=cs.out.handle;
     unsigned changed=0, bad_guards=0;
     for (unsigned i=0;i<output_bytes/4;++i) {
         uint32_t actual=bo[1].cpu[i];
-        uint32_t baseline=request->ssbo_read && i==request->ssbo_input_index ? value:sentinel;
+        uint32_t baseline=session->baseline[i];
         if (actual!=baseline) ++changed;
         if (i!=target_index && actual!=baseline) ++bad_guards;
     }
@@ -299,17 +359,31 @@ int sgpu_submit_run(const struct sgpu_submit_request *request, struct sgpu_submi
     fprintf(log,"guard_scan_bytes=%u guard_scan_words=%u\n",output_bytes,output_bytes/4);
     result->readback_valid=true;result->readback=bo[1].cpu[target_index];
     result->changed_words=changed;result->bad_guards=bad_guards;
-    if (request->ssbo_read) fprintf(log,"ssbo_input_readback=%08x expected=%08x\n",bo[1].cpu[request->ssbo_input_index],value);
+    if (request->ssbo_read && !request->ssbo_inplace) fprintf(log,"ssbo_input_readback=%08x expected=%08x\n",bo[1].cpu[request->ssbo_input_index],value);
     verified=bo[1].cpu[target_index]==expected && changed==1 && !bad_guards;
-    if (request->skip_dispatch) {
-        bool control=bo[1].cpu[target_index]==sentinel && changed==0 && !bad_guards;
-        fprintf(log,"no_dispatch_control=%s expected_sentinel=0x%08x\n",control ? "PASS":"FAIL",sentinel);
+    if (skip_dispatch) {
+        bool control=bo[1].cpu[target_index]==session->baseline[target_index] && changed==0 && !bad_guards;
+        fprintf(log,"no_dispatch_control=%s expected_previous=0x%08x\n",control ? "PASS":"FAIL",session->baseline[target_index]);
         if (!control) rc=-EIO;
     } else if (!verified) rc=-EIO;
 after:
     preserve(&rc,state(log,fd,context,"after",&result->after));
-out:
-    if (pending) {
+    if (rc) session->failed=true;
+    result->status=rc; result->fence_completed=completed; result->memory_effect_verified=verified;
+    fprintf(log,"result=%s status=%d fence_completed=%u memory_effect_verified=%u session_live=1\n",
+        rc ? "FAIL":"PASS",rc,completed,verified);
+    return rc;
+}
+int sgpu_submit_session_close(struct sgpu_submit_session *session,
+                              struct sgpu_submit_result *result)
+{
+    if (!session || !result) return -EINVAL;
+    int rc=result->status;
+    int fd=session->fd;
+    uint32_t context=session->context, list=session->list;
+    struct buffer *bo=session->bo;
+    FILE *log=session->request.log;
+    if (session->pending) {
         fprintf(log,"%s\n","completion_unproven=1 skipping_explicit_resource_teardown kernel_fd_release_owns_retirement");
         result->retirement_deferred=true;
         for (unsigned i=0;i<4;i++) if (bo[i].cpu!=MAP_FAILED) {
@@ -330,7 +404,18 @@ out:
     errno=0;int closed=close(fd);int close_error=errno;
     fprintf(log,"close=%d errno=%d\n",closed,close_error);preserve(&rc,closed ? -close_error:0);
     result->fd_closed=closed==0;
-    fprintf(log,"result=%s status=%d fence_completed=%u memory_effect_verified=%u shader_attempted=1\n",rc ? "FAIL":"PASS",rc,completed,verified);
-    result->status=rc;result->fence_completed=completed;result->memory_effect_verified=verified;
+    result->status=rc;
+    fprintf(log,"session_close status=%d steps=%u\n",rc,session->steps);
+    free(session);
     return rc;
+}
+int sgpu_submit_run(const struct sgpu_submit_request *request, struct sgpu_submit_result *result)
+{
+    struct sgpu_submit_session *session=NULL;
+    int rc=sgpu_submit_session_open(request,&session,result);
+    if (rc) return rc;
+    if (request->submit) result->status=sgpu_submit_session_step(session,request->input,request->expected,request->skip_dispatch,result);
+    else fprintf(request->log,"prepared=PASS CS_not_called\n");
+    /* Close preserves a failure returned by the step. */
+    return sgpu_submit_session_close(session,result);
 }

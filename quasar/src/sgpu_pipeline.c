@@ -93,6 +93,7 @@ int sgpu_pipeline_prepare_dispatch(const struct sgpu_pipeline *p,
     if (ssbo_xir) {
         request.ssbo_read=true;
         request.ssbo_input_index=p->xir.load.byte_offset/4;
+        request.ssbo_inplace=p->xir.load.byte_offset==p->xir.store.byte_offset;
         request.output_bytes=p->resource.bytes;
     }
     *out=request;

@@ -2,6 +2,16 @@
 #include <errno.h>
 #include <string.h>
 
+int sgpu_program_emit_ssbo_inplace_add1(uint32_t *destination, size_t bytes)
+{
+    int rc=sgpu_program_emit_ssbo_add_index(destination,bytes,1,0);
+    if (rc) return rc;
+    /* Hypothesis under test: the proven form-A byte-offset rule also supports
+     * a load aliasing the subsequent scalar store. Only load offset changes. */
+    destination[0x1c/4]=0xe0500040;
+    return 0;
+}
+
 int sgpu_program_emit_ssbo_add(uint32_t *destination, size_t bytes, uint32_t constant)
 {
     return sgpu_program_emit_ssbo_add_index(destination, bytes, constant, 0);

@@ -1,5 +1,15 @@
 # Quasar — Project Status
 
+> NIR → XIR → sessão SGPU persistente comprovado: SSBO[16] += 1 duas vezes,
+> pipeline CPU destruído antes do CS; wrap/guards/controle passaram. 49 submits,
+> 88 checks host e 174 auditorias. Próximo: rebind de programa mantendo o BO.
+> [Retomada](data/devices/SM-S926B/2026-09-15-nir-persistent-01/RESULTS.md).
+
+> BOs persistentes + SSBO[16] += 1 nativo comprovados, sem escrita CPU entre
+> dispatches; seqnos 1/2/3, wrap e controles. 53 submits (inclui 1 referência
+> errada intencional), 76 checks host e 170 auditorias.
+> [Retomada](data/devices/SM-S926B/2026-09-15-session-01/RESULTS.md).
+
 > 2026-09-15: construtor SPIR-V → NIR → pipeline reutilizável concluído.
 > 43 submits (40 comparativos + 3 pipeline legado), 76 checks host, 166 auditorias.
 > Próximo: lifetime de BOs persistentes entre dispatches.

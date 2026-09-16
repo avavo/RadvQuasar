@@ -22,6 +22,7 @@ struct sgpu_submit_request {
     bool ssbo_read; /* opt-in: same BO input, output[16], bounded observed kernels */
     uint32_t ssbo_input_index; /* Exact sgpu_program.h cases; zero for non-SSBO. */
     bool ssbo_rule; /* Explicit experimental byte-offset rule opt-in. */
+    bool ssbo_inplace; /* Isolated SSBO[16] += 1 experiment; 64KiB, explicit opt-in. */
     uint32_t output_bytes; /* 0/65536 default; 131072/262144 only with SSBO rule opt-in. */
     FILE *log; /* Required; caller owns it. */
 };
@@ -47,4 +48,20 @@ struct sgpu_submit_result {
  */
 int sgpu_submit_run(const struct sgpu_submit_request *request,
                     struct sgpu_submit_result *result);
+/* Opt-in persistent resources, blocking and single-threaded. Open uploads and
+ * seeds once; step never rewrites output. Input changes only push data in IB.
+ * A failed GPU step poisons the session. Close is mandatory, including on error;
+ * in-flight failures defer kernel resource retirement to fd release.
+ * Unlike run(), IDs remain live until close(). Log must outlive the session.
+ * Close consumes the session and preserves result->status: pass the latest
+ * open/step result, or initialize it to zero when closing without a step. */
+struct sgpu_submit_session;
+int sgpu_submit_session_open(const struct sgpu_submit_request *request,
+                             struct sgpu_submit_session **out,
+                             struct sgpu_submit_result *result);
+int sgpu_submit_session_step(struct sgpu_submit_session *session,
+                             uint32_t input, uint32_t expected, bool skip_dispatch,
+                             struct sgpu_submit_result *result);
+int sgpu_submit_session_close(struct sgpu_submit_session *session,
+                              struct sgpu_submit_result *result);
 #endif

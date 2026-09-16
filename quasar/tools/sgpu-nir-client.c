@@ -93,6 +93,10 @@ static int run_client(int argc, char **argv, struct sgpu_pipeline **owned)
 #ifdef __ANDROID__
     if ((argc == 3 && !strcmp(argv[2], "--submit")) ||
         (external_reference && !strcmp(argv[2], "--submit-reference"))) {
+        if (ssbo && ir.input_index==16) {
+            fputs("in-place GPU comparison requires sgpu-nir-session-client (control preserves the seed)\n",stderr);
+            return 2;
+        }
         const uint32_t inputs[] = {0x13579bdf, 0x2468ace0, UINT32_MAX, 0x13579bdf};
         uint32_t new_results[4] = {0};
         /* Prove that the object owns its emitted program and copied contract. */
