@@ -3,6 +3,10 @@
 #include "nir_spirv.h"
 #include <errno.h>
 
+#ifndef SGPU_MESA_MAJOR
+#define SGPU_MESA_MAJOR 24
+#endif
+
 static const nir_shader_compiler_options compiler_options = {0};
 
 int sgpu_nir_frontend(const uint32_t *words, size_t bytes,
@@ -23,15 +27,24 @@ int sgpu_nir_frontend(const uint32_t *words, size_t bytes,
         .environment = NIR_SPIRV_VULKAN,
     };
     glsl_type_singleton_init_or_ref();
+#if SGPU_MESA_MAJOR >= 26
+    nir_shader *nir = spirv_to_nir(words, bytes / 4, NULL,
+        MESA_SHADER_COMPUTE, "main", &options, &compiler_options);
+#else
     nir_shader *nir = spirv_to_nir(words, bytes / 4, NULL, 0,
         MESA_SHADER_COMPUTE, "main", &options, &compiler_options);
+#endif
     if (!nir) {
         glsl_type_singleton_decref();
         return -EINVAL;
     }
     nir_validate_shader(nir, "Xclipse: spirv_to_nir");
     if (dump) {
+#if SGPU_MESA_MAJOR >= 26
+        fputs("=== Mesa 26.x spirv_to_nir: raw NIR ===\n", dump);
+#else
         fputs("=== Mesa 24.3.4 spirv_to_nir: raw NIR ===\n", dump);
+#endif
         nir_print_shader(nir, dump);
     }
     /* Universal Mesa canonicalization only. No hardware instructions here. */
@@ -41,7 +54,11 @@ int sgpu_nir_frontend(const uint32_t *words, size_t bytes,
     nir_lower_vars_to_ssa(nir);
     bool progress;
     do {
+#if SGPU_MESA_MAJOR >= 26
+        progress = nir_opt_copy_prop_vars(nir);
+#else
         progress = nir_copy_prop(nir);
+#endif
         progress |= nir_opt_constant_folding(nir);
         progress |= nir_opt_algebraic(nir);
         progress |= nir_opt_dce(nir);

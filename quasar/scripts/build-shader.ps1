@@ -10,7 +10,7 @@ $null=New-Item -ItemType Directory -Path $OutputDirectory
 $output=(Resolve-Path $OutputDirectory).Path
 $toolchain=Join-Path $Ndk 'toolchains/llvm/prebuilt/windows-x86_64'
 $clang=Join-Path $toolchain 'bin/clang.exe'
-$sources=@((Join-Path $project 'tools/sgpu-shader-probe.c'),(Join-Path $project 'src/sgpu_layout.c'),(Join-Path $project 'src/sgpu_program.c'),(Join-Path $project 'src/sgpu_shader.c'),(Join-Path $project 'src/sgpu_submit.c'))
+$sources=@((Join-Path $project 'tools/sgpu-shader-probe.c'),(Join-Path $project 'src/sgpu_layout.c'),(Join-Path $project 'src/sgpu_program.c'),(Join-Path $project 'src/sgpu_shader.c'),(Join-Path $project 'src/sgpu_submit_validate.c'),(Join-Path $project 'src/sgpu_submit.c'))
 $flags=@('--target=aarch64-linux-android34',"--sysroot=$toolchain/sysroot",'-std=c11','-Wall','-Wextra','-Werror','-O2','-g','-fPIE',"-I$project/include","-I$uapi","-I$sgpu")
 $binary=Join-Path $output 'sgpu-shader-probe'
 & $clang @flags @sources -pie '-Wl,-z,max-page-size=16384' -o $binary
@@ -27,7 +27,8 @@ Copy-Item -LiteralPath (Join-Path $project 'src/sgpu_shader.c') -Destination $ou
 Copy-Item -LiteralPath (Join-Path $project 'include/sgpu_shader.h') -Destination $output
 Copy-Item -LiteralPath (Join-Path $project 'include/sgpu_submit.h') -Destination $output
 Copy-Item -LiteralPath (Join-Path $project 'src/sgpu_submit_ib.h') -Destination $output
-$inputs=@((Join-Path $project 'tools/sgpu-shader-ib.h'),(Join-Path $project 'src/sgpu_submit_ib.h'),(Join-Path $project 'include/sgpu_program.h'),(Join-Path $project 'include/sgpu_shader.h'),(Join-Path $project 'include/sgpu_submit.h'))+@($sources)+@((Join-Path $uapi 'sgpu_drm.h'),(Join-Path $uapi 'drm.h'),(Join-Path $sgpu 'soc15d.h'),(Join-Path $sgpu 'gfx_v10_0.c'))
+Copy-Item -LiteralPath (Join-Path $project 'src/sgpu_submit_validate.h') -Destination $output
+$inputs=@((Join-Path $project 'tools/sgpu-shader-ib.h'),(Join-Path $project 'src/sgpu_submit_ib.h'),(Join-Path $project 'src/sgpu_submit_validate.h'),(Join-Path $project 'include/sgpu_program.h'),(Join-Path $project 'include/sgpu_shader.h'),(Join-Path $project 'include/sgpu_submit.h'))+@($sources)+@((Join-Path $uapi 'sgpu_drm.h'),(Join-Path $uapi 'drm.h'),(Join-Path $sgpu 'soc15d.h'),(Join-Path $sgpu 'gfx_v10_0.c'))
 @{compiler=(& $clang --version); flags=$flags; artifact=(Get-FileHash $binary);
     inputs=@($inputs|ForEach-Object {Get-FileHash -LiteralPath $_}); deviceTestsRun=$false
 } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $output 'build-manifest.json') -Encoding utf8

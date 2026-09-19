@@ -2,10 +2,11 @@ param([Parameter(Mandatory=$true)][string]$OutputDirectory,
     [switch]$Pipeline,
     [switch]$SsboEncoding,
     [switch]$Session,
+    [switch]$SessionRebind,
     [switch]$SessionFailure,
     [string]$Ndk = "$env:LOCALAPPDATA\Android\Sdk\ndk\27.0.12077973")
 $ErrorActionPreference='Stop'
-if (([int]$Pipeline.IsPresent+[int]$SsboEncoding.IsPresent+[int]$Session.IsPresent+[int]$SessionFailure.IsPresent) -gt 1) { throw 'Select one client' }
+if (([int]$Pipeline.IsPresent+[int]$SsboEncoding.IsPresent+[int]$Session.IsPresent+[int]$SessionRebind.IsPresent+[int]$SessionFailure.IsPresent) -gt 1) { throw 'Select one client' }
 $project=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $kernel=(Resolve-Path (Join-Path $project '../vendor/SM-S926B-opensource/SM-S926B_16_Opensource/Kernel/kernel')).Path
 $uapi=Join-Path $kernel 'include/uapi/drm'
@@ -18,6 +19,7 @@ $clang=Join-Path $toolchain 'bin/clang.exe'
 $sources=@((Join-Path $project 'tools/sgpu-submit-client.c'),
     (Join-Path $project 'src/sgpu_layout.c'),
     (Join-Path $project 'src/sgpu_program.c'),
+    (Join-Path $project 'src/sgpu_submit_validate.c'),
     (Join-Path $project 'src/sgpu_submit.c'))
 $flags=@('--target=aarch64-linux-android34',"--sysroot=$toolchain/sysroot",'-std=c11','-Wall','-Wextra','-Werror','-O2','-g','-fPIE',"-I$project/include","-I$uapi","-I$sgpu")
 $binary=Join-Path $output 'sgpu-submit-client'
@@ -28,6 +30,10 @@ if ($SsboEncoding) {
 if ($Session) {
     $sources[0]=Join-Path $project 'tools/sgpu-session-client.c'
     $binary=Join-Path $output 'sgpu-session-client'
+}
+if ($SessionRebind) {
+    $sources[0]=Join-Path $project 'tools/sgpu-session-rebind-client.c'
+    $binary=Join-Path $output 'sgpu-session-rebind-client'
 }
 if ($SessionFailure) {
     $sources[0]=Join-Path $project 'tools/sgpu-session-failure-client.c'
@@ -49,11 +55,13 @@ foreach ($source in $sources) {
 Copy-Item -LiteralPath (Join-Path $project 'tools/sgpu-submit-client.c') -Destination $output
 Copy-Item -LiteralPath (Join-Path $project 'src/sgpu_submit.c') -Destination $output
 Copy-Item -LiteralPath (Join-Path $project 'src/sgpu_submit_ib.h') -Destination $output
+Copy-Item -LiteralPath (Join-Path $project 'src/sgpu_submit_validate.h') -Destination $output
 Copy-Item -LiteralPath (Join-Path $project 'src/sgpu_layout.c') -Destination $output
 Copy-Item -LiteralPath (Join-Path $project 'src/sgpu_program.c') -Destination $output
 Copy-Item -LiteralPath (Join-Path $project 'include/sgpu_submit.h') -Destination $output
 Copy-Item -LiteralPath (Join-Path $project 'include/sgpu_program.h') -Destination $output
 $inputs=@((Join-Path $project 'src/sgpu_submit_ib.h'),
+    (Join-Path $project 'src/sgpu_submit_validate.h'),
     (Join-Path $project 'include/sgpu_submit.h'),
     (Join-Path $project 'include/sgpu_program.h'))+@($sources)+@(
     (Join-Path $uapi 'sgpu_drm.h'),(Join-Path $uapi 'drm.h'),

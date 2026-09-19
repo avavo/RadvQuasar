@@ -4,6 +4,15 @@
 #include <errno.h>
 #include <stdlib.h>
 
+#ifndef SGPU_MESA_MAJOR
+#define SGPU_MESA_MAJOR 24
+#endif
+#if SGPU_MESA_MAJOR >= 26
+#define SGPU_NIR_STORAGE_BUFFER nir_descriptor_type_storage_buffer
+#else
+#define SGPU_NIR_STORAGE_BUFFER VK_DESCRIPTOR_TYPE_STORAGE_BUFFER
+#endif
+
 enum value_kind { UNKNOWN, CONSTANT, PUSH_VALUE, SSBO_VALUE, ADD_VALUE, RESOURCE_INDEX, DESCRIPTOR };
 struct value { enum value_kind kind; uint32_t literal; };
 
@@ -101,13 +110,13 @@ int sgpu_nir_lower(nir_shader *nir, struct sgpu_shader_ir *out, FILE *log)
                 reason = "intrinsic/resource outside observed scalar SSBO/push subset";
                 if (i->intrinsic == nir_intrinsic_vulkan_resource_index) {
                     if (nir_intrinsic_desc_set(i) || nir_intrinsic_binding(i) ||
-                        nir_intrinsic_desc_type(i) != VK_DESCRIPTOR_TYPE_STORAGE_BUFFER ||
+                        nir_intrinsic_desc_type(i) != SGPU_NIR_STORAGE_BUFFER ||
                         !nir_src_is_const(i->src[0]) || nir_src_as_uint(i->src[0])) goto reject;
                     values[i->def.index] = (struct value){RESOURCE_INDEX, 0};
                     break;
                 }
                 if (i->intrinsic == nir_intrinsic_load_vulkan_descriptor) {
-                    if (nir_intrinsic_desc_type(i) != VK_DESCRIPTOR_TYPE_STORAGE_BUFFER ||
+                    if (nir_intrinsic_desc_type(i) != SGPU_NIR_STORAGE_BUFFER ||
                         values[i->src[0].ssa->index].kind != RESOURCE_INDEX) goto reject;
                     values[i->def.index] = (struct value){DESCRIPTOR, 0};
                     break;

@@ -83,7 +83,8 @@ int sgpu_pipeline_prepare_dispatch(const struct sgpu_pipeline *p,
     bool ssbo_xir = p->xir_source && p->xir.input == SGPU_XIR_SSBO_U32;
     struct sgpu_submit_request request={
         .program=p->program,.program_bytes=sizeof(p->program),
-        .output_va=0x300080000ull,.program_va=0x100240000ull,
+        .output_va=d->output_va ? d->output_va:0x300080000ull,
+        .program_va=0x100240000ull,
         .descriptor_va=0x100050000ull,.input=d->input,.expected=d->expected,
         .target_index=p->ir.output_index,.submit=true,.skip_dispatch=d->skip_dispatch,
         /* SSBO submit validation uses the resource descriptor in-place;
