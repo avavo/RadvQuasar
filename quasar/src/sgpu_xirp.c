@@ -85,6 +85,10 @@ static int encode_push(const struct sgpu_xirp_program *p, uint32_t *out)
     bool ok = true;
     unsigned n = 0;
     if (!add_imm_valid(p->instr[1].imm)) return -ENOTSUP;
+    /* The golden emitter clears the whole program BO first; without this the
+     * compact form left the literal form's last padding word at 0x134 behind
+     * on a reused buffer. Found by 2026-09-19-xirp-gpu-01 on the SM-S926B. */
+    memset(out, 0, SGPU_ADD_PROGRAM_BYTES);
     out[n++] = 0xb080400a;
     out[n++] = 0xbf840003;
     out[n++] = 0xbe804780;

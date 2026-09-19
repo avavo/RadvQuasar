@@ -31,20 +31,28 @@ static struct sgpu_xirp_program lower_prog(enum sgpu_shader_input kind,
     return prog;
 }
 
-/* Golden emitters memset the whole 64KiB to zero; compare with the same
- * clean buffer so layout differences, not dirt, decide the result. */
+/* Golden emitters clear the whole 64KiB themselves, so the compositional
+ * encoder must too. Poison the destination instead of zeroing it: a clean
+ * buffer hid encode_push() leaving the literal form's last padding word
+ * behind, which only surfaced on the SM-S926B (2026-09-19-xirp-gpu-01). */
 static int compare_prog(struct sgpu_xirp_program *prog)
 {
     unsigned i;
-    memset(actual, 0, sizeof(actual));
+    memset(actual, 0xa5, sizeof(actual));
     if (sgpu_xirp_encode(prog, &binding, actual, sizeof(actual))) { fprintf(stderr, "encode FAILED\n"); fflush(stderr); return 1; }
-    for (i = 0; i < sizeof(actual) / sizeof(actual[0]); i++) {
+    for (i = 0; i < SGPU_ADD_PROGRAM_BYTES / 4; i++) {
         if (actual[i] != expected[i]) {
             fprintf(stderr, "diff word[%u/0x%x]: xirp=0x%08x golden=0x%08x\n",
                     i, i * 4, actual[i], expected[i]);
             return 1;
         }
     }
+    /* Trailing canary: the encoder must not write past the program image. */
+    for (i = SGPU_ADD_PROGRAM_BYTES / 4; i < sizeof(actual) / sizeof(actual[0]); i++)
+        if (actual[i] != 0xa5a5a5a5u) {
+            fprintf(stderr, "overrun word[%u/0x%x]=0x%08x\n", i, i * 4, actual[i]);
+            return 1;
+        }
     positives++;
     return 0;
 }
