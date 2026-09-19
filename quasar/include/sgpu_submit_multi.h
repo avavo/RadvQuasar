@@ -49,6 +49,11 @@ struct sgpu_submit_multi_check {
     uint32_t dword_index; /* the only dword allowed to change */
     uint32_t expected;
     bool skip_dispatch;   /* negative control: nothing may change anywhere */
+    /* When several invocations write the same address the winner is not
+     * defined, so the expectation is a closed range [expected, expected_max]
+     * instead of a single value. Off by default. */
+    bool range;
+    uint32_t expected_max;
 };
 
 struct sgpu_submit_multi_result {
@@ -85,6 +90,14 @@ int sgpu_submit_multi_set_program(struct sgpu_submit_multi *session,
  * change with the same shader. */
 int sgpu_submit_multi_bind(struct sgpu_submit_multi *session, unsigned slot,
                            unsigned resource);
+
+/* Set COMPUTE_NUM_THREAD_X/Y/Z and the DISPATCH_DIRECT dimensions for the
+ * following steps. Everything before 2026-09-19 ran at 1x1x1 / 1x1x1; open()
+ * starts there and asserts that its own IB builder reproduces the proven IB
+ * word for word at those dimensions. */
+int sgpu_submit_multi_set_geometry(struct sgpu_submit_multi *session,
+                                   const uint32_t local_size[3],
+                                   const uint32_t grid[3]);
 
 /* Write one dword into a data resource before the next dispatch. Counted as
  * a CPU write, so it is folded into the baseline rather than the result. */

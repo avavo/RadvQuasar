@@ -17,7 +17,13 @@ enum sgpu_xirp_opcode {
     SGPU_XIRP_ADD         = 4, /* dst = src0 + (src1 ? src1 : imm)      */
     SGPU_XIRP_STORE_SSBO  = 5, /* u32 at set.binding+byte_offset = src0 */
     SGPU_XIRP_END         = 6,
+    /* dst = the per-lane value the hardware places in v0 at wave launch.
+     * Named for what it is expected to be, not for what is proven: whether
+     * that value is the local invocation index is exactly what the dispatch
+     * geometry experiment measures. Costs no instruction to "read". */
+    SGPU_XIRP_LOAD_LOCAL_ID_X = 7,
 };
+#define SGPU_XIRP_OPCODE_LAST SGPU_XIRP_LOAD_LOCAL_ID_X
 
 #define SGPU_XIRP_MAX_INSTRS 8
 
@@ -77,6 +83,10 @@ struct sgpu_xirp_profile {
      * Executed: load from slot 0 with store to slot 1, over four distinct
      * BOs, including rebinding either slot. */
     bool second_descriptor;
+    /* SGPU_XIRP_LOAD_LOCAL_ID_X. Emits no new instruction word — it stores
+     * whatever wave launch left in v0 — but the resulting program shape has
+     * no buffer load at all, which has never run. Unproven. */
+    bool local_id_x;
 };
 
 /* Fail-closed lowering of the legacy semantic IR into a compositional program:
@@ -91,6 +101,11 @@ int sgpu_xirp_build(uint32_t load_set, uint32_t load_binding, uint32_t load_offs
                     bool has_add, uint32_t add_constant,
                     uint32_t store_set, uint32_t store_binding, uint32_t store_offset,
                     struct sgpu_xirp_program *out);
+
+/* Build "resource[store_binding][store_offset] = <v0 at wave launch>". No
+ * load and no ALU: the only observable is the dispatch geometry. */
+int sgpu_xirp_build_local_id_x(uint32_t store_set, uint32_t store_binding,
+                               uint32_t store_offset, struct sgpu_xirp_program *out);
 
 /* Instruction selection + encoding against a resource table. Destination is
  * left unchanged on error. Returns -ENOTSUP for shapes and fields with no

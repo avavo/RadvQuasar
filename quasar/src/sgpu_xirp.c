@@ -6,29 +6,32 @@
 #include <string.h>
 
 /* Instruction selection + encoding for the compositional XIR.
- * Not a frozen program template: the two captured kernel shapes are rebuilt
- * per opcode, parameterizing only the byte-offset field(s) and the constant.
- * Every non-parameterized word is preserved verbatim from captures without
- * assigning AMD/GFX opcode semantics.
  *
- * Evidence and confidence per field:
- *   prefix {b080400a,bf840003,be804780}: identical in every captured
- *     arithmetic kernel. High confidence (5+ captures). Semantics: unknown.
- *   ADD reg+imm compact {1:0x80008102,2:0x80008202,64:0x8000c002}: GPU-proven
- *     with readback. High confidence for these three values. Field meaning: unknown.
- *   ADD reg+imm literal 0x8000ff02 + DWORD: Samsung 0x12345678 capture differs
- *     from +66 only by the literal. High confidence for >=65. Past cases ran.
- *   SSBO load form A (offset < 0x1000): word @0x1c = 0xe0500000|offset.
- *     Offsets 0,4,8,252,4092/4096 executed. High confidence.
- *   SSBO load form B (offset >= 0x1000): literal word @0x1c = offset plus
- *     fixed sequence {7e0002ff,...,80400000,...}. Offsets 0x1000/0x1004/
- *     0xfffc/0x1fffc/0x20000/0x20004/0x20008 executed. High confidence, shape.
- *   ADD selector 0x4a000081/0x4a000082 (@0x28 A, @0x30 B): +1 and +2 at offset
- *     0 only proven; +1 elsewhere.
- *   SSBO store (e0684040 sequence): only ever observed targeting byte 64;
- *     never varied, stays fixed. Medium confidence.
- *   suffix, 64x bf9f0000 padding, metadata @0x140..0x14c: identical across
- *     captures. High confidence.
+ * The SSBO path is no longer a patched template: it rebuilds the program
+ * instruction by instruction from field-level emitters, and still reproduces
+ * the captured single-resource image byte for byte (test_xir_prog,
+ * test_xirp_multi, plus 2026-09-19-xirp-gpu-01 on the device).
+ *
+ * The words are decoded as GFX11/RDNA3 in isa/xclipse-940-decode.md, which
+ * carries the field tables and the evidence for each one. The PUSH path below
+ * is still a verbatim capture template; it has no compositional users yet.
+ *
+ * Domain, and what backs each part of it:
+ *   prefix {b080400a,bf840003,be804780} = s_version / s_cbranch_scc0 /
+ *     s_getpc_b64 s[0:1]; identical in every captured kernel. The getpc is
+ *     what supplies the high half of the descriptor-table address.
+ *   descriptor load: slot i at table offset i*16 into s[4i:4i+3]. Slots 0
+ *     and 1 executed; slot 0 is emitted last because it clobbers s[0:1].
+ *   buffer load form A (offset < 0x1000): MUBUF offset field. Offsets
+ *     0/4/8/252/4092 executed.
+ *   buffer load form B (offset >= 0x1000): verbatim capture, single resource
+ *     only. Offsets 0x1000/0x1004/0xfffc/0x1fffc/0x20000/4/8 executed.
+ *   v_add_nc_u32 immediate: inline constant 128+imm. Only +1, and +2 at load
+ *     offset 0, have run; wider constants stay rejected.
+ *   buffer store: MUBUF offset field plus srsrc slot select. Bytes 0 and 64
+ *     executed, against slots 0 and 1.
+ *   64x bf9f0000 padding and metadata @0x140..0x14c: identical across
+ *     captures, and confirmed at two different instruction counts.
  */
 
 /* PUSH shape proven by GPU execution; anything else stays -ENOTSUP. */
@@ -47,12 +50,17 @@ static int shape(const struct sgpu_xirp_program *p, uint8_t load_op)
 /* General SSBO shape walk: LOAD_SSBO -> [ADD] -> STORE_SSBO -> END, SSA
  * checked. Returns the STORE index, or -1. The ADD is optional so a pure
  * copy needs no separate code path. */
-static int walk(const struct sgpu_xirp_program *p, bool *has_add)
+static int walk(const struct sgpu_xirp_program *p, bool *has_add, uint8_t *load_op)
 {
     unsigned i;
     if (p->count < 3 || p->count > SGPU_XIRP_MAX_INSTRS) return -1;
-    if (p->instr[0].opcode != SGPU_XIRP_LOAD_SSBO || p->instr[0].dst != 1 ||
-        p->instr[0].src0 || p->instr[0].src1) return -1;
+    if (p->instr[0].opcode != SGPU_XIRP_LOAD_SSBO &&
+        p->instr[0].opcode != SGPU_XIRP_LOAD_LOCAL_ID_X) return -1;
+    if (p->instr[0].dst != 1 || p->instr[0].src0 || p->instr[0].src1) return -1;
+    /* A launch-provided value has no resource and no address of its own. */
+    if (p->instr[0].opcode == SGPU_XIRP_LOAD_LOCAL_ID_X &&
+        (p->instr[0].set || p->instr[0].binding || p->instr[0].byte_offset)) return -1;
+    *load_op = p->instr[0].opcode;
     i = 1;
     *has_add = p->instr[i].opcode == SGPU_XIRP_ADD;
     if (*has_add) {
@@ -192,15 +200,22 @@ static int encode_ssbo(const struct sgpu_xirp_program *p,
                        const struct sgpu_xirp_profile *prof, uint32_t *out)
 {
     bool has_add = false;
-    const int si = walk(p, &has_add);
+    uint8_t load_op = 0;
+    const int si = walk(p, &has_add, &load_op);
     if (si < 0) return -ENOTSUP;
+    const bool from_buffer = load_op == SGPU_XIRP_LOAD_SSBO;
     const struct sgpu_xirp_instr *ld = &p->instr[0], *st = &p->instr[si];
-    const int ls = resolve(b, ld->set, ld->binding), ss = resolve(b, st->set, st->binding);
+    const int ss = resolve(b, st->set, st->binding);
+    const int ls = from_buffer ? resolve(b, ld->set, ld->binding) : ss;
     if (ls < 0 || ss < 0) return -EINVAL;
     const uint32_t load_off = ld->byte_offset, store_off = st->byte_offset;
     if ((load_off & 3) || (store_off & 3)) return -EINVAL;
-    if (load_off + 4 > b->resource[ls].bytes ||
-        store_off + 4 > b->resource[ss].bytes) return -EINVAL;
+    if (store_off + 4 > b->resource[ss].bytes) return -EINVAL;
+    if (from_buffer && load_off + 4 > b->resource[ls].bytes) return -EINVAL;
+    if (!from_buffer) {
+        /* No buffer load, so no ALU source to fold a constant into either. */
+        if (has_add || !(prof && prof->local_id_x)) return -ENOTSUP;
+    }
     /* ADD domain: only +1 anywhere, and +2 at load offset 0, ever executed. */
     if (has_add) {
         const uint32_t c = p->instr[1].imm;
@@ -208,14 +223,14 @@ static int encode_ssbo(const struct sgpu_xirp_program *p,
     }
     /* Aliasing load and store inside one resource is a separate opt-in
      * experiment owned by the legacy emitter. */
-    if (ls == ss && load_off == store_off) return -ENOTSUP;
+    if (from_buffer && ls == ss && load_off == store_off) return -ENOTSUP;
     /* Not yet executed: store offsets other than byte 64, and slot 1. */
     if (store_off != SGPU_XIRP_PROVEN_STORE_BYTE && !(prof && prof->store_byte_offset))
         return -ENOTSUP;
     if (store_off >= SGPU_XIRP_FORM_A_LIMIT) return -ENOTSUP;
     if ((ls || ss) && !(prof && prof->second_descriptor)) return -ENOTSUP;
 
-    if (load_off >= SGPU_XIRP_FORM_A_LIMIT) {
+    if (from_buffer && load_off >= SGPU_XIRP_FORM_A_LIMIT) {
         /* Literal load form, reproduced verbatim from the capture. It has
          * only ever been observed with one resource and +1, so it is not
          * generalised over slots here. */
@@ -244,9 +259,13 @@ static int encode_ssbo(const struct sgpu_xirp_program *p,
         n = emit_descriptor_load(out, n, slot * 4, slot * SGPU_XIRP_DESCRIPTOR_STRIDE);
     n = emit_descriptor_load(out, n, 0, 0);
     out[n++] = 0xbf89fc07; /* s_waitcnt lgkmcnt(0)      */
-    n = emit_buffer_load(out, n, (unsigned)ls, load_off);
-    out[n++] = 0xbf8903f7; /* s_waitcnt vmcnt(0)        */
-    if (has_add) n = emit_vadd_imm(out, n, p->instr[1].imm);
+    if (from_buffer) {
+        n = emit_buffer_load(out, n, (unsigned)ls, load_off);
+        out[n++] = 0xbf8903f7; /* s_waitcnt vmcnt(0)    */
+        if (has_add) n = emit_vadd_imm(out, n, p->instr[1].imm);
+    }
+    /* Otherwise v0 still holds what wave launch put there; nothing to emit
+     * and nothing to wait for. */
     n = emit_buffer_store(out, n, (unsigned)ss, store_off);
     out[n++] = 0xbfb00000; /* s_endpgm                  */
     finish(out, n);
@@ -319,6 +338,25 @@ int sgpu_xirp_build(uint32_t load_set, uint32_t load_binding, uint32_t load_offs
     return 0;
 }
 
+int sgpu_xirp_build_local_id_x(uint32_t store_set, uint32_t store_binding,
+                               uint32_t store_offset, struct sgpu_xirp_program *out)
+{
+    struct sgpu_xirp_program p;
+    if (!out) return -EINVAL;
+    memset(&p, 0, sizeof(p));
+    p.instr[0].opcode = SGPU_XIRP_LOAD_LOCAL_ID_X;
+    p.instr[0].dst = 1;
+    p.instr[1].opcode = SGPU_XIRP_STORE_SSBO;
+    p.instr[1].src0 = 1;
+    p.instr[1].set = store_set;
+    p.instr[1].binding = store_binding;
+    p.instr[1].byte_offset = store_offset;
+    p.instr[2].opcode = SGPU_XIRP_END;
+    p.count = 3;
+    *out = p;
+    return 0;
+}
+
 int sgpu_xirp_encode_profile(const struct sgpu_xirp_program *program,
                              const struct sgpu_xirp_bindings *bindings,
                              const struct sgpu_xirp_profile *profile,
@@ -367,7 +405,7 @@ void sgpu_xirp_dump_bindings(const struct sgpu_xirp_program *program,
                              const struct sgpu_xirp_bindings *bindings, FILE *log)
 {
     static const char *names[] = {"?", "const", "load_push", "load_ssbo", "add",
-                                  "store_ssbo", "end"};
+                                  "store_ssbo", "end", "local_id_x"};
     unsigned i;
     if (!program || !bindings || !log) return;
     fprintf(log, "XCLIPSE_XIR_PROG resources=%u count=%u\n",
@@ -378,7 +416,7 @@ void sgpu_xirp_dump_bindings(const struct sgpu_xirp_program *program,
                 bindings->resource[i].binding, bindings->resource[i].bytes);
     for (i = 0; i < program->count; i++) {
         const struct sgpu_xirp_instr *in = &program->instr[i];
-        const char *name = in->opcode >= 1 && in->opcode <= SGPU_XIRP_END ?
+        const char *name = in->opcode >= 1 && in->opcode <= SGPU_XIRP_OPCODE_LAST ?
             names[in->opcode] : "?";
         fprintf(log, "  [%u] %s dst=%u src0=%u src1=%u imm=0x%08x set=%u binding=%u off=0x%x\n",
                 i, name, in->dst, in->src0, in->src1, in->imm, in->set, in->binding,
@@ -390,14 +428,14 @@ void sgpu_xirp_dump(const struct sgpu_xirp_program *program,
                     const struct sgpu_xirp_resource *resource, FILE *log)
 {
     static const char *names[] = {"?", "const", "load_push", "load_ssbo", "add",
-                                  "store_ssbo", "end"};
+                                  "store_ssbo", "end", "local_id_x"};
     unsigned i;
     if (!program || !resource || !log) return;
     fprintf(log, "XCLIPSE_XIR_PROG resource=set%u.binding%u bytes=%u count=%u\n",
             resource->set, resource->binding, resource->bytes, program->count);
     for (i = 0; i < program->count; i++) {
         const struct sgpu_xirp_instr *in = &program->instr[i];
-        const char *name = in->opcode >= 1 && in->opcode <= SGPU_XIRP_END ?
+        const char *name = in->opcode >= 1 && in->opcode <= SGPU_XIRP_OPCODE_LAST ?
             names[in->opcode] : "?";
         fprintf(log, "  [%u] %s dst=%u src0=%u src1=%u imm=0x%08x set=%u binding=%u off=0x%x\n",
                 i, name, in->dst, in->src0, in->src1, in->imm, in->set, in->binding,

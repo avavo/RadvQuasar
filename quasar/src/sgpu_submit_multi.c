@@ -37,6 +37,7 @@ struct sgpu_submit_multi {
     unsigned resource_count, slot_count, bo_count;
     unsigned slot_resource[SGPU_SUBMIT_MULTI_MAX_SLOTS];
     struct buffer bo[MAX_BO];
+    uint32_t local[3], grid[3];
     FILE *log;
     bool pending, failed;
     uint32_t baseline[SGPU_SUBMIT_MULTI_MAX_RESOURCES][BO_BYTES / 4];
@@ -111,6 +112,62 @@ static int cache(FILE *log, int fd, const struct buffer *b, bool cpu, bool outpu
 }
 
 static void preserve(int *rc, int next) { if (!*rc) *rc = next; }
+
+/* Same construction as the proven shader_ib(), with COMPUTE_NUM_THREAD_* and
+ * the DISPATCH_DIRECT dimensions parameterised. Everything else, including
+ * RSRC1/RSRC2, the user-data convention and the ACQUIRE_MEM, is unchanged.
+ * open() checks this reproduces shader_ib() exactly at 1x1x1. */
+static int build_ib(volatile uint32_t *p, uint64_t descriptor_va, uint64_t program_va,
+                    uint64_t metadata_va, const uint32_t local[3], const uint32_t grid[3],
+                    bool skip_dispatch)
+{
+    unsigned n = 0;
+    const uint32_t st[][2] = {
+        {0x240, 0x10000}, {0x210, 0}, {0x211, 0}, {0x218, 0x180},
+        {0x216, 0xffffffff}, {0x217, 0}, {0x219, 0}, {0x21a, 0},
+        {0x20d, 0}, {0x27d, 0}, {0x224, 0}, {0x225, 0}, {0x226, 0}, {0x227, 0}, {0x20b, 0},
+        {0x207, local[0]}, {0x208, local[1]}, {0x209, local[2]},
+        {0x20c, (uint32_t)(program_va >> 8)},
+        {0x212, 0x002c0000}, {0x228, 0x80000030}, {0x241, (uint32_t)metadata_va},
+        {0x213, 6u}, {0x215, 0},
+        {0x242u, (uint32_t)descriptor_va},
+    };
+    for (unsigned i = 0; i < sizeof(st) / sizeof(st[0]); i++) n = shreg(p, n, st[i][0], st[i][1]);
+    if (!skip_dispatch) {
+        p[n++] = PACKET3(PACKET3_DISPATCH_DIRECT, 3) | 2;
+        p[n++] = grid[0]; p[n++] = grid[1]; p[n++] = grid[2]; p[n++] = 0xa045;
+    } else {
+        for (unsigned i = 0; i < 5; i++) p[n++] = PACKET3(PACKET3_NOP, 0x3fff);
+    }
+    p[n++] = PACKET3(PACKET3_ACQUIRE_MEM, 6);
+    p[n++] = 0; p[n++] = 0xffffffff; p[n++] = 0xff; p[n++] = 0; p[n++] = 0;
+    p[n++] = 10; p[n++] = 0xc3a0;
+    return n <= IB_DWORDS ? 0 : -EOVERFLOW;
+}
+
+/* Refuse to diverge from the proven IB at the geometry everything else was
+ * proven at. Runs once per session, before any submit. */
+static int ib_equivalence(FILE *log, uint64_t descriptor_va, uint64_t program_va,
+                          uint64_t metadata_va)
+{
+    static const uint32_t one[3] = {1, 1, 1};
+    uint32_t a[IB_DWORDS], b[IB_DWORDS];
+    for (unsigned i = 0; i < IB_DWORDS; i++) a[i] = b[i] = PACKET3(PACKET3_NOP, 0x3fff);
+    for (unsigned control = 0; control < 2; control++) {
+        int rc = shader_ib(a, 0, descriptor_va, program_va, metadata_va, control != 0, true);
+        if (!rc) rc = build_ib(b, descriptor_va, program_va, metadata_va, one, one,
+                               control != 0);
+        if (rc) return rc;
+        for (unsigned i = 0; i < IB_DWORDS; i++)
+            if (a[i] != b[i]) {
+                fprintf(log, "ib_equivalence=FAIL control=%u word=%u proven=0x%08x new=0x%08x\n",
+                        control, i, a[i], b[i]);
+                return -EIO;
+            }
+    }
+    fprintf(log, "ib_equivalence=PASS geometry=1x1x1 words=%u\n", IB_DWORDS);
+    return 0;
+}
 
 /* bo[0]=IB, bo[1..count]=data resources, bo[count+1]=program, [count+2]=table */
 static unsigned program_bo(const struct sgpu_submit_multi *s) { return s->resource_count + 1; }
@@ -205,6 +262,7 @@ int sgpu_submit_multi_open(const struct sgpu_submit_multi_request *request,
     s->program_va = request->program_va;
     s->descriptor_va = request->descriptor_va;
     for (unsigned i = 0; i < s->slot_count; i++) s->slot_resource[i] = request->slot_resource[i];
+    for (unsigned i = 0; i < 3; i++) { s->local[i] = 1; s->grid[i] = 1; }
     for (unsigned i = 0; i < MAX_BO; i++) s->bo[i].cpu = MAP_FAILED;
 
     int fd = open("/dev/dri/renderD128", O_RDWR | O_CLOEXEC);
@@ -282,6 +340,8 @@ int sgpu_submit_multi_open(const struct sgpu_submit_multi_request *request,
      * published slots may be non-zero. */
     for (unsigned j = 0; j < BO_BYTES / 4; ++j) s->bo[table_bo(s)].cpu[j] = 0;
     publish_table(s);
+    if ((rc = ib_equivalence(log, s->bo[table_bo(s)].va, s->bo[program_bo(s)].va,
+                             s->bo[program_bo(s)].va + 0x140))) goto out;
 
     struct drm_amdgpu_bo_list_entry entries[MAX_BO];
     memset(entries, 0, sizeof(entries));
@@ -321,6 +381,22 @@ int sgpu_submit_multi_bind(struct sgpu_submit_multi *s, unsigned slot, unsigned 
             s->slot_resource[slot], resource);
     s->slot_resource[slot] = resource;
     publish_table(s);
+    return 0;
+}
+
+int sgpu_submit_multi_set_geometry(struct sgpu_submit_multi *s,
+                                   const uint32_t local_size[3], const uint32_t grid[3])
+{
+    if (!s || !local_size || !grid) return -EINVAL;
+    if (s->failed || s->pending) return -EIO;
+    for (unsigned i = 0; i < 3; i++)
+        if (!local_size[i] || !grid[i] || local_size[i] > 1024 || grid[i] > 65535)
+            return -EINVAL;
+    for (unsigned i = 0; i < 3; i++) { s->local[i] = local_size[i]; s->grid[i] = grid[i]; }
+    fprintf(s->log, "geometry local=%ux%ux%u grid=%ux%ux%u invocations=%llu\n",
+            s->local[0], s->local[1], s->local[2], s->grid[0], s->grid[1], s->grid[2],
+            (unsigned long long)s->local[0] * s->local[1] * s->local[2] *
+            s->grid[0] * s->grid[1] * s->grid[2]);
     return 0;
 }
 
@@ -370,8 +446,9 @@ int sgpu_submit_multi_step(struct sgpu_submit_multi *s,
     if ((rc = state(log, fd, s->context, "before", &result->before))) goto after;
     if (s->steps > 1 && (rc = cache(log, fd, &s->bo[0], true, false))) goto after;
     for (unsigned i = 0; i < IB_DWORDS; i++) s->bo[0].cpu[i] = PACKET3(PACKET3_NOP, 0x3fff);
-    if ((rc = shader_ib(s->bo[0].cpu, 0, s->bo[table_bo(s)].va, s->bo[program_bo(s)].va,
-                        s->bo[program_bo(s)].va + 0x140, check->skip_dispatch, true))) goto after;
+    if ((rc = build_ib(s->bo[0].cpu, s->bo[table_bo(s)].va, s->bo[program_bo(s)].va,
+                       s->bo[program_bo(s)].va + 0x140, s->local, s->grid,
+                       check->skip_dispatch))) goto after;
     /* Everything the CPU wrote is folded into the baseline, so only GPU
      * writes can show up as changed words. */
     for (unsigned i = 0; i < s->resource_count; i++)
@@ -432,7 +509,15 @@ int sgpu_submit_multi_step(struct sgpu_submit_multi *s,
         bool control = total == 0 && bad == 0;
         fprintf(log, "no_dispatch_control=%s\n", control ? "PASS" : "FAIL");
         if (!control) rc = -EIO;
-    } else if (result->readback != check->expected || total != 1 || bad) rc = -EIO;
+    } else {
+        const bool value_ok = check->range ?
+            (result->readback >= check->expected && result->readback <= check->expected_max) :
+            result->readback == check->expected;
+        if (check->range)
+            fprintf(log, "readback_range low=%08x high=%08x accepted=%u\n",
+                    check->expected, check->expected_max, value_ok);
+        if (!value_ok || total != 1 || bad) rc = -EIO;
+    }
 after:
     preserve(&rc, state(log, fd, s->context, "after", &result->after));
     if (rc) s->failed = true;
