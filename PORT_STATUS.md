@@ -24,6 +24,56 @@ Decode da ISA: [isa/xclipse-940-decode.md](isa/xclipse-940-decode.md) — as
 capturas são GFX11 no shader core sobre command processor GFX10_3, o mesmo
 arranjo que o tree do 920 declara para si.
 
+**Mais recente, 2026-09-19 — fronteira RADV/NIR:** Quasar agora aceita um
+`nir_shader` pertencente ao chamador, sem reparsing nem transferência de
+ownership. O unitário host confirmou duas construções a partir do mesmo NIR e
+bytes idênticos; o binário Android final repetiu no SM-S926B o rebind de BO de
+dados/descritor/BO-list com três CS/WAIT, readbacks corretos, guards e estados
+limpos. Isto prepara o hook de `radv_pipeline_compute`, mas nenhum objeto RADV
+ou chamada Vulkan participou: RADV/Vulkan Compute continuam não provados.
+Em paralelo, o fork Jim/Mesa 26.2.1 compilou 839/839 para Android/aarch64 com
+NDK r29 e produziu um ICD ELF válido; resultado somente no host, não carregado
+no 940. Um segundo build ligou o lowering/XIR/emitter Quasar ao hook shadow de
+`radv_compile_cs` e passou 843/843. O próximo blocker é promover esse hook de
+build-only para um perfil 940 explícito e um adapter winsys seguro.
+Separadamente, a função de bridge usada pelo hook gerou bytes idênticos ao
+pipeline e esses bytes passaram três CS/WAIT no S926B; isso prova a função
+Quasar, não uma chamada RADV runtime.
+[Relatório de 22 itens](data/devices/SM-S926B/2026-09-19-radv-integration-01/RESULTS.md) ·
+[logs GPU](data/devices/SM-S926B/2026-09-19-radv-nir-seam-gpu-02/run.log) ·
+[bridge GPU](data/devices/SM-S926B/2026-09-19-radv-shadow-bridge-gpu-01/RESULTS.md) ·
+[estado técnico](docs/current-status.md).
+
+**Mais recente, 2026-09-19:** rebind isolado de recurso passou no SM-S926B,
+sem retry: após uma fence, o BO SSBO mudou de handle/VA, o descritor foi
+reapontado e o BO-list reconstruído, preservando contexto, IB, shader e BO de
+descritor. Dois dispatches Mesa NIR e o controle passaram com fences, guards e
+estados limpos; a tentativa pré-fence foi recusada antes de ioctl. A auditoria
+externa classificou o fork do Jim como oráculo arquitetural 920, não base 940,
+e os perfis GPUInfo como wrappers Windows. Próximo: dois bindings SSBO.
+[GPU](data/devices/SM-S926B/2026-09-19-nir-resource-rebind-gpu-01/RESULTS.md) ·
+[Referências externas](data/devices/SM-S926B/2026-09-19-external-audit-01/RESULTS.md).
+
+**Etapa anterior, 2026-09-19:** dois módulos SPIR-V distintos passaram por Mesa
+NIR/XIR e foram executados na mesma sessão: SSBO[0]+1, rebind pós-fence para
+SSBO[0]+2, novo dispatch e controle. Rebind pré-fence foi recusado antes de
+ioctl. Mesmos contexto/BO_LIST/BOs, três CS/WAIT, guards e estados limpos, sem
+retry. Próximo: troca de descriptor/BO de dados compatível, isolada do programa.
+[Relatório](data/devices/SM-S926B/2026-09-19-nir-rebind-gpu-01/RESULTS.md).
+
+**2026-09-19:** rebind restrito comprovado no SM-S926B: na mesma sessão e após
+fence, o programa SSBO[0]+1 foi trocado por SSBO[0]+2, preservando
+contexto/BO_LIST/BO de dados. Três CS/WAIT, readbacks +1/+2, controle sem
+dispatch, guards e estados passaram; sem retry. A auditoria externa também
+encontrou problemas que impedem usar o fork RADV como base direta e mostrou que
+a suíte histórica não é reproduzível num clone limpo (bins ausentes e hashes
+CRLF/LF). O gate seguinte com dois pipelines SPIR-V/NIR também passou.
+[GPU](data/devices/SM-S926B/2026-09-19-session-rebind-gpu-01/RESULTS.md) ·
+[Auditoria/host](data/devices/SM-S926B/2026-09-19-session-rebind-host-01/RESULTS.md).
+
+> Entradas abaixo são marcos históricos na ordem em que foram registradas;
+> ocorrências antigas de “Atual” não substituem o bloco mais recente acima.
+
 **Etapa anterior (offline, sem ADB):** slice composicional ISA/XIR fecha no host —
 `xir_prog_unit=PASS 26/16` e `isa_unit=PASS 32/13` com equivalência golden,
 encoder fail-closed, `sgpu_isa.c` + `isa/xclipse-isa.xml` novos; remotos
@@ -307,7 +357,7 @@ conectado é SM-S926B; as capturas antigas SM-S721B permanecem separadas. O hash
 da libdrm do SM-S926B corresponde exatamente ao binário auditado.
 
 - [Achados, hashes e endereços ELF](quasar/docs/LOCAL_FINDINGS.md)
-- [Build, testes e comandos para o aparelho](archive/radv-xclipse940/BUILDING.md)
+- [Build, testes e comandos para o aparelho](quasar/BUILDING.md)
 - [Validação local: 13 testes, build e limites](quasar/docs/VALIDATION-2026-09-06.md)
 
 Os documentos antigos permanecem como histórico. Em particular, dizer que toda
