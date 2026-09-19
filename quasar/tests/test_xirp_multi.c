@@ -439,6 +439,26 @@ int main(void)
                 return 1;
             }
         positives++;
+        /* Anchor for the RADV bridge. sgpu_nir_lower_explicit() turns RADV's
+         * post-nir_lower_explicit_io NIR for B[id]=A[id]+1 into this exact
+         * program, and the ICD logs this digest on the device
+         * (2026-09-19-radv-quasar-nir-01). Keeping it here means a change to
+         * the encoder that silently moves the RADV path shows up on the host. */
+        {
+            uint64_t h = 1469598103934665603ull;
+            unsigned b;
+            for (i = 0; i < WORDS; i++)
+                for (b = 0; b < 4; b++) {
+                    h ^= (actual[i] >> (b * 8)) & 0xffu;
+                    h *= 1099511628211ull;
+                }
+            if (h != 0x712c88d204ca0b4aull) {
+                fprintf(stderr, "lane_add digest=0x%016llx want=0x712c88d204ca0b4a\n",
+                        (unsigned long long)h);
+                return 1;
+            }
+            positives++;
+        }
 
         /* Each opt-in is required on its own. */
         if (sgpu_xirp_build_scaled_id(2, 0, 1, 64, &p)) return 1;

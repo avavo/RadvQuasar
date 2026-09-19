@@ -96,7 +96,10 @@ system = 'android'
 cpu_family = 'aarch64'
 cpu = 'aarch64'
 endian = 'little'
-"@ | Set-Content -LiteralPath $cross -Encoding utf8
+"@ | Set-Content -LiteralPath $cross -Encoding ascii
+# Windows PowerShell 5.1 writes a BOM with -Encoding utf8, and meson rejects a
+# machine file that starts with one ("File contains no section headers").
+# The cross file is pure ASCII, so ascii is both correct and BOM-free.
 
 $env:PYTHONPATH = $pythonPackages + ';' + $env:PYTHONPATH
 $env:PATH = $glslangRoot + ';' + (Split-Path $ninjaBinary) + ';' + $env:PATH

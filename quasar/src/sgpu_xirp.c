@@ -80,9 +80,8 @@ static int plan_program(const struct sgpu_xirp_program *p, struct plan *out)
     if (in->dst != SGPU_XIRP_VALUE_MAIN || in->src0 || in->src1) return -1;
     switch (in->opcode) {
     case SGPU_XIRP_CONST:
-        pl.const_imm = in->imm;
-        /* fallthrough */
     case SGPU_XIRP_LOAD_LOCAL_ID_X:
+        if (in->opcode == SGPU_XIRP_CONST) pl.const_imm = in->imm;
         /* Neither a literal nor a launch value has a resource or address. */
         if (in->set || in->binding || in->byte_offset) return -1;
         if (in->opcode == SGPU_XIRP_LOAD_LOCAL_ID_X && in->imm) return -1;

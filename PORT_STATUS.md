@@ -1,29 +1,36 @@
 # Quasar — estado consolidado do port
 
-**Mais recente, 2026-09-19 — fronteira RADV/NIR:** Quasar agora aceita um
-`nir_shader` pertencente ao chamador, sem reparsing nem transferência de
-ownership. O unitário host confirmou duas construções a partir do mesmo NIR e
-bytes idênticos; o binário Android final repetiu no SM-S926B o rebind de BO de
-dados/descritor/BO-list com três CS/WAIT, readbacks corretos, guards e estados
-limpos. Isto prepara o hook de `radv_pipeline_compute`, mas nenhum objeto RADV
-ou chamada Vulkan participou: RADV/Vulkan Compute continuam não provados.
-Em paralelo, o fork Jim/Mesa 26.2.1 compilou 839/839 para Android/aarch64 com
-NDK r29 e produziu um ICD ELF válido; resultado somente no host, não carregado
-no 940. Um segundo build ligou o lowering/XIR/emitter Quasar ao hook shadow de
-`radv_compile_cs` e passou 843/843. O próximo blocker é promover esse hook de
-build-only para um perfil 940 explícito e um adapter winsys seguro.
-Separadamente, a função de bridge usada pelo hook gerou bytes idênticos ao
-pipeline e esses bytes passaram três CS/WAIT no S926B; isso prova a função
-Quasar, não uma chamada RADV runtime.
-[Relatório de 22 itens](data/devices/SM-S926B/2026-09-19-radv-integration-01/RESULTS.md) ·
-[logs GPU](data/devices/SM-S926B/2026-09-19-radv-nir-seam-gpu-02/run.log) ·
-[bridge GPU](data/devices/SM-S926B/2026-09-19-radv-shadow-bridge-gpu-01/RESULTS.md) ·
-[estado técnico](docs/current-status.md).
+**Atual (2026-09-19, com ADB): o compilador Quasar aceita o NIR do RADV.**
+O bloqueio da forma explicit-io está fechado. `sgpu_nir_lower_explicit`
+traduz `vulkan_resource_index`/`load_ssbo`/`store_ssbo` + byte offset direto
+para o XIR composicional e sua tabela de recursos — sem criar um segundo
+sistema de recursos. No S926B, a partir de um `vkCreateComputePipelines` real,
+`sgpu_nir_compile_program` retorna `rc=0` resolvendo dois bindings, e os 18
+words emitidos são **idênticos** à imagem `lane_add` que rodou
+`address_gpu=PASS 23/23` (digest `0x712c88d204ca0b4a`, ancorado no teste host).
+**O shader executado ainda é o do ACO** (`program_installed=0`): o hook segue
+shadow. Próximo bloqueio: instalar o programa exige atender a ABI de dispatch
+do RADV (user SGPRs de `radv_shader_args`, `radv_shader_binary_legacy` +
+`ac_shader_config`), não a convenção capturada do Quasar.
+[Relatório](data/devices/SM-S926B/2026-09-19-radv-quasar-nir-01/RESULTS.md).
 
-> Entradas abaixo são marcos históricos na ordem em que foram registradas;
-> ocorrências antigas de “Atual” não substituem o bloco mais recente acima.
+**Etapa anterior (2026-09-19): RADV executa Vulkan Compute no Xclipse 940.**
+Um ICD construído do tree auditado, mais um perfil 940 explícito
+(`quasar/radv-integration/0002-quasar-940-profile.patch`), enumera o aparelho
+e cria device de compute; uma aplicação Vulkan real rodou `B[id] = A[id] + 1`
+com dois SSBOs e 64 lanes via `vkCreateComputePipelines`/`vkCmdDispatch`/
+`vkQueueSubmit`, com readback correto e guards intactos nos dois buffers.
+**O compilador nesse caminho foi o ACO, não o Quasar.** O seam Quasar é
+alcançado em runtime por um `vkCreateComputePipelines` real e recusa
+fail-closed: `sgpu_nir_lower` só entende NIR em forma deref, e o RADV já
+aplicou `nir_lower_explicit_io` antes do hook. Esse é o próximo bloqueio.
+Divergência que travava a enumeração: o 940 reporta `external_rev`
+`0x02600200` (palavra inteira), fora de `AMDGPU_VANGOGH_RANGE` 0x01..0xFF que
+o 920 (0x80) e o 530 (0x0A) satisfazem.
+[Relatório](data/devices/SM-S926B/2026-09-19-radv-quasar-icd-01/RESULTS.md) ·
+[auditoria/perfil](data/devices/SM-S926B/2026-09-19-radv-icd-probe-01/RESULTS.md).
 
-**Atual (2026-09-19, com ADB):** aritmética de endereço fechada no S926B —
+**Etapa anterior (2026-09-19):** aritmética de endereço fechada no S926B —
 23/23, usando só `v_add_nc_u32` com operando VGPR, sem inventar shift.
 `B[local_id] = A[local_id] + 1` executa com cada lane escrevendo seu próprio
 slot, até 64 lanes, com valores de entrada distintos por lane e recurso de
@@ -46,6 +53,56 @@ Relatórios: [dois SSBOs](data/devices/SM-S926B/2026-09-19-two-ssbo-01/RESULTS.m
 Decode da ISA: [isa/xclipse-940-decode.md](isa/xclipse-940-decode.md) — as
 capturas são GFX11 no shader core sobre command processor GFX10_3, o mesmo
 arranjo que o tree do 920 declara para si.
+
+**Mais recente, 2026-09-19 — fronteira RADV/NIR:** Quasar agora aceita um
+`nir_shader` pertencente ao chamador, sem reparsing nem transferência de
+ownership. O unitário host confirmou duas construções a partir do mesmo NIR e
+bytes idênticos; o binário Android final repetiu no SM-S926B o rebind de BO de
+dados/descritor/BO-list com três CS/WAIT, readbacks corretos, guards e estados
+limpos. Isto prepara o hook de `radv_pipeline_compute`, mas nenhum objeto RADV
+ou chamada Vulkan participou: RADV/Vulkan Compute continuam não provados.
+Em paralelo, o fork Jim/Mesa 26.2.1 compilou 839/839 para Android/aarch64 com
+NDK r29 e produziu um ICD ELF válido; resultado somente no host, não carregado
+no 940. Um segundo build ligou o lowering/XIR/emitter Quasar ao hook shadow de
+`radv_compile_cs` e passou 843/843. O próximo blocker é promover esse hook de
+build-only para um perfil 940 explícito e um adapter winsys seguro.
+Separadamente, a função de bridge usada pelo hook gerou bytes idênticos ao
+pipeline e esses bytes passaram três CS/WAIT no S926B; isso prova a função
+Quasar, não uma chamada RADV runtime.
+[Relatório de 22 itens](data/devices/SM-S926B/2026-09-19-radv-integration-01/RESULTS.md) ·
+[logs GPU](data/devices/SM-S926B/2026-09-19-radv-nir-seam-gpu-02/run.log) ·
+[bridge GPU](data/devices/SM-S926B/2026-09-19-radv-shadow-bridge-gpu-01/RESULTS.md) ·
+[estado técnico](docs/current-status.md).
+
+**Mais recente, 2026-09-19:** rebind isolado de recurso passou no SM-S926B,
+sem retry: após uma fence, o BO SSBO mudou de handle/VA, o descritor foi
+reapontado e o BO-list reconstruído, preservando contexto, IB, shader e BO de
+descritor. Dois dispatches Mesa NIR e o controle passaram com fences, guards e
+estados limpos; a tentativa pré-fence foi recusada antes de ioctl. A auditoria
+externa classificou o fork do Jim como oráculo arquitetural 920, não base 940,
+e os perfis GPUInfo como wrappers Windows. Próximo: dois bindings SSBO.
+[GPU](data/devices/SM-S926B/2026-09-19-nir-resource-rebind-gpu-01/RESULTS.md) ·
+[Referências externas](data/devices/SM-S926B/2026-09-19-external-audit-01/RESULTS.md).
+
+**Etapa anterior, 2026-09-19:** dois módulos SPIR-V distintos passaram por Mesa
+NIR/XIR e foram executados na mesma sessão: SSBO[0]+1, rebind pós-fence para
+SSBO[0]+2, novo dispatch e controle. Rebind pré-fence foi recusado antes de
+ioctl. Mesmos contexto/BO_LIST/BOs, três CS/WAIT, guards e estados limpos, sem
+retry. Próximo: troca de descriptor/BO de dados compatível, isolada do programa.
+[Relatório](data/devices/SM-S926B/2026-09-19-nir-rebind-gpu-01/RESULTS.md).
+
+**2026-09-19:** rebind restrito comprovado no SM-S926B: na mesma sessão e após
+fence, o programa SSBO[0]+1 foi trocado por SSBO[0]+2, preservando
+contexto/BO_LIST/BO de dados. Três CS/WAIT, readbacks +1/+2, controle sem
+dispatch, guards e estados passaram; sem retry. A auditoria externa também
+encontrou problemas que impedem usar o fork RADV como base direta e mostrou que
+a suíte histórica não é reproduzível num clone limpo (bins ausentes e hashes
+CRLF/LF). O gate seguinte com dois pipelines SPIR-V/NIR também passou.
+[GPU](data/devices/SM-S926B/2026-09-19-session-rebind-gpu-01/RESULTS.md) ·
+[Auditoria/host](data/devices/SM-S926B/2026-09-19-session-rebind-host-01/RESULTS.md).
+
+> Entradas abaixo são marcos históricos na ordem em que foram registradas;
+> ocorrências antigas de “Atual” não substituem o bloco mais recente acima.
 
 **Etapa anterior (offline, sem ADB):** slice composicional ISA/XIR fecha no host —
 `xir_prog_unit=PASS 26/16` e `isa_unit=PASS 32/13` com equivalência golden,
