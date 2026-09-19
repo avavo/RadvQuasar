@@ -1,6 +1,20 @@
 # Quasar — estado consolidado do port
 
-**Atual (2026-09-19, com ADB): RADV executa Vulkan Compute no Xclipse 940.**
+**Atual (2026-09-19, com ADB): o compilador Quasar aceita o NIR do RADV.**
+O bloqueio da forma explicit-io está fechado. `sgpu_nir_lower_explicit`
+traduz `vulkan_resource_index`/`load_ssbo`/`store_ssbo` + byte offset direto
+para o XIR composicional e sua tabela de recursos — sem criar um segundo
+sistema de recursos. No S926B, a partir de um `vkCreateComputePipelines` real,
+`sgpu_nir_compile_program` retorna `rc=0` resolvendo dois bindings, e os 18
+words emitidos são **idênticos** à imagem `lane_add` que rodou
+`address_gpu=PASS 23/23` (digest `0x712c88d204ca0b4a`, ancorado no teste host).
+**O shader executado ainda é o do ACO** (`program_installed=0`): o hook segue
+shadow. Próximo bloqueio: instalar o programa exige atender a ABI de dispatch
+do RADV (user SGPRs de `radv_shader_args`, `radv_shader_binary_legacy` +
+`ac_shader_config`), não a convenção capturada do Quasar.
+[Relatório](data/devices/SM-S926B/2026-09-19-radv-quasar-nir-01/RESULTS.md).
+
+**Etapa anterior (2026-09-19): RADV executa Vulkan Compute no Xclipse 940.**
 Um ICD construído do tree auditado, mais um perfil 940 explícito
 (`quasar/radv-integration/0002-quasar-940-profile.patch`), enumera o aparelho
 e cria device de compute; uma aplicação Vulkan real rodou `B[id] = A[id] + 1`

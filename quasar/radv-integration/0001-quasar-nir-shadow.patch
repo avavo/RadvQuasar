@@ -14,10 +14,10 @@ index 93a60e3..f94e79a 100644
 +  description : 'Opt-in Quasar borrowed-NIR shadow compiler source tree (build-only)'
 +)
 diff --git a/src/amd/vulkan/meson.build b/src/amd/vulkan/meson.build
-index 20bb5d6..877ac89 100644
+index 20bb5d6..8ddf0fe 100644
 --- a/src/amd/vulkan/meson.build
 +++ b/src/amd/vulkan/meson.build
-@@ -266,6 +266,22 @@ libradv_files += radv_bc_decoder_spv
+@@ -266,6 +266,24 @@ libradv_files += radv_bc_decoder_spv
  
  radv_deps = []
  radv_flags = cc.get_supported_arguments(['-Wimplicit-fallthrough', '-Wshadow'])
@@ -31,6 +31,8 @@ index 20bb5d6..877ac89 100644
 +  libradv_files += files(
 +    quasar_source_dir / 'src/sgpu_nir_lower.c',
 +    quasar_source_dir / 'src/sgpu_nir_bridge.c',
++    quasar_source_dir / 'src/sgpu_nir_explicit.c',
++    quasar_source_dir / 'src/sgpu_xirp.c',
 +    quasar_source_dir / 'src/sgpu_xir.c',
 +    quasar_source_dir / 'src/sgpu_program.c',
 +  )
@@ -40,7 +42,7 @@ index 20bb5d6..877ac89 100644
  
  if with_amdgpu_virtio
    radv_flags += '-DHAVE_AMDGPU_VIRTIO'
-@@ -301,10 +317,7 @@ libvulkan_radeon = shared_library(
+@@ -301,10 +319,7 @@ libvulkan_radeon = shared_library(
    'vulkan_radeon',
    [libradv_files, radv_entrypoints, radv_drirc, sha1_h, radix_sort_spv, bvh_spv, radv_annotate_layer],
    vs_module_defs : vulkan_api_def,
