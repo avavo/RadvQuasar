@@ -38,17 +38,36 @@ $sourceCommit = (& git -C $source rev-parse HEAD).Trim()
 if ($LASTEXITCODE -or $sourceCommit -ne $ExpectedCommit) {
     throw "Unexpected source commit: $sourceCommit"
 }
-if ($QuasarSourceDirectory -and
-    !(Select-String -LiteralPath (Join-Path $source 'meson.options') `
-        -Pattern "'quasar-source-dir'" -Quiet)) {
-    if (!$ApplyQuasarOverlay) {
-        throw 'Quasar overlay is absent; pass -ApplyQuasarOverlay on the audited checkout'
+if ($QuasarSourceDirectory) {
+    if ($ApplyQuasarOverlay) {
+        $overlays = @(
+            @{ Name = '0001-quasar-nir-shadow.patch'; File = 'meson.options'; Pattern = "'quasar-source-dir'" },
+            @{ Name = '0002-quasar-940-profile.patch'; File = 'src/amd/common/ac_gpu_info.h'; Pattern = 'AC_XCLIPSE_940' },
+            @{ Name = '0003-quasar-compute-install.patch'; File = 'src/amd/vulkan/radv_pipeline_compute.c'; Pattern = 'RADV_QUASAR_INSTALL' }
+        )
+        foreach ($overlaySpec in $overlays) {
+            $overlayName = $overlaySpec.Name
+            $signatureFile = Join-Path $source $overlaySpec.File
+            if (Select-String -LiteralPath $signatureFile -Pattern $overlaySpec.Pattern -Quiet) {
+                continue
+            }
+            $overlay = (Resolve-Path (Join-Path $project "radv-integration/$overlayName")).Path
+            & git -C $source apply --check $overlay 2>$null
+            if (!$LASTEXITCODE) {
+                & git -C $source apply $overlay
+                if ($LASTEXITCODE) { throw "Failed to apply $overlayName" }
+                continue
+            }
+            throw "$overlayName does not apply cleanly; source was left unchanged"
+        }
     }
-    $overlay = (Resolve-Path (Join-Path $project 'radv-integration/0001-quasar-nir-shadow.patch')).Path
-    & git -C $source apply --check $overlay
-    if ($LASTEXITCODE) { throw 'Quasar overlay does not apply cleanly; source was left unchanged' }
-    & git -C $source apply $overlay
-    if ($LASTEXITCODE) { throw 'Failed to apply Quasar overlay' }
+
+    $mesonOptions = Join-Path $source 'meson.options'
+    $computePipeline = Join-Path $source 'src/amd/vulkan/radv_pipeline_compute.c'
+    if (!(Select-String -LiteralPath $mesonOptions -Pattern "'quasar-source-dir'" -Quiet) -or
+        !(Select-String -LiteralPath $computePipeline -Pattern 'RADV_QUASAR_INSTALL' -Quiet)) {
+        throw 'Complete Quasar overlay is absent; pass -ApplyQuasarOverlay on the audited checkout'
+    }
 }
 
 # The official glslang release contains glslang.exe. The reviewed setup used an
@@ -153,13 +172,22 @@ $artifactItem = Get-Item -LiteralPath $artifact
     } else { $null }
     quasarSource = if ($QuasarSourceDirectory) { $quasarSource } else { $null }
     quasarShadowCompiled = [bool]$QuasarSourceDirectory
+    quasarInstallCompiled = [bool]$QuasarSourceDirectory
+    xclipse940ProfileCompiled = [bool]$QuasarSourceDirectory
     artifact = $artifact
     artifactBytes = $artifactItem.Length
     artifactSha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $artifact).Hash
     gpuTested = $false
     safeForXclipse940 = $false
+    requiresDeviceValidation = [bool]$QuasarSourceDirectory
 } | ConvertTo-Json -Depth 4 |
     Set-Content -LiteralPath (Join-Path $output 'quasar-radv-build-manifest.json') -Encoding utf8
 
 Write-Host "RADV reference build complete: $artifact"
-Write-Warning 'BUILD-ONLY: do not load this Xclipse 920 driver on Xclipse 940.'
+if ($QuasarSourceDirectory) {
+    Write-Host 'Xclipse 940 profile and opt-in Quasar compute installer are compiled in.'
+    Write-Host 'The normal ACO path remains the default; use RADV_QUASAR_INSTALL=1 only for the audited shader ABI.'
+    Write-Warning 'The build manifest remains gpuTested=false/safeForXclipse940=false until a separate device report validates this exact hash.'
+} else {
+    Write-Warning 'BUILD-ONLY: this unprofiled reference driver must not be loaded on Xclipse 940.'
+}

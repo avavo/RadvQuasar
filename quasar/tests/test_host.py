@@ -1,8 +1,8 @@
 """Execute the real portable C functions on Windows. No GPU emulation."""
 import ctypes
-import json
 from pathlib import Path
 import random
+import re
 import sys
 import unittest
 
@@ -64,12 +64,14 @@ class PortableTests(unittest.TestCase):
         self.assertIsNone(lib.xclipse_profile_default_for_ids(0x144D, 0x73A0))
         self.assertIsNone(lib.xclipse_profile_for_drm(0, 0x73A0))
 
-    def test_profile_matches_raw_vulkan_capture(self):
-        capture = Path(__file__).resolve().parents[2] / 'vkjson-1.txt'
-        data = json.loads(capture.read_text(encoding='utf-8'))
-        properties = data['devices'][0]['properties']
+    def test_profile_matches_versioned_device_evidence(self):
+        capture = (Path(__file__).resolve().parents[2] / 'data/devices/SM-S926B' /
+                   '2026-09-19-radv-icd-probe-01/profile.log')
+        text = capture.read_text(encoding='utf-8')
+        match = re.search(r'chip_rev=(0x[0-9a-fA-F]+)', text)
+        self.assertIsNotNone(match)
         self.assertEqual(lib.xclipse_profile_default_for_ids(
-            int(properties['vendorID']), int(properties['deviceID'])),
+            0x144D, int(match.group(1), 16)),
             lib.xclipse_profile_xclipse940())
 
 

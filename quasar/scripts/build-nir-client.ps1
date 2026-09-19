@@ -59,8 +59,8 @@ foreach ($root in @($mesa,$MesaBuild)) {
         $flags+=@('-isystem',"$root/$dir")
     }
 }
-$sources=@('tools/sgpu-nir-client.c','src/sgpu_nir_frontend.c','src/sgpu_nir_lower.c','src/sgpu_nir_bridge.c',
-           'src/sgpu_shader.c','src/sgpu_program.c','src/sgpu_xir.c',
+$sources=@('tools/sgpu-nir-client.c','src/sgpu_nir_frontend.c','src/sgpu_nir_lower.c','src/sgpu_nir_explicit.c','src/sgpu_nir_bridge.c',
+           'src/sgpu_shader.c','src/sgpu_program.c','src/sgpu_xir.c','src/sgpu_xirp.c',
            'src/sgpu_pipeline.c','src/sgpu_pipeline_nir.c')
 if ($ConstructorTests) { $sources[0]='tests/test_pipeline_nir.c' }
 if ($SessionClient) { $sources[0]='tools/sgpu-nir-session-client.c' }
