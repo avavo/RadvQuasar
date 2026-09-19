@@ -1,6 +1,14 @@
 # Quasar — estado consolidado do port
 
-**Atual (2026-09-19, com ADB):** gate de dois SSBOs independentes fechado no
+**Atual (2026-09-19, com ADB):** aritmética de endereço fechada no S926B —
+23/23, usando só `v_add_nc_u32` com operando VGPR, sem inventar shift.
+`B[local_id] = A[local_id] + 1` executa com cada lane escrevendo seu próprio
+slot, até 64 lanes, com valores de entrada distintos por lane e recurso de
+leitura intacto. Isso também encerra a inferência anterior: `v0` é o índice de
+invocação local **de cada lane**, medido slot a slot, não só da lane vencedora.
+[Relatório](data/devices/SM-S926B/2026-09-19-address-01/RESULTS.md).
+
+**Etapa anterior (2026-09-19):** gate de dois SSBOs independentes fechado no
 S926B. Quatro BOs distintos, tabela de descriptors com um slot por binding,
 shader lendo binding 0 e escrevendo binding 1 sem nomear BO ou VA. 15/15 com
 rebind de qualquer slot sem recriar a sessão. O encoder deixou de ser template

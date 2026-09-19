@@ -323,6 +323,175 @@ int main(void)
         negatives++;
     }
 
+    /* 5d. Address arithmetic. Only v_add_nc_u32 may appear; any shift or
+     * multiply opcode in these images would mean something was invented. */
+    {
+        struct sgpu_xirp_profile full = {.store_byte_offset = true,
+                                         .second_descriptor = true, .local_id_x = true,
+                                         .scale_address = true, .vaddr_addressing = true};
+        struct sgpu_xirp_profile no_scale = {.store_byte_offset = true,
+                                             .second_descriptor = true, .local_id_x = true,
+                                             .vaddr_addressing = true};
+        struct sgpu_xirp_profile no_vaddr = {.store_byte_offset = true,
+                                             .second_descriptor = true, .local_id_x = true,
+                                             .scale_address = true};
+        unsigned n;
+
+        /* Stage 1: scale in place, constant store offset. */
+        for (n = 0; n < 2; n++) {
+            const uint32_t scale = n ? 4u : 2u;
+            unsigned w = 0;
+            if (sgpu_xirp_build_scaled_id(scale, 0, 1, 64, &p)) return 1;
+            if (encode(&p, &two, &full)) { fprintf(stderr, "scale encode failed\n"); return 1; }
+            memset(expected, 0, sizeof(expected));
+            expected[w++] = 0xb080400a;
+            expected[w++] = 0xbf840003;
+            expected[w++] = 0xbe804780;
+            expected[w++] = 0xbe800002;
+            expected[w++] = 0xf4080100;
+            expected[w++] = 0xf8000010;
+            expected[w++] = 0xf4080000;
+            expected[w++] = 0xf8000000;
+            expected[w++] = 0x4a000100;              /* v_add_nc_u32 v0, v0, v0 */
+            if (scale == 4) expected[w++] = 0x4a000100;
+            expected[w++] = 0xbf89fc07;
+            expected[w++] = 0xe0684040;              /* store, immediate offset 64 */
+            expected[w++] = 0x80010000;
+            expected[w++] = 0xbfb00000;
+            for (i = 0; i < 64; i++) expected[w++] = 0xbf9f0000;
+            expected[0x140 / 4] = 0x00040140;
+            expected[0x144 / 4] = 0x00100001;
+            expected[0x148 / 4] = 0;
+            expected[0x14c / 4] = 0x0003dfac;
+            for (i = 0; i < WORDS; i++)
+                if (actual[i] != expected[i]) {
+                    fprintf(stderr, "scale%u diff word[%u/0x%x] got=0x%08x want=0x%08x\n",
+                            scale, i, i * 4, actual[i], expected[i]);
+                    return 1;
+                }
+            positives++;
+        }
+
+        /* Stage 2: every lane writes its own slot. */
+        n = 0;
+        if (sgpu_xirp_build_lane_index(0, 1, &p)) return 1;
+        if (encode(&p, &two, &full)) { fprintf(stderr, "lane_index encode failed\n"); return 1; }
+        memset(expected, 0, sizeof(expected));
+        expected[n++] = 0xb080400a;
+        expected[n++] = 0xbf840003;
+        expected[n++] = 0xbe804780;
+        expected[n++] = 0xbe800002;
+        expected[n++] = 0xf4080100;
+        expected[n++] = 0xf8000010;
+        expected[n++] = 0xf4080000;
+        expected[n++] = 0xf8000000;
+        expected[n++] = 0x4a020100;   /* v_add_nc_u32 v1, v0, v0  -> v1 = 2*id */
+        expected[n++] = 0x4a020301;   /* v_add_nc_u32 v1, v1, v1  -> v1 = 4*id */
+        expected[n++] = 0xbf89fc07;
+        expected[n++] = 0xe0684000;   /* store, offset field zero                */
+        expected[n++] = 0x80410001;   /* srsrc slot 1, address from v1           */
+        expected[n++] = 0xbfb00000;
+        for (i = 0; i < 64; i++) expected[n++] = 0xbf9f0000;
+        expected[0x140 / 4] = 0x00040140;
+        expected[0x144 / 4] = 0x00100001;
+        expected[0x148 / 4] = 0;
+        expected[0x14c / 4] = 0x0003dfac;
+        for (i = 0; i < WORDS; i++)
+            if (actual[i] != expected[i]) {
+                fprintf(stderr, "lane_index diff word[%u/0x%x] got=0x%08x want=0x%08x\n",
+                        i, i * 4, actual[i], expected[i]);
+                return 1;
+            }
+        positives++;
+
+        /* Stage 3: B[id] = A[id] + 1. */
+        n = 0;
+        if (sgpu_xirp_build_lane_add(0, 0, 1, 0, 1, &p)) return 1;
+        if (encode(&p, &two, &full)) { fprintf(stderr, "lane_add encode failed\n"); return 1; }
+        memset(expected, 0, sizeof(expected));
+        expected[n++] = 0xb080400a;
+        expected[n++] = 0xbf840003;
+        expected[n++] = 0xbe804780;
+        expected[n++] = 0xbe800002;
+        expected[n++] = 0xf4080100;
+        expected[n++] = 0xf8000010;
+        expected[n++] = 0xf4080000;
+        expected[n++] = 0xf8000000;
+        expected[n++] = 0x4a020100;
+        expected[n++] = 0x4a020301;
+        expected[n++] = 0xbf89fc07;
+        expected[n++] = 0xe0500000;   /* load, offset field zero        */
+        expected[n++] = 0x80400001;   /* srsrc slot 0, address from v1  */
+        expected[n++] = 0xbf8903f7;
+        expected[n++] = 0x4a000081;   /* v_add_nc_u32 v0, 1, v0         */
+        expected[n++] = 0xe0684000;
+        expected[n++] = 0x80410001;
+        expected[n++] = 0xbfb00000;
+        for (i = 0; i < 64; i++) expected[n++] = 0xbf9f0000;
+        expected[0x140 / 4] = 0x00040140;
+        expected[0x144 / 4] = 0x00100001;
+        expected[0x148 / 4] = 0;
+        expected[0x14c / 4] = 0x0003dfac;
+        for (i = 0; i < WORDS; i++)
+            if (actual[i] != expected[i]) {
+                fprintf(stderr, "lane_add diff word[%u/0x%x] got=0x%08x want=0x%08x\n",
+                        i, i * 4, actual[i], expected[i]);
+                return 1;
+            }
+        positives++;
+
+        /* Each opt-in is required on its own. */
+        if (sgpu_xirp_build_scaled_id(2, 0, 1, 64, &p)) return 1;
+        if (reject(&p, &two, &no_scale, "scale without its opt-in")) return 1;
+        if (reject(&p, &two, NULL, "scale with no profile")) return 1;
+        if (sgpu_xirp_build_lane_index(0, 1, &p)) return 1;
+        if (reject(&p, &two, &no_vaddr, "register address without its opt-in")) return 1;
+        if (reject(&p, &two, &no_scale, "register address without scale opt-in")) return 1;
+        if (sgpu_xirp_build_lane_add(0, 0, 1, 0, 1, &p)) return 1;
+        if (reject(&p, &two, &no_vaddr, "lane_add without vaddr opt-in")) return 1;
+
+        /* Scale domain: only doubling and two doublings exist. */
+        for (n = 0; n < 4; n++) {
+            static const uint32_t bad_scale[] = {0, 1, 3, 8};
+            if (sgpu_xirp_build_scaled_id(bad_scale[n], 0, 1, 64, &p)) return 1;
+            if (reject(&p, &two, &full, "scale outside {2,4}")) return 1;
+        }
+        /* An address register must be produced before it is used. */
+        if (sgpu_xirp_build_lane_index(0, 1, &p)) return 1;
+        q = p; q.instr[1].dst = SGPU_XIRP_VALUE_ALU;
+        if (reject(&q, &two, &full, "address register never produced")) return 1;
+        q = p; q.instr[1].src0 = SGPU_XIRP_VALUE_ADDR;
+        if (reject(&q, &two, &full, "scale reading the address register")) return 1;
+        /* A register-addressed access cannot also carry an immediate offset. */
+        q = p; q.instr[2].byte_offset = 4;
+        if (reject(&q, &two, &full, "register address plus immediate offset")) return 1;
+        /* Load and store through one resource alias by construction. */
+        if (sgpu_xirp_build_lane_add(0, 0, 1, 0, 0, &p)) return 1;
+        if (reject(&p, &two, &full, "register-addressed load and store on one resource"))
+            return 1;
+        /* A literal is known at compile time: fold it, do not scale it. */
+        if (sgpu_xirp_build_const(3, 0, 1, 64, &p)) return 1;
+        q = p;
+        q.instr[2] = q.instr[1];
+        q.instr[1].opcode = SGPU_XIRP_SCALE;
+        q.instr[1].dst = SGPU_XIRP_VALUE_ALU;
+        q.instr[1].src0 = SGPU_XIRP_VALUE_MAIN;
+        q.instr[1].src1 = 0;
+        q.instr[1].imm = 2;
+        q.instr[2].src0 = SGPU_XIRP_VALUE_ALU;
+        q.instr[3].opcode = SGPU_XIRP_END;
+        q.count = 4;
+        {
+            struct sgpu_xirp_profile with_const = full;
+            with_const.const_value = true;
+            if (reject(&q, &two, &with_const, "scaling a literal")) return 1;
+        }
+        if (!sgpu_xirp_build_scaled_id(2, 0, 1, 64, NULL) ||
+            !sgpu_xirp_build_lane_index(0, 1, NULL) ||
+            !sgpu_xirp_build_lane_add(0, 0, 1, 0, 1, NULL)) return 1;
+        negatives += 3;
+    }
+
     /* 6. Argument checks. */
     if (!sgpu_xirp_encode_profile(NULL, &two, &all, actual, SGPU_ADD_PROGRAM_BYTES) ||
         !sgpu_xirp_encode_profile(&p, NULL, &all, actual, SGPU_ADD_PROGRAM_BYTES) ||

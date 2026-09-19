@@ -430,6 +430,11 @@ int sgpu_submit_multi_step(struct sgpu_submit_multi *s,
     if (s->failed || s->pending) { result->status = -EIO; return -EIO; }
     if (check->resource >= s->resource_count || check->dword_index >= BO_BYTES / 4 ||
         check->expected == sentinel) return -EINVAL;
+    {
+        const uint32_t w = check->allowed_words ? check->allowed_words : 1u;
+        const uint32_t c = check->expect_changed ? check->expect_changed : 1u;
+        if (w > BO_BYTES / 4 - check->dword_index || c > w) return -EINVAL;
+    }
     FILE *log = s->log;
     int fd = s->fd, rc = 0;
     bool completed = false;
@@ -481,13 +486,16 @@ int sgpu_submit_multi_step(struct sgpu_submit_multi *s,
     for (unsigned i = 0; i < s->resource_count; i++)
         if ((rc = cache(log, fd, &s->bo[1 + i], true, true))) goto after;
 
+    const uint32_t window = check->allowed_words ? check->allowed_words : 1u;
+    const uint32_t want_changed = check->expect_changed ? check->expect_changed : 1u;
     uint32_t total = 0, bad = 0;
     for (unsigned r = 0; r < s->resource_count; r++) {
         uint32_t changed = 0;
         for (unsigned i = 0; i < BO_BYTES / 4; ++i) {
             if (s->bo[1 + r].cpu[i] == s->baseline[r][i]) continue;
             ++changed;
-            if (r != check->resource || i != check->dword_index) {
+            if (r != check->resource || i < check->dword_index ||
+                i >= check->dword_index + window) {
                 if (bad < 8)
                     fprintf(log, "guard_violation resource=%u index=%u before=%08x after=%08x\n",
                             r, i, s->baseline[r][i], s->bo[1 + r].cpu[i]);
@@ -503,8 +511,9 @@ int sgpu_submit_multi_step(struct sgpu_submit_multi *s,
     result->readback = s->bo[1 + check->resource].cpu[check->dword_index];
     result->readback_valid = true;
     fprintf(log, "readback resource=%u index=%u value=%08x expected=%08x"
-            " total_changed=%u bad_guards=%u\n", check->resource, check->dword_index,
-            result->readback, check->expected, total, bad);
+            " total_changed=%u want_changed=%u window=%u bad_guards=%u\n",
+            check->resource, check->dword_index, result->readback, check->expected,
+            total, want_changed, window, bad);
     if (check->skip_dispatch) {
         bool control = total == 0 && bad == 0;
         fprintf(log, "no_dispatch_control=%s\n", control ? "PASS" : "FAIL");
@@ -516,7 +525,7 @@ int sgpu_submit_multi_step(struct sgpu_submit_multi *s,
         if (check->range)
             fprintf(log, "readback_range low=%08x high=%08x accepted=%u\n",
                     check->expected, check->expected_max, value_ok);
-        if (!value_ok || total != 1 || bad) rc = -EIO;
+        if (!value_ok || total != want_changed || bad) rc = -EIO;
     }
 after:
     preserve(&rc, state(log, fd, s->context, "after", &result->after));

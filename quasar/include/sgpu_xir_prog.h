@@ -22,8 +22,30 @@ enum sgpu_xirp_opcode {
      * that value is the local invocation index is exactly what the dispatch
      * geometry experiment measures. Costs no instruction to "read". */
     SGPU_XIRP_LOAD_LOCAL_ID_X = 7,
+    /* dst = src0 * imm, imm in {2,4}. Emitted only as repeated
+     * v_add_nc_u32 dst, src, src — the one ALU opcode this backend has
+     * hardware evidence for — with the VGPR form of the src0 operand field.
+     * No shift instruction is invented. */
+    SGPU_XIRP_SCALE = 8,
 };
-#define SGPU_XIRP_OPCODE_LAST SGPU_XIRP_LOAD_LOCAL_ID_X
+#define SGPU_XIRP_OPCODE_LAST SGPU_XIRP_SCALE
+
+/* Value ids are register names in a fixed two-register window, not SSA
+ * values. The window is stated here rather than inferred by an allocator,
+ * and a program needing a third simultaneously live value is refused:
+ *
+ *   VALUE_MAIN / VALUE_ALU -> v0   the scalar being computed. The ADD is
+ *                                  in place, exactly as the captured kernel
+ *                                  does it, so both ids name v0.
+ *   VALUE_ADDR             -> v1   a byte address from SCALE, which has to
+ *                                  stay live across the buffer load.
+ *
+ * A LOAD or STORE carries the address register in src1: 0 means the access
+ * uses byte_offset alone, VALUE_ADDR means byte_offset is ignored and the
+ * address comes from v1. */
+#define SGPU_XIRP_VALUE_MAIN 1u
+#define SGPU_XIRP_VALUE_ALU  2u
+#define SGPU_XIRP_VALUE_ADDR 3u
 
 #define SGPU_XIRP_MAX_INSTRS 8
 
@@ -92,6 +114,16 @@ struct sgpu_xirp_profile {
      * executes it to build a byte offset — but using it to feed a store,
      * with no buffer load in the program, is a shape that has not run. */
     bool const_value;
+    /* SGPU_XIRP_SCALE. Uses v_add_nc_u32 with the VGPR form of src0
+     * (0x100 + n) and, for the address register, a non-zero vdst. The opcode
+     * is the already proven one; what is unproven is the operand encoding
+     * and writing a VGPR other than v0. */
+    bool scale_address;
+    /* src1 on a LOAD or STORE: take the byte address from a register instead
+     * of the immediate offset field. The captured form-B load kernel already
+     * executes this addressing mode for loads (dword1 bit 22 set, address in
+     * v0); using it on a store, and with v1, is the inference. */
+    bool vaddr_addressing;
 };
 
 /* Fail-closed lowering of the legacy semantic IR into a compositional program:
@@ -106,6 +138,26 @@ int sgpu_xirp_build(uint32_t load_set, uint32_t load_binding, uint32_t load_offs
                     bool has_add, uint32_t add_constant,
                     uint32_t store_set, uint32_t store_binding, uint32_t store_offset,
                     struct sgpu_xirp_program *out);
+
+/* Address-arithmetic builders, one per validation stage.
+ *
+ * 1. scale only: resource[binding][store_offset] = local_id_x * scale.
+ *    Proves the VGPR operand form of v_add_nc_u32 without involving any new
+ *    addressing mode: the store target is still a constant offset. */
+int sgpu_xirp_build_scaled_id(uint32_t scale, uint32_t store_set, uint32_t store_binding,
+                              uint32_t store_offset, struct sgpu_xirp_program *out);
+
+/* 2. per-lane store: resource[binding][local_id_x * 4] = local_id_x.
+ *    Each lane writes its own slot, so the guard scan can count the lanes
+ *    and check every value instead of only the winner of a race. */
+int sgpu_xirp_build_lane_index(uint32_t store_set, uint32_t store_binding,
+                               struct sgpu_xirp_program *out);
+
+/* 3. the whole thing: store[local_id_x*4] = load[local_id_x*4] + constant,
+ *    across the two bindings already proven. */
+int sgpu_xirp_build_lane_add(uint32_t load_set, uint32_t load_binding,
+                             uint32_t add_constant, uint32_t store_set,
+                             uint32_t store_binding, struct sgpu_xirp_program *out);
 
 /* Build "resource[store_binding][store_offset] = value". No load and no ALU;
  * the literal is materialised into the value register directly. */

@@ -54,6 +54,14 @@ struct sgpu_submit_multi_check {
      * instead of a single value. Off by default. */
     bool range;
     uint32_t expected_max;
+    /* When many lanes each write their own slot, one dword is not the whole
+     * story. allowed_words widens the guard window to that many consecutive
+     * dwords starting at dword_index, and expect_changed says how many of
+     * them must actually have moved. Both default to the historical single
+     * word when left at zero, so existing callers are unaffected. Values
+     * inside the window are the caller's to verify with _peek(). */
+    uint32_t allowed_words;
+    uint32_t expect_changed;
 };
 
 struct sgpu_submit_multi_result {
