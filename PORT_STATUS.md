@@ -1,6 +1,22 @@
 # Quasar — estado consolidado do port
 
-**Atual (offline, sem ADB):** slice composicional ISA/XIR fecha no host —
+**Atual (2026-09-19, com ADB):** gate de dois SSBOs independentes fechado no
+S926B. Quatro BOs distintos, tabela de descriptors com um slot por binding,
+shader lendo binding 0 e escrevendo binding 1 sem nomear BO ou VA. 15/15 com
+rebind de qualquer slot sem recriar a sessão. O encoder deixou de ser template
+e passou a emitir campo a campo, mantendo o caso de recurso único byte-idêntico
+(14/14 no aparelho, digests iguais). Também comprovados: geometria de dispatch
+e valor por lane (11/11) e materialização de literal (10/10), esta última
+fechando o blocker "CONST sem LOAD". Host: 26/16, 32/13, 19/38.
+Relatórios: [dois SSBOs](data/devices/SM-S926B/2026-09-19-two-ssbo-01/RESULTS.md) ·
+[XIR/ISA na GPU](data/devices/SM-S926B/2026-09-19-xirp-gpu-01/RESULTS.md) ·
+[dispatch](data/devices/SM-S926B/2026-09-19-dispatch-01/RESULTS.md) ·
+[literal](data/devices/SM-S926B/2026-09-19-const-01/RESULTS.md).
+Decode da ISA: [isa/xclipse-940-decode.md](isa/xclipse-940-decode.md) — as
+capturas são GFX11 no shader core sobre command processor GFX10_3, o mesmo
+arranjo que o tree do 920 declara para si.
+
+**Etapa anterior (offline, sem ADB):** slice composicional ISA/XIR fecha no host —
 `xir_prog_unit=PASS 26/16` e `isa_unit=PASS 32/13` com equivalência golden,
 encoder fail-closed, `sgpu_isa.c` + `isa/xclipse-isa.xml` novos; remotos
 sincronizados (mxxme, gpuinfo 51865 wrapper, docs Mesa) e mapa 920↔940
