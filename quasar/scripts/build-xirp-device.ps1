@@ -31,18 +31,22 @@ $flags = @('--target=aarch64-linux-android34', "--sysroot=$sysroot",
     "-ffile-prefix-map=$project=.",
     "-I$project\include", "-I$SgpuUapi", "-I$SgpuCp")
 $sources = @('src/sgpu_program.c', 'src/sgpu_xirp.c', 'src/sgpu_isa.c',
-             'src/sgpu_submit.c', 'src/sgpu_layout.c', $Client) |
+             'src/sgpu_submit.c', 'src/sgpu_submit_multi.c', 'src/sgpu_layout.c', $Client) |
     ForEach-Object { Join-Path $project $_ }
 $artifact = Join-Path $output $Name
 & $clang @flags @sources -pie '-Wl,-z,max-page-size=16384' -o $artifact
 if ($LASTEXITCODE) { throw 'Device client build failed' }
-@{ target='aarch64-linux-android34'; deviceTestsRun=$false;
-   ndk=(Get-Content (Join-Path $Ndk 'source.properties'));
-   headers=@(@{path=$SgpuUapi; sgpu_drm=(Get-FileHash "$SgpuUapi\sgpu_drm.h").Hash;
-               drm=(Get-FileHash "$SgpuUapi\drm.h").Hash;
-               soc15d=(Get-FileHash "$SgpuCp\soc15d.h").Hash});
-   artifact=@{name=$Name; sha256=(Get-FileHash -LiteralPath $artifact).Hash};
-   sources=@($sources | ForEach-Object { @{path=$_; sha256=(Get-FileHash -LiteralPath $_).Hash} })
-} | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $output 'build-manifest.json') -Encoding utf8
-Get-FileHash -LiteralPath $artifact -Algorithm SHA256
-Write-Output "Built $artifact. Device tests have NOT run."
+# A manifest problem must never invalidate a good binary.
+try {
+    @{ target='aarch64-linux-android34'; deviceTestsRun=$false
+       ndk=@(Get-Content (Join-Path $Ndk 'source.properties'))
+       headers=@{ path="$SgpuUapi"; sgpu_drm=(Get-FileHash "$SgpuUapi\sgpu_drm.h").Hash
+                  drm=(Get-FileHash "$SgpuUapi\drm.h").Hash
+                  soc15d=(Get-FileHash "$SgpuCp\soc15d.h").Hash }
+       artifact=@{ name=$Name; sha256=(Get-FileHash -LiteralPath $artifact).Hash }
+       sources=@($sources | ForEach-Object { @{ path="$_"; sha256=(Get-FileHash -LiteralPath $_).Hash } })
+    } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $output 'build-manifest.json') -Encoding utf8
+} catch {
+    Write-Warning "Manifest not written: $_"
+}
+Write-Output ("Built {0} sha256={1}. Device tests have NOT run." -f $artifact, (Get-FileHash -LiteralPath $artifact).Hash)

@@ -1,6 +1,7 @@
 #ifndef SGPU_XIR_PROG_H
 #define SGPU_XIR_PROG_H
 #include "sgpu_shader.h"
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -36,19 +37,84 @@ struct sgpu_xirp_program {
 /* Binding-time resource contract, identical rules to the legacy XIR layer. */
 struct sgpu_xirp_resource { uint32_t set, binding, bytes; };
 
+/* General resource table. Each entry is one descriptor the runtime publishes,
+ * in table order: entry i lives at descriptor-table byte offset i*16. An
+ * instruction names its resource by (set, binding); the encoder resolves that
+ * to a table slot and fails closed when the pair is not bound. This replaces
+ * the implicit "binding 0 only" contract without adding a second code path:
+ * a one-entry table is exactly the previously proven configuration. */
+#define SGPU_XIRP_MAX_RESOURCES 2
+#define SGPU_XIRP_DESCRIPTOR_STRIDE 16u
+struct sgpu_xirp_bindings {
+    struct sgpu_xirp_resource resource[SGPU_XIRP_MAX_RESOURCES];
+    uint8_t count;
+};
+
+/* Profile limits, stated in one place rather than scattered through the
+ * encoder. None of them is a claim about the hardware; they record what the
+ * SM-S926B has executed. */
+#define SGPU_XIRP_PROFILE_RESOURCE_BYTES 65536u
+/* Default store slot. The MUBUF store offset field itself is confirmed:
+ * 2026-09-19-two-ssbo-01 executed stores at byte 0 and byte 64. Offsets in
+ * between are encodable but have not individually run, so they stay behind
+ * the profile opt-in. */
+#define SGPU_XIRP_PROVEN_STORE_BYTE 64u
+/* MUBUF offsets are 12 bits; beyond this the load needs the literal form,
+ * which is only reproduced for the single-resource configuration. */
+#define SGPU_XIRP_FORM_A_LIMIT 0x1000u
+
+/* Opt-in for encodings outside the default proven subset. A NULL profile
+ * keeps the single-resource, store-at-byte-64 configuration that the whole
+ * regression history rests on, so a caller cannot widen the domain by
+ * accident. Both mechanisms below are now confirmed on the SM-S926B
+ * (2026-09-19-two-ssbo-01); the flags remain because the confirmation covers
+ * specific operands, not the whole field range. */
+struct sgpu_xirp_profile {
+    /* Store offsets other than SGPU_XIRP_PROVEN_STORE_BYTE.
+     * Executed: byte 0 and byte 64. Field: MUBUF dword0 bits[11:0]. */
+    bool store_byte_offset;
+    /* Descriptor-table slot 1 (SMEM offset 0x10 into s[4:7], MUBUF srsrc=1).
+     * Executed: load from slot 0 with store to slot 1, over four distinct
+     * BOs, including rebinding either slot. */
+    bool second_descriptor;
+};
+
 /* Fail-closed lowering of the legacy semantic IR into a compositional program:
  * [LOAD_PUSH|LOAD_SSBO] -> ADD -> STORE_SSBO -> END. Output unchanged on error. */
 int sgpu_xirp_lower(const struct sgpu_shader_ir *semantic,
                     struct sgpu_xirp_program *out);
 
-/* Instruction selection + encoding. Currently proven program shape only:
- * LOAD (PUSH or SSBO) + ADD (reg+imm) + STORE_SSBO(byte 64) + END, resource
- * set0.binding0, 64KiB. Returns -ENOTSUP for unproven shapes (CONST, reg+reg)
- * instead of guessing encodings. Destination unchanged on error. */
+/* Build a general LOAD -> [ADD] -> STORE program over named resources.  The
+ * ADD is omitted entirely when add_constant has no value (pure copy).  This
+ * is the composition entry point: it hardcodes no binding, offset or slot. */
+int sgpu_xirp_build(uint32_t load_set, uint32_t load_binding, uint32_t load_offset,
+                    bool has_add, uint32_t add_constant,
+                    uint32_t store_set, uint32_t store_binding, uint32_t store_offset,
+                    struct sgpu_xirp_program *out);
+
+/* Instruction selection + encoding against a resource table. Destination is
+ * left unchanged on error. Returns -ENOTSUP for shapes and fields with no
+ * captured encoding rather than guessing, and -EINVAL for domain violations
+ * (unbound resource, misaligned or out-of-range offset, bad program shape). */
+int sgpu_xirp_encode_bindings(const struct sgpu_xirp_program *program,
+                              const struct sgpu_xirp_bindings *bindings,
+                              uint32_t *destination, size_t bytes);
+
+/* Same, with explicit opt-in for the not-yet-executed encodings above. A NULL
+ * profile is identical to sgpu_xirp_encode_bindings(). */
+int sgpu_xirp_encode_profile(const struct sgpu_xirp_program *program,
+                             const struct sgpu_xirp_bindings *bindings,
+                             const struct sgpu_xirp_profile *profile,
+                             uint32_t *destination, size_t bytes);
+
+/* Single-resource form, kept so every existing caller and regression stays
+ * byte-identical: equivalent to a one-entry table. */
 int sgpu_xirp_encode(const struct sgpu_xirp_program *program,
                      const struct sgpu_xirp_resource *resource,
                      uint32_t *destination, size_t bytes);
 
 void sgpu_xirp_dump(const struct sgpu_xirp_program *program,
                     const struct sgpu_xirp_resource *resource, FILE *log);
+void sgpu_xirp_dump_bindings(const struct sgpu_xirp_program *program,
+                             const struct sgpu_xirp_bindings *bindings, FILE *log);
 #endif

@@ -31,7 +31,7 @@
  *     captures. High confidence.
  */
 
-/* Shape proven by GPU execution; anything else stays -ENOTSUP. */
+/* PUSH shape proven by GPU execution; anything else stays -ENOTSUP. */
 static int shape(const struct sgpu_xirp_program *p, uint8_t load_op)
 {
     if (p->count != 4 || p->instr[0].opcode != load_op || p->instr[1].opcode != SGPU_XIRP_ADD ||
@@ -42,6 +42,86 @@ static int shape(const struct sgpu_xirp_program *p, uint8_t load_op)
         p->instr[2].set || p->instr[2].binding)
         return -1;
     return 0;
+}
+
+/* General SSBO shape walk: LOAD_SSBO -> [ADD] -> STORE_SSBO -> END, SSA
+ * checked. Returns the STORE index, or -1. The ADD is optional so a pure
+ * copy needs no separate code path. */
+static int walk(const struct sgpu_xirp_program *p, bool *has_add)
+{
+    unsigned i;
+    if (p->count < 3 || p->count > SGPU_XIRP_MAX_INSTRS) return -1;
+    if (p->instr[0].opcode != SGPU_XIRP_LOAD_SSBO || p->instr[0].dst != 1 ||
+        p->instr[0].src0 || p->instr[0].src1) return -1;
+    i = 1;
+    *has_add = p->instr[i].opcode == SGPU_XIRP_ADD;
+    if (*has_add) {
+        if (p->instr[i].dst != 2 || p->instr[i].src0 != 1 || p->instr[i].src1) return -1;
+        i++;
+    }
+    if (p->instr[i].opcode != SGPU_XIRP_STORE_SSBO) return -1;
+    if (p->instr[i].src0 != (*has_add ? 2u : 1u) || p->instr[i].dst) return -1;
+    if (i + 2u != p->count || p->instr[i + 1].opcode != SGPU_XIRP_END) return -1;
+    return (int)i;
+}
+
+/* Resolve (set, binding) to a descriptor-table slot. Slot i sits at table
+ * byte offset i * SGPU_XIRP_DESCRIPTOR_STRIDE and occupies SGPRs s[4i:4i+3]. */
+static int resolve(const struct sgpu_xirp_bindings *b, uint32_t set, uint32_t binding)
+{
+    unsigned i;
+    for (i = 0; i < b->count; i++)
+        if (b->resource[i].set == set && b->resource[i].binding == binding) return (int)i;
+    return -1;
+}
+
+static int bindings_valid(const struct sgpu_xirp_bindings *b)
+{
+    unsigned i, j;
+    if (!b || !b->count || b->count > SGPU_XIRP_MAX_RESOURCES) return -EINVAL;
+    for (i = 0; i < b->count; i++) {
+        if (b->resource[i].bytes != SGPU_XIRP_PROFILE_RESOURCE_BYTES) return -ENOTSUP;
+        for (j = 0; j < i; j++)
+            if (b->resource[j].set == b->resource[i].set &&
+                b->resource[j].binding == b->resource[i].binding) return -EINVAL;
+    }
+    return 0;
+}
+
+/* Field-level emitters. Encodings decoded in isa/xclipse-940-decode.md; each
+ * one reproduces words the SM-S926B has executed for the already proven
+ * operands, so the single-resource output stays byte-identical to golden. */
+
+/* s_load_dwordx4 s[sdata:sdata+3], s[0:1], table_offset */
+static unsigned emit_descriptor_load(uint32_t *out, unsigned n, unsigned sdata,
+                                     uint32_t table_offset)
+{
+    out[n++] = 0xf4080000u | ((sdata & 0x7fu) << 6);
+    out[n++] = 0xf8000000u | (table_offset & 0x1fffffu);
+    return n;
+}
+
+/* buffer_load_dword v0, off, s[4*slot:4*slot+3], 0 offset:byte */
+static unsigned emit_buffer_load(uint32_t *out, unsigned n, unsigned slot, uint32_t byte)
+{
+    out[n++] = 0xe0500000u | (byte & 0xfffu);
+    out[n++] = 0x80000000u | ((slot & 0x1fu) << 16);
+    return n;
+}
+
+/* buffer_store_dword v0, off, s[4*slot:4*slot+3], 0 offset:byte */
+static unsigned emit_buffer_store(uint32_t *out, unsigned n, unsigned slot, uint32_t byte)
+{
+    out[n++] = 0xe0684000u | (byte & 0xfffu);
+    out[n++] = 0x80000000u | ((slot & 0x1fu) << 16);
+    return n;
+}
+
+/* v_add_nc_u32 v0, imm, v0 — VOP2 src0 inline constant, imm 0..64. */
+static unsigned emit_vadd_imm(uint32_t *out, unsigned n, uint32_t imm)
+{
+    out[n++] = 0x4a000000u | (128u + imm);
+    return n;
 }
 
 static void finish(uint32_t *out, unsigned n)
@@ -100,38 +180,76 @@ static int encode_push(const struct sgpu_xirp_program *p, uint32_t *out)
     return 0;
 }
 
+/* Compositional SSBO encoder over the resource table. Emits, in order:
+ *   s_version / s_cbranch_scc0 / s_getpc_b64 s[0:1] / s_mov_b32 s0, s2
+ *   descriptor loads, slots > 0 first (slot 0 overwrites the table pointer)
+ *   s_waitcnt lgkmcnt(0) / buffer_load / s_waitcnt vmcnt(0) / [v_add] /
+ *   buffer_store / s_endpgm / 64 padding words / metadata
+ * With one resource this reproduces the captured form-A image byte for byte.
+ */
 static int encode_ssbo(const struct sgpu_xirp_program *p,
-                       const struct sgpu_xirp_resource *r, uint32_t *out)
+                       const struct sgpu_xirp_bindings *b,
+                       const struct sgpu_xirp_profile *prof, uint32_t *out)
 {
-    const uint32_t offset = p->instr[0].byte_offset;
-    const uint32_t constant = p->instr[1].imm;
-    if (constant != 1 && !(constant == 2 && offset == 0)) return -ENOTSUP;
-    if (offset >= r->bytes || (offset & 3)) return -EINVAL;
-    if (p->instr[2].byte_offset != 64) return -ENOTSUP;
-    if (offset == p->instr[2].byte_offset) return -ENOTSUP;
-    memset(out, 0, SGPU_ADD_PROGRAM_BYTES);
-    if (offset < 0x1000) {
-        static const uint32_t shape_a[] = {
+    bool has_add = false;
+    const int si = walk(p, &has_add);
+    if (si < 0) return -ENOTSUP;
+    const struct sgpu_xirp_instr *ld = &p->instr[0], *st = &p->instr[si];
+    const int ls = resolve(b, ld->set, ld->binding), ss = resolve(b, st->set, st->binding);
+    if (ls < 0 || ss < 0) return -EINVAL;
+    const uint32_t load_off = ld->byte_offset, store_off = st->byte_offset;
+    if ((load_off & 3) || (store_off & 3)) return -EINVAL;
+    if (load_off + 4 > b->resource[ls].bytes ||
+        store_off + 4 > b->resource[ss].bytes) return -EINVAL;
+    /* ADD domain: only +1 anywhere, and +2 at load offset 0, ever executed. */
+    if (has_add) {
+        const uint32_t c = p->instr[1].imm;
+        if (c != 1 && !(c == 2 && load_off == 0)) return -ENOTSUP;
+    }
+    /* Aliasing load and store inside one resource is a separate opt-in
+     * experiment owned by the legacy emitter. */
+    if (ls == ss && load_off == store_off) return -ENOTSUP;
+    /* Not yet executed: store offsets other than byte 64, and slot 1. */
+    if (store_off != SGPU_XIRP_PROVEN_STORE_BYTE && !(prof && prof->store_byte_offset))
+        return -ENOTSUP;
+    if (store_off >= SGPU_XIRP_FORM_A_LIMIT) return -ENOTSUP;
+    if ((ls || ss) && !(prof && prof->second_descriptor)) return -ENOTSUP;
+
+    if (load_off >= SGPU_XIRP_FORM_A_LIMIT) {
+        /* Literal load form, reproduced verbatim from the capture. It has
+         * only ever been observed with one resource and +1, so it is not
+         * generalised over slots here. */
+        static const uint32_t shape_b[] = {
             0xb080400a, 0xbf840003, 0xbe804780, 0xbe800002,
-            0xf4080000, 0xf8000000, 0xbf89fc07, 0, 0x80000000,
-            0xbf8903f7, 0, 0xe0684040, 0x80000000, 0xbfb00000
+            0xf4080000, 0xf8000000, 0x7e0002ff, 0, 0xbf89fc07, 0xe0500000,
+            0x80400000, 0xbf8903f7, 0x4a000081, 0xe0684040, 0x80000000, 0xbfb00000
         };
-        for (unsigned i = 0; i < sizeof(shape_a) / sizeof(shape_a[0]); i++)
-            out[i] = shape_a[i];
-        out[0x1c / 4] = 0xe0500000 | offset;
-        out[0x28 / 4] = constant == 1 ? 0x4a000081 : 0x4a000082;
-        finish(out, sizeof(shape_a) / sizeof(shape_a[0]));
+        if (b->count != 1 || ls || ss || !has_add || p->instr[1].imm != 1 ||
+            store_off != SGPU_XIRP_PROVEN_STORE_BYTE) return -ENOTSUP;
+        memset(out, 0, SGPU_ADD_PROGRAM_BYTES);
+        for (unsigned i = 0; i < sizeof(shape_b) / sizeof(shape_b[0]); i++)
+            out[i] = shape_b[i];
+        out[0x1c / 4] = load_off;
+        finish(out, sizeof(shape_b) / sizeof(shape_b[0]));
         return 0;
     }
-    static const uint32_t shape_b[] = {
-        0xb080400a, 0xbf840003, 0xbe804780, 0xbe800002,
-        0xf4080000, 0xf8000000, 0x7e0002ff, 0, 0xbf89fc07, 0xe0500000,
-        0x80400000, 0xbf8903f7, 0x4a000081, 0xe0684040, 0x80000000, 0xbfb00000
-    };
-    for (unsigned i = 0; i < sizeof(shape_b) / sizeof(shape_b[0]); i++)
-        out[i] = shape_b[i];
-    out[0x1c / 4] = offset;
-    finish(out, sizeof(shape_b) / sizeof(shape_b[0]));
+
+    memset(out, 0, SGPU_ADD_PROGRAM_BYTES);
+    unsigned n = 0;
+    out[n++] = 0xb080400a; /* s_version 0x400a          */
+    out[n++] = 0xbf840003; /* s_cbranch_scc0 +3         */
+    out[n++] = 0xbe804780; /* s_getpc_b64 s[0:1]        */
+    out[n++] = 0xbe800002; /* s_mov_b32 s0, s2          */
+    for (unsigned slot = b->count; slot-- > 1;)
+        n = emit_descriptor_load(out, n, slot * 4, slot * SGPU_XIRP_DESCRIPTOR_STRIDE);
+    n = emit_descriptor_load(out, n, 0, 0);
+    out[n++] = 0xbf89fc07; /* s_waitcnt lgkmcnt(0)      */
+    n = emit_buffer_load(out, n, (unsigned)ls, load_off);
+    out[n++] = 0xbf8903f7; /* s_waitcnt vmcnt(0)        */
+    if (has_add) n = emit_vadd_imm(out, n, p->instr[1].imm);
+    n = emit_buffer_store(out, n, (unsigned)ss, store_off);
+    out[n++] = 0xbfb00000; /* s_endpgm                  */
+    finish(out, n);
     return 0;
 }
 
@@ -166,19 +284,106 @@ int sgpu_xirp_lower(const struct sgpu_shader_ir *semantic, struct sgpu_xirp_prog
     return 0;
 }
 
+int sgpu_xirp_build(uint32_t load_set, uint32_t load_binding, uint32_t load_offset,
+                    bool has_add, uint32_t add_constant,
+                    uint32_t store_set, uint32_t store_binding, uint32_t store_offset,
+                    struct sgpu_xirp_program *out)
+{
+    struct sgpu_xirp_program p;
+    unsigned n = 0;
+    if (!out) return -EINVAL;
+    memset(&p, 0, sizeof(p));
+    p.instr[n].opcode = SGPU_XIRP_LOAD_SSBO;
+    p.instr[n].dst = 1;
+    p.instr[n].set = load_set;
+    p.instr[n].binding = load_binding;
+    p.instr[n].byte_offset = load_offset;
+    n++;
+    if (has_add) {
+        p.instr[n].opcode = SGPU_XIRP_ADD;
+        p.instr[n].dst = 2;
+        p.instr[n].src0 = 1;
+        p.instr[n].imm = add_constant;
+        n++;
+    }
+    p.instr[n].opcode = SGPU_XIRP_STORE_SSBO;
+    p.instr[n].src0 = has_add ? 2 : 1;
+    p.instr[n].set = store_set;
+    p.instr[n].binding = store_binding;
+    p.instr[n].byte_offset = store_offset;
+    n++;
+    p.instr[n].opcode = SGPU_XIRP_END;
+    n++;
+    p.count = (uint8_t)n;
+    *out = p;
+    return 0;
+}
+
+int sgpu_xirp_encode_profile(const struct sgpu_xirp_program *program,
+                             const struct sgpu_xirp_bindings *bindings,
+                             const struct sgpu_xirp_profile *profile,
+                             uint32_t *destination, size_t bytes)
+{
+    int rc;
+    if (!program || !bindings || !destination || bytes < SGPU_ADD_PROGRAM_BYTES) return -EINVAL;
+    if ((rc = bindings_valid(bindings))) return rc;
+    if (!shape(program, SGPU_XIRP_LOAD_PUSH)) {
+        /* PUSH reads user data, not a buffer, so it has no load resource and
+         * is defined only for the single proven output binding. */
+        if (program->instr[0].byte_offset) return -EINVAL;
+        if (bindings->count != 1 || bindings->resource[0].set ||
+            bindings->resource[0].binding) return -ENOTSUP;
+        if (program->instr[2].set || program->instr[2].binding ||
+            program->instr[2].byte_offset != SGPU_XIRP_PROVEN_STORE_BYTE) return -ENOTSUP;
+        return encode_push(program, destination);
+    }
+    return encode_ssbo(program, bindings, profile, destination);
+}
+
+int sgpu_xirp_encode_bindings(const struct sgpu_xirp_program *program,
+                              const struct sgpu_xirp_bindings *bindings,
+                              uint32_t *destination, size_t bytes)
+{
+    return sgpu_xirp_encode_profile(program, bindings, NULL, destination, bytes);
+}
+
 int sgpu_xirp_encode(const struct sgpu_xirp_program *program,
                      const struct sgpu_xirp_resource *resource,
                      uint32_t *destination, size_t bytes)
 {
+    struct sgpu_xirp_bindings bindings;
     if (!program || !resource || !destination || bytes < SGPU_ADD_PROGRAM_BYTES) return -EINVAL;
-    if (resource->set || resource->binding || resource->bytes != 65536) return -ENOTSUP;
-    if (!shape(program, SGPU_XIRP_LOAD_PUSH)) {
-        if (program->instr[0].byte_offset) return -EINVAL;
-        return encode_push(program, destination);
+    /* Legacy contract preserved verbatim: exactly set0/binding0 at 64KiB,
+     * so every existing caller and regression keeps its behaviour. */
+    if (resource->set || resource->binding ||
+        resource->bytes != SGPU_XIRP_PROFILE_RESOURCE_BYTES) return -ENOTSUP;
+    memset(&bindings, 0, sizeof(bindings));
+    bindings.resource[0] = *resource;
+    bindings.count = 1;
+    return sgpu_xirp_encode_profile(program, &bindings, NULL, destination, bytes);
+}
+
+void sgpu_xirp_dump_bindings(const struct sgpu_xirp_program *program,
+                             const struct sgpu_xirp_bindings *bindings, FILE *log)
+{
+    static const char *names[] = {"?", "const", "load_push", "load_ssbo", "add",
+                                  "store_ssbo", "end"};
+    unsigned i;
+    if (!program || !bindings || !log) return;
+    fprintf(log, "XCLIPSE_XIR_PROG resources=%u count=%u\n",
+            bindings->count, program->count);
+    for (i = 0; i < bindings->count && i < SGPU_XIRP_MAX_RESOURCES; i++)
+        fprintf(log, "  resource[%u] slot=%u table_offset=0x%x set=%u binding=%u bytes=%u\n",
+                i, i, i * SGPU_XIRP_DESCRIPTOR_STRIDE, bindings->resource[i].set,
+                bindings->resource[i].binding, bindings->resource[i].bytes);
+    for (i = 0; i < program->count; i++) {
+        const struct sgpu_xirp_instr *in = &program->instr[i];
+        const char *name = in->opcode >= 1 && in->opcode <= SGPU_XIRP_END ?
+            names[in->opcode] : "?";
+        fprintf(log, "  [%u] %s dst=%u src0=%u src1=%u imm=0x%08x set=%u binding=%u off=0x%x\n",
+                i, name, in->dst, in->src0, in->src1, in->imm, in->set, in->binding,
+                in->byte_offset);
     }
-    if (shape(program, SGPU_XIRP_LOAD_SSBO)) return -ENOTSUP;
-    if (program->instr[0].byte_offset >= resource->bytes) return -EINVAL;
-    return encode_ssbo(program, resource, destination);
 }
 
 void sgpu_xirp_dump(const struct sgpu_xirp_program *program,
