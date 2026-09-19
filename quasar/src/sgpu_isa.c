@@ -76,8 +76,13 @@ int sgpu_isa_encode_load_imm(uint32_t byte_offset, uint32_t *words)
 {
     (void)byte_offset;
     (void)words;
-    /* BLOCKER #2: no capture shows a literal materialized into a register
-     * without a prior LOAD. Fail closed instead of guessing an encoding. */
+    /* Formerly "BLOCKER #2: no capture shows a literal materialized into a
+     * register". That is no longer true: the captured form-B load kernel
+     * executes v_mov_b32 v0, literal (0x7e0002ff + DWORD) to build a byte
+     * offset, and sgpu_xirp.c now emits it for SGPU_XIRP_CONST behind the
+     * const_value profile flag. This legacy helper has its own callers and
+     * its own regression expectations, so it stays fail-closed; use the
+     * compositional path instead. */
     return -ENOTSUP;
 }
 

@@ -85,8 +85,13 @@ struct sgpu_xirp_profile {
     bool second_descriptor;
     /* SGPU_XIRP_LOAD_LOCAL_ID_X. Emits no new instruction word — it stores
      * whatever wave launch left in v0 — but the resulting program shape has
-     * no buffer load at all, which has never run. Unproven. */
+     * no buffer load at all. Confirmed by 2026-09-19-dispatch-01. */
     bool local_id_x;
+    /* SGPU_XIRP_CONST. Materialises a literal with v_mov_b32 v0, imm. The
+     * word 0x7e0002ff is not new — the captured form-B load kernel already
+     * executes it to build a byte offset — but using it to feed a store,
+     * with no buffer load in the program, is a shape that has not run. */
+    bool const_value;
 };
 
 /* Fail-closed lowering of the legacy semantic IR into a compositional program:
@@ -101,6 +106,11 @@ int sgpu_xirp_build(uint32_t load_set, uint32_t load_binding, uint32_t load_offs
                     bool has_add, uint32_t add_constant,
                     uint32_t store_set, uint32_t store_binding, uint32_t store_offset,
                     struct sgpu_xirp_program *out);
+
+/* Build "resource[store_binding][store_offset] = value". No load and no ALU;
+ * the literal is materialised into the value register directly. */
+int sgpu_xirp_build_const(uint32_t value, uint32_t store_set, uint32_t store_binding,
+                          uint32_t store_offset, struct sgpu_xirp_program *out);
 
 /* Build "resource[store_binding][store_offset] = <v0 at wave launch>". No
  * load and no ALU: the only observable is the dispatch geometry. */

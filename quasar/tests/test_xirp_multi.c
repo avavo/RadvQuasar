@@ -262,6 +262,67 @@ int main(void)
         if (reject(&q, &two, &full, "ADD on a launch value")) return 1;
     }
 
+    /* 5c. Literal materialisation: CONST -> STORE, no load, no ALU. */
+    {
+        struct sgpu_xirp_profile full = {.store_byte_offset = true,
+                                         .second_descriptor = true, .const_value = true};
+        struct sgpu_xirp_profile no_const = {.store_byte_offset = true,
+                                             .second_descriptor = true, .local_id_x = true};
+        static const uint32_t values[] = {0u, 1u, 0x12345678u, 0xffffffffu};
+        unsigned v;
+        for (v = 0; v < sizeof(values) / sizeof(values[0]); v++) {
+            unsigned n = 0;
+            if (sgpu_xirp_build_const(values[v], 0, 1, 64, &p)) return 1;
+            if (encode(&p, &two, &full)) { fprintf(stderr, "const encode failed\n"); return 1; }
+            memset(expected, 0, sizeof(expected));
+            expected[n++] = 0xb080400a;  /* s_version                     */
+            expected[n++] = 0xbf840003;  /* s_cbranch_scc0 +3             */
+            expected[n++] = 0xbe804780;  /* s_getpc_b64 s[0:1]            */
+            expected[n++] = 0xbe800002;  /* s_mov_b32 s0, s2              */
+            expected[n++] = 0xf4080100;  /* s_load_dwordx4 s[4:7], +0x10  */
+            expected[n++] = 0xf8000010;
+            expected[n++] = 0xf4080000;  /* s_load_dwordx4 s[0:3], +0x00  */
+            expected[n++] = 0xf8000000;
+            expected[n++] = 0x7e0002ff;  /* v_mov_b32 v0, literal         */
+            expected[n++] = values[v];
+            expected[n++] = 0xbf89fc07;  /* s_waitcnt lgkmcnt(0)          */
+            expected[n++] = 0xe0684040;  /* buffer_store_dword v0, s[4:7] */
+            expected[n++] = 0x80010000;
+            expected[n++] = 0xbfb00000;  /* s_endpgm                      */
+            for (i = 0; i < 64; i++) expected[n++] = 0xbf9f0000;
+            expected[0x140 / 4] = 0x00040140;
+            expected[0x144 / 4] = 0x00100001;
+            expected[0x148 / 4] = 0;
+            expected[0x14c / 4] = 0x0003dfac;
+            for (i = 0; i < WORDS; i++)
+                if (actual[i] != expected[i]) {
+                    fprintf(stderr, "const diff value=0x%08x word[%u/0x%x] got=0x%08x want=0x%08x\n",
+                            values[v], i, i * 4, actual[i], expected[i]);
+                    return 1;
+                }
+            positives++;
+        }
+        if (sgpu_xirp_build_const(7, 0, 1, 64, &p)) return 1;
+        if (reject(&p, &two, &no_const, "const without its opt-in")) return 1;
+        if (reject(&p, &two, NULL, "const with no profile")) return 1;
+        q = p; q.instr[0].binding = 1;
+        if (reject(&q, &two, &full, "const bound to a resource")) return 1;
+        q = p; q.instr[0].byte_offset = 4;
+        if (reject(&q, &two, &full, "const with a byte offset")) return 1;
+        /* Folding an ADD onto a literal has no encoding here: constant-fold
+         * it in the caller instead of emitting a second instruction. */
+        q = p;
+        q.instr[2] = q.instr[1];
+        q.instr[1].opcode = SGPU_XIRP_ADD;
+        q.instr[1].dst = 2; q.instr[1].src0 = 1; q.instr[1].src1 = 0; q.instr[1].imm = 1;
+        q.instr[2].src0 = 2;
+        q.instr[3].opcode = SGPU_XIRP_END;
+        q.count = 4;
+        if (reject(&q, &two, &full, "ADD on a literal")) return 1;
+        if (!sgpu_xirp_build_const(1, 0, 1, 64, NULL)) return 1;
+        negatives++;
+    }
+
     /* 6. Argument checks. */
     if (!sgpu_xirp_encode_profile(NULL, &two, &all, actual, SGPU_ADD_PROGRAM_BYTES) ||
         !sgpu_xirp_encode_profile(&p, NULL, &all, actual, SGPU_ADD_PROGRAM_BYTES) ||

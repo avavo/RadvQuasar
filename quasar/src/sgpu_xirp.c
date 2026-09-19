@@ -55,11 +55,14 @@ static int walk(const struct sgpu_xirp_program *p, bool *has_add, uint8_t *load_
     unsigned i;
     if (p->count < 3 || p->count > SGPU_XIRP_MAX_INSTRS) return -1;
     if (p->instr[0].opcode != SGPU_XIRP_LOAD_SSBO &&
-        p->instr[0].opcode != SGPU_XIRP_LOAD_LOCAL_ID_X) return -1;
+        p->instr[0].opcode != SGPU_XIRP_LOAD_LOCAL_ID_X &&
+        p->instr[0].opcode != SGPU_XIRP_CONST) return -1;
     if (p->instr[0].dst != 1 || p->instr[0].src0 || p->instr[0].src1) return -1;
-    /* A launch-provided value has no resource and no address of its own. */
-    if (p->instr[0].opcode == SGPU_XIRP_LOAD_LOCAL_ID_X &&
+    /* A launch-provided value and a literal both have no resource and no
+     * address of their own. */
+    if (p->instr[0].opcode != SGPU_XIRP_LOAD_SSBO &&
         (p->instr[0].set || p->instr[0].binding || p->instr[0].byte_offset)) return -1;
+    if (p->instr[0].opcode == SGPU_XIRP_LOAD_LOCAL_ID_X && p->instr[0].imm) return -1;
     *load_op = p->instr[0].opcode;
     i = 1;
     *has_add = p->instr[i].opcode == SGPU_XIRP_ADD;
@@ -122,6 +125,16 @@ static unsigned emit_buffer_store(uint32_t *out, unsigned n, unsigned slot, uint
 {
     out[n++] = 0xe0684000u | (byte & 0xfffu);
     out[n++] = 0x80000000u | ((slot & 0x1fu) << 16);
+    return n;
+}
+
+/* v_mov_b32 v0, literal — VOP1 op 1, src0 255 selects the trailing DWORD.
+ * The word 0x7e0002ff is not a new encoding: it is already executed by the
+ * captured form-B load kernel, which uses it to materialise a byte offset. */
+static unsigned emit_vmov_literal(uint32_t *out, unsigned n, uint32_t value)
+{
+    out[n++] = 0x7e0002ffu;
+    out[n++] = value;
     return n;
 }
 
@@ -204,6 +217,7 @@ static int encode_ssbo(const struct sgpu_xirp_program *p,
     const int si = walk(p, &has_add, &load_op);
     if (si < 0) return -ENOTSUP;
     const bool from_buffer = load_op == SGPU_XIRP_LOAD_SSBO;
+    const bool from_const = load_op == SGPU_XIRP_CONST;
     const struct sgpu_xirp_instr *ld = &p->instr[0], *st = &p->instr[si];
     const int ss = resolve(b, st->set, st->binding);
     const int ls = from_buffer ? resolve(b, ld->set, ld->binding) : ss;
@@ -214,7 +228,9 @@ static int encode_ssbo(const struct sgpu_xirp_program *p,
     if (from_buffer && load_off + 4 > b->resource[ls].bytes) return -EINVAL;
     if (!from_buffer) {
         /* No buffer load, so no ALU source to fold a constant into either. */
-        if (has_add || !(prof && prof->local_id_x)) return -ENOTSUP;
+        if (has_add) return -ENOTSUP;
+        if (from_const ? !(prof && prof->const_value)
+                       : !(prof && prof->local_id_x)) return -ENOTSUP;
     }
     /* ADD domain: only +1 anywhere, and +2 at load offset 0, ever executed. */
     if (has_add) {
@@ -258,6 +274,9 @@ static int encode_ssbo(const struct sgpu_xirp_program *p,
     for (unsigned slot = b->count; slot-- > 1;)
         n = emit_descriptor_load(out, n, slot * 4, slot * SGPU_XIRP_DESCRIPTOR_STRIDE);
     n = emit_descriptor_load(out, n, 0, 0);
+    /* v_mov_b32 v0, literal. Placed before the wait exactly as the captured
+     * form-B kernel places it; that capture is where this word comes from. */
+    if (from_const) n = emit_vmov_literal(out, n, ld->imm);
     out[n++] = 0xbf89fc07; /* s_waitcnt lgkmcnt(0)      */
     if (from_buffer) {
         n = emit_buffer_load(out, n, (unsigned)ls, load_off);
@@ -334,6 +353,26 @@ int sgpu_xirp_build(uint32_t load_set, uint32_t load_binding, uint32_t load_offs
     p.instr[n].opcode = SGPU_XIRP_END;
     n++;
     p.count = (uint8_t)n;
+    *out = p;
+    return 0;
+}
+
+int sgpu_xirp_build_const(uint32_t value, uint32_t store_set, uint32_t store_binding,
+                          uint32_t store_offset, struct sgpu_xirp_program *out)
+{
+    struct sgpu_xirp_program p;
+    if (!out) return -EINVAL;
+    memset(&p, 0, sizeof(p));
+    p.instr[0].opcode = SGPU_XIRP_CONST;
+    p.instr[0].dst = 1;
+    p.instr[0].imm = value;
+    p.instr[1].opcode = SGPU_XIRP_STORE_SSBO;
+    p.instr[1].src0 = 1;
+    p.instr[1].set = store_set;
+    p.instr[1].binding = store_binding;
+    p.instr[1].byte_offset = store_offset;
+    p.instr[2].opcode = SGPU_XIRP_END;
+    p.count = 3;
     *out = p;
     return 0;
 }
