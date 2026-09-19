@@ -1,0 +1,24 @@
+/* Minimal compute shader for the first real RADV -> Quasar dispatch.
+ *
+ * Deliberately the exact operation already proven on the SM-S926B by
+ * 2026-09-19-address-01: two independent SSBOs, per-lane index, +1.
+ * Keeping it identical means a failure here is an integration failure, not a
+ * new hardware question.
+ */
+#version 450
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0, std430) readonly buffer InputA {
+    uint a[];
+};
+
+layout(set = 0, binding = 1, std430) writeonly buffer OutputB {
+    uint b[];
+};
+
+void main()
+{
+    uint id = gl_LocalInvocationID.x;
+    b[id] = a[id] + 1u;
+}

@@ -1,6 +1,22 @@
 # Quasar — estado consolidado do port
 
-**Atual (2026-09-19, com ADB):** aritmética de endereço fechada no S926B —
+**Atual (2026-09-19, com ADB): RADV executa Vulkan Compute no Xclipse 940.**
+Um ICD construído do tree auditado, mais um perfil 940 explícito
+(`quasar/radv-integration/0002-quasar-940-profile.patch`), enumera o aparelho
+e cria device de compute; uma aplicação Vulkan real rodou `B[id] = A[id] + 1`
+com dois SSBOs e 64 lanes via `vkCreateComputePipelines`/`vkCmdDispatch`/
+`vkQueueSubmit`, com readback correto e guards intactos nos dois buffers.
+**O compilador nesse caminho foi o ACO, não o Quasar.** O seam Quasar é
+alcançado em runtime por um `vkCreateComputePipelines` real e recusa
+fail-closed: `sgpu_nir_lower` só entende NIR em forma deref, e o RADV já
+aplicou `nir_lower_explicit_io` antes do hook. Esse é o próximo bloqueio.
+Divergência que travava a enumeração: o 940 reporta `external_rev`
+`0x02600200` (palavra inteira), fora de `AMDGPU_VANGOGH_RANGE` 0x01..0xFF que
+o 920 (0x80) e o 530 (0x0A) satisfazem.
+[Relatório](data/devices/SM-S926B/2026-09-19-radv-quasar-icd-01/RESULTS.md) ·
+[auditoria/perfil](data/devices/SM-S926B/2026-09-19-radv-icd-probe-01/RESULTS.md).
+
+**Etapa anterior (2026-09-19):** aritmética de endereço fechada no S926B —
 23/23, usando só `v_add_nc_u32` com operando VGPR, sem inventar shift.
 `B[local_id] = A[local_id] + 1` executa com cada lane escrevendo seu próprio
 slot, até 64 lanes, com valores de entrada distintos por lane e recurso de

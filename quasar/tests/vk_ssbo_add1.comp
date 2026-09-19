@@ -1,0 +1,25 @@
+/* Smallest compute shader the current Quasar NIR lowering accepts, for the
+ * first dispatch that originates from a real Vulkan/RADV call.
+ *
+ * The subset is not arbitrary: sgpu_nir_lower() admits exactly one load, one
+ * iadd with an individually observed literal and one store to index 16, at
+ * workgroup size 1x1x1, on set 0 / binding 0. The operation below
+ * (SSBO[0] + 1 -> SSBO[16]) is the one proven on the SM-S926B since
+ * 2026-09-08, so a failure here is an integration failure, not a new
+ * hardware question.
+ *
+ * The two-SSBO, 64-lane form lives in vk_add1.comp and needs the NIR lowering
+ * extended first; it is intentionally not the first milestone.
+ */
+#version 450
+
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0, std430) buffer Data {
+    uint v[];
+};
+
+void main()
+{
+    v[16] = v[0] + 1u;
+}
