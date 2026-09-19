@@ -1,0 +1,466 @@
+﻿================================================================================
+RELATORIO CONSOLIDADO - RADVXCLIPSE / PORT QUASAR (avavo/Quasar)
+Auditoria tecnica + evidencias externas + plano de engenharia
+Data: 19/09/2026 | Alvo: C:\Users\usuario\Documents\Quasar (HEAD 6d56d1fb9)
+================================================================================
+
+INDICE
+  R1. AUDITORIA TECNICA COMPLETA DO PORT
+  R2. EVIDENCIA EXTERNA - VULKAN GPUINFO / WRAPPERS / PORTS RADV
+  R3. ENTORNO DA URL mesa-hawkmoth (ISASPEC / NIR / ANDROID / HAWKMOTH)
+  R4. PLANO DE ENGENHARIA - APROVEITAMENTO PARA O RADVXCLIPSE
+  R5. O QUE FALTA PARA O PORT FUNCIONAR DE VERDADE (re-verificado 19/09)
+
+LEGENDA DE CONFIANCA
+  CONFIRMED = provado por codigo/teste | HIGH = sustentado
+  INFERRED  = inferencia razoavel | ASSUMED = sem prova
+  UNKNOWN   = sem dados | BROKEN = falha direta
+
+================================================================================
+R1. AUDITORIA TECNICA COMPLETA DO PORT
+================================================================================
+
+CONCLUSAO-CHAVE: O projeto NAO e um port do RADV. Nao existe uma unica linha
+de codigo Vulkan/ICD no codigo ativo (varredura vk[A-Z] em quasar/src: 0).
+Existe um harness diagnostico de compute com este caminho REAL:
+
+  SPIR-V (1 forma exata)
+    -> NIR real (Mesa 24.3.4) [opcional]
+    -> classificador semantico (whitelist)
+    -> "XIR" (struct de 6 campos)
+    -> 3 templates de programa copiados de capturas do device
+    -> IB PM4 fixo (SET_SH_REG + DISPATCH_DIRECT + ACQUIRE_MEM)
+    -> CS submit amdgpu-style no KMD sgpu da Samsung
+    -> WAIT_CS + fence + readback com guardas
+
+O valor real e comprovado esta em: memoria/VM/BO/submissao/fence/readback.
+O "compilador" e SELECAO ENTRE TEMPLATES CONGELADOS, nao geracao de codigo.
+
+INVENTARIO (quasar/src, ~16 arquivos):
+  xclipse_profile.c      COMPILES ONLY (IDs 0x144d/0x02600200/0x73a0/fam147
+                         CONFIRMED via DRM query; CU=12/wave64 ASSUMED)
+  sgpu_backend.c         DEAD CODE (dlopen libdrm_sgpu; 0 callers no caminho
+                         GPU; unico caller: tools/xclipse-sgpu-probe.c)
+  sgpu_layout.c          WORKING (matematica de VA pura)
+  sgpu_memory.c          PARTIALLY WORKING (probe GEM/MMAP/VA_MAP/PRIME;
+                         device comprovado 10/10 no bringup 2026-09-06)
+  sgpu_shader.c          DEAD/STUB (parser legado: exatamente 1 forma de
+                         modulo SPIR-V; 9 ops em sequencia fixa)
+  sgpu_nir_frontend.c    PARTIALLY WORKING (spirv_to_nir real + 7 passes
+                         canonicos; compiler_options={0} = risco silencioso)
+  sgpu_nir_lower.c       PARTIALLY WORKING (classificador: 1 bloco, 1 load +
+                         1 iadd + 1 store; indices whitelist
+                         {0,1,2,4,16,63,64,1023,1024,1025}; store fixo idx 16)
+  sgpu_xir.c             PLACEHOLDER ARQUITETURAL (struct de 6 campos)
+  sgpu_program.c         PARTIALLY WORKING (3 templates congelados de capturas
+                         + patch de 1-2 words; NAO e assembler)
+  sgpu_submit_ib.h       PARTIALLY WORKING (~24 SET_SH_REG + DISPATCH 1x1x1 +
+                         ACQUIRE_MEM GCR=0xc3a0; da captura de UM kernel)
+  sgpu_submit.c          WORKING dentro do perfil restrito - o mais forte:
+                         BO->VA->BO_LIST->IB->CS->WAIT_CS->CACHESYNC->
+                         readback com guardas (sentinel 0xCAFEDEAD, exatamente
+                         1 word alterada) + controle negativo (skip_dispatch)
+                         + sessao persistente
+  sgpu_pipeline*.c       PARTIALLY WORKING (glue; VAs hardcodados linha 86)
+
+=== CONTINUA (BUILD E EVIDENCIAS) ===
+BUILD:
+  - Builds reais = scripts PowerShell + clang/NDK r27 (meson NUNCA executado,
+    admitido em BUILDING.md:24,58)
+  - BUILD NIR NAO REPRODUZIVEL: .gitignore exclui deps-nir-20260907
+    (Mesa 24.3.4 + libvtn/libnir/libcompiler/libmesa_util pre-compilados),
+    ABSENTE do checkout. Maior risco de irreprodutibilidade.
+  - Build submit/pipeline Android reproduzivel dado NDK r27; -Werror;
+    clang static analyzer obrigatorio; -Wl,-z,max-page-size=16384
+  - Manifests commitados registram gpuTestsRun=false (o repo distingue
+    BUILD SUCCESS de RUNTIME SUCCESS)
+
+EVIDENCIA DE EXECUCAO NO DEVICE (data/devices/SM-S926B/, 182 diretorios):
+  2026-09-06 bringup        memoria/PRIME/syncobj CPU 10/10
+  2026-09-07 cs-01          1o CS com efeito GPU: WRITE_DATA + WR_CONFIRM,
+                            4 submits, valores 0xDEADBEEF / 0x13579BDF /
+                            0x2468ACE0, guards intactas. Falha inicial
+                            (IB sem EXECUTABLE -> page fault) preservada.
+                            Ring COMPUTE 0. ABI completo documentado.
+  2026-09-07 shader/reloc   shader minimo + reloca programa p/ 0x100240000
+  2026-09-08+ ssbo/AB       SSBO[i]+=c; formas A/B; emissor proprio validado
+  2026-09-08+ nir-gpu       SPIR-V->NIR->emissor->GPU com readback
+  2026-09-15 pipeline/nir   40 submits comparativos (NIR vs emissor nativo)
+  2026-09-15 session        sessao persistente; 53 submits
+  2026-09-15 nir-persistent NIR conectado a sessao persistente; 49 submits,
+                            seeds 0x13579BDF/0x2468ACE0/0xFFFFFFFF com wrap,
+                            controles negativos. Pipeline CPU destruido antes
+                            do CS (ownership provado).
+
+ISA - CLASSIFICACAO DO CONHECIMENTO:
+  Programa add inteiro (14 words + 64x NOP 0xbf9f0000 + metadados)
+        HARDWARE CONFIRMED (como template byte-a-byte)
+  ADD operandos 0x80008102(+1)/0x80008202(+2)/0x8000c002(+64)
+        HARDWARE CONFIRMED (esses valores)
+  0x8000ff02 + literal (>=65, testado ate 0x12345678)
+        EXPERIMENTALLY CONFIRMED (pontos); generalizacao WEAKLY INFERRED
+  Campo byte-offset word 0x1c (0xe0500000|off, forma A <0x1000)
+        EXPERIMENTALLY CONFIRMED ponto a ponto; regra geral STRONGLY INFERRED
+  Forma B (>=0x1000, template index1024)
+        EXPERIMENTALLY CONFIRMED (1024/1025 + ancoras 0x10000..0x20008)
+  Bloco metadados 0x140 {self_addr,0x00100001,0,0x0003dfac}
+        comportamento EXPERIMENTALLY CONFIRMED; semantica WEAKLY INFERRED
+  Descritor 16B {VA_lo,VA_hi,bytes,0x30014fac}
+        EXPERIMENTALLY CONFIRMED; dword3 ASSUMED (constante magica)
+  SET_SH_REG offsets 0x207-0x243, RSRC1=0x80000030
+        STRONGLY INFERRED (nomes via gc_10_4_0_offset_m2.h)
+  0xbfb00000 = termino de shader  STRONGLY INFERRED
+  Store em offset != 64           UNKNOWN (nunca testado)  << BLOCKER
+  Constante sem load previo       UNKNOWN (nunca testado)  << BLOCKER
+  Wave64/LDS/barriers/branches    UNKNOWN
+  CU=12/simd=2/engines=1          ASSUMED (specs publicas, nao KMD)
+
+COMPUTE - primeiro ponto de quebra p/ output[0]=0x13579BDF:
+  1. sgpu_nir_lower.c:138-140 (store exige indice 16; const-store rejeitado)
+  2. sgpu_submit.c:114 (target_index whitelist {16,17,32})
+  3. Nao existe template de store de literal / store offset livre
+  NOTA: 0x13579BDF JA FOI ESCRITO pela GPU via WRITE_DATA do command
+  processor (cs-01 submit-03) - o que falta e via SHADER.
+
+CODIGO IA/FAKE (classificacao por arquivo):
+  sgpu_submit.c        REAL (ioctl logado raw+errno, guards, falha preservada)
+  sgpu_program.c       REAL-dados / UNVERIFIED-generalizacao
+  sgpu_nir_frontend.c  REAL (chamadas Mesa reais)
+  sgpu_nir_lower.c     REAL/SUSPICIOUS (whitelist = tabela de casos testados)
+  sgpu_xir.c           LIKELY PLACEHOLDER (nome grandioso p/ struct minima)
+  sgpu_pipeline.c      REAL/SUSPICIOUS (VAs hardcodados)
+  sgpu_shader.c        DEAD CODE | sgpu_backend.c DEAD CODE
+  meson.build          LIKELY PLACEHOLDER | packages/* UNVERIFIED
+  Veredicto: nao e codigo IA alucinado; e codigo disciplinado com risco
+  OPOSTO: sub-claim estrutural + dependencia oculta (cache Mesa fora do git).
+
+FLUXO A (o que o codigo faz hoje):
+  SPIR-V(1 forma) -> NIR real -> classificador whitelist -> XIR(6 campos)
+  -> template congelado + patch 1-2 words + metadados -> 4 BOs GTT fixos
+  -> IB fixo -> CS -> WAIT_CS -> CACHESYNC -> readback+guards -> GPU
+FLUXO B (o que faltaria): NIR + lowerings reais -> ISA Xclipse real (modelo
+  de encoding) -> IR proprio (isel/RA/sched/validador) -> assembler -> ABI
+  geral -> pipeline/descriptors/syncobj -> cmd buffers gerais -> WSI -> GPU.
+
+=== FIM R1 ===
+
+================================================================================
+R2. EVIDENCIA EXTERNA - GPUINFO / WRAPPERS / PORTS RADV (re-verif. 19/09/2026)
+================================================================================
+
+SOURCES: github.com/JimVulkan/radv-xclipse (5 commits, SEM mudancas)
+         github.com/mxxme-dev/radv-xclipse-patches (16 commits, SEM mudancas)
+         vulkan.gpuinfo.org/displayreport.php?id=51865 (INALTERADO,
+         submitted 2026-09-18 03:20:56)
+         vulkan.gpuinfo.org listreports "Xclipse 960 (RADV GFX1201)/Windows"
+         = 0 reports | mesa-hawkmoth = bloqueado (go-away HTTP 418)
+
+REPORT 51865 = APU AMD x86 NO WINDOWS, disfarcado de "Samsung Xclipse 960":
+  deviceName "Wrapper(Samsung Xclipse 960 (RADV PHOENIX))"
+  driverID=Mesa RADV; driverInfo "Mesa 26.3.0-devel (git-ebcfbe601d)"
+  driverName (2a ocorrencia) "Wrapper driver"; driverUUID ASCII "AMD-MESA-DRV"
+  Platform Windows x86_64; deviceLUIDValid=true (mecanismo D3D/Windows)
+  VK_AMD_shader_core_properties: 16 CUs, simd/CU=2, wavefronts/SIMD=16
+  (RDNA 3.5 GFX1201 ~ Radeon 890M - nao bate nem com o disfarce)
+  timestampPeriod 39.0625ns; 2 queue families; 1 heap 8GiB DEVICE_LOCAL
+  (topologia UMA FINGIDA estilo mobile); driverVersion 26.2.99 vs
+  driverInfo 26.3.0-devel (inconsistente)
+  deviceUUID dwords: 0x0000144D / 0x000073A0 / 0x00000093(=147) / 0x04600200
+  Classificacao: vendorID/deviceID/family = identidade real do stack sgpu
+  CIRCULANDO PUBLICAMENTE (corrobora o perfil do Quasar); TODO o resto
+  (limits/extensions/features/formats) = HARDWARE DO APU AMD, irrelevante
+  para Xclipse. Ausentes por ser Windows: dma-buf/fd/modifiers.
+
+JIMVULKAN/RADV-XCLIPSE (Mesa 26.2.1, Xclipse 920, SM-S908B S22 Ultra):
+  - "the driver fully works" no 920 => GRAPHICS+COMPUTE reais via RADV/ACO
+    no KMD sgpu. INVALIDA pessimismo sobre ACO/PM4 no sgpu.
+  - 940/950/960: "not compatible for now". 530 experimental/broken.
+  - Switches de runtime (convencao oficial Mesa debug./vendor.):
+    RADV_XCLIPSE_LOG, _PERF, _NO_BC_EMU (BC4-7 decodificado na CPU!),
+    _UF (user fence em submits graphics), _MTYPE (VA map MTYPE 0 default
+    vs 3 upstream - KMD sgpu tem MTYPE proprio divergente do amdgpu!),
+    _PAL_HEAPS (0 = single heap - confirma modelo UMA)
+  - Confessa uso pesado de IA + teste no device antes de publicar.
+  - build: NDK r29, meson, libdrm 2.4.13 estatica com patch
+    libdrm-xclipse-mmr-cache.patch, Android stubs do Mesa.
+
+MXXME-DEV/RADV-XCLIPSE-PATCHES (Mesa upstream, 920, Termux non-root):
+  - Compila; Vulkan init OK; "Shaders compile fine"; "Command submission
+    reaches the GPU (submit ip=0)"; "Basic rendering pipeline is alive"
+  - QUEBRADO: WSI (DRM modifiers + DRI3/fds bloqueados pelo sandbox
+    Android -> BadDrawable/freeze/ghost rendering)
+
+VALIDACAO CRUZADA COM O CODIGO DO QUASAR:
+  - Identidade 0x144D/0x73A0/fam147: tri-ancorada (KMD runtime check
+    sgpu_submit.c:157, JSON Samsung, circulacao publica). CONFIRMED.
+  - chip_rev: Quasar usa 0x02600200 (JSON Samsung 940); wrapper usa
+    0x04600200 no deviceUUID - sugere chip-id por modelo. UNCONFIRMED p/960.
+  - Wavefront: KMD reporta 32 (CONFIRMED no 940); wave64 do perfil ASSUMED.
+  - Single-heap UMA: confirmado por fonte independente (JimVulkan).
+  - MTYPE divergente, user fence, BC emulation: implementados nos ports
+    rivais (920), VIRGENS no Quasar -> lacunas concretas.
+  - mxxme "submit ip=0": GFX queue tambem submete no sgpu; Quasar so
+    testou COMPUTE ring 0/1.
+  - Estado da arte externo p/ 940: ZERO (JimVulkan e mxxme sao 920).
+    O Quasar permanece o unico esforco conhecido com evidencia de
+    execucao no 940 - restrita a SSBO[i]+=c.
+
+=== FIM R2 ===
+
+================================================================================
+R3. ENTORNO DA URL mesa-hawkmoth (people.freedesktop.org/~jani)
+================================================================================
+
+  ~jani   = Jani Nikula (Intel; drm/i915; responsavel docs Sphinx do Mesa;
+            autor do Hawkmoth)
+  mesa-hawkmoth = arvore de documentacao "Mesa latest" (= docs.mesa3d.org)
+  download.html = pagina padrao de download de tarballs (nada de ports)
+  Bloqueio: go-away anti-bot (HTTP 418) em todo people.freedesktop.org
+
+  ACHADOS UTEIS DO ENTORNO (conteudo = docs.mesa3d.org, acessivel):
+  1. ISASPEC (isaspec.html) - framework XML->encoder/disassembler do Mesa
+     (ir3/freedreno a6xx, v3d). Bitsets hierarquicos (mask/match/dontcare),
+     conditional overrides, derived fields, <encode>/<map>, validacao
+     automatica de conflito de bits. Limites: campo <=64b, instrucao fixa
+     (suficiente p/ Xclipse 32-bit). E A FERRAMENTA CANONICA para
+     substituir os 3 templates congelados do sgpu_program.c.
+  2. NIR docs (nir/index.html + ALU ref + unit tests) - base p/ evoluir
+     o sgpu_nir_lower de classificador para passes reais.
+  3. Android notes (android.html) - cross-file NDK android34 (mesmo API
+     do Quasar), -Dandroid-stub=true, mesa_clc offline, remontar /vendor
+     + patchelf --set-soname p/ injetar driver, sistema de properties
+     debug./vendor./mesa. via os_get_option() - decodifica os switches do
+     JimVulkan e e o mecanismo canonico de opcoes de runtime.
+  4. RADV docs (drivers/radv.html) - escopo oficial: "All GCN and RDNA
+     GPUs supported by the Linux kernel" via amdgpu KMD. KMD sgpu esta
+     FORA do escopo => todo port Xclipse e out-of-tree. Secoes
+     "Command submission and PM4", "Shader compilation", "Debugging GPU
+     hangs/faults" = mapa do que falta. Emulacoes documentadas:
+     vk_require_etc2/astc, radv_emulate_rt (conecta com BC emu do 920).
+  5. Precompiled Libraries - Mesa NAO distribui binarios => qualquer
+     Mesa/RADV no Windows e build comunitario (contraprova contra o
+     wrapper gpuinfo e os packages/* do Quasar).
+  6. Hawkmoth (github.com/jnikula/hawkmoth) - Sphinx autodoc C via Clang
+     (BSD-2, 827 commits). Uso: gerar doc navegavel da UAPI sgpu a partir
+     de vendor/SM-S926B-opensource/.../sgpu/sgpu_drm.h (2.3GB vendados).
+
+=== FIM R3 ===
+
+================================================================================
+R4. PLANO DE ENGENHARIA - APROVEITAMENTO PARA O RADVXCLIPSE
+================================================================================
+
+ARQUITETURA REAL DO PORT (resposta): combinacao parcial F+D-lite: camada
+propria de diagnostico (sem expor Vulkan) + construtor de comandos nativo
+sgpu (nao traducao AMD->Xclipse). NAO e (A) RADV portado, (B), (C) nem (E).
+Unico contato com RADV: consumir libnir/libvtn pre-compilados.
+
+MAPA DE APROVEITAMENTO (classificacao / dependencias / modificacoes):
+  sgpu_submit.c  -> sessoes           REUSE DIRECTLY  (P0) - parametrizar
+                                      VAs (111-113) e ring (ambos 0 e 1
+                                      comprovados; corrige auditoria anterior)
+  sgpu_submit_ib.h -> shader_ib       REUSE WITH MODIF (P0) - tabela de
+                                      proveniencia dos registradores
+  sgpu_layout.c                       REUSE DIRECTLY (P0)
+  sgpu_memory.c -> probe              REUSE WITH MODIF (P2) - virar alocador
+  sgpu_nir_frontend.c                 REUSE WITH MODIF (P1) - VERSIONAR deps
+                                      Mesa (hoje ausentes do repo)
+  sgpu_nir_lower.c                    USE AS REFERENCE - virar passes NIR
+  sgpu_xir.c                          PORT CONCEPT ONLY - XIR real (sec. 7)
+  sgpu_program.c                      dados -> golden tests do isaspec (P1);
+                                      mecanismo (memcpy+patch) -> DO NOT USE
+  ABI (metadados 0x140 + descritor 16B + user-data map)
+                                      REUSE WITH MODIF (P0) - isolar em abi/
+  sgpu_shader.c / sgpu_backend.c      DO NOT USE (dead/legado)
+  meson.build                         DO NOT USE (nunca executado)
+  scripts/*.ps1 + manifests           REUSE WITH MODIF (P1)
+  tests/*_evidence.py (49 arquivos)   REUSE DIRECTLY (P0) - harness de
+                                      evidencia = maior ativo metodologico
+  tools/sgpu-cs-probe.c (WRITE_DATA)  REUSE DIRECTLY (P0) - teste de KMD vivo
+  xclipse_profile.c                   REUSE WITH MODIF (P2) - medir CU/wave
+  packages/*.so                       DO NOT USE (binarios sem fonte)
+
+COMPILER etapa a etapa:
+  SPIR-V->NIR: FUNCIONAL (Mesa) - REUSE
+  NIR lowering: parcial/Xclipse - REESCREVER como passes
+  Backend IR: trivial - REESCREVER (XIR)
+  Instruction selection: 1-de-3 templates - REESCREVER (dados viram golden)
+  Optimization/RA/Scheduling: INEXISTENTES - postergar (templates embutem RA)
+  Validation: fail-closed + guards - REUSE/estender
+  ISA encoding: templates + 2 campos - REESCREVER sobre isaspec
+
+ACO COMO REFERENCIA:
+  Copiar CONCEITO: ordem de passes (isel->RA->sched->emit), separacao ABI/
+  isel, validador de IR, descricao declarativa de instrucao (mas usar
+  ISASPEC, formato canonico Mesa, nao o C++ do ACO).
+  NAO copiar: SGPR/VGPR allocation, wave32/64 switching, descriptor GFX,
+  PM4 fino alem da captura - tudo acoplado a ISA AMD.
+
+XIR MINIMO PROPOSTO:
+  NIR -> pass nir->xir: load_const->XIR_CONST; load push->XIR_LOAD{PUSH,off};
+  load ssbo->XIR_LOAD{SSBO,set,binding,off}; iadd->XIR_ADD; store->XIR_STORE
+  (qualquer outra coisa -> rejeita com motivo). XIR = lista de ops sobre
+  SSA + recursos -> binding pass -> emitter dirigido por isaspec.
+
+BLOCKERS (ordem de dependencia) para SPIR-V->NIR->XIR->ISA->BO->dispatch->
+GPU->readback:
+  #1 Store offset nao parametrizado (template so grava em byte 64/idx 16)
+  #2 Constante sem fonte (sem evidencia de const->reg fora de ADD)
+  #3 NIR lowering expressivo (whitelist rejeita store!=16 e const-store)
+  #4 XIR inexistente como IR
+  #5 Emissor composicional
+  #6 Dispatch/workgroup dims (RSRC2/0x207-0x209 fixos 1,1,1)
+  #7 Vulkan layer inteiro
+  Transversal: deps Mesa nao versionadas
+
+MILESTONE M0 (especificacao, sem implementar): output[0]=0x13579BDF via shader.
+  Envelope provado hoje: SSBO[0]+2 com seed CPU 0x13579BDD -> output[16].
+  IR: CONST 0x13579BDF->r0; STORE ssbo[0]<-r0 (ou LOAD ssbo[0]->r0;
+  ADD r0,+2; STORE ssbo[64]<-r1).
+  Instrucoes: LOAD-SSBO forma A offset0, ADD(+2), STORE, END (+ campo de
+  store offset = BLOCKER #1, ou CONST = BLOCKER #2).
+  ABI: descritor=user_data2(0x242), RSRC2=6(0x213), metadata user_data1(0x241),
+  PGM_HI 0x20c. BOs: 4 (IB 64KiB EXECUTABLE@0x08000000, output@0x300080000,
+  shader@0x100240000, descriptor@0x100050000) + BO_LIST(4).
+  Packet: preamble SET_SH_REG -> DISPATCH_DIRECT 1,1,1 -> ACQUIRE_MEM GCR=0xc3a0.
+  Sync: CACHESYNC(GPU) -> CS -> WAIT_CS 2s -> CACHESYNC(CPU).
+  Readback: sentinel 0xCAFEDEAD pre-preenchido; exatamente 1 word alterada;
+  guardas intactas; faults=0; + controle negativo (skip_dispatch).
+
+ROADMAP (por dependencia): 1 harness de evidencia -> 2 uapi/ consolidada ->
+3 experimento BLOCKER#1 (store offset) -> 4 experimento BLOCKER#2 (const->reg)
+-> 5 isa/xclipse-isa.xml (ADD/LOAD/STORE/END/NOP, golden = programas ja
+executados) -> 6 xir/ + pass nir->xir -> 7 emitter via isaspec ->
+8 dispatch parametrico -> 9 compute pipeline object -> 10 fork do RADV
+(base JimVulkan/Mesa 26.x) com winsys = uapi/+command/.
+
+ARQUITETURA RECOMENDADA:
+  radvxclipse/{uapi, gpu, command, abi, isa, xir, nir, compiler, vulkan,
+  evidence} - vulkan/ POR ULTIMO via fork do RADV (estrategia JimVulkan,
+  provada no 920); evidence/ de primeira classe; isa/ antes de compiler/.
+
+DISTANCIA:
+  JA RESOLVIDO: memoria/VM/BO, BO_LIST, IB, CS/fence/WAIT_CS, CACHESYNC,
+    readback+guards, WRITE_DATA, upload+relocacao de shader, 1 familia de
+    kernels compute, NIR ingestion, sessoes persistentes.
+  QUASE: NIR->XIR (classificador), emissor (templates), pipeline CPU glue.
+  TRABALHO NOVO: isel geral, RA, scheduling, ISA encoding geral (isaspec),
+    descriptor model geral, sysvals, vulkan/ inteiro.
+  RISCOS: ISA conhecida por amostras esparsas; KMD/firmware update pode
+    invalidar ABI; fonte unica de capturas; Mesa cache nao-reproduzivel;
+    tentacao de tratar STRONGLY INFERRED como CONFIRMED.
+
+DECISAO FINAL:
+  A. Funciona? Subconjunto de baixo nivel SIM (device-comprovado, com
+     controles negativos). Como Vulkan/RADV: NAO (nao existe).
+  B. Primeiro ponto que deixa de ser real: sgpu_nir_lower.c:138-140 /
+     sgpu_program.c:56-84 (selecao entre 3 templates).
+  C. Mais valioso: sgpu_submit.c + sgpu_submit_ib.h + ABI + harness de
+     evidencia = contrato UAPI/PM4 do KMD sgpu validado no 940.
+  D. Mais perigoso: VAs fixos e valores RSRC como API estavel;
+     generalizacoes de ISA alem dos pontos experimentados.
+  E. Portar: P0/P1 da tabela de aproveitamento.
+  F. Estudar: sgpu_nir_lower, sgpu_xir, relatorios de device, ACO.
+  G. Descartar: packages/*, sgpu_shader.c, sgpu_backend.c, meson.build,
+     VAs fixos como contrato, capabilities do report gpuinfo.
+  H. Arquitetura: sec. 16 (uapi/command/abi -> isa -> xir/nir/compiler ->
+     fork RADV; evidence transversal).
+  I. Primeiro vertical slice: M0 no envelope provado (output[16]=0x13579BDF
+     via SSBO[0]+2) + experimentos dos BLOCKERS #1/#2.
+  J. Referencia imediata: quasar/src/sgpu_submit.c, sgpu_submit_ib.h,
+     sgpu_layout.c, sgpu_program.c (golden), sgpu_nir_frontend.c,
+     tests/test_*_evidence.py, data/devices/.../2026-09-07-cs-01/RESULTS.md,
+     2026-09-15-nir-persistent-01/RESULTS.md.
+
+=== FIM R4 ===
+
+================================================================================
+R5. O QUE FALTA PARA O PORT FUNCIONAR DE VERDADE
+    (links reabertos e re-verificados em 19/09/2026)
+================================================================================
+
+RESULTADO DA REABERTURA DOS LINKS:
+  JimVulkan/radv-xclipse ........... SEM mudancas (5 commits; 920 completo,
+                                     940/950/960 "not compatible for now")
+  mxxme-dev/radv-xclipse-patches ... SEM mudancas (16 commits; 920 Termux;
+                                     render basico vivo; WSI quebrado)
+  gpuinfo 51865 .................... INALTERADO (submitted 2026-09-18);
+                                     continua sendo wrapper AMD/Windows
+  gpuinfo list "Xclipse 960 RADV
+  GFX1201"/Windows ................. continua VAZIA (0 reports)
+  mesa-hawkmoth download.html ...... continua bloqueado (go-away 418);
+                                     conteudo = docs genericas do Mesa
+                                     (equivalente vivo acessivel:
+                                     docs.mesa3d.org, incl. isaspec.html)
+  Conclusao: nenhuma evidencia externa nova desde a auditoria. Ninguem no
+  mundo publico produziu ainda um RADV funcional no Xclipse 940.
+
+O QUE FALTA, EM ORDEM CRITICA:
+
+[FASE 0 - REPRODUTIBILIDADE]
+  F0.1 Versionar as dependencias Mesa do build NIR (deps-nir-20260907 esta
+      fora do git). Sem isso, ninguem - nem o proprio autor - reconstrói
+      o pipeline NIR a partir do checkout.
+  F0.2 Consolidar os 182 relatorios de device + 49 testes de evidencia em
+      um harness executavel do RadvXclipse (metodologia ja existe).
+
+[FASE 1 - ISA: A SAIDA DA CAIXA-PRETA]
+  F1.1 EXPERIMENTO store-offset: variar o byte de destino do STORE no
+      template (hoje fixo em 64/indice 16; load offset ja e parametrico,
+      store NUNCA foi variado). Sem isso todo shader grava no mesmo lugar.
+  F1.2 EXPERIMENTO const->reg: materializar literal sem load previo
+      (a forma de literal 0x8000ff02+literal so aparece como operando de
+      ADD). Alternativa provada: seed via BO (SSBO[0]=0x13579BDD + 2).
+  F1.3 Formalizar tudo em isa/xclipse-isa.xml (ISASPEC): ADD 3 formas,
+      LOAD-SSBO formas A/B, STORE, END, NOP; golden tests = os programas
+      ja executados (bytes de sgpu_program.c).
+  F1.4 Disassembler gerado substituindo tools/decode-reference.py.
+
+[FASE 2 - COMPILADOR MINIMO]
+  F2.1 XIR real (lista de ops + recursos) substituindo a struct de 6 campos.
+  F2.2 Pass NIR->XIR genérico (hoje: whitelist de 10 indices no
+      sgpu_nir_lower.c:125; store travado no indice 16 na linha 138).
+  F2.3 Emissor composicional dirigido pelo isaspec (hoje: memcpy de template
+      + patch de 1-2 words + 64 NOPs fixos).
+  F2.4 NIR options preenchidas (hoje compiler_options={0} em
+      sgpu_nir_frontend.c:6) e passes NIR reais em vez de pattern-match.
+
+[FASE 3 - DISPATCH GENERALIZADO]
+  F3.1 Workgroup/dims parametricos (RSRC2/0x207-0x209 fixos em 1,1,1;
+      sysvals/workgroup ID nunca expostos ao shader).
+  F3.2 Descriptor model geral (hoje: 16 bytes com dword magico 0x30014fac,
+      1 buffer, set0/binding0 fixo).
+  F3.3 Push constants > 1 dword (hoje: 1 dword via user_data 0x242).
+  F3.4 Scratch/LDS/barriers/subgroups - UNKNOWN total (nunca testados).
+
+[FASE 4 - VULKAN]
+  F4.1 Estrategia recomendada: FORK DO RADV (base JimVulkan/Mesa 26.x)
+      com winsys proprio alimentado pelo contrato UAPI comprovado do
+      Quasar (uapi/+command/+abi). NAO escrever ICD do zero.
+  F4.2 Lacunas ja mapeadas pelos ports rivais (920) e virgens no 940:
+      MTYPE do VA_MAP, user fence em submits, syncobj em chunk de CS,
+      submit no GFX (ip=0), modelo de heaps UMA, BC/emulacao de formatos
+      no upload.
+  F4.3 WSI por ultimo (e o unico bloqueio real do 920; no 940 nem chegou
+      la). Caminho documentado: docs.mesa3d.org/android.html (remount
+      /vendor + patchelf --set-soname).
+
+[O QUE NAO E PROBLEMA - JA RESOLVIDO E DEVICE-COMPROVADO]
+  Memoria/VM/BO, BO_LIST, IB, CS/fence/WAIT_CS, CACHESYNC bidirecional,
+  readback com guardas, WRITE_DATA (inclusive 0x13579BDF), upload e
+  relocação de shader, 1 familia de kernels compute, NIR ingestion real,
+  sessoes persistentes. NAO gastar tempo re-validando isso.
+
+[RESPOSTA CURTA]
+  O port "funciona de verdade" como bancada de compute restrita no 940.
+  Para virar um driver real faltam, nesta ordem: (1) reprodutibilidade do
+  build NIR, (2) dois experimentos de ISA (store-offset e const->reg),
+  (3) formalizar a ISA em isaspec, (4) um compilador minimo composicional,
+  (5) dispatch/descriptor/push generalizados, (6) a camada Vulkan via fork
+  do RADV. Tudo entre (2) e (5) depende de acesso continuo ao SM-S926B
+  para novas capturas - e esse e o gargalo fisico do projeto. A alternativa
+  mais curta para Vulkan grafico no Xclipse hoje e portar/adaptar para o
+  940 a base do 920 (JimVulkan), reaproveitando o contrato UAPI 940 ja
+  provado pelo Quasar.
+
+=== FIM DO RELATORIO CONSOLIDADO ===

@@ -27,13 +27,17 @@ function Capture([string]$Label,[string]$Command) {
 Capture identity 'getprop ro.product.model; getprop ro.build.PDA; getprop ro.hardware; date -u; cat /proc/uptime'
 Capture create "test ! -e $RemoteDirectory && mkdir $RemoteDirectory"
 if ((Get-Content "$report/create.json" -Raw | ConvertFrom-Json).exitCode) { throw 'Remote directory unavailable' }
-& $Adb -s $Serial push $binaryPath "$RemoteDirectory/sgpu-nir-client" 2>&1 | Tee-Object "$report/push-binary.log"
+# Native adb writes progress to stderr; PowerShell 5.1 escalates that to a
+# terminating error even when merged. Route pushes through cmd, which handles
+# native stderr without inventing error records; exit code stays authoritative.
+$adbExe = (Resolve-Path $Adb).Path
+$null = cmd /c "`"$adbExe`" -s $Serial push `"$binaryPath`" $RemoteDirectory/sgpu-nir-client >`"$report/push-binary.log`" 2>&1"
 if ($LASTEXITCODE) { throw 'Binary push failed' }
-& $Adb -s $Serial push $spirvPath "$RemoteDirectory/shader.spv" 2>&1 | Tee-Object "$report/push-spirv.log"
+$null = cmd /c "`"$adbExe`" -s $Serial push `"$spirvPath`" $RemoteDirectory/shader.spv >`"$report/push-spirv.log`" 2>&1"
 if ($LASTEXITCODE) { throw 'SPIR-V push failed' }
 $clientArgs='--submit'
 if ($ReferenceSpirv) {
-    & $Adb -s $Serial push $referencePath "$RemoteDirectory/reference.spv" 2>&1 | Tee-Object "$report/push-reference.log"
+    $null = cmd /c "`"$adbExe`" -s $Serial push `"$referencePath`" $RemoteDirectory/reference.spv >`"$report/push-reference.log`" 2>&1"
     if ($LASTEXITCODE) { throw 'Reference SPIR-V push failed' }
     $clientArgs="--submit-reference $RemoteDirectory/reference.spv"
 }

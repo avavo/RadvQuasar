@@ -1,6 +1,13 @@
 # Quasar — estado consolidado do port
 
-**Atual:** NIR conectado à sessão persistente. Acumulação SSBO[16] += 1 com
+**Atual (offline, sem ADB):** slice composicional ISA/XIR fecha no host —
+`xir_prog_unit=PASS 26/16` e `isa_unit=PASS 32/13` com equivalência golden,
+encoder fail-closed, `sgpu_isa.c` + `isa/xclipse-isa.xml` novos; remotos
+sincronizados (mxxme, gpuinfo 51865 wrapper, docs Mesa) e mapa 920↔940
+estático. GPU pendente de revalidação no S926B.
+[Relatório](data/devices/SM-S926B/2026-09-19-isa-xir-01/RESULTS.md).
+
+**Etapa anterior:** NIR conectado à sessão persistente. Acumulação SSBO[16] += 1 com
 pipeline CPU destruído antes do CS; 49 submits, 88 host, 174 auditorias.
 Próximo: trocar programa compatível sem recriar o BO de dados.
 [Relatório](data/devices/SM-S926B/2026-09-15-nir-persistent-01/RESULTS.md).

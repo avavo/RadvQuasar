@@ -11,7 +11,12 @@ $null = New-Item -ItemType Directory -Force -Path $ReportDirectory
 $log = Join-Path $ReportDirectory "$Label.log"
 if (Test-Path -LiteralPath $log) { throw "Capture exists: $log" }
 $started = [DateTime]::UtcNow.ToString('o')
-$output = & $Adb -s $Serial shell $RemoteCommand 2>&1
+# adb merges device-side stderr (e.g. dmesg permission denials without root)
+# into the merged stream; under PowerShell 5.1 those lines become ErrorRecords
+# that a Stop-preference caller escalates. Route through cmd so the merged
+# output is plain strings and the exit code stays the only failure signal.
+$adbExe = (Resolve-Path $Adb).Path
+$output = cmd /c "`"$adbExe`" -s $Serial shell `"$RemoteCommand`" 2>&1"
 $code = $LASTEXITCODE
 [System.IO.File]::WriteAllLines([System.IO.Path]::GetFullPath($log), [string[]]@($output), [System.Text.UTF8Encoding]::new($false))
 @{serial=$Serial; command=$RemoteCommand; exitCode=$code; startedUtc=$started;
