@@ -1,5 +1,16 @@
 # Quasar — Project Status
 
+> 2026-09-19: uma fronteira de NIR emprestado, apropriada para um chamador
+> RADV, passou no host e chegou ao backend/GPU no SM-S926B. O caminho ainda é
+> iniciado pelo cliente Quasar, não por Vulkan. Rebind pós-fence de programa e
+> de BO/descriptor/BO-list também estão comprovados. Estado vigente:
+> [docs/current-status.md](docs/current-status.md). Relatório consolidado:
+> [RADV integration](data/devices/SM-S926B/2026-09-19-radv-integration-01/RESULTS.md).
+> O baseline Jim/Mesa 26.2.1 RADV Android também compilou 839/839; é evidência
+> host-only e não foi carregado no Xclipse 940.
+> O overlay shadow RADV→Quasar compilou e ligou no ICD em 843/843; permanece
+> desligado, sem execução Vulkan e sem instalar o programa Quasar.
+
 > NIR → XIR → sessão SGPU persistente comprovado: SSBO[16] += 1 duas vezes,
 > pipeline CPU destruído antes do CS; wrap/guards/controle passaram. 49 submits,
 > 88 checks host e 174 auditorias. Próximo: rebind de programa mantendo o BO.

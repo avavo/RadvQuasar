@@ -1,53 +1,32 @@
-# Roadmap
+# Roadmap do módulo Quasar
 
-Local update (2026-09-06): Stage 2 now has compilable native GTT/CPU/VA and
-PRIME/libdrm import probes. The legacy import type was incorrect (1 vs 2).
-Device execution passed native memory, both import paths, imported VA and
-CPU-signalled sync_file/context lifecycle on SM-S926B. Stage 3 still requires a
-real GPU submission and completion fence. See [findings](LOCAL_FINDINGS.md).
-The exact Stage 3 UAPI fields and safe experiment order are recorded in
-[CS_BRINGUP.md](CS_BRINGUP.md).
+Atualizado em 2026-09-19.
 
-## Stage 1 — discovery
+## Concluído no subconjunto atual
 
-- identify Xclipse profile
-- open render node
-- load SGPU userspace symbols
-- verify read-only device discovery
+- memória/VM e lifecycle de BO;
+- submission, IB/CS, fence e readback;
+- relocations, descriptor raw e pipeline reutilizável;
+- Mesa NIR → XIR → emitter restrito;
+- sessões persistentes e rebind pós-fence;
+- fronteira de NIR emprestado validada no host e no S926B.
 
-## Stage 2 — memory/VM
+## Em andamento: Stage RADV
 
-- map the real SGPU BO allocation ABI
-- validate VA range semantics
-- validate userptr/import/export behavior
-- establish page-size and address-width rules
+1. Build Android Mesa 26.2.1/RADV com NDK r29: concluído no host, 839/839.
+   Overlay shadow RADV→Quasar: concluído no host, 843/843.
+2. Perfil físico explícito Xclipse 940/chip rev `0x02600200`.
+3. Adapter de `radv_winsys` para BO/VA/submit/sync Quasar.
+4. Hook de `radv_pipeline_compute.c` para NIR emprestado.
+5. Dispatch Vulkan real no contrato mínimo set0/binding0/+1.
 
-## Stage 3 — submission
+## Depois do primeiro dispatch Vulkan
 
-- map SGPU command-submission structures
-- validate context creation and priority
-- validate IB/chunk encoding
-- validate timeline/fence semantics
+- tabela geral de recursos e descriptors;
+- dois bindings somente após prova independente no S926B;
+- workgroups/dimensões e local invocation IDs;
+- ampliação incremental do compiler;
+- semaphores/fences Vulkan GPU-real e regressões CTS focadas.
 
-## Stage 4 — RADV integration
-
-- integrate SGPU winsys into the exact RADV source tree
-- preserve NIR/ACO where ISA-compatible
-- introduce explicit Xclipse hardware profiles
-- add device-fault/reset handling
-
-## Stage 5 — rendering
-
-- clear/copy test
-- triangle test
-- textures and descriptors
-- compute workloads
-- synchronization and barriers
-
-## Stage 6 — Android
-
-- Vulkan loader/ICD integration
-- AHardwareBuffer import/export
-- WSI
-- Winlator validation
-- Eden validation
+Graphics e WSI continuam fora do escopo. O status consolidado está em
+[`../../docs/current-status.md`](../../docs/current-status.md).

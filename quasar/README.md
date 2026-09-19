@@ -16,11 +16,14 @@ and [build guide](BUILDING.md).
 - Reusable CPU program and checked binding contract: `sgpu_pipeline.c`;
   used by the NIR Android client and verified with repeated GPU dispatches.
 - SPIR-V/NIR pipeline constructor: `sgpu_pipeline_nir.c`; owns temporary NIR
-  and returns the CPU pipeline. GPU dispatch adapter: `sgpu_pipeline_dispatch.c`.
+  and returns the CPU pipeline. The borrowed-NIR variant accepts caller-owned
+  canonical NIR for the future RADV hook and copies only validated XIR/program
+  state. GPU dispatch adapter: `sgpu_pipeline_dispatch.c`.
 - Submission/resource lifecycle: `sgpu_submit.c`; actual Samsung SGPU UAPI.
 - Persistent pipeline adapter: `sgpu_pipeline_session.c`; owns the uploaded GPU
   copy independently of the CPU pipeline. NIR scalar SSBO[16] += 1 is verified
-  across repeated dispatches without CPU feedback; other alias forms are rejected.
+  across repeated dispatches without CPU feedback. Program rebind and isolated
+  data BO/descriptor/BO-list rebind are verified after fence completion.
 
 The legacy SPIR-V parser remains an independent comparison path. Introducing
 XIR does not imply arbitrary offsets, generic ISA lowering or a complete Vulkan
@@ -35,3 +38,10 @@ and restricted NIR client. Meson does not yet provide the complete NIR build.
 
 NIR, SGPU compute, fences and readbacks have evidence in the repository.
 Historical notes saying those were untested describe their original dates.
+The RADV 920 audit and current boundary are documented in
+[`2026-09-19-radv-integration-01`](../data/devices/SM-S926B/2026-09-19-radv-integration-01/RESULTS.md).
+The audited fork's complete Android RADV ICD also builds on the host; use
+`scripts/build-jim-radv-reference.ps1`. It is build-only and must not be loaded
+on the 940 before an explicit 940 profile and adapter exist.
+The opt-in patch in `radv-integration/` links the Quasar NIR compiler into
+`radv_compile_cs` as a shadow path. It has build/link proof only.

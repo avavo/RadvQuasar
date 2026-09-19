@@ -7,6 +7,10 @@
 *.json text
 *.md text
 
+# Device captures are byte-addressed evidence. PowerShell capture writes CRLF;
+# preserve those bytes so JSON SHA-256 values survive a clone/checkout.
+data/devices/**/*.log -text
+
 # Binary artifacts that may appear locally (all git-ignored, listed for safety).
 *.so binary
 *.ko binary

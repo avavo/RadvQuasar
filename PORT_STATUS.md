@@ -1,5 +1,28 @@
 # Quasar — estado consolidado do port
 
+**Mais recente, 2026-09-19 — fronteira RADV/NIR:** Quasar agora aceita um
+`nir_shader` pertencente ao chamador, sem reparsing nem transferência de
+ownership. O unitário host confirmou duas construções a partir do mesmo NIR e
+bytes idênticos; o binário Android final repetiu no SM-S926B o rebind de BO de
+dados/descritor/BO-list com três CS/WAIT, readbacks corretos, guards e estados
+limpos. Isto prepara o hook de `radv_pipeline_compute`, mas nenhum objeto RADV
+ou chamada Vulkan participou: RADV/Vulkan Compute continuam não provados.
+Em paralelo, o fork Jim/Mesa 26.2.1 compilou 839/839 para Android/aarch64 com
+NDK r29 e produziu um ICD ELF válido; resultado somente no host, não carregado
+no 940. Um segundo build ligou o lowering/XIR/emitter Quasar ao hook shadow de
+`radv_compile_cs` e passou 843/843. O próximo blocker é promover esse hook de
+build-only para um perfil 940 explícito e um adapter winsys seguro.
+Separadamente, a função de bridge usada pelo hook gerou bytes idênticos ao
+pipeline e esses bytes passaram três CS/WAIT no S926B; isso prova a função
+Quasar, não uma chamada RADV runtime.
+[Relatório de 22 itens](data/devices/SM-S926B/2026-09-19-radv-integration-01/RESULTS.md) ·
+[logs GPU](data/devices/SM-S926B/2026-09-19-radv-nir-seam-gpu-02/run.log) ·
+[bridge GPU](data/devices/SM-S926B/2026-09-19-radv-shadow-bridge-gpu-01/RESULTS.md) ·
+[estado técnico](docs/current-status.md).
+
+> Entradas abaixo são marcos históricos na ordem em que foram registradas;
+> ocorrências antigas de “Atual” não substituem o bloco mais recente acima.
+
 **Atual (2026-09-19, com ADB):** aritmética de endereço fechada no S926B —
 23/23, usando só `v_add_nc_u32` com operando VGPR, sem inventar shift.
 `B[local_id] = A[local_id] + 1` executa com cada lane escrevendo seu próprio
@@ -307,7 +330,7 @@ conectado é SM-S926B; as capturas antigas SM-S721B permanecem separadas. O hash
 da libdrm do SM-S926B corresponde exatamente ao binário auditado.
 
 - [Achados, hashes e endereços ELF](quasar/docs/LOCAL_FINDINGS.md)
-- [Build, testes e comandos para o aparelho](archive/radv-xclipse940/BUILDING.md)
+- [Build, testes e comandos para o aparelho](quasar/BUILDING.md)
 - [Validação local: 13 testes, build e limites](quasar/docs/VALIDATION-2026-09-06.md)
 
 Os documentos antigos permanecem como histórico. Em particular, dizer que toda

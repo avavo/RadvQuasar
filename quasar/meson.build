@@ -41,9 +41,11 @@ if sgpu_uapi_dir != ''
     include_directories: sgpu_inc)
   if get_option('sgpu_cp_dir') != ''
     cp_inc = include_directories(get_option('sgpu_cp_dir'))
-    submit = static_library('sgpu_submit', ['src/sgpu_submit.c', 'src/sgpu_layout.c'],
+    submit = static_library('sgpu_submit', ['src/sgpu_submit.c', 'src/sgpu_submit_validate.c', 'src/sgpu_layout.c'],
       include_directories: [sgpu_inc, cp_inc])
     executable('sgpu-submit-client', 'tools/sgpu-submit-client.c',
+      link_with: [common, submit], include_directories: inc, dependencies: dl_dep)
+    executable('sgpu-session-rebind-client', 'tools/sgpu-session-rebind-client.c',
       link_with: [common, submit], include_directories: inc, dependencies: dl_dep)
     pipeline = static_library('sgpu_pipeline', ['src/sgpu_pipeline.c', 'src/sgpu_pipeline_dispatch.c', 'src/sgpu_pipeline_session.c'], include_directories: inc)
     executable('sgpu-pipeline-client', 'tools/sgpu-pipeline-client.c',

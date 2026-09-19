@@ -4,7 +4,11 @@
 
 Xclipse Open Project aims to make the hardware/software contract of Samsung Xclipse GPUs understandable to independent developers. The scope begins with documentation and reproducible observation. Implementation follows only where the evidence, legal status, and recovery model justify it.
 
-The target is the Xclipse 940 associated with the Samsung SM-S721B, while XO940 is the internal name of the documentation project. The repository is designed so that later Xclipse generations and revisions can be represented without silently merging incompatible observations.
+The primary execution target is the Xclipse 940 / Exynos 2400 in the Samsung
+SM-S926B (`e2s`). Older SM-S721B (`r12s`) inventory remains useful historical
+evidence for the same SoC family, but it is not the device used by the current
+GPU execution reports. XO940 is the internal name of the documentation project.
+The repository is designed so revisions are never silently merged.
 
 In this project, the **Device Tree** is the kernel-facing description of the Xclipse platform: register regions, interrupts, power domains, clocks, DMA/coherency, IOMMU relationships, reset dependencies, compatible strings, and revision-specific properties. It is not the repository directory tree and it is not the complete driver by itself. It is the platform contract that the SGPU driver consumes to bring the GPU into the DRM/runtime system.
 

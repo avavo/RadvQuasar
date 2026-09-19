@@ -39,7 +39,8 @@ struct sgpu_submit_result {
     struct sgpu_ioctl_result cs, wait;
     struct sgpu_context_result before, after;
     bool prepared, fence_completed, readback_valid, memory_effect_verified;
-    bool fd_closed, retirement_deferred;
+    bool fd_closed, retirement_deferred, program_rebound;
+    bool data_rebound, descriptor_rebound, bo_list_rebound;
     uint32_t readback, changed_words, bad_guards;
 };
 /* Returns 0 or negative errno; never converts errors into process exit codes.
@@ -62,6 +63,21 @@ int sgpu_submit_session_open(const struct sgpu_submit_request *request,
 int sgpu_submit_session_step(struct sgpu_submit_session *session,
                              uint32_t input, uint32_t expected, bool skip_dispatch,
                              struct sgpu_submit_result *result);
+/* Replace only the already-proven 64KiB SSBO[0] + {1,2} program after a
+ * completed fence. Context, BO list, mappings, descriptor and data BO remain
+ * live. The seed/input and resource contract must match the open request.
+ * Validation failures perform no ioctl and leave the session unchanged; a
+ * cache-sync failure poisons the session and requires close(). */
+int sgpu_submit_session_rebind_program(struct sgpu_submit_session *session,
+                                       const struct sgpu_submit_request *request,
+                                       struct sgpu_submit_result *result);
+/* Replace the 64KiB SSBO data BO after a completed fence, patching the
+ * existing descriptor and rebuilding the BO list while preserving the
+ * context, IB, program BO and descriptor BO. The program and resource
+ * contract must be unchanged; output_va and the seed must change. */
+int sgpu_submit_session_rebind_data(struct sgpu_submit_session *session,
+                                    const struct sgpu_submit_request *request,
+                                    struct sgpu_submit_result *result);
 int sgpu_submit_session_close(struct sgpu_submit_session *session,
                               struct sgpu_submit_result *result);
 #endif

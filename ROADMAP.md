@@ -1,28 +1,41 @@
 # Quasar roadmap
 
-The project advances by evidence, not by directory count. Each phase has an entry criterion and an exit artifact. The current order prioritizes the Device Tree and the platform contract before any unsafe or opaque GPU submission.
+Atualizado em 2026-09-19. O projeto avança por evidência no S926B, não por
+quantidade de código. O status vigente está em [docs/current-status.md](docs/current-status.md).
 
-| Phase | Goal | Exit evidence |
+| Fase | Estado | Critério de saída |
 | --- | --- | --- |
-| 0. Governance and inventory | Identify device, revision, firmware, archive hash, licenses, and open questions. | `STATUS.md`, archive manifests, inventory, and license review queue. |
-| 1. Device Tree and platform | Map SGPU nodes, register regions, interrupts, power domains, clocks, DVFS, resets, IOMMU links, and revision differences. | Reproducible `Device Tree → kernel SGPU → platform resources` map. |
-| 2. Android vendor path | Identify production processes, linker namespaces, HAL/manifests, library dependencies, DRM permissions, SELinux domains, and vendor ABI. | Reproducible process-to-ICD-to-DRM path without replacing system/vendor files. |
-| 3. Memory and protection | Understand GEM/TTM, BO, DMA-BUF, heaps, IOMMU, VA, cache, secure buffers, residency, and page faults. | Reproducible allocation/mapping lifecycle with explicit permissions and recovery boundaries. |
-| 4. Firmware, queues, and recovery | Map firmware load order, GFX/COMPUTE/DMA IPs, rings, IBs, doorbells, contexts, fences, syncobjs, reset and timeout behavior. | Evidence-backed queue/submission model from a real vendor workload. |
-| 5. Controlled compute | Observe one supported operation with known input, synchronization, and independently validated output. | Target-device proof of execution and readback; no opaque submit assumption. |
-| 6. Shader binary and ISA | Correlate controlled SPIR-V/OpenCL input, produced/consumed binary, compiler metadata, and runtime behavior. | At least one instruction or encoding form decoded with confidence. |
-| 7. Vulkan mapping | Map device, memory, queue, compute, images, barriers, and presentation after the supported path is understood. | Minimal independently reproducible API path. |
-| 8. Diagnostic layers | Add tracing and validation where the real ICD is visible. | Layer loaded without modifying the ICD. |
-| 9. Independent driver | Implement the smallest useful open driver surface. | One real Vulkan feature on the target hardware. |
-| 10. Validation and maintenance | Regression-test revisions and document limitations. | Versioned test suite, bug records, and maintained specifications. |
+| 0. Identidade, kernel e UAPI | concluída no alvo | device/chip rev/família e ABI versionados |
+| 1. BO, mmap, VA e BO-list | concluída no subconjunto | lifecycle e teardown no S926B |
+| 2. IB, CS, fence e readback | concluída no subconjunto | efeito GPU, WAIT_CS, guards e controles |
+| 3. Relocations e pipeline | concluída no subconjunto | programa/descriptor relocáveis e objeto CPU reutilizável |
+| 4. Mesa NIR → XIR → emitter | concluída no subconjunto | kernels explicitamente aceitos executam no alvo |
+| 5. Sessão/rebind | concluída no subconjunto | programa e BO de dados trocados somente pós-fence |
+| 6. Fronteira RADV | em andamento | hook shadow já liga; falta chamada runtime segura e instalação |
+| 7. Primeiro Vulkan Compute | próximo milestone | app Vulkan real produz readback +1 no S926B |
+| 8. Generalização compute | futura | descriptors, bindings, dimensões e operações adicionados por prova |
+| 9. Graphics e WSI | fora do escopo atual | só após compute Vulkan estável |
 
-## Current operating split
+## Prioridade imediata
 
-The five current priorities are defined in `reports/5-dois-meios-essenciais.md`. The first five quick discoveries are deliberately read-only or source-backed: Device Tree comparison, runtime inventory, library/ABI inventory, source-symbol indexing, and confidence-labeled ICD analysis.
+1. Baseline concluída: JimVulkan/Mesa 26.2.1 RADV compila 839/839 para
+   Android/aarch64 com NDK r29 (**PROVADO SOMENTE NO HOST**).
+   O overlay shadow Quasar também compila e liga, 843/843.
+2. Criar perfil explícito do chip rev `0x02600200`; não ativar o 940 só por
+   `pci_id == 0x73a0`.
+3. Adaptar a interface winsys RADV ao backend Quasar sem substituir BO/VA/
+   submit/fence já comprovados.
+4. No primeiro pipeline compute, entregar o NIR canônico à
+   `sgpu_pipeline_create_nir_shader()`.
+5. Roteiar um dispatch Vulkan set0/binding0/64 KiB/+1 e exigir fence, readback,
+   guards, controle sem dispatch e estados sem fault/reset.
 
-The project is currently between Phase 0 and Phase 1. The archive and device identity are established; the next exit artifact is the complete Device Tree/platform map. A compute test must not jump ahead of the platform, memory, vendor-path, and recovery prerequisites.
+## Gates
 
-## References
-
-[1]: https://registry.khronos.org/vulkan/specs/1.3-extensions/html/ "Vulkan API specification"
-[2]: https://source.android.com/docs/core/architecture/vndk/linker-namespace "Android linker namespaces"
+- S926B é a autoridade para registradores, ISA, descritores e sincronização.
+- Xclipse 920 é referência arquitetural, não configuração 940 pronta.
+- CPU signal não conta como GPU completion.
+- Um teste host não promove capability de hardware.
+- Binding 1, dois recursos e address arithmetic por VGPR permanecem fechados
+  até existir evidência correspondente no checkout atual.
+- Nenhuma etapa declara “RADV funcional” antes de uma chamada Vulkan real.

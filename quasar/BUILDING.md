@@ -3,14 +3,81 @@
 Código ativo em `quasar/`; os comandos abaixo relativos ao módulo devem ser
 executados a partir dessa pasta. Builds e relatórios datados mantêm seus nomes
 históricos em `../archive/radv-xclipse940/build-*` e `../data/devices/`.
-O cache Mesa preservado é selecionado por `build-nir-client.ps1 -Dependencies`;
-por padrão usa `../archive/radv-xclipse940/deps-nir-20260907`. Não renomear/regravar caches
-ou snapshots para atualizar branding. Novos outputs devem usar nomes inéditos.
+O cache Mesa ativo é `deps-nir-20260907`; outro par source/build pode ser
+selecionado por `-MesaSource`, `-MesaArchive` e `-MesaBuild`. O NDK padrão é
+`C:\Users\usuario\android-ndk-r29` via `$env:USERPROFILE/android-ndk-r29`.
+Novos outputs e relatórios devem sempre usar nomes inéditos.
 
-Da raiz do repositório, build NIR Android atual:
+## Build atual — fronteira NIR/RADV
+
+Da raiz do repositório:
 
 ```powershell
-./quasar/scripts/build-nir-client.ps1 -MesaBuild archive/radv-xclipse940/deps-nir-20260907/build-android-repro -OutputDirectory quasar/build-nir-android-local-01
+# Unitário host: ownership de NIR emprestado, equivalência e fail-closed
+./quasar/scripts/build-nir-client.ps1 -HostOnly -ConstructorTests `
+  -OutputDirectory quasar/build-nir-ctor-local-01
+./quasar/build-nir-ctor-local-01/sgpu-pipeline-nir-test.exe `
+  data/devices/SM-S926B/2026-09-15-nir-constructor-host-01/add-66.spv `
+  data/devices/SM-S926B/2026-09-15-nir-constructor-host-01/multiply.spv
+
+# Cliente Android com NIR pertencente ao chamador e rebind de recurso
+./quasar/scripts/build-nir-client.ps1 -ResourceRebindClient `
+  -OutputDirectory quasar/build-nir-resource-local-01
+./quasar/scripts/test-nir-resource-rebind-device.ps1 `
+  -Binary quasar/build-nir-resource-local-01/sgpu-nir-resource-rebind-client `
+  -Spirv quasar/deps-nir-20260907/fixtures-rebind-01/add1.spv `
+  -ReportDirectory data/devices/SM-S926B/local-resource-01 `
+  -RemoteDirectory /data/local/tmp/quasar_resource_local_01 `
+  -Adb C:/Users/usuario/Downloads/platform-tools/adb.exe
+```
+
+Selecione exatamente um de `-ConstructorTests`, `-SessionClient`,
+`-RebindClient` ou `-ResourceRebindClient`. `-ConstructorTests` é host-only.
+O script lê a versão do Mesa e aplica os shims de API 24/26; isso não significa
+que um build RADV 26 esteja integrado.
+
+## Baseline RADV 26 Android — somente build
+
+O fork Jim auditado em `b14b8774b8b139a6f11f0948e499ab8cef663d14`
+compila o ICD completo para Android/aarch64 com NDK r29. Use uma cópia do
+checkout e do glslang 16.6.0 oficial, sempre com diretório novo:
+
+```powershell
+./quasar/scripts/build-jim-radv-reference.ps1 `
+  -SourceDirectory C:/caminho/jim-radv-xclipse `
+  -GlslangDirectory C:/caminho/glslang-16.6.0/bin `
+  -OutputDirectory C:/caminho/build-radv-audit-01
+```
+
+O script fixa a revisão auditada, configura Mesa 26.2.1/RADV com API 34,
+compila `libvulkan_radeon.so`, valida ELF AArch64 e grava
+`quasar-radv-build-manifest.json`. O resultado local de 2026-09-19 passou
+839/839 e teve SHA-256
+`7BD407464F571D6BA272C568A9B4C4A5AEF03CB6722FFD8D9FFC9A9E66EE0F23`.
+É **PROVADO SOMENTE NO HOST**: não fazer push nem carregar esse ICD 920 no 940.
+
+Para o hook shadow NIR do Quasar, aplique o overlay versionado durante o build:
+
+```powershell
+./quasar/scripts/build-jim-radv-reference.ps1 `
+  -SourceDirectory C:/caminho/jim-radv-xclipse `
+  -GlslangDirectory C:/caminho/glslang-16.6.0/bin `
+  -GlslangArchive C:/caminho/glslang-16.6.0.zip `
+  -QuasarSourceDirectory C:/caminho/Quasar/quasar `
+  -ApplyQuasarOverlay `
+  -OutputDirectory C:/caminho/build-radv-shadow-01
+```
+
+O build validado passou 843/843, ligou `sgpu_nir_compile_program` ao ICD e
+gerou SHA-256
+`9F1A00DDCA68979977038DF4CB0E34E8A9E5FA9C7D42A2D5E1268D001D8F1204`.
+`RADV_QUASAR_SHADOW=1` existe apenas no artefato overlay e continua proibido no
+940 nesta etapa: não há perfil físico/winsys 940 seguro.
+
+Build NIR Android histórico:
+
+```powershell
+./quasar/scripts/build-nir-client.ps1 -MesaBuild quasar/deps-nir-20260907/build-android-r29-02 -OutputDirectory quasar/build-nir-android-local-01
 ```
 
 As seções datadas abaixo são histórico técnico. Status atual: `../PORT_STATUS.md`.

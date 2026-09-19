@@ -1,4 +1,6 @@
 #include "sgpu_pipeline.h"
+#include "sgpu_nir.h"
+#include "sgpu_program.h"
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
@@ -20,7 +22,7 @@ int main(int argc, char **argv)
     if (read_spirv(argv[1],words,&bytes) ||
         read_spirv(argv[2],rejected_words,&rejected_bytes)) return 1;
     struct sgpu_xir_resource resource={.bytes=65536};
-    struct sgpu_pipeline *live=NULL, *legacy=NULL, *p=NULL;
+    struct sgpu_pipeline *live=NULL, *legacy=NULL, *borrowed=NULL, *p=NULL;
     if (sgpu_pipeline_create_nir(words,bytes,&resource,&live,NULL) ||
         sgpu_pipeline_create(words,bytes,&legacy)) return 1;
     uint32_t actual[16385], expected[16385];
@@ -29,6 +31,29 @@ int main(int argc, char **argv)
         sgpu_pipeline_copy_program(legacy,expected,sizeof(expected)) ||
         memcmp(actual,expected,sizeof(actual))) return 1;
     sgpu_pipeline_destroy(legacy);
+    /* RADV already owns canonical NIR. Prove the direct, borrowed-NIR seam
+     * produces the same pipeline without consuming or destroying that NIR. */
+    struct nir_shader *nir=NULL;
+    if (sgpu_nir_frontend(words,bytes,&nir,NULL) || !nir ||
+        sgpu_pipeline_create_nir_shader(nir,&resource,&borrowed,NULL) || !borrowed)
+        return 1;
+    memset(actual,0xa5,sizeof(actual));
+    if (sgpu_pipeline_copy_program(borrowed,actual,sizeof(actual)) ||
+        memcmp(actual,expected,sizeof(actual))) return 1;
+    sgpu_pipeline_destroy(borrowed);
+    /* This is the minimal source set linked into the RADV shadow hook. It must
+     * preserve caller NIR and destination on rejection. */
+    uint32_t bridged[SGPU_ADD_PROGRAM_BYTES/4+1];
+    for (unsigned n=0;n<2;n++) {
+        memset(bridged,0xa5,sizeof(bridged));
+        if (sgpu_nir_compile_program(nir,&resource,bridged,sizeof(bridged),NULL) ||
+            memcmp(bridged,expected,SGPU_ADD_PROGRAM_BYTES) ||
+            bridged[SGPU_ADD_PROGRAM_BYTES/4]!=0xa5a5a5a5) return 1;
+    }
+    borrowed=NULL;
+    if (sgpu_pipeline_create_nir_shader(nir,&resource,&borrowed,NULL) || !borrowed)
+        return 1;
+    sgpu_pipeline_destroy(borrowed);
     /* A live CPU pipeline must survive repeated NIR singleton init/decref,
      * successful compilation, and post-frontend lowering failures. */
     for (unsigned n=0;n<16;n++) {
@@ -42,7 +67,17 @@ int main(int argc, char **argv)
         struct sgpu_xir_resource bad={.set=n==0,.binding=n==1,.bytes=n==2 ? 131072:65536};
         p=live;
         if (sgpu_pipeline_create_nir(words,bytes,&bad,&p,NULL)!=-ENOTSUP || p) return 1;
+        p=live;
+        if (sgpu_pipeline_create_nir_shader(nir,&bad,&p,NULL)!=-ENOTSUP || p) return 1;
+        memset(bridged,0xa5,sizeof(bridged));
+        if (sgpu_nir_compile_program(nir,&bad,bridged,sizeof(bridged),NULL)!=-ENOTSUP)
+            return 1;
+        for (unsigned i=0;i<sizeof(bridged)/sizeof(bridged[0]);i++)
+            if (bridged[i]!=0xa5a5a5a5) return 1;
     }
+    p=live;
+    if (sgpu_pipeline_create_nir_shader(NULL,&resource,&p,NULL)!=-EINVAL || p) return 1;
+    sgpu_nir_destroy(nir);
     p=live;
     if (sgpu_pipeline_create_nir(NULL,bytes,&resource,&p,NULL)!=-EINVAL || p ||
         sgpu_pipeline_create_nir(words,19,&resource,&p,NULL)!=-EINVAL || p ||
@@ -59,6 +94,6 @@ int main(int argc, char **argv)
         info.output_index!=16 || info.input_kind!=SGPU_SHADER_INPUT_PUSH) return 1;
     sgpu_pipeline_destroy(live);
     sgpu_pipeline_destroy(NULL);
-    puts("nir_constructor_test=PASS repeated_success=16 repeated_lower_reject=16 legacy_bytes_equal=1 source_overwritten=1 short_export_unchanged=1 resource_reject=3 gpu_tested=0");
+    puts("nir_constructor_test=PASS repeated_success=16 repeated_lower_reject=16 legacy_bytes_equal=1 borrowed_mesa_nir=2 direct_program_bridge=2 ownership_preserved=1 source_overwritten=1 short_export_unchanged=1 resource_reject=3 gpu_tested=0");
     return 0;
 }

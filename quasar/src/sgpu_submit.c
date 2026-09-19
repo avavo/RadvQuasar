@@ -17,6 +17,7 @@
 #include "sgpu_program.h"
 #include "sgpu_shader.h"
 #include "sgpu_submit.h"
+#include "sgpu_submit_validate.h"
 
 /* Direct DRM submission backend, extracted from the verified shader probe. */
 enum { BO_BYTES = 65536, IB_DWORDS = 256, TARGET = 16 };
@@ -88,6 +89,29 @@ static int cache(FILE *log, int fd, const struct buffer *b, bool cpu, bool outpu
     return call(log,fd, cpu ? "CACHE_CPU" : "CACHE_GPU", DRM_IOCTL_AMDGPU_GEM_OP, &op);
 }
 static void preserve(int *rc, int next) { if (!*rc) *rc=next; }
+static int release_buffer(FILE *log, int fd, struct buffer *bo, const char *prefix)
+{
+    int rc=0;
+    if (bo->mapped) {
+        struct drm_amdgpu_gem_va va={.handle=bo->handle,.operation=AMDGPU_VA_OP_UNMAP,
+            .va_address=bo->va,.map_size=bo->bytes};
+        preserve(&rc,call(log,fd,prefix,DRM_IOCTL_AMDGPU_GEM_VA,&va));
+        bo->mapped=false;
+    }
+    if (bo->cpu!=MAP_FAILED) {
+        errno=0;
+        int raw=munmap((void*)bo->cpu,bo->bytes),error=errno;
+        fprintf(log,"op=%s_MUNMAP raw=%d errno=%d\n",prefix,raw,error);
+        preserve(&rc,raw ? (error ? -error:-EIO):0);
+        bo->cpu=MAP_FAILED;
+    }
+    if (bo->handle) {
+        struct drm_gem_close close_bo={.handle=bo->handle};
+        preserve(&rc,call(log,fd,prefix,DRM_IOCTL_GEM_CLOSE,&close_bo));
+        bo->handle=0;
+    }
+    return rc;
+}
 struct sgpu_submit_session {
     int fd;
     uint32_t context, list, steps;
@@ -95,6 +119,7 @@ struct sgpu_submit_session {
     struct buffer bo[4];
     struct sgpu_submit_request request;
     uint32_t baseline[262144/4];
+    uint64_t alignment, va_max;
     bool pending, failed;
 };
 int sgpu_submit_session_open(const struct sgpu_submit_request *request,
@@ -116,25 +141,15 @@ int sgpu_submit_session_open(const struct sgpu_submit_request *request,
         (request->split_metadata && request->descriptor) ||
         (!request->ssbo_read && (request->ssbo_input_index || request->ssbo_rule || request->ssbo_inplace))) return -EINVAL;
     const uint32_t *program=request->program;
-    uint32_t output_bytes=request->output_bytes ? request->output_bytes : BO_BYTES;
+    uint32_t output_bytes=sgpu_submit_request_output_bytes(request);
     if (output_bytes!=BO_BYTES &&
         ((output_bytes!=131072 && output_bytes!=262144) || !request->ssbo_read || !request->ssbo_rule)) return -EINVAL;
     if (request->ssbo_inplace && (output_bytes!=BO_BYTES || request->ssbo_input_index!=16 || request->ssbo_rule)) return -EINVAL;
     if (request->ssbo_read) {
         if (request->target_index != 16 || request->split_metadata || request->descriptor)
             return -EINVAL;
-        uint32_t reference[BO_BYTES/4];
-        bool matched=false;
         if (request->ssbo_rule && request->ssbo_input_index >= output_bytes/4) return -EINVAL;
-        for (uint32_t c=1;c<=2;c++) {
-            int emit_rc = request->ssbo_inplace ?
-                (c==1 ? sgpu_program_emit_ssbo_inplace_add1(reference,sizeof(reference)):-EINVAL) : request->ssbo_rule ?
-                sgpu_program_emit_ssbo_add_resource(reference,sizeof(reference),c,request->ssbo_input_index * 4,output_bytes) :
-                sgpu_program_emit_ssbo_add_index(reference,sizeof(reference),c,request->ssbo_input_index);
-            if (!emit_rc &&
-                !memcmp(reference,program,BO_BYTES)) matched=true;
-        }
-        if (!matched) return -EINVAL; /* Reject mismatched calling convention before GPU. */
+        if (!sgpu_submit_exact_ssbo_program(request)) return -EINVAL; /* Reject mismatched calling convention before GPU. */
     }
     if (program[0x140/4]!=0x40140 || program[0x144/4]!=0x00100001 ||
         program[0x148/4] || program[0x14c/4]!=0x0003dfac) return -EINVAL;
@@ -277,6 +292,7 @@ int sgpu_submit_session_open(const struct sgpu_submit_request *request,
     list=bl.out.list_handle;result->bo_list=list;
     fprintf(log,"bo_list=%u count=4 entries=%u:0,%u:0 plus_shader=3:0,descriptor=4:0 entry_size=%zu\n",list,bo[0].handle,bo[1].handle,sizeof(entries[0]));
     session->fd=fd; session->context=context; session->list=list;
+    session->alignment=alignment; session->va_max=dev.virtual_address_max;
     session->request=*request;
     session->request.program=NULL; session->request.descriptor=NULL;
     result->prepared=true; result->status=0;
@@ -372,6 +388,202 @@ after:
     result->status=rc; result->fence_completed=completed; result->memory_effect_verified=verified;
     fprintf(log,"result=%s status=%d fence_completed=%u memory_effect_verified=%u session_live=1\n",
         rc ? "FAIL":"PASS",rc,completed,verified);
+    return rc;
+}
+static void session_result_resources(const struct sgpu_submit_session *session,
+                                     struct sgpu_submit_result *result)
+{
+    result->context=session->context;
+    result->bo_list=session->list;
+    result->seqno=session->seqno;
+    for (unsigned i=0;i<4;i++) result->handles[i]=session->bo[i].handle;
+}
+int sgpu_submit_session_rebind_program(struct sgpu_submit_session *session,
+                                       const struct sgpu_submit_request *request,
+                                       struct sgpu_submit_result *result)
+{
+    if (!result) return -EINVAL;
+    *result=(struct sgpu_submit_result){.status=-EINVAL};
+    if (!session) return -EINVAL;
+    session_result_resources(session,result);
+    int rc=sgpu_submit_validate_rebind(&session->request,request,session->steps,
+        session->seqno,session->pending,session->failed);
+    FILE *log=session->request.log;
+    if (rc) {
+        fprintf(log,"session_rebind=REJECT rc=%d validation_before_ioctl=1 program_unchanged=1\n",rc);
+        result->status=rc;
+        return rc;
+    }
+    struct buffer *program=&session->bo[2];
+    fprintf(log,"session_rebind_begin after_seqno=%" PRIu64
+        " context=%u bo_list=%u shader_handle=%u data_handle=%u\n",
+        session->seqno,session->context,session->list,program->handle,session->bo[1].handle);
+    rc=cache(log,session->fd,program,true,false);
+    if (rc) goto failed;
+    memcpy((void*)program->cpu,request->program,BO_BYTES);
+    program->cpu[0x140/4]=(uint32_t)(program->va+0x140);
+    for (unsigned i=0;i<BO_BYTES/4;i++) {
+        uint32_t expected=i==0x140/4 ? (uint32_t)(program->va+0x140):request->program[i];
+        if (program->cpu[i]!=expected) {rc=-EIO;goto failed;}
+    }
+    if ((rc=cache(log,session->fd,program,false,false))) goto failed;
+    session->request=*request;
+    session->request.program=NULL;
+    session->request.descriptor=NULL;
+    result->prepared=true;
+    result->program_rebound=true;
+    result->status=0;
+    fprintf(log,"session_rebind=PASS after_seqno=%" PRIu64
+        " same_context=1 same_bo_list=1 same_data_bo=1 output_cpu_writes=0 program_patch_dwords=1\n",
+        session->seqno);
+    return 0;
+failed:
+    session->failed=true;
+    result->status=rc;
+    fprintf(log,"session_rebind=FAIL rc=%d session_poisoned=1\n",rc);
+    return rc;
+}
+
+int sgpu_submit_session_rebind_data(struct sgpu_submit_session *session,
+                                    const struct sgpu_submit_request *request,
+                                    struct sgpu_submit_result *result)
+{
+    if (!result) return -EINVAL;
+    *result=(struct sgpu_submit_result){.status=-EINVAL};
+    if (!session) return -EINVAL;
+    session_result_resources(session,result);
+    int rc=sgpu_submit_validate_data_rebind(&session->request,request,session->steps,
+        session->seqno,session->pending,session->failed);
+    FILE *log=session->request.log;
+    if (rc) {
+        fprintf(log,"session_data_rebind=REJECT rc=%d validation_before_ioctl=1 resources_unchanged=1\n",rc);
+        result->status=rc;
+        return rc;
+    }
+
+    /* The validator checks the supported program family. Compare the exact
+     * live upload as well so this API cannot combine a resource switch with a
+     * hidden program change. The only upload-time patch is metadata +0x140. */
+    for (unsigned i=0;i<BO_BYTES/4;i++) {
+        uint32_t expected=i==0x140/4 ?
+            (uint32_t)(session->bo[2].va+0x140):request->program[i];
+        if (session->bo[2].cpu[i]!=expected) {
+            fprintf(log,"session_data_rebind=REJECT rc=%d validation_before_ioctl=1 program_unchanged=0 mismatch_dw=%u\n",
+                -ENOTSUP,i);
+            result->status=-ENOTSUP;
+            return -ENOTSUP;
+        }
+    }
+
+    struct buffer next={.bytes=BO_BYTES,.cpu=MAP_FAILED};
+    uint32_t next_list=0;
+    bool descriptor_patched=false;
+    uint32_t old_descriptor[4];
+    fprintf(log,"session_data_rebind_begin after_seqno=%" PRIu64
+        " context=%u old_bo_list=%u old_data_handle=%u old_data_va=0x%" PRIx64
+        " requested_data_va=0x%" PRIx64 "\n",session->seqno,session->context,
+        session->list,session->bo[1].handle,session->bo[1].va,request->output_va);
+
+    if ((rc=sgpu_memory_layout(request->output_va,session->va_max,session->alignment,
+                               next.bytes,&next.va)) || next.va!=request->output_va) {
+        if (!rc) rc=-ENOTSUP;
+        goto failed;
+    }
+    union drm_amdgpu_gem_create create={.in={.bo_size=next.bytes,
+        .alignment=session->alignment,.domains=AMDGPU_GEM_DOMAIN_GTT,
+        .domain_flags=AMDGPU_GEM_CREATE_CPU_ACCESS_REQUIRED}};
+    if ((rc=call(log,session->fd,"REBIND_GEM_CREATE",DRM_IOCTL_AMDGPU_GEM_CREATE,&create)))
+        goto failed;
+    next.handle=create.out.handle;
+    union drm_amdgpu_gem_mmap mmap_bo={.in={.handle=next.handle}};
+    if ((rc=call(log,session->fd,"REBIND_GEM_MMAP",DRM_IOCTL_AMDGPU_GEM_MMAP,&mmap_bo)))
+        goto failed;
+    errno=0;
+    next.cpu=mmap(NULL,next.bytes,PROT_READ|PROT_WRITE,MAP_SHARED,session->fd,
+                  (off_t)mmap_bo.out.addr_ptr);
+    fprintf(log,"rebind_mmap_offset=0x%" PRIx64 " cpu=%p errno=%d\n",
+        (uint64_t)mmap_bo.out.addr_ptr,(void*)next.cpu,errno);
+    if (next.cpu==MAP_FAILED) {rc=errno ? -errno:-EIO;goto failed;}
+    for (unsigned i=0;i<next.bytes/4;i++) next.cpu[i]=sentinel;
+    next.cpu[request->ssbo_input_index]=request->input;
+    struct drm_amdgpu_gem_va map={.handle=next.handle,.operation=AMDGPU_VA_OP_MAP,
+        .flags=AMDGPU_VM_PAGE_READABLE|AMDGPU_VM_PAGE_WRITEABLE,
+        .va_address=next.va,.map_size=next.bytes};
+    if ((rc=call(log,session->fd,"REBIND_VA_MAP",DRM_IOCTL_AMDGPU_GEM_VA,&map)))
+        goto failed;
+    next.mapped=true;
+    if ((rc=cache(log,session->fd,&next,false,true))) goto failed;
+
+    struct drm_amdgpu_bo_list_entry entries[4]={{.bo_handle=session->bo[0].handle},
+        {.bo_handle=next.handle},{.bo_handle=session->bo[2].handle},
+        {.bo_handle=session->bo[3].handle}};
+    union drm_amdgpu_bo_list list_create={.in={.operation=AMDGPU_BO_LIST_OP_CREATE,
+        .bo_number=4,.bo_info_size=sizeof(entries[0]),.bo_info_ptr=(uintptr_t)entries}};
+    if ((rc=call(log,session->fd,"REBIND_BO_LIST_CREATE",DRM_IOCTL_AMDGPU_BO_LIST,
+                 &list_create))) goto failed;
+    next_list=list_create.out.list_handle;
+
+    struct buffer *descriptor=&session->bo[3];
+    if ((rc=cache(log,session->fd,descriptor,true,false))) goto failed;
+    for (unsigned i=0;i<4;i++) old_descriptor[i]=descriptor->cpu[i];
+    if (old_descriptor[0]!=(uint32_t)session->bo[1].va ||
+        old_descriptor[1]!=(uint32_t)(session->bo[1].va>>32) ||
+        old_descriptor[2]!=BO_BYTES || old_descriptor[3]!=0x30014fac) {
+        rc=-EIO;
+        goto failed;
+    }
+    descriptor->cpu[0]=(uint32_t)next.va;
+    descriptor->cpu[1]=(uint32_t)(next.va>>32);
+    descriptor_patched=true;
+    if ((rc=cache(log,session->fd,descriptor,false,false))) goto failed;
+
+    struct buffer old_data=session->bo[1];
+    uint32_t old_list=session->list;
+    session->bo[1]=next;
+    next=(struct buffer){.cpu=MAP_FAILED};
+    session->list=next_list;
+    session->request=*request;
+    session->request.program=NULL;
+    session->request.descriptor=NULL;
+    session_result_resources(session,result);
+    result->prepared=true;
+    result->data_rebound=true;
+    result->descriptor_rebound=true;
+    result->bo_list_rebound=true;
+
+    union drm_amdgpu_bo_list list_destroy={.in={.operation=AMDGPU_BO_LIST_OP_DESTROY,
+        .list_handle=old_list}};
+    preserve(&rc,call(log,session->fd,"REBIND_OLD_BO_LIST_DESTROY",
+                      DRM_IOCTL_AMDGPU_BO_LIST,&list_destroy));
+    preserve(&rc,release_buffer(log,session->fd,&old_data,"REBIND_OLD_DATA_RELEASE"));
+    if (rc) {
+        session->failed=true;
+        result->status=rc;
+        fprintf(log,"session_data_rebind=FAIL rc=%d committed=1 session_poisoned=1\n",rc);
+        return rc;
+    }
+    result->status=0;
+    fprintf(log,"session_data_rebind=PASS after_seqno=%" PRIu64
+        " same_context=1 same_ib_bo=1 same_shader_bo=1 same_descriptor_bo=1"
+        " data_bo_changed=1 bo_list_changed=1 descriptor_patch_dwords=2 seed_once=%08x\n",
+        session->seqno,request->input);
+    return 0;
+
+failed:
+    if (descriptor_patched) {
+        for (unsigned i=0;i<4;i++) session->bo[3].cpu[i]=old_descriptor[i];
+        preserve(&rc,cache(log,session->fd,&session->bo[3],false,false));
+    }
+    if (next_list) {
+        union drm_amdgpu_bo_list destroy={.in={.operation=AMDGPU_BO_LIST_OP_DESTROY,
+            .list_handle=next_list}};
+        preserve(&rc,call(log,session->fd,"REBIND_NEW_BO_LIST_DESTROY",
+                          DRM_IOCTL_AMDGPU_BO_LIST,&destroy));
+    }
+    preserve(&rc,release_buffer(log,session->fd,&next,"REBIND_NEW_DATA_RELEASE"));
+    session->failed=true;
+    result->status=rc;
+    fprintf(log,"session_data_rebind=FAIL rc=%d committed=0 session_poisoned=1\n",rc);
     return rc;
 }
 int sgpu_submit_session_close(struct sgpu_submit_session *session,

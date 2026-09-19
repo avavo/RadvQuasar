@@ -1,35 +1,37 @@
 # Hardware evidence
 
-For the latest source/binary audit, exact hashes, corrected Vulkan ID and the
-distinction between DRM wave size 32 and stock Vulkan wave size 64, see
-[LOCAL_FINDINGS.md](LOCAL_FINDINGS.md). The memory/VM capture already contains
-successful map/unmap; this is not evidence of GPU execution.
+O alvo atual é SM-S926B (`e2s`), firmware `S926BXXSHDZH3`, Xclipse 940 /
+Exynos 2400. A consulta SGPU registra `device=0x73a0`,
+`chip_rev=0x02600200`, família 147 e `/dev/dri/renderD128`.
 
-The profile in this repository is derived from device-side captures supplied during the Xclipse investigation.
+## Provas fortes no aparelho
 
-## DRM
+- BO, mmap, VA, BO-list e teardown.
+- Contexto compute, IB, CS, seqno e WAIT_CS.
+- Efeito de memória GPU com readback, guards e controle sem dispatch.
+- Relocation de programa e descriptor.
+- Mesa SPIR-V/NIR restrito → XIR → emitter → GPU.
+- Sessão persistente, rebind de programa e rebind isolado do BO de dados,
+  descriptor e BO-list, sempre após fence.
+- NIR pertencente ao chamador atravessando a nova fronteira de integração.
+- Ponte direta NIR → programa Quasar, com equivalência byte a byte antes dos
+  mesmos bytes completarem três submits.
 
-The S24 exposed `/sys/class/drm/renderD128` as a device backed by the Samsung `sgpu` platform driver. The corresponding render node was `/dev/dri/renderD128`.
+O relatório e os logs mais novos estão em
+[`2026-09-19-radv-integration-01`](../../data/devices/SM-S926B/2026-09-19-radv-integration-01/RESULTS.md)
+e [`radv-nir-seam-gpu-02`](../../data/devices/SM-S926B/2026-09-19-radv-nir-seam-gpu-02/run.log).
 
-## Device-tree
+No host, o RADV Android base passou 839/839 e o overlay shadow Quasar passou
+843/843, com `sgpu_nir_compile_program` ligado no ICD. Isso é evidência de
+build/link, não evidência de execução RADV ou compatibilidade 940.
 
-The observed compatible string was `samsung-sgpu,samsung-sgpu`, with the device node at `/sgpu@22200000`.
+## O que a evidência não prova
 
-## Vulkan
+- Vulkan/RADV real, VkQueue ou command buffer RADV.
+- Dois bindings ou dois SSBOs independentes.
+- Múltiplas lanes, address arithmetic por VGPR ou compilador genérico.
+- Imagens, formatos, graphics, WSI ou apresentação.
+- Equivalência integral entre Xclipse 920 e 940.
 
-The captured Vulkan JSON reported:
-
-- Samsung proprietary Vulkan driver
-- 12 active compute units
-- 1 shader engine
-- 2 shader arrays per engine
-- 2 SIMD units per compute unit
-- wavefront size 64
-
-The capture also reported support for AMD shader-core properties and buffer device address.
-
-## Userspace SGPU layer
-
-`libdrm_sgpu.so` exported SGPU-specific and AMDGPU-style entry points covering buffer objects, virtual-address operations, command submission, synchronization and GPU queries.
-
-This project uses those observations only to define the integration boundary. It does not assume that every AMDGPU ABI structure or ioctl is binary-compatible until validated against the target KMD.
+GPUInfo Windows e forks externos são fontes de hipóteses. Somente execução
+controlada no S926B promove comportamento específico do 940.

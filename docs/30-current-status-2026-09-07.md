@@ -1,5 +1,9 @@
 # Quasar — estado atual do port
 
+> **Snapshot histórico.** O índice vigente está em
+> [`current-status.md`](current-status.md). Este arquivo preserva o estado e a
+> ordem de evidências acumulada até os marcos de 2026-09-15.
+
 Este é o índice técnico vigente. Os relatórios de experimento preservam os
 logs completos; capítulos anteriores que dizem “não demonstrado” são históricos
 e devem ser lidos na data indicada.
@@ -230,19 +234,19 @@ correlacionado para1/2, sem intervalo/codificação geral demonstrados.
 - [Descritor fornecido pelo chamador](../data/devices/SM-S926B/2026-09-07-descriptor-api-02/RESULTS.md)
 - [Literal 32-bit capturado/emissor](../data/devices/SM-S926B/2026-09-07-literal12345678-01/RESULTS.md)
 - [SPIR-V e template offline do literal](../data/devices/SM-S926B/2026-09-07-literal12345678-03/RESULTS.md)
-- [Contrato do backend](../radv-xclipse940/include/sgpu_submit.h)
-- [Cliente de chamadas repetidas](../radv-xclipse940/tools/sgpu-submit-client.c)
+- [Contrato do backend](../quasar/include/sgpu_submit.h)
+- [Cliente de chamadas repetidas](../quasar/tools/sgpu-submit-client.c)
 
 - [Frontend SPIR-V e execução](../data/devices/SM-S926B/2026-09-07-spirv-01/RESULTS.md)
-- [API da IR/frontend](../radv-xclipse940/include/sgpu_shader.h)
+- [API da IR/frontend](../quasar/include/sgpu_shader.h)
 
 - [Emissor C e execução sem arquivos](../data/devices/SM-S926B/2026-09-07-emitter-01/RESULTS.md)
-- [API de emissão](../radv-xclipse940/include/sgpu_program.h)
+- [API de emissão](../quasar/include/sgpu_program.h)
 
 - [Literal66 construído e executado](../data/devices/SM-S926B/2026-09-07-add66-01/RESULTS.md)
 
 - [Constantes64/65 e construção restrita](../data/devices/SM-S926B/2026-09-07-constants-01/RESULTS.md)
-- [Gerador de template](../radv-xclipse940/tools/sgpu-constant-template.py)
+- [Gerador de template](../quasar/tools/sgpu-constant-template.py)
 
 - [Shader e dispatch](../data/devices/SM-S926B/2026-09-07-shader-01/RESULTS.md)
 - [Relocação do programa](../data/devices/SM-S926B/2026-09-07-program-01/RESULTS.md)
@@ -253,10 +257,10 @@ correlacionado para1/2, sem intervalo/codificação geral demonstrados.
 - [Constante add2](../data/devices/SM-S926B/2026-09-07-add2-01/RESULTS.md)
 - [Relocação e descritor](../data/devices/SM-S926B/2026-09-07-relocation-01/RESULTS.md)
 - [CS/IB inicial](../data/devices/SM-S926B/2026-09-07-cs-01/RESULTS.md)
-- [Probe shader](../radv-xclipse940/tools/sgpu-shader-probe.c)
-- [Construtor de IB](../radv-xclipse940/tools/sgpu-shader-ib.h)
-- [Capturador de ioctls](../radv-xclipse940/tools/sgpu-capture-ioctl.c)
-- [Auditorias](../radv-xclipse940/tests) (`test_*_evidence.py`)
+- [Probe shader](../quasar/tools/sgpu-shader-probe.c)
+- [Construtor de IB](../quasar/tools/sgpu-shader-ib.h)
+- [Capturador de ioctls](../quasar/tools/sgpu-capture-ioctl.c)
+- [Auditorias](../quasar/tests) (`test_*_evidence.py`)
 
 Os dezessete auditores de evidência somam 85 testes direcionados,
 todos aprovados. A descoberta automática de toda a pasta ainda inclui testes

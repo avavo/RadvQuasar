@@ -4,6 +4,7 @@ build-android/
 build-host-tests/
 builddir/
 out/
+/quasar/build-*/
 .cmake/
 CMakeFiles/
 *.o
