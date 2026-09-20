@@ -152,7 +152,29 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
                 case nir_op_mov: {
                     if (a->def.num_components != 1) goto reject;
                     struct val s = v[a->src[0].src.ssa->index];
+                    const unsigned sw = a->src[0].swizzle[0];
                     if (s.kind == K_NONE) goto reject;
+                    /* A bare descriptor component. Only the base offset (.z)
+                     * means anything on its own, and it means the same as
+                     * iadd(desc.z, 0) below: a constant offset of zero from
+                     * the buffer base. NIR produces this form whenever the
+                     * per-lane term folds away -- a workgroup of one
+                     * invocation, for instance, where the invocation index is
+                     * the constant 0. Taking .x or .y alone would name half a
+                     * descriptor address and is refused. */
+                    if (s.kind == K_DESCRIPTOR) {
+                        reason = "descriptor component other than the base offset";
+                        if (sw != 2) goto reject;
+                        v[a->def.index] = (struct val){.kind = K_OFFSET, .dynamic = false,
+                                                       .imm = 0, .set = s.set,
+                                                       .binding = s.binding};
+                        break;
+                    }
+                    /* Every other value this pass tracks is scalar, so a
+                     * non-zero swizzle would be reading a component that was
+                     * never defined. */
+                    reason = "swizzled move of a scalar value";
+                    if (sw != 0) goto reject;
                     v[a->def.index] = s;
                     break;
                 }

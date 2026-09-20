@@ -6,12 +6,14 @@ if (Test-Path -LiteralPath $OutputDirectory) { throw 'Output already exists; cho
 $null=New-Item -ItemType Directory -Path $OutputDirectory
 $output=(Resolve-Path $OutputDirectory).Path
 $flags=@('cc','-std=c11','-Wall','-Wextra','-Werror','-O2','-g',"-I$project\include")
-& $Zig @flags (Join-Path $project 'src\sgpu_program.c') (Join-Path $project 'src\sgpu_xirp.c') (Join-Path $project 'tests\test_xir_prog.c') -o (Join-Path $output 'test_xir_prog.exe')
+& $Zig @flags (Join-Path $project 'src\sgpu_program.c') (Join-Path $project 'src\sgpu_xirp.c') (Join-Path $project 'src\sgpu_config.c') (Join-Path $project 'tests\test_xir_prog.c') -o (Join-Path $output 'test_xir_prog.exe')
 if ($LASTEXITCODE) { throw 'xir_prog build failed' }
 & $Zig @flags (Join-Path $project 'src\sgpu_program.c') (Join-Path $project 'src\sgpu_isa.c') (Join-Path $project 'tests\test_isa.c') -o (Join-Path $output 'test_isa.exe')
 if ($LASTEXITCODE) { throw 'isa build failed' }
-& $Zig @flags (Join-Path $project 'src\sgpu_program.c') (Join-Path $project 'src\sgpu_xirp.c') (Join-Path $project 'tests\test_xirp_multi.c') -o (Join-Path $output 'test_xirp_multi.exe')
+& $Zig @flags (Join-Path $project 'src\sgpu_program.c') (Join-Path $project 'src\sgpu_xirp.c') (Join-Path $project 'src\sgpu_config.c') (Join-Path $project 'tests\test_xirp_multi.c') -o (Join-Path $output 'test_xirp_multi.exe')
 if ($LASTEXITCODE) { throw 'xirp_multi build failed' }
+& $Zig @flags (Join-Path $project 'src\sgpu_program.c') (Join-Path $project 'src\sgpu_xirp.c') (Join-Path $project 'src\sgpu_config.c') (Join-Path $project 'tests\test_config.c') -o (Join-Path $output 'test_config.exe')
+if ($LASTEXITCODE) { throw 'config build failed' }
 $xirExe = (Resolve-Path (Join-Path $output 'test_xir_prog.exe')).Path
 $isaExe = (Resolve-Path (Join-Path $output 'test_isa.exe')).Path
 # Native test binaries log progress to stderr; PowerShell 5.1 escalates that
@@ -24,6 +26,10 @@ if ($LASTEXITCODE) { throw 'isa test failed (see isa_stderr.txt)' }
 $multiExe = (Resolve-Path (Join-Path $output 'test_xirp_multi.exe')).Path
 $null = cmd /c "`"$multiExe`" >`"$output\xirp_multi_stdout.txt`" 2>`"$output\xirp_multi_stderr.txt`""
 if ($LASTEXITCODE) { throw 'xirp_multi test failed (see xirp_multi_stderr.txt)' }
+$configExe = (Resolve-Path (Join-Path $output 'test_config.exe')).Path
+$null = cmd /c "`"$configExe`" >`"$output\config_stdout.txt`" 2>`"$output\config_stderr.txt`""
+if ($LASTEXITCODE) { throw 'config test failed (see config_stderr.txt)' }
 Get-Content (Join-Path $output 'xir_prog_stdout.txt')
 Get-Content (Join-Path $output 'isa_stdout.txt')
 Get-Content (Join-Path $output 'xirp_multi_stdout.txt')
+Get-Content (Join-Path $output 'config_stdout.txt')

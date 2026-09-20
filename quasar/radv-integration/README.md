@@ -13,13 +13,29 @@ The overlay is split into reviewable stages:
 3. `0003-quasar-compute-install.patch` adds the opt-in installation path. With
    `RADV_QUASAR_INSTALL=1`, supported compute NIR is compiled by Quasar,
    wrapped as a RADV legacy shader binary, uploaded by RADV and bound through
-   `COMPUTE_PGM_*`. The path verifies the measured descriptor ABI, bypasses the
-   normal shader cache, never invokes ACO for the target shader, and fails
+   `COMPUTE_PGM_*`. It never invokes ACO for the target shader and fails
    closed when Quasar or the ABI gate rejects it.
 
-Both switches are off by default. Install mode currently accepts only the
-audited `B[id] = A[id] + 1` compute shape: two set-0 SSBOs, local size 64 and a
-single 64-lane dispatch. It is not a general-purpose shader compiler yet.
+   The launch configuration is **derived**, not fixed: `RSRC1/2/3` come from
+   the register high-water marks of the program just emitted, the user-SGPR
+   and workgroup layout RADV published, and a named Xclipse 940 profile. The
+   gate is `sgpu_abi_check_demand()` plus `sgpu_compute_config_derive()`,
+   which name the reason for every refusal instead of comparing against one
+   remembered kernel. The shader cache is no longer bypassed: the backend
+   identity (install mode, ABI version, codegen version, profile digest) is
+   mixed into the pipeline hash, so ACO and Quasar entries cannot be confused.
+   See `../docs/radv-quasar-abi.md` for the per-bit derivation and the status
+   of every claim.
+
+Both switches are off by default. Install mode accepts a `load + iadd
+immediate + store` shape over up to two set-0 SSBOs, at wave64, with any
+`N × 1 × 1` workgroup from 1 to 1024 invocations. Workgroups with Y or Z
+extent, wave32, grids of more than one workgroup, and every other operation
+are refused. It is not a general-purpose shader compiler yet.
+
+`../scripts/check-radv-overlay.sh <radv-src-with-overlay> [cc]` type-checks the
+Quasar half of patch 3 against declared RADV types in seconds, without a Mesa
+build.
 
 Use `../scripts/build-jim-radv-reference.ps1 -ApplyQuasarOverlay
 -QuasarSourceDirectory <path-to-quasar-module> ...` on a clean audited checkout.

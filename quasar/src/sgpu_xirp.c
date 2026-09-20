@@ -1,4 +1,5 @@
 #include "sgpu_xir_prog.h"
+#include "sgpu_config.h"
 #include "sgpu_program.h"
 #include "sgpu_shader.h"
 #include <errno.h>
@@ -248,6 +249,29 @@ static unsigned emit_vadd_imm(uint32_t *out, unsigned n, uint32_t imm)
     return n;
 }
 
+/* Register high-water marks for the program the encoder just emitted.
+ *
+ * This is the input the launch configuration is derived from, so it is
+ * computed from the instructions that were emitted, never from the shape of
+ * any one kernel.  The counts are exact for this encoder because it has no
+ * register allocator: the SGPRs it touches are s0/s1 (s_getpc_b64), s2 (the
+ * set pointer it reads) and the s[4i:4i+3] quad of every descriptor slot it
+ * loads, and the VGPRs are v0 plus v1 when an address register is live. */
+static void note_usage(struct sgpu_shader_usage *u, unsigned num_vgprs, unsigned max_sgpr,
+                       unsigned exec_words, unsigned slots, bool reads_thread_id_x)
+{
+    if (!u) return;
+    memset(u, 0, sizeof(*u));
+    u->num_vgprs = (uint16_t)num_vgprs;
+    u->num_sgprs = (uint16_t)(max_sgpr + 1u);
+    u->lds_bytes = 0;
+    u->scratch_bytes_per_wave = 0;
+    u->wave_size = 64u;
+    u->reads_thread_id[0] = reads_thread_id_x;
+    u->exec_bytes = exec_words * (uint32_t)sizeof(uint32_t);
+    u->descriptor_slots = (uint8_t)slots;
+}
+
 static void finish(uint32_t *out, unsigned n)
 {
     unsigned i;
@@ -280,7 +304,8 @@ static unsigned emit_add_imm(uint32_t *out, unsigned n, uint32_t imm, bool *ok)
     }
 }
 
-static int encode_push(const struct sgpu_xirp_program *p, uint32_t *out)
+static int encode_push(const struct sgpu_xirp_program *p, uint32_t *out,
+                       struct sgpu_shader_usage *usage)
 {
     static const uint32_t suffix[] = {
         0xbe820003, 0xbe830001, 0xf4080101, 0xf8000000, 0x7e000200,
@@ -300,6 +325,10 @@ static int encode_push(const struct sgpu_xirp_program *p, uint32_t *out)
     if (!ok) return -ENOTSUP;
     for (unsigned i = 0; i < sizeof(suffix) / sizeof(suffix[0]); i++)
         out[n++] = suffix[i];
+    /* The suffix loads a descriptor into s[4:7] and moves through s2/s3, so
+     * the push template occupies s0..s7; it only ever writes v0.  It reads no
+     * launch value: the datum comes from user data, not from the thread id. */
+    note_usage(usage, 1, 7, n, 1, false);
     finish(out, n);
     return 0;
 }
@@ -313,7 +342,8 @@ static int encode_push(const struct sgpu_xirp_program *p, uint32_t *out)
  */
 static int encode_ssbo(const struct sgpu_xirp_program *p,
                        const struct sgpu_xirp_bindings *b,
-                       const struct sgpu_xirp_profile *prof, uint32_t *out)
+                       const struct sgpu_xirp_profile *prof, uint32_t *out,
+                       struct sgpu_shader_usage *usage)
 {
     struct plan pl;
     if (plan_program(p, &pl)) return -ENOTSUP;
@@ -377,6 +407,9 @@ static int encode_ssbo(const struct sgpu_xirp_program *p,
         for (unsigned i = 0; i < sizeof(shape_b) / sizeof(shape_b[0]); i++)
             out[i] = shape_b[i];
         out[0x1c / 4] = load_off;
+        /* One descriptor slot (s0..s3), v0 only, and the literal it builds is
+         * a byte offset rather than a launch value. */
+        note_usage(usage, 1, 3, sizeof(shape_b) / sizeof(shape_b[0]), 1, false);
         finish(out, sizeof(shape_b) / sizeof(shape_b[0]));
         return 0;
     }
@@ -410,6 +443,15 @@ static int encode_ssbo(const struct sgpu_xirp_program *p,
     /* Otherwise v0 still holds what wave launch or the literal put there. */
     n = emit_buffer_store(out, n, (unsigned)ss, store_off, pl.store_vaddr ? 1 : -1);
     out[n++] = 0xbfb00000; /* s_endpgm                  */
+    /* SGPRs: s0/s1 from s_getpc_b64, s2 read for the set pointer, and
+     * s[4*slot:4*slot+3] for the highest descriptor slot loaded.
+     * VGPRs: v0 always; v1 additionally when SCALE produced an address. */
+    {
+        unsigned max_sgpr = 4u * (b->count - 1u) + 3u;
+        if (max_sgpr < 2u) max_sgpr = 2u;
+        note_usage(usage, pl.scale_to_addr ? 2u : 1u, max_sgpr, n, b->count,
+                   pl.source == SGPU_XIRP_LOAD_LOCAL_ID_X);
+    }
     finish(out, n);
     return 0;
 }
@@ -600,10 +642,11 @@ int sgpu_xirp_build_local_id_x(uint32_t store_set, uint32_t store_binding,
     return 0;
 }
 
-int sgpu_xirp_encode_profile(const struct sgpu_xirp_program *program,
-                             const struct sgpu_xirp_bindings *bindings,
-                             const struct sgpu_xirp_profile *profile,
-                             uint32_t *destination, size_t bytes)
+int sgpu_xirp_encode_usage(const struct sgpu_xirp_program *program,
+                           const struct sgpu_xirp_bindings *bindings,
+                           const struct sgpu_xirp_profile *profile,
+                           uint32_t *destination, size_t bytes,
+                           struct sgpu_shader_usage *usage)
 {
     int rc;
     if (!program || !bindings || !destination || bytes < SGPU_ADD_PROGRAM_BYTES) return -EINVAL;
@@ -616,9 +659,17 @@ int sgpu_xirp_encode_profile(const struct sgpu_xirp_program *program,
             bindings->resource[0].binding) return -ENOTSUP;
         if (program->instr[2].set || program->instr[2].binding ||
             program->instr[2].byte_offset != SGPU_XIRP_PROVEN_STORE_BYTE) return -ENOTSUP;
-        return encode_push(program, destination);
+        return encode_push(program, destination, usage);
     }
-    return encode_ssbo(program, bindings, profile, destination);
+    return encode_ssbo(program, bindings, profile, destination, usage);
+}
+
+int sgpu_xirp_encode_profile(const struct sgpu_xirp_program *program,
+                             const struct sgpu_xirp_bindings *bindings,
+                             const struct sgpu_xirp_profile *profile,
+                             uint32_t *destination, size_t bytes)
+{
+    return sgpu_xirp_encode_usage(program, bindings, profile, destination, bytes, NULL);
 }
 
 int sgpu_xirp_encode_bindings(const struct sgpu_xirp_program *program,

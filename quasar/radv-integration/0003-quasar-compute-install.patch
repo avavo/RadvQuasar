@@ -1,8 +1,17 @@
 diff --git a/src/amd/vulkan/radv_pipeline_compute.c b/src/amd/vulkan/radv_pipeline_compute.c
-index f038f08..732b4f0 100644
+index f038f08..626f913 100644
 --- a/src/amd/vulkan/radv_pipeline_compute.c
 +++ b/src/amd/vulkan/radv_pipeline_compute.c
-@@ -35,28 +35,84 @@
+@@ -28,6 +28,8 @@
+ #include "sid.h"
+ 
+ #ifdef RADV_QUASAR_SHADOW
++#include <inttypes.h>
++#include "sgpu_config.h"
+ #include "sgpu_nir.h"
+ #include "sgpu_program.h"
+ #include "sgpu_xir.h"
+@@ -35,28 +37,144 @@
  #endif
  
  #ifdef RADV_QUASAR_SHADOW
@@ -10,17 +19,25 @@ index f038f08..732b4f0 100644
 -radv_quasar_shadow_compile(nir_shader *nir, bool is_internal)
 +static bool
 +radv_quasar_option(const char *name, bool is_internal)
- {
--   if (is_internal || !debug_get_bool_option("RADV_QUASAR_SHADOW", false))
--      return;
++{
 +   return !is_internal && debug_get_bool_option(name, false);
 +}
 +
++/* Everything one Quasar compilation produces: the image, what the emitted
++ * program requires, and a digest of the lowered form.  The first install run
++ * carried only the image and hard-coded the rest; nothing here is fixed. */
++struct radv_quasar_result {
++   uint32_t *program;
++   struct sgpu_shader_usage usage;
++   uint64_t xir_digest;
++};
++
 +static int
-+radv_quasar_compile(nir_shader *nir, uint32_t **program_out, uint32_t *exec_size_out)
-+{
-+   *program_out = NULL;
-+   *exec_size_out = 0;
++radv_quasar_compile(nir_shader *nir, struct radv_quasar_result *out)
+ {
+-   if (is_internal || !debug_get_bool_option("RADV_QUASAR_SHADOW", false))
+-      return;
++   memset(out, 0, sizeof(*out));
  
     nir_shader *copy = nir_shader_clone(NULL, nir);
     uint32_t *program = malloc(SGPU_ADD_PROGRAM_BYTES);
@@ -32,11 +49,13 @@ index f038f08..732b4f0 100644
 +      return -ENOMEM;
     }
     const struct sgpu_xir_resource resource = {.bytes = 65536};
-    const int rc = sgpu_nir_compile_program(copy, &resource, program,
-                                             SGPU_ADD_PROGRAM_BYTES, stderr);
+-   const int rc = sgpu_nir_compile_program(copy, &resource, program,
+-                                            SGPU_ADD_PROGRAM_BYTES, stderr);
 -   fprintf(stderr,
 -           "radv_quasar_shadow rc=%d accepted=%d bytes=%u program_installed=0 gpu_opened=0\n",
 -           rc, rc == 0, rc == 0 ? SGPU_ADD_PROGRAM_BYTES : 0);
++   const int rc = sgpu_nir_compile_program_full(copy, &resource, program, SGPU_ADD_PROGRAM_BYTES,
++                                                stderr, &out->usage, &out->xir_digest);
     ralloc_free(copy);
 -   free(program);
 +   if (rc) {
@@ -45,27 +64,71 @@ index f038f08..732b4f0 100644
 +   }
 +
 +   /* The Quasar image is a fixed-size upload containing executable words,
-+    * padding and the capture-derived block at +0x140.  RADV needs the size of
-+    * the executable prefix separately.  Find the encoder's s_endpgm instead
-+    * of hard-coding the instruction count of this one shader. */
-+   for (uint32_t i = 0; i < 0x140 / sizeof(uint32_t); i++) {
-+      if (program[i] == 0xbfb00000u) {
-+         *exec_size_out = (i + 1) * sizeof(uint32_t);
-+         break;
-+      }
-+   }
-+   if (!*exec_size_out) {
++    * padding and the trailing metadata block at +0x140.  RADV needs the size
++    * of the executable prefix separately, and the encoder now reports it
++    * directly instead of the caller scanning for a terminator.  The scan is
++    * kept as a cross-check: if the reported prefix does not end at s_endpgm
++    * the two sides disagree and this fails closed rather than uploading a
++    * program whose length RADV would then get wrong. */
++   if (!out->usage.exec_bytes || out->usage.exec_bytes > 0x140u ||
++       (out->usage.exec_bytes & 3u) ||
++       program[out->usage.exec_bytes / sizeof(uint32_t) - 1] != 0xbfb00000u) {
++      fprintf(stderr, "radv_quasar_compile exec_size_disagreement exec_bytes=%u\n",
++              out->usage.exec_bytes);
 +      free(program);
 +      return -EINVAL;
 +   }
 +
-+   *program_out = program;
++   out->program = program;
 +   return 0;
 +}
 +
++/* Translate the layout RADV's argument pass published into the ABI contract
++ * Quasar checks against.  This is the seam Task 2 is about: the numbers come
++ * from radv_shader_args/radv_shader_info, never from this file. */
++static void
++radv_quasar_abi_layout(const struct radv_shader_stage *cs_stage, struct sgpu_abi_layout *layout)
++{
++   memset(layout, 0, sizeof(*layout));
++   layout->user_sgpr_count = cs_stage->args.num_user_sgprs;
++   for (unsigned set = 0; set < SGPU_CONFIG_MAX_SETS; set++) {
++      const bool enabled = set < MAX_SETS &&
++                           (cs_stage->info.user_sgprs_locs.descriptor_sets_enabled & BITFIELD_BIT(set));
++      layout->descriptor_set_sgpr[set] =
++         enabled ? (int8_t)cs_stage->info.user_sgprs_locs.descriptor_sets[set].sgpr_idx : -1;
++   }
++   layout->block_size[0] = cs_stage->info.cs.block_size[0];
++   layout->block_size[1] = cs_stage->info.cs.block_size[1];
++   layout->block_size[2] = cs_stage->info.cs.block_size[2];
++   layout->wave_size = cs_stage->info.wave_size;
++   /* RADV derives SCRATCH_EN from the binary config, which Quasar sets to
++    * zero, so there is no independent pipeline-side scratch input to read
++    * here.  The live check is on the emitter side: a program that needed
++    * scratch would report it in struct sgpu_shader_usage and be refused. */
++   layout->scratch_enabled = false;
++   layout->trap_present = false;
++   layout->lds_bytes = 0;
++}
++
++/* What RADV's own shader-info pass concluded the shader consumes, straight
++ * from the NIR and with no knowledge of Quasar.  Compared against what the
++ * emitted program actually reads; see sgpu_abi_check_demand(). */
++static void
++radv_quasar_launch_demand(const struct radv_shader_stage *cs_stage,
++                          struct sgpu_launch_demand *demand)
++{
++   memset(demand, 0, sizeof(*demand));
++   for (unsigned i = 0; i < 3; i++) {
++      demand->thread_id[i] = cs_stage->info.cs.uses_thread_id[i];
++      demand->block_id[i] = cs_stage->info.cs.uses_block_id[i];
++   }
++   demand->local_invocation_index = cs_stage->info.cs.uses_local_invocation_idx;
++   demand->grid_size = cs_stage->info.cs.uses_grid_size;
++}
++
 +static struct radv_shader_binary *
-+radv_quasar_build_binary(const struct radv_shader_info *info, const uint32_t *program,
-+                         uint32_t exec_size)
++radv_quasar_build_binary(const struct radv_shader_info *info, const struct radv_quasar_result *res,
++                         const struct sgpu_compute_config *cfg)
 +{
 +   const size_t total_size = sizeof(struct radv_shader_binary_legacy) + SGPU_ADD_PROGRAM_BYTES;
 +   struct radv_shader_binary_legacy *binary = calloc(total_size, 1);
@@ -76,28 +139,36 @@ index f038f08..732b4f0 100644
 +   binary->base.total_size = total_size;
 +   binary->base.info = *info;
 +
-+   /* Exact compute state from the already-executed Quasar lane_add path on
-+    * SM-S926B (sgpu_submit_multi.c), not an ACO-derived approximation:
-+    *   RSRC1 0x002c0000: 4-VGPR allocation, FP mode 0xc0, DX10 clamp.
-+    *   RSRC2 0x00000006: three user SGPRs (s0..s2); set 0 is at s2.
-+    *   RSRC3 0x80000030: captured Xclipse 940 compute state.
-+    * The RADV argument pass independently places descriptor set 0 at s2 for
-+    * this GFX10_3-state/GFX11-ISA target, exactly matching the Quasar prolog. */
-+   binary->base.config.num_sgprs = 8;
-+   binary->base.config.num_vgprs = 2;
-+   binary->base.config.float_mode = 0xc0;
-+   binary->base.config.rsrc1 = 0x002c0000u;
-+   binary->base.config.rsrc2 = 0x00000006u;
-+   binary->base.config.rsrc3 = 0x80000030u;
++   /* Derived, not captured.  sgpu_compute_config_derive() composes RSRC1/2/3
++    * from the register high-water marks of the program that was just emitted,
++    * the user-SGPR and workgroup layout above, and the named Xclipse 940
++    * profile constants; see sgpu_config.h for the per-bit derivation and
++    * quasar/tests/test_config.c for the regression that pins it against the
++    * three words the device launched with.
++    *
++    * radv_postprocess_binary_config() is deliberately not used here.  It is
++    * the right function for an ACO binary, but it keys on gfx_level, and for
++    * this part that would emit RSRC1 MEM_ORDERED=1 and an all-zero RSRC3 --
++    * the 940 uses the GFX11 RSRC3 layout on a part RADV classifies as
++    * GFX10_3, and launched with MEM_ORDERED clear. */
++   binary->base.config.num_sgprs = res->usage.num_sgprs;
++   binary->base.config.num_vgprs = res->usage.num_vgprs;
++   binary->base.config.num_shared_vgprs = 0;
++   binary->base.config.lds_size = cfg->lds_bytes;
++   binary->base.config.scratch_bytes_per_wave = cfg->scratch_bytes_per_wave;
++   binary->base.config.float_mode = cfg->float_mode;
++   binary->base.config.rsrc1 = cfg->rsrc1;
++   binary->base.config.rsrc2 = cfg->rsrc2;
++   binary->base.config.rsrc3 = cfg->rsrc3;
 +
 +   binary->code_size = SGPU_ADD_PROGRAM_BYTES;
-+   binary->exec_size = exec_size;
-+   memcpy(binary->data, program, SGPU_ADD_PROGRAM_BYTES);
++   binary->exec_size = res->usage.exec_bytes;
++   memcpy(binary->data, res->program, SGPU_ADD_PROGRAM_BYTES);
 +   return &binary->base;
  }
  #endif
  
-@@ -133,9 +189,25 @@ radv_compile_cs(const struct radv_compiler_info *compiler_info, struct radv_shad
+@@ -133,9 +251,26 @@ radv_compile_cs(const struct radv_compiler_info *compiler_info, struct radv_shad
     radv_optimize_nir(cs_stage->nir, cs_stage->key.optimisations_disabled);
  
  #ifdef RADV_QUASAR_SHADOW
@@ -106,16 +177,17 @@ index f038f08..732b4f0 100644
 -   radv_quasar_shadow_compile(cs_stage->nir, is_internal);
 +   const bool quasar_install = radv_quasar_option("RADV_QUASAR_INSTALL", is_internal);
 +   const bool quasar_shadow = !quasar_install && radv_quasar_option("RADV_QUASAR_SHADOW", is_internal);
-+   uint32_t *quasar_program = NULL;
-+   uint32_t quasar_exec_size = 0;
++   struct radv_quasar_result quasar = {0};
 +   int quasar_rc = 0;
 +
 +   if (quasar_install || quasar_shadow) {
-+      quasar_rc = radv_quasar_compile(cs_stage->nir, &quasar_program, &quasar_exec_size);
++      quasar_rc = radv_quasar_compile(cs_stage->nir, &quasar);
 +      fprintf(stderr,
-+              "radv_quasar_compile rc=%d accepted=%d bytes=%u exec_size=%u install_requested=%d\n",
++              "radv_quasar_compile rc=%d accepted=%d bytes=%u exec_size=%u vgprs=%u sgprs=%u"
++              " xir_digest=0x%016" PRIx64 " install_requested=%d\n",
 +              quasar_rc, quasar_rc == 0, quasar_rc == 0 ? SGPU_ADD_PROGRAM_BYTES : 0,
-+              quasar_exec_size, quasar_install);
++              quasar.usage.exec_bytes, quasar.usage.num_vgprs, quasar.usage.num_sgprs,
++              quasar.xir_digest, quasar_install);
 +      if (quasar_install && quasar_rc) {
 +         fprintf(stderr,
 +                 "radv_quasar_install rc=%d program_installed=0 aco_compiled=0 fail_closed=1\n",
@@ -126,37 +198,58 @@ index f038f08..732b4f0 100644
  #endif
  
     /* Run the shader info pass. */
-@@ -148,10 +220,52 @@ radv_compile_cs(const struct radv_compiler_info *compiler_info, struct radv_shad
+@@ -148,10 +283,73 @@ radv_compile_cs(const struct radv_compiler_info *compiler_info, struct radv_shad
     cs_stage->info.user_sgprs_locs = cs_stage->args.user_sgprs_locs;
     cs_stage->info.inline_push_constant_mask = cs_stage->args.ac.inline_push_const_mask;
  
 -   /* Postprocess NIR. */
 -   radv_postprocess_nir(compiler_info, NULL, cs_stage);
 +   struct radv_shader_binary *cs_binary = NULL;
- 
--   dbg->dump_shader = radv_can_dump_shader(compiler_info, cs_stage->nir);
++
 +#ifdef RADV_QUASAR_SHADOW
 +   if (quasar_install) {
-+      /* The descriptor ABI is part of the gate, not an assumption hidden in
-+       * the emitter.  Refuse any layout other than the one measured above. */
-+      if (cs_stage->args.num_user_sgprs != 3 ||
-+          cs_stage->info.user_sgprs_locs.descriptor_sets[0].sgpr_idx != 2 ||
-+          cs_stage->info.wave_size != 64 || cs_stage->info.cs.block_size[0] != 64 ||
-+          cs_stage->info.cs.block_size[1] != 1 || cs_stage->info.cs.block_size[2] != 1) {
++      /* The ABI and the launch configuration are one check, expressed once.
++       * The layout comes from the RADV argument pass, the requirements come
++       * from the program Quasar just emitted, and sgpu_compute_config_derive()
++       * either produces a configuration for that pair or names the reason it
++       * cannot.  Replaces the open-coded "must be exactly the first kernel"
++       * comparison: a different user-SGPR count, descriptor placement or
++       * workgroup size is now accepted or refused on its own merits. */
++      struct sgpu_abi_layout abi_layout;
++      struct sgpu_launch_demand demand;
++      struct sgpu_compute_config quasar_config;
++      enum sgpu_config_reject reject = SGPU_CONFIG_OK;
++
++      radv_quasar_abi_layout(cs_stage, &abi_layout);
++      radv_quasar_launch_demand(cs_stage, &demand);
++      int cfg_rc = sgpu_abi_check_demand(&demand, &quasar.usage, &reject);
++      if (!cfg_rc)
++         cfg_rc = sgpu_compute_config_derive(&quasar.usage, &abi_layout,
++                                             &sgpu_config_profile_xclipse940,
++                                             &quasar_config, &reject);
++      if (cfg_rc) {
 +         fprintf(stderr,
 +                 "radv_quasar_install rc=%d program_installed=0 aco_compiled=0"
-+                 " fail_closed=1 user_sgprs=%u set0_sgpr=%d wave=%u block=%ux%ux%u\n",
-+                 -ENOTSUP, cs_stage->args.num_user_sgprs,
-+                 cs_stage->info.user_sgprs_locs.descriptor_sets[0].sgpr_idx,
-+                 cs_stage->info.wave_size, cs_stage->info.cs.block_size[0],
-+                 cs_stage->info.cs.block_size[1], cs_stage->info.cs.block_size[2]);
-+         free(quasar_program);
++                 " fail_closed=1 reason=\"%s\" user_sgprs=%u set0_sgpr=%d wave=%u"
++                 " block=%ux%ux%u vgprs=%u sgprs=%u host_tid=%d%d%d host_bid=%d%d%d"
++                 " quasar_tid=%d%d%d quasar_bid=%d%d%d\n",
++                 cfg_rc, sgpu_config_reject_string(reject), abi_layout.user_sgpr_count,
++                 abi_layout.descriptor_set_sgpr[0], abi_layout.wave_size,
++                 abi_layout.block_size[0], abi_layout.block_size[1], abi_layout.block_size[2],
++                 quasar.usage.num_vgprs, quasar.usage.num_sgprs,
++                 demand.thread_id[0], demand.thread_id[1], demand.thread_id[2],
++                 demand.block_id[0], demand.block_id[1], demand.block_id[2],
++                 quasar.usage.reads_thread_id[0], quasar.usage.reads_thread_id[1],
++                 quasar.usage.reads_thread_id[2], quasar.usage.reads_block_id[0],
++                 quasar.usage.reads_block_id[1], quasar.usage.reads_block_id[2]);
++         free(quasar.program);
 +         return NULL;
 +      }
-+
-+      cs_binary = radv_quasar_build_binary(&cs_stage->info, quasar_program, quasar_exec_size);
-+      free(quasar_program);
-+      quasar_program = NULL;
+ 
+-   dbg->dump_shader = radv_can_dump_shader(compiler_info, cs_stage->nir);
++      cs_binary = radv_quasar_build_binary(&cs_stage->info, &quasar, &quasar_config);
++      free(quasar.program);
++      quasar.program = NULL;
 +      if (!cs_binary) {
 +         fprintf(stderr,
 +                 "radv_quasar_install rc=%d program_installed=0 aco_compiled=0 fail_closed=1\n",
@@ -182,7 +275,7 @@ index f038f08..732b4f0 100644
     bool dump_nir = dbg->dump_shader && compiler_info->debug.dump_nir;
  
     if (dbg->dump_shader) {
-@@ -162,9 +276,7 @@ radv_compile_cs(const struct radv_compiler_info *compiler_info, struct radv_shad
+@@ -162,10 +360,8 @@ radv_compile_cs(const struct radv_compiler_info *compiler_info, struct radv_shad
        }
     }
  
@@ -194,7 +287,8 @@ index f038f08..732b4f0 100644
 +    * Quasar install mode deliberately never reaches this dump path. */
     char *nir_string = NULL;
     if (cs_stage->key.keep_executable_info)
-@@ -184,6 +296,15 @@ radv_compile_cs(const struct radv_compiler_info *compiler_info, struct radv_shad
+       nir_string = radv_dump_nir_shaders(compiler_info, &cs_stage->nir, 1);
+@@ -184,6 +380,15 @@ radv_compile_cs(const struct radv_compiler_info *compiler_info, struct radv_shad
        dbg->spirv_size = cs_stage->spirv.size;
     }
  
@@ -203,29 +297,79 @@ index f038f08..732b4f0 100644
 +      fprintf(stderr,
 +              "radv_quasar_shadow rc=%d accepted=%d bytes=%u program_installed=0 gpu_opened=0\n",
 +              quasar_rc, quasar_rc == 0, quasar_rc == 0 ? SGPU_ADD_PROGRAM_BYTES : 0);
-+      free(quasar_program);
++      free(quasar.program);
 +   }
 +#endif
 +
     return cs_binary;
  }
  
-@@ -212,7 +333,13 @@ radv_compute_pipeline_compile(const VkComputePipelineCreateInfo *pCreateInfo, st
-                               const VkPipelineCreationFeedbackCreateInfo *creation_feedback)
- {
-    const struct radv_compiler_info *compiler_info = &device->compiler_info;
--   const bool skip_shaders_cache = radv_pipeline_skip_shaders_cache(device, &pipeline->base);
-+   bool skip_shaders_cache = radv_pipeline_skip_shaders_cache(device, &pipeline->base);
+@@ -223,6 +428,36 @@ radv_compute_pipeline_compile(const VkComputePipelineCreateInfo *pCreateInfo, st
+ 
+    radv_compute_pipeline_hash(device, pCreateInfo, pipeline->base.blake3);
+ 
 +#ifdef RADV_QUASAR_SHADOW
-+   /* The environment-controlled experimental compiler is not part of the
-+    * normal RADV cache key.  Bypass lookup and insertion so an ACO entry can
-+    * neither mask nor be overwritten by the Quasar result. */
-+   skip_shaders_cache |= radv_quasar_option("RADV_QUASAR_INSTALL", pipeline->base.is_internal);
++   /* Which compiler produced the binary is part of its identity.  The first
++    * install run sidestepped this by skipping the cache entirely, which stops
++    * an ACO entry from masking a Quasar one but also throws away caching and
++    * still leaves two Quasar builds with different ABI or codegen versions
++    * sharing a key.  Mixing the backend identity into the pipeline hash fixes
++    * both: RADV_QUASAR_INSTALL is an environment switch inside one ICD, so
++    * nothing else in the key distinguishes the two backends.
++    *
++    * The shader itself, its specialization constants, the pipeline layout and
++    * the workgroup size are already in radv_compute_pipeline_hash() through
++    * the SPIR-V and stage key, so they are not repeated here. */
++   {
++      const bool quasar_install = radv_quasar_option("RADV_QUASAR_INSTALL", pipeline->base.is_internal);
++      const uint32_t backend_key[3] = {
++         quasar_install ? 1u : 0u,
++         quasar_install ? SGPU_ABI_VERSION : 0u,
++         quasar_install ? SGPU_CODEGEN_VERSION : 0u,
++      };
++      const uint32_t profile_key =
++         quasar_install ? sgpu_config_profile_digest(&sgpu_config_profile_xclipse940) : 0u;
++      blake3_hasher ctx;
++      _mesa_blake3_init(&ctx);
++      _mesa_blake3_update(&ctx, pipeline->base.blake3, sizeof(pipeline->base.blake3));
++      _mesa_blake3_update(&ctx, backend_key, sizeof(backend_key));
++      _mesa_blake3_update(&ctx, &profile_key, sizeof(profile_key));
++      _mesa_blake3_final(&ctx, pipeline->base.blake3);
++   }
 +#endif
-    struct radv_shader_stage cs_stage = {0};
-    VkPipelineCreationFeedback pipeline_feedback = {
-       .flags = VK_PIPELINE_CREATION_FEEDBACK_VALID_BIT,
-@@ -247,8 +374,33 @@ radv_compute_pipeline_compile(const VkComputePipelineCreateInfo *pCreateInfo, st
++
+    pipeline->base.pipeline_hash = *(uint64_t *)pipeline->base.blake3;
+ 
+    bool found_in_application_cache = true;
+@@ -230,6 +465,27 @@ radv_compute_pipeline_compile(const VkComputePipelineCreateInfo *pCreateInfo, st
+        radv_compute_pipeline_cache_search(device, cache, pipeline, &found_in_application_cache)) {
+       if (found_in_application_cache)
+          pipeline_feedback.flags |= VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT;
++#ifdef RADV_QUASAR_SHADOW
++      /* Say which binary the cache actually returned.  Without this a cache
++       * hit is silent, and "the result was still correct" cannot distinguish
++       * a Quasar entry from an ACO entry -- both compile this shader
++       * correctly.  The first executable word is the discriminator: Quasar
++       * emits s_version 0x400a (0xb080400a) as word 0. */
++      {
++         const struct radv_shader *hit = pipeline->base.shaders[MESA_SHADER_COMPUTE];
++         const uint32_t *code = hit ? (const uint32_t *)hit->code : NULL;
++         fprintf(stderr,
++                 "radv_quasar_cache hit=1 install_requested=%d app_cache=%d exec_size=%u"
++                 " code_size=%u first_words=%08x,%08x rsrc1=0x%08x rsrc2=0x%08x"
++                 " rsrc3=0x%08x compiler=%s\n",
++                 (int)radv_quasar_option("RADV_QUASAR_INSTALL", pipeline->base.is_internal),
++                 (int)found_in_application_cache, hit ? hit->exec_size : 0,
++                 hit ? hit->code_size : 0, code ? code[0] : 0, code ? code[1] : 0,
++                 hit ? hit->config.rsrc1 : 0, hit ? hit->config.rsrc2 : 0,
++                 hit ? hit->config.rsrc3 : 0,
++                 code && code[0] == 0xb080400au ? "quasar" : "aco");
++      }
++#endif
+       result = VK_SUCCESS;
+       goto done;
+    }
+@@ -247,8 +503,39 @@ radv_compute_pipeline_compile(const VkComputePipelineCreateInfo *pCreateInfo, st
     struct radv_shader_debug_info cs_dbg = {0};
     struct radv_shader_binary *cs_binary =
        radv_compile_cs(compiler_info, &cs_stage, pipeline->base.is_internal, &cs_dbg);
@@ -250,10 +394,16 @@ index f038f08..732b4f0 100644
 +      fprintf(stderr,
 +              "radv_quasar_install rc=0 program_installed=1 aco_compiled=0"
 +              " compiler=quasar shader_va=0x%llx code_size=%u exec_size=%u"
-+              " first_words=%08x,%08x rsrc1=0x%08x rsrc2=0x%08x rsrc3=0x%08x\n",
++              " first_words=%08x,%08x rsrc1=0x%08x rsrc2=0x%08x rsrc3=0x%08x"
++              " config=derived num_vgprs=%u num_sgprs=%u user_sgprs=%u"
++              " block=%ux%ux%u wave=%u abi=%u codegen=%u cached=%d\n",
 +              (unsigned long long)radv_shader_get_va(shader), shader->code_size,
 +              shader->exec_size, uploaded[0], uploaded[1], shader->config.rsrc1,
-+              shader->config.rsrc2, shader->config.rsrc3);
++              shader->config.rsrc2, shader->config.rsrc3, shader->config.num_vgprs,
++              shader->config.num_sgprs, cs_stage.args.num_user_sgprs,
++              shader->info.cs.block_size[0], shader->info.cs.block_size[1],
++              shader->info.cs.block_size[2], shader->info.wave_size,
++              SGPU_ABI_VERSION, SGPU_CODEGEN_VERSION, !skip_shaders_cache);
 +   }
 +#endif
  

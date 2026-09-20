@@ -10,16 +10,28 @@ verified on the SM-S926B. A deliberately restricted Mesa SPIR-V → NIR path
 and an independently emitted, capture-derived shader profile also run on-device.
 
 Persistent sessions support post-fence program/data-BO rebind. More
-importantly, the first real Vulkan path is now proved on the SM-S926B:
+importantly, the real Vulkan path is proved on the SM-S926B:
 `Vulkan → RADV → NIR → Quasar → RADV shader upload/COMPUTE_PGM → Xclipse 940`.
-With `RADV_QUASAR_INSTALL=1`, the audited shader `B[id] = A[id] + 1` uses two
-SSBOs and 64 lanes, installs Quasar machine code (`program_installed=1`,
-`aco_compiled=0`) and completes queue submit/readback with 64/64 correct values
-and intact guards. The normal ACO path remains the default and also passes.
+With `RADV_QUASAR_INSTALL=1`, `B[id] = A[id] + 1` over two SSBOs installs
+Quasar machine code (`program_installed=1`, `aco_compiled=0`) and completes
+queue submit/readback with every lane correct and guards intact. The normal
+ACO path remains the default and also passes.
+
+The launch configuration is derived rather than fixed. `COMPUTE_PGM_RSRC1/2/3`
+come from the register high-water marks of the program just emitted, the
+user-SGPR and workgroup layout RADV published, and a named Xclipse 940
+profile — so a different shader gets a different configuration. A `1×1×1`
+shader emits `exec_size=64`, `num_vgprs=1` and `RSRC3=0x80000020`, against
+`72`, `2` and `0x80000030` for the 64-lane one, and both run correctly.
+Workgroups from 1 to 1024 invocations in X are verified on device; Y/Z extent,
+wave32 and grids of more than one workgroup are refused with a named reason.
+Every bit of the derivation, with its evidence status, is in
+[quasar/docs/radv-quasar-abi.md](quasar/docs/radv-quasar-abi.md).
 
 This is a functional Vulkan compute slice, not a production Vulkan ICD. The
-Quasar install path is opt-in and fail-closed for one audited NIR/ABI shape;
-unsupported shaders do not fall back silently to ACO.
+Quasar install path is opt-in and fail-closed: the accepted shape is
+`load + iadd immediate + store` over up to two set-0 SSBOs at wave64.
+Unsupported shaders do not fall back silently to ACO.
 
 Addressing A/B is experimental: explicit points through byte offset0x20008
 have been verified with resources up to256KiB. This is not proof of a complete

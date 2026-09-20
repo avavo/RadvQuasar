@@ -1,6 +1,18 @@
 # Quasar — Project Status
 
-> 2026-09-19: o primeiro compute Vulkan com código Quasar instalado pelo RADV
+> 2026-09-20: `ac_shader_config` e o gate ABI deixaram de ser fixos. `RSRC1/2/3`
+> são derivados do programa emitido, do layout do RADV e de constantes de
+> perfil nomeadas — um shader `1×1×1` produziu `exec_size=64`, `num_vgprs=1` e
+> `RSRC3=0x80000020`, diferente do `72`/`2`/`0x80000030` do kernel original, e
+> executou. Workgroups de 1 a 1024 invocações em X passaram no SM-S926B com
+> `wrong=0 guard_violations=0`; `8×8×1` e wave32 falham fechado com motivo
+> nomeado. O cache voltou a ficar ativo, com a identidade do backend na chave e
+> as duas direções da contaminação ACO↔Quasar medidas.
+> Matriz: `pass=8 unsupported=4 fail=0`.
+> [Resultado e reprodução](data/devices/SM-S926B/2026-09-20-radv-quasar-abi-01/RESULTS.md) ·
+> [contrato ABI](quasar/docs/radv-quasar-abi.md).
+
+> Snapshot anterior de 2026-09-19: o primeiro compute Vulkan com código Quasar instalado pelo RADV
 > passou no SM-S926B. `B[id] = A[id] + 1`, dois SSBOs, 64 lanes:
 > `program_installed=1`, `aco_compiled=0`, pipeline/submit/wait em sucesso,
 > 64/64 corretos e guardas intactas. O modo é opt-in e fail-closed; o caminho

@@ -17,7 +17,7 @@ diff --git a/src/amd/vulkan/meson.build b/src/amd/vulkan/meson.build
 index 20bb5d6..8ddf0fe 100644
 --- a/src/amd/vulkan/meson.build
 +++ b/src/amd/vulkan/meson.build
-@@ -266,6 +266,24 @@ libradv_files += radv_bc_decoder_spv
+@@ -266,6 +266,25 @@ libradv_files += radv_bc_decoder_spv
  
  radv_deps = []
  radv_flags = cc.get_supported_arguments(['-Wimplicit-fallthrough', '-Wshadow'])
@@ -35,6 +35,7 @@ index 20bb5d6..8ddf0fe 100644
 +    quasar_source_dir / 'src/sgpu_xirp.c',
 +    quasar_source_dir / 'src/sgpu_xir.c',
 +    quasar_source_dir / 'src/sgpu_program.c',
++    quasar_source_dir / 'src/sgpu_config.c',
 +  )
 +  radv_include_dirs += include_directories(quasar_source_dir / 'include')
 +  radv_flags += ['-DRADV_QUASAR_SHADOW=1', '-DSGPU_MESA_MAJOR=26']

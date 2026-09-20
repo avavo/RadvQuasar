@@ -1,6 +1,73 @@
 # Quasar — estado consolidado do port
 
-**Atual (2026-09-19, com ADB): RADV instala e executa código Quasar.**
+**Atual (2026-09-20, com ADB): a configuração de lançamento deixou de ser fixa.**
+`ac_shader_config` é derivado do programa emitido, do layout que o passe de
+argumentos do RADV publica e de constantes de perfil nomeadas do Xclipse 940.
+A prova de que é derivação, e não a mesma constante reescrita, é que shaders
+diferentes produzem configurações diferentes e executam:
+
+| Bloco | `num_vgprs` | `exec_size` | `RSRC3` | Resultado |
+| --- | ---: | ---: | --- | --- |
+| `1×1×1` | 1 | 64 | `0x80000020` | 1/1 correto |
+| `64×1×1` | 2 | 72 | `0x80000030` | 64/64 correto |
+
+`0x80000030` nunca foi opaco: sob o layout **GFX11** de `COMPUTE_PGM_RSRC3` é
+`INST_PREF_SIZE=3` mais `IMAGE_OP=1`, e o 3 é exatamente
+`DIV_ROUND_UP(align(72 + 3·64, 128), 128)` — a fórmula do próprio RADV com
+`instr_prefetch_distance=3`. Só o bit 31 é específico da peça.
+
+`radv_postprocess_binary_config()` **nunca rodava** no binário Quasar: é
+chamada dentro de `radv_shader_nir_to_asm()`, que o install ignora. Era por
+isso que as três palavras fixas chegavam intactas ao hardware. Ela continua
+sem ser usada, e por um motivo medido: a instrumentação de cache mostrou o
+binário ACO desta mesma peça com `rsrc1=0x402c0001` (`MEM_ORDERED=1`) e
+`rsrc3=0x00000000`, porque a função chaveia em `gfx_level` e o 940 é
+classificado como GFX10_3.
+
+Matriz no aparelho: `pass=8 unsupported=4 fail=0`. Workgroups
+`1, 32, 64, 128, 256, 512, 1024 × 1 × 1` executaram com `wrong=0
+guard_violations=0`. `8×8×1` e wave32 falham fechado com motivo nomeado. Duas
+conclusões que a matriz obriga a separar: wave size e workgroup size são
+coisas diferentes (o mesmo bloco de 32 falha sob wave32 e passa sob wave64, e
+um bloco de 64 falha quando wave32 é pedido), e `v0` carrega o índice relativo
+ao workgroup em todas as waves, não o índice dentro da wave — `1024×1×1` são
+16 waves de 64 lanes e todas as 1024 acertam.
+
+O cache voltou a ficar ativo em modo install: a identidade do backend (modo,
+`SGPU_ABI_VERSION`, `SGPU_CODEGEN_VERSION`, digest do perfil) entra no hash do
+pipeline. As duas direções da contaminação foram **medidas**, com o binário
+devolvido identificado no log pela primeira palavra executável: uma entrada
+ACO não satisfaz uma busca Quasar, uma entrada Quasar não satisfaz uma busca
+ACO, e shaders diferentes não compartilham entrada.
+[Relatório, logs e manifest](data/devices/SM-S926B/2026-09-20-radv-quasar-abi-01/RESULTS.md) ·
+[contrato ABI, bit a bit](quasar/docs/radv-quasar-abi.md).
+
+**Classificação vigente (2026-09-20):**
+
+- **PROVADO NO S926B:** configuração derivada reproduzindo as palavras
+  lançadas; duas configurações distintas para shaders distintos; workgroups de
+  1 a 1024 invocações em X; fail-closed para Y/Z e wave32 com motivo nomeado;
+  cache sem contaminação nas duas direções; ACO intacto no mesmo ICD;
+  regressões SGPU 14/14, 15/15, 23/23, 10/10, 11/11.
+- **PROVADO SÓ HOST:** build 846/846; `config 72/26` com
+  `launched_config_reproduced=1`; XIR 26/16, ISA 32/13, XIR multi 24/55 com
+  golden intacto; verificação de tipos do overlay 142 linhas extraídas.
+- **NÃO PROVADO:** que `MEM_ORDERED=0` e `IMAGE_OP=1` sejam *necessários* — o
+  ACO roda o mesmo shader com o oposto e também acerta. São o que o Quasar
+  lançou, nada além disso.
+- **NÃO PROVADO / UNSUPPORTED:** Y/Z, grids com mais de um workgroup, wave32,
+  UBOs, offsets dinâmicos, arrays de descriptors, LDS, scratch, barriers,
+  atomics, controle de fluxo, imagens, graphics, WSI, CTS.
+
+**Próximo gargalo real: alocação de registradores no emissor.** A janela é de
+dois VGPRs e `v1` é o registrador de endereço. É literalmente isso que impede
+workgroups em Y/Z — `TIDIG_COMP_CNT > 0` faria o hardware pré-carregar
+`v1`/`v2` com os thread ids — e é onde ALU genérico, recursos e CFG vão bater.
+Registradores antes de `sub`/`mul`.
+
+## Marco anterior — primeira instalação (2026-09-19)
+
+**RADV instala e executa código Quasar.**
 O primeiro caminho compute está fechado de ponta a ponta:
 
 `Vulkan app → RADV → NIR explicit-IO → Quasar XIR/emitter →
@@ -16,14 +83,15 @@ atual, conferido por SHA-256 no aparelho e passou duas vezes. Um shader fora do
 subconjunto falhou fechado (`-ENOTSUP`, sem fallback ACO); sem a opção Quasar,
 o caminho ACO normal continua passando.
 
-O instalador é opt-in por `RADV_QUASAR_INSTALL=1` e valida o ABI medido:
-três user SGPRs, descriptor set 0 em `s2`, wave64 e bloco 64×1×1. Não há VA de
-shader hardcoded; a VA vem do upload do RADV. `RSRC1/2/3` ainda são o perfil
-fixo comprovado do primeiro kernel, portanto isto é um slice compute funcional,
-não um compilador/driver genérico.
+O instalador é opt-in por `RADV_QUASAR_INSTALL=1`. Não há VA de shader
+hardcoded; a VA vem do upload do RADV. Naquele marco o gate era uma comparação
+literal com o primeiro kernel — três user SGPRs, set 0 em `s2`, wave64, bloco
+64×1×1 — e `RSRC1/2/3` eram o perfil fixo capturado. Ambos foram substituídos
+por derivação em 2026-09-20; o que segue abaixo preserva o estado como era
+descrito então.
 [Relatório, logs e manifest](data/devices/SM-S926B/2026-09-19-radv-quasar-install-01/RESULTS.md).
 
-**Classificação vigente:**
+**Classificação naquele marco:**
 
 - **PROVADO NO S926B:** cadeia Vulkan/RADV/Quasar acima, dois SSBOs, 64 lanes,
   queue completion/readback/guards; regressões XIR 14/14, dois SSBOs 15/15,

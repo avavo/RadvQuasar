@@ -184,6 +184,18 @@ int sgpu_xirp_encode_profile(const struct sgpu_xirp_program *program,
                              const struct sgpu_xirp_profile *profile,
                              uint32_t *destination, size_t bytes);
 
+/* Same, and additionally reports what the emitted program requires: register
+ * high-water marks, LDS, scratch, executable size and which launch values it
+ * reads.  That report is the only input the COMPUTE_PGM_RSRC derivation in
+ * sgpu_config.h takes from the shader, so no launch field is ever a constant
+ * carried over from an earlier kernel.  `usage` may be NULL. */
+struct sgpu_shader_usage;
+int sgpu_xirp_encode_usage(const struct sgpu_xirp_program *program,
+                           const struct sgpu_xirp_bindings *bindings,
+                           const struct sgpu_xirp_profile *profile,
+                           uint32_t *destination, size_t bytes,
+                           struct sgpu_shader_usage *usage);
+
 /* Single-resource form, kept so every existing caller and regression stays
  * byte-identical: equivalent to a one-entry table. */
 int sgpu_xirp_encode(const struct sgpu_xirp_program *program,

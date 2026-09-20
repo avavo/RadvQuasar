@@ -29,4 +29,18 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
 int sgpu_nir_compile_program(struct nir_shader *nir,
                              const struct sgpu_xir_resource *resource,
                              uint32_t *destination, size_t bytes, FILE *log);
+
+/* Same, and additionally reports what the emitted program requires and a
+ * digest of the lowered program plus its resource table.  Those two outputs
+ * are what the caller needs to derive the launch configuration and to build a
+ * cache key that cannot confuse two different shaders; see sgpu_config.h.
+ * Both out pointers may be NULL.  The digest is 0 when the legacy deref path
+ * produced the program, because that path has no compositional form to hash --
+ * a caller using the digest in a cache key must treat 0 as "do not cache". */
+struct sgpu_shader_usage;
+int sgpu_nir_compile_program_full(struct nir_shader *nir,
+                                  const struct sgpu_xir_resource *resource,
+                                  uint32_t *destination, size_t bytes, FILE *log,
+                                  struct sgpu_shader_usage *usage,
+                                  uint64_t *program_digest);
 #endif

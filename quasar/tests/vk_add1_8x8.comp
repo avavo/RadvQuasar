@@ -1,0 +1,31 @@
+/* Negative case for the workgroup matrix: the same B[id] = A[id] + 1, but
+ * with the workgroup extended in Y.
+ *
+ * This must be refused, and refused for the stated reason rather than
+ * approximated. A workgroup with a Y extent needs TIDIG_COMP_CNT >= 1, which
+ * has the hardware preload the thread id Y into v1 at wave launch -- and the
+ * Quasar emitter uses v1 as a scratch address register. The two uses cannot
+ * coexist until the emitter has a register allocator, so the install path
+ * reports "workgroup size uses Y or Z" with program_installed=0 and
+ * aco_compiled=0.
+ *
+ * ACO compiles this shader normally in the same ICD, which is what keeps the
+ * refusal honest: the shader is valid, Quasar simply cannot build it yet.
+ */
+#version 450
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(set = 0, binding = 0, std430) readonly buffer InputA {
+    uint a[];
+};
+
+layout(set = 0, binding = 1, std430) writeonly buffer OutputB {
+    uint b[];
+};
+
+void main()
+{
+    uint id = gl_LocalInvocationID.y * 8u + gl_LocalInvocationID.x;
+    b[id] = a[id] + 1u;
+}
