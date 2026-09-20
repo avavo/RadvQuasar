@@ -80,6 +80,16 @@ if ($QuasarSourceDirectory) {
     }
 }
 
+# Git for Windows may check out Mesa's include/android_stub/sync/sync.h
+# symlink as a one-line text file when Developer Mode/symlink support is off.
+# Materialise only that exact link target; a real header is never overwritten.
+$stubSync = Join-Path $source 'include/android_stub/sync/sync.h'
+$stubSyncTarget = Join-Path $source 'include/android_stub/android/sync.h'
+if ((Test-Path -LiteralPath $stubSync) -and (Test-Path -LiteralPath $stubSyncTarget) -and
+    ((Get-Content -LiteralPath $stubSync -Raw).Trim() -eq '../android/sync.h')) {
+    Copy-Item -LiteralPath $stubSyncTarget -Destination $stubSync -Force
+}
+
 # The official glslang release contains glslang.exe. The reviewed setup used an
 # identical copy named glslangValidator.exe because Mesa looks up that name.
 $glslangArchiveItem = $null
