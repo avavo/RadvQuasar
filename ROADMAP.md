@@ -17,7 +17,8 @@ quantidade de código. O status vigente está em [docs/current-status.md](docs/c
 | 8b. Mesa 26.3.0 + alocador de registradores | concluída no subconjunto | ICD 26.3-devel validado no S926B; RA virtual→VGPR com lifetimes; `v1` fixo removido; `8×8×1` X/Y empacotados |
 | 8c. Backend sequencial + pressão de registradores | concluída no subconjunto | frontend e encoder emitem instrução a instrução; allocator usado por kernels reais (4 VGPRs, 2 loads, 3 recursos) no S926B, com ACO como controle |
 | 8d. ALU inteira com encoding medido | concluída no subconjunto | VOP2 mais VOP1 not e VOPC/VCC select validados no S926B contra ACO; mul VOP3 continua fora |
-| 8e. TGID.x e fechamento P5 | concluída no subconjunto | TGID.x em s3, grid de 8 workgroups, bindings esparsos e matriz final; limites restantes fail-closed |
+| 8e. TGID.x e matriz consolidada | concluída no subconjunto | TGID.x em s3, grid de 8 workgroups, bindings esparsos e matriz consolidada; limites restantes fail-closed |
+| 8f. Constantes varridas e CFG achatado | concluída no subconjunto | 16 constantes de add medidas e executadas; `if`/`else`, `if` aninhado e laço de contagem constante passam; store condicional e laço variável seguem UNSUPPORTED com motivo |
 | 9a. Primeiro triângulo | próximo | primeiro vertex/fragment pipeline com saída observável no Xclipse 940 |
 | 9b. Graphics e WSI | futuro | pipeline gráfico, texturas/depth/blending e apresentação Android |
 
@@ -66,35 +67,48 @@ quantidade de código. O status vigente está em [docs/current-status.md](docs/c
 A [matriz consolidada](quasar/docs/compute-matrix.md) é a autoridade sobre o
 que está `PROVEN`, `IMPLEMENTED / NOT PROVEN`, `NOT TESTED` e `UNSUPPORTED`.
 
-Resumo honesto: o compute deixou de ser o bloqueador para shaders **escalares
-lineares** (ALU inteira completa, allocator até 10 VGPRs provados, 3 SSBOs,
-workgroup X/Y-empacotado, TGID.x, multi-workgroup, cache, fail-closed). Ele
-**continua** sendo o bloqueador para qualquer shader com **controle de fluxo**,
-que é UNSUPPORTED — e CFG não é só `if`/`loop`: o allocator precisa deixar de
-calcular live range sobre índice linear e passar a calcular sobre grafo.
+Resumo honesto, revisado depois de medir: o compute deixou de ser o bloqueador
+para shaders escalares (ALU inteira completa, constantes varridas, allocator
+até 10 VGPRs, 3 SSBOs, workgroup X/Y-empacotado, TGID.x, multi-workgroup,
+cache, fail-closed) **e** para o controle de fluxo que o NIR achata — `if`/`else`,
+`if` aninhado e laços de contagem constante chegam como um bloco e passam.
 
-Isso é relevante para a decisão de iniciar Graphics: um vertex/fragment shader
-mínimo pode caber no subconjunto linear, mas qualquer shader real vai bater em
-CFG. Começar Graphics antes de CFG é uma escolha defensável para provar o
-caminho de pipeline, não um sinal de que o compilador está pronto.
+Uma versão anterior deste documento afirmava que controle de fluxo bloqueava
+"qualquer shader real". Isso estava errado: o NIR do RADV resolve a maior parte
+antes do backend. Ficam duas formas, bem menores:
+
+- **store condicional** — precisa de máscara de execução; encoding a medir, o
+  allocator não muda;
+- **laço de contagem variável** — precisa de branch para trás e live range
+  sobre grafo.
+
+Isso muda a leitura sobre iniciar Graphics: um vertex/fragment shader simples
+provavelmente cabe no subconjunto atual, que é mais largo do que se pensava.
 
 ## Prioridade imediata
 
-1. **CFG (blocos, branch, phi, loop).** Maior item isolado pendente do compute
-   e pré-requisito para shaders reais em qualquer estágio, não só compute.
-2. **P6: primeiro triângulo.** Preservar as matrizes compute como regressão e
-   abrir o caminho vertex/fragment mínimo. Pode andar em paralelo com CFG desde
-   que o shader do triângulo caiba no subconjunto linear.
-2. **P7: pipeline gráfico.** Estado de rasterização e ligação dos estágios.
-3. **P8: texturas, depth e blending.**
-4. **P9: WSI Android.**
-5. **P10: CTS focado e aplicações reais.**
+1. **Store condicional.** O mais barato do que sobrou de controle de fluxo:
+   precisa de máscara de execução (`v_cmp`, `s_and_saveexec_b64`, restaurar
+   `exec`), e o allocator **não** muda porque a execução continua linear. É
+   encoding a medir neste aparelho, pelo mesmo método já usado para a ALU.
+2. **Laço de contagem variável.** Precisa de branch para trás e de live range
+   sobre grafo — dentro de um laço, um valor definido depois de um uso ainda
+   está vivo na iteração seguinte, o que um índice linear não expressa. É o
+   item que realmente exige reescrever a análise de tempo de vida.
+3. **P6: primeiro triângulo.** Preservar as matrizes compute como regressão e
+   abrir o caminho vertex/fragment mínimo. Pode andar em paralelo com os itens
+   acima: `if`/`else` e laços de contagem conhecida já passam, então um shader
+   gráfico simples provavelmente cabe no subconjunto atual.
+4. **P7: pipeline gráfico.** Estado de rasterização e ligação dos estágios.
+5. **P8: texturas, depth e blending.**
+6. **P9: WSI Android.**
+7. **P10: CTS focado e aplicações reais.**
 
-Backlog compute explicitamente não fechado: mul VOP3, constantes não varridas,
-TGID.y/z, UBO/dynamic descriptors/arrays, CFG, LDS/barriers, atomics e
-images/samplers. Esses itens não devem ser esquecidos, mas não prolongam P5:
-o backend os recusa com segurança e o relatório final distingue
-`UNSUPPORTED` de `NOT TESTED`.
+Backlog compute explicitamente não fechado: mul VOP3, constantes no add
+escalar (PUSH) e nas demais operações, TGID.y/z, UBO/dynamic descriptors/
+arrays, store condicional, laço de contagem variável, LDS/barriers, atomics e
+images/samplers. O backend os recusa com segurança, e a matriz distingue
+`UNSUPPORTED` (motivo técnico registrado) de `NOT TESTED` (não medido).
 
 ## Gates
 

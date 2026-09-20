@@ -32,6 +32,22 @@ Atualizado em 2026-09-20.
   bindings esparsos `{0,2}` preservados; TGID.x medido em `s3`; grid de 8
   workgroups validado contra ACO. Matriz 15/0/0 e regressão P5 9/3/0.
 
+- **Constantes e controle de fluxo achatado:** varredura ACO de k = 0..100
+  neste aparelho e 16 constantes de add executadas (`1..64` no campo inline
+  `0x80+k`, `≥65` em duas palavras, `0` dobrado). `if`/`else` (5 VGPRs), `if`
+  aninhado com dois `bcsel` (6 VGPRs) e laço de contagem constante desenrolado
+  passam — o NIR os achata antes do backend. O caso aninhado exigiu emitir o
+  compare preguiçosamente, porque VCC é um único registrador de wave. Matriz
+  35/2/0.
+
+## Restante do compute
+
+1. **Store condicional.** Precisa de máscara de execução (`v_cmp`,
+   `s_and_saveexec_b64`, restaurar `exec`); é encoding a medir neste aparelho,
+   e o allocator não muda porque a execução continua linear.
+2. **Laço de contagem variável.** Precisa de branch para trás e de live range
+   sobre grafo, o que exige reescrever a análise de tempo de vida.
+
 ## Próximo: Graphics
 
 1. Primeiro triângulo, mantendo compute como regressão.
@@ -40,10 +56,13 @@ Atualizado em 2026-09-20.
 4. WSI Android.
 5. CTS focado e aplicações reais.
 
-O backlog compute permanece fail-closed: mul VOP3, constantes não varridas,
-TGID.y/z, UBO/dynamic descriptors/arrays, CFG, LDS/barriers, atomics e
-images/samplers. O fechamento não os promove a suportados; apenas deixa a
-fronteira precisa o bastante para o bring-up gráfico começar.
+O backlog compute permanece fail-closed: mul VOP3, constantes no add escalar
+(PUSH) e nas demais operações, TGID.y/z, UBO/dynamic descriptors/arrays, store
+condicional, laço de contagem variável, LDS/barriers, atomics e
+images/samplers. Nada disso é promovido a suportado; a fronteira está medida o
+bastante para o bring-up gráfico começar, e `if`/`else` mais laços de contagem
+conhecida já passam, o que torna um shader gráfico simples plausível dentro do
+subconjunto atual.
 
 A matriz consolidada de compute (PROVEN / IMPLEMENTED / NOT TESTED /
 UNSUPPORTED) está em [`compute-matrix.md`](compute-matrix.md). A tabela de o

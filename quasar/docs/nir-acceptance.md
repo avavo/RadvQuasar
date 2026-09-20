@@ -63,11 +63,12 @@ sequence exactly — `golden_equivalence=1` in the host suite, and identical
 | workgroup `8 × 8 × 1` | packed ids | PROVEN ON S926B | extraction constants read from the ACO binary on this device |
 | workgroup Y other than 8×8 | refused | UNSUPPORTED | only that packing has been measured |
 | workgroup Z > 1 | refused | UNSUPPORTED | needs `TIDIG_COMP_CNT=2`; delivery never measured on this part |
-| multiple basic blocks / any CF | refused | UNSUPPORTED | see §4 |
+| multiple basic blocks | refused | UNSUPPORTED | see §4. Note this is narrower than "any control flow": the NIR flattens if/else into bcsel and unrolls constant-trip loops before this pass sees them, so those arrive as one block and are accepted |
 | `load_const`, scalar 32-bit | accepted, folded | PROVEN ON S926B | non-scalar or non-32-bit refused |
 | `nir_op_mov` | scalar, or `desc.z`, or a local-id component | PROVEN ON S926B | a swizzle on a scalar is refused rather than ignored |
 | `nir_op_vec2(desc.x, desc.y)` | names a resource | PROVEN ON S926B | any other vec2 refused |
-| `nir_op_iadd` reg + literal | literal ∈ {1}, or {2} over a load at byte 0 | PROVEN ON S926B | the VOP2 inline field encodes 0..64, but only these have run — field width is not evidence |
+| `nir_op_iadd` reg + literal | any 32-bit literal | PROVEN ON S926B | swept on this device: 1..64 in the inline field as 0x80+k, >=65 as src0=255 plus a trailing literal DWORD, 0 folded as the identity. 16 values executed |
+| `nir_op_bcsel` | accepted | PROVEN ON S926B | the compare feeding it is emitted lazily at this point, because VCC is a single wave register |
 | `nir_op_iadd` reg + reg | accepted | PROVEN ON S926B | `v_add_nc_u32` with two distinct VGPR operands; `vk_live3`/`vk_live4` |
 | `nir_op_iadd` const + const | folded | PROVEN HOST ONLY | never reaches the GPU |
 | `nir_op_ishl` / `nir_op_imul` by 2 or 4 | `SGPU_XIRP_SCALE` | PROVEN ON S926B | emitted as repeated `v_add_nc_u32`, the only multiply with evidence |
@@ -144,17 +145,53 @@ known, but a safe two-word instruction emitter has not been implemented.
 
 ---
 
-## 4. Control flow
+## 4. Control flow — narrower than it looks
 
 `sgpu_nir_lower_explicit` refuses anything that is not exactly one
-`nir_cf_node_block`. The XIR has no branch, no label and no phi, and the
-encoder emits a straight line ending in `s_endpgm`.
+`nir_cf_node_block`, and the XIR has no branch, label or phi. But that is not
+the same as refusing control flow, and the difference was **measured** rather
+than assumed:
 
-This is genuinely untouched work rather than a near miss: it needs a branch
-encoding, a notion of basic blocks in XIR, and an allocator that computes live
-ranges across a control-flow graph rather than over one linear instruction
-index. The current allocator's live range is a pair of instruction indices,
-which is only meaningful inside one block.
+| Source form | What NIR delivers | Status |
+| --- | --- | --- |
+| `if`/`else` producing a value | `ult` + `bcsel`, one block | PROVEN ON S926B |
+| nested `if` producing a value | two `bcsel`, one block | PROVEN ON S926B |
+| `for` with a constant trip count | unrolled, one block | PROVEN ON S926B |
+| `if`/`else` with a **store** in each arm | multiple blocks | UNSUPPORTED |
+| `for` with a **variable** trip count | multiple blocks | UNSUPPORTED |
+
+RADV's NIR flattens the first three before the Quasar seam sees them, so what
+actually needs a CFG is narrower: a **conditional side effect**, and a
+**variable-trip loop**.
+
+An earlier version of this document claimed control flow blocked "most real
+code". That was wrong, and the correction is worth keeping visible: the
+boundary has to be measured, not inferred from the fact that the backend has no
+branch instruction.
+
+The two remaining cases have very different costs:
+
+* **Conditional store** needs an execution mask — `v_cmp`, then
+  `s_and_saveexec_b64`, the body, and restoring `exec`. Those scalar encodings
+  have not been dumped from this part yet. The allocator does **not** change,
+  because execution stays linear, so this is encoding to measure.
+* **Variable-trip loop** needs a backward branch and live ranges over a graph.
+  Inside a loop a value defined after a use is still live on the next
+  iteration, which a linear instruction index cannot express. This is the one
+  that requires rewriting the liveness analysis.
+
+### Predicates and VCC
+
+`v_cmp_lt_u32` writes VCC, a single wave-wide register, so two predicates
+cannot be live at once. NIR is free to schedule both compares of a nested
+select before either use, and the second would clobber the first — which is
+exactly what happened, and it failed closed with `-ENOTSUP` rather than
+producing wrong results.
+
+The pass emits the compare **lazily**, at the point of its consumer, keeping
+each VCC live range one instruction long. A predicate used twice emits the
+compare twice, which is correct and cheaper than spilling VCC to an SGPR pair.
+A construction needing two simultaneous predicates would still need that spill.
 
 ---
 

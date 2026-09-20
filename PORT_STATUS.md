@@ -1,6 +1,42 @@
 # Quasar — estado consolidado do port
 
-## Marco atual (2026-09-20, P5.2): 10 VGPRs no aparelho e matriz consolidada
+## Marco atual (2026-09-20): constantes varridas, CFG achatado aceito
+
+**Uma correção de avaliação, registrada primeiro.** A conclusão anterior de que
+"CFG bloqueia a maior parte de código real" estava pessimista demais. O NIR do
+RADV **achata `if`/`else` em `bcsel` e desenrola laços de contagem constante**
+antes do Quasar ver o shader, então essas formas chegam como um bloco só e
+passam. Isso foi medido, não presumido.
+
+**PROVADO NO S926B:** `if`/`else` (11 instr, 5 VGPRs), `if` aninhado com dois
+`bcsel` (15 instr, 6 VGPRs) e laço de contagem constante desenrolado (10 instr)
+— todos com controle ACO do mesmo SPIR-V no mesmo ICD e saída idêntica.
+
+**Constantes do add varridas.** O domínio era `{1}` mais `{2}` sobre load no
+byte 0, com as duas restrições acopladas por acidente. Varredura ACO neste
+aparelho (k = 0..100): `1..64` no campo inline `0x80+k` — exatamente o word que
+o encoder já emitia — e `≥65` na forma de duas palavras (`src0=255` + literal).
+16 constantes executadas batendo com ACO; `0` dobrado como identidade. O
+acoplamento com o offset do acesso caiu.
+
+**Bug encontrado pelo `if` aninhado:** `v_cmp_lt_u32` escreve VCC, que é um
+único registrador de wave, e o NIR agendava os dois compares antes de qualquer
+uso. Corrigido emitindo o compare preguiçosamente, no ponto do consumidor, de
+modo que cada live range de VCC tem uma instrução. Falhava fechado antes da
+correção (`-ENOTSUP`), nunca com resultado errado.
+
+Matriz `pass=35 unsupported=2 fail=0` (era 16). Regressão P5 intacta
+`pass=9 unsupported=3 fail=0`, seis suítes host passando.
+
+[Relatório](data/devices/SM-S926B/2026-09-20-p52-constants-cfg/RESULTS.md) ·
+**[matriz consolidada](quasar/docs/compute-matrix.md)**
+
+**Resta UNSUPPORTED, agora com o motivo exato em vez de "CFG":** store
+condicional (precisa de máscara de execução — encoding a medir, o allocator não
+muda) e laço de contagem variável (precisa de branch para trás e live range
+sobre grafo — esse exige reescrever a análise de tempo de vida).
+
+## Marco anterior (2026-09-20, P5.2): 10 VGPRs no aparelho e matriz consolidada
 
 **PROVADO NO S926B:** `vk_live8.comp` mantém oito valores independentes vivos
 ao mesmo tempo — 22 instruções XIR, 20 valores virtuais, **`num_vgprs=10`**

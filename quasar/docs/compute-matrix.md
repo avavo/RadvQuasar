@@ -27,7 +27,9 @@ resultado conta como PASS se o Quasar não instalou (`program_installed=1`,
 | --- | --- | --- |
 | **ALU inteira** | PROVEN | `sub`, `and`, `or`, `xor`, `not`, `shl`, `lshr`, `ashr`, `min`, `max`, `compare`, `select`. Todos os opcodes lidos de binários ACO **deste aparelho** |
 | ALU: `mul` | NOT TESTED | encoding decodificado (VOP3 `v_mul_lo_u32` `0x32c`), não implementado |
-| ALU: immediates | PROVEN (parcial) | add com `{1, 2}` provado. Demais constantes são materializadas em registrador com `v_mov_b32`; o campo inline 0..64 **não** foi varrido |
+| ALU: constantes no add | PROVEN | varredura ACO neste aparelho (k = 0..100) e 16 valores executados: `1..64` no campo inline `0x80+k`, `≥65` na forma de duas palavras (`src0=255` + literal), `0` dobrado como identidade. O acoplamento antigo "+2 só sobre load no byte 0" caiu — o campo inline não depende do offset do acesso |
+| ALU: constantes no add **escalar** (PUSH) | NOT TESTED | aquele caminho usa `s_add_u32` (SOP2), não `v_add_nc_u32` (VOP2). A varredura mediu a forma vetorial; o resultado não se estende |
+| ALU: constantes nas outras operações | NOT TESTED | o grupo VOP2 não teve forma com constante inline dumpada; um literal é materializado em registrador antes da operação |
 | ALU: operações encadeadas | PROVEN | `live4` (4 adds), `live8` (22 instr XIR, 7 adds) |
 | **Register allocation** | PROVEN | linear-scan virtual→VGPR com lifetimes e reuso; **10 VGPRs** derivados em `live8`, e o campo `RSRC1.VGPRS` mudou de 0 para 2 acompanhando |
 | Pressão de VGPR: 4 / 8 / 10 | PROVEN | `live3`=3, `live4`=4, `live8`=10 |
@@ -40,9 +42,12 @@ resultado conta como PASS se o Quasar não instalou (`program_installed=1`,
 | **Descriptors** | PROVEN | resolução `(set, binding)` → slot; binding esparso corrigido e validado |
 | Dynamic offsets | NOT TESTED | não implementado |
 | Descriptor indexing | NOT TESTED | índice de array de recurso diferente de zero é recusado |
-| **Control flow (CFG)** | UNSUPPORTED | o XIR não tem branch nem phi, e o allocator calcula live range sobre um índice linear de instrução, válido só dentro de um bloco. Mais de um `nir_cf_node_block` é recusado |
-| Phi | UNSUPPORTED | consequência direta do acima |
-| Loops | UNSUPPORTED | idem |
+| **`if`/`else` produzindo um valor** | PROVEN | o NIR achata em `ult` + `bcsel` antes do Quasar: chega como um bloco só. 11 instr, 5 VGPRs |
+| **`if` aninhado produzindo um valor** | PROVEN | dois `bcsel`, ainda um bloco. 15 instr, 6 VGPRs. Exigiu emitir o compare preguiçosamente, porque VCC é único (ver §"predicados") |
+| **`for` com trip count constante** | PROVEN | o NIR desenrola; chega como um bloco. 10 instr, 3 VGPRs |
+| `if`/`else` com **store** em cada ramo | UNSUPPORTED | efeito colateral condicional precisa de máscara de execução: `v_cmp`, `s_and_saveexec_b64`, corpo, restauração de `exec`. Esses encodings escalares não foram dumpados deste aparelho ainda. **O allocator não muda** — a execução continua linear — então é encoding a medir, não análise a reescrever |
+| `for` com trip count **variável** | UNSUPPORTED | precisa de branch para trás e de live range sobre grafo: dentro de um laço um valor definido depois de um uso ainda está vivo na iteração seguinte, o que um índice linear de instrução não expressa |
+| Phi explícito no XIR | NOT TESTED | não foi necessário até agora, porque o NIR converte os casos achatáveis em `bcsel` |
 | **Workgroup local X** | PROVEN | `N × 1 × 1` para N = 1, 32, 64, 128, 256, 512, 1024 |
 | Workgroup local Y | PROVEN (só `8×8×1`) | IDs X/Y empacotados em `v0` com `TIDIG_COMP_CNT=1`; extração lida do ACO desta peça |
 | Workgroup local Y (outras formas) | UNSUPPORTED | só a compactação `8×8` foi medida |
@@ -70,13 +75,35 @@ resultado conta como PASS se o Quasar não instalou (`program_installed=1`,
 ## Contagens de regressão vigentes
 
 ```
-p6_device_matrix   pass=16 unsupported=0 fail=0
+p6_device_matrix   pass=35 unsupported=2 fail=0
 abi_device_matrix  pass=9  unsupported=3 fail=0
-host:  xir_prog 26/16 · isa 32/13 · xirp_multi 25/55 · config 79/26
+host:  xir_prog 27/15 · isa 32/13 · xirp_multi 28/54 · config 79/26
        xirp_ra 8/2 · xirp_formats 3/3
 ```
 
-As três recusas de `abi_device_matrix` são wave32 deliberadas.
+As três recusas de `abi_device_matrix` são wave32 deliberadas. As duas de
+`p6_device_matrix` são o store condicional e o laço de contagem variável, cada
+uma com o motivo nomeado no log.
+
+---
+
+## Predicados e VCC
+
+`v_cmp_lt_u32` escreve **VCC**, um único registrador de wave: dois predicados
+não podem estar vivos ao mesmo tempo. O NIR é livre para agendar os dois
+compares de um select aninhado antes de qualquer um dos usos, e o segundo
+sobrescreveria o primeiro.
+
+O backend resolve isso emitindo o compare **preguiçosamente**, no ponto do
+consumidor, de modo que cada live range de VCC tem uma instrução de
+comprimento. Um predicado usado duas vezes emite o compare duas vezes, o que é
+correto e mais barato que salvar VCC num par de SGPRs. Antes dessa correção o
+caso aninhado falhava fechado (`-ENOTSUP`), nunca com resultado errado.
+
+A consequência a ter em vista: **um predicado ainda não pode atravessar uma
+instrução que escreva VCC**. Enquanto os consumidores são selects imediatos
+isso não aparece; qualquer construção futura que precise de dois predicados
+simultâneos vai precisar de salvamento em SGPR.
 
 ---
 
@@ -85,11 +112,16 @@ As três recusas de `abi_device_matrix` são wave32 deliberadas.
 Vale registrar a dependência, porque ela determina a ordem do trabalho
 restante e não é óbvia pela lista:
 
-1. **CFG é o maior item isolado e bloqueia mais do que parece.** Não é só
-   `if`/`loop`: o allocator precisa deixar de calcular live range sobre um
-   índice linear e passar a calcular sobre um grafo. Enquanto isso não existir,
-   qualquer shader com desvio é recusado — o que inclui a maior parte de código
-   real.
+1. **"CFG" não é um item único, e a parte que o NIR resolve já funciona.** Esta
+   distinção foi medida, não presumida: o RADV achata `if`/`else` em `bcsel` e
+   desenrola loops de contagem constante antes do Quasar ver o shader, então
+   essas formas chegam como um bloco só e passam. O que sobra são duas coisas
+   bem menores e de custos muito diferentes:
+   - **store condicional** precisa de máscara de execução. É *encoding a
+     medir*: `v_cmp`, `s_and_saveexec_b64`, restaurar `exec`. O allocator não
+     muda, porque a execução continua linear. É o item mais barato da lista.
+   - **laço de contagem variável** precisa de branch para trás e de live range
+     sobre grafo. Esse sim exige reescrever a análise de tempo de vida.
 2. **LDS depende de barriers**, e barriers dependem de entender a semântica de
    sincronização medida nesta peça, não presumida de outra AMD.
 3. **Images/samplers dependem do ABI de descriptor de imagem**, que é um
@@ -97,5 +129,13 @@ restante e não é óbvia pela lista:
 4. **64-bit e vectors são independentes** dos anteriores e provavelmente o
    caminho mais curto para ampliar cobertura de shaders reais.
 
-O compute deixou de ser o bloqueador para operações escalares lineares. Ele
-**continua** sendo o bloqueador para qualquer shader com controle de fluxo.
+Avaliação honesta, revisada depois da medição: o compute deixou de ser o
+bloqueador para operações escalares **e** para o controle de fluxo que o NIR
+achata, que é a maior parte do `if`/`else` e dos laços de contagem conhecida.
+Ele **continua** sendo o bloqueador para efeito colateral condicional, laço de
+contagem variável, e tudo que está como NOT TESTED acima.
+
+Uma avaliação anterior afirmou que controle de fluxo bloqueava "a maior parte
+de código real". Isso estava errado e ficou registrado: a medição mostrou que
+o NIR resolve a maior parte antes do backend. A lição é a de sempre neste
+projeto — medir a fronteira em vez de inferi-la.

@@ -1,5 +1,20 @@
 # Quasar — Project Status
 
+> 2026-09-20: constantes do add varridas e controle de fluxo achatado aceito.
+> **Correção de avaliação:** dizer que "CFG bloqueia a maior parte de código
+> real" estava pessimista demais — o NIR do RADV achata `if`/`else` em `bcsel`
+> e desenrola laços de contagem constante antes do Quasar, então essas formas
+> chegam como um bloco e passam. PROVADO NO S926B: `if`/`else` (5 VGPRs), `if`
+> aninhado com dois `bcsel` (6 VGPRs), laço desenrolado, e 16 constantes de add
+> (`1..64` inline `0x80+k`, `≥65` em duas palavras, `0` dobrado) — todas
+> batendo com ACO. Um bug apareceu no caso aninhado: `v_cmp` escreve VCC, que é
+> único, e o NIR agendava os dois compares antes dos usos; corrigido emitindo o
+> compare preguiçosamente no consumidor. Falhava fechado, nunca errado.
+> Matriz `pass=35 unsupported=2 fail=0`. Resta store condicional (encoding a
+> medir) e laço variável (live range sobre grafo).
+> [Resultado](data/devices/SM-S926B/2026-09-20-p52-constants-cfg/RESULTS.md) ·
+> [matriz](quasar/docs/compute-matrix.md).
+
 > 2026-09-20 (P5.2): oito valores vivos ao mesmo tempo no S926B —
 > `num_vgprs=10` derivado, 22 instruções XIR, `exec_size=156`, 64/64 corretos
 > e saída idêntica à do ACO. **`RSRC1` passou a `0x002c0002`**: o campo `VGPRS`

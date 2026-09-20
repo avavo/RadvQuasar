@@ -3,7 +3,43 @@
 Atualizado em 2026-09-20. Este é o índice vigente; documentos com data no nome
 são snapshots históricos e preservam o estado conhecido quando foram escritos.
 
-## Resultado vigente (2026-09-20, P5.2): 10 VGPRs e matriz consolidada
+## Resultado vigente (2026-09-20): constantes varridas e CFG achatado
+
+**PROVADO NO S926B — e uma correção de avaliação.** A conclusão anterior de
+que "CFG bloqueia a maior parte de código real" estava pessimista demais, e só
+apareceu porque foi medido em vez de presumido: o NIR do RADV **achata
+`if`/`else` em `bcsel` e desenrola laços de contagem constante** antes do
+Quasar ver o shader.
+
+| Forma no GLSL | O que o NIR entrega | Quasar |
+| --- | --- | --- |
+| `if`/`else` produzindo valor | `ult` + `bcsel`, um bloco | **PROVEN** (11 instr, 5 VGPRs) |
+| `if` aninhado | dois `bcsel`, um bloco | **PROVEN** (15 instr, 6 VGPRs) |
+| `for` trip count constante | desenrolado | **PROVEN** (10 instr) |
+| `if`/`else` com store em cada ramo | múltiplos blocos | UNSUPPORTED |
+| `for` trip count variável | múltiplos blocos | UNSUPPORTED |
+
+O que exige CFG de verdade é **efeito colateral condicional** e **laço de
+contagem variável** — não `if` em geral.
+
+**Constantes varridas.** O domínio era `{1}` mais `{2}` sobre load no byte 0,
+com as duas restrições acopladas por acidente. Varredura ACO neste aparelho
+(k = 0..100) mostrou `1..64` no campo inline `0x80+k` — exatamente o word que o
+encoder já emitia — e `≥65` na forma de duas palavras. 16 constantes
+executadas, todas batendo com ACO; `0` é dobrado como identidade.
+
+**Um bug que o `if` aninhado revelou:** `v_cmp` escreve VCC, que é único, e o
+NIR agendava os dois compares antes de qualquer uso. Corrigido emitindo o
+compare preguiçosamente, no ponto do consumidor. Falhava fechado antes da
+correção, nunca com resultado errado.
+
+Matriz: **`p6_device_matrix pass=35 unsupported=2 fail=0`** (era 16).
+Regressão P5 intacta: `pass=9 unsupported=3 fail=0`.
+
+- [Relatório](../data/devices/SM-S926B/2026-09-20-p52-constants-cfg/RESULTS.md)
+- **[Matriz consolidada de compute](../quasar/docs/compute-matrix.md)**
+
+## Resultado anterior (2026-09-20, P5.2): 10 VGPRs e matriz consolidada
 
 **PROVADO NO S926B:** um kernel com oito valores independentes vivos ao mesmo
 tempo executou corretamente — 22 instruções XIR, 20 valores virtuais,
