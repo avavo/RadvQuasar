@@ -60,6 +60,7 @@ int sgpu_xirp_allocate(const struct sgpu_xirp_program *program,
             uses[use_count++] = in->src0;
             break;
         case SGPU_XIRP_LSHL_ADD:
+        case SGPU_XIRP_ALU:
             has_dst = true;
             uses[use_count++] = in->src0;
             uses[use_count++] = in->src1;
@@ -611,6 +612,46 @@ static unsigned emit_vadd_reg(uint32_t *out, unsigned n, unsigned dst,
     return n;
 }
 
+/* VOP2 register/register: vdst = op(src0, vsrc1).
+ *
+ * The VOP2 opcode sits in bits[30:25], so the word is op << 25 with the same
+ * operand layout the add already uses. Every opcode below was read out of an
+ * ACO binary compiled for this SM-S926B (`RADV_QUASAR_DUMP_ACO=1`), one
+ * shader per operation. v_lshrrev_b32 independently agrees with the opcode
+ * the packed local-id extraction has been executing since the 8x8x1 work,
+ * which is a useful cross-check that these fields are being read correctly. */
+static uint32_t vop2_opcode(uint8_t alu, bool *reversed)
+{
+    *reversed = false;
+    switch (alu) {
+    case SGPU_ALU_SUB:  return 0x26u << 25; /* v_sub_nc_u32  */
+    case SGPU_ALU_AND:  return 0x1bu << 25; /* v_and_b32     */
+    case SGPU_ALU_OR:   return 0x1cu << 25; /* v_or_b32      */
+    case SGPU_ALU_XOR:  return 0x1du << 25; /* v_xor_b32     */
+    case SGPU_ALU_MIN:  return 0x13u << 25; /* v_min_u32     */
+    case SGPU_ALU_MAX:  return 0x14u << 25; /* v_max_u32     */
+    /* The shift instructions are the reverse forms: the amount is src0 and
+     * the value being shifted is vsrc1. Getting this backwards produces a
+     * wrong result silently, so the swap is explicit rather than implied. */
+    case SGPU_ALU_SHL:  *reversed = true; return 0x18u << 25; /* v_lshlrev_b32 */
+    case SGPU_ALU_LSHR: *reversed = true; return 0x19u << 25; /* v_lshrrev_b32 */
+    case SGPU_ALU_ASHR: *reversed = true; return 0x1au << 25; /* v_ashrrev_i32 */
+    default: return 0;
+    }
+}
+
+static unsigned emit_vop2_reg(uint32_t *out, unsigned n, uint8_t alu, unsigned dst,
+                              unsigned src0, unsigned src1)
+{
+    bool reversed = false;
+    const uint32_t op = vop2_opcode(alu, &reversed);
+    const unsigned a = reversed ? src1 : src0;   /* goes in the src0 field  */
+    const unsigned b = reversed ? src0 : src1;   /* goes in the vsrc1 field */
+    out[n++] = op | ((dst & 0xffu) << 17) | ((b & 0xffu) << 9) |
+               (0x100u + (a & 0xffu));
+    return n;
+}
+
 /* Per-instruction domain check.  Every restriction the fixed-shape encoder
  * expressed as a whole-program condition is stated here against one
  * instruction, so a longer program is checked by the same rules rather than
@@ -654,6 +695,15 @@ static int validate_sequence(const struct sgpu_xirp_program *p,
             if (in->opcode == SGPU_XIRP_AND_IMM &&
                 (in->imm != 7 || in->src0 != launch_value)) return -ENOTSUP;
             if (in->opcode == SGPU_XIRP_LSHL_ADD && in->imm != 3) return -ENOTSUP;
+            break;
+        case SGPU_XIRP_ALU:
+            /* Register/register only: no inline-constant form of these has
+             * been dumped or executed yet, so a literal operand would be an
+             * encoding guess. */
+            if (in->set || in->binding || in->byte_offset || in->imm) return -EINVAL;
+            if (!in->src0 || !in->src1) return -EINVAL;
+            if (!in->alu || in->alu > SGPU_ALU_LAST) return -ENOTSUP;
+            if (!(prof && prof->alu_vop2)) return -ENOTSUP;
             break;
         case SGPU_XIRP_ADD:
             if (in->set || in->binding || in->byte_offset) return -EINVAL;
@@ -785,6 +835,9 @@ static int emit_sequence(const struct sgpu_xirp_program *p,
         case SGPU_XIRP_ADD:
             if (in->src1) n = emit_vadd_reg(out, n, d, s0, s1);
             else n = emit_vadd_imm(out, n, d, s0, in->imm);
+            break;
+        case SGPU_XIRP_ALU:
+            n = emit_vop2_reg(out, n, in->alu, d, s0, s1);
             break;
         case SGPU_XIRP_LOAD_SSBO: {
             const int slot = resolve(b, in->set, in->binding);
@@ -1028,16 +1081,16 @@ int sgpu_xirp_build_lane_add_xy8(uint32_t load_set, uint32_t load_binding,
     const uint8_t address = 5, loaded = 6, sum = 7;
     if (!out) return -EINVAL;
     memset(&p, 0, sizeof(p));
-    p.instr[0] = (struct sgpu_xirp_instr){SGPU_XIRP_LOAD_LOCAL_ID_X, packed, 0, 0, 0, 0, 0, 0};
-    p.instr[1] = (struct sgpu_xirp_instr){SGPU_XIRP_LSHR_IMM, y, packed, 0, 10, 0, 0, 0};
-    p.instr[2] = (struct sgpu_xirp_instr){SGPU_XIRP_AND_IMM, x, packed, 0, 7, 0, 0, 0};
-    p.instr[3] = (struct sgpu_xirp_instr){SGPU_XIRP_LSHL_ADD, index, y, x, 3, 0, 0, 0};
-    p.instr[4] = (struct sgpu_xirp_instr){SGPU_XIRP_SCALE, address, index, 0, 4, 0, 0, 0};
+    p.instr[0] = (struct sgpu_xirp_instr){SGPU_XIRP_LOAD_LOCAL_ID_X, packed, 0, 0, 0, 0, 0, 0, 0};
+    p.instr[1] = (struct sgpu_xirp_instr){SGPU_XIRP_LSHR_IMM, y, packed, 0, 10, 0, 0, 0, 0};
+    p.instr[2] = (struct sgpu_xirp_instr){SGPU_XIRP_AND_IMM, x, packed, 0, 7, 0, 0, 0, 0};
+    p.instr[3] = (struct sgpu_xirp_instr){SGPU_XIRP_LSHL_ADD, index, y, x, 3, 0, 0, 0, 0};
+    p.instr[4] = (struct sgpu_xirp_instr){SGPU_XIRP_SCALE, address, index, 0, 4, 0, 0, 0, 0};
     p.instr[5] = (struct sgpu_xirp_instr){SGPU_XIRP_LOAD_SSBO, loaded, 0, address, 0,
-                                         load_set, load_binding, 0};
-    p.instr[6] = (struct sgpu_xirp_instr){SGPU_XIRP_ADD, sum, loaded, 0, add_constant, 0, 0, 0};
+                                         load_set, load_binding, 0, 0};
+    p.instr[6] = (struct sgpu_xirp_instr){SGPU_XIRP_ADD, sum, loaded, 0, add_constant, 0, 0, 0, 0};
     p.instr[7] = (struct sgpu_xirp_instr){SGPU_XIRP_STORE_SSBO, 0, sum, address, 0,
-                                         store_set, store_binding, 0};
+                                         store_set, store_binding, 0, 0};
     p.instr[8].opcode = SGPU_XIRP_END;
     p.count = 9;
     *out = p;

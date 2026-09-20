@@ -3,7 +3,21 @@
 Atualizado em 2026-09-20. Este é o índice vigente; documentos com data no nome
 são snapshots históricos e preservam o estado conhecido quando foram escritos.
 
-## Resultado vigente (2026-09-20, P6): o allocator saiu do host
+## Resultado vigente (2026-09-20, P6b): ALU inteira medida no aparelho
+
+**PROVADO NO S926B:** nove operações inteiras executam com controle ACO do
+mesmo SPIR-V no mesmo ICD e saída idêntica — `sub`, `and`, `or`, `xor`,
+`min`, `max`, `shl`, `lshr`, `ashr`. Cada opcode foi lido de um binário ACO
+compilado neste aparelho (`RADV_QUASAR_DUMP_ACO=1`), um shader por operação.
+Matriz `p6_device_matrix pass=11 unsupported=0 fail=0`, sem regressão na
+matriz P5.
+
+- [Relatório ALU](../data/devices/SM-S926B/2026-09-20-p6-02-alu/RESULTS.md)
+
+**Decodificado mas não implementado:** `not` (VOP1 `0x37`), `mul` (VOP3
+`0x32c`), `compare`+`select` (VOPC `0x49` + VOP2 `0x01`, usa VCC).
+
+## Resultado anterior (2026-09-20, P6): o allocator saiu do host
 
 **PROVADO NO S926B:** o backend deixou de ser um pipeline de forma fixa. O
 frontend NIR e o encoder passaram a emitir instrução a instrução, e o

@@ -81,6 +81,7 @@ struct val {
     uint8_t xir;           /* K_REG value id, or K_OFFSET dynamic address  */
     bool dynamic;          /* K_OFFSET: address is in .xir, not .imm       */
     bool pending_shl3;     /* K_REG: value still owes a <<3 (packed ids)   */
+    bool pending_neg;      /* K_REG: value is the negation of .xir         */
 };
 
 struct bindings_builder {
@@ -184,9 +185,31 @@ static int slot_for(struct bindings_builder *b, uint32_t set, uint32_t binding,
  * something this pass can place in a register. */
 static uint8_t src_reg(struct build *b, const struct val *s, unsigned swizzle)
 {
-    if (s->kind == K_REG) return (swizzle || s->pending_shl3) ? 0 : s->xir;
+    if (s->kind == K_REG)
+        return (swizzle || s->pending_shl3 || s->pending_neg) ? 0 : s->xir;
     if (s->kind == K_LOCAL_ID) return local_component(b, swizzle);
     return 0;
+}
+
+/* Like src_reg(), but a literal is materialised into a register instead of
+ * being refused.
+ *
+ * The VOP2 group has no inline-constant form dumped from this device, so a
+ * constant operand cannot be folded into the instruction the way the add's
+ * can. Emitting v_mov_b32 first keeps the operation on the encoding that was
+ * actually observed rather than inventing a literal form for it. */
+static uint8_t materialise(struct build *b, const struct val *s, unsigned swizzle)
+{
+    if (s->kind == K_CONST)
+        return swizzle ? 0 : emit(b, SGPU_XIRP_CONST, 0, 0, s->imm, 0, 0, 0);
+    return src_reg(b, s, swizzle);
+}
+
+static uint8_t emit_alu(struct build *b, uint8_t alu, uint8_t src0, uint8_t src1)
+{
+    const uint8_t dst = emit(b, SGPU_XIRP_ALU, src0, src1, 0, 0, 0, 0);
+    if (dst) b->p.instr[b->p.count - 1u].alu = alu;
+    return dst;
 }
 
 int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *out_prog,
@@ -302,8 +325,23 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
                     if (a->op == nir_op_imul && x.kind == K_CONST) {
                         struct val t = x; x = y; y = t; xsw = a->src[1].swizzle[0];
                     }
-                    reason = "shift or multiply by something other than a literal";
-                    if (y.kind != K_CONST) goto reject;
+                    /* A variable shift has a real hardware instruction
+                     * (v_lshlrev_b32), so it no longer has to be a literal.
+                     * A variable *multiply* still does: the only multiply the
+                     * encoder emits is repeated addition, which needs the
+                     * factor known at compile time. */
+                    if (y.kind != K_CONST) {
+                        uint8_t rx, ry;
+                        reason = "variable multiply has no emitter";
+                        if (a->op != nir_op_ishl) goto reject;
+                        rx = materialise(&b, &x, xsw);
+                        ry = materialise(&b, &y, a->src[1].swizzle[0]);
+                        reason = "shift operand that cannot be placed in a register";
+                        if (!rx || !ry) goto reject;
+                        v[a->def.index] = (struct val){
+                            .kind = K_REG, .xir = emit_alu(&b, SGPU_ALU_SHL, rx, ry)};
+                        break;
+                    }
                     if (a->op == nir_op_ishl) {
                         if (y.imm >= 32u) goto reject;
                         mul = 1u << y.imm;
@@ -379,6 +417,24 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
                         break;
                     }
 
+                    /* iadd(x, ineg(y)) is a subtraction. Fusing it here is
+                     * what makes `a - b` reach the hardware as the single
+                     * v_sub_nc_u32 the ACO control also emits. */
+                    if ((x.kind == K_REG && x.pending_neg) ||
+                        (y.kind == K_REG && y.pending_neg)) {
+                        const bool x_is_neg = x.kind == K_REG && x.pending_neg;
+                        struct val neg = x_is_neg ? x : y;
+                        struct val pos = x_is_neg ? y : x;
+                        const unsigned psw = x_is_neg ? ysw : xsw;
+                        const uint8_t rp = materialise(&b, &pos, psw);
+                        reason = "subtraction operand that cannot be placed in a register";
+                        if (!rp) goto reject;
+                        v[a->def.index] = (struct val){
+                            .kind = K_REG,
+                            .xir = emit_alu(&b, SGPU_ALU_SUB, rp, neg.xir)};
+                        break;
+                    }
+
                     /* Plain arithmetic. A literal operand uses the VOP2
                      * inline-constant form; two registers use the operand
                      * form of the same opcode. */
@@ -406,6 +462,62 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
                     v[a->def.index] = (struct val){
                         .kind = K_REG,
                         .xir = emit(&b, SGPU_XIRP_ADD, rx, ry, 0, 0, 0, 0)};
+                    break;
+                }
+                /* The VOP2 register/register group. One NIR op maps to one
+                 * hardware opcode with the same instruction shape, so they
+                 * share a single case rather than getting one branch each.
+                 * Literal operands are not folded into the instruction: no
+                 * inline-constant form of these has been dumped from the
+                 * device, so a constant is materialised into a register
+                 * first and the register/register form is used. */
+                /* NIR does not emit isub: `a - b` arrives as
+                 * iadd(a, ineg(b)). ACO fuses that pair back into a single
+                 * v_sub_nc_u32 on this device, and so does this pass -- the
+                 * negation is recorded and consumed by the add below rather
+                 * than emitted on its own. A negation used anywhere else is
+                 * refused by src_reg() with a named reason instead of being
+                 * silently dropped. */
+                case nir_op_ineg: {
+                    struct val s = v[a->src[0].src.ssa->index];
+                    const uint8_t r = src_reg(&b, &s, sw0);
+                    if (a->def.num_components != 1) goto reject;
+                    reason = "negation of a value that is not in a register";
+                    if (!r) goto reject;
+                    v[a->def.index] = (struct val){.kind = K_REG, .xir = r,
+                                                   .pending_neg = true};
+                    break;
+                }
+                case nir_op_isub:
+                case nir_op_iand:
+                case nir_op_ior:
+                case nir_op_ixor:
+                case nir_op_umin:
+                case nir_op_umax:
+                case nir_op_ushr:
+                case nir_op_ishr: {
+                    struct val x = v[a->src[0].src.ssa->index];
+                    struct val y = v[a->src[1].src.ssa->index];
+                    const unsigned ysw = a->src[1].swizzle[0];
+                    uint8_t rx, ry, alu;
+                    if (a->def.num_components != 1) goto reject;
+                    switch (a->op) {
+                    case nir_op_isub: alu = SGPU_ALU_SUB;  break;
+                    case nir_op_iand: alu = SGPU_ALU_AND;  break;
+                    case nir_op_ior:  alu = SGPU_ALU_OR;   break;
+                    case nir_op_ixor: alu = SGPU_ALU_XOR;  break;
+                    case nir_op_umin: alu = SGPU_ALU_MIN;  break;
+                    case nir_op_umax: alu = SGPU_ALU_MAX;  break;
+                    case nir_op_ushr: alu = SGPU_ALU_LSHR; break;
+                    default:          alu = SGPU_ALU_ASHR; break;
+                    }
+                    rx = materialise(&b, &x, sw0);
+                    ry = materialise(&b, &y, ysw);
+                    reason = "ALU operand that cannot be placed in a register";
+                    if (!rx || !ry) goto reject;
+                    v[a->def.index] = (struct val){
+                        .kind = K_REG,
+                        .xir = emit_alu(&b, alu, rx, ry)};
                     break;
                 }
                 default:

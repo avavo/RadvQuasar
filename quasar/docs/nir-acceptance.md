@@ -73,7 +73,9 @@ sequence exactly — `golden_equivalence=1` in the host suite, and identical
 | `nir_op_ishl` / `nir_op_imul` by 2 or 4 | `SGPU_XIRP_SCALE` | PROVEN ON S926B | emitted as repeated `v_add_nc_u32`, the only multiply with evidence |
 | `ishl`/`imul` by 8 | only as the left half of the packed flatten | PROVEN ON S926B | fused into the captured `v_lshl_add_u32`; a bare shift by 8 has no emitter |
 | any other multiplier or shift | refused | UNSUPPORTED | no executed encoding |
-| `isub`, `and`, `or`, `xor`, `not`, `min`, `max`, compare, select | refused | NOT TESTED | no encoding captured yet; see §3 |
+| `iand`, `ior`, `ixor`, `umin`, `umax`, `ushr`, `ishr`, variable `ishl` | accepted | PROVEN ON S926B | VOP2 register/register; opcodes read from ACO binaries on this device |
+| `ineg` + `iadd` (i.e. `a - b`) | fused into `v_sub_nc_u32` | PROVEN ON S926B | NIR never emits `isub`; a bare `ineg` elsewhere is refused |
+| `not`, `imul` (variable), compare, select | refused | NOT TESTED | encodings dumped and decoded from this device but not implemented; see §3 |
 | 64-bit, vectors, conversions | refused | NOT TESTED | pass refuses `bit_size != 32` up front |
 | `load_local_invocation_id` | accepted | PROVEN ON S926B | component materialised on first use |
 | `load_workgroup_id`, `load_num_workgroups`, `load_global_invocation_id` | refused as unsupported intrinsic | UNSUPPORTED | see §5 |
@@ -91,7 +93,39 @@ Everything not listed falls through to `unsupported intrinsic` or
 
 ---
 
-## 3. Why the ALU set is still small
+## 3. The ALU set, and what is left
+
+Nine integer operations now execute on the device with an ACO control on the
+same SPIR-V in the same ICD: `sub`, `and`, `or`, `xor`, `min`, `max`, `shl`,
+`lshr`, `ashr`. Each opcode was read out of an ACO binary compiled for this
+SM-S926B (`RADV_QUASAR_DUMP_ACO=1`), one shader per operation. Evidence:
+`data/devices/SM-S926B/2026-09-20-p6-02-alu/`.
+
+Two details worth keeping in view:
+
+* The shifts are the **reverse** forms (`v_lshlrev_b32` and friends): the
+  shift amount goes in `src0` and the value in `vsrc1`. The encoder swaps them
+  explicitly, because getting it backwards is wrong silently.
+* `v_lshrrev_b32 = 0x19` independently matches the opcode the packed local-id
+  extraction has been executing since the 8x8x1 work — a cross-check that the
+  operand fields are being read correctly, not just plausibly.
+
+Three encodings have been **dumped and decoded from this device but not
+implemented**, because each is a new instruction *shape* rather than another
+opcode in the VOP2 slot:
+
+| Operation | Encoding observed | Shape |
+| --- | --- | --- |
+| `not` | `v_not_b32`, VOP1 op `0x37` | single operand |
+| `imul` (variable) | `v_mul_lo_u32`, VOP3 op `0x32c` | two words |
+| compare + select | `v_cmp_lt_u32` VOPC `0x49`, then `v_cndmask_b32` VOP2 `0x01` | writes and reads VCC |
+
+The compare/select pair is the interesting one: it is also the first thing
+that needs VCC as tracked state, which is the same machinery a branch will
+need. That makes it the natural bridge to control flow rather than just one
+more arithmetic operation.
+
+## 3b. Why the remaining set needs device work
 
 The blocker is no longer structural — the frontend and encoder can both carry
 an arbitrary instruction list now. It is that **each opcode needs an encoding

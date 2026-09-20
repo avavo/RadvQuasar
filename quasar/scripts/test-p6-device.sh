@@ -30,7 +30,7 @@ live() {
 
     q=$("$adb" -s "$serial" shell \
         "cd $dir && RADV_QUASAR_INSTALL=1 MESA_SHADER_CACHE_DISABLE=true \
-         ./vkl ./icd.so ./spv/$spv $lanes $mode 2>&1" || true)
+         ./vkl ./icd.so ./$spv $lanes $mode 2>&1" || true)
 
     installed=$(printf '%s' "$q" | grep -c 'program_installed=1' || true)
     refused=$(printf '%s' "$q" | grep -c 'fail_closed=1' || true)
@@ -69,7 +69,7 @@ live() {
     # match Quasar's word for word, not merely also be "a pass".
     a=$("$adb" -s "$serial" shell \
         "cd $dir && MESA_SHADER_CACHE_DISABLE=true \
-         ./vkl ./icd.so ./spv/$spv $lanes $mode 2>&1" || true)
+         ./vkl ./icd.so ./$spv $lanes $mode 2>&1" || true)
     aok=$(printf '%s' "$a" | grep -c 'vk_compute_live=PASS' || true)
     aout=$(printf '%s' "$a" | sed -n 's/.*\(out_first=[0-9a-f]* out_last=[0-9a-f]*\).*/\1/p' | head -1)
 
@@ -86,8 +86,17 @@ live() {
 }
 
 echo "=== REGISTER PRESSURE / MULTIPLE RESOURCES ==="
-live "3 resources, 2 loads, 2 adds, 3 live" live3_64.spv 64 sum    run
-live "3 resources, 2 loads, 4 adds, 4 live" live4_64.spv 64 double run
+live "3 resources, 2 loads, 2 adds, 3 live" spv/live3_64.spv 64 sum    run
+live "3 resources, 2 loads, 4 adds, 4 live" spv/live4_64.spv 64 double run
+
+# One shader per operation, each C[i] = op(A[i], B[i]). Every opcode was read
+# out of an ACO binary compiled for this device, so the ACO control is both a
+# correctness check and a check that the encoding was read correctly.
+echo
+echo "=== INTEGER ALU (VOP2 register/register) ==="
+for op in sub and or xor min max shl lshr ashr; do
+    live "$op" "alu/$op.spv" 64 "$op" run
+done
 
 echo
 echo "=== SUMMARY ==="

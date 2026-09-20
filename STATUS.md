@@ -1,5 +1,15 @@
 # Quasar — Project Status
 
+> 2026-09-20 (P6b): nove operações inteiras de ALU executam no S926B — `sub`,
+> `and`, `or`, `xor`, `min`, `max`, `shl`, `lshr`, `ashr` — cada uma com
+> controle ACO do mesmo SPIR-V no mesmo ICD e saída idêntica. Os opcodes foram
+> lidos de binários ACO compilados **neste aparelho**, não inferidos de outra
+> peça; os shifts são as formas reversas, e `v_lshrrev_b32 = 0x19` bate com o
+> opcode que a extração de IDs empacotados já usava. `a - b` chega ao NIR como
+> `iadd(a, ineg(b))` e é fundido no mesmo `v_sub_nc_u32` que o ACO emite.
+> Matriz `p6_device_matrix pass=11 unsupported=0 fail=0`, sem regressão.
+> [Resultado](data/devices/SM-S926B/2026-09-20-p6-02-alu/RESULTS.md).
+
 > 2026-09-20 (P6): o alocador de registradores saiu do host. Frontend NIR e
 > encoder passaram a emitir instrução a instrução — antes ambos eram pipelines
 > de forma fixa, e por isso o allocator do P5, embora correto, nunca recebia

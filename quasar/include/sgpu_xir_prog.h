@@ -30,8 +30,37 @@ enum sgpu_xirp_opcode {
     SGPU_XIRP_LSHR_IMM = 9, /* dst = src0 >> imm (logical)              */
     SGPU_XIRP_AND_IMM = 10, /* dst = src0 & imm                         */
     SGPU_XIRP_LSHL_ADD = 11,/* dst = (src0 << imm) + src1               */
+    /* dst = alu(src0, src1), with the operation named by .alu. One opcode
+     * rather than one per operation: every member of the group below is the
+     * same instruction shape with a different opcode field, and the encodings
+     * were all read from ACO binaries compiled for this SM-S926B. */
+    SGPU_XIRP_ALU = 12,
 };
-#define SGPU_XIRP_OPCODE_LAST SGPU_XIRP_LSHL_ADD
+#define SGPU_XIRP_OPCODE_LAST SGPU_XIRP_ALU
+
+/* Operations SGPU_XIRP_ALU can name.
+ *
+ * Every encoding here came from `RADV_QUASAR_DUMP_ACO=1` on the SM-S926B:
+ * one GLSL shader per operation, compiled by ACO in the same ICD, and the
+ * operand fields read out of the emitted words. None of it is carried over
+ * from a discrete AMD part or from the Xclipse 920.
+ *
+ * Note the shifts: the hardware instructions are the *reverse* forms
+ * (v_lshlrev_b32 and friends), so the shift amount sits in src0 and the value
+ * being shifted in vsrc1. The encoder swaps them explicitly rather than
+ * assuming the operand order is symmetric with the add. */
+enum sgpu_xirp_alu {
+    SGPU_ALU_SUB = 1,  /* v_sub_nc_u32   VOP2 0x26 */
+    SGPU_ALU_AND,      /* v_and_b32      VOP2 0x1b */
+    SGPU_ALU_OR,       /* v_or_b32       VOP2 0x1c */
+    SGPU_ALU_XOR,      /* v_xor_b32      VOP2 0x1d */
+    SGPU_ALU_MIN,      /* v_min_u32      VOP2 0x13 */
+    SGPU_ALU_MAX,      /* v_max_u32      VOP2 0x14 */
+    SGPU_ALU_SHL,      /* v_lshlrev_b32  VOP2 0x18, operands reversed */
+    SGPU_ALU_LSHR,     /* v_lshrrev_b32  VOP2 0x19, operands reversed */
+    SGPU_ALU_ASHR,     /* v_ashrrev_i32  VOP2 0x1a, operands reversed */
+    SGPU_ALU_LAST = SGPU_ALU_ASHR,
+};
 
 /* Virtual values.  These names remain for source compatibility with the
  * first builders, but they no longer imply a physical VGPR or a role.  In
@@ -51,6 +80,10 @@ struct sgpu_xirp_instr {
     uint32_t imm;              /* ADD immediate or CONST literal        */
     uint32_t set, binding;     /* resource contract of the op           */
     uint32_t byte_offset;      /* push/ssbo byte address of the access  */
+    /* enum sgpu_xirp_alu, only for SGPU_XIRP_ALU. Deliberately last: several
+     * builders still use positional initialisers, and appending keeps them
+     * correct with this field defaulting to zero. */
+    uint8_t alu;
 };
 
 struct sgpu_xirp_program {
@@ -151,6 +184,11 @@ struct sgpu_xirp_profile {
      * operand-field generalisation of those, and the flag stays separate
      * until the device has run it. */
     bool add_reg_reg;
+    /* SGPU_XIRP_ALU: the VOP2 register/register group (sub, and, or, xor,
+     * min, max and the three reverse shifts). Each opcode was read from an
+     * ACO binary compiled for this device; the flag keeps them behind an
+     * opt-in until the device has executed the Quasar-emitted form. */
+    bool alu_vop2;
 };
 
 /* Fail-closed lowering of the legacy semantic IR into a compositional program:

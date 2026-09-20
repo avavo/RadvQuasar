@@ -42,15 +42,37 @@ static unsigned required_subgroup; /* 0 = let the driver choose */
  * named by the caller rather than assumed, so a shader that computes
  * something else fails as a harness mismatch instead of being scored against
  * the wrong formula. */
-enum expect_mode { EXPECT_SUM, EXPECT_DOUBLE };
+enum expect_mode {
+    EXPECT_SUM, EXPECT_DOUBLE,
+    EXPECT_SUB, EXPECT_AND, EXPECT_OR, EXPECT_XOR,
+    EXPECT_MIN, EXPECT_MAX, EXPECT_SHL, EXPECT_LSHR, EXPECT_ASHR,
+};
 static enum expect_mode expect_mode = EXPECT_SUM;
+
+static const struct { const char *name; enum expect_mode mode; } modes[] = {
+    {"sum", EXPECT_SUM}, {"double", EXPECT_DOUBLE},
+    {"sub", EXPECT_SUB}, {"and", EXPECT_AND}, {"or", EXPECT_OR},
+    {"xor", EXPECT_XOR}, {"min", EXPECT_MIN}, {"max", EXPECT_MAX},
+    {"shl", EXPECT_SHL}, {"lshr", EXPECT_LSHR}, {"ashr", EXPECT_ASHR},
+};
 
 static uint32_t expected(uint32_t a, uint32_t b)
 {
     switch (expect_mode) {
-    case EXPECT_DOUBLE: return 2u * a + 2u * b + 1u; /* vk_live4.comp */
+    case EXPECT_DOUBLE: return 2u * a + 2u * b + 1u;
+    case EXPECT_SUB:    return a - b;
+    case EXPECT_AND:    return a & b;
+    case EXPECT_OR:     return a | b;
+    case EXPECT_XOR:    return a ^ b;
+    case EXPECT_MIN:    return a < b ? a : b;
+    case EXPECT_MAX:    return a > b ? a : b;
+    case EXPECT_SHL:    return a << (b & 31u);
+    case EXPECT_LSHR:   return a >> (b & 31u);
+    /* Arithmetic shift: the shader casts through int, so the sign bit of a
+     * is what replicates. Computed here the same way rather than assumed. */
+    case EXPECT_ASHR:   return (uint32_t)(((int32_t)a) >> (int)(b & 31u));
     case EXPECT_SUM:
-    default:            return a + b + 1u;           /* vk_live3.comp */
+    default:            return a + b + 1u;
     }
 }
 
@@ -106,9 +128,11 @@ int main(int argc, char **argv)
         return 2;
     }
     if (argc >= 5) {
-        if (!strcmp(argv[4], "double")) expect_mode = EXPECT_DOUBLE;
-        else if (!strcmp(argv[4], "sum")) expect_mode = EXPECT_SUM;
-        else { printf("unknown expect mode %s\n", argv[4]); return 2; }
+        unsigned m;
+        bool found = false;
+        for (m = 0; m < sizeof(modes) / sizeof(modes[0]); m++)
+            if (!strcmp(argv[4], modes[m].name)) { expect_mode = modes[m].mode; found = true; break; }
+        if (!found) { printf("unknown expect mode %s\n", argv[4]); return 2; }
     }
     LANES = (unsigned)strtoul(argv[3], NULL, 0);
     if (!LANES || LANES > MAX_LANES) { printf("lanes=%u out_of_range\n", LANES); return 2; }
@@ -119,7 +143,7 @@ int main(int argc, char **argv)
      * they are different questions and the matrix has to ask them apart. */
     if (argc == 6) required_subgroup = (unsigned)strtoul(argv[5], NULL, 0);
     printf("live_local_size_x=%u required_subgroup=%u expect=%s\n", LANES,
-           required_subgroup, expect_mode == EXPECT_DOUBLE ? "2a+2b+1" : "a+b+1");
+           required_subgroup, argc >= 5 ? argv[4] : "sum");
 
     void *lib = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
     if (!lib) { printf("icd_dlopen=FAIL error=%s\n", dlerror()); return 1; }

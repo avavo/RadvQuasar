@@ -16,7 +16,8 @@ quantidade de código. O status vigente está em [docs/current-status.md](docs/c
 | 8a. Config/ABI/workgroup/cache genéricos | concluída no subconjunto | config derivada, gate com motivo nomeado, 1–1024 lanes em X, cache sem contaminação |
 | 8b. Mesa 26.3.0 + alocador de registradores | concluída no subconjunto | ICD 26.3-devel validado no S926B; RA virtual→VGPR com lifetimes; `v1` fixo removido; `8×8×1` X/Y empacotados |
 | 8c. Backend sequencial + pressão de registradores | concluída no subconjunto | frontend e encoder emitem instrução a instrução; allocator usado por kernels reais (4 VGPRs, 2 loads, 3 recursos) no S926B, com ACO como controle |
-| 8d. Encoding de ALU medido (ALU, recursos, CFG) | em andamento | cada operação com encoding lido do próprio S926B, depois NIR→XIR→emitter→GPU verificável e fail-closed |
+| 8d. ALU inteira com encoding medido | concluída no subconjunto | 9 operações VOP2 reg/reg validadas no S926B contra controle ACO; `not`/`mul`/`select` decodificados, não implementados |
+| 8e. Formas de instrução novas, recursos, CFG | em andamento | VOP1/VOP3/VOPC+VCC, UBO/descriptors, workgroup ID, blocos e phi |
 | 9. Graphics e WSI | fora do escopo atual | só após compute Vulkan estável |
 
 ## Concluído em 2026-09-20 (P5)
@@ -61,11 +62,11 @@ quantidade de código. O status vigente está em [docs/current-status.md](docs/c
 
 ## Prioridade imediata
 
-1. **Encoding de ALU medido neste aparelho, um opcode por vez.** A estrutura
-   deixou de ser o limite — `live4` rodou com 10 instruções e 4 VGPRs. O que
-   falta para `isub`/`and`/`or`/`xor`/compare/select são os campos de operando
-   lidos do binário ACO do próprio SM-S926B, como já foi feito para os IDs
-   empacotados. Não por analogia com outro Xclipse ou com AMD discreta.
+1. **Concluído nesta rodada:** nove operações inteiras (`sub`, `and`, `or`,
+   `xor`, `min`, `max`, `shl`, `lshr`, `ashr`) com encoding lido do aparelho e
+   validadas contra controle ACO. Restam `not` (VOP1), `mul` (VOP3) e
+   `compare`+`select` (VOPC + VCC): já decodificados deste aparelho, mas são
+   formas de instrução novas, não mais um opcode no mesmo slot.
 2. **Constantes:** o campo inline codifica 0..64, mas só `{1,2}` executaram.
    Largura de campo não é evidência; varrer no aparelho.
 3. **Workgroup ID e grids multi-workgroup.** Medir em qual SGPR o id chega

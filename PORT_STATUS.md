@@ -1,6 +1,30 @@
 # Quasar — estado consolidado do port
 
-## Marco atual (2026-09-20, P6): o backend deixou de ter forma fixa
+## Marco atual (2026-09-20, P6b): ALU inteira com encoding medido no aparelho
+
+**Nove operações inteiras executam no S926B**, cada uma com controle ACO do
+mesmo SPIR-V no mesmo ICD e saída idêntica: `sub`, `and`, `or`, `xor`, `min`,
+`max`, `shl`, `lshr`, `ashr`. Nenhum opcode foi inferido de AMD discreta ou do
+Xclipse 920 — cada um foi lido de um binário ACO compilado **neste aparelho**
+com `RADV_QUASAR_DUMP_ACO=1`, um shader por operação.
+
+Dois detalhes que a medição revelou: os shifts são as formas **reversas**
+(`v_lshlrev_b32` põe o shift em `src0`), e `v_lshrrev_b32 = 0x19` bate com o
+opcode que a extração de IDs empacotados já executava — validação cruzada de
+que os campos estão sendo lidos certo. O NIR também não emite `isub`: `a - b`
+chega como `iadd(a, ineg(b))`, e o frontend funde o par no mesmo
+`v_sub_nc_u32` que o ACO emite.
+
+Matriz: `p6_device_matrix pass=11 unsupported=0 fail=0`. Sem regressão:
+`abi_device_matrix pass=9 unsupported=3 fail=0`.
+
+[Relatório ALU](data/devices/SM-S926B/2026-09-20-p6-02-alu/RESULTS.md)
+
+**Decodificado mas NÃO implementado:** `not` (VOP1 `0x37`), `mul` (VOP3
+`0x32c`), e `compare`+`select` (VOPC `0x49` + VOP2 `0x01`). São formas de
+instrução novas, não mais um opcode no mesmo slot.
+
+## Marco anterior (2026-09-20, P6): o backend deixou de ter forma fixa
 
 **O diagnóstico que mudou o plano.** O alocador de registradores entregue no
 P5 estava correto e tinha teste de host, mas era **inalcançável na prática**:
