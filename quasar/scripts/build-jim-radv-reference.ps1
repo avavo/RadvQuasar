@@ -10,6 +10,7 @@ param(
     [string]$PythonPackages,
     [string]$Ninja,
     [string]$ExpectedCommit = 'b14b8774b8b139a6f11f0948e499ab8cef663d14',
+    [string]$ExpectedMesaVersion = '26.2.1',
     [string]$ExpectedGlslangSha256 = '82BF434E69B9BB4829DE7E2B4BC2C5E7A7861E53D66CF75E5CC70F5F694A8D9B'
 )
 
@@ -31,8 +32,8 @@ if (!(Test-Path -LiteralPath $glslangValidator)) {
 
 $versionFile = Join-Path $source 'VERSION'
 if (!(Test-Path -LiteralPath $versionFile) -or
-    ((Get-Content -LiteralPath $versionFile -Raw).Trim() -ne '26.2.1')) {
-    throw 'This audit build accepts only the reviewed Mesa 26.2.1 fork'
+    ((Get-Content -LiteralPath $versionFile -Raw).Trim() -ne $ExpectedMesaVersion)) {
+    throw "Unexpected Mesa version; expected $ExpectedMesaVersion"
 }
 $sourceCommit = (& git -C $source rev-parse HEAD).Trim()
 if ($LASTEXITCODE -or $sourceCommit -ne $ExpectedCommit) {
@@ -163,7 +164,7 @@ $artifactItem = Get-Item -LiteralPath $artifact
 @{
     source = $source
     sourceCommit = $sourceCommit
-    mesaVersion = '26.2.1'
+    mesaVersion = $ExpectedMesaVersion
     ndk = $ndkRoot
     target = 'aarch64-linux-android34'
     glslangVersion = $glslangVersion
