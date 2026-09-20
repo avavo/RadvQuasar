@@ -113,6 +113,20 @@ echo "=== WORKGROUP ID / MULTI-WORKGROUP GRID ==="
 live "TGID.x, 8 workgroups" workgroup_id.spv 64 wgid run 8
 
 echo
+echo "=== CONSTANT SWEEP (inline 1..64 and trailing literal) ==="
+for k in 0 1 2 3 4 7 8 15 16 31 32 48 63 64 65 100; do
+    live "add constant k=$k" "konst/k$k.spv" 64 "+$k" run
+done
+
+echo
+echo "=== CONTROL FLOW THE NIR FLATTENS ==="
+live "if/else -> bcsel"        cfg/if1.spv    64 if1    run
+live "nested if -> two bcsel"  cfg/nested.spv 64 nested run
+live "constant-trip loop"      cfg/loop4.spv  64 loop4  run
+live "conditional store"       cfg/ifstore.spv 64 sum   refuse
+live "variable-trip loop"      cfg/loopvar.spv 64 sum   refuse
+
+echo
 echo "=== SUMMARY ==="
 echo "p6_device_matrix pass=$pass unsupported=$unsup fail=$fail"
 [ "$fail" -eq 0 ]

@@ -453,12 +453,26 @@ static unsigned emit_vmov_literal(uint32_t *out, unsigned n, unsigned dst, uint3
     return n;
 }
 
-/* v_add_nc_u32 v0, imm, v0 — VOP2 src0 inline constant, imm 0..64. */
+/* v_add_nc_u32 vdst, imm, vsrc.
+ *
+ * Two operand forms, both read from an ACO constant sweep on this device
+ * (k = 0..100, one shader per value):
+ *   imm 1..64  -> src0 field carries the inline constant 0x80 + imm, in one
+ *                 word. Every value in the range produced the same word shape.
+ *   imm >= 65  -> src0 field is 255, and the constant follows as a trailing
+ *                 literal DWORD, making the instruction two words.
+ * imm 0 is the identity and is folded by the frontend, never emitted. */
 static unsigned emit_vadd_imm(uint32_t *out, unsigned n, unsigned dst,
                               unsigned src, uint32_t imm)
 {
-    out[n++] = 0x4a000000u | ((dst & 0xffu) << 17) |
-               ((src & 0xffu) << 9) | (128u + imm);
+    const uint32_t head = 0x4a000000u | ((dst & 0xffu) << 17) |
+                          ((src & 0xffu) << 9);
+    if (imm <= 64u) {
+        out[n++] = head | (128u + imm);
+        return n;
+    }
+    out[n++] = head | 255u;
+    out[n++] = imm;
     return n;
 }
 
@@ -790,23 +804,22 @@ static int validate_sequence(const struct sgpu_xirp_program *p,
                 if (in->imm) return -EINVAL;
                 if (!(prof && prof->add_reg_reg)) return -ENOTSUP;
             } else {
-                /* Inline-constant add.  The VOP2 inline constant field can
-                 * encode 0..64, but only +1 anywhere and +2 over a load at
-                 * byte 0 have actually executed.  The field width is not
-                 * evidence that the operand runs, so the domain stays at what
-                 * the device has run; widening it is a device experiment, not
-                 * an encoding argument. */
-                if (in->imm == 1u) break;
-                if (in->imm == 2u) {
-                    unsigned j;
-                    bool load_at_zero = false;
-                    for (j = 0; j < p->count; j++) {
-                        const struct sgpu_xirp_instr *l = &p->instr[j];
-                        if (l->opcode == SGPU_XIRP_LOAD_SSBO && !l->src1 &&
-                            !l->byte_offset) load_at_zero = true;
-                    }
-                    if (load_at_zero) break;
-                }
+                /* Inline-constant add. The domain used to be {1}, plus {2}
+                 * over a load at byte 0, because those were the only operands
+                 * that had executed -- field width alone is not evidence.
+                 *
+                 * It has since been measured: an ACO sweep on this device
+                 * (k = 0..100) shows v_add_nc_u32 taking 1..64 as the inline
+                 * constant 0x80+k, which is exactly the word this encoder
+                 * already emits, and switching to src0=255 plus a trailing
+                 * literal DWORD at 65 and above. Both forms are now emitted
+                 * and both were run; see the constant sweep evidence. */
+                if (in->imm >= 1u && in->imm <= 64u) break;
+                /* The trailing-literal form is a second instruction word, so
+                 * it stays behind its own opt-in. */
+                if (in->imm > 64u && prof && prof->add_literal) break;
+                /* Adding zero is the identity: the frontend folds it away, so
+                 * reaching here means a program that asked for a no-op. */
                 return -ENOTSUP;
             }
             break;

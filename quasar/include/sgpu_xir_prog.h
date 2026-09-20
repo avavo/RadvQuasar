@@ -206,6 +206,11 @@ struct sgpu_xirp_profile {
      * ACO binary compiled for this device; the flag keeps them behind an
      * opt-in until the device has executed the Quasar-emitted form. */
     bool alu_vop2;
+    /* SGPU_XIRP_ADD with an inline constant above 64: v_add_nc_u32 with
+     * src0=255 and a trailing literal DWORD. Measured on this device by an
+     * ACO constant sweep, and a second instruction word, so it carries its
+     * own opt-in. */
+    bool add_literal;
     /* VOP1 v_not_b32, opcode 0x37, measured by ACO on this device. */
     bool alu_vop1;
     /* VOPC v_cmp_lt_u32 into VCC followed by VOP2 v_cndmask_b32. */

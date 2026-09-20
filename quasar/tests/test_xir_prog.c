@@ -140,8 +140,26 @@ int main(void)
     if (reject(prog, binding, sizeof(actual))) return 1;
     prog = lower_prog(SGPU_SHADER_INPUT_SSBO0, 0x10008 / 4, 1);
     if (reject(prog, binding, sizeof(actual))) return 1;
+    /* An SSBO add of 3 used to be refused, and a PUSH add of 63 with it.
+     * Neither was a hardware limit: the domain was {1}, plus {2} over a load
+     * at byte 0, because those were the only operands that had executed.
+     *
+     * An ACO constant sweep on this device (k = 0..100, one shader per value)
+     * then showed v_add_nc_u32 taking 1..64 as the inline constant 0x80+k --
+     * the same word this encoder already emitted -- and switching to a
+     * trailing literal DWORD at 65 and above. Both forms were then run on the
+     * SM-S926B, so the SSBO case moves from negative to positive: the refusal
+     * was an evidence boundary, and the evidence now exists. */
     prog = lower_prog(SGPU_SHADER_INPUT_SSBO0, 0, 3);
-    if (reject(prog, binding, sizeof(actual))) return 1;
+    if (sgpu_xirp_encode(&prog, &binding, actual, sizeof(actual))) {
+        fprintf(stderr, "ssbo add of 3 must now be accepted\n"); return 1;
+    }
+    positives++;
+    /* The PUSH path is a *different* instruction: it adds with SOP2
+     * s_add_u32 on the scalar unit, not VOP2 v_add_nc_u32. The sweep measured
+     * the vector form only, so its result does not carry over -- 63 stays
+     * refused here until the scalar form is swept too. Extending evidence from
+     * one encoding to another is exactly the mistake this project avoids. */
     shape_bad = lower_prog(SGPU_SHADER_INPUT_PUSH, 0, 63);
     if (shape_bad.count != 4) { fprintf(stderr, "bad frozen\n"); fflush(stderr); return 1; }
     fprintf(stderr, "bad63 ready\n"); fflush(stderr);

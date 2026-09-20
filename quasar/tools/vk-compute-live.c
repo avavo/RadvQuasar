@@ -44,13 +44,18 @@ static unsigned required_subgroup; /* 0 = let the driver choose */
  * something else fails as a harness mismatch instead of being scored against
  * the wrong formula. */
 enum expect_mode {
+    /* "+N": expected = a + N. A generic mode so a constant sweep does not
+     * need one named entry per value. */
+    EXPECT_ADD_K,
     EXPECT_SUM, EXPECT_DOUBLE,
     EXPECT_SUB, EXPECT_AND, EXPECT_OR, EXPECT_XOR,
     EXPECT_MIN, EXPECT_MAX, EXPECT_SHL, EXPECT_LSHR, EXPECT_ASHR,
     EXPECT_LIVE8,
     EXPECT_NOT, EXPECT_CMPLT, EXPECT_SELECT, EXPECT_WGID,
+    EXPECT_IF1, EXPECT_NESTED, EXPECT_LOOP4,
 };
 static enum expect_mode expect_mode = EXPECT_SUM;
+static uint32_t add_k;
 
 static const struct { const char *name; enum expect_mode mode; } modes[] = {
     {"sum", EXPECT_SUM}, {"double", EXPECT_DOUBLE},
@@ -60,6 +65,7 @@ static const struct { const char *name; enum expect_mode mode; } modes[] = {
     {"live8", EXPECT_LIVE8},
     {"not", EXPECT_NOT}, {"cmplt", EXPECT_CMPLT}, {"select", EXPECT_SELECT},
     {"wgid", EXPECT_WGID},
+    {"if1", EXPECT_IF1}, {"nested", EXPECT_NESTED}, {"loop4", EXPECT_LOOP4},
 };
 
 static uint32_t expected(uint32_t a, uint32_t b)
@@ -85,7 +91,14 @@ static uint32_t expected(uint32_t a, uint32_t b)
     case EXPECT_NOT:    return ~a;
     case EXPECT_CMPLT:  return a < b ? 1u : 0u;
     case EXPECT_SELECT: return a < b ? a : (a ^ b);
+    /* Control flow the NIR flattens before Quasar sees it: if/else becomes
+     * bcsel, and a constant-trip loop is unrolled. The expectation is written
+     * as the source reads, not as the flattened form. */
+    case EXPECT_IF1:    return a < b ? a + 1u : (b ^ 3u);
+    case EXPECT_NESTED: return a < b ? (a < 0x8000u ? a + 1u : a + 2u) : (b ^ 3u);
+    case EXPECT_LOOP4:  return a + 4u * b;
     case EXPECT_WGID:   return 0; /* checked against the output slot index */
+    case EXPECT_ADD_K:  return a + add_k;
     case EXPECT_SUM:
     default:            return a + b + 1u;
     }
@@ -154,7 +167,10 @@ int main(int argc, char **argv)
                " [mode] [required_subgroup_size] [workgroups_x]\n");
         return 2;
     }
-    if (argc >= 5) {
+    if (argc >= 5 && argv[4][0] == 0x2b) {   /* "+N" */
+        expect_mode = EXPECT_ADD_K;
+        add_k = (uint32_t)strtoul(argv[4] + 1, NULL, 0);
+    } else if (argc >= 5) {
         unsigned m;
         bool found = false;
         for (m = 0; m < sizeof(modes) / sizeof(modes[0]); m++)

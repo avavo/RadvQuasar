@@ -84,6 +84,9 @@ struct val {
     bool dynamic;          /* K_OFFSET: address is in .xir, not .imm       */
     bool pending_shl3;     /* K_REG: value still owes a <<3 (packed ids)   */
     bool pending_neg;      /* K_REG: value is the negation of .xir         */
+    uint8_t pred_rhs;      /* K_PRED: right operand; .xir holds the left.
+                            * The compare itself is emitted lazily, at the
+                            * point of the consumer, because it writes VCC. */
 };
 
 struct bindings_builder {
@@ -220,6 +223,18 @@ static uint8_t emit_alu(struct build *b, uint8_t alu, uint8_t src0, uint8_t src1
     const uint8_t dst = emit(b, SGPU_XIRP_ALU, src0, src1, 0, 0, 0, 0);
     if (dst) b->p.instr[b->p.count - 1u].alu = alu;
     return dst;
+}
+
+/* Emit the compare a K_PRED stands for, right here.
+ *
+ * Deferred from nir_op_ult so the VCC live range stays one instruction long;
+ * see the comment there. Called once per consumer, so a predicate used twice
+ * emits the compare twice -- which is correct and cheaper than spilling VCC to
+ * an SGPR pair. Returns 0 if the value is not a predicate. */
+static uint8_t materialise_pred(struct build *b, const struct val *p)
+{
+    if (p->kind != K_PRED) return 0;
+    return emit(b, SGPU_XIRP_CMP_ULT, p->xir, p->pred_rhs, 0, 0, 0, 0);
 }
 
 static uint8_t emit_select(struct build *b, uint8_t predicate,
@@ -470,6 +485,14 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
                         const uint8_t reg = src_reg(&b, &r, rsw);
                         reason = "add of a value that is not in a register";
                         if (!reg) goto reject;
+                        /* Adding zero is the identity. The encoder has no
+                         * instruction for it -- the inline-constant field
+                         * starts at 1 -- so it is folded here instead of
+                         * emitting a no-op the encoder would then refuse. */
+                        if (!c.imm) {
+                            v[a->def.index] = (struct val){.kind = K_REG, .xir = reg};
+                            break;
+                        }
                         v[a->def.index] = (struct val){
                             .kind = K_REG,
                             .xir = emit(&b, SGPU_XIRP_ADD, reg, 0, c.imm, 0, 0, 0)};
@@ -520,15 +543,28 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
                     break;
                 }
                 case nir_op_ult: {
+                    /* The compare is *not* emitted here.
+                     *
+                     * It writes VCC, and VCC is a single wave-wide register:
+                     * two predicates cannot be live at once. NIR is free to
+                     * schedule both compares of a nested select before either
+                     * use, which would have the second compare clobber the
+                     * first. Recording the operands and emitting the compare
+                     * at the point of its consumer keeps each VCC live range
+                     * one instruction long, so nesting works without needing
+                     * to save VCC to an SGPR.
+                     *
+                     * Both operands are materialised now, though: they are
+                     * ordinary VGPR values and delaying them would change
+                     * which registers are live. */
                     struct val x = v[a->src[0].src.ssa->index];
                     struct val y = v[a->src[1].src.ssa->index];
                     const uint8_t rx = materialise(&b, &x, sw0);
                     const uint8_t ry = materialise(&b, &y, a->src[1].swizzle[0]);
-                    uint8_t pred;
                     reason = "compare operand that cannot be placed in a register";
                     if (a->def.num_components != 1 || !rx || !ry) goto reject;
-                    pred = emit(&b, SGPU_XIRP_CMP_ULT, rx, ry, 0, 0, 0, 0);
-                    v[a->def.index] = (struct val){.kind = K_PRED, .xir = pred};
+                    v[a->def.index] = (struct val){.kind = K_PRED, .xir = rx,
+                                                   .pred_rhs = ry};
                     break;
                 }
                 case nir_op_b2i32: {
@@ -540,9 +576,11 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
                      * the actual choice remains the measured VCC cndmask. */
                     zero = emit(&b, SGPU_XIRP_CONST, 0, 0, 0, 0, 0, 0);
                     one = emit(&b, SGPU_XIRP_CONST, 0, 0, 1, 0, 0, 0);
+                    /* The compare goes immediately before the select that
+                     * consumes it, so nothing else can clobber VCC. */
                     v[a->def.index] = (struct val){
                         .kind = K_REG,
-                        .xir = emit_select(&b, cond.xir, zero, one)};
+                        .xir = emit_select(&b, materialise_pred(&b, &cond), zero, one)};
                     break;
                 }
                 case nir_op_bcsel: {
@@ -554,9 +592,12 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
                     reason = "select outside compare/register subset";
                     if (a->def.num_components != 1 || cond.kind != K_PRED || sw0 ||
                         !ry || !rn) goto reject;
+                    /* Materialise the compare here, after both select
+                     * operands are in registers: VCC must not be live across
+                     * anything, least of all another compare. */
                     v[a->def.index] = (struct val){
                         .kind = K_REG,
-                        .xir = emit_select(&b, cond.xir, rn, ry)};
+                        .xir = emit_select(&b, materialise_pred(&b, &cond), rn, ry)};
                     break;
                 }
                 case nir_op_isub:

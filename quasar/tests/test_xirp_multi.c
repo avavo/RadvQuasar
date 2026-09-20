@@ -149,7 +149,8 @@ int main(void)
 {
     static const uint32_t offsets[] = {0, 4, 8, 64, 252, 4092};
     struct sgpu_xirp_bindings one = table(1), two = table(2), bad;
-    struct sgpu_xirp_profile all = {.store_byte_offset = true, .second_descriptor = true};
+    struct sgpu_xirp_profile all = {.store_byte_offset = true, .second_descriptor = true,
+                                    .add_literal = true};
     struct sgpu_xirp_program p, q;
     unsigned i;
 
@@ -203,10 +204,25 @@ int main(void)
     if (reject(&q, &two, &all, "load past resource")) return 1;
     if (sgpu_xirp_build(0, 0, 0, true, 1, 0, 1, 65536, &q)) return 1;
     if (reject(&q, &two, &all, "store past resource")) return 1;
+    /* An add of 3 was refused while the inline-constant domain was {1,2}.
+     * The ACO sweep on this device measured 1..64 in the inline field and a
+     * trailing literal above that, and both forms ran, so this is now a
+     * positive. What stays refused is the value 0, which the encoder has no
+     * instruction for -- the inline field starts at 1 -- and which the
+     * frontend folds away as the identity instead. */
     if (sgpu_xirp_build(0, 0, 0, true, 3, 0, 1, 64, &q)) return 1;
-    if (reject(&q, &two, &all, "unproven add constant")) return 1;
+    if (accept(&q, &two, &all, "add constant inside the swept inline range")) return 1;
+    if (sgpu_xirp_build(0, 0, 0, true, 100, 0, 1, 64, &q)) return 1;
+    if (accept(&q, &two, &all, "add constant in the trailing-literal form")) return 1;
+    if (sgpu_xirp_build(0, 0, 0, true, 0, 0, 1, 64, &q)) return 1;
+    if (reject(&q, &two, &all, "add of zero has no instruction")) return 1;
+    /* "+2 only over a load at byte 0" was part of the same evidence boundary:
+     * the constant and the load offset were coupled only because those were
+     * the operands that happened to have run together. The sweep decoupled
+     * them -- the inline constant field does not depend on the access offset --
+     * so +2 at load offset 4 is now accepted. */
     if (sgpu_xirp_build(0, 0, 4, true, 2, 0, 1, 64, &q)) return 1;
-    if (reject(&q, &two, &all, "+2 away from offset 0")) return 1;
+    if (accept(&q, &two, &all, "+2 away from load offset 0")) return 1;
     if (sgpu_xirp_build(0, 0, 64, true, 1, 0, 0, 64, &q)) return 1;
     if (reject(&q, &one, &all, "load aliases store in one resource")) return 1;
     /* The literal load form was only ever captured with a single resource. */
