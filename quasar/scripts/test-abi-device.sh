@@ -74,7 +74,7 @@ run "128x1x1"               add1_128.spv   128  -  run
 run "256x1x1"               add1_256.spv   256  -  run
 run "512x1x1"               add1_512.spv   512  -  run
 run "1024x1x1"              add1_1024.spv  1024 -  run
-run "8x8x1"                 add1_8x8.spv   64   -  refuse
+run "8x8x1"                 add1_8x8.spv   64   -  run
 
 echo
 echo "=== ACO must still work in the same ICD ==="
@@ -82,7 +82,7 @@ out=$("$adb" -s "$serial" shell \
     "cd $dir && MESA_SHADER_CACHE_DISABLE=true \
      ./vkm ./libvulkan_radeon_abi.so ./spv/add1_8x8.spv 64 2>&1" || true)
 if printf '%s' "$out" | grep -q 'vk_compute_matrix=PASS'; then
-    echo "PASS        ACO compiles the 8x8x1 shader Quasar refuses"
+    echo "PASS        ACO independently compiles the 8x8x1 shader"
     pass=$((pass + 1))
 else
     echo "FAIL        ACO regression"

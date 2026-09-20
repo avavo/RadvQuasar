@@ -65,9 +65,9 @@ struct sgpu_shader_usage {
     uint32_t lds_bytes;
     uint32_t scratch_bytes_per_wave;
     uint32_t wave_size;   /* 64: the only size any Quasar program has run at */
-    /* Launch values the program reads.  v0/v1/v2 carry thread id X/Y/Z when
-     * TIDIG_COMP_CNT selects them, so reading v1 as anything else is only
-     * legal while reads_thread_id[1] is false. */
+    /* Launch values the program reads. Xclipse 940 uses the GFX11 packed-v0
+     * convention for local X/Y; TIDIG_COMP_CNT still records the highest
+     * requested component in RSRC2. */
     bool reads_thread_id[3];
     bool reads_block_id[3];
     bool reads_local_invocation_index;

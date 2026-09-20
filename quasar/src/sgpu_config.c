@@ -171,22 +171,20 @@ sgpu_abi_check_layout(const struct sgpu_abi_layout *layout,
         return -ENOTSUP;
     }
 
-    /* Workgroup.  The block size is a pipeline property and is independent of
-     * the wave size: a 128x1x1 block is two wave64 waves, and v0 carries the
-     * workgroup-relative thread id across both.  What the emitter cannot do
-     * yet is read thread id Y or Z, because it uses v1 as a scratch address
-     * register; TIDIG_COMP_CNT > 0 would have the hardware preload v1/v2. */
+    /* Workgroup. Xclipse 940 follows the GFX11 packed local-id ABI: X/Y are
+     * read from v0 even when TIDIG_COMP_CNT=1. The allocator may therefore
+     * reuse v1 after extracting Y. Z extraction is not implemented yet. */
     invocations = layout->block_size[0] * layout->block_size[1] * layout->block_size[2];
     if (!layout->block_size[0] || !layout->block_size[1] || !layout->block_size[2] ||
         !invocations || invocations > profile->max_workgroup_invocations) {
         *reason = SGPU_CONFIG_REJECT_BLOCK_SIZE;
         return -ENOTSUP;
     }
-    if (layout->block_size[1] != 1u || layout->block_size[2] != 1u) {
+    if (layout->block_size[2] != 1u) {
         *reason = SGPU_CONFIG_REJECT_BLOCK_YZ;
         return -ENOTSUP;
     }
-    if (usage->reads_thread_id[1] || usage->reads_thread_id[2]) {
+    if (usage->reads_thread_id[2]) {
         *reason = SGPU_CONFIG_REJECT_THREAD_ID_CLASH;
         return -ENOTSUP;
     }

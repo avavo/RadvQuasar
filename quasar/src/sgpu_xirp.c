@@ -960,7 +960,8 @@ void sgpu_xirp_dump_bindings(const struct sgpu_xirp_program *program,
                              const struct sgpu_xirp_bindings *bindings, FILE *log)
 {
     static const char *names[] = {"?", "const", "load_push", "load_ssbo", "add",
-                                  "store_ssbo", "end", "local_id_x", "scale"};
+                                  "store_ssbo", "end", "local_id_x", "scale",
+                                  "lshr_imm", "and_imm", "lshl_add"};
     unsigned i;
     if (!program || !bindings || !log) return;
     fprintf(log, "XCLIPSE_XIR_PROG resources=%u count=%u\n",
@@ -983,7 +984,8 @@ void sgpu_xirp_dump(const struct sgpu_xirp_program *program,
                     const struct sgpu_xirp_resource *resource, FILE *log)
 {
     static const char *names[] = {"?", "const", "load_push", "load_ssbo", "add",
-                                  "store_ssbo", "end", "local_id_x", "scale"};
+                                  "store_ssbo", "end", "local_id_x", "scale",
+                                  "lshr_imm", "and_imm", "lshl_add"};
     unsigned i;
     if (!program || !resource || !log) return;
     fprintf(log, "XCLIPSE_XIR_PROG resource=set%u.binding%u bytes=%u count=%u\n",

@@ -210,14 +210,13 @@ main(void)
 
     /* --- fail-closed ---------------------------------------------------- */
 
-    /* Y/Z workgroups need thread id Y/Z in v1/v2, which the emitter uses as a
-     * scratch address register.  Refused, not approximated. */
+    /* GFX11 packed X/Y permits 8x8x1. Z remains fail-closed. */
     {
         struct sgpu_abi_layout l = layout;
         struct sgpu_compute_config c;
         l.block_size[0] = 8; l.block_size[1] = 8;
         rc = sgpu_compute_config_derive(&usage, &l, P, &c, &reason);
-        REJECT(rc, reason, SGPU_CONFIG_REJECT_BLOCK_YZ, "8x8x1 must be refused");
+        CHECK(rc == 0, "8x8x1 rejected: %s", sgpu_config_reject_string(reason));
         l.block_size[1] = 1; l.block_size[2] = 4;
         rc = sgpu_compute_config_derive(&usage, &l, P, &c, &reason);
         REJECT(rc, reason, SGPU_CONFIG_REJECT_BLOCK_YZ, "8x1x4 must be refused");
@@ -233,13 +232,14 @@ main(void)
         rc = sgpu_compute_config_derive(&usage, &l, P, &c, &reason);
         REJECT(rc, reason, SGPU_CONFIG_REJECT_BLOCK_SIZE, "a zero block must be refused");
     }
-    /* A program claiming to read thread id Y has nowhere to put it. */
+    /* Reading packed Y selects TIDIG_COMP_CNT=1 without reserving v1. */
     {
         struct sgpu_shader_usage u = usage;
         struct sgpu_compute_config c;
         u.reads_thread_id[1] = true;
         rc = sgpu_compute_config_derive(&u, &layout, P, &c, &reason);
-        REJECT(rc, reason, SGPU_CONFIG_REJECT_THREAD_ID_CLASH, "thread id Y must be refused");
+        CHECK(rc == 0 && c.tidig_comp_cnt == 1 && c.rsrc2 == 0x00000806,
+              "packed Y config rc=%d rsrc2=0x%08x", rc, c.rsrc2);
     }
     /* A program reading a workgroup id, or the flat local index. */
     {
