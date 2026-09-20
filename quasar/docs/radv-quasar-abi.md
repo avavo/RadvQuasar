@@ -110,7 +110,8 @@ RADV fills `radv_shader_info.cs.uses_thread_id[]`, `uses_block_id[]`,
 | The proven kernel demands and reads exactly thread id X | PROVEN ON S926B |
 | A 1×1×1 shader demands and reads nothing — NIR folds the invocation index to a constant, and both sides independently report no thread-id read | PROVEN ON S926B |
 | Both mismatch directions are refused | PROVEN HOST ONLY |
-| A shader reading `gl_WorkGroupID` is refused at NIR lowering (`unsupported intrinsic`) and again at the ABI check | PROVEN HOST ONLY |
+| A shader reading `gl_WorkGroupID.x` receives TGID.x in s3 when the measured three-user-SGPR layout is used | PROVEN ON S926B — eight-workgroup grid, RSRC2=0x86 |
+| Workgroup ID Y/Z or TGID.x under another user-SGPR layout is refused | PROVEN HOST ONLY |
 | A shader reading `gl_NumWorkGroups` is refused: the grid size arrives in user SGPRs and would change the layout above | INFERENCE |
 
 ---
@@ -128,13 +129,14 @@ separately.
 | 1×1×1, 32×1×1, 64×1×1, 128×1×1, 256×1×1, 512×1×1, 1024×1×1 all execute correctly with every lane checked | PROVEN ON S926B (2026-09-20-radv-quasar-abi-01) |
 | `v0` carries the workgroup-relative invocation index across every wave of a multi-wave workgroup, not the index within the wave | PROVEN ON S926B — 1024×1×1 is 16 wave64 waves and all 1024 lanes read the right slot |
 | Blocks of 32 or fewer invocations need `VK_EXT_subgroup_size_control` with `requiredSubgroupSize = 64`; without it RADV's wave32 choice is refused | PROVEN ON S926B |
-| Y or Z extent > 1 | UNSUPPORTED — `TIDIG_COMP_CNT > 0` would have the hardware preload `v1`/`v2`, and the emitter uses `v1` as a scratch address register. Refused with `SGPU_CONFIG_REJECT_BLOCK_YZ`, never approximated. Verified fail-closed on the device with an 8×8×1 shader. |
+| `8×8×1` local extent | PROVEN ON S926B — X/Y arrive packed in v0, `TIDIG_COMP_CNT=1`, all 64 outputs checked |
+| Other Y extents or Z extent > 1 | UNSUPPORTED — delivery/extraction has not been measured; refused rather than approximated |
 | More than 1024 invocations per workgroup | UNSUPPORTED |
-| A grid of more than one workgroup | NOT PROVEN — needs the workgroup id, which the emitter does not read |
+| Grid of 8 workgroups in X | PROVEN ON S926B — TGID.x from s3, outputs 1..8, matches ACO |
+| Multi-workgroup Y/Z | UNSUPPORTED — TGID.y/z not measured or emitted |
 
-The `v1` clash is the concrete blocker for multi-dimensional workgroups, not a
-policy choice: it is fixed by giving the emitter a register allocator, or by
-moving the address register above `v2`.
+The old fixed-`v1` clash was removed by the allocator. Remaining dimensional
+limits now reflect missing measurements and emitters, not a reserved VGPR.
 
 ---
 
@@ -147,7 +149,7 @@ encoder from the instructions it emitted, not from any kernel's shape):
 
 | Field | How |
 | --- | --- |
-| `num_vgprs` | `v0` always, `v1` when a SCALE produced an address register |
+| `num_vgprs` | allocator high-water mark, including materialised local/TGID values and addresses |
 | `num_sgprs` | `max(s2, s[4*(slots-1)+3]) + 1` |
 | `lds_bytes`, `scratch_bytes_per_wave` | always 0; non-zero is refused |
 | `exec_bytes` | offset just past `s_endpgm` |
@@ -298,7 +300,7 @@ never entered for a shader Quasar was asked to install. The reasons are:
 ```
 wave size other than 64                      program and pipeline wave size disagree
 workgroup larger than the device limit       workgroup uses Y or Z
-thread id Y/Z clashes with a scratch VGPR    program reads a workgroup id
+thread id Y/Z clashes with a scratch VGPR    program needs workgroup Y/Z or flat local id
 user SGPR count out of range                 program clobbers a user SGPR
 descriptor set pointer in an unexpected SGPR more VGPRs than the field encodes
 LDS requested, no LDS allocation is emitted  scratch requested, no ring bound

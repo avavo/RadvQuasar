@@ -86,6 +86,10 @@ o campo de encoding comporta o valor.
 - ALU principal: 12 casos adicionais PASS, incluindo VOP1 e VCC.
 - TGID.x/multi-workgroup: PASS, 8/8 saídas e guards intactos.
 - ACO control: PASS no mesmo ICD.
+- Cache: protocolo novo de cinco passos passou com `codegen=3`; ACO quente
+  retornou `compiler=aco`, Quasar com entrada ACO compilou/instalou
+  `compiler=quasar`, Quasar quente retornou sua própria entrada e o ACO final
+  voltou à entrada ACO. Todas as cinco execuções tiveram `wrong=0` e guards 0.
 - Host: XIR 26/16, ISA 32/13, multi 25/55, config 79/26, allocator 8/2,
   formatos 3/3; todos PASS.
 
@@ -93,11 +97,26 @@ o campo de encoding comporta o valor.
 
 - `tgid-quasar.log`: instalação Quasar, programa, config, submit e readback.
 - `tgid-aco.log`: words/config ACO e readback de controle.
-- `not-quasar.log`, `compare-quasar.log`, `select-quasar.log`: provas diretas
-  das três novas formas.
+- pares `not-{quasar,aco}.log`, `compare-{quasar,aco}.log` e
+  `select-{quasar,aco}.log`: provas diretas das três novas formas e words ACO
+  finais; o NOT puro contém `0x7e026f01` nos dois compiladores.
 - `p6-matrix.log`: matriz consolidada de 15 casos.
 - `p5-regression.log`: regressão anterior completa.
+- `cache-step{1..5}-*.log`: separação bidirecional ACO↔Quasar com cache novo.
 - `host-tests.log`: suítes host em build novo.
+
+## Referências externas auditadas
+
+Os clones foram atualizados antes do fechamento. `JimVulkan/radv-xclipse`
+continua em `b14b8774b8b139a6f11f0948e499ab8cef663d14`; é a origem auditada do
+port de plataforma/winsys, não uma fonte de encoding 940 pronto.
+`mxxme-dev/radv-xclipse-patches` continua em
+`d1b295e8c61c013c454e8015983a1d6b6df82bf2`; as alterações recentes são de
+workflow/build e não acrescentam ISA, TGID, CFG ou recursos reutilizáveis para
+este fechamento. O relatório GPUInfo continua útil para identidade
+`0x144D/0x73A0/fam147`, não como prova de execução Xclipse 940 nativa. Por
+isso os novos encodings e o ABI TGID vieram do ACO executado no próprio
+S926B, e a base permaneceu o snapshot oficial Mesa exato registrado acima.
 
 ## Reprodução resumida
 
