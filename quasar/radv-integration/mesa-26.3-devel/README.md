@@ -17,5 +17,7 @@ interfaces. Keeping the exact base and one generated patch makes the result
 reproducible without pretending the old commits replay cleanly.
 
 Device validation is recorded under
-`data/devices/SM-S926B/2026-09-20-mesa263-p5-01/`. The normal ACO path remains
+`data/devices/SM-S926B/2026-09-20-radv263-clean-icd-01/` (classified matrix
+`pass=9 unsupported=3 fail=0`, bidirectional cache separation, ACO control,
+packed 8x8x1). The normal ACO path remains
 the default. `RADV_QUASAR_INSTALL=1` is opt-in and fail-closed.

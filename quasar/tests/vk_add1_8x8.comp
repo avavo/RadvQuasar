@@ -1,16 +1,15 @@
-/* Negative case for the workgroup matrix: the same B[id] = A[id] + 1, but
- * with the workgroup extended in Y.
+/* The same B[id] = A[id] + 1, with the workgroup extended in Y.
  *
- * This must be refused, and refused for the stated reason rather than
- * approximated. A workgroup with a Y extent needs TIDIG_COMP_CNT >= 1, which
- * has the hardware preload the thread id Y into v1 at wave launch -- and the
- * Quasar emitter uses v1 as a scratch address register. The two uses cannot
- * coexist until the emitter has a register allocator, so the install path
- * reports "workgroup size uses Y or Z" with program_installed=0 and
- * aco_compiled=0.
+ * The Xclipse 940 delivers the local X/Y ids packed in v0 when
+ * TIDIG_COMP_CNT=1 (RSRC2 bit field), so the emitter can serve this shape
+ * with two VGPRs: the extraction opcodes were read from the ACO binary
+ * executed on this device (lshr 10, and 7, lshl_add), not assumed from the
+ * 920. PROVEN ON S926B for the 8x8x1 shape; other Y/Z shapes and Z itself
+ * remain fail-closed.
  *
- * ACO compiles this shader normally in the same ICD, which is what keeps the
- * refusal honest: the shader is valid, Quasar simply cannot build it yet.
+ * ACO compiles this shader normally in the same ICD, which keeps the
+ * comparison honest: the shader is valid, and both compilers must agree on
+ * the 64 results.
  */
 #version 450
 

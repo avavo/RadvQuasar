@@ -3,9 +3,38 @@
 Atualizado em 2026-09-20. Este é o índice vigente; documentos com data no nome
 são snapshots históricos e preservam o estado conhecido quando foram escritos.
 
-## Resultado vigente (2026-09-20)
+## Resultado vigente (2026-09-20, P5)
+
+**PROVADO NO S926B, no ICD reconstruído em worktree limpo sobre o snapshot
+oficial Mesa `26.3.0-devel` `e1f3f372`:** a base RADV foi atualizada (a tag
+26.3.0 ainda não existe no upstream; o delta Xclipse+Quasar está materializado
+em [um patch reproduzível](../quasar/radv-integration/mesa-26.3-devel/README.md))
+e o pipeline completo passou de novo no aparelho:
+
+- Matriz classificada **`pass=9 unsupported=3 fail=0`** — blocos
+  1/32/64/128/256/512/1024 em X e **`8×8×1` PASS**: o Xclipse 940 entrega os
+  IDs locais X/Y empacotados em `v0` (`RSRC2=0x00000806`,
+  `TIDIG_COMP_CNT=1`), com extração por opcodes lidos do binário ACO
+  executado nesta peça; `config=derived num_vgprs=2`, 64/64 corretos, zero
+  violações de guarda. As três recusas restantes são wave-size deliberadas.
+- **Alocador de registradores** (Tarefas 5–6): alocação virtual→VGPR com
+  lifetimes, reuso, reservas explícitas e `spill=UNSUPPORTED`; o papel fixo
+  `v1=address` foi removido
+  (`xirp_ra_unit=PASS positives=8 negatives=2 address_fixed_v1=0`).
+- **Cache** sem contaminação nas duas direções, protocolo de cinco passos com
+  cache persistente no aparelho.
+- **Controle ACO** passando no mesmo ICD. Delta ACO 26.2.1→26.3.0 registrado:
+  o `RSRC1` do ACO perdeu o bit 30 (`MEM_ORDERED`), medido no aparelho
+  (`rsrc1=0x002c0001`, 64/64 corretos); nenhum impacto no caminho Quasar.
+
+- [Relatório completo, logs e hashes](../data/devices/SM-S926B/2026-09-20-radv263-clean-icd-01/RESULTS.md)
+- [Port Mesa 26.3-devel](../quasar/radv-integration/mesa-26.3-devel/README.md)
+- [Contrato ABI RADV ↔ Quasar](../quasar/docs/radv-quasar-abi.md)
+
+## Resultado anterior (2026-09-20, base Mesa 26.2.1)
 
 **PROVADO NO S926B:** a configuração de lançamento deixou de ser fixa. O
+
 `ac_shader_config` é derivado do programa emitido, do layout do pipeline e de
 constantes de perfil nomeadas, e a prova é que shaders diferentes produzem
 configurações diferentes e executam:
@@ -77,9 +106,13 @@ aparelho.
 
 ## Regressões e limites
 
+*(A lista abaixo reflete o marco da manhã, base Mesa 26.2.1; os itens já
+superados pelo marco P5 estão marcados.)*
+
 - Os testes host de ISA/XIR, constructor NIR e a suíte host curta passaram.
-  O novo `test_config` reproduz as três palavras lançadas e cobre 72
-  positivos e 26 negativos.
+  O `test_config` reproduz as três palavras lançadas; no P5 a suíte ficou
+  78/24 e o novo `test_xirp_ra` cobre o alocador (8/2, spill UNSUPPORTED,
+  `address_fixed_v1=0`).
 - Os cinco clientes SGPU atuais foram recompilados com NDK r29 e passaram no
   aparelho, incluindo fail-closed, equivalência de IB, rebind e guardas.
   Uma falha intermitente de `address` (`multi_close status=-5`) foi observada
@@ -94,11 +127,12 @@ aparelho.
 - `dmesg` não é legível por este usuário. `logcat` não mostrou fault, reset ou
   hang de GPU nos testes, mas a visibilidade de kernel é limitada.
 - O eixo de workgroup foi generalizado em X (1 a 1024 lanes, provado no
-  aparelho). Y e Z continuam recusados: `TIDIG_COMP_CNT > 0` faria o hardware
-  pré-carregar `v1`/`v2`, e o emissor usa `v1` como registrador de endereço.
-  Esse é o bloqueio concreto, não uma escolha de política.
+  aparelho). No P5, `8×8×1` também passou (X/Y empacotados em `v0`).
+  Z e Y/Z separados continuam recusados — agora o limite é o emissor, que
+  ainda não lê/extrai os ids com `TIDIG_COMP_CNT=2`; o antigo bloqueio
+  `v1=address` foi resolvido pelo alocador.
 - Grids com mais de um workgroup continuam fora: exigem o workgroup ID, que o
-  emissor não lê e o gate recusa.
+  emissor não lê e o gate recusa. *(Ainda vigente no P5.)*
 - wave32 continua fora. Blocos de até 32 invocações exigem
   `VK_EXT_subgroup_size_control` com `requiredSubgroupSize=64`, senão o RADV
   escolhe wave32 e a instalação falha fechado.
@@ -133,23 +167,23 @@ conformidade Vulkan ou CTS.
 
 ## Próximo critério de saída
 
-Os três itens do critério anterior — derivar `ac_shader_config`, colocar a
-identidade do backend na chave de cache e generalizar o eixo de workgroup —
-estão fechados e validados no S926B.
+Os critérios anteriores — derivar `ac_shader_config`, colocar a identidade do
+backend na chave de cache, generalizar o eixo de workgroup em X, atualizar a
+base para Mesa 26.3.0-devel com validação no aparelho e implementar o
+alocador de registradores com remoção do `v1` fixo — estão fechados e
+validados no S926B.
 
-O gargalo agora é o **emissor**, não a ABI. Concretamente:
+O gargalo agora é a **generalização do emissor**, não a ABI nem os
+registradores. Concretamente:
 
-1. **Alocação de registradores.** O emissor tem uma janela fixa de dois VGPRs
-   e usa `v1` como registrador de endereço. Isso é o que impede workgroups em
-   Y/Z (o hardware pré-carregaria `v1`/`v2` com os thread ids) e o que vai
-   impedir qualquer expressão com mais de dois valores vivos. Nada acima dele
-   avança sem isso.
-2. **Conjunto de ALU.** Hoje só existe `iadd` com imediato, e o domínio do
+1. **Conjunto de ALU.** Hoje só existe `iadd` com imediato, e o domínio do
    imediato é `{1}` mais `2` no offset zero. Sub, mul, shifts, bitwise,
    comparações e select não existem, e cada um precisa de encoding com
    evidência, não de analogia.
-3. **Controle de fluxo.** Um único bloco básico. Sem branches não há `if`,
-   e sem `if` não há nada além de kernels lineares.
+2. **Y/Z separados e workgroup ID.** Z exige `TIDIG_COMP_CNT=2`; grids
+   multi-workgroup exigem `TGID_*_EN`. Ambos agora são limites do emissor.
+3. **Recursos.** UBOs, offsets dinâmicos, arrays de descriptors.
+4. **Controle de fluxo.** Um único bloco básico. Sem branches não há `if`.
 
-A ordem continua a mesma: registradores → ALU → recursos → CFG → barriers.
+A ordem continua: ALU → múltiplos valores vivos → recursos → CFG → barriers.
 Não começar graphics nem WSI.

@@ -14,10 +14,27 @@ quantidade de código. O status vigente está em [docs/current-status.md](docs/c
 | 6. Fronteira RADV | concluída no subconjunto | NIR Quasar instalado como binary/config RADV, sem ACO |
 | 7. Primeiro Vulkan Compute | concluída no subconjunto | app Vulkan real: dois SSBOs, 64 lanes, readback +1 |
 | 8a. Config/ABI/workgroup/cache genéricos | concluída no subconjunto | config derivada, gate com motivo nomeado, 1–1024 lanes em X, cache sem contaminação |
-| 8b. Generalização do emissor | em andamento | registradores, ALU, recursos, CFG — cada um com teste fail-closed e execução no S926B |
+| 8b. Mesa 26.3.0 + alocador de registradores | concluída no subconjunto | ICD 26.3-devel validado no S926B; RA virtual→VGPR com lifetimes; `v1` fixo removido; `8×8×1` X/Y empacotados |
+| 8c. Generalização do emissor (ALU, recursos, CFG) | em andamento | cada operação com NIR→XIR→emitter→GPU verificável e fail-closed |
 | 9. Graphics e WSI | fora do escopo atual | só após compute Vulkan estável |
 
-## Concluído em 2026-09-20
+## Concluído em 2026-09-20 (P5)
+
+- Base RADV atualizada para o snapshot oficial Mesa `26.3.0-devel`
+  `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35` — a tag 26.3.0 ainda não existe
+  no upstream — com o delta Xclipse+Quasar materializado como patch
+  reproduzível de 88 arquivos, reconstruído em worktree limpo (832/832) e
+  validado no S926B: matriz `pass=9 unsupported=3 fail=0`, controle ACO no
+  mesmo ICD, cache bidirecional medido, e a mudança de RSRC1 bit 30
+  (`MEM_ORDERED`) do ACO documentada com validação no aparelho.
+- Alocador de registradores virtual→VGPR com lifetimes, reuso, reservas
+  explícitas e `spill=UNSUPPORTED`; papel fixo `v1=address` removido
+  (`xirp_ra_unit=PASS positives=8 negatives=2 address_fixed_v1=0`).
+- `8×8×1` passou no aparelho: o Xclipse 940 entrega X/Y empacotados em `v0`
+  (`RSRC2=0x00000806`), extração com opcodes lidos do binário ACO executado
+  na peça; `config=derived num_vgprs=2`, 64/64 corretos, guardas intactas.
+
+## Concluído em 2026-09-20 (manhã, base Mesa 26.2.1)
 
 - `ac_shader_config` derivado do programa emitido, do layout do RADV e de
   constantes de perfil nomeadas, com regressão que reproduz as palavras
@@ -32,14 +49,17 @@ quantidade de código. O status vigente está em [docs/current-status.md](docs/c
 
 ## Prioridade imediata
 
-1. **Alocação de registradores no emissor.** A janela é de dois VGPRs e `v1` é
-   o registrador de endereço. É isso que bloqueia workgroups em Y/Z
-   (`TIDIG_COMP_CNT > 0` pré-carrega `v1`/`v2`) e é onde ALU genérico,
-   recursos e CFG vão bater. Nada acima avança antes.
-2. Ampliar o conjunto de ALU com encoding evidenciado, não por analogia: hoje
-   só existe `iadd` com imediato em domínio `{1}` mais `2` no offset zero.
-3. Workgroup ID, para grids com mais de um workgroup.
-4. Controle de fluxo: um único bloco básico hoje; sem branch não há `if`.
+1. **Generalizar a ALU do emissor (Tarefa 8).** Hoje só existe `iadd` com
+   imediato em domínio `{1}` mais `2` no offset zero. Sub, mul, shifts,
+   bitwise, comparações e select precisam de encoding com evidência, não de
+   analogia — o alocador já sustenta mais de dois valores vivos.
+2. **Múltiplos valores vivos em kernel real (Tarefa 9)** e, em seguida,
+   **Y/Z separados e workgroup ID (Tarefa 7 restante)**: Z precisa
+   `TIDIG_COMP_CNT=2`, e grids multi-workgroup precisam de `TGID_*_EN`
+   lidos pelo emissor — ambos agora são limites do emissor, não da ABI.
+3. **Recursos: UBO, offsets dinâmicos, arrays de descriptors (Tarefa 10).**
+4. **CFG: blocos, branches, phi, loops (Tarefa 11)**, depois
+   **LDS/barriers/atomics (Tarefa 12)**.
 5. Corrigir a portabilidade da suíte histórica de evidências (blobs externos e
    hashes CRLF/LF) sem alterar hashes ou fabricar capturas ausentes.
 

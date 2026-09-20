@@ -1,6 +1,60 @@
 # Quasar — estado consolidado do port
 
+## Marco atual (2026-09-20, P5): Mesa 26.3.0-devel + alocador de registradores
+
+**A base do RADV mudou e o backend deixou de depender do papel fixo de `v1`.**
+
+- **Mesa 26.3.0**: o upstream ainda não publicou a tag 26.3.0; a base adotada é
+  o snapshot oficial `26.3.0-devel` em `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`
+  (2026-09-19), com o delta Xclipse+Quasar materializado como um patch
+  reproduzível de 88 arquivos
+  ([README do port](quasar/radv-integration/mesa-26.3-devel/README.md)). O ICD
+  foi reconstruído em worktree limpo a partir desse commit e **validado no
+  S926B**: matriz classificada `pass=9 unsupported=3 fail=0`, controle ACO
+  passando no mesmo ICD e as duas direções da contaminação de cache medidas
+  ([relatório](data/devices/SM-S926B/2026-09-20-radv263-clean-icd-01/RESULTS.md)).
+- **Alocador de registradores (Tarefas 5–6)**: o emissor tem alocação
+  virtual→VGPR com lifetimes, reuso, reserva explícita de registradores
+  especiais e recusa nomeada (`spill=UNSUPPORTED`); o papel estrutural
+  `v1=address` foi removido. Testes host:
+  `xirp_ra_unit=PASS positives=8 negatives=2 spill=UNSUPPORTED address_fixed_v1=0`.
+- **8×8×1 no aparelho**: o Xclipse 940 entrega os IDs locais X/Y empacotados
+  em `v0` com `TIDIG_COMP_CNT=1` (`RSRC2=0x00000806`); o emissor extrai X e Y
+  com os opcodes lidos do binário ACO executado nesta mesma peça —
+  `lshr 10`, `and 7`, `lshl_add` — e o caso passou com `config=derived
+  num_vgprs=2`, 64/64 corretos, guardas intactas. Era UNSUPPORTED na rodada
+  da manhã.
+- **Mudança ACO 26.2.1 → 26.3.0 registrada**: o `RSRC1` do ACO perdeu o bit 30
+  (`MEM_ORDERED`) — a 26.2.1 setava incondicionalmente para GFX10.x; a 26.3.0
+  usa `config->mem_ordered` do compilador, e o ACO simples fica com 0. Medido
+  no aparelho: ACO com `rsrc1=0x002c0001`, 64/64 corretos. Nenhum impacto no
+  caminho Quasar, que sempre lançou `MEM_ORDERED=0`.
+- **Classificação vigente (P5):**
+  - **PROVADO NO S926B (ICD 26.3, worktree limpo):** matriz
+    `pass=9 unsupported=3 fail=0` — blocos 1/32/64/128/256/512/1024 em X,
+    `8×8×1` com IDs X/Y empacotados; três recusas wave-size deliberadas com
+    motivo nomeado; cache sem contaminação nas duas direções; ACO intacto no
+    mesmo ICD; configuração derivada (`config=derived num_vgprs=2`).
+  - **PROVADO SÓ HOST:** alocador de registradores (8/2 com spill
+    UNSUPPORTED e `address_fixed_v1=0`); config 78/24 com
+    `launched_config_reproduced=1`; XIR 26/16, ISA 32/13, XIR multi 24/55
+    com golden intacto; build Mesa 26.3 de verificação 832/832 em worktree
+    limpo.
+  - **UNSUPPORTED / NÃO PROVADO:** extensão em Z (`TIDIG_COMP_CNT=2`), Y e Z
+    separados, grids com mais de um workgroup (workgroup ID), wave32, UBOs,
+    offsets dinâmicos, arrays de descriptors, LDS, scratch, barriers,
+    atomics, controle de fluxo, imagens, graphics, WSI, CTS.
+
+**Próximo gargalo real:** o emissor ainda só produz `load + iadd imediato +
+store`; a generalização de ALU (Tarefa 8), múltiplos valores vivos em kernel
+real (Tarefa 9) e recursos/CFG (Tarefas 10–12) vêm em seguida. Workgroup ID
+para grids multi-workgroup depende de `TIDIG_COMP_CNT`/`TGID_*_EN` lidos pelo
+emissor.
+
+## Marco anterior — config/ABI/workgroup/cache (2026-09-20, base Mesa 26.2.1)
+
 **Atual (2026-09-20, com ADB): a configuração de lançamento deixou de ser fixa.**
+
 `ac_shader_config` é derivado do programa emitido, do layout que o passe de
 argumentos do RADV publica e de constantes de perfil nomeadas do Xclipse 940.
 A prova de que é derivação, e não a mesma constante reescrita, é que shaders
@@ -42,7 +96,7 @@ ACO, e shaders diferentes não compartilham entrada.
 [Relatório, logs e manifest](data/devices/SM-S926B/2026-09-20-radv-quasar-abi-01/RESULTS.md) ·
 [contrato ABI, bit a bit](quasar/docs/radv-quasar-abi.md).
 
-**Classificação vigente (2026-09-20):**
+**Classificação naquele marco (base Mesa 26.2.1):**
 
 - **PROVADO NO S926B:** configuração derivada reproduzindo as palavras
   lançadas; duas configurações distintas para shaders distintos; workgroups de
@@ -59,11 +113,12 @@ ACO, e shaders diferentes não compartilham entrada.
   UBOs, offsets dinâmicos, arrays de descriptors, LDS, scratch, barriers,
   atomics, controle de fluxo, imagens, graphics, WSI, CTS.
 
-**Próximo gargalo real: alocação de registradores no emissor.** A janela é de
+**Próximo gargalo daquele marco: alocação de registradores no emissor.** A janela é de
 dois VGPRs e `v1` é o registrador de endereço. É literalmente isso que impede
 workgroups em Y/Z — `TIDIG_COMP_CNT > 0` faria o hardware pré-carregar
 `v1`/`v2` com os thread ids — e é onde ALU genérico, recursos e CFG vão bater.
-Registradores antes de `sub`/`mul`.
+Registradores antes de `sub`/`mul`. *(Resolvido no marco atual: alocador
+implementado, `v1` fixo removido e `8×8×1` executando.)*
 
 ## Marco anterior — primeira instalação (2026-09-19)
 

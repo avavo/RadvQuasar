@@ -1,6 +1,20 @@
 # Quasar — Project Status
 
-> 2026-09-20: `ac_shader_config` e o gate ABI deixaram de ser fixos. `RSRC1/2/3`
+> 2026-09-20 (P5): base RADV atualizada para o snapshot oficial Mesa
+> `26.3.0-devel` `e1f3f372` (a tag 26.3.0 ainda não existe no upstream), com o
+> delta Xclipse+Quasar materializado em um patch reproduzível e o ICD
+> reconstruído em worktree limpo e **validado no SM-S926B**: matriz classificada
+> `pass=9 unsupported=3 fail=0`, agora com `8×8×1` PASS (IDs locais X/Y
+> empacotados em `v0`, `RSRC2=0x00000806`, `num_vgprs=2`), controle ACO no
+> mesmo ICD e cache sem contaminação nas duas direções. O emissor ganhou
+> alocador de registradores (virtual→VGPR, lifetimes, reuso, spill
+> UNSUPPORTED) e o papel fixo `v1=address` foi removido
+> (`xirp_ra_unit=PASS 8/2 address_fixed_v1=0`). Delta ACO 26.2.1→26.3.0
+> (RSRC1 bit 30 `MEM_ORDERED`) registrado com validação no aparelho.
+> [Resultado e reprodução](data/devices/SM-S926B/2026-09-20-radv263-clean-icd-01/RESULTS.md) ·
+> [port Mesa 26.3](quasar/radv-integration/mesa-26.3-devel/README.md).
+
+> Snapshot anterior de 2026-09-20 (base Mesa 26.2.1): `ac_shader_config` e o gate ABI deixaram de ser fixos. `RSRC1/2/3`
 > são derivados do programa emitido, do layout do RADV e de constantes de
 > perfil nomeadas — um shader `1×1×1` produziu `exec_size=64`, `num_vgprs=1` e
 > `RSRC3=0x80000020`, diferente do `72`/`2`/`0x80000030` do kernel original, e
