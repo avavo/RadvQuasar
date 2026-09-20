@@ -39,9 +39,9 @@ class Elf:
 class LegacyImportAudit(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.old = Elf(ROOT / "radv_xclipse_s24_package/bin/test_standalone",
+        cls.old = Elf(ROOT / "packages/radv_xclipse_s24_package/bin/test_standalone",
                       "259925A6975D8E280466901A97EB0FE32AFFA19758C24F73C08E6FD4DFBC9C6E")
-        cls.vendor = Elf(ROOT / "libdrm_sgpu.so",
+        cls.vendor = Elf(ROOT / "vendor/libdrm_sgpu.so",
                          "8CE6C7735DED02D05D2F19998BC64EFCE65F20A42F38773845DA342DA8021373")
 
     def test_import_symbol(self):

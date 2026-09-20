@@ -14,6 +14,7 @@ as a historical inventory; the detailed current reports are linked here.
 | Borrowed Mesa NIR boundary suitable for RADV | [RADV integration report](../data/devices/SM-S926B/2026-09-19-radv-integration-01/RESULTS.md) |
 | RADV 26 Android ICD with Quasar shadow compiler linked | [shadow build](../data/devices/SM-S926B/2026-09-19-radv-shadow-build-01/RESULTS.md) |
 | Direct NIR-program bridge followed by S926B execution | [bridge GPU](../data/devices/SM-S926B/2026-09-19-radv-shadow-bridge-gpu-01/RESULTS.md) |
+| Vulkan app → RADV → NIR → Quasar binary/config → queue submit/wait → exact 64-lane readback | [RADV/Quasar install](../data/devices/SM-S926B/2026-09-19-radv-quasar-install-01/RESULTS.md) |
 
 The current consolidated status is [current-status.md](current-status.md).
 

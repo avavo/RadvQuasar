@@ -8,7 +8,7 @@ selecionado por `-MesaSource`, `-MesaArchive` e `-MesaBuild`. O NDK padrão é
 `C:\Users\usuario\android-ndk-r29` via `$env:USERPROFILE/android-ndk-r29`.
 Novos outputs e relatórios devem sempre usar nomes inéditos.
 
-## Build atual — fronteira NIR/RADV
+## Build atual — RADV/Quasar
 
 Da raiz do repositório:
 
@@ -33,8 +33,9 @@ Da raiz do repositório:
 
 Selecione exatamente um de `-ConstructorTests`, `-SessionClient`,
 `-RebindClient` ou `-ResourceRebindClient`. `-ConstructorTests` é host-only.
-O script lê a versão do Mesa e aplica os shims de API 24/26; isso não significa
-que um build RADV 26 esteja integrado.
+O script lê a versão do Mesa e aplica os shims de API 24/26. Este cliente direto
+continua útil como oráculo isolado; a integração RADV é construída pelo overlay
+da seção seguinte.
 
 ## Baseline RADV 26 Android — somente build
 
@@ -56,7 +57,8 @@ compila `libvulkan_radeon.so`, valida ELF AArch64 e grava
 `7BD407464F571D6BA272C568A9B4C4A5AEF03CB6722FFD8D9FFC9A9E66EE0F23`.
 É **PROVADO SOMENTE NO HOST**: não fazer push nem carregar esse ICD 920 no 940.
 
-Para o hook shadow NIR do Quasar, aplique o overlay versionado durante o build:
+Para os modos shadow e install do Quasar, aplique o overlay versionado durante
+o build:
 
 ```powershell
 ./quasar/scripts/build-jim-radv-reference.ps1 `
@@ -65,14 +67,18 @@ Para o hook shadow NIR do Quasar, aplique o overlay versionado durante o build:
   -GlslangArchive C:/caminho/glslang-16.6.0.zip `
   -QuasarSourceDirectory C:/caminho/Quasar/quasar `
   -ApplyQuasarOverlay `
-  -OutputDirectory C:/caminho/build-radv-shadow-01
+  -OutputDirectory C:/caminho/build-radv-quasar-install-01
 ```
 
-O build validado passou 843/843, ligou `sgpu_nir_compile_program` ao ICD e
-gerou SHA-256
-`9F1A00DDCA68979977038DF4CB0E34E8A9E5FA9C7D42A2D5E1268D001D8F1204`.
-`RADV_QUASAR_SHADOW=1` existe apenas no artefato overlay e continua proibido no
-940 nesta etapa: não há perfil físico/winsys 940 seguro.
+O script aplica e verifica os patches `0001`, `0002` e `0003`. O build limpo
+validado passou 845/845. Após a correção de compatibilidade Mesa 24/26, o ICD
+final tem SHA-256
+`4B85E807987F965548518B30DCE7EF9D782B1DEEE445A07FF21203F12A17884E`.
+Esse hash exato foi carregado no S926B e passou pelo modo
+`RADV_QUASAR_INSTALL=1`; `RADV_QUASAR_SHADOW=1` continua disponível para
+diagnóstico sem instalação. Um shader não suportado falha fechado, sem fallback
+para ACO. O manifesto de build permanece host-only; a promoção GPU está no
+[relatório de dispositivo](../data/devices/SM-S926B/2026-09-19-radv-quasar-install-01/RESULTS.md).
 
 Build NIR Android histórico:
 
@@ -135,12 +141,14 @@ comprovados estão em [literal-01](../data/devices/SM-S926B/2026-09-07-literal12
 Constantes entre 3 e 63 e outras operações continuam rejeitadas por falta de
 captura; isso não é uma afirmação de ISA AMD geral.
 
-Os auditores direcionados de evidência (`test_cs_evidence.py`,
-`test_shader_evidence.py` e `test_relocation_evidence.py`) passaram. O
-`unittest discover` amplo não é o comando de validação deste estado: inclui um
-teste host que espera o DLL como argumento e uma auditoria histórica que ainda
-aponta para o caminho antigo do binário. Esses dois itens permanecem manutenção
-de compatibilidade, não falhas do experimento no aparelho.
+Os auditores direcionados atuais e os testes host de ISA/XIR/NIR passaram. A
+suíte histórica ampla ainda não está verde: 196 testes produziram 73 falhas e
+28 erros neste checkout, principalmente porque auditores antigos esperam
+capturas binárias não versionadas ou hashes CRLF enquanto o checkout usa LF.
+O inventário completo está no
+[relatório atual](../data/devices/SM-S926B/2026-09-19-radv-quasar-install-01/RESULTS.md);
+não interpretar essa dívida como aprovação da suíte inteira nem como regressão
+do dispatch Vulkan comprovado separadamente.
 
 ## CS validado em 2026-09-07
 

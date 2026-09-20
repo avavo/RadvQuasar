@@ -107,7 +107,7 @@ static void geometry_case(struct sgpu_submit_multi *s, const char *name,
     for (unsigned n = 0; n < REPEATS; n++) {
         struct sgpu_submit_multi_result result;
         struct sgpu_submit_multi_check check = {RES_B, PROBE_INDEX, low, false, low != high,
-                                                high};
+                                                high, 0, 0};
         /* Force a visible write every time: park the probe word somewhere it
          * cannot already equal a valid answer. */
         rc = sgpu_submit_multi_seed(s, RES_B, PROBE_INDEX, 0xdeadbe00u + n);
@@ -177,7 +177,7 @@ int main(int argc, char **argv)
     /* Negative control at a non-trivial geometry: no dispatch, nothing moves. */
     {
         const uint32_t local[3] = {4, 1, 1}, grid[3] = {4, 1, 1};
-        struct sgpu_submit_multi_check check = {RES_B, PROBE_INDEX, 0, true, false, 0};
+        struct sgpu_submit_multi_check check = {RES_B, PROBE_INDEX, 0, true, false, 0, 0, 0};
         rc = sgpu_submit_multi_set_geometry(s, local, grid);
         if (!rc) rc = sgpu_submit_multi_step(s, &check, &result);
         const bool ok = healthy(&result, rc) && result.total_changed == 0;
@@ -195,7 +195,7 @@ int main(int argc, char **argv)
         const uint32_t lx = n ? 4u : 1u;
         const uint32_t local[3] = {lx, 1, 1}, grid[3] = {lx, 1, 1};
         const uint32_t value = seed + 0x100u * (n + 1u);
-        struct sgpu_submit_multi_check check = {RES_B, 16, value + 1, false, false, 0};
+        struct sgpu_submit_multi_check check = {RES_B, 16, value + 1, false, false, 0, 0, 0};
         if ((rc = sgpu_submit_multi_set_geometry(s, local, grid))) goto done;
         if ((rc = sgpu_submit_multi_seed(s, RES_A, 0, value))) goto done;
         rc = sgpu_submit_multi_step(s, &check, &result);

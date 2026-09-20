@@ -6,32 +6,36 @@ Exynos 2400. A consulta SGPU registra `device=0x73a0`,
 
 ## Provas fortes no aparelho
 
-- BO, mmap, VA, BO-list e teardown.
-- Contexto compute, IB, CS, seqno e WAIT_CS.
-- Efeito de memória GPU com readback, guards e controle sem dispatch.
-- Relocation de programa e descriptor.
-- Mesa SPIR-V/NIR restrito → XIR → emitter → GPU.
-- Sessão persistente, rebind de programa e rebind isolado do BO de dados,
-  descriptor e BO-list, sempre após fence.
-- NIR pertencente ao chamador atravessando a nova fronteira de integração.
-- Ponte direta NIR → programa Quasar, com equivalência byte a byte antes dos
-  mesmos bytes completarem três submits.
+- BO, mmap, VA, BO-list, teardown, contexto compute, IB/CS, seqno e WAIT_CS.
+- Efeito de memória GPU com readback, guardas e controles negativos.
+- Relocation de programa/descriptor, pipeline persistente e rebind pós-fence.
+- Mesa SPIR-V/NIR restrito → XIR → emitter → GPU pelo cliente direto.
+- Aplicação Vulkan → RADV → NIR explicit-IO → Quasar → binary/config RADV →
+  `COMPUTE_PGM_*` → queue submit/wait → Xclipse 940.
+- Dois SSBOs, 64 lanes, resultado exato `B[id] = A[id] + 1` e guardas intactas.
+- Instalação explicitamente marcada como `compiler=quasar`, com
+  `program_installed=1` e `aco_compiled=0`; shader negativo recusado sem ACO.
 
-O relatório e os logs mais novos estão em
-[`2026-09-19-radv-integration-01`](../../data/devices/SM-S926B/2026-09-19-radv-integration-01/RESULTS.md)
-e [`radv-nir-seam-gpu-02`](../../data/devices/SM-S926B/2026-09-19-radv-nir-seam-gpu-02/run.log).
+O relatório e os logs vigentes estão em
+[`2026-09-19-radv-quasar-install-01`](../../data/devices/SM-S926B/2026-09-19-radv-quasar-install-01/RESULTS.md).
 
-No host, o RADV Android base passou 839/839 e o overlay shadow Quasar passou
-843/843, com `sgpu_nir_compile_program` ligado no ICD. Isso é evidência de
-build/link, não evidência de execução RADV ou compatibilidade 940.
+O build limpo do overlay passou 845/845. O ICD AArch64 testado no aparelho tem
+SHA-256
+`4B85E807987F965548518B30DCE7EF9D782B1DEEE445A07FF21203F12A17884E`;
+o hash do arquivo remoto foi conferido antes das execuções.
 
-## O que a evidência não prova
+## Limites da prova
 
-- Vulkan/RADV real, VkQueue ou command buffer RADV.
-- Dois bindings ou dois SSBOs independentes.
-- Múltiplas lanes, address arithmetic por VGPR ou compilador genérico.
-- Imagens, formatos, graphics, WSI ou apresentação.
-- Equivalência integral entre Xclipse 920 e 940.
+- Apenas o shader, layout e ABI compute descritos no relatório estão aceitos.
+- Outros tamanhos de workgroup, operações, tipos, layouts e combinações de
+  recursos ainda precisam de gates e provas independentes.
+- A configuração de shader ainda é fixa para esse contrato; precisa ser
+  derivada do programa emitido antes da generalização.
+- Imagens, formatos, graphics, WSI, apresentação e conformidade CTS não estão
+  demonstrados.
+- `dmesg` não é acessível ao usuário ADB; a ausência de fault/reset em `logcat`
+  tem visibilidade de kernel limitada.
+- Não há alegação de equivalência integral entre Xclipse 920 e 940.
 
 GPUInfo Windows e forks externos são fontes de hipóteses. Somente execução
 controlada no S926B promove comportamento específico do 940.

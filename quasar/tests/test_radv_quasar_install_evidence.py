@@ -16,7 +16,7 @@ class RadvQuasarInstallEvidence(unittest.TestCase):
                          'b14b8774b8b139a6f11f0948e499ab8cef663d14')
         self.assertEqual(manifest['buildActions'], '845/845')
         self.assertEqual(manifest['artifactSha256'],
-                         '5B595670CA25FD00477EDCF81FFD5AAD50D9AB54073051852A94EDEC0404BEF1')
+                         '4B85E807987F965548518B30DCE7EF9D782B1DEEE445A07FF21203F12A17884E')
         self.assertEqual(manifest['programDigest'], '0x712c88d204ca0b4a')
         for field in ('programInstalled', 'queueSubmitted', 'queueCompleted',
                       'repeatPassed', 'unsupportedShaderFailedClosed',

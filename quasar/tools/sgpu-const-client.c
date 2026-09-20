@@ -130,7 +130,7 @@ int main(int argc, char **argv)
     for (unsigned k = 0; k < sizeof(cases) / sizeof(cases[0]); k++) {
         const unsigned resource = cases[k].binding == 0 ? RES_A : RES_B;
         struct sgpu_submit_multi_check check = {resource, cases[k].offset / 4,
-                                                cases[k].value, false, false, 0};
+                                                cases[k].value, false, false, 0, 0, 0};
         if (build_const(cases[k].name, cases[k].value, cases[k].binding, cases[k].offset)) {
             failed++; goto done;
         }
@@ -148,7 +148,7 @@ int main(int argc, char **argv)
 
     /* Negative control on the new shape. */
     {
-        struct sgpu_submit_multi_check check = {RES_B, 16, 0x12345678u, true, false, 0};
+        struct sgpu_submit_multi_check check = {RES_B, 16, 0x12345678u, true, false, 0, 0, 0};
         if (build_const("control", 0x12345678u, 1, 64)) { failed++; goto done; }
         if ((rc = sgpu_submit_multi_set_program(s, program, sizeof(program)))) goto done;
         rc = sgpu_submit_multi_step(s, &check, &result);

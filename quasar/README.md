@@ -41,7 +41,10 @@ Historical notes saying those were untested describe their original dates.
 The RADV 920 audit and current boundary are documented in
 [`2026-09-19-radv-integration-01`](../data/devices/SM-S926B/2026-09-19-radv-integration-01/RESULTS.md).
 The audited fork's complete Android RADV ICD also builds on the host; use
-`scripts/build-jim-radv-reference.ps1`. It is build-only and must not be loaded
-on the 940 before an explicit 940 profile and adapter exist.
-The opt-in patch in `radv-integration/` links the Quasar NIR compiler into
-`radv_compile_cs` as a shadow path. It has build/link proof only.
+`scripts/build-jim-radv-reference.ps1`. The three-patch overlay in
+`radv-integration/` keeps the shadow compiler and adds the opt-in
+`RADV_QUASAR_INSTALL=1` path. The exact resulting ICD was loaded on the S926B:
+RADV installed the Quasar shader, submitted it through a Vulkan command buffer
+and produced the expected 64-lane two-SSBO result with intact guards. The
+supported ABI remains deliberately narrow and fails closed outside it. See the
+[`RADV/Quasar install report`](../data/devices/SM-S926B/2026-09-19-radv-quasar-install-01/RESULTS.md).

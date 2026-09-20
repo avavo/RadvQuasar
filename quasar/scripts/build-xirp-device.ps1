@@ -31,7 +31,8 @@ $flags = @('--target=aarch64-linux-android34', "--sysroot=$sysroot",
     "-ffile-prefix-map=$project=.",
     "-I$project\include", "-I$SgpuUapi", "-I$SgpuCp")
 $sources = @('src/sgpu_program.c', 'src/sgpu_xirp.c', 'src/sgpu_isa.c',
-             'src/sgpu_submit.c', 'src/sgpu_submit_multi.c', 'src/sgpu_layout.c', $Client) |
+             'src/sgpu_submit.c', 'src/sgpu_submit_validate.c',
+             'src/sgpu_submit_multi.c', 'src/sgpu_layout.c', $Client) |
     ForEach-Object { Join-Path $project $_ }
 $artifact = Join-Path $output $Name
 & $clang @flags @sources -pie '-Wl,-z,max-page-size=16384' -o $artifact

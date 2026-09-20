@@ -53,9 +53,32 @@ o teste de 64 lanes também passou.
 O build foi refeito do zero a partir do commit Jim/Mesa auditado
 `b14b8774b8b139a6f11f0948e499ab8cef663d14`, aplicando os três patches
 versionados. Ninja completou `845/845`. O ELF Android/aarch64 final tem
-110.756.360 bytes e SHA-256
-`5B595670CA25FD00477EDCF81FFD5AAD50D9AB54073051852A94EDEC0404BEF1`;
+110.756.376 bytes e SHA-256
+`4B85E807987F965548518B30DCE7EF9D782B1DEEE445A07FF21203F12A17884E`;
 o hash conferido no telefone foi idêntico.
+
+Após a integração, clientes recompilados da árvore atual passaram novamente:
+XIR base 14/14, dois SSBOs 15/15, dispatch 11/11, literais 10/10, aritmética
+de endereço 23/23 e rebind de recurso. Todos terminaram com guardas e
+`fault_count=0`. No host passaram XIR 26/16, ISA 32/13, XIR multi 24/55,
+perfil/layout 7 testes, auditoria ELF legada 6 testes e o construtor NIR com
+ownership/equivalência/fail-closed.
+
+A revisão encontrou quatro regressões reais de manutenção e as corrigiu:
+
+- o builder NIR não incluía `sgpu_nir_explicit.c` e `sgpu_xirp.c`;
+- o lowering explícito não distinguia o tipo de descriptor Mesa 24/26;
+- o builder XIR de aparelho não ligava `sgpu_submit_validate.c`;
+- três clientes tinham inicializadores antigos após a ampliação da estrutura
+  de checagem; o teste host e a auditoria ELF também apontavam para caminhos
+  anteriores à organização atual.
+
+O `unittest discover` histórico amplo não é verde em um checkout limpo:
+196 testes foram coletados, com 73 falhas e 28 erros em auditores que exigem
+capturas binárias não versionadas ou comparam hashes dos bytes CRLF originais
+contra logs LF do checkout. Esse resultado está preservado como dívida de
+portabilidade de evidência; os testes atuais focados acima passaram e ele não
+é apresentado como regressão de GPU nem como suíte aprovada.
 
 ## Saúde e limites
 
@@ -88,4 +111,5 @@ adb shell "cd /data/local/tmp/radv && LD_LIBRARY_PATH=. `
 
 Arquivos: [execução](run.log), [repetição](repeat.log),
 [fail-closed](fail-closed.log), [regressão ACO](aco-regression.log),
-[saúde observável](health.log) e [manifest](manifest.json).
+[regressões focadas](regressions.log), [saúde observável](health.log) e
+[manifest](manifest.json).

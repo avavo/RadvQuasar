@@ -11,24 +11,23 @@ quantidade de código. O status vigente está em [docs/current-status.md](docs/c
 | 3. Relocations e pipeline | concluída no subconjunto | programa/descriptor relocáveis e objeto CPU reutilizável |
 | 4. Mesa NIR → XIR → emitter | concluída no subconjunto | kernels explicitamente aceitos executam no alvo |
 | 5. Sessão/rebind | concluída no subconjunto | programa e BO de dados trocados somente pós-fence |
-| 6. Fronteira RADV | em andamento | hook shadow já liga; falta chamada runtime segura e instalação |
-| 7. Primeiro Vulkan Compute | próximo milestone | app Vulkan real produz readback +1 no S926B |
-| 8. Generalização compute | futura | descriptors, bindings, dimensões e operações adicionados por prova |
+| 6. Fronteira RADV | concluída no subconjunto | NIR Quasar instalado como binary/config RADV, sem ACO |
+| 7. Primeiro Vulkan Compute | concluída no subconjunto | app Vulkan real: dois SSBOs, 64 lanes, readback +1 |
+| 8. Generalização compute | em andamento | ampliar ABI/operações/workgroups com testes fail-closed |
 | 9. Graphics e WSI | fora do escopo atual | só após compute Vulkan estável |
 
 ## Prioridade imediata
 
-1. Baseline concluída: JimVulkan/Mesa 26.2.1 RADV compila 839/839 para
-   Android/aarch64 com NDK r29 (**PROVADO SOMENTE NO HOST**).
-   O overlay shadow Quasar também compila e liga, 843/843.
-2. Criar perfil explícito do chip rev `0x02600200`; não ativar o 940 só por
-   `pci_id == 0x73a0`.
-3. Adaptar a interface winsys RADV ao backend Quasar sem substituir BO/VA/
-   submit/fence já comprovados.
-4. No primeiro pipeline compute, entregar o NIR canônico à
-   `sgpu_pipeline_create_nir_shader()`.
-5. Roteiar um dispatch Vulkan set0/binding0/64 KiB/+1 e exigir fence, readback,
-   guards, controle sem dispatch e estados sem fault/reset.
+1. Preservar o gate atual como regressão: dois SSBOs, wave64, local 64×1×1,
+   `program_installed=1`, sem ACO e sem fallback em rejeição.
+2. Remover o perfil fixo de `ac_shader_config` somente quando o emitter puder
+   devolver SGPR/VGPR/float-mode/RSRC derivados e testados.
+3. Separar a chave/cache de pipeline do seletor por ambiente antes de tornar o
+   backend uma opção persistente do driver.
+4. Ampliar uma dimensão por vez: constantes/offsets já provados, depois outro
+   local size ou operação, sempre com Vulkan readback e fail-closed.
+5. Corrigir a portabilidade da suíte histórica de evidências (blobs externos e
+   hashes CRLF/LF) sem alterar hashes ou fabricar capturas ausentes.
 
 ## Gates
 
@@ -36,6 +35,7 @@ quantidade de código. O status vigente está em [docs/current-status.md](docs/c
 - Xclipse 920 é referência arquitetural, não configuração 940 pronta.
 - CPU signal não conta como GPU completion.
 - Um teste host não promove capability de hardware.
-- Binding 1, dois recursos e address arithmetic por VGPR permanecem fechados
-  até existir evidência correspondente no checkout atual.
-- Nenhuma etapa declara “RADV funcional” antes de uma chamada Vulkan real.
+- Binding 1, dois recursos e address arithmetic por VGPR estão provados apenas
+  para o shader e o ABI descritos no relatório atual.
+- “RADV funcional” significa aqui o slice compute exato; não implica cobertura
+  geral Vulkan, CTS, graphics ou WSI.

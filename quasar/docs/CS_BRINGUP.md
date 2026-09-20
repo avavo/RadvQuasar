@@ -3,7 +3,7 @@
 > **Documento histórico de bring-up.** CS/WAIT, compute, pipeline persistente
 > e rebind já foram comprovados. Para o estado vigente e o próximo trabalho
 > RADV, consulte [`../../docs/current-status.md`](../../docs/current-status.md)
-> e o [relatório de integração](../../data/devices/SM-S926B/2026-09-19-radv-integration-01/RESULTS.md).
+> e o [relatório Vulkan/RADV/Quasar](../../data/devices/SM-S926B/2026-09-19-radv-quasar-install-01/RESULTS.md).
 
 > Marco vigente: programa também relocado para `0x100240000`, com dois valores,
 > fence/readback e controle negativo. Ver [relocação do programa e próximo

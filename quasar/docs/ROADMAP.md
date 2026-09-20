@@ -4,29 +4,33 @@ Atualizado em 2026-09-19.
 
 ## Concluído no subconjunto atual
 
-- memória/VM e lifecycle de BO;
-- submission, IB/CS, fence e readback;
-- relocations, descriptor raw e pipeline reutilizável;
+- memória/VM, lifecycle de BO, IB/CS, fence e readback;
+- relocations, descriptors, pipeline persistente e rebind pós-fence;
 - Mesa NIR → XIR → emitter restrito;
-- sessões persistentes e rebind pós-fence;
-- fronteira de NIR emprestado validada no host e no S926B.
+- fronteira de NIR emprestado validada no host e no S926B;
+- build Android Mesa 26.2.1/RADV com NDK r29 e overlay Quasar;
+- primeiro dispatch Vulkan completo: RADV instalou código Quasar, submeteu e
+  confirmou dois SSBOs, 64 lanes, resultado exato e guardas intactas;
+- recusa fail-closed sem ACO para shader fora do subconjunto e regressão do
+  caminho ACO normal.
 
-## Em andamento: Stage RADV
+## Em andamento: generalização segura
 
-1. Build Android Mesa 26.2.1/RADV com NDK r29: concluído no host, 839/839.
-   Overlay shadow RADV→Quasar: concluído no host, 843/843.
-2. Perfil físico explícito Xclipse 940/chip rev `0x02600200`.
-3. Adapter de `radv_winsys` para BO/VA/submit/sync Quasar.
-4. Hook de `radv_pipeline_compute.c` para NIR emprestado.
-5. Dispatch Vulkan real no contrato mínimo set0/binding0/+1.
+1. Derivar `ac_shader_config` do programa/metadata em vez de usar RSRC fixo.
+2. Tornar o backend parte da chave do pipeline cache e reabilitar cache no
+   modo Quasar.
+3. Generalizar layouts de descriptor e contagem de recursos com testes
+   negativos e execução no S926B.
+4. Generalizar workgroups/dimensões e local invocation IDs.
+5. Ampliar operações e tipos do compiler de forma incremental.
+6. Corrigir a dívida da suíte histórica sem reescrever evidência antiga.
 
-## Depois do primeiro dispatch Vulkan
+## Etapas posteriores
 
-- tabela geral de recursos e descriptors;
-- dois bindings somente após prova independente no S926B;
-- workgroups/dimensões e local invocation IDs;
-- ampliação incremental do compiler;
-- semaphores/fences Vulkan GPU-real e regressões CTS focadas.
+- semaphores/fences Vulkan GPU-real e regressões CTS focadas;
+- buffers e imagens adicionais, formatos e operações de memória;
+- graphics;
+- WSI/apresentação.
 
-Graphics e WSI continuam fora do escopo. O status consolidado está em
+O status consolidado e as porcentagens por frente estão em
 [`../../docs/current-status.md`](../../docs/current-status.md).

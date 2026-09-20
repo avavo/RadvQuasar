@@ -38,6 +38,19 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* Mesa 26 narrowed this intrinsic field from VkDescriptorType to a NIR-local
+ * enum.  Keep the standalone Mesa 24 regression frontend and the RADV 26 seam
+ * on the same fail-closed storage-buffer check. */
+#ifndef SGPU_MESA_MAJOR
+#define SGPU_MESA_MAJOR 24
+#endif
+#if SGPU_MESA_MAJOR >= 26
+#define SGPU_NIR_STORAGE_DESCRIPTOR nir_descriptor_type_storage_buffer
+#else
+#include "vulkan/vulkan_core.h"
+#define SGPU_NIR_STORAGE_DESCRIPTOR VK_DESCRIPTOR_TYPE_STORAGE_BUFFER
+#endif
+
 enum kind {
     K_NONE = 0,
     K_CONST,       /* a 32-bit literal                                   */
@@ -218,7 +231,7 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
                     reason = "non-constant or non-zero resource array index";
                     if (!nir_src_is_const(i->src[0]) || nir_src_as_uint(i->src[0])) goto reject;
                     reason = "resource that is not a storage buffer";
-                    if (nir_intrinsic_desc_type(i) != nir_descriptor_type_storage_buffer)
+                    if (nir_intrinsic_desc_type(i) != SGPU_NIR_STORAGE_DESCRIPTOR)
                         goto reject;
                     v[i->def.index] = (struct val){.kind = K_RESOURCE,
                                                    .set = nir_intrinsic_desc_set(i),
@@ -229,7 +242,7 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
                     struct val r = v[i->src[0].ssa->index];
                     reason = "descriptor load from a non-resource";
                     if (r.kind != K_RESOURCE) goto reject;
-                    if (nir_intrinsic_desc_type(i) != nir_descriptor_type_storage_buffer)
+                    if (nir_intrinsic_desc_type(i) != SGPU_NIR_STORAGE_DESCRIPTOR)
                         goto reject;
                     v[i->def.index] = (struct val){.kind = K_DESCRIPTOR, .set = r.set,
                                                    .binding = r.binding};

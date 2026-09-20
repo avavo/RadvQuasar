@@ -184,7 +184,7 @@ int main(int argc, char **argv)
     rc = sgpu_submit_multi_seed(s, RES_A, 0, value);
     rc |= sgpu_submit_multi_seed(s, RES_B, 32, 0x0b0b0b0bu);
     if (rc) { printf("seed rc=%d\n", rc); goto done; }
-    check = (struct sgpu_submit_multi_check){RES_B, 16, value + 1, false};
+    check = (struct sgpu_submit_multi_check){RES_B, 16, value + 1, false, false, 0, 0, 0};
     rc = sgpu_submit_multi_step(s, &check, &result);
     report("gate_b16_eq_a0_plus1", &result, rc, &check);
     expect_word(s, "A_untouched", RES_A, 0, value);
@@ -192,7 +192,7 @@ int main(int argc, char **argv)
     if (rc) goto done;
 
     /* 2. Negative control: same program, no dispatch, nothing may move. */
-    check = (struct sgpu_submit_multi_check){RES_B, 16, value + 1, true};
+    check = (struct sgpu_submit_multi_check){RES_B, 16, value + 1, true, false, 0, 0, 0};
     rc = sgpu_submit_multi_step(s, &check, &result);
     report("control_no_dispatch", &result, rc, &check);
     if (rc) goto done;
@@ -202,7 +202,7 @@ int main(int argc, char **argv)
     if ((rc = sgpu_submit_multi_set_program(s, program, sizeof(program)))) goto done;
     value = seed ^ 0x5a5a5a5au;
     if ((rc = sgpu_submit_multi_seed(s, RES_A, 0, value))) goto done;
-    check = (struct sgpu_submit_multi_check){RES_B, 0, value, false};
+    check = (struct sgpu_submit_multi_check){RES_B, 0, value, false, false, 0, 0, 0};
     rc = sgpu_submit_multi_step(s, &check, &result);
     report("copy_a0_to_b0", &result, rc, &check);
     if (rc) goto done;
@@ -212,7 +212,7 @@ int main(int argc, char **argv)
     if ((rc = sgpu_submit_multi_set_program(s, program, sizeof(program)))) goto done;
     value = seed + 0x1111u;
     if ((rc = sgpu_submit_multi_seed(s, RES_A, 0, value))) goto done;
-    check = (struct sgpu_submit_multi_check){RES_B, 0, value + 1, false};
+    check = (struct sgpu_submit_multi_check){RES_B, 0, value + 1, false, false, 0, 0, 0};
     rc = sgpu_submit_multi_step(s, &check, &result);
     report("a0_plus1_to_b0", &result, rc, &check);
     if (rc) goto done;
@@ -222,7 +222,7 @@ int main(int argc, char **argv)
     if ((rc = sgpu_submit_multi_set_program(s, program, sizeof(program)))) goto done;
     value = seed + 0x2222u;
     if ((rc = sgpu_submit_multi_seed(s, RES_A, 0, value))) goto done;
-    check = (struct sgpu_submit_multi_check){RES_B, 16, value + 2, false};
+    check = (struct sgpu_submit_multi_check){RES_B, 16, value + 2, false, false, 0, 0, 0};
     rc = sgpu_submit_multi_step(s, &check, &result);
     report("a0_plus2_to_b16", &result, rc, &check);
     if (rc) goto done;
@@ -232,14 +232,14 @@ int main(int argc, char **argv)
     if ((rc = sgpu_submit_multi_set_program(s, program, sizeof(program)))) goto done;
     value = seed + 0x3333u;
     if ((rc = sgpu_submit_multi_seed(s, RES_A, 1, value))) goto done;
-    check = (struct sgpu_submit_multi_check){RES_B, 16, value + 1, false};
+    check = (struct sgpu_submit_multi_check){RES_B, 16, value + 1, false, false, 0, 0, 0};
     rc = sgpu_submit_multi_step(s, &check, &result);
     report("a4_plus1_to_b16", &result, rc, &check);
     if (rc) goto done;
 
     /* 7. uint32 wrap across two resources. */
     if ((rc = sgpu_submit_multi_seed(s, RES_A, 1, 0xffffffffu))) goto done;
-    check = (struct sgpu_submit_multi_check){RES_B, 16, 0u, false};
+    check = (struct sgpu_submit_multi_check){RES_B, 16, 0u, false, false, 0, 0, 0};
     rc = sgpu_submit_multi_step(s, &check, &result);
     report("wrap_two_resources", &result, rc, &check);
     if (rc) goto done;
@@ -250,7 +250,7 @@ int main(int argc, char **argv)
     if ((rc = sgpu_submit_multi_bind(s, SLOT_LOAD, RES_C))) goto done;
     value = seed + 0x4444u;
     if ((rc = sgpu_submit_multi_seed(s, RES_C, 0, value))) goto done;
-    check = (struct sgpu_submit_multi_check){RES_B, 16, value + 1, false};
+    check = (struct sgpu_submit_multi_check){RES_B, 16, value + 1, false, false, 0, 0, 0};
     rc = sgpu_submit_multi_step(s, &check, &result);
     report("rebind_load_to_c", &result, rc, &check);
     if (rc) goto done;
@@ -259,7 +259,7 @@ int main(int argc, char **argv)
     if ((rc = sgpu_submit_multi_bind(s, SLOT_STORE, RES_D))) goto done;
     value = seed + 0x5555u;
     if ((rc = sgpu_submit_multi_seed(s, RES_C, 0, value))) goto done;
-    check = (struct sgpu_submit_multi_check){RES_D, 16, value + 1, false};
+    check = (struct sgpu_submit_multi_check){RES_D, 16, value + 1, false, false, 0, 0, 0};
     rc = sgpu_submit_multi_step(s, &check, &result);
     report("rebind_store_to_d", &result, rc, &check);
     expect_word(s, "B_kept_previous", RES_B, 16, seed + 0x4444u + 1);
@@ -270,7 +270,7 @@ int main(int argc, char **argv)
     if ((rc = sgpu_submit_multi_bind(s, SLOT_STORE, RES_B))) goto done;
     value = seed + 0x6666u;
     if ((rc = sgpu_submit_multi_seed(s, RES_A, 0, value))) goto done;
-    check = (struct sgpu_submit_multi_check){RES_B, 16, value + 1, false};
+    check = (struct sgpu_submit_multi_check){RES_B, 16, value + 1, false, false, 0, 0, 0};
     rc = sgpu_submit_multi_step(s, &check, &result);
     report("rebind_both_back", &result, rc, &check);
     expect_word(s, "D_kept_previous", RES_D, 16, seed + 0x5555u + 1);
