@@ -82,6 +82,7 @@ main(void)
     struct sgpu_xirp_profile xprof = {
         .store_byte_offset = true, .second_descriptor = true,
         .local_id_x = true, .scale_address = true, .vaddr_addressing = true,
+        .local_id_xy_8x8 = true,
     };
     struct sgpu_shader_usage usage;
     struct sgpu_abi_layout layout;
@@ -126,6 +127,27 @@ main(void)
     CHECK(cfg.inst_pref_size == 3, "inst_pref_size=%u", cfg.inst_pref_size);
     CHECK(cfg.tidig_comp_cnt == 0, "tidig_comp_cnt=%u", cfg.tidig_comp_cnt);
     CHECK(cfg.user_sgpr_count == 3, "user_sgpr_count=%u", cfg.user_sgpr_count);
+
+    /* 8x8x1 packed X/Y: two VGPRs after allocation and TIDIG_COMP_CNT=1. */
+    {
+        struct sgpu_xirp_program pxy;
+        struct sgpu_shader_usage uxy;
+        struct sgpu_abi_layout lxy = layout;
+        struct sgpu_compute_config cxy;
+        rc = sgpu_xirp_build_lane_add_xy8(0, 0, 1, 0, 1, &pxy);
+        CHECK(rc == 0, "build xy8 rc=%d", rc);
+        rc = sgpu_xirp_encode_usage(&pxy, &bind, &xprof, image,
+                                    SGPU_ADD_PROGRAM_BYTES, &uxy);
+        CHECK(rc == 0 && uxy.num_vgprs == 2 && uxy.exec_bytes == 92,
+              "xy8 usage rc=%d vgprs=%u exec=%u", rc, uxy.num_vgprs, uxy.exec_bytes);
+        CHECK(uxy.reads_thread_id[0] && uxy.reads_thread_id[1] &&
+              !uxy.reads_thread_id[2], "xy8 thread ids %d%d%d",
+              uxy.reads_thread_id[0], uxy.reads_thread_id[1], uxy.reads_thread_id[2]);
+        lxy.block_size[0] = 8; lxy.block_size[1] = 8;
+        rc = sgpu_compute_config_derive(&uxy, &lxy, P, &cxy, &reason);
+        CHECK(rc == 0 && cxy.rsrc2 == 0x00000806u && cxy.rsrc3 == 0x80000030u,
+              "xy8 config rc=%d rsrc2=%08x rsrc3=%08x", rc, cxy.rsrc2, cxy.rsrc3);
+    }
 
     /* --- each field is derived, not carried ----------------------------- */
 

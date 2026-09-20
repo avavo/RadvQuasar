@@ -1,8 +1,20 @@
 # RADV integration overlay
 
-This directory contains the narrow, reviewable overlay for the audited
+The current integration target is the official Mesa main snapshot
+`e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`, whose `VERSION` is
+`26.3.0-devel`. Mesa 26.3.0 has not been released/tagged; the exact commit,
+not the marketing version alone, is therefore part of the reproducibility
+contract.
+
+`mesa-26.3-devel/0001-xclipse940-quasar.patch` is the clean combined port
+against that exact snapshot. It contains the Xclipse platform/winsys/compiler
+adaptation derived from the audited JimVulkan tree plus the Quasar hook. The
+patch applies cleanly to a detached checkout of the commit, builds an AArch64
+Android ICD, and is the series validated on the SM-S926B.
+
+The three root-level patches remain as the historical overlay for audited
 `JimVulkan/radv-xclipse` commit
-`b14b8774b8b139a6f11f0948e499ab8cef663d14` (Mesa 26.2.1).
+`b14b8774b8b139a6f11f0948e499ab8cef663d14` (Mesa 26.2.1):
 
 The overlay is split into reviewable stages:
 
@@ -27,17 +39,19 @@ The overlay is split into reviewable stages:
    See `../docs/radv-quasar-abi.md` for the per-bit derivation and the status
    of every claim.
 
-Both switches are off by default. Install mode accepts a `load + iadd
-immediate + store` shape over up to two set-0 SSBOs, at wave64, with any
-`N × 1 × 1` workgroup from 1 to 1024 invocations. Workgroups with Y or Z
-extent, wave32, grids of more than one workgroup, and every other operation
-are refused. It is not a general-purpose shader compiler yet.
+Both switches are off by default. Install mode accepts the measured
+`load + iadd immediate + store` shape over two set-0 SSBOs at wave64. The
+SM-S926B matrix covers `N × 1 × 1` for N=1/32/64/128/256/512/1024 and the
+packed-local-id `8 × 8 × 1` path. Z, wave32, workgroup IDs/multi-workgroup
+global indexing, spills and operations outside the listed subset remain
+fail-closed.
 
 `../scripts/check-radv-overlay.sh <radv-src-with-overlay> [cc]` type-checks the
 Quasar half of patch 3 against declared RADV types in seconds, without a Mesa
 build.
 
 Use `../scripts/build-jim-radv-reference.ps1 -ApplyQuasarOverlay
--QuasarSourceDirectory <path-to-quasar-module> ...` on a clean audited checkout.
-The script applies all three patches in order, or verifies that each is already
-present, and records the resulting AArch64 ICD hash in its manifest.
+-QuasarSourceDirectory <path-to-quasar-module> ...` on a clean official
+`e1f3f372...` checkout. The defaults select `26.3.0-devel`; passing the old
+commit/version explicitly retains the 26.2.1 historical build. The script
+records the resulting AArch64 ICD hash in its manifest.

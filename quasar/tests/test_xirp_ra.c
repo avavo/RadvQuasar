@@ -99,9 +99,14 @@ int main(void)
     CHECK(sgpu_xirp_allocate(&p, 4, &a) == 0);
     CHECK(a.physical[SGPU_XIRP_VALUE_MAIN] == 0);
     CHECK(a.physical[SGPU_XIRP_VALUE_ADDR] == 1);
-    positives += 2;
+    CHECK(sgpu_xirp_build_lane_add_xy8(0, 0, 1, 0, 1, &p) == 0);
+    CHECK(sgpu_xirp_allocate(&p, 4, &a) == 0);
+    CHECK(a.physical[1] == 0 && a.physical[2] == 1 && a.physical[3] == 0 &&
+          a.physical[4] == 1 && a.physical[5] == 1 && a.num_vgprs == 2);
+    positives += 3;
 
     /* Malformed SSA is a domain error, also without touching output. */
+    CHECK(sgpu_xirp_build_lane_index(0, 1, &p) == 0);
     p.instr[1].src0 = SGPU_XIRP_VALUE_ADDR;
     memset(&a, 0xa5, sizeof(a));
     saved = a;

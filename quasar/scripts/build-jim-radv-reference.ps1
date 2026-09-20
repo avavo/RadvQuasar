@@ -9,8 +9,8 @@ param(
     [string]$Python = "$env:USERPROFILE/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
     [string]$PythonPackages,
     [string]$Ninja,
-    [string]$ExpectedCommit = 'b14b8774b8b139a6f11f0948e499ab8cef663d14',
-    [string]$ExpectedMesaVersion = '26.2.1',
+    [string]$ExpectedCommit = 'e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35',
+    [string]$ExpectedMesaVersion = '26.3.0-devel',
     [string]$ExpectedGlslangSha256 = '82BF434E69B9BB4829DE7E2B4BC2C5E7A7861E53D66CF75E5CC70F5F694A8D9B'
 )
 
@@ -41,11 +41,20 @@ if ($LASTEXITCODE -or $sourceCommit -ne $ExpectedCommit) {
 }
 if ($QuasarSourceDirectory) {
     if ($ApplyQuasarOverlay) {
-        $overlays = @(
-            @{ Name = '0001-quasar-nir-shadow.patch'; File = 'meson.options'; Pattern = "'quasar-source-dir'" },
-            @{ Name = '0002-quasar-940-profile.patch'; File = 'src/amd/common/ac_gpu_info.h'; Pattern = 'AC_XCLIPSE_940' },
-            @{ Name = '0003-quasar-compute-install.patch'; File = 'src/amd/vulkan/radv_pipeline_compute.c'; Pattern = 'RADV_QUASAR_INSTALL' }
-        )
+        if ($ExpectedMesaVersion -eq '26.3.0-devel') {
+            $overlays = @(
+                @{ Name = 'mesa-26.3-devel/0001-xclipse940-quasar.patch';
+                   File = 'src/amd/vulkan/radv_pipeline_compute.c'; Pattern = 'RADV_QUASAR_INSTALL' }
+            )
+        } elseif ($ExpectedMesaVersion -eq '26.2.1') {
+            $overlays = @(
+                @{ Name = '0001-quasar-nir-shadow.patch'; File = 'meson.options'; Pattern = "'quasar-source-dir'" },
+                @{ Name = '0002-quasar-940-profile.patch'; File = 'src/amd/common/ac_gpu_info.h'; Pattern = 'AC_XCLIPSE_940' },
+                @{ Name = '0003-quasar-compute-install.patch'; File = 'src/amd/vulkan/radv_pipeline_compute.c'; Pattern = 'RADV_QUASAR_INSTALL' }
+            )
+        } else {
+            throw "No reviewed overlay series for Mesa $ExpectedMesaVersion"
+        }
         foreach ($overlaySpec in $overlays) {
             $overlayName = $overlaySpec.Name
             $signatureFile = Join-Path $source $overlaySpec.File
