@@ -1,0 +1,47 @@
+/* Register pressure past four: eight independent values live at once.
+ *
+ * Each vN is computed from x and y alone, so none of them can be folded into
+ * another, and all eight have to survive until the final reduction. That is
+ * what forces the allocator to keep eight distinct registers rather than
+ * reusing one, and a wrong lifetime shows up as a wrong sum rather than a
+ * crash -- which is why every lane is compared against ACO on the same device.
+ *
+ * Only operations already proven on the SM-S926B are used (xor, and, or, min,
+ * max, lshr, shl, sub), so a failure here is an allocator or budget problem,
+ * not a new encoding question.
+ *
+ * c[i] = (x^y) + (x&y) + (x|y) + min + max + (x>>3) + (y<<2) + (x-y)
+ */
+#version 450
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0, std430) readonly buffer InputA {
+    uint a[];
+};
+
+layout(set = 0, binding = 1, std430) readonly buffer InputB {
+    uint b[];
+};
+
+layout(set = 0, binding = 2, std430) writeonly buffer OutputC {
+    uint c[];
+};
+
+void main()
+{
+    uint i = gl_LocalInvocationID.x;
+    uint x = a[i];
+    uint y = b[i];
+
+    uint v1 = x ^ y;
+    uint v2 = x & y;
+    uint v3 = x | y;
+    uint v4 = min(x, y);
+    uint v5 = max(x, y);
+    uint v6 = x >> 3u;
+    uint v7 = y << 2u;
+    uint v8 = x - y;
+
+    c[i] = v1 + v2 + v3 + v4 + v5 + v6 + v7 + v8;
+}

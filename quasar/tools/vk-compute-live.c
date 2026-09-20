@@ -47,6 +47,7 @@ enum expect_mode {
     EXPECT_SUM, EXPECT_DOUBLE,
     EXPECT_SUB, EXPECT_AND, EXPECT_OR, EXPECT_XOR,
     EXPECT_MIN, EXPECT_MAX, EXPECT_SHL, EXPECT_LSHR, EXPECT_ASHR,
+    EXPECT_LIVE8,
     EXPECT_NOT, EXPECT_CMPLT, EXPECT_SELECT, EXPECT_WGID,
 };
 static enum expect_mode expect_mode = EXPECT_SUM;
@@ -56,6 +57,7 @@ static const struct { const char *name; enum expect_mode mode; } modes[] = {
     {"sub", EXPECT_SUB}, {"and", EXPECT_AND}, {"or", EXPECT_OR},
     {"xor", EXPECT_XOR}, {"min", EXPECT_MIN}, {"max", EXPECT_MAX},
     {"shl", EXPECT_SHL}, {"lshr", EXPECT_LSHR}, {"ashr", EXPECT_ASHR},
+    {"live8", EXPECT_LIVE8},
     {"not", EXPECT_NOT}, {"cmplt", EXPECT_CMPLT}, {"select", EXPECT_SELECT},
     {"wgid", EXPECT_WGID},
 };
@@ -75,6 +77,11 @@ static uint32_t expected(uint32_t a, uint32_t b)
     /* Arithmetic shift: the shader casts through int, so the sign bit of a
      * is what replicates. Computed here the same way rather than assumed. */
     case EXPECT_ASHR:   return (uint32_t)(((int32_t)a) >> (int)(b & 31u));
+    /* vk_live8.comp: eight independent values reduced at the end. Written out
+     * term by term so the expectation is the shader, not a restatement of it. */
+    case EXPECT_LIVE8:  return (a ^ b) + (a & b) + (a | b) +
+                               (a < b ? a : b) + (a > b ? a : b) +
+                               (a >> 3u) + (b << 2u) + (a - b);
     case EXPECT_NOT:    return ~a;
     case EXPECT_CMPLT:  return a < b ? 1u : 0u;
     case EXPECT_SELECT: return a < b ? a : (a ^ b);

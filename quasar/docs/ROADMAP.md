@@ -45,7 +45,9 @@ TGID.y/z, UBO/dynamic descriptors/arrays, CFG, LDS/barriers, atomics e
 images/samplers. O fechamento não os promove a suportados; apenas deixa a
 fronteira precisa o bastante para o bring-up gráfico começar.
 
-A tabela de o que o frontend aceita e por que recusa o resto está em
+A matriz consolidada de compute (PROVEN / IMPLEMENTED / NOT TESTED /
+UNSUPPORTED) está em [`compute-matrix.md`](compute-matrix.md). A tabela de o
+que o frontend aceita e por que recusa o resto está em
 [`nir-acceptance.md`](nir-acceptance.md).
 
 ## Etapas posteriores

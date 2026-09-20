@@ -61,10 +61,30 @@ quantidade de código. O status vigente está em [docs/current-status.md](docs/c
 - Tabela completa de aceitação/rejeição do NIR em
   [quasar/docs/nir-acceptance.md](quasar/docs/nir-acceptance.md).
 
+## Estado do compute antes de Graphics
+
+A [matriz consolidada](quasar/docs/compute-matrix.md) é a autoridade sobre o
+que está `PROVEN`, `IMPLEMENTED / NOT PROVEN`, `NOT TESTED` e `UNSUPPORTED`.
+
+Resumo honesto: o compute deixou de ser o bloqueador para shaders **escalares
+lineares** (ALU inteira completa, allocator até 10 VGPRs provados, 3 SSBOs,
+workgroup X/Y-empacotado, TGID.x, multi-workgroup, cache, fail-closed). Ele
+**continua** sendo o bloqueador para qualquer shader com **controle de fluxo**,
+que é UNSUPPORTED — e CFG não é só `if`/`loop`: o allocator precisa deixar de
+calcular live range sobre índice linear e passar a calcular sobre grafo.
+
+Isso é relevante para a decisão de iniciar Graphics: um vertex/fragment shader
+mínimo pode caber no subconjunto linear, mas qualquer shader real vai bater em
+CFG. Começar Graphics antes de CFG é uma escolha defensável para provar o
+caminho de pipeline, não um sinal de que o compilador está pronto.
+
 ## Prioridade imediata
 
-1. **P6: primeiro triângulo.** Preservar as matrizes compute como regressão e
-   abrir o caminho vertex/fragment mínimo.
+1. **CFG (blocos, branch, phi, loop).** Maior item isolado pendente do compute
+   e pré-requisito para shaders reais em qualquer estágio, não só compute.
+2. **P6: primeiro triângulo.** Preservar as matrizes compute como regressão e
+   abrir o caminho vertex/fragment mínimo. Pode andar em paralelo com CFG desde
+   que o shader do triângulo caiba no subconjunto linear.
 2. **P7: pipeline gráfico.** Estado de rasterização e ligação dos estágios.
 3. **P8: texturas, depth e blending.**
 4. **P9: WSI Android.**

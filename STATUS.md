@@ -1,5 +1,17 @@
 # Quasar — Project Status
 
+> 2026-09-20 (P5.2): oito valores vivos ao mesmo tempo no S926B —
+> `num_vgprs=10` derivado, 22 instruções XIR, `exec_size=156`, 64/64 corretos
+> e saída idêntica à do ACO. **`RSRC1` passou a `0x002c0002`**: o campo `VGPRS`
+> saiu de 0 para 2, provando que o número escolhido pelo allocator chega ao
+> registrador de lançamento. Subir o budget de instruções expôs um bug latente
+> (metadata em words fixas 80..83 sobrescreveria código maior, em silêncio);
+> agora há guard com motivo nomeado. Matriz `pass=16 unsupported=0 fail=0`.
+> Matriz consolidada de compute em
+> [quasar/docs/compute-matrix.md](quasar/docs/compute-matrix.md).
+> O compute **não** está fechado: CFG segue UNSUPPORTED e é o próximo trabalho.
+> [Resultado](data/devices/SM-S926B/2026-09-20-p52-pressure/RESULTS.md).
+
 > 2026-09-20 (P5 fechado): compute básico foi consolidado no SM-S926B e o
 > próximo marco passa a ser o primeiro triângulo. A matriz Quasar/ACO tem
 > `pass=15 unsupported=0 fail=0`; a regressão P5 continua

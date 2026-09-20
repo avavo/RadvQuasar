@@ -3,7 +3,37 @@
 Atualizado em 2026-09-20. Este é o índice vigente; documentos com data no nome
 são snapshots históricos e preservam o estado conhecido quando foram escritos.
 
-## Resultado vigente (2026-09-20): P5 fechado
+## Resultado vigente (2026-09-20, P5.2): 10 VGPRs e matriz consolidada
+
+**PROVADO NO S926B:** um kernel com oito valores independentes vivos ao mesmo
+tempo executou corretamente — 22 instruções XIR, 20 valores virtuais,
+**`num_vgprs=10`** derivado pelo allocator, `exec_size=156`, 64/64 corretos,
+saída idêntica à do ACO no mesmo ICD.
+
+O detalhe que fecha o laço: **`RSRC1` mudou para `0x002c0002`.** Em todos os
+kernels anteriores o campo `VGPRS` era 0; aqui é 2, porque `(10−1)/4 = 2`. O
+número de registradores que o allocator escolheu chegou ao registrador de
+lançamento e o hardware executou com ele.
+
+Subir o budget de instruções de 12 para 40 expôs um bug latente que o budget
+pequeno escondia: `finish()` escreve metadata em words fixas 80..83, e um
+programa que alcançasse a word 80 seria sobrescrito **silenciosamente**. O
+guard que existia checava contra o BO de 64 KiB e não protegia nada disso;
+agora recusa com motivo nomeado.
+
+Matriz: `p6_device_matrix pass=16 unsupported=0 fail=0`, regressão P5
+`pass=9 unsupported=3 fail=0`.
+
+- [Relatório P5.2](../data/devices/SM-S926B/2026-09-20-p52-pressure/RESULTS.md)
+- **[Matriz consolidada de compute](../quasar/docs/compute-matrix.md)**
+
+**O compute não está fechado.** Deixou de ser o bloqueador para shaders
+escalares lineares e **continua** sendo o bloqueador para qualquer shader com
+controle de fluxo: o XIR não tem branch nem phi, e o allocator calcula live
+range sobre índice linear. CFG é o próximo trabalho e é grande. LDS, barriers,
+atomics, images, samplers, 64-bit, vectors e conversões seguem `NOT TESTED`.
+
+## Resultado anterior (2026-09-20): P5 fechado
 
 **PROVADO NO S926B:** a ALU principal executa pelo caminho completo
 NIR → XIR → allocator → encoder → GPU: add, sub, and, or, xor, not, shifts,

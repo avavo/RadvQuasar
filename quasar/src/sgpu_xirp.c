@@ -962,7 +962,12 @@ static int emit_sequence(const struct sgpu_xirp_program *p,
         default:
             return -ENOTSUP;
         }
-        if (n + 70u > SGPU_ADD_PROGRAM_BYTES / sizeof(uint32_t)) return -ENOTSUP;
+        /* finish() writes the trailing metadata block at fixed words
+         * 0x140/4..0x14c/4. Executable code that reached those words would be
+         * overwritten by it -- silently, producing a program that is wrong
+         * rather than one that fails. The budget was small enough before that
+         * this could not happen; it can now, so it is checked. */
+        if (n >= 0x140u / sizeof(uint32_t)) return -ENOTSUP;
     }
 
     {

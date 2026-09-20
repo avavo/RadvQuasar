@@ -79,7 +79,12 @@ enum sgpu_xirp_alu {
 #define SGPU_XIRP_VALUE_ALU  2u
 #define SGPU_XIRP_VALUE_ADDR 3u
 
-#define SGPU_XIRP_MAX_INSTRS 12
+/* Program budget, not a hardware limit. It bounded the shaders the fixed-shape
+ * encoder could express; with a sequential encoder the only reason to keep it
+ * small is the fixed-size struct, so it is sized to let a shader actually
+ * exercise the allocator past a handful of live values. A program that exceeds
+ * it is refused with a named reason, never truncated. */
+#define SGPU_XIRP_MAX_INSTRS 40
 #define SGPU_XIRP_MAX_VALUE_ID 32u
 #define SGPU_XIRP_MAX_VGPRS 16u
 

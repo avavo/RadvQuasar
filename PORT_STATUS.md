@@ -1,6 +1,32 @@
 # Quasar — estado consolidado do port
 
-## Marco atual (2026-09-20, P5 fechado): compute pronto para iniciar Graphics
+## Marco atual (2026-09-20, P5.2): 10 VGPRs no aparelho e matriz consolidada
+
+**PROVADO NO S926B:** `vk_live8.comp` mantém oito valores independentes vivos
+ao mesmo tempo — 22 instruções XIR, 20 valores virtuais, **`num_vgprs=10`**
+derivado, `exec_size=156`, 64/64 corretos, saída idêntica à do ACO no mesmo
+ICD. **`RSRC1` passou a `0x002c0002`**: o campo `VGPRS` saiu de 0 para 2
+(`(10−1)/4`), fechando o laço da derivação de `ac_shader_config` — o número que
+o allocator escolheu chegou ao registrador de lançamento e o hardware executou.
+
+Levantar o budget de instruções de 12 para 40 expôs um bug que o budget pequeno
+tornava impossível: `finish()` escreve metadata em words fixas 80..83, e código
+que alcançasse a word 80 seria sobrescrito **em silêncio**. O guard existente
+checava contra o BO de 64 KiB e não cobria isso; agora recusa com motivo.
+
+Matriz `pass=16 unsupported=0 fail=0`, regressão P5 `pass=9 unsupported=3
+fail=0`, seis suítes host passando.
+
+[Relatório](data/devices/SM-S926B/2026-09-20-p52-pressure/RESULTS.md) ·
+**[matriz consolidada](quasar/docs/compute-matrix.md)**.
+
+**Avaliação honesta:** o compute deixou de ser o bloqueador para shaders
+escalares lineares e **continua** sendo o bloqueador para qualquer shader com
+controle de fluxo. CFG é UNSUPPORTED e é o maior item isolado — não é só
+`if`/`loop`, é o allocator passar de live range linear para live range sobre
+grafo. LDS/barriers/atomics/images/samplers/64-bit/vectors seguem NOT TESTED.
+
+## Marco anterior (2026-09-20, P5 fechado): compute pronto para iniciar Graphics
 
 **Compute básico está consolidado no SM-S926B.** A matriz atual tem 15 casos
 Quasar, todos executados com controle ACO do mesmo SPIR-V no mesmo ICD:

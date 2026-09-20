@@ -88,6 +88,10 @@ live() {
 echo "=== REGISTER PRESSURE / MULTIPLE RESOURCES ==="
 live "3 resources, 2 loads, 2 adds, 3 live" spv/live3_64.spv 64 sum    run
 live "3 resources, 2 loads, 4 adds, 4 live" spv/live4_64.spv 64 double run
+# Eight independent values reduced at the end: none can be folded into
+# another, so all eight have to survive. This is the case where num_vgprs
+# stops being a small constant and starts moving the RSRC1 VGPRS field.
+live "8 live values, 10 VGPRs"             spv/live8_64.spv 64 live8  run
 
 # One shader per operation, each C[i] = op(A[i], B[i]). Every opcode was read
 # out of an ACO binary compiled for this device, so the ACO control is both a
