@@ -3,19 +3,30 @@
 Atualizado em 2026-09-20. Este é o índice vigente; documentos com data no nome
 são snapshots históricos e preservam o estado conhecido quando foram escritos.
 
-## Resultado vigente (2026-09-20, P6b): ALU inteira medida no aparelho
+## Resultado vigente (2026-09-20): P5 fechado
 
-**PROVADO NO S926B:** nove operações inteiras executam com controle ACO do
-mesmo SPIR-V no mesmo ICD e saída idêntica — `sub`, `and`, `or`, `xor`,
-`min`, `max`, `shl`, `lshr`, `ashr`. Cada opcode foi lido de um binário ACO
-compilado neste aparelho (`RADV_QUASAR_DUMP_ACO=1`), um shader por operação.
-Matriz `p6_device_matrix pass=11 unsupported=0 fail=0`, sem regressão na
-matriz P5.
+**PROVADO NO S926B:** a ALU principal executa pelo caminho completo
+NIR → XIR → allocator → encoder → GPU: add, sub, and, or, xor, not, shifts,
+umin/umax, compare unsigned, b2i32 e select/VCC. Cada forma de instrução foi
+medida neste aparelho e comparada com ACO no mesmo SPIR-V/ICD.
 
-- [Relatório ALU](../data/devices/SM-S926B/2026-09-20-p6-02-alu/RESULTS.md)
+O allocator foi exercitado com 3–4 VGPRs, múltiplos valores vivos, dois loads,
+quatro ALUs e três recursos. Bindings esparsos `{0,2}` preservam o slot 2.
+`TGID.x` foi medido em `s3`; um grid de 8 workgroups executou com
+`RSRC2=0x00000086` e escreveu `1..8` sem erro ou violação de guarda.
 
-**Decodificado mas não implementado:** `not` (VOP1 `0x37`), `mul` (VOP3
-`0x32c`), `compare`+`select` (VOPC `0x49` + VOP2 `0x01`, usa VCC).
+- Matriz atual: `p6_device_matrix pass=15 unsupported=0 fail=0`.
+- Regressão P5: `abi_device_matrix pass=9 unsupported=3 fail=0`.
+- [Fechamento, classificação e evidências](../data/devices/SM-S926B/2026-09-20-p5-final-01/RESULTS.md)
+- [Tabela de aceitação/rejeição do NIR](../quasar/docs/nir-acceptance.md)
+
+**Limites vigentes do backend:** mul variável/VOP3, UBO, CFG, TGID.y/z,
+LDS/barriers, atomics, images/samplers, wave32 e spill. Eles falham fechado;
+nos casos de LDS/atomics/images isso não é alegação sobre a capacidade física
+do Xclipse 940, que continua não testada por Quasar.
+
+O próximo marco é Graphics/P6, começando pelo primeiro triângulo, sem continuar
+expandindo compute indefinidamente.
 
 ## Resultado anterior (2026-09-20, P6): o allocator saiu do host
 
@@ -149,13 +160,9 @@ aparelho.
 
 ## Regressões e limites
 
-*(A lista abaixo reflete o marco da manhã, base Mesa 26.2.1; os itens já
-superados pelo marco P5 estão marcados.)*
-
-- Os testes host de ISA/XIR, constructor NIR e a suíte host curta passaram.
-  O `test_config` reproduz as três palavras lançadas; no P5 a suíte ficou
-  78/24 e o novo `test_xirp_ra` cobre o alocador (8/2, spill UNSUPPORTED,
-  `address_fixed_v1=0`).
+- Os testes host atuais passaram: XIR 26/16, ISA 32/13, multi 25/55, config
+  79/26, allocator 8/2 e formatos 3/3. `test_config` reproduz as palavras
+  lançadas e cobre o enable TGID.x; spill continua UNSUPPORTED.
 - Os cinco clientes SGPU atuais foram recompilados com NDK r29 e passaram no
   aparelho, incluindo fail-closed, equivalência de IB, rebind e guardas.
   Uma falha intermitente de `address` (`multi_close status=-5`) foi observada
@@ -169,20 +176,16 @@ superados pelo marco P5 estão marcados.)*
   contado como aprovação.
 - `dmesg` não é legível por este usuário. `logcat` não mostrou fault, reset ou
   hang de GPU nos testes, mas a visibilidade de kernel é limitada.
-- O eixo de workgroup foi generalizado em X (1 a 1024 lanes, provado no
-  aparelho). No P5, `8×8×1` também passou (X/Y empacotados em `v0`).
-  Z e Y/Z separados continuam recusados — agora o limite é o emissor, que
-  ainda não lê/extrai os ids com `TIDIG_COMP_CNT=2`; o antigo bloqueio
-  `v1=address` foi resolvido pelo alocador.
-- Grids com mais de um workgroup continuam fora: exigem o workgroup ID, que o
-  emissor não lê e o gate recusa. *(Ainda vigente no P5.)*
+- O eixo local cobre X de 1 a 1024 lanes e `8×8×1` com X/Y empacotados.
+  `TGID.x` e um grid de 8 workgroups também passaram. Local Z e TGID.y/z
+  continuam recusados; exigem entregas que ainda não foram medidas na peça.
 - wave32 continua fora. Blocos de até 32 invocações exigem
   `VK_EXT_subgroup_size_control` com `requiredSubgroupSize=64`, senão o RADV
   escolhe wave32 e a instalação falha fechado.
-- O conjunto de operações continua sendo `load + iadd imediato + store` de 32
-  bits sobre até dois SSBOs. UBOs, offsets dinâmicos, arrays de descriptors,
+- A ALU principal e três recursos estão provados; descriptor slot 2 e o buraco
+  `{0,2}` executam. UBO, dynamic descriptor offsets, arrays de descriptors,
   LDS, scratch, barriers, atomics, controle de fluxo, imagens, graphics, WSI e
-  apresentação não são suportados.
+  apresentação não são suportados pelo backend atual.
 
 ## Progresso por frente
 
@@ -198,35 +201,22 @@ conformidade Vulkan ou CTS.
 | Relocations | 90% |
 | API do backend | 85% |
 | Pipeline | 80% |
-| Emitter/XIR | 55% |
-| SPIR-V/NIR | 45% |
-| Compilador Xclipse | 30% |
+| Emitter/XIR | 70% |
+| SPIR-V/NIR | 55% |
+| Compilador Xclipse | 45% |
 | Compilador genérico | 10% |
 | Integração RADV | 70% |
-| Vulkan Compute | 40% |
+| Vulkan Compute | 60% |
 | Graphics | 0% |
 | WSI | 0% |
 | Driver completo | 10% |
 
 ## Próximo critério de saída
 
-Os critérios anteriores — derivar `ac_shader_config`, colocar a identidade do
-backend na chave de cache, generalizar o eixo de workgroup em X, atualizar a
-base para Mesa 26.3.0-devel com validação no aparelho e implementar o
-alocador de registradores com remoção do `v1` fixo — estão fechados e
-validados no S926B.
+O P5 está fechado no subconjunto documentado. O próximo critério é P6: um
+primeiro triângulo real, preservando as matrizes compute como regressão.
 
-O gargalo agora é a **generalização do emissor**, não a ABI nem os
-registradores. Concretamente:
-
-1. **Conjunto de ALU.** Hoje só existe `iadd` com imediato, e o domínio do
-   imediato é `{1}` mais `2` no offset zero. Sub, mul, shifts, bitwise,
-   comparações e select não existem, e cada um precisa de encoding com
-   evidência, não de analogia.
-2. **Y/Z separados e workgroup ID.** Z exige `TIDIG_COMP_CNT=2`; grids
-   multi-workgroup exigem `TGID_*_EN`. Ambos agora são limites do emissor.
-3. **Recursos.** UBOs, offsets dinâmicos, arrays de descriptors.
-4. **Controle de fluxo.** Um único bloco básico. Sem branches não há `if`.
-
-A ordem continua: ALU → múltiplos valores vivos → recursos → CFG → barriers.
-Não começar graphics nem WSI.
+Os limites de compute não desapareceram: CFG, UBO, LDS/barriers, atomics e
+images/samplers terão de voltar ao roadmap antes de conformidade ampla. Eles
+deixam de bloquear o início de Graphics porque estão isolados, fail-closed e
+documentados, não porque tenham sido declarados completos.

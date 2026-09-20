@@ -75,10 +75,13 @@ sequence exactly — `golden_equivalence=1` in the host suite, and identical
 | any other multiplier or shift | refused | UNSUPPORTED | no executed encoding |
 | `iand`, `ior`, `ixor`, `umin`, `umax`, `ushr`, `ishr`, variable `ishl` | accepted | PROVEN ON S926B | VOP2 register/register; opcodes read from ACO binaries on this device |
 | `ineg` + `iadd` (i.e. `a - b`) | fused into `v_sub_nc_u32` | PROVEN ON S926B | NIR never emits `isub`; a bare `ineg` elsewhere is refused |
-| `not`, `imul` (variable), compare, select | refused | NOT TESTED | encodings dumped and decoded from this device but not implemented; see §3 |
+| `inot` | scalar 32-bit | PROVEN ON S926B | VOP1 `v_not_b32`; binding-hole case reads 0 and writes 2 |
+| `ult` + `b2i32` / `bcsel` | one live predicate in VCC | PROVEN ON S926B | alternating lanes cover true/false; a second simultaneous predicate is refused |
+| `imul` (variable) | refused | NOT TESTED | VOP3 encoding dumped but no two-word emitter yet |
 | 64-bit, vectors, conversions | refused | NOT TESTED | pass refuses `bit_size != 32` up front |
 | `load_local_invocation_id` | accepted | PROVEN ON S926B | component materialised on first use |
-| `load_workgroup_id`, `load_num_workgroups`, `load_global_invocation_id` | refused as unsupported intrinsic | UNSUPPORTED | see §5 |
+| `load_workgroup_id.x` | measured three-user-SGPR ABI only | PROVEN ON S926B | TGID.x copied from s3; 8-workgroup grid executed |
+| `load_workgroup_id.y/z`, `load_num_workgroups`, `load_global_invocation_id` | refused as unsupported intrinsic/component | UNSUPPORTED | see §5 |
 | `vulkan_resource_index` | constant, zero array index, storage buffer | PROVEN ON S926B | a non-zero array index is refused, not clamped |
 | `load_vulkan_descriptor` | storage buffer only | PROVEN ON S926B | UBO/image descriptor types refused |
 | `load_ssbo` | scalar 32-bit, any count | PROVEN ON S926B | 2 loads proven; the limit is the XIR budget, not a fixed slot |
@@ -110,20 +113,18 @@ Two details worth keeping in view:
   extraction has been executing since the 8x8x1 work — a cross-check that the
   operand fields are being read correctly, not just plausibly.
 
-Three encodings have been **dumped and decoded from this device but not
-implemented**, because each is a new instruction *shape* rather than another
-opcode in the VOP2 slot:
+Three new instruction shapes were decoded from this device. Two are now
+implemented and device-proven; the VOP3 multiply remains pending:
 
 | Operation | Encoding observed | Shape |
 | --- | --- | --- |
-| `not` | `v_not_b32`, VOP1 op `0x37` | single operand |
-| `imul` (variable) | `v_mul_lo_u32`, VOP3 op `0x32c` | two words |
-| compare + select | `v_cmp_lt_u32` VOPC `0x49`, then `v_cndmask_b32` VOP2 `0x01` | writes and reads VCC |
+| `not` | `v_not_b32`, VOP1 op `0x37` | **PROVEN ON S926B** |
+| `imul` (variable) | `v_mul_lo_u32`, VOP3 op `0x32c` | NOT TESTED; two-word emitter absent |
+| compare + select | `v_cmp_lt_u32` VOPC `0x49`, then `v_cndmask_b32` VOP2 `0x01` | **PROVEN ON S926B**, writes and reads VCC |
 
-The compare/select pair is the interesting one: it is also the first thing
-that needs VCC as tracked state, which is the same machinery a branch will
-need. That makes it the natural bridge to control flow rather than just one
-more arithmetic operation.
+The compare/select pair made VCC explicit tracked state. The current model
+permits one live predicate and refuses overwrite or a dangling predicate;
+this is predication inside one block, not CFG support.
 
 ## 3b. Why the remaining set needs device work
 
@@ -137,13 +138,9 @@ two places, both specific to this part:
   (that is where the packed-id `lshr 10` / `and 7` / `v_lshl_add_u32` sequence
   came from).
 
-Adding `isub`/`and`/`or`/`xor`/compare/select is the same procedure repeated:
-write a shader that uses the op, dump the ACO binary for it on this device,
-read the operand fields, emit the same encoding from Quasar, and run it. It
-is bounded work, but it is device work, not a table that can be filled in from
-an ISA document for a different Xclipse or a discrete AMD part. Until that is
-done these stay `NOT TESTED`, not `UNSUPPORTED` — nothing has shown the
-hardware cannot do them.
+That procedure is complete for the listed VOP2, VOP1 and VOPC/VCC subset.
+Variable multiply remains `NOT TESTED` in Quasar: its ACO VOP3 encoding is
+known, but a safe two-word instruction emitter has not been implemented.
 
 ---
 
@@ -163,22 +160,16 @@ which is only meaningful inside one block.
 
 ## 5. Workgroup ids and global invocation id
 
-The frontend refuses `load_workgroup_id` and `load_global_invocation_id`, and
-the launch-configuration check refuses any program claiming to read a
-workgroup id (`SGPU_CONFIG_REJECT_BLOCK_ID`). Two independent derivations have
-to agree that the shader reads no workgroup id before anything installs.
+TGID.x is now measured and proven. With three user SGPRs ACO emits
+`s_mov_b32 s0, s3` and `RSRC2=0x00000086`; Quasar copies `s3` to an allocated
+VGPR before descriptor loads overwrite `s[0:3]`. A grid of eight workgroups,
+64 local lanes each, wrote one distinct checked output per workgroup and
+matched ACO exactly.
 
-The concrete gap: `RSRC2` has `TGID_X/Y/Z_EN` bits that make the hardware
-preload the workgroup id into the SGPR just past the user SGPRs, and nothing
-has measured which SGPR that is on this part or confirmed the preload happens.
-Until that is measured, a dispatch of more than one workgroup would have every
-workgroup compute the same addresses, so it fails closed instead.
-
-`local_invocation_id` and `global_invocation_id` are deliberately not treated
-as interchangeable anywhere in the pass; the proven cases are all
-single-workgroup dispatches where they happen to coincide, and that
-coincidence is not relied on — the shaders read `gl_LocalInvocationID`
-explicitly.
+The gate deliberately ties support to that measured layout. Any other
+user-SGPR count is refused, as are TGID.y/z, local Z, `load_num_workgroups`
+and `load_global_invocation_id`. The latter is not silently equated with local
+id: composing global id will need the full dimensional rules and evidence.
 
 ---
 

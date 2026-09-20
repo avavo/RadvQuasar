@@ -21,7 +21,9 @@ int main(void)
         .resource = {{0, 0, 65536}, {0, 1, 65536}, {0, 2, 65536}}, .count = 3};
     const struct sgpu_xirp_profile profile = {
         .store_byte_offset = true, .second_descriptor = true,
-        .alu_vop2 = true, .alu_vop1 = true, .compare_select = true};
+        .alu_vop2 = true, .alu_vop1 = true, .compare_select = true,
+        .scale_address = true, .vaddr_addressing = true,
+        .workgroup_id_x = true};
     struct sgpu_xirp_program p;
     uint32_t words[SGPU_ADD_PROGRAM_BYTES / 4];
     unsigned positives = 0, negatives = 0;
@@ -39,6 +41,32 @@ int main(void)
     CHECK(sgpu_xirp_encode_profile(&p, &bindings, &profile, words, sizeof(words)) == 0);
     CHECK(count_word(words, 0x7e006f00u) == 1); /* v_not_b32 v0, v0 */
     positives++;
+
+    /* TGID.x is copied from the measured launch SGPR s3 before descriptor
+     * loads overwrite s[0:3].  The value then participates in ordinary RA:
+     * C[group] = group + 1. */
+    memset(&p, 0, sizeof(p));
+    p.instr[0] = (struct sgpu_xirp_instr){.opcode=SGPU_XIRP_LOAD_WORKGROUP_ID_X,
+                                          .dst=1};
+    p.instr[1] = (struct sgpu_xirp_instr){.opcode=SGPU_XIRP_ADD,
+                                          .dst=2, .src0=1, .imm=1};
+    p.instr[2] = (struct sgpu_xirp_instr){.opcode=SGPU_XIRP_SCALE,
+                                          .dst=3, .src0=1, .imm=4};
+    p.instr[3] = (struct sgpu_xirp_instr){.opcode=SGPU_XIRP_STORE_SSBO,
+                                          .src0=2, .src1=3,
+                                          .set=0, .binding=2};
+    p.instr[4] = (struct sgpu_xirp_instr){.opcode=SGPU_XIRP_END};
+    p.count = 5;
+    CHECK(sgpu_xirp_encode_profile(&p, &bindings, &profile, words, sizeof(words)) == 0);
+    CHECK(count_word(words, 0x7e000203u) == 1); /* v_mov_b32 v0, s3 */
+    positives++;
+
+    {
+        struct sgpu_xirp_profile missing = profile;
+        missing.workgroup_id_x = false;
+        CHECK(sgpu_xirp_encode_profile(&p, &bindings, &missing, words, sizeof(words)) == -ENOTSUP);
+        negatives++;
+    }
 
     /* VOPC + VCC select: C[16] = A[0] < B[0] ? B[0] : A[0]. */
     memset(&p, 0, sizeof(p));
@@ -73,7 +101,7 @@ int main(void)
     CHECK(sgpu_xirp_encode_profile(&p, &bindings, &profile, words, sizeof(words)) == -ENOTSUP);
     negatives++;
 
-    printf("xirp_formats_unit=PASS positives=%u negatives=%u vop1=1 vopc_vcc=1\n",
+    printf("xirp_formats_unit=PASS positives=%u negatives=%u vop1=1 vopc_vcc=1 tgid_x=1\n",
            positives, negatives);
     return 0;
 }

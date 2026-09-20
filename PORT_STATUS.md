@@ -1,6 +1,31 @@
 # Quasar — estado consolidado do port
 
-## Marco atual (2026-09-20, P6b): ALU inteira com encoding medido no aparelho
+## Marco atual (2026-09-20, P5 fechado): compute pronto para iniciar Graphics
+
+**Compute básico está consolidado no SM-S926B.** A matriz atual tem 15 casos
+Quasar, todos executados com controle ACO do mesmo SPIR-V no mesmo ICD:
+`p6_device_matrix pass=15 unsupported=0 fail=0`. A regressão P5 completa segue
+`pass=9 unsupported=3 fail=0`.
+
+Além das nove operações VOP2, agora estão **PROVADOS NO S926B** `not` VOP1,
+compare unsigned `<` VOPC, conversão booleana e select `v_cndmask_b32` com
+VCC. O teste de compare alterna lanes verdadeiras e falsas. O backend também
+preserva bindings esparsos — `{0,2}` usa de fato o slot 2 — e inclui `.alu` e
+`.src2` no digest estrutural.
+
+`TGID.x` foi medido em `s3` pelo ACO e implementado sob o ABI exato de três
+user SGPRs. Um grid real de 8 workgroups de 64 lanes gravou `1..8`, com
+`RSRC2=0x00000086`, `wrong=0`, `guard_violations=0` e saída idêntica ao ACO.
+
+O fechamento não mascara o restante: UBO, CFG/branch/phi/loop, TGID.y/z,
+LDS/barriers, atomics, images e samplers permanecem **UNSUPPORTED no backend**
+(capacidade do hardware não testada); wave32 e spill também. Isso satisfaz o
+critério do P5 de implementar ou classificar honestamente e evita prolongar
+compute antes do primeiro triângulo.
+
+[Relatório final, matriz, logs e hashes](data/devices/SM-S926B/2026-09-20-p5-final-01/RESULTS.md)
+
+## Marco anterior (2026-09-20, P6b): ALU inteira com encoding medido no aparelho
 
 **Nove operações inteiras executam no S926B**, cada uma com controle ACO do
 mesmo SPIR-V no mesmo ICD e saída idêntica: `sub`, `and`, `or`, `xor`, `min`,

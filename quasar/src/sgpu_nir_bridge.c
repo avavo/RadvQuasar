@@ -91,7 +91,7 @@ int sgpu_nir_compile_program_full(struct nir_shader *nir,
                 .add_reg_reg = true, .alu_vop2 = true, .alu_vop1 = true,
                 .compare_select = true, .const_value = true,
                 .local_id_x = true, .scale_address = true, .vaddr_addressing = true,
-                .local_id_xy_8x8 = true,
+                .local_id_xy_8x8 = true, .workgroup_id_x = true,
             };
             rc = sgpu_xirp_encode_usage(&prog, &bindings, &profile, destination, bytes,
                                         usage);

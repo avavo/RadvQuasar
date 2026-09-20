@@ -82,7 +82,7 @@ main(void)
     struct sgpu_xirp_profile xprof = {
         .store_byte_offset = true, .second_descriptor = true,
         .local_id_x = true, .scale_address = true, .vaddr_addressing = true,
-        .local_id_xy_8x8 = true,
+        .local_id_xy_8x8 = true, .workgroup_id_x = true,
     };
     struct sgpu_shader_usage usage;
     struct sgpu_abi_layout layout;
@@ -263,17 +263,35 @@ main(void)
         CHECK(rc == 0 && c.tidig_comp_cnt == 1 && c.rsrc2 == 0x00000806,
               "packed Y config rc=%d rsrc2=0x%08x", rc, c.rsrc2);
     }
-    /* A program reading a workgroup id, or the flat local index. */
+    /* The measured three-user-SGPR ABI places TGID.x in s3. */
     {
         struct sgpu_shader_usage u = usage;
         struct sgpu_compute_config c;
         u.reads_block_id[0] = true;
         rc = sgpu_compute_config_derive(&u, &layout, P, &c, &reason);
-        REJECT(rc, reason, SGPU_CONFIG_REJECT_BLOCK_ID, "workgroup id X must be refused");
+        CHECK(rc == 0 && c.tgid_en[0] && c.rsrc2 == 0x00000086,
+              "TGID.x config rc=%d rsrc2=0x%08x", rc, c.rsrc2);
+        u = usage;
+        u.reads_block_id[1] = true;
+        rc = sgpu_compute_config_derive(&u, &layout, P, &c, &reason);
+        REJECT(rc, reason, SGPU_CONFIG_REJECT_BLOCK_ID, "workgroup id Y must be refused");
+        u = usage;
+        u.reads_block_id[2] = true;
+        rc = sgpu_compute_config_derive(&u, &layout, P, &c, &reason);
+        REJECT(rc, reason, SGPU_CONFIG_REJECT_BLOCK_ID, "workgroup id Z must be refused");
         u = usage;
         u.reads_local_invocation_index = true;
         rc = sgpu_compute_config_derive(&u, &layout, P, &c, &reason);
         REJECT(rc, reason, SGPU_CONFIG_REJECT_BLOCK_ID, "local invocation index must be refused");
+        u = usage;
+        u.reads_block_id[0] = true;
+        {
+            struct sgpu_abi_layout l = layout;
+            l.user_sgpr_count = 4;
+            rc = sgpu_compute_config_derive(&u, &l, P, &c, &reason);
+            REJECT(rc, reason, SGPU_CONFIG_REJECT_USER_SGPRS,
+                   "TGID.x outside the measured s3 layout must be refused");
+        }
     }
     /* Wave32, and a pipeline/program wave size disagreement. */
     {

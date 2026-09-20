@@ -46,5 +46,8 @@ The audited fork's complete Android RADV ICD also builds on the host; use
 `RADV_QUASAR_INSTALL=1` path. The exact resulting ICD was loaded on the S926B:
 RADV installed the Quasar shader, submitted it through a Vulkan command buffer
 and produced the expected 64-lane two-SSBO result with intact guards. The
-supported ABI remains deliberately narrow and fails closed outside it. See the
-[`RADV/Quasar install report`](../data/devices/SM-S926B/2026-09-19-radv-quasar-install-01/RESULTS.md).
+supported ABI remains deliberately narrow and fails closed outside it. The
+current endpoint adds the principal integer ALU, 3–4 VGPR real allocation,
+three descriptors with sparse binding preservation, and TGID.x over an
+eight-workgroup grid. See the
+[`P5 compute closure`](../data/devices/SM-S926B/2026-09-20-p5-final-01/RESULTS.md).

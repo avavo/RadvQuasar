@@ -156,7 +156,7 @@ enum sgpu_config_reject {
     SGPU_CONFIG_REJECT_BLOCK_SIZE,         /* workgroup exceeds the limit    */
     SGPU_CONFIG_REJECT_BLOCK_YZ,           /* needs thread id Y/Z            */
     SGPU_CONFIG_REJECT_THREAD_ID_CLASH,    /* v1/v2 wanted for two things    */
-    SGPU_CONFIG_REJECT_BLOCK_ID,           /* needs a workgroup id           */
+    SGPU_CONFIG_REJECT_BLOCK_ID,           /* needs TGID Y/Z or flat local id */
     SGPU_CONFIG_REJECT_USER_SGPRS,         /* user SGPR count out of range   */
     SGPU_CONFIG_REJECT_USER_SGPR_OVERLAP,  /* program clobbers a user SGPR   */
     SGPU_CONFIG_REJECT_DESCRIPTOR_SGPR,    /* set pointer not where expected */

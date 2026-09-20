@@ -183,14 +183,15 @@ processor.
 | `MEM_ORDERED` | 30 | 0 | profile — **RADV would set 1** for a GFX10_3 part |
 | `FWD_PROGRESS` | 31 | 0 | — |
 
-**RSRC2 = 0x00000006**
+**RSRC2 = 0x00000006** for the original local-X kernel; **0x00000086** when
+the program reads TGID.x.
 
 | Field | Bits | Value | Origin |
 | --- | --- | --- | --- |
 | `SCRATCH_EN` | 0 | 0 | program uses no scratch |
 | `USER_SGPR` | 5:1 | 3 | pipeline layout |
 | `TRAP_PRESENT` | 6 | 0 | pipeline |
-| `TGID_X/Y/Z_EN` | 9:7 | 0 | program reads no workgroup id |
+| `TGID_X/Y/Z_EN` | 9:7 | 0 normally; X=1 for TGID.x | program usage; TGID.x measured in s3 |
 | `TG_SIZE_EN` | 10 | 0 | program reads no local invocation index |
 | `TIDIG_COMP_CNT` | 12:11 | 0 | program reads only `v0` |
 | `LDS_SIZE` | 23:15 | 0 | program uses no LDS |
@@ -208,8 +209,10 @@ So `0x80000030` was never opaque: 0x30 is `INST_PREF_SIZE=3`, computed by the
 same formula RADV uses, and bit 31 is the one genuinely part-specific bit.
 
 `quasar/tests/test_config.c` asserts this derivation reproduces all three
-words exactly, and separately asserts that changing `num_vgprs`,
-`user_sgpr_count` or `exec_bytes` moves the corresponding field.
+words exactly, separately asserts that changing `num_vgprs`,
+`user_sgpr_count` or `exec_bytes` moves the corresponding field, and checks
+that TGID.x yields `RSRC2=0x00000086`. A device grid of eight workgroups
+validated the s3 preload, the enable bit and the resulting addresses.
 
 ### Why not `radv_postprocess_binary_config()`
 

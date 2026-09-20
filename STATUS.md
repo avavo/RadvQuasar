@@ -1,5 +1,15 @@
 # Quasar — Project Status
 
+> 2026-09-20 (P5 fechado): compute básico foi consolidado no SM-S926B e o
+> próximo marco passa a ser o primeiro triângulo. A matriz Quasar/ACO tem
+> `pass=15 unsupported=0 fail=0`; a regressão P5 continua
+> `pass=9 unsupported=3 fail=0`. Além da ALU VOP2, `not`, compare unsigned,
+> b2i32 e select/VCC executam. `TGID.x` foi medido em `s3` e um grid de 8
+> workgroups produziu `1..8` com `RSRC2=0x00000086`, `wrong=0` e guards
+> intactos. UBO, CFG, TGID.y/z, LDS/barriers, atomics, images e samplers estão
+> explicitamente classificados como limites do backend, não como suporte de
+> hardware negado. [Fechamento e matriz](data/devices/SM-S926B/2026-09-20-p5-final-01/RESULTS.md).
+
 > 2026-09-20 (P6b): nove operações inteiras de ALU executam no S926B — `sub`,
 > `and`, `or`, `xor`, `min`, `max`, `shl`, `lshr`, `ashr` — cada uma com
 > controle ACO do mesmo SPIR-V no mesmo ICD e saída idêntica. Os opcodes foram

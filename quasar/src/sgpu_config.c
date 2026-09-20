@@ -81,7 +81,7 @@ sgpu_config_reject_string(enum sgpu_config_reject reason)
     case SGPU_CONFIG_REJECT_BLOCK_SIZE: return "workgroup larger than the device limit";
     case SGPU_CONFIG_REJECT_BLOCK_YZ: return "workgroup uses Y or Z";
     case SGPU_CONFIG_REJECT_THREAD_ID_CLASH: return "thread id Y/Z clashes with a scratch VGPR";
-    case SGPU_CONFIG_REJECT_BLOCK_ID: return "program reads a workgroup id";
+    case SGPU_CONFIG_REJECT_BLOCK_ID: return "program needs workgroup Y/Z or flat local id";
     case SGPU_CONFIG_REJECT_USER_SGPRS: return "user SGPR count out of range";
     case SGPU_CONFIG_REJECT_USER_SGPR_OVERLAP: return "program clobbers a user SGPR";
     case SGPU_CONFIG_REJECT_DESCRIPTOR_SGPR: return "descriptor set pointer in an unexpected SGPR";

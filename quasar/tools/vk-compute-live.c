@@ -36,6 +36,7 @@
 #define NBUF 3u
 enum { MAX_LANES = 1024, WORDS = 2048, GUARD = 0xcafedeadu };
 static unsigned LANES = 64;
+static unsigned GROUPS = 1;
 static unsigned required_subgroup; /* 0 = let the driver choose */
 
 /* Which arithmetic the shader under test performs. The expected value is
@@ -46,7 +47,7 @@ enum expect_mode {
     EXPECT_SUM, EXPECT_DOUBLE,
     EXPECT_SUB, EXPECT_AND, EXPECT_OR, EXPECT_XOR,
     EXPECT_MIN, EXPECT_MAX, EXPECT_SHL, EXPECT_LSHR, EXPECT_ASHR,
-    EXPECT_NOT, EXPECT_CMPLT, EXPECT_SELECT,
+    EXPECT_NOT, EXPECT_CMPLT, EXPECT_SELECT, EXPECT_WGID,
 };
 static enum expect_mode expect_mode = EXPECT_SUM;
 
@@ -56,6 +57,7 @@ static const struct { const char *name; enum expect_mode mode; } modes[] = {
     {"xor", EXPECT_XOR}, {"min", EXPECT_MIN}, {"max", EXPECT_MAX},
     {"shl", EXPECT_SHL}, {"lshr", EXPECT_LSHR}, {"ashr", EXPECT_ASHR},
     {"not", EXPECT_NOT}, {"cmplt", EXPECT_CMPLT}, {"select", EXPECT_SELECT},
+    {"wgid", EXPECT_WGID},
 };
 
 static uint32_t expected(uint32_t a, uint32_t b)
@@ -76,6 +78,7 @@ static uint32_t expected(uint32_t a, uint32_t b)
     case EXPECT_NOT:    return ~a;
     case EXPECT_CMPLT:  return a < b ? 1u : 0u;
     case EXPECT_SELECT: return a < b ? a : (a ^ b);
+    case EXPECT_WGID:   return 0; /* checked against the output slot index */
     case EXPECT_SUM:
     default:            return a + b + 1u;
     }
@@ -139,9 +142,9 @@ static uint32_t *read_spirv(const char *path, size_t *bytes)
 int main(int argc, char **argv)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
-    if (argc < 4 || argc > 6) {
+    if (argc < 4 || argc > 7) {
         printf("usage: vk-compute-live <icd.so> <shader.spv> <local_size_x>"
-               " [sum|double] [required_subgroup_size]\n");
+               " [mode] [required_subgroup_size] [workgroups_x]\n");
         return 2;
     }
     if (argc >= 5) {
@@ -153,14 +156,16 @@ int main(int argc, char **argv)
     }
     LANES = (unsigned)strtoul(argv[3], NULL, 0);
     if (!LANES || LANES > MAX_LANES) { printf("lanes=%u out_of_range\n", LANES); return 2; }
+    if (argc >= 7) GROUPS = (unsigned)strtoul(argv[6], NULL, 0);
+    if (!GROUPS || GROUPS > WORDS) { printf("groups=%u out_of_range\n", GROUPS); return 2; }
     /* Optional: pin the subgroup size. Without it RADV picks wave32 for a
      * workgroup of 32 invocations or fewer, which is a legitimate driver
      * choice and one the Quasar emitter cannot honour. Passing 64 here is
      * what separates "the workgroup is small" from "the wave is 32 lanes":
      * they are different questions and the matrix has to ask them apart. */
-    if (argc == 6) required_subgroup = (unsigned)strtoul(argv[5], NULL, 0);
-    printf("live_local_size_x=%u required_subgroup=%u expect=%s\n", LANES,
-           required_subgroup, argc >= 5 ? argv[4] : "sum");
+    if (argc >= 6) required_subgroup = (unsigned)strtoul(argv[5], NULL, 0);
+    printf("live_local_size_x=%u required_subgroup=%u workgroups_x=%u expect=%s\n",
+           LANES, required_subgroup, GROUPS, argc >= 5 ? argv[4] : "sum");
 
     void *lib = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
     if (!lib) { printf("icd_dlopen=FAIL error=%s\n", dlerror()); return 1; }
@@ -350,13 +355,9 @@ int main(int argc, char **argv)
     CHECK(DFN(vkBeginCommandBuffer)(cb, &bi), "vkBeginCommandBuffer");
     DFN(vkCmdBindPipeline)(cb, VK_PIPELINE_BIND_POINT_COMPUTE, pipe);
     DFN(vkCmdBindDescriptorSets)(cb, VK_PIPELINE_BIND_POINT_COMPUTE, pl, 0, 1, &ds, 0, NULL);
-    /* Exactly one workgroup, whatever its size: this measures the workgroup
-     * axis, not the grid axis. A grid of more than one workgroup would need
-     * the workgroup id, which the emitter does not read and the ABI check
-     * refuses. */
-    DFN(vkCmdDispatch)(cb, 1, 1, 1);
+    DFN(vkCmdDispatch)(cb, GROUPS, 1, 1);
     CHECK(DFN(vkEndCommandBuffer)(cb), "vkEndCommandBuffer");
-    printf("command_buffer_recorded dispatch=1x1x1 local_size_x=%u\n", LANES);
+    printf("command_buffer_recorded dispatch=%ux1x1 local_size_x=%u\n", GROUPS, LANES);
 
     VkSubmitInfo si = {.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO, .commandBufferCount = 1,
                        .pCommandBuffers = &cb};
@@ -366,8 +367,10 @@ int main(int argc, char **argv)
     /* Readback. The CPU never computes the result during the run, only
      * compares afterwards: C[i] must be A[i] + B[i] + 1. */
     unsigned wrong = 0, guards = 0;
-    for (unsigned i = 0; i < LANES; i++) {
-        const uint32_t want = expected(host[0][i], host[1][i]);
+    const unsigned outputs = expect_mode == EXPECT_WGID ? GROUPS : LANES;
+    for (unsigned i = 0; i < outputs; i++) {
+        const uint32_t want = expect_mode == EXPECT_WGID ? i + 1u :
+                              expected(host[0][i], host[1][i]);
         if (host[2][i] != want) {
             if (wrong < 6)
                 printf("lane=%u got=%08x want=%08x a=%08x b=%08x\n",
@@ -375,21 +378,26 @@ int main(int argc, char **argv)
             wrong++;
         }
     }
-    /* Guards past the used lanes, on every buffer. */
+    /* Guards past the seeded inputs and past the output range. */
     for (unsigned i = LANES; i < WORDS; i++)
-        for (unsigned b = 0; b < NBUF; b++)
+        for (unsigned b = 0; b < 2; b++)
             if (host[b][i] != GUARD) {
                 if (guards < 4)
                     printf("guard buf=%u index=%u=%08x\n", b, i, host[b][i]);
                 guards++;
             }
+    for (unsigned i = outputs; i < WORDS; i++)
+        if (host[2][i] != GUARD) {
+            if (guards < 4) printf("guard buf=2 index=%u=%08x\n", i, host[2][i]);
+            guards++;
+        }
     /* Both inputs must come back unmodified. */
     for (unsigned i = 0; i < LANES; i++) {
         if (host[0][i] != input_a(i)) guards++;
         if (host[1][i] != input_b(i)) guards++;
     }
     printf("readback lanes=%u wrong=%u guard_violations=%u out_first=%08x out_last=%08x\n",
-           LANES, wrong, guards, host[2][0], host[2][LANES - 1]);
+           outputs, wrong, guards, host[2][0], host[2][outputs - 1]);
 
     DFN(vkDestroyCommandPool)(dev, pool, NULL);
     DFN(vkDestroyDescriptorPool)(dev, dp, NULL);
@@ -411,6 +419,6 @@ int main(int argc, char **argv)
                LANES, wrong, guards);
         return 1;
     }
-    printf("vk_compute_live=PASS local_size_x=%u lanes_checked=%u\n", LANES, LANES);
+    printf("vk_compute_live=PASS local_size_x=%u outputs_checked=%u\n", LANES, outputs);
     return 0;
 }

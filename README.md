@@ -23,22 +23,28 @@ user-SGPR and workgroup layout RADV published, and a named Xclipse 940
 profile — so a different shader gets a different configuration. A `1×1×1`
 shader emits `exec_size=64`, `num_vgprs=1` and `RSRC3=0x80000020`, against
 `72`, `2` and `0x80000030` for the 64-lane one, and both run correctly.
-Workgroups from 1 to 1024 invocations in X are verified on device; Y/Z extent,
-wave32 and grids of more than one workgroup are refused with a named reason.
+Workgroups from 1 to 1024 invocations in X and packed `8×8×1` local IDs are
+verified on device. TGID.x is measured in `s3`; an eight-workgroup grid also
+executes and produces distinct checked outputs. Local Z, TGID.y/z and wave32
+are refused with a named reason.
 Every bit of the derivation, with its evidence status, is in
 [quasar/docs/radv-quasar-abi.md](quasar/docs/radv-quasar-abi.md).
 
 This is a functional Vulkan compute slice, not a production Vulkan ICD. The
-Quasar install path is opt-in and fail-closed: the accepted shape is
-`load + iadd immediate + store` over up to two set-0 SSBOs at wave64.
-Unsupported shaders do not fall back silently to ACO.
+Quasar install path is opt-in and fail-closed. The proven subset includes
+three set-0 SSBO bindings, sequential ALU with 3–4 VGPRs, the principal
+32-bit integer operations, one VCC predicate/select and TGID.x. Unsupported
+shaders do not fall back silently to ACO.
 
 Addressing A/B is experimental: explicit points through byte offset0x20008
 have been verified with resources up to256KiB. This is not proof of a complete
 ISA or a generic compiler. NIR keeps its existing exact whitelist.
-Graphics, WSI and a production-complete driver remain out of scope.
+The P5 compute milestone is closed with its remaining limits classified.
+Graphics now starts with the first triangle; WSI and a production-complete
+driver remain later work.
 
 - [Current status](PORT_STATUS.md)
+- [P5 compute closure](data/devices/SM-S926B/2026-09-20-p5-final-01/RESULTS.md)
 - [Technical current-status index](docs/current-status.md)
 - [RADV 920 audit and integration report](data/devices/SM-S926B/2026-09-19-radv-integration-01/RESULTS.md)
 - [RADV installs and executes Quasar code](data/devices/SM-S926B/2026-09-19-radv-quasar-install-01/RESULTS.md)

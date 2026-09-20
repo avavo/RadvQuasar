@@ -16,9 +16,10 @@ quantidade de código. O status vigente está em [docs/current-status.md](docs/c
 | 8a. Config/ABI/workgroup/cache genéricos | concluída no subconjunto | config derivada, gate com motivo nomeado, 1–1024 lanes em X, cache sem contaminação |
 | 8b. Mesa 26.3.0 + alocador de registradores | concluída no subconjunto | ICD 26.3-devel validado no S926B; RA virtual→VGPR com lifetimes; `v1` fixo removido; `8×8×1` X/Y empacotados |
 | 8c. Backend sequencial + pressão de registradores | concluída no subconjunto | frontend e encoder emitem instrução a instrução; allocator usado por kernels reais (4 VGPRs, 2 loads, 3 recursos) no S926B, com ACO como controle |
-| 8d. ALU inteira com encoding medido | concluída no subconjunto | 9 operações VOP2 reg/reg validadas no S926B contra controle ACO; `not`/`mul`/`select` decodificados, não implementados |
-| 8e. Formas de instrução novas, recursos, CFG | em andamento | VOP1/VOP3/VOPC+VCC, UBO/descriptors, workgroup ID, blocos e phi |
-| 9. Graphics e WSI | fora do escopo atual | só após compute Vulkan estável |
+| 8d. ALU inteira com encoding medido | concluída no subconjunto | VOP2 mais VOP1 not e VOPC/VCC select validados no S926B contra ACO; mul VOP3 continua fora |
+| 8e. TGID.x e fechamento P5 | concluída no subconjunto | TGID.x em s3, grid de 8 workgroups, bindings esparsos e matriz final; limites restantes fail-closed |
+| 9a. Primeiro triângulo | próximo | primeiro vertex/fragment pipeline com saída observável no Xclipse 940 |
+| 9b. Graphics e WSI | futuro | pipeline gráfico, texturas/depth/blending e apresentação Android |
 
 ## Concluído em 2026-09-20 (P5)
 
@@ -62,23 +63,18 @@ quantidade de código. O status vigente está em [docs/current-status.md](docs/c
 
 ## Prioridade imediata
 
-1. **Concluído nesta rodada:** nove operações inteiras (`sub`, `and`, `or`,
-   `xor`, `min`, `max`, `shl`, `lshr`, `ashr`) com encoding lido do aparelho e
-   validadas contra controle ACO. Restam `not` (VOP1), `mul` (VOP3) e
-   `compare`+`select` (VOPC + VCC): já decodificados deste aparelho, mas são
-   formas de instrução novas, não mais um opcode no mesmo slot.
-2. **Constantes:** o campo inline codifica 0..64, mas só `{1,2}` executaram.
-   Largura de campo não é evidência; varrer no aparelho.
-3. **Workgroup ID e grids multi-workgroup.** Medir em qual SGPR o id chega
-   quando `TGID_*_EN` está ligado; hoje falha fechado porque um grid maior
-   faria todos os workgroups calcularem o mesmo endereço.
-4. **Recursos: UBO, offsets dinâmicos, arrays de descriptors.**
-5. **CFG: blocos, branches, phi, loops.** Trabalho novo de verdade: o XIR não
-   tem branch e o allocator calcula live range sobre índice linear, o que só
-   vale dentro de um bloco.
-6. **LDS/barriers/atomics**, depois images/samplers.
-7. Corrigir a portabilidade da suíte histórica de evidências (blobs externos e
-   hashes CRLF/LF) sem alterar hashes ou fabricar capturas ausentes.
+1. **P6: primeiro triângulo.** Preservar as matrizes compute como regressão e
+   abrir o caminho vertex/fragment mínimo.
+2. **P7: pipeline gráfico.** Estado de rasterização e ligação dos estágios.
+3. **P8: texturas, depth e blending.**
+4. **P9: WSI Android.**
+5. **P10: CTS focado e aplicações reais.**
+
+Backlog compute explicitamente não fechado: mul VOP3, constantes não varridas,
+TGID.y/z, UBO/dynamic descriptors/arrays, CFG, LDS/barriers, atomics e
+images/samplers. Esses itens não devem ser esquecidos, mas não prolongam P5:
+o backend os recusa com segurança e o relatório final distingue
+`UNSUPPORTED` de `NOT TESTED`.
 
 ## Gates
 

@@ -39,12 +39,12 @@ The overlay is split into reviewable stages:
    See `../docs/radv-quasar-abi.md` for the per-bit derivation and the status
    of every claim.
 
-Both switches are off by default. Install mode accepts the measured
-`load + iadd immediate + store` shape over two set-0 SSBOs at wave64. The
-SM-S926B matrix covers `N × 1 × 1` for N=1/32/64/128/256/512/1024 and the
-packed-local-id `8 × 8 × 1` path. Z, wave32, workgroup IDs/multi-workgroup
-global indexing, spills and operations outside the listed subset remain
-fail-closed.
+Both switches are off by default. Install mode accepts the measured scalar
+32-bit compute subset at wave64: sequential ALU, up to three proven set-0
+SSBO bindings, VOP1/VOP2/VOPC plus one VCC predicate and TGID.x. The SM-S926B
+matrix covers `N × 1 × 1` for N=1/32/64/128/256/512/1024, packed local IDs
+for `8 × 8 × 1`, and an eight-workgroup grid using TGID.x. Z, TGID.y/z,
+wave32, spills, CFG, UBO, LDS/barriers, atomics and images remain fail-closed.
 
 `../scripts/check-radv-overlay.sh <radv-src-with-overlay> [cc]` type-checks the
 Quasar half of patch 3 against declared RADV types in seconds, without a Mesa

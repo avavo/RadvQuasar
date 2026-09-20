@@ -28,23 +28,22 @@ Atualizado em 2026-09-20.
   do ACO no mesmo ICD;
 - `v_add_nc_u32` registrador+registrador e slot 2 de descriptor (`s[8:11]`)
   executados pela primeira vez.
+- **Fechamento P5:** VOP1 `not`, compare VOPC, b2i32 e select/VCC executados;
+  bindings esparsos `{0,2}` preservados; TGID.x medido em `s3`; grid de 8
+  workgroups validado contra ACO. Matriz 15/0/0 e regressão P5 9/3/0.
 
-## Em andamento: generalização segura
+## Próximo: Graphics
 
-1. **Encoding de ALU medido no S926B, um opcode por vez** (sub, bitwise,
-   compare, select). A estrutura já não é o limite; faltam os campos de
-   operando lidos do binário ACO desta peça, como foi feito para os IDs
-   empacotados. Não por analogia.
-2. Constantes além de `{1,2}` no add imediato: o campo inline codifica 0..64,
-   mas largura de campo não é evidência de execução.
-3. Workgroup ID para grids multi-workgroup: medir em qual SGPR o id chega com
-   `TGID_*_EN` ligado. Z de workgroup precisa de `TIDIG_COMP_CNT=2`, cuja
-   entrega nunca foi medida nesta peça.
-4. Recursos: UBO, offsets dinâmicos, arrays de descriptors, sempre fail-closed.
-5. CFG: blocos, branches, phi, loops. Trabalho novo — o XIR não tem branch e o
-   allocator calcula live range sobre índice linear, válido só dentro de um
-   bloco. Depois LDS/barriers/atomics.
-6. Corrigir a dívida da suíte histórica sem reescrever evidência antiga.
+1. Primeiro triângulo, mantendo compute como regressão.
+2. Pipeline vertex/fragment e estado de rasterização.
+3. Texturas, depth e blending.
+4. WSI Android.
+5. CTS focado e aplicações reais.
+
+O backlog compute permanece fail-closed: mul VOP3, constantes não varridas,
+TGID.y/z, UBO/dynamic descriptors/arrays, CFG, LDS/barriers, atomics e
+images/samplers. O fechamento não os promove a suportados; apenas deixa a
+fronteira precisa o bastante para o bring-up gráfico começar.
 
 A tabela de o que o frontend aceita e por que recusa o resto está em
 [`nir-acceptance.md`](nir-acceptance.md).
