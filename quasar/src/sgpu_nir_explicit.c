@@ -55,6 +55,10 @@ enum kind {
     K_NONE = 0,
     K_CONST,       /* a 32-bit literal                                   */
     K_LOCAL_ID,    /* load_local_invocation_id, vector                   */
+    K_LOCAL_X,     /* scalar local x                                     */
+    K_LOCAL_Y,     /* scalar local y                                     */
+    K_LOCAL_Y_X8,  /* local y * 8 for the 8x8x1 profile                  */
+    K_LOCAL_XY8,   /* flattened local index y*8+x                        */
     K_RESOURCE,    /* vulkan_resource_index, carries set/binding         */
     K_DESCRIPTOR,  /* load_vulkan_descriptor, carries set/binding        */
     K_DESC_INDEX,  /* vec2(desc.x, desc.y): names the resource, nothing more */
@@ -69,6 +73,7 @@ struct val {
     uint32_t imm;          /* K_CONST literal, K_SCALED_ID scale, K_OFFSET static offset */
     uint32_t set, binding; /* K_RESOURCE / K_DESCRIPTOR / K_DESC_INDEX  */
     bool dynamic;          /* K_OFFSET came from the invocation id      */
+    bool xy8;              /* dynamic value uses the packed 8x8 profile */
 };
 
 struct bindings_builder {
@@ -111,6 +116,7 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
     /* Everything the walk learns about the one load/add/store it accepts. */
     bool have_load = false, have_store = false, have_add = false;
     bool load_dynamic = false, store_dynamic = false;
+    bool load_xy8 = false, store_xy8 = false;
     uint32_t load_set = 0, load_binding = 0, load_offset = 0;
     uint32_t store_set = 0, store_binding = 0, store_offset = 0;
     uint32_t add_imm = 0, id_scale = 0;
@@ -121,9 +127,12 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
     if (nir->info.stage != MESA_SHADER_COMPUTE) goto reject;
     reason = "variable workgroup size";
     if (nir->info.workgroup_size_variable) goto reject;
-    /* Only the X dimension is addressable here; Y/Z must be degenerate. */
-    reason = "workgroup size uses Y or Z";
-    if (nir->info.workgroup_size[1] != 1 || nir->info.workgroup_size[2] != 1) goto reject;
+    const bool group_xy8 = nir->info.workgroup_size[0] == 8 &&
+                           nir->info.workgroup_size[1] == 8 &&
+                           nir->info.workgroup_size[2] == 1;
+    reason = "workgroup shape outside X-only or measured 8x8x1";
+    if (!group_xy8 && (nir->info.workgroup_size[1] != 1 ||
+                       nir->info.workgroup_size[2] != 1)) goto reject;
 
     nir_function_impl *impl = nir_shader_get_entrypoint(nir);
     if (!impl) { reason = "no entrypoint"; goto reject; }
@@ -173,6 +182,14 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
                     /* Every other value this pass tracks is scalar, so a
                      * non-zero swizzle would be reading a component that was
                      * never defined. */
+                    if (s.kind == K_LOCAL_ID) {
+                        reason = "local-id component outside the workgroup profile";
+                        if (sw == 0) s.kind = K_LOCAL_X;
+                        else if (sw == 1 && group_xy8) s.kind = K_LOCAL_Y;
+                        else goto reject;
+                        v[a->def.index] = s;
+                        break;
+                    }
                     reason = "swizzled move of a scalar value";
                     if (sw != 0) goto reject;
                     v[a->def.index] = s;
@@ -190,20 +207,50 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
                     break;
                 }
                 case nir_op_ishl: {
-                    /* The invocation index scaled to a byte offset. */
                     struct val s = v[a->src[0].src.ssa->index];
                     struct val k = v[a->src[1].src.ssa->index];
+                    const unsigned sw = a->src[0].swizzle[0];
                     if (a->def.num_components != 1) goto reject;
-                    if (s.kind != K_LOCAL_ID || a->src[0].swizzle[0] != 0) goto reject;
-                    reason = "invocation index scaled by something other than 4";
-                    if (k.kind != K_CONST || k.imm != 2) goto reject;
-                    v[a->def.index] = (struct val){.kind = K_SCALED_ID, .imm = 4};
+                    if (s.kind == K_LOCAL_ID) {
+                        if (sw == 0) s.kind = K_LOCAL_X;
+                        else if (sw == 1 && group_xy8) s.kind = K_LOCAL_Y;
+                        else goto reject;
+                    } else if (sw != 0) goto reject;
+                    if (s.kind == K_LOCAL_Y && k.kind == K_CONST && k.imm == 3) {
+                        v[a->def.index] = (struct val){.kind = K_LOCAL_Y_X8, .xy8 = true};
+                    } else if ((s.kind == K_LOCAL_X || s.kind == K_LOCAL_XY8) &&
+                               k.kind == K_CONST && k.imm == 2) {
+                        v[a->def.index] = (struct val){.kind = K_SCALED_ID, .imm = 4,
+                                                       .xy8 = s.kind == K_LOCAL_XY8};
+                    } else {
+                        reason = "local index shift outside X or measured 8x8x1";
+                        goto reject;
+                    }
+                    break;
+                }
+                case nir_op_imul: {
+                    struct val x = v[a->src[0].src.ssa->index];
+                    struct val y = v[a->src[1].src.ssa->index];
+                    if (x.kind == K_CONST) { struct val t = x; x = y; y = t; }
+                    if (x.kind == K_LOCAL_ID && a->src[0].swizzle[0] == 1 && group_xy8)
+                        x.kind = K_LOCAL_Y;
+                    reason = "multiply outside measured local-y times 8";
+                    if (x.kind != K_LOCAL_Y || y.kind != K_CONST || y.imm != 8)
+                        goto reject;
+                    v[a->def.index] = (struct val){.kind = K_LOCAL_Y_X8, .xy8 = true};
                     break;
                 }
                 case nir_op_iadd: {
                     struct val x = v[a->src[0].src.ssa->index];
                     struct val y = v[a->src[1].src.ssa->index];
                     if (a->def.num_components != 1) goto reject;
+                    if (x.kind == K_LOCAL_ID && a->src[0].swizzle[0] == 0) x.kind = K_LOCAL_X;
+                    if (y.kind == K_LOCAL_ID && a->src[1].swizzle[0] == 0) y.kind = K_LOCAL_X;
+                    if ((x.kind == K_LOCAL_Y_X8 && y.kind == K_LOCAL_X) ||
+                        (y.kind == K_LOCAL_Y_X8 && x.kind == K_LOCAL_X)) {
+                        v[a->def.index] = (struct val){.kind = K_LOCAL_XY8, .xy8 = true};
+                        break;
+                    }
                     /* iadd(desc.z, scaled_id): the descriptor's own base offset
                      * plus the per-lane byte offset. Quasar publishes each
                      * binding with the buffer base in the descriptor and the
@@ -219,7 +266,7 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
                         if (dsw != 2) goto reject;
                         if (o.kind == K_SCALED_ID) {
                             v[a->def.index] = (struct val){.kind = K_OFFSET, .dynamic = true,
-                                                           .imm = o.imm, .set = d.set,
+                                                           .imm = o.imm, .set = d.set, .xy8 = o.xy8,
                                                            .binding = d.binding};
                         } else if (o.kind == K_CONST) {
                             v[a->def.index] = (struct val){.kind = K_OFFSET, .dynamic = false,
@@ -281,6 +328,7 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
                     have_load = true;
                     load_set = res.set; load_binding = res.binding;
                     load_dynamic = off.dynamic;
+                    load_xy8 = off.xy8;
                     if (off.dynamic) id_scale = off.imm; else load_offset = off.imm;
                     v[i->def.index] = (struct val){.kind = K_LOADED};
                     break;
@@ -298,6 +346,7 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
                     have_store = true;
                     store_set = res.set; store_binding = res.binding;
                     store_dynamic = off.dynamic;
+                    store_xy8 = off.xy8;
                     if (off.dynamic) id_scale = off.imm; else store_offset = off.imm;
                     break;
                 }
@@ -319,11 +368,14 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
     /* Mixing a per-lane address on one side with a fixed one on the other has
      * never been executed; refuse instead of guessing which wins. */
     reason = "load and store disagree about per-lane addressing";
-    if (load_dynamic != store_dynamic) goto reject;
+    if (load_dynamic != store_dynamic || load_xy8 != store_xy8) goto reject;
 
     {
         struct sgpu_xirp_program prog;
         unsigned n = 0;
+        uint8_t next_value = 1;
+        uint8_t local_value = 0, address_value = 0;
+        uint8_t loaded_value, result_value;
         memset(&prog, 0, sizeof(prog));
         if (slot_for(&bind, load_set, load_binding, resource_bytes) < 0 ||
             slot_for(&bind, store_set, store_binding, resource_bytes) < 0) {
@@ -331,32 +383,52 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
             goto reject;
         }
         if (load_dynamic) {
+            local_value = next_value++;
             prog.instr[n].opcode = SGPU_XIRP_LOAD_LOCAL_ID_X;
-            prog.instr[n].dst = SGPU_XIRP_VALUE_MAIN;
+            prog.instr[n].dst = local_value;
             n++;
+            if (load_xy8) {
+                const uint8_t y_value = next_value++;
+                const uint8_t x_value = next_value++;
+                const uint8_t index_value = next_value++;
+                prog.instr[n] = (struct sgpu_xirp_instr){SGPU_XIRP_LSHR_IMM,
+                    y_value, local_value, 0, 10, 0, 0, 0};
+                n++;
+                prog.instr[n] = (struct sgpu_xirp_instr){SGPU_XIRP_AND_IMM,
+                    x_value, local_value, 0, 7, 0, 0, 0};
+                n++;
+                prog.instr[n] = (struct sgpu_xirp_instr){SGPU_XIRP_LSHL_ADD,
+                    index_value, y_value, x_value, 3, 0, 0, 0};
+                n++;
+                local_value = index_value;
+            }
+            address_value = next_value++;
             prog.instr[n].opcode = SGPU_XIRP_SCALE;
-            prog.instr[n].dst = SGPU_XIRP_VALUE_ADDR;
-            prog.instr[n].src0 = SGPU_XIRP_VALUE_MAIN;
+            prog.instr[n].dst = address_value;
+            prog.instr[n].src0 = local_value;
             prog.instr[n].imm = id_scale;
             n++;
         }
+        loaded_value = next_value++;
         prog.instr[n].opcode = SGPU_XIRP_LOAD_SSBO;
-        prog.instr[n].dst = SGPU_XIRP_VALUE_MAIN;
-        prog.instr[n].src1 = load_dynamic ? SGPU_XIRP_VALUE_ADDR : 0;
+        prog.instr[n].dst = loaded_value;
+        prog.instr[n].src1 = load_dynamic ? address_value : 0;
         prog.instr[n].set = load_set;
         prog.instr[n].binding = load_binding;
         prog.instr[n].byte_offset = load_dynamic ? 0 : load_offset;
         n++;
+        result_value = loaded_value;
         if (have_add) {
+            result_value = next_value++;
             prog.instr[n].opcode = SGPU_XIRP_ADD;
-            prog.instr[n].dst = SGPU_XIRP_VALUE_ALU;
-            prog.instr[n].src0 = SGPU_XIRP_VALUE_MAIN;
+            prog.instr[n].dst = result_value;
+            prog.instr[n].src0 = loaded_value;
             prog.instr[n].imm = add_imm;
             n++;
         }
         prog.instr[n].opcode = SGPU_XIRP_STORE_SSBO;
-        prog.instr[n].src0 = have_add ? SGPU_XIRP_VALUE_ALU : SGPU_XIRP_VALUE_MAIN;
-        prog.instr[n].src1 = store_dynamic ? SGPU_XIRP_VALUE_ADDR : 0;
+        prog.instr[n].src0 = result_value;
+        prog.instr[n].src1 = store_dynamic ? address_value : 0;
         prog.instr[n].set = store_set;
         prog.instr[n].binding = store_binding;
         prog.instr[n].byte_offset = store_dynamic ? 0 : store_offset;

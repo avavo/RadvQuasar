@@ -27,27 +27,23 @@ enum sgpu_xirp_opcode {
      * hardware evidence for — with the VGPR form of the src0 operand field.
      * No shift instruction is invented. */
     SGPU_XIRP_SCALE = 8,
+    SGPU_XIRP_LSHR_IMM = 9, /* dst = src0 >> imm (logical)              */
+    SGPU_XIRP_AND_IMM = 10, /* dst = src0 & imm                         */
+    SGPU_XIRP_LSHL_ADD = 11,/* dst = (src0 << imm) + src1               */
 };
-#define SGPU_XIRP_OPCODE_LAST SGPU_XIRP_SCALE
+#define SGPU_XIRP_OPCODE_LAST SGPU_XIRP_LSHL_ADD
 
-/* Value ids are register names in a fixed two-register window, not SSA
- * values. The window is stated here rather than inferred by an allocator,
- * and a program needing a third simultaneously live value is refused:
- *
- *   VALUE_MAIN / VALUE_ALU -> v0   the scalar being computed. The ADD is
- *                                  in place, exactly as the captured kernel
- *                                  does it, so both ids name v0.
- *   VALUE_ADDR             -> v1   a byte address from SCALE, which has to
- *                                  stay live across the buffer load.
- *
- * A LOAD or STORE carries the address register in src1: 0 means the access
- * uses byte_offset alone, VALUE_ADDR means byte_offset is ignored and the
- * address comes from v1. */
+/* Virtual values.  These names remain for source compatibility with the
+ * first builders, but they no longer imply a physical VGPR or a role.  In
+ * particular VALUE_ADDR is not tied to v1.  A LOAD or STORE carries any
+ * allocated address value in src1; 0 selects byte_offset instead. */
 #define SGPU_XIRP_VALUE_MAIN 1u
 #define SGPU_XIRP_VALUE_ALU  2u
 #define SGPU_XIRP_VALUE_ADDR 3u
 
-#define SGPU_XIRP_MAX_INSTRS 8
+#define SGPU_XIRP_MAX_INSTRS 12
+#define SGPU_XIRP_MAX_VALUE_ID 32u
+#define SGPU_XIRP_MAX_VGPRS 16u
 
 struct sgpu_xirp_instr {
     uint8_t opcode;            /* enum sgpu_xirp_opcode */
@@ -61,6 +57,25 @@ struct sgpu_xirp_program {
     struct sgpu_xirp_instr instr[SGPU_XIRP_MAX_INSTRS];
     uint8_t count; /* includes the final SGPU_XIRP_END */
 };
+
+/* Small linear-scan allocation result.  physical[v] is the VGPR assigned to
+ * virtual value v, or 0xff when v does not exist.  LOAD_LOCAL_ID_X is an
+ * explicit pre-coloured input in v0; all other values are allocated from
+ * live ranges and may reuse a VGPR after its last use. */
+struct sgpu_xirp_allocation {
+    uint8_t physical[SGPU_XIRP_MAX_VALUE_ID + 1u];
+    uint8_t live_start[SGPU_XIRP_MAX_VALUE_ID + 1u];
+    uint8_t live_end[SGPU_XIRP_MAX_VALUE_ID + 1u];
+    uint8_t num_vgprs;
+};
+
+/* Allocate virtual values over at most max_vgprs physical registers.
+ * Returns -ENOTSUP when the live set does not fit (spilling is deliberately
+ * not implemented), and -EINVAL for malformed/non-SSA programs.  Output is
+ * unchanged on failure. */
+int sgpu_xirp_allocate(const struct sgpu_xirp_program *program,
+                       uint8_t max_vgprs,
+                       struct sgpu_xirp_allocation *out);
 
 /* Binding-time resource contract, identical rules to the legacy XIR layer. */
 struct sgpu_xirp_resource { uint32_t set, binding, bytes; };
@@ -124,6 +139,9 @@ struct sgpu_xirp_profile {
      * executes this addressing mode for loads (dword1 bit 22 set, address in
      * v0); using it on a store, and with v1, is the inference. */
     bool vaddr_addressing;
+    /* Packed GFX11 local ids, currently only the measured 8x8x1 flattening
+     * sequence (x = packed[2:0], y = packed[12:10]). */
+    bool local_id_xy_8x8;
 };
 
 /* Fail-closed lowering of the legacy semantic IR into a compositional program:
@@ -158,6 +176,12 @@ int sgpu_xirp_build_lane_index(uint32_t store_set, uint32_t store_binding,
 int sgpu_xirp_build_lane_add(uint32_t load_set, uint32_t load_binding,
                              uint32_t add_constant, uint32_t store_set,
                              uint32_t store_binding, struct sgpu_xirp_program *out);
+
+/* 8x8x1 packed-local-id variant of the same kernel.  It flattens
+ * index=y*8+x from the measured GFX11 packed v0 launch value. */
+int sgpu_xirp_build_lane_add_xy8(uint32_t load_set, uint32_t load_binding,
+                                 uint32_t add_constant, uint32_t store_set,
+                                 uint32_t store_binding, struct sgpu_xirp_program *out);
 
 /* Build "resource[store_binding][store_offset] = value". No load and no ALU;
  * the literal is materialised into the value register directly. */

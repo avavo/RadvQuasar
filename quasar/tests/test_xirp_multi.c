@@ -417,15 +417,15 @@ int main(void)
         expected[n++] = 0xf8000010;
         expected[n++] = 0xf4080000;
         expected[n++] = 0xf8000000;
-        expected[n++] = 0x4a020100;
-        expected[n++] = 0x4a020301;
+        expected[n++] = 0x4a000100;   /* allocator: address starts in v0       */
+        expected[n++] = 0x4a000100;   /* v0 = 4*id; launch value is now dead   */
         expected[n++] = 0xbf89fc07;
         expected[n++] = 0xe0500000;   /* load, offset field zero        */
-        expected[n++] = 0x80400001;   /* srsrc slot 0, address from v1  */
+        expected[n++] = 0x80400100;   /* data v1, srsrc slot 0, address v0     */
         expected[n++] = 0xbf8903f7;
-        expected[n++] = 0x4a000081;   /* v_add_nc_u32 v0, 1, v0         */
+        expected[n++] = 0x4a020281;   /* v_add_nc_u32 v1, 1, v1                */
         expected[n++] = 0xe0684000;
-        expected[n++] = 0x80410001;
+        expected[n++] = 0x80410100;   /* data v1, srsrc slot 1, address v0     */
         expected[n++] = 0xbfb00000;
         for (i = 0; i < 64; i++) expected[n++] = 0xbf9f0000;
         expected[0x140 / 4] = 0x00040140;
@@ -452,8 +452,8 @@ int main(void)
                     h ^= (actual[i] >> (b * 8)) & 0xffu;
                     h *= 1099511628211ull;
                 }
-            if (h != 0x712c88d204ca0b4aull) {
-                fprintf(stderr, "lane_add digest=0x%016llx want=0x712c88d204ca0b4a\n",
+            if (h != 0x10085bc4e4e38311ull) {
+                fprintf(stderr, "lane_add digest=0x%016llx want=0x10085bc4e4e38311\n",
                         (unsigned long long)h);
                 return 1;
             }

@@ -88,6 +88,7 @@ int sgpu_nir_compile_program_full(struct nir_shader *nir,
             const struct sgpu_xirp_profile profile = {
                 .store_byte_offset = true, .second_descriptor = true,
                 .local_id_x = true, .scale_address = true, .vaddr_addressing = true,
+                .local_id_xy_8x8 = true,
             };
             rc = sgpu_xirp_encode_usage(&prog, &bindings, &profile, destination, bytes,
                                         usage);

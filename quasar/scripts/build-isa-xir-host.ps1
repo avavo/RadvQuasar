@@ -14,6 +14,8 @@ if ($LASTEXITCODE) { throw 'isa build failed' }
 if ($LASTEXITCODE) { throw 'xirp_multi build failed' }
 & $Zig @flags (Join-Path $project 'src\sgpu_program.c') (Join-Path $project 'src\sgpu_xirp.c') (Join-Path $project 'src\sgpu_config.c') (Join-Path $project 'tests\test_config.c') -o (Join-Path $output 'test_config.exe')
 if ($LASTEXITCODE) { throw 'config build failed' }
+& $Zig @flags (Join-Path $project 'src\sgpu_program.c') (Join-Path $project 'src\sgpu_xirp.c') (Join-Path $project 'src\sgpu_config.c') (Join-Path $project 'tests\test_xirp_ra.c') -o (Join-Path $output 'test_xirp_ra.exe')
+if ($LASTEXITCODE) { throw 'xirp_ra build failed' }
 $xirExe = (Resolve-Path (Join-Path $output 'test_xir_prog.exe')).Path
 $isaExe = (Resolve-Path (Join-Path $output 'test_isa.exe')).Path
 # Native test binaries log progress to stderr; PowerShell 5.1 escalates that
@@ -29,7 +31,11 @@ if ($LASTEXITCODE) { throw 'xirp_multi test failed (see xirp_multi_stderr.txt)' 
 $configExe = (Resolve-Path (Join-Path $output 'test_config.exe')).Path
 $null = cmd /c "`"$configExe`" >`"$output\config_stdout.txt`" 2>`"$output\config_stderr.txt`""
 if ($LASTEXITCODE) { throw 'config test failed (see config_stderr.txt)' }
+$raExe = (Resolve-Path (Join-Path $output 'test_xirp_ra.exe')).Path
+$null = cmd /c "`"$raExe`" >`"$output\xirp_ra_stdout.txt`" 2>`"$output\xirp_ra_stderr.txt`""
+if ($LASTEXITCODE) { throw 'xirp_ra test failed (see xirp_ra_stderr.txt)' }
 Get-Content (Join-Path $output 'xir_prog_stdout.txt')
 Get-Content (Join-Path $output 'isa_stdout.txt')
 Get-Content (Join-Path $output 'xirp_multi_stdout.txt')
 Get-Content (Join-Path $output 'config_stdout.txt')
+Get-Content (Join-Path $output 'xirp_ra_stdout.txt')
