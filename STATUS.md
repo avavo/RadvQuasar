@@ -1,5 +1,17 @@
 # Quasar — Project Status
 
+> 2026-09-20 (P6): o alocador de registradores saiu do host. Frontend NIR e
+> encoder passaram a emitir instrução a instrução — antes ambos eram pipelines
+> de forma fixa, e por isso o allocator do P5, embora correto, nunca recebia
+> mais que um punhado de valores. No S926B: `C[i]=A[i]+B[i]+1` com 3 VGPRs e
+> 3 recursos, e `C[i]=2A[i]+2B[i]+1` com 4 VGPRs e 4 adds, ambos 64/64
+> corretos, `aco_compiled=0`, e saída idêntica à do ACO compilando o mesmo
+> SPIR-V no mesmo ICD (ACO como controle). Primeira execução de
+> `v_add_nc_u32` com dois VGPRs distintos e do slot 2 de descriptor. Matriz P5
+> intacta: `pass=9 unsupported=3 fail=0`, com `exec_size`/`RSRC3` idênticos.
+> [Resultado](data/devices/SM-S926B/2026-09-20-p6-01/RESULTS.md) ·
+> [aceitação do NIR](quasar/docs/nir-acceptance.md).
+
 > 2026-09-20 (P5): base RADV atualizada para o snapshot oficial Mesa
 > `26.3.0-devel` `e1f3f372` (a tag 26.3.0 ainda não existe no upstream), com o
 > delta Xclipse+Quasar materializado em um patch reproduzível e o ICD

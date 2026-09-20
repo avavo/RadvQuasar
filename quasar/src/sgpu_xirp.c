@@ -541,154 +541,334 @@ static int encode_push(const struct sgpu_xirp_program *p, uint32_t *out,
     return 0;
 }
 
-/* Compositional SSBO encoder over the resource table. Emits, in order:
- *   s_version / s_cbranch_scc0 / s_getpc_b64 s[0:1] / s_mov_b32 s0, s2
- *   descriptor loads, slots > 0 first (slot 0 overwrites the table pointer)
- *   s_waitcnt lgkmcnt(0) / buffer_load / s_waitcnt vmcnt(0) / [v_add] /
- *   buffer_store / s_endpgm / 64 padding words / metadata
- * With one resource this reproduces the captured form-A image byte for byte.
+/* ---------------------------------------------------------------------- */
+/* Sequential encoder                                                       */
+/*
+ * The original encoder flattened the whole program into one `struct plan`
+ * with a single slot per role -- one load, one add, one store -- and emitted
+ * from those slots.  That made the register allocator unreachable: no program
+ * with more than a handful of values could be expressed, so nothing ever
+ * needed allocating, and every new shape became a new field.
+ *
+ * This walks the instruction list and emits one instruction at a time,
+ * reading physical registers from the allocation.  The waits are derived
+ * rather than placed by hand:
+ *
+ *   s_waitcnt lgkmcnt(0)  once, before the first buffer access, because the
+ *                         descriptors are loaded with SMEM at the top;
+ *   s_waitcnt vmcnt(0)    before the first instruction that reads a value a
+ *                         buffer load produced and that has not been waited
+ *                         on yet.
+ *
+ * For the already proven programs this reproduces the previous byte sequence
+ * exactly; the golden regressions are what check that.
  */
+
+/* Values currently in flight from a buffer load. */
+struct vm_state { uint32_t pending; bool lgkm_done; };
+
+static bool vm_in_flight(const struct vm_state *s, uint8_t v)
+{
+    return v && v < 32u && (s->pending & (1u << v));
+}
+
+static unsigned vm_wait(uint32_t *out, unsigned n, struct vm_state *s)
+{
+    out[n++] = 0xbf8903f7u; /* s_waitcnt vmcnt(0) */
+    s->pending = 0;
+    return n;
+}
+
+static unsigned lgkm_wait(uint32_t *out, unsigned n, struct vm_state *s)
+{
+    if (!s->lgkm_done) { out[n++] = 0xbf89fc07u; s->lgkm_done = true; }
+    return n;
+}
+
+/* v_lshl_add_u32 vdst, vsrc0, imm, vsrc2  (VOP3 op 0x246).  The words come
+ * from the ACO 8x8x1 control shader executed on this SM-S926B; what is
+ * generalised is only which registers fill the operand fields. */
+static unsigned emit_lshl_add(uint32_t *out, unsigned n, unsigned dst,
+                              unsigned src0, uint32_t shift, unsigned src2)
+{
+    out[n++] = 0xbf870091u; /* s_delay_alu, exactly as captured before it */
+    out[n++] = 0xd6460000u | (dst & 0xffu);
+    out[n++] = (0x100u + (src0 & 0xffu)) |
+               ((128u + (shift & 0x3fu)) << 9) |
+               ((0x100u + (src2 & 0xffu)) << 18);
+    return n;
+}
+
+/* v_add_nc_u32 vdst, vsrc0, vsrc1 -- the register/register operand form of
+ * the VOP2 opcode already executed both with an inline constant and with
+ * src0 == src1 (the address doubling).  Two distinct sources is the operand
+ * generalisation real arithmetic needs. */
+static unsigned emit_vadd_reg(uint32_t *out, unsigned n, unsigned dst,
+                              unsigned src0, unsigned src1)
+{
+    out[n++] = 0x4a000000u | ((dst & 0xffu) << 17) | ((src1 & 0xffu) << 9) |
+               (0x100u + (src0 & 0xffu));
+    return n;
+}
+
+/* Per-instruction domain check.  Every restriction the fixed-shape encoder
+ * expressed as a whole-program condition is stated here against one
+ * instruction, so a longer program is checked by the same rules rather than
+ * by a new shape. */
+static int validate_sequence(const struct sgpu_xirp_program *p,
+                             const struct sgpu_xirp_bindings *b,
+                             const struct sgpu_xirp_profile *prof)
+{
+    unsigned i;
+    uint8_t launch_value = 0;
+    bool seen_store = false;
+
+    for (i = 0; i < p->count; i++) {
+        const struct sgpu_xirp_instr *in = &p->instr[i];
+        switch (in->opcode) {
+        case SGPU_XIRP_LOAD_LOCAL_ID_X:
+            if (!(prof && prof->local_id_x)) return -ENOTSUP;
+            if (in->set || in->binding || in->byte_offset || in->imm) return -EINVAL;
+            launch_value = in->dst;
+            break;
+        case SGPU_XIRP_CONST:
+            if (!(prof && prof->const_value)) return -ENOTSUP;
+            if (in->set || in->binding || in->byte_offset) return -EINVAL;
+            break;
+        case SGPU_XIRP_SCALE:
+            if (!(prof && prof->scale_address)) return -ENOTSUP;
+            if (in->imm != 2 && in->imm != 4) return -ENOTSUP;
+            if (in->set || in->binding || in->byte_offset || in->src1) return -EINVAL;
+            break;
+        case SGPU_XIRP_LSHR_IMM:
+        case SGPU_XIRP_AND_IMM:
+        case SGPU_XIRP_LSHL_ADD:
+            /* The packed local-id extraction sequence.  Only the measured
+             * operands have executed: shift 10 / mask 7 / shift 3 against the
+             * launch value.  Anything else is a different claim about how the
+             * hardware packs the ids and stays refused. */
+            if (!(prof && prof->local_id_xy_8x8)) return -ENOTSUP;
+            if (in->set || in->binding || in->byte_offset) return -EINVAL;
+            if (in->opcode == SGPU_XIRP_LSHR_IMM &&
+                (in->imm != 10 || in->src0 != launch_value)) return -ENOTSUP;
+            if (in->opcode == SGPU_XIRP_AND_IMM &&
+                (in->imm != 7 || in->src0 != launch_value)) return -ENOTSUP;
+            if (in->opcode == SGPU_XIRP_LSHL_ADD && in->imm != 3) return -ENOTSUP;
+            break;
+        case SGPU_XIRP_ADD:
+            if (in->set || in->binding || in->byte_offset) return -EINVAL;
+            if (in->src1) {
+                /* Register/register add: the operand form, not a new opcode. */
+                if (in->imm) return -EINVAL;
+                if (!(prof && prof->add_reg_reg)) return -ENOTSUP;
+            } else {
+                /* Inline-constant add.  The VOP2 inline constant field can
+                 * encode 0..64, but only +1 anywhere and +2 over a load at
+                 * byte 0 have actually executed.  The field width is not
+                 * evidence that the operand runs, so the domain stays at what
+                 * the device has run; widening it is a device experiment, not
+                 * an encoding argument. */
+                if (in->imm == 1u) break;
+                if (in->imm == 2u) {
+                    unsigned j;
+                    bool load_at_zero = false;
+                    for (j = 0; j < p->count; j++) {
+                        const struct sgpu_xirp_instr *l = &p->instr[j];
+                        if (l->opcode == SGPU_XIRP_LOAD_SSBO && !l->src1 &&
+                            !l->byte_offset) load_at_zero = true;
+                    }
+                    if (load_at_zero) break;
+                }
+                return -ENOTSUP;
+            }
+            break;
+        case SGPU_XIRP_LOAD_SSBO:
+        case SGPU_XIRP_STORE_SSBO: {
+            const bool is_store = in->opcode == SGPU_XIRP_STORE_SSBO;
+            const int slot = resolve(b, in->set, in->binding);
+            if (slot < 0) return -EINVAL;
+            if (slot && !(prof && prof->second_descriptor)) return -ENOTSUP;
+            if (in->byte_offset & 3u) return -EINVAL;
+            if (in->src1) {
+                if (!(prof && prof->vaddr_addressing)) return -ENOTSUP;
+                /* A register address and an immediate offset have never been
+                 * combined; refuse rather than guess which one wins. */
+                if (in->byte_offset) return -EINVAL;
+            } else {
+                if (in->byte_offset + 4u > b->resource[slot].bytes) return -EINVAL;
+                if (in->byte_offset >= SGPU_XIRP_FORM_A_LIMIT) return -ENOTSUP;
+                if (is_store && in->byte_offset != SGPU_XIRP_PROVEN_STORE_BYTE &&
+                    !(prof && prof->store_byte_offset)) return -ENOTSUP;
+            }
+            if (is_store) seen_store = true;
+            break;
+        }
+        case SGPU_XIRP_END:
+            break;
+        default:
+            return -ENOTSUP;
+        }
+    }
+    if (!seen_store) return -ENOTSUP;
+
+    /* Aliasing inside one resource stays refused: two accesses to the same
+     * slot where at least one address is dynamic alias by construction, and
+     * two static accesses at the same byte are a read-modify-write this
+     * backend has not executed. */
+    for (i = 0; i < p->count; i++) {
+        const struct sgpu_xirp_instr *a = &p->instr[i];
+        unsigned j;
+        if (a->opcode != SGPU_XIRP_LOAD_SSBO) continue;
+        for (j = 0; j < p->count; j++) {
+            const struct sgpu_xirp_instr *s = &p->instr[j];
+            if (s->opcode != SGPU_XIRP_STORE_SSBO) continue;
+            if (s->set != a->set || s->binding != a->binding) continue;
+            if (a->src1 || s->src1) return -ENOTSUP;
+            if (a->byte_offset == s->byte_offset) return -ENOTSUP;
+        }
+    }
+    return 0;
+}
+
+/* Emit the program instruction by instruction. */
+static int emit_sequence(const struct sgpu_xirp_program *p,
+                         const struct sgpu_xirp_bindings *b,
+                         const struct sgpu_xirp_allocation *alloc,
+                         uint32_t *out, struct sgpu_shader_usage *usage)
+{
+    struct vm_state vm = {0, false};
+    unsigned n = 0, i;
+    uint8_t launch_value = 0;
+    bool reads_y = false;
+
+    memset(out, 0, SGPU_ADD_PROGRAM_BYTES);
+    out[n++] = 0xb080400a; /* s_version 0x400a   */
+    out[n++] = 0xbf840003; /* s_cbranch_scc0 +3  */
+    out[n++] = 0xbe804780; /* s_getpc_b64 s[0:1] */
+    out[n++] = 0xbe800002; /* s_mov_b32 s0, s2   */
+    for (unsigned slot = b->count; slot-- > 1;)
+        n = emit_descriptor_load(out, n, slot * 4, slot * SGPU_XIRP_DESCRIPTOR_STRIDE);
+    n = emit_descriptor_load(out, n, 0, 0);
+
+    for (i = 0; i < p->count; i++) {
+        const struct sgpu_xirp_instr *in = &p->instr[i];
+        const unsigned d = alloc->physical[in->dst];
+        const unsigned s0 = alloc->physical[in->src0];
+        const unsigned s1 = in->src1 ? alloc->physical[in->src1] : 0u;
+
+        /* Any read of a value still in flight needs the vector wait first. */
+        if (vm_in_flight(&vm, in->src0) || vm_in_flight(&vm, in->src1))
+            n = vm_wait(out, n, &vm);
+
+        switch (in->opcode) {
+        case SGPU_XIRP_LOAD_LOCAL_ID_X:
+            /* Costs no instruction: wave launch already placed it. */
+            launch_value = in->dst;
+            break;
+        case SGPU_XIRP_CONST:
+            n = emit_vmov_literal(out, n, d, in->imm);
+            break;
+        case SGPU_XIRP_SCALE:
+            n = emit_vadd_double(out, n, d, s0);
+            if (in->imm == 4) n = emit_vadd_double(out, n, d, d);
+            break;
+        case SGPU_XIRP_LSHR_IMM:
+            if (in->src0 == launch_value) reads_y = true;
+            n = emit_vop2_imm(out, n, 0x32000000u, d, s0, in->imm);
+            break;
+        case SGPU_XIRP_AND_IMM:
+            n = emit_vop2_imm(out, n, 0x36000000u, d, s0, in->imm);
+            break;
+        case SGPU_XIRP_LSHL_ADD:
+            n = emit_lshl_add(out, n, d, s0, in->imm, s1);
+            break;
+        case SGPU_XIRP_ADD:
+            if (in->src1) n = emit_vadd_reg(out, n, d, s0, s1);
+            else n = emit_vadd_imm(out, n, d, s0, in->imm);
+            break;
+        case SGPU_XIRP_LOAD_SSBO: {
+            const int slot = resolve(b, in->set, in->binding);
+            n = lgkm_wait(out, n, &vm);
+            n = emit_buffer_load(out, n, (unsigned)slot, in->byte_offset,
+                                 in->src1 ? (int)s1 : -1, d);
+            if (in->dst < 32u) vm.pending |= 1u << in->dst;
+            break;
+        }
+        case SGPU_XIRP_STORE_SSBO: {
+            const int slot = resolve(b, in->set, in->binding);
+            n = lgkm_wait(out, n, &vm);
+            n = emit_buffer_store(out, n, (unsigned)slot, in->byte_offset,
+                                  in->src1 ? (int)s1 : -1, s0);
+            break;
+        }
+        case SGPU_XIRP_END:
+            out[n++] = 0xbfb00000; /* s_endpgm */
+            break;
+        default:
+            return -ENOTSUP;
+        }
+        if (n + 70u > SGPU_ADD_PROGRAM_BYTES / sizeof(uint32_t)) return -ENOTSUP;
+    }
+
+    {
+        /* s0/s1 from s_getpc_b64, s2 read for the set pointer, and
+         * s[4*slot:4*slot+3] for the highest descriptor slot loaded. */
+        unsigned max_sgpr = 4u * (b->count - 1u) + 3u;
+        if (max_sgpr < 2u) max_sgpr = 2u;
+        note_usage(usage, alloc->num_vgprs, max_sgpr, n, b->count,
+                   launch_value != 0, reads_y);
+    }
+    finish(out, n);
+    return 0;
+}
+
+/* Compositional SSBO encoder over the resource table. */
 static int encode_ssbo(const struct sgpu_xirp_program *p,
                        const struct sgpu_xirp_bindings *b,
                        const struct sgpu_xirp_profile *prof, uint32_t *out,
                        struct sgpu_shader_usage *usage)
 {
-    struct plan pl;
     struct sgpu_xirp_allocation alloc;
     int rc;
-    if (plan_program(p, &pl)) return -ENOTSUP;
+
+    /* Form-B verbatim capture. A load offset past the 12-bit MUBUF field has
+     * only ever been observed as one exact single-resource image, so it keeps
+     * its own path instead of being reconstructed field by field. */
+    {
+        struct plan pl;
+        if (!plan_program(p, &pl) && pl.has_buffer_load && !pl.load_vaddr &&
+            pl.load_off >= SGPU_XIRP_FORM_A_LIMIT) {
+            static const uint32_t shape_b[] = {
+                0xb080400a, 0xbf840003, 0xbe804780, 0xbe800002,
+                0xf4080000, 0xf8000000, 0x7e0002ff, 0, 0xbf89fc07, 0xe0500000,
+                0x80400000, 0xbf8903f7, 0x4a000081, 0xe0684040, 0x80000000, 0xbfb00000
+            };
+            const int ls = resolve(b, pl.load_set, pl.load_binding);
+            const int ss = resolve(b, pl.store_set, pl.store_binding);
+            if (ls < 0 || ss < 0) return -EINVAL;
+            /* The captured image reaches past the 12-bit field, but not past
+             * the resource: an offset outside the bound stays a domain error
+             * rather than an unsupported encoding. */
+            if (pl.load_off + 4u > b->resource[ls].bytes) return -EINVAL;
+            if (b->count != 1 || ls || ss || !pl.has_add || pl.add_imm != 1 ||
+                pl.has_scale || pl.store_vaddr ||
+                pl.store_off != SGPU_XIRP_PROVEN_STORE_BYTE) return -ENOTSUP;
+            memset(out, 0, SGPU_ADD_PROGRAM_BYTES);
+            for (unsigned i = 0; i < sizeof(shape_b) / sizeof(shape_b[0]); i++)
+                out[i] = shape_b[i];
+            out[0x1c / 4] = pl.load_off;
+            note_usage(usage, 1, 3, sizeof(shape_b) / sizeof(shape_b[0]), 1,
+                       false, false);
+            finish(out, sizeof(shape_b) / sizeof(shape_b[0]));
+            return 0;
+        }
+    }
+
+    rc = validate_sequence(p, b, prof);
+    if (rc) return rc;
     rc = sgpu_xirp_allocate(p, SGPU_XIRP_MAX_VGPRS, &alloc);
     if (rc) return rc;
-    const bool from_buffer = pl.has_buffer_load;
-    const bool from_const = pl.source == SGPU_XIRP_CONST;
-    const bool has_add = pl.has_add;
-    const int ss = resolve(b, pl.store_set, pl.store_binding);
-    const int ls = from_buffer ? resolve(b, pl.load_set, pl.load_binding) : ss;
-    if (ls < 0 || ss < 0) return -EINVAL;
-    const uint32_t load_off = pl.load_off, store_off = pl.store_off;
-    if ((load_off & 3) || (store_off & 3)) return -EINVAL;
-    /* A register-supplied address is dynamic, so it cannot be bounds-checked
-     * here; the descriptor's num_records is what bounds it on the hardware.
-     * The immediate offset must then be zero: combining the two has not been
-     * executed and is not guessed at. */
-    if (pl.store_vaddr) { if (store_off) return -EINVAL; }
-    else if (store_off + 4 > b->resource[ss].bytes) return -EINVAL;
-    if (from_buffer) {
-        if (pl.load_vaddr) { if (load_off) return -EINVAL; }
-        else if (load_off + 4 > b->resource[ls].bytes) return -EINVAL;
-    }
-    if (pl.source == SGPU_XIRP_CONST || pl.source == SGPU_XIRP_LOAD_LOCAL_ID_X) {
-        if (from_const ? !(prof && prof->const_value)
-                       : !(prof && prof->local_id_x)) return -ENOTSUP;
-        /* A literal is already known at compile time: fold, do not emit. */
-        if (from_const && (has_add || pl.has_scale)) return -ENOTSUP;
-    }
-    if (pl.has_scale && !(prof && prof->scale_address)) return -ENOTSUP;
-    if (pl.local_xy_8x8 && !(prof && prof->local_id_xy_8x8)) return -ENOTSUP;
-    if ((pl.load_vaddr || pl.store_vaddr) && !(prof && prof->vaddr_addressing))
-        return -ENOTSUP;
-    /* ADD domain: only +1 anywhere, and +2 at load offset 0, ever executed. */
-    if (has_add) {
-        if (pl.add_imm != 1 && !(pl.add_imm == 2 && load_off == 0 && !pl.load_vaddr))
-            return -ENOTSUP;
-    }
-    /* Aliasing load and store inside one resource is a separate opt-in
-     * experiment owned by the legacy emitter. Two register-addressed accesses
-     * to one resource alias by construction, so they stay refused too. */
-    if (from_buffer && ls == ss) {
-        if (pl.load_vaddr || pl.store_vaddr) return -ENOTSUP;
-        if (load_off == store_off) return -ENOTSUP;
-    }
-    /* Not yet executed: store offsets other than byte 64, and slot 1. */
-    if (!pl.store_vaddr && store_off != SGPU_XIRP_PROVEN_STORE_BYTE &&
-        !(prof && prof->store_byte_offset)) return -ENOTSUP;
-    if (store_off >= SGPU_XIRP_FORM_A_LIMIT) return -ENOTSUP;
-    if ((ls || ss) && !(prof && prof->second_descriptor)) return -ENOTSUP;
-
-    if (from_buffer && !pl.load_vaddr && load_off >= SGPU_XIRP_FORM_A_LIMIT) {
-        /* Literal load form, reproduced verbatim from the capture. It has
-         * only ever been observed with one resource and +1, so it is not
-         * generalised over slots here. */
-        static const uint32_t shape_b[] = {
-            0xb080400a, 0xbf840003, 0xbe804780, 0xbe800002,
-            0xf4080000, 0xf8000000, 0x7e0002ff, 0, 0xbf89fc07, 0xe0500000,
-            0x80400000, 0xbf8903f7, 0x4a000081, 0xe0684040, 0x80000000, 0xbfb00000
-        };
-        if (b->count != 1 || ls || ss || !has_add || pl.add_imm != 1 || pl.has_scale ||
-            pl.store_vaddr || store_off != SGPU_XIRP_PROVEN_STORE_BYTE) return -ENOTSUP;
-        memset(out, 0, SGPU_ADD_PROGRAM_BYTES);
-        for (unsigned i = 0; i < sizeof(shape_b) / sizeof(shape_b[0]); i++)
-            out[i] = shape_b[i];
-        out[0x1c / 4] = load_off;
-        /* One descriptor slot (s0..s3), v0 only, and the literal it builds is
-         * a byte offset rather than a launch value. */
-        note_usage(usage, 1, 3, sizeof(shape_b) / sizeof(shape_b[0]), 1, false, false);
-        finish(out, sizeof(shape_b) / sizeof(shape_b[0]));
-        return 0;
-    }
-
-    memset(out, 0, SGPU_ADD_PROGRAM_BYTES);
-    unsigned n = 0;
-    out[n++] = 0xb080400a; /* s_version 0x400a          */
-    out[n++] = 0xbf840003; /* s_cbranch_scc0 +3         */
-    out[n++] = 0xbe804780; /* s_getpc_b64 s[0:1]        */
-    out[n++] = 0xbe800002; /* s_mov_b32 s0, s2          */
-    for (unsigned slot = b->count; slot-- > 1;)
-        n = emit_descriptor_load(out, n, slot * 4, slot * SGPU_XIRP_DESCRIPTOR_STRIDE);
-    n = emit_descriptor_load(out, n, 0, 0);
-    /* v_mov_b32 v0, literal. Placed before the wait exactly as the captured
-     * form-B kernel places it; that capture is where this word comes from. */
-    if (from_const)
-        n = emit_vmov_literal(out, n, alloc.physical[pl.source_value], pl.const_imm);
-    if (pl.local_xy_8x8) {
-        /* Exact VOP3 register assignment and words captured from the ACO
-         * 8x8x1 control shader on the SM-S926B. */
-        if (alloc.physical[pl.source_value] != 0 ||
-            alloc.physical[pl.xy_shift_dst] != 1 ||
-            alloc.physical[pl.xy_mask_dst] != 0 ||
-            alloc.physical[pl.xy_index_dst] != 1)
-            return -ENOTSUP;
-        n = emit_vop2_imm(out, n, 0x32000000u, 1, 0, 10);
-        n = emit_vop2_imm(out, n, 0x36000000u, 0, 0, 7);
-        out[n++] = 0xbf870091u;
-        out[n++] = 0xd6460001u;
-        out[n++] = 0x04010701u;
-    }
-    /* Address arithmetic, also before the wait: it only reads VGPRs that are
-     * live at wave launch, so it has nothing to wait for. The destination is
-     * v1 when the value has to survive the load, v0 when it does not. */
-    if (pl.has_scale) {
-        const unsigned dst = alloc.physical[pl.scale_dst];
-        const unsigned src = alloc.physical[pl.scale_src];
-        n = emit_vadd_double(out, n, dst, src);
-        if (pl.scale == 4) n = emit_vadd_double(out, n, dst, dst);
-    }
-    out[n++] = 0xbf89fc07; /* s_waitcnt lgkmcnt(0)      */
-    if (from_buffer) {
-        n = emit_buffer_load(out, n, (unsigned)ls, load_off,
-                             pl.load_vaddr ? alloc.physical[pl.load_addr] : -1,
-                             alloc.physical[pl.load_dst]);
-        out[n++] = 0xbf8903f7; /* s_waitcnt vmcnt(0)    */
-        if (has_add)
-            n = emit_vadd_imm(out, n, alloc.physical[pl.add_dst],
-                              alloc.physical[pl.add_src], pl.add_imm);
-    }
-    /* Otherwise v0 still holds what wave launch or the literal put there. */
-    n = emit_buffer_store(out, n, (unsigned)ss, store_off,
-                          pl.store_vaddr ? alloc.physical[pl.store_addr] : -1,
-                          alloc.physical[pl.store_value]);
-    out[n++] = 0xbfb00000; /* s_endpgm                  */
-    /* SGPRs: s0/s1 from s_getpc_b64, s2 read for the set pointer, and
-     * s[4*slot:4*slot+3] for the highest descriptor slot loaded.
-     * VGPRs: v0 always; v1 additionally when SCALE produced an address. */
-    {
-        unsigned max_sgpr = 4u * (b->count - 1u) + 3u;
-        if (max_sgpr < 2u) max_sgpr = 2u;
-        note_usage(usage, alloc.num_vgprs, max_sgpr, n, b->count,
-                   pl.source == SGPU_XIRP_LOAD_LOCAL_ID_X, pl.local_xy_8x8);
-    }
-    finish(out, n);
-    return 0;
+    return emit_sequence(p, b, &alloc, out, usage);
 }
 
 int sgpu_xirp_lower(const struct sgpu_shader_ir *semantic, struct sgpu_xirp_program *out)

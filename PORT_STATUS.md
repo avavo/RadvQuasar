@@ -1,6 +1,55 @@
 # Quasar — estado consolidado do port
 
-## Marco atual (2026-09-20, P5): Mesa 26.3.0-devel + alocador de registradores
+## Marco atual (2026-09-20, P6): o backend deixou de ter forma fixa
+
+**O diagnóstico que mudou o plano.** O alocador de registradores entregue no
+P5 estava correto e tinha teste de host, mas era **inalcançável na prática**:
+frontend e encoder eram ambos pipelines de forma fixa. O frontend percorria o
+NIR só para gravar fatos em `bool have_load, have_store, have_add` e remontava
+um programa fixo no fim; o encoder achatava tudo em um `struct plan` com um
+slot por papel, sob a gramática `source [SCALE] [LOAD_SSBO] [ADD] STORE_SSBO
+END`. Nenhum shader conseguia entregar ao allocator mais que um punhado de
+valores. O próximo passo não era "adicionar opcodes de ALU": era tornar os
+dois estágios sequenciais.
+
+Os dois agora emitem instrução a instrução, e as esperas passaram a ser
+derivadas — `s_waitcnt lgkmcnt(0)` antes do primeiro acesso a buffer,
+`s_waitcnt vmcnt(0)` antes da primeira leitura de um valor ainda em voo — em
+vez de colocadas à mão.
+
+**PROVADO NO S926B:**
+
+| Kernel | XIR | VGPRs | SGPRs | Recursos | Resultado |
+| --- | --- | ---: | ---: | ---: | --- |
+| `C[i] = A[i] + B[i] + 1` | 8 instr, 6 valores, 2 loads, 2 adds | 3 | 12 | 3 | 64/64 |
+| `C[i] = 2A[i] + 2B[i] + 1` | 10 instr, 8 valores, 2 loads, 4 adds | 4 | 12 | 3 | 64/64 |
+
+`wrong=0 guard_violations=0`, `program_installed=1`, `aco_compiled=0`. O ACO
+compilou o mesmo SPIR-V no mesmo ICD e produziu saída idêntica palavra por
+palavra; a matriz falha o caso se as duas divergirem. Primeira execução de
+`v_add_nc_u32` com dois VGPRs distintos e do slot 2 de descriptor (`s[8:11]`).
+
+Sem regressão: a matriz P5 segue `pass=9 unsupported=3 fail=0` com `exec_size`
+e `RSRC3` idênticos, ou seja os programas provados continuam byte a byte os
+mesmos apesar da reescrita do encoder.
+
+[Relatório e evidências](data/devices/SM-S926B/2026-09-20-p6-01/RESULTS.md) ·
+[tabela de aceitação do NIR](quasar/docs/nir-acceptance.md).
+
+**NOT TESTED** (não executado, e nada indica que o hardware não faça): ALU
+além de add, constantes fora de `{1,2}`, 64 bits, vetores, conversões, UBO,
+descriptor indexing, LDS, barriers, atomics, images, samplers, slot 3.
+
+**UNSUPPORTED** (limite com motivo concreto): controle de fluxo — o XIR não
+tem branch nem phi e o allocator calcula live range sobre índice linear;
+workgroup IDs e grids multi-workgroup — não foi medido em qual SGPR o id
+chega; Z de workgroup; Y fora de `8×8`; wave32; spill.
+
+**Próximo gargalo real:** encoding de ALU medido neste aparelho, um opcode por
+vez. A estrutura já carrega lista de instruções arbitrária — `live4` provou
+com 4 VGPRs e 10 instruções.
+
+## Marco anterior (2026-09-20, P5): Mesa 26.3.0-devel + alocador de registradores
 
 **A base do RADV mudou e o backend deixou de depender do papel fixo de `v1`.**
 

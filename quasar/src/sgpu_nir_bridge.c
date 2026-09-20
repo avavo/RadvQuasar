@@ -87,6 +87,7 @@ int sgpu_nir_compile_program_full(struct nir_shader *nir,
              * descriptor slot and a parameterised store offset. */
             const struct sgpu_xirp_profile profile = {
                 .store_byte_offset = true, .second_descriptor = true,
+                .add_reg_reg = true,
                 .local_id_x = true, .scale_address = true, .vaddr_addressing = true,
                 .local_id_xy_8x8 = true,
             };

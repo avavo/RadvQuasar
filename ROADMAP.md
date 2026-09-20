@@ -15,7 +15,8 @@ quantidade de código. O status vigente está em [docs/current-status.md](docs/c
 | 7. Primeiro Vulkan Compute | concluída no subconjunto | app Vulkan real: dois SSBOs, 64 lanes, readback +1 |
 | 8a. Config/ABI/workgroup/cache genéricos | concluída no subconjunto | config derivada, gate com motivo nomeado, 1–1024 lanes em X, cache sem contaminação |
 | 8b. Mesa 26.3.0 + alocador de registradores | concluída no subconjunto | ICD 26.3-devel validado no S926B; RA virtual→VGPR com lifetimes; `v1` fixo removido; `8×8×1` X/Y empacotados |
-| 8c. Generalização do emissor (ALU, recursos, CFG) | em andamento | cada operação com NIR→XIR→emitter→GPU verificável e fail-closed |
+| 8c. Backend sequencial + pressão de registradores | concluída no subconjunto | frontend e encoder emitem instrução a instrução; allocator usado por kernels reais (4 VGPRs, 2 loads, 3 recursos) no S926B, com ACO como controle |
+| 8d. Encoding de ALU medido (ALU, recursos, CFG) | em andamento | cada operação com encoding lido do próprio S926B, depois NIR→XIR→emitter→GPU verificável e fail-closed |
 | 9. Graphics e WSI | fora do escopo atual | só após compute Vulkan estável |
 
 ## Concluído em 2026-09-20 (P5)
@@ -47,20 +48,35 @@ quantidade de código. O status vigente está em [docs/current-status.md](docs/c
 - Chave de cache com identidade do backend; as duas direções da contaminação
   ACO↔Quasar medidas, não inferidas.
 
+## Concluído em 2026-09-20 (P6)
+
+- Frontend NIR e encoder reescritos de pipeline de forma fixa para emissão
+  instrução a instrução; esperas (`lgkmcnt`/`vmcnt`) derivadas em vez de
+  colocadas à mão, com equivalência golden preservada.
+- Allocator de registradores usado por kernels reais no S926B: 3 e 4 VGPRs
+  derivados, 2 loads, até 4 adds, 3 recursos, 4 valores vivos.
+- `v_add_nc_u32` registrador+registrador e slot 2 de descriptor executados.
+- Tabela completa de aceitação/rejeição do NIR em
+  [quasar/docs/nir-acceptance.md](quasar/docs/nir-acceptance.md).
+
 ## Prioridade imediata
 
-1. **Generalizar a ALU do emissor (Tarefa 8).** Hoje só existe `iadd` com
-   imediato em domínio `{1}` mais `2` no offset zero. Sub, mul, shifts,
-   bitwise, comparações e select precisam de encoding com evidência, não de
-   analogia — o alocador já sustenta mais de dois valores vivos.
-2. **Múltiplos valores vivos em kernel real (Tarefa 9)** e, em seguida,
-   **Y/Z separados e workgroup ID (Tarefa 7 restante)**: Z precisa
-   `TIDIG_COMP_CNT=2`, e grids multi-workgroup precisam de `TGID_*_EN`
-   lidos pelo emissor — ambos agora são limites do emissor, não da ABI.
-3. **Recursos: UBO, offsets dinâmicos, arrays de descriptors (Tarefa 10).**
-4. **CFG: blocos, branches, phi, loops (Tarefa 11)**, depois
-   **LDS/barriers/atomics (Tarefa 12)**.
-5. Corrigir a portabilidade da suíte histórica de evidências (blobs externos e
+1. **Encoding de ALU medido neste aparelho, um opcode por vez.** A estrutura
+   deixou de ser o limite — `live4` rodou com 10 instruções e 4 VGPRs. O que
+   falta para `isub`/`and`/`or`/`xor`/compare/select são os campos de operando
+   lidos do binário ACO do próprio SM-S926B, como já foi feito para os IDs
+   empacotados. Não por analogia com outro Xclipse ou com AMD discreta.
+2. **Constantes:** o campo inline codifica 0..64, mas só `{1,2}` executaram.
+   Largura de campo não é evidência; varrer no aparelho.
+3. **Workgroup ID e grids multi-workgroup.** Medir em qual SGPR o id chega
+   quando `TGID_*_EN` está ligado; hoje falha fechado porque um grid maior
+   faria todos os workgroups calcularem o mesmo endereço.
+4. **Recursos: UBO, offsets dinâmicos, arrays de descriptors.**
+5. **CFG: blocos, branches, phi, loops.** Trabalho novo de verdade: o XIR não
+   tem branch e o allocator calcula live range sobre índice linear, o que só
+   vale dentro de um bloco.
+6. **LDS/barriers/atomics**, depois images/samplers.
+7. Corrigir a portabilidade da suíte histórica de evidências (blobs externos e
    hashes CRLF/LF) sem alterar hashes ou fabricar capturas ausentes.
 
 ## Gates

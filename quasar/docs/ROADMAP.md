@@ -20,18 +20,34 @@ Atualizado em 2026-09-20.
 - `8×8×1` no S926B: IDs locais X/Y empacotados em `v0` (`RSRC2=0x00000806`),
   extração com opcodes lidos do binário ACO da peça;
 - config derivada, gate com motivo nomeado, cache com identidade do backend e
-  contaminação ACO↔Quasar medida nas duas direções.
+  contaminação ACO↔Quasar medida nas duas direções;
+- **P6:** frontend e encoder passaram de forma fixa para emissão instrução a
+  instrução, com esperas derivadas e equivalência golden preservada; o
+  allocator passou a ser usado por kernels reais no S926B — 3 e 4 VGPRs
+  derivados, 2 loads, 4 adds, 3 recursos, 4 valores vivos, saída idêntica à
+  do ACO no mesmo ICD;
+- `v_add_nc_u32` registrador+registrador e slot 2 de descriptor (`s[8:11]`)
+  executados pela primeira vez.
 
 ## Em andamento: generalização segura
 
-1. Generalizar a ALU do emitter (sub, mul, shifts, bitwise, compare, select)
-   com encoding evidenciado no S926B, não por analogia.
-2. Múltiplos valores vivos em kernel real, validando `num_vgprs` derivado.
-3. Y/Z separados (`TIDIG_COMP_CNT=2`) e workgroup ID para grids
-   multi-workgroup — limites do emitter, não da ABI.
+1. **Encoding de ALU medido no S926B, um opcode por vez** (sub, bitwise,
+   compare, select). A estrutura já não é o limite; faltam os campos de
+   operando lidos do binário ACO desta peça, como foi feito para os IDs
+   empacotados. Não por analogia.
+2. Constantes além de `{1,2}` no add imediato: o campo inline codifica 0..64,
+   mas largura de campo não é evidência de execução.
+3. Workgroup ID para grids multi-workgroup: medir em qual SGPR o id chega com
+   `TGID_*_EN` ligado. Z de workgroup precisa de `TIDIG_COMP_CNT=2`, cuja
+   entrega nunca foi medida nesta peça.
 4. Recursos: UBO, offsets dinâmicos, arrays de descriptors, sempre fail-closed.
-5. CFG: blocos, branches, phi, loops — depois LDS/barriers/atomics.
+5. CFG: blocos, branches, phi, loops. Trabalho novo — o XIR não tem branch e o
+   allocator calcula live range sobre índice linear, válido só dentro de um
+   bloco. Depois LDS/barriers/atomics.
 6. Corrigir a dívida da suíte histórica sem reescrever evidência antiga.
+
+A tabela de o que o frontend aceita e por que recusa o resto está em
+[`nir-acceptance.md`](nir-acceptance.md).
 
 ## Etapas posteriores
 

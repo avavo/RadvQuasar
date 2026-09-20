@@ -1,0 +1,33 @@
+/* Register pressure: three values simultaneously live, three resources.
+ *
+ * The point is not the arithmetic. It is that the byte address, A[i] and
+ * B[i] are all live at the same moment, so the program cannot be emitted by
+ * anything that assumes one value per role -- and that the register the
+ * address ends up in is whatever the allocator picked, not a reserved v1.
+ *
+ * C[i] = A[i] + B[i] + 1
+ *
+ * ACO compiles the same shader in the same ICD, so the two compilers must
+ * agree on every lane.
+ */
+#version 450
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0, std430) readonly buffer InputA {
+    uint a[];
+};
+
+layout(set = 0, binding = 1, std430) readonly buffer InputB {
+    uint b[];
+};
+
+layout(set = 0, binding = 2, std430) writeonly buffer OutputC {
+    uint c[];
+};
+
+void main()
+{
+    uint i = gl_LocalInvocationID.x;
+    c[i] = a[i] + b[i] + 1u;
+}

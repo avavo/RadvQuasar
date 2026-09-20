@@ -42,6 +42,22 @@ static int encode(const struct sgpu_xirp_program *p, const struct sgpu_xirp_bind
     return sgpu_xirp_encode_profile(p, b, prof, actual, SGPU_ADD_PROGRAM_BYTES);
 }
 
+/* Counterpart to reject(): the program must encode, and the encoder must
+ * report the register high-water mark the allocation actually reached. */
+static int accept(const struct sgpu_xirp_program *p, const struct sgpu_xirp_bindings *b,
+                  const struct sgpu_xirp_profile *prof, const char *what)
+{
+    int rc;
+    memset(actual, 0xa5, sizeof(actual));
+    rc = sgpu_xirp_encode_profile(p, b, prof, actual, SGPU_ADD_PROGRAM_BYTES);
+    if (rc) { fprintf(stderr, "rejected but must accept (%d): %s\n", rc, what); return 1; }
+    if (actual[0] != 0xb080400au) {
+        fprintf(stderr, "no program emitted: %s\n", what); return 1;
+    }
+    positives++;
+    return 0;
+}
+
 static int reject(const struct sgpu_xirp_program *p, const struct sgpu_xirp_bindings *b,
                   const struct sgpu_xirp_profile *prof, const char *what)
 {
@@ -202,8 +218,20 @@ int main(void)
     /* Shape: a bare END, and a store reading an undefined value. */
     q = p; q.count = 1; q.instr[0].opcode = SGPU_XIRP_END;
     if (reject(&q, &two, &all, "empty program")) return 1;
+    /* A store that reads a value no instruction defines is still refused --
+     * that is an SSA violation the allocator catches.
+     *
+     * A store that reads the *pre-ADD* value is a different matter and is now
+     * accepted. The fixed-shape encoder refused it because its grammar
+     * demanded one linear chain, not because the hardware cannot do it:
+     * "B[i] = A[i], and separately compute A[i]+1" is a legal program with a
+     * dead ADD. Keeping that refusal would have been keeping a grammar
+     * artifact, so the case moved from negative to positive when the encoder
+     * started emitting instruction by instruction. */
+    q = p; q.instr[2].src0 = SGPU_XIRP_MAX_VALUE_ID; /* never defined */
+    if (reject(&q, &two, &all, "store reads an undefined value")) return 1;
     q = p; q.instr[2].src0 = 1;
-    if (reject(&q, &two, &all, "store reads the pre-ADD value")) return 1;
+    if (accept(&q, &two, &all, "store reads the pre-ADD value (dead ADD)")) return 1;
     q = p; q.instr[0].opcode = SGPU_XIRP_CONST;
     if (reject(&q, &two, &all, "CONST source")) return 1;
 

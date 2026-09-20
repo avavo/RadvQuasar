@@ -3,7 +3,36 @@
 Atualizado em 2026-09-20. Este é o índice vigente; documentos com data no nome
 são snapshots históricos e preservam o estado conhecido quando foram escritos.
 
-## Resultado vigente (2026-09-20, P5)
+## Resultado vigente (2026-09-20, P6): o allocator saiu do host
+
+**PROVADO NO S926B:** o backend deixou de ser um pipeline de forma fixa. O
+frontend NIR e o encoder passaram a emitir instrução a instrução, e o
+allocator de registradores entregue no P5 — que era correto mas inalcançável,
+porque nenhum estágio conseguia produzir mais que um punhado de valores —
+passou a ser usado por kernels reais:
+
+| Kernel | XIR | VGPRs | Recursos | Resultado |
+| --- | --- | ---: | ---: | --- |
+| `C[i] = A[i] + B[i] + 1` | 8 instr, 2 loads, 2 adds | 3 | 3 | 64/64 correto |
+| `C[i] = 2A[i] + 2B[i] + 1` | 10 instr, 2 loads, 4 adds | 4 | 3 | 64/64 correto |
+
+Nos dois casos o ACO compilou o mesmo SPIR-V no mesmo ICD e produziu saída
+idêntica palavra por palavra — ACO como **controle**, nunca como substituto.
+`num_vgprs` 3 e 4 são derivados da alocação; `v_add_nc_u32` com dois VGPRs
+distintos e o slot 2 de descriptor (`s[8:11]`) executaram pela primeira vez.
+
+A matriz P5 completa continua `pass=9 unsupported=3 fail=0`, com `exec_size` e
+`RSRC3` idênticos — os programas provados seguem byte a byte iguais apesar da
+reescrita do encoder.
+
+- [Relatório P6](../data/devices/SM-S926B/2026-09-20-p6-01/RESULTS.md)
+- [Tabela de aceitação/rejeição do NIR](../quasar/docs/nir-acceptance.md)
+
+**Próximo gargalo:** encoding de ALU medido neste aparelho, um opcode por vez.
+A estrutura deixou de ser o limite; o que falta para `isub`/`and`/`or`/`xor`/
+compare/select são os campos de operando lidos do próprio SM-S926B.
+
+## Resultado anterior (2026-09-20, P5)
 
 **PROVADO NO S926B, no ICD reconstruído em worktree limpo sobre o snapshot
 oficial Mesa `26.3.0-devel` `e1f3f372`:** a base RADV foi atualizada (a tag

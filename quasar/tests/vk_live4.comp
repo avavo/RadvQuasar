@@ -1,0 +1,36 @@
+/* Higher register pressure on the same three resources.
+ *
+ * Both loaded values stay live across several adds, so at the point q is
+ * computed the live set is {byte address, x, y, p} -- four values at once.
+ * The allocator has to keep them apart and may only reuse a register after
+ * its last use; a wrong lifetime shows up as a wrong sum rather than a
+ * crash, which is why every lane is checked against ACO on the same device.
+ *
+ * c[i] = ((a+b) + a + b) + 1 = 2*a + 2*b + 1
+ */
+#version 450
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0, std430) readonly buffer InputA {
+    uint a[];
+};
+
+layout(set = 0, binding = 1, std430) readonly buffer InputB {
+    uint b[];
+};
+
+layout(set = 0, binding = 2, std430) writeonly buffer OutputC {
+    uint c[];
+};
+
+void main()
+{
+    uint i = gl_LocalInvocationID.x;
+    uint x = a[i];
+    uint y = b[i];
+    uint p = x + y;
+    uint q = p + x;
+    uint r = q + y;
+    c[i] = r + 1u;
+}

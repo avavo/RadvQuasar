@@ -34,16 +34,31 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# The first guarded region is the include block, the second is the code.  Take
-# both, drop the guards and the Mesa-only includes the harness declares itself.
-awk '/^#ifdef RADV_QUASAR_SHADOW$/{c++} c>=1 && c<3 {print} /^#endif$/ && c==2 {exit}' "$src" \
-  | grep -v '^#ifdef RADV_QUASAR_SHADOW$' \
-  | grep -v '^#endif$' \
+# Take the first guarded region only. On the 26.2.1 overlay the includes and
+# the helpers were two separate #ifdef blocks; the 26.3-devel port merged them
+# into one. Extracting "up to the second guard" silently ran past the end of
+# the Quasar code and into radv_get_compute_resource_limits, so this tracks
+# the first region and then checks that the functions it is supposed to
+# type-check are actually in it.
+awk '/^#ifdef RADV_QUASAR_SHADOW$/{c++; if (c==1) {inblock=1; next}}
+     inblock && /^#endif$/ {exit}
+     inblock {print}' "$src" \
   | grep -v '#include "util/u_debug.h"' \
   | grep -v '#include <inttypes.h>' \
   | grep -v '#include "sgpu_nir.h"' \
   | grep -v '#include "sgpu_xir.h"' \
   > "$work/QUASAR_BLOCK.inc"
+
+for fn in radv_quasar_compile radv_quasar_abi_layout radv_quasar_build_binary; do
+    if ! grep -q "$fn" "$work/QUASAR_BLOCK.inc"; then
+        echo "extraction missed $fn; the overlay guard structure moved" >&2
+        exit 2
+    fi
+done
+if grep -q 'radv_get_compute_resource_limits' "$work/QUASAR_BLOCK.inc"; then
+    echo "extraction ran past the Quasar block into RADV code" >&2
+    exit 2
+fi
 
 lines=$(wc -l < "$work/QUASAR_BLOCK.inc")
 if [ "$lines" -lt 50 ]; then

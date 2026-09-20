@@ -51,35 +51,108 @@
 #define SGPU_NIR_STORAGE_DESCRIPTOR VK_DESCRIPTOR_TYPE_STORAGE_BUFFER
 #endif
 
+/* What a NIR SSA def means to this pass.
+ *
+ * The distinction that matters is between a value that lives in a register at
+ * run time (K_REG, carrying its XIR value id) and a value that is only a
+ * compile-time name for something else: a literal, a resource, a descriptor,
+ * or an address expression. The earlier version of this pass had a separate
+ * kind for every recognised *pattern* (K_SCALED_ID, K_LOADED, K_SUM,
+ * K_LOCAL_Y_X8 ...) and reassembled a fixed program at the end out of
+ * booleans, so it could never express two loads. Arithmetic is now translated
+ * as it is walked: the number of loads, adds and simultaneously live values
+ * is whatever the shader asks for, bounded only by the XIR instruction budget
+ * and the register allocator. */
 enum kind {
     K_NONE = 0,
-    K_CONST,       /* a 32-bit literal                                   */
-    K_LOCAL_ID,    /* load_local_invocation_id, vector                   */
-    K_LOCAL_X,     /* scalar local x                                     */
-    K_LOCAL_Y,     /* scalar local y                                     */
-    K_LOCAL_Y_X8,  /* local y * 8 for the 8x8x1 profile                  */
-    K_LOCAL_XY8,   /* flattened local index y*8+x                        */
-    K_RESOURCE,    /* vulkan_resource_index, carries set/binding         */
-    K_DESCRIPTOR,  /* load_vulkan_descriptor, carries set/binding        */
-    K_DESC_INDEX,  /* vec2(desc.x, desc.y): names the resource, nothing more */
-    K_SCALED_ID,   /* local_invocation_id.x << shift                     */
-    K_OFFSET,      /* byte offset: static, or the scaled invocation id   */
-    K_LOADED,      /* the value a load_ssbo produced                     */
-    K_SUM,         /* loaded value + literal                             */
+    K_CONST,       /* a 32-bit literal, still folded at compile time       */
+    K_REG,         /* a run-time value; .xir names its XIR value           */
+    K_LOCAL_ID,    /* the launch id vector; a component is selected on use */
+    K_RESOURCE,    /* vulkan_resource_index, carries set/binding           */
+    K_DESCRIPTOR,  /* load_vulkan_descriptor, carries set/binding          */
+    K_DESC_INDEX,  /* vec2(desc.x, desc.y): names the resource only        */
+    K_OFFSET,      /* byte offset into a named resource, static or in .xir */
 };
 
 struct val {
     enum kind kind;
-    uint32_t imm;          /* K_CONST literal, K_SCALED_ID scale, K_OFFSET static offset */
-    uint32_t set, binding; /* K_RESOURCE / K_DESCRIPTOR / K_DESC_INDEX  */
-    bool dynamic;          /* K_OFFSET came from the invocation id      */
-    bool xy8;              /* dynamic value uses the packed 8x8 profile */
+    uint32_t imm;          /* K_CONST literal, or K_OFFSET static offset   */
+    uint32_t set, binding; /* K_RESOURCE / K_DESCRIPTOR / K_DESC_INDEX     */
+    uint8_t xir;           /* K_REG value id, or K_OFFSET dynamic address  */
+    bool dynamic;          /* K_OFFSET: address is in .xir, not .imm       */
+    bool pending_shl3;     /* K_REG: value still owes a <<3 (packed ids)   */
 };
 
 struct bindings_builder {
     struct sgpu_xirp_bindings table;
     bool used;
 };
+
+/* Program under construction plus the lazily materialised launch values. */
+struct build {
+    struct sgpu_xirp_program p;
+    uint8_t next;          /* next free XIR value id                       */
+    bool overflow;         /* program or value space exhausted             */
+    bool packed_xy;        /* workgroup needs the packed local-id decode   */
+    uint8_t raw;           /* the launch value as delivered in v0          */
+    uint8_t local[3];      /* materialised local id components             */
+};
+
+/* Append one instruction and return the value it defines (0 when it defines
+ * none). Overflow is recorded rather than returned so the walk stays flat;
+ * the caller checks it once before publishing the program. */
+static uint8_t emit(struct build *b, uint8_t opcode, uint8_t src0, uint8_t src1,
+                    uint32_t imm, uint32_t set, uint32_t binding, uint32_t off)
+{
+    struct sgpu_xirp_instr *in;
+    const bool defines = opcode != SGPU_XIRP_STORE_SSBO && opcode != SGPU_XIRP_END;
+    if (b->overflow) return 0;
+    /* One slot is always reserved for the terminating END. */
+    if (b->p.count + 1u >= SGPU_XIRP_MAX_INSTRS ||
+        (defines && b->next > SGPU_XIRP_MAX_VALUE_ID)) {
+        b->overflow = true;
+        return 0;
+    }
+    in = &b->p.instr[b->p.count++];
+    in->opcode = opcode;
+    in->dst = defines ? b->next++ : 0;
+    in->src0 = src0;
+    in->src1 = src1;
+    in->imm = imm;
+    in->set = set;
+    in->binding = binding;
+    in->byte_offset = off;
+    return in->dst;
+}
+
+/* The launch value, emitted at most once. */
+static uint8_t launch_raw(struct build *b)
+{
+    if (!b->raw) b->raw = emit(b, SGPU_XIRP_LOAD_LOCAL_ID_X, 0, 0, 0, 0, 0, 0);
+    return b->raw;
+}
+
+/* Local invocation id component `c`, materialised on first use.
+ *
+ * For an X-only workgroup the hardware delivers x directly in v0. When the
+ * workgroup has a Y extent the ids arrive packed, and the extraction
+ * constants (x = raw[2:0], y = raw[12:10]) were read from the ACO binary this
+ * device executed for the 8x8x1 control shader, not assumed from another
+ * part. Returns 0 for a component this profile cannot produce. */
+static uint8_t local_component(struct build *b, unsigned c)
+{
+    if (c > 2) return 0;
+    if (b->local[c]) return b->local[c];
+    if (!b->packed_xy) {
+        if (c != 0) return 0;          /* y and z are not delivered at all  */
+        b->local[0] = launch_raw(b);
+        return b->local[0];
+    }
+    if (c == 0) b->local[0] = emit(b, SGPU_XIRP_AND_IMM, launch_raw(b), 0, 7, 0, 0, 0);
+    else if (c == 1) b->local[1] = emit(b, SGPU_XIRP_LSHR_IMM, launch_raw(b), 0, 10, 0, 0, 0);
+    else return 0;                     /* z has no measured extraction      */
+    return b->local[c];
+}
 
 /* Descriptor slots follow the binding number, which is exactly the mapping
  * the proven runs used: binding 0 -> slot 0 (table byte 0), binding 1 ->
@@ -106,6 +179,16 @@ static int slot_for(struct bindings_builder *b, uint32_t set, uint32_t binding,
     return (int)i;
 }
 
+/* Resolve one source to a register value, materialising a local id component
+ * when that is what the source names. Returns 0 when the source is not
+ * something this pass can place in a register. */
+static uint8_t src_reg(struct build *b, const struct val *s, unsigned swizzle)
+{
+    if (s->kind == K_REG) return (swizzle || s->pending_shl3) ? 0 : s->xir;
+    if (s->kind == K_LOCAL_ID) return local_component(b, swizzle);
+    return 0;
+}
+
 int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *out_prog,
                             struct sgpu_xirp_bindings *out_bindings, uint32_t resource_bytes,
                             FILE *log)
@@ -113,26 +196,25 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
     const char *reason = "shader stage";
     struct val *v = NULL;
     struct bindings_builder bind;
-    /* Everything the walk learns about the one load/add/store it accepts. */
-    bool have_load = false, have_store = false, have_add = false;
-    bool load_dynamic = false, store_dynamic = false;
-    bool load_xy8 = false, store_xy8 = false;
-    uint32_t load_set = 0, load_binding = 0, load_offset = 0;
-    uint32_t store_set = 0, store_binding = 0, store_offset = 0;
-    uint32_t add_imm = 0, id_scale = 0;
-    unsigned blocks = 0;
+    struct build b;
+    unsigned blocks = 0, stores = 0;
 
     if (!nir || !out_prog || !out_bindings) return -EINVAL;
     memset(&bind, 0, sizeof(bind));
+    memset(&b, 0, sizeof(b));
+    b.next = 1;
     if (nir->info.stage != MESA_SHADER_COMPUTE) goto reject;
     reason = "variable workgroup size";
     if (nir->info.workgroup_size_variable) goto reject;
-    const bool group_xy8 = nir->info.workgroup_size[0] == 8 &&
-                           nir->info.workgroup_size[1] == 8 &&
-                           nir->info.workgroup_size[2] == 1;
-    reason = "workgroup shape outside X-only or measured 8x8x1";
-    if (!group_xy8 && (nir->info.workgroup_size[1] != 1 ||
-                       nir->info.workgroup_size[2] != 1)) goto reject;
+    /* A Y extent means the hardware packs the ids into v0, and only the
+     * measured 8x8x1 packing has executed. A Z extent needs TIDIG_COMP_CNT=2,
+     * whose delivery has not been measured on this part at all. */
+    reason = "workgroup Z extent has no measured local-id delivery";
+    if (nir->info.workgroup_size[2] != 1) goto reject;
+    b.packed_xy = nir->info.workgroup_size[1] != 1;
+    reason = "workgroup Y extent outside the measured 8x8x1 packing";
+    if (b.packed_xy && (nir->info.workgroup_size[0] != 8 ||
+                        nir->info.workgroup_size[1] != 8)) goto reject;
 
     nir_function_impl *impl = nir_shader_get_entrypoint(nir);
     if (!impl) { reason = "no entrypoint"; goto reject; }
@@ -155,43 +237,37 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
             }
             case nir_instr_type_alu: {
                 nir_alu_instr *a = nir_instr_as_alu(instr);
-                reason = "ALU outside the observed shape";
+                const unsigned sw0 = a->src[0].swizzle[0];
+                reason = "ALU outside the supported subset";
                 if (a->def.bit_size != 32) goto reject;
                 switch (a->op) {
                 case nir_op_mov: {
-                    if (a->def.num_components != 1) goto reject;
                     struct val s = v[a->src[0].src.ssa->index];
-                    const unsigned sw = a->src[0].swizzle[0];
+                    if (a->def.num_components != 1) goto reject;
                     if (s.kind == K_NONE) goto reject;
                     /* A bare descriptor component. Only the base offset (.z)
-                     * means anything on its own, and it means the same as
-                     * iadd(desc.z, 0) below: a constant offset of zero from
-                     * the buffer base. NIR produces this form whenever the
-                     * per-lane term folds away -- a workgroup of one
-                     * invocation, for instance, where the invocation index is
-                     * the constant 0. Taking .x or .y alone would name half a
+                     * means anything alone, and it means the same as
+                     * iadd(desc.z, 0): a constant offset of zero from the
+                     * buffer base. NIR produces this whenever the per-lane
+                     * term folds away, for instance in a one-invocation
+                     * workgroup. Taking .x or .y alone would name half a
                      * descriptor address and is refused. */
                     if (s.kind == K_DESCRIPTOR) {
                         reason = "descriptor component other than the base offset";
-                        if (sw != 2) goto reject;
-                        v[a->def.index] = (struct val){.kind = K_OFFSET, .dynamic = false,
-                                                       .imm = 0, .set = s.set,
-                                                       .binding = s.binding};
+                        if (sw0 != 2) goto reject;
+                        v[a->def.index] = (struct val){.kind = K_OFFSET, .imm = 0,
+                                                       .set = s.set, .binding = s.binding};
                         break;
                     }
-                    /* Every other value this pass tracks is scalar, so a
-                     * non-zero swizzle would be reading a component that was
-                     * never defined. */
                     if (s.kind == K_LOCAL_ID) {
-                        reason = "local-id component outside the workgroup profile";
-                        if (sw == 0) s.kind = K_LOCAL_X;
-                        else if (sw == 1 && group_xy8) s.kind = K_LOCAL_Y;
-                        else goto reject;
-                        v[a->def.index] = s;
+                        const uint8_t r = local_component(&b, sw0);
+                        reason = "local id component this workgroup does not deliver";
+                        if (!r) goto reject;
+                        v[a->def.index] = (struct val){.kind = K_REG, .xir = r};
                         break;
                     }
                     reason = "swizzled move of a scalar value";
-                    if (sw != 0) goto reject;
+                    if (sw0 != 0) goto reject;
                     v[a->def.index] = s;
                     break;
                 }
@@ -206,83 +282,130 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
                                                    .binding = d0.binding};
                     break;
                 }
-                case nir_op_ishl: {
-                    struct val s = v[a->src[0].src.ssa->index];
-                    struct val k = v[a->src[1].src.ssa->index];
-                    const unsigned sw = a->src[0].swizzle[0];
-                    if (a->def.num_components != 1) goto reject;
-                    if (s.kind == K_LOCAL_ID) {
-                        if (sw == 0) s.kind = K_LOCAL_X;
-                        else if (sw == 1 && group_xy8) s.kind = K_LOCAL_Y;
-                        else goto reject;
-                    } else if (sw != 0) goto reject;
-                    if (s.kind == K_LOCAL_Y && k.kind == K_CONST && k.imm == 3) {
-                        v[a->def.index] = (struct val){.kind = K_LOCAL_Y_X8, .xy8 = true};
-                    } else if ((s.kind == K_LOCAL_X || s.kind == K_LOCAL_XY8) &&
-                               k.kind == K_CONST && k.imm == 2) {
-                        v[a->def.index] = (struct val){.kind = K_SCALED_ID, .imm = 4,
-                                                       .xy8 = s.kind == K_LOCAL_XY8};
-                    } else {
-                        reason = "local index shift outside X or measured 8x8x1";
-                        goto reject;
-                    }
-                    break;
-                }
+                case nir_op_ishl:
                 case nir_op_imul: {
+                    /* A left shift by k is a multiply by 2^k, so both opcodes
+                     * reduce to the same question: which multipliers does the
+                     * emitter have evidence for? Repeated v_add_nc_u32
+                     * (SGPU_XIRP_SCALE) covers 2 and 4. The packed-id
+                     * flattening additionally needs 8, which the captured
+                     * v_lshl_add_u32 supplies fused with its add -- so a
+                     * multiply by 8 is recorded as owing a shift rather than
+                     * emitting a shift instruction this backend has never
+                     * executed on its own. */
                     struct val x = v[a->src[0].src.ssa->index];
                     struct val y = v[a->src[1].src.ssa->index];
-                    if (x.kind == K_CONST) { struct val t = x; x = y; y = t; }
-                    if (x.kind == K_LOCAL_ID && a->src[0].swizzle[0] == 1 && group_xy8)
-                        x.kind = K_LOCAL_Y;
-                    reason = "multiply outside measured local-y times 8";
-                    if (x.kind != K_LOCAL_Y || y.kind != K_CONST || y.imm != 8)
-                        goto reject;
-                    v[a->def.index] = (struct val){.kind = K_LOCAL_Y_X8, .xy8 = true};
-                    break;
+                    unsigned xsw = sw0;
+                    uint32_t mul;
+                    uint8_t r;
+                    if (a->def.num_components != 1) goto reject;
+                    if (a->op == nir_op_imul && x.kind == K_CONST) {
+                        struct val t = x; x = y; y = t; xsw = a->src[1].swizzle[0];
+                    }
+                    reason = "shift or multiply by something other than a literal";
+                    if (y.kind != K_CONST) goto reject;
+                    if (a->op == nir_op_ishl) {
+                        if (y.imm >= 32u) goto reject;
+                        mul = 1u << y.imm;
+                    } else {
+                        mul = y.imm;
+                    }
+                    r = src_reg(&b, &x, xsw);
+                    reason = "shift or multiply of a value that is not in a register";
+                    if (!r) goto reject;
+                    if (mul == 2u || mul == 4u) {
+                        v[a->def.index] = (struct val){
+                            .kind = K_REG,
+                            .xir = emit(&b, SGPU_XIRP_SCALE, r, 0, mul, 0, 0, 0)};
+                        break;
+                    }
+                    if (mul == 8u && b.packed_xy && r == b.local[1]) {
+                        v[a->def.index] = (struct val){.kind = K_REG, .xir = r,
+                                                       .pending_shl3 = true};
+                        break;
+                    }
+                    reason = "multiplier outside the evidence the emitter has";
+                    goto reject;
                 }
                 case nir_op_iadd: {
                     struct val x = v[a->src[0].src.ssa->index];
                     struct val y = v[a->src[1].src.ssa->index];
+                    unsigned xsw = sw0, ysw = a->src[1].swizzle[0];
+                    uint8_t rx, ry;
                     if (a->def.num_components != 1) goto reject;
-                    if (x.kind == K_LOCAL_ID && a->src[0].swizzle[0] == 0) x.kind = K_LOCAL_X;
-                    if (y.kind == K_LOCAL_ID && a->src[1].swizzle[0] == 0) y.kind = K_LOCAL_X;
-                    if ((x.kind == K_LOCAL_Y_X8 && y.kind == K_LOCAL_X) ||
-                        (y.kind == K_LOCAL_Y_X8 && x.kind == K_LOCAL_X)) {
-                        v[a->def.index] = (struct val){.kind = K_LOCAL_XY8, .xy8 = true};
-                        break;
-                    }
-                    /* iadd(desc.z, scaled_id): the descriptor's own base offset
-                     * plus the per-lane byte offset. Quasar publishes each
-                     * binding with the buffer base in the descriptor and the
-                     * whole buffer as its range, so that base offset is zero;
-                     * a non-zero one has never been produced or executed and
-                     * is refused rather than silently dropped. */
+
+                    /* iadd(desc.z, X): the descriptor's own base offset plus
+                     * the access offset. Quasar publishes each binding with
+                     * the buffer base in the descriptor and the whole buffer
+                     * as its range, so that base is zero; a non-zero one has
+                     * never been produced and is refused rather than dropped. */
                     if (x.kind == K_DESCRIPTOR || y.kind == K_DESCRIPTOR) {
                         struct val d = x.kind == K_DESCRIPTOR ? x : y;
                         struct val o = x.kind == K_DESCRIPTOR ? y : x;
-                        unsigned dsw = x.kind == K_DESCRIPTOR ? a->src[0].swizzle[0]
-                                                             : a->src[1].swizzle[0];
+                        const unsigned dsw = x.kind == K_DESCRIPTOR ? xsw : ysw;
+                        const unsigned osw = x.kind == K_DESCRIPTOR ? ysw : xsw;
                         reason = "descriptor component other than the base offset";
                         if (dsw != 2) goto reject;
-                        if (o.kind == K_SCALED_ID) {
+                        if (o.kind == K_CONST) {
+                            v[a->def.index] = (struct val){.kind = K_OFFSET, .imm = o.imm,
+                                                           .set = d.set, .binding = d.binding};
+                            break;
+                        }
+                        {
+                            const uint8_t r = src_reg(&b, &o, osw);
+                            reason = "dynamic offset is not a register value";
+                            if (!r) goto reject;
                             v[a->def.index] = (struct val){.kind = K_OFFSET, .dynamic = true,
-                                                           .imm = o.imm, .set = d.set, .xy8 = o.xy8,
+                                                           .xir = r, .set = d.set,
                                                            .binding = d.binding};
-                        } else if (o.kind == K_CONST) {
-                            v[a->def.index] = (struct val){.kind = K_OFFSET, .dynamic = false,
-                                                           .imm = o.imm, .set = d.set,
-                                                           .binding = d.binding};
-                        } else goto reject;
+                        }
                         break;
                     }
-                    /* iadd(loaded, literal): the one arithmetic operation. */
-                    if (x.kind == K_CONST) { struct val t = x; x = y; y = t; }
-                    reason = "add outside loaded-value + literal";
-                    if (x.kind != K_LOADED || y.kind != K_CONST) goto reject;
-                    if (have_add) { reason = "more than one add"; goto reject; }
-                    have_add = true;
-                    add_imm = y.imm;
-                    v[a->def.index] = (struct val){.kind = K_SUM, .imm = y.imm};
+
+                    /* The packed flattening (y << 3) + x, fused into the one
+                     * captured v_lshl_add_u32. */
+                    if ((x.kind == K_REG && x.pending_shl3) ||
+                        (y.kind == K_REG && y.pending_shl3)) {
+                        const bool x_is_shift = x.kind == K_REG && x.pending_shl3;
+                        struct val sh = x_is_shift ? x : y;
+                        struct val ot = x_is_shift ? y : x;
+                        const unsigned osw = x_is_shift ? ysw : xsw;
+                        const uint8_t r = src_reg(&b, &ot, osw);
+                        reason = "packed local index built from an unexpected pair";
+                        if (!r) goto reject;
+                        v[a->def.index] = (struct val){
+                            .kind = K_REG,
+                            .xir = emit(&b, SGPU_XIRP_LSHL_ADD, sh.xir, r, 3, 0, 0, 0)};
+                        break;
+                    }
+
+                    /* Plain arithmetic. A literal operand uses the VOP2
+                     * inline-constant form; two registers use the operand
+                     * form of the same opcode. */
+                    if (x.kind == K_CONST && y.kind == K_CONST) {
+                        v[a->def.index] = (struct val){.kind = K_CONST, .imm = x.imm + y.imm};
+                        break;
+                    }
+                    if (x.kind == K_CONST || y.kind == K_CONST) {
+                        const bool y_const = y.kind == K_CONST;
+                        struct val r = y_const ? x : y;
+                        struct val c = y_const ? y : x;
+                        const unsigned rsw = y_const ? xsw : ysw;
+                        const uint8_t reg = src_reg(&b, &r, rsw);
+                        reason = "add of a value that is not in a register";
+                        if (!reg) goto reject;
+                        v[a->def.index] = (struct val){
+                            .kind = K_REG,
+                            .xir = emit(&b, SGPU_XIRP_ADD, reg, 0, c.imm, 0, 0, 0)};
+                        break;
+                    }
+                    rx = src_reg(&b, &x, xsw);
+                    ry = src_reg(&b, &y, ysw);
+                    reason = "add of values that are not both in registers";
+                    if (!rx || !ry) goto reject;
+                    v[a->def.index] = (struct val){
+                        .kind = K_REG,
+                        .xir = emit(&b, SGPU_XIRP_ADD, rx, ry, 0, 0, 0, 0)};
                     break;
                 }
                 default:
@@ -324,30 +447,34 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
                     if (i->num_components != 1 || i->def.bit_size != 32) goto reject;
                     if (res.kind != K_DESC_INDEX || off.kind != K_OFFSET) goto reject;
                     if (res.set != off.set || res.binding != off.binding) goto reject;
-                    if (have_load) { reason = "more than one load"; goto reject; }
-                    have_load = true;
-                    load_set = res.set; load_binding = res.binding;
-                    load_dynamic = off.dynamic;
-                    load_xy8 = off.xy8;
-                    if (off.dynamic) id_scale = off.imm; else load_offset = off.imm;
-                    v[i->def.index] = (struct val){.kind = K_LOADED};
+                    reason = "more resources than the profile binds";
+                    if (slot_for(&bind, res.set, res.binding, resource_bytes) < 0) goto reject;
+                    v[i->def.index] = (struct val){
+                        .kind = K_REG,
+                        .xir = emit(&b, SGPU_XIRP_LOAD_SSBO, 0,
+                                    off.dynamic ? off.xir : 0, 0,
+                                    res.set, res.binding,
+                                    off.dynamic ? 0 : off.imm)};
                     break;
                 }
                 case nir_intrinsic_store_ssbo: {
                     struct val src = v[i->src[0].ssa->index];
                     struct val res = v[i->src[1].ssa->index];
                     struct val off = v[i->src[2].ssa->index];
+                    uint8_t value;
                     reason = "store_ssbo outside the observed shape";
                     if (i->num_components != 1 || nir_intrinsic_write_mask(i) != 1) goto reject;
                     if (res.kind != K_DESC_INDEX || off.kind != K_OFFSET) goto reject;
                     if (res.set != off.set || res.binding != off.binding) goto reject;
-                    if (src.kind != K_SUM && src.kind != K_LOADED) goto reject;
-                    if (have_store) { reason = "more than one store"; goto reject; }
-                    have_store = true;
-                    store_set = res.set; store_binding = res.binding;
-                    store_dynamic = off.dynamic;
-                    store_xy8 = off.xy8;
-                    if (off.dynamic) id_scale = off.imm; else store_offset = off.imm;
+                    value = src_reg(&b, &src, 0);
+                    reason = "stored value is not in a register";
+                    if (!value) goto reject;
+                    reason = "more resources than the profile binds";
+                    if (slot_for(&bind, res.set, res.binding, resource_bytes) < 0) goto reject;
+                    emit(&b, SGPU_XIRP_STORE_SSBO, value,
+                         off.dynamic ? off.xir : 0, 0, res.set, res.binding,
+                         off.dynamic ? 0 : off.imm);
+                    stores++;
                     break;
                 }
                 default:
@@ -363,92 +490,27 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
         }
     }
 
-    reason = "expected exactly one load and one store";
-    if (!have_load || !have_store) goto reject;
-    /* Mixing a per-lane address on one side with a fixed one on the other has
-     * never been executed; refuse instead of guessing which wins. */
-    reason = "load and store disagree about per-lane addressing";
-    if (load_dynamic != store_dynamic || load_xy8 != store_xy8) goto reject;
+    reason = "shader stores nothing";
+    if (!stores) goto reject;
+    emit(&b, SGPU_XIRP_END, 0, 0, 0, 0, 0, 0);
+    reason = "program longer than the XIR budget";
+    if (b.overflow) goto reject;
 
-    {
-        struct sgpu_xirp_program prog;
-        unsigned n = 0;
-        uint8_t next_value = 1;
-        uint8_t local_value = 0, address_value = 0;
-        uint8_t loaded_value, result_value;
-        memset(&prog, 0, sizeof(prog));
-        if (slot_for(&bind, load_set, load_binding, resource_bytes) < 0 ||
-            slot_for(&bind, store_set, store_binding, resource_bytes) < 0) {
-            reason = "more resources than the profile binds";
-            goto reject;
+    if (log) {
+        unsigned loads = 0, adds = 0, k;
+        for (k = 0; k < b.p.count; k++) {
+            if (b.p.instr[k].opcode == SGPU_XIRP_LOAD_SSBO) loads++;
+            if (b.p.instr[k].opcode == SGPU_XIRP_ADD) adds++;
         }
-        if (load_dynamic) {
-            local_value = next_value++;
-            prog.instr[n].opcode = SGPU_XIRP_LOAD_LOCAL_ID_X;
-            prog.instr[n].dst = local_value;
-            n++;
-            if (load_xy8) {
-                const uint8_t y_value = next_value++;
-                const uint8_t x_value = next_value++;
-                const uint8_t index_value = next_value++;
-                prog.instr[n] = (struct sgpu_xirp_instr){SGPU_XIRP_LSHR_IMM,
-                    y_value, local_value, 0, 10, 0, 0, 0};
-                n++;
-                prog.instr[n] = (struct sgpu_xirp_instr){SGPU_XIRP_AND_IMM,
-                    x_value, local_value, 0, 7, 0, 0, 0};
-                n++;
-                prog.instr[n] = (struct sgpu_xirp_instr){SGPU_XIRP_LSHL_ADD,
-                    index_value, y_value, x_value, 3, 0, 0, 0};
-                n++;
-                local_value = index_value;
-            }
-            address_value = next_value++;
-            prog.instr[n].opcode = SGPU_XIRP_SCALE;
-            prog.instr[n].dst = address_value;
-            prog.instr[n].src0 = local_value;
-            prog.instr[n].imm = id_scale;
-            n++;
-        }
-        loaded_value = next_value++;
-        prog.instr[n].opcode = SGPU_XIRP_LOAD_SSBO;
-        prog.instr[n].dst = loaded_value;
-        prog.instr[n].src1 = load_dynamic ? address_value : 0;
-        prog.instr[n].set = load_set;
-        prog.instr[n].binding = load_binding;
-        prog.instr[n].byte_offset = load_dynamic ? 0 : load_offset;
-        n++;
-        result_value = loaded_value;
-        if (have_add) {
-            result_value = next_value++;
-            prog.instr[n].opcode = SGPU_XIRP_ADD;
-            prog.instr[n].dst = result_value;
-            prog.instr[n].src0 = loaded_value;
-            prog.instr[n].imm = add_imm;
-            n++;
-        }
-        prog.instr[n].opcode = SGPU_XIRP_STORE_SSBO;
-        prog.instr[n].src0 = result_value;
-        prog.instr[n].src1 = store_dynamic ? address_value : 0;
-        prog.instr[n].set = store_set;
-        prog.instr[n].binding = store_binding;
-        prog.instr[n].byte_offset = store_dynamic ? 0 : store_offset;
-        n++;
-        prog.instr[n].opcode = SGPU_XIRP_END;
-        n++;
-        if (n > SGPU_XIRP_MAX_INSTRS) { reason = "program too long"; goto reject; }
-        prog.count = (uint8_t)n;
-
-        if (log)
-            fprintf(log, "XCLIPSE_NIR_EXPLICIT set%u.binding%u[%s] %s-> set%u.binding%u[%s]"
-                    " resources=%u\n", load_set, load_binding,
-                    load_dynamic ? "id*4" : "const", have_add ? "+imm " : "",
-                    store_set, store_binding, store_dynamic ? "id*4" : "const",
-                    bind.table.count);
-        *out_prog = prog;
-        *out_bindings = bind.table;
-        free(v);
-        return 0;
+        fprintf(log, "XCLIPSE_NIR_EXPLICIT instrs=%u values=%u loads=%u adds=%u"
+                " stores=%u resources=%u packed_xy=%d\n",
+                b.p.count, b.next - 1u, loads, adds, stores,
+                bind.table.count, (int)b.packed_xy);
     }
+    *out_prog = b.p;
+    *out_bindings = bind.table;
+    free(v);
+    return 0;
 reject:
     if (log) fprintf(log, "XCLIPSE_NIR_EXPLICIT_REJECT: %s\n", reason);
     free(v);

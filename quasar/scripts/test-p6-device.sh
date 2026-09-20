@@ -1,0 +1,95 @@
+#!/bin/sh
+# P6 register-pressure and resource matrix for the RADV -> Quasar install path
+# on the SM-S926B.
+#
+# test-abi-device.sh covers the workgroup axis with one load and one store.
+# This covers the axis that axis cannot reach: several values live at once,
+# more than two resources, and register/register arithmetic. Every Quasar case
+# is followed by an ACO run of the same SPIR-V in the same ICD, so a PASS
+# means both compilers produced the same answer -- ACO is a control, never a
+# substitute.
+#
+# Each case reports exactly one of PASS, FAIL or UNSUPPORTED. A case expected
+# to be refused that installs anyway is a FAIL, and UNSUPPORTED is never
+# counted as a pass.
+#
+# Usage: test-p6-device.sh <device-dir> [serial] [adb]
+# <device-dir> must already hold icd.so, vkl and spv/.
+set -e
+
+dir="$1"
+serial="${2:-RQCWC05E23D}"
+adb="${3:-adb}"
+[ -n "$dir" ] || { echo "usage: $0 <device-dir> [serial] [adb]" >&2; exit 2; }
+
+pass=0; fail=0; unsup=0
+
+# live <label> <spv> <lanes> <mode> <expect: run|refuse>
+live() {
+    label="$1"; spv="$2"; lanes="$3"; mode="$4"; expect="$5"
+
+    q=$("$adb" -s "$serial" shell \
+        "cd $dir && RADV_QUASAR_INSTALL=1 MESA_SHADER_CACHE_DISABLE=true \
+         ./vkl ./icd.so ./spv/$spv $lanes $mode 2>&1" || true)
+
+    installed=$(printf '%s' "$q" | grep -c 'program_installed=1' || true)
+    refused=$(printf '%s' "$q" | grep -c 'fail_closed=1' || true)
+    aco_used=$(printf '%s' "$q" | grep -c 'aco_compiled=1' || true)
+    ok=$(printf '%s' "$q" | grep -c 'vk_compute_live=PASS' || true)
+    reason=$(printf '%s' "$q" | sed -n 's/.*reason="\([^"]*\)".*/\1/p' | head -1)
+    [ -n "$reason" ] || reason=$(printf '%s' "$q" | sed -n 's/.*EXPLICIT_REJECT: //p' | head -1)
+    shape=$(printf '%s' "$q" | sed -n 's/.*XCLIPSE_NIR_EXPLICIT \(instrs=.*\)/\1/p' | head -1)
+    vgprs=$(printf '%s' "$q" | sed -n 's/.*\(num_vgprs=[0-9]*\).*/\1/p' | head -1)
+    qout=$(printf '%s' "$q" | sed -n 's/.*\(out_first=[0-9a-f]* out_last=[0-9a-f]*\).*/\1/p' | head -1)
+
+    if [ "$aco_used" -ne 0 ]; then
+        echo "FAIL        $label  -- ACO compiled the target shader"
+        fail=$((fail + 1)); return
+    fi
+
+    case "$expect" in
+    refuse)
+        if [ "$installed" -eq 0 ] && [ "$refused" -ne 0 ]; then
+            echo "UNSUPPORTED $label  -- ${reason:-no reason given}"
+            unsup=$((unsup + 1))
+        else
+            echo "FAIL        $label  -- expected a fail-closed refusal, got an install"
+            fail=$((fail + 1))
+        fi
+        return
+        ;;
+    esac
+
+    if [ "$installed" -eq 0 ] || [ "$ok" -eq 0 ]; then
+        echo "FAIL        $label  -- Quasar did not install and pass; ${reason:-no reason given}"
+        fail=$((fail + 1)); return
+    fi
+
+    # ACO control: same SPIR-V, same ICD, no install flag. Its answer has to
+    # match Quasar's word for word, not merely also be "a pass".
+    a=$("$adb" -s "$serial" shell \
+        "cd $dir && MESA_SHADER_CACHE_DISABLE=true \
+         ./vkl ./icd.so ./spv/$spv $lanes $mode 2>&1" || true)
+    aok=$(printf '%s' "$a" | grep -c 'vk_compute_live=PASS' || true)
+    aout=$(printf '%s' "$a" | sed -n 's/.*\(out_first=[0-9a-f]* out_last=[0-9a-f]*\).*/\1/p' | head -1)
+
+    if [ "$aok" -eq 0 ]; then
+        echo "FAIL        $label  -- ACO control did not pass, so the case is not trustworthy"
+        fail=$((fail + 1)); return
+    fi
+    if [ "$qout" != "$aout" ]; then
+        echo "FAIL        $label  -- Quasar and ACO disagree: [$qout] vs [$aout]"
+        fail=$((fail + 1)); return
+    fi
+    echo "PASS        $label  $shape $vgprs (matches ACO)"
+    pass=$((pass + 1))
+}
+
+echo "=== REGISTER PRESSURE / MULTIPLE RESOURCES ==="
+live "3 resources, 2 loads, 2 adds, 3 live" live3_64.spv 64 sum    run
+live "3 resources, 2 loads, 4 adds, 4 live" live4_64.spv 64 double run
+
+echo
+echo "=== SUMMARY ==="
+echo "p6_device_matrix pass=$pass unsupported=$unsup fail=$fail"
+[ "$fail" -eq 0 ]

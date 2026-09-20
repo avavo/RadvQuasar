@@ -86,7 +86,10 @@ struct sgpu_xirp_resource { uint32_t set, binding, bytes; };
  * to a table slot and fails closed when the pair is not bound. This replaces
  * the implicit "binding 0 only" contract without adding a second code path:
  * a one-entry table is exactly the previously proven configuration. */
-#define SGPU_XIRP_MAX_RESOURCES 2
+/* Slot i occupies s[4i:4i+3], so four slots reach s15. The SGPR budget, not
+ * the encoding, is what bounds this; the descriptor load is the same SMEM
+ * instruction with a different sdata field. Slots 0 and 1 have executed. */
+#define SGPU_XIRP_MAX_RESOURCES 4
 #define SGPU_XIRP_DESCRIPTOR_STRIDE 16u
 struct sgpu_xirp_bindings {
     struct sgpu_xirp_resource resource[SGPU_XIRP_MAX_RESOURCES];
@@ -142,6 +145,12 @@ struct sgpu_xirp_profile {
     /* Packed GFX11 local ids, currently only the measured 8x8x1 flattening
      * sequence (x = packed[2:0], y = packed[12:10]). */
     bool local_id_xy_8x8;
+    /* SGPU_XIRP_ADD with src1 set: v_add_nc_u32 with two distinct VGPR
+     * operands. The opcode has executed with an inline constant and with
+     * src0 == src1 (the address doubling); two different registers is an
+     * operand-field generalisation of those, and the flag stays separate
+     * until the device has run it. */
+    bool add_reg_reg;
 };
 
 /* Fail-closed lowering of the legacy semantic IR into a compositional program:
