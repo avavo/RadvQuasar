@@ -207,7 +207,7 @@ int sgpu_compute_config_derive(const struct sgpu_shader_usage *usage,
 
 /* Bumped whenever the instruction encoder can produce different bytes for the
  * same input.  Also part of the cache key. */
-#define SGPU_CODEGEN_VERSION 2u
+#define SGPU_CODEGEN_VERSION 3u
 
 int sgpu_abi_check_layout(const struct sgpu_abi_layout *layout,
                           const struct sgpu_shader_usage *usage,

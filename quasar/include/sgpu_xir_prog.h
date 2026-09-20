@@ -35,8 +35,17 @@ enum sgpu_xirp_opcode {
      * same instruction shape with a different opcode field, and the encodings
      * were all read from ACO binaries compiled for this SM-S926B. */
     SGPU_XIRP_ALU = 12,
+    /* New instruction shapes measured on the SM-S926B.  CMP writes the
+     * wave predicate (VCC), not a VGPR; SELECT consumes that predicate and
+     * chooses src2 when true, src1 when false. */
+    SGPU_XIRP_NOT = 13,       /* dst = ~src0, VOP1 v_not_b32             */
+    SGPU_XIRP_CMP_ULT = 14,   /* predicate dst = src0 < src1, VOPC       */
+    SGPU_XIRP_SELECT = 15,    /* dst = src0 ? src2 : src1, VOP2 cndmask */
+    /* dst = workgroup_id.x, copied from the measured system SGPR s3 before
+     * descriptor loads overwrite it. */
+    SGPU_XIRP_LOAD_WORKGROUP_ID_X = 16,
 };
-#define SGPU_XIRP_OPCODE_LAST SGPU_XIRP_ALU
+#define SGPU_XIRP_OPCODE_LAST SGPU_XIRP_LOAD_WORKGROUP_ID_X
 
 /* Operations SGPU_XIRP_ALU can name.
  *
@@ -84,6 +93,9 @@ struct sgpu_xirp_instr {
      * builders still use positional initialisers, and appending keeps them
      * correct with this field defaulting to zero. */
     uint8_t alu;
+    /* Third source, currently only SGPU_XIRP_SELECT's true value. Appended
+     * after .alu so older positional initialisers keep their meaning. */
+    uint8_t src2;
 };
 
 struct sgpu_xirp_program {
@@ -189,6 +201,12 @@ struct sgpu_xirp_profile {
      * ACO binary compiled for this device; the flag keeps them behind an
      * opt-in until the device has executed the Quasar-emitted form. */
     bool alu_vop2;
+    /* VOP1 v_not_b32, opcode 0x37, measured by ACO on this device. */
+    bool alu_vop1;
+    /* VOPC v_cmp_lt_u32 into VCC followed by VOP2 v_cndmask_b32. */
+    bool compare_select;
+    /* TGID_X_EN with the x id delivered in s3 after three user SGPRs. */
+    bool workgroup_id_x;
 };
 
 /* Fail-closed lowering of the legacy semantic IR into a compositional program:

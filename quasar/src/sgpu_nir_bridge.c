@@ -29,7 +29,8 @@ program_digest(const struct sgpu_xirp_program *prog,
          * not part of the program and must not be part of the key. */
         const struct sgpu_xirp_instr *in = &prog->instr[i];
         const uint32_t fields[] = {in->opcode, in->dst, in->src0, in->src1,
-                                   in->imm, in->set, in->binding, in->byte_offset};
+                                   in->src2, in->imm, in->set, in->binding,
+                                   in->byte_offset, in->alu};
         for (n = 0; n < sizeof(fields) / sizeof(fields[0]); n++)
             for (b = 0; b < 4; b++) {
                 h ^= (fields[n] >> (b * 8)) & 0xffu;
@@ -87,7 +88,8 @@ int sgpu_nir_compile_program_full(struct nir_shader *nir,
              * descriptor slot and a parameterised store offset. */
             const struct sgpu_xirp_profile profile = {
                 .store_byte_offset = true, .second_descriptor = true,
-                .add_reg_reg = true, .alu_vop2 = true, .const_value = true,
+                .add_reg_reg = true, .alu_vop2 = true, .alu_vop1 = true,
+                .compare_select = true, .const_value = true,
                 .local_id_x = true, .scale_address = true, .vaddr_addressing = true,
                 .local_id_xy_8x8 = true,
             };

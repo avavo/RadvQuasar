@@ -46,6 +46,7 @@ enum expect_mode {
     EXPECT_SUM, EXPECT_DOUBLE,
     EXPECT_SUB, EXPECT_AND, EXPECT_OR, EXPECT_XOR,
     EXPECT_MIN, EXPECT_MAX, EXPECT_SHL, EXPECT_LSHR, EXPECT_ASHR,
+    EXPECT_NOT, EXPECT_CMPLT, EXPECT_SELECT,
 };
 static enum expect_mode expect_mode = EXPECT_SUM;
 
@@ -54,6 +55,7 @@ static const struct { const char *name; enum expect_mode mode; } modes[] = {
     {"sub", EXPECT_SUB}, {"and", EXPECT_AND}, {"or", EXPECT_OR},
     {"xor", EXPECT_XOR}, {"min", EXPECT_MIN}, {"max", EXPECT_MAX},
     {"shl", EXPECT_SHL}, {"lshr", EXPECT_LSHR}, {"ashr", EXPECT_ASHR},
+    {"not", EXPECT_NOT}, {"cmplt", EXPECT_CMPLT}, {"select", EXPECT_SELECT},
 };
 
 static uint32_t expected(uint32_t a, uint32_t b)
@@ -71,9 +73,24 @@ static uint32_t expected(uint32_t a, uint32_t b)
     /* Arithmetic shift: the shader casts through int, so the sign bit of a
      * is what replicates. Computed here the same way rather than assumed. */
     case EXPECT_ASHR:   return (uint32_t)(((int32_t)a) >> (int)(b & 31u));
+    case EXPECT_NOT:    return ~a;
+    case EXPECT_CMPLT:  return a < b ? 1u : 0u;
+    case EXPECT_SELECT: return a < b ? a : (a ^ b);
     case EXPECT_SUM:
     default:            return a + b + 1u;
     }
+}
+
+static uint32_t input_a(unsigned i)
+{
+    const bool mixed = expect_mode == EXPECT_CMPLT || expect_mode == EXPECT_SELECT;
+    return mixed && (i & 1u) ? 0x30000u + i * 0x11u : 0x1000u + i * 0x11u;
+}
+
+static uint32_t input_b(unsigned i)
+{
+    const bool mixed = expect_mode == EXPECT_CMPLT || expect_mode == EXPECT_SELECT;
+    return mixed && (i & 1u) ? 0x2000u + i * 0x7u : 0x20000u + i * 0x7u;
 }
 
 static PFN_vkGetInstanceProcAddr gipa;
@@ -254,8 +271,8 @@ int main(int argc, char **argv)
     for (unsigned i = 0; i < WORDS; i++)
         for (unsigned b = 0; b < NBUF; b++) host[b][i] = GUARD;
     for (unsigned i = 0; i < LANES; i++) {
-        host[0][i] = 0x1000u + i * 0x11u;
-        host[1][i] = 0x20000u + i * 0x7u;
+        host[0][i] = input_a(i);
+        host[1][i] = input_b(i);
     }
 
     VkDescriptorSetLayoutBinding bind[NBUF];
@@ -368,8 +385,8 @@ int main(int argc, char **argv)
             }
     /* Both inputs must come back unmodified. */
     for (unsigned i = 0; i < LANES; i++) {
-        if (host[0][i] != 0x1000u + i * 0x11u) guards++;
-        if (host[1][i] != 0x20000u + i * 0x7u) guards++;
+        if (host[0][i] != input_a(i)) guards++;
+        if (host[1][i] != input_b(i)) guards++;
     }
     printf("readback lanes=%u wrong=%u guard_violations=%u out_first=%08x out_last=%08x\n",
            LANES, wrong, guards, host[2][0], host[2][LANES - 1]);

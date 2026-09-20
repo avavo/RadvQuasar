@@ -99,6 +99,12 @@ for op in sub and or xor min max shl lshr ashr; do
 done
 
 echo
+echo "=== INTEGER ALU (VOP1 / VOPC + VCC SELECT) ==="
+live "not"               alu/not.spv   64 not     run
+live "compare to 0/1"    alu/cmplt.spv 64 cmplt   run
+live "compare + select"  alu/sel.spv   64 select  run
+
+echo
 echo "=== SUMMARY ==="
 echo "p6_device_matrix pass=$pass unsupported=$unsup fail=$fail"
 [ "$fail" -eq 0 ]

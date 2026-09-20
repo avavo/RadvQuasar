@@ -4,6 +4,6 @@ layout(set=0,binding=0,std430) readonly buffer A { uint a[]; };
 layout(set=0,binding=1,std430) readonly buffer B { uint b[]; };
 layout(set=0,binding=2,std430) writeonly buffer C { uint c[]; };
 void main(){ uint i = gl_LocalInvocationID.x; uint x = a[i]; uint y = b[i];
-  /* nao pode colapsar para min/max: os dois ramos nao sao os operandos da
-     comparacao, entao o compilador tem de emitir um select de verdade. */
-  c[i] = (x < y) ? (x + 7u) : (y ^ 3u); }
+  /* Nao pode colapsar para min/max: o ramo falso e um terceiro valor, mas
+     nenhum literal novo e necessario para testar o cndmask. */
+  c[i] = (x < y) ? x : (x ^ y); }

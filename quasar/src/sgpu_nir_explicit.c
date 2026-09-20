@@ -67,7 +67,9 @@ enum kind {
     K_NONE = 0,
     K_CONST,       /* a 32-bit literal, still folded at compile time       */
     K_REG,         /* a run-time value; .xir names its XIR value           */
+    K_PRED,        /* a one-bit VCC predicate; .xir names its XIR value    */
     K_LOCAL_ID,    /* the launch id vector; a component is selected on use */
+    K_BLOCK_ID,    /* workgroup-id vector; currently only x is available   */
     K_RESOURCE,    /* vulkan_resource_index, carries set/binding           */
     K_DESCRIPTOR,  /* load_vulkan_descriptor, carries set/binding          */
     K_DESC_INDEX,  /* vec2(desc.x, desc.y): names the resource only        */
@@ -97,6 +99,7 @@ struct build {
     bool packed_xy;        /* workgroup needs the packed local-id decode   */
     uint8_t raw;           /* the launch value as delivered in v0          */
     uint8_t local[3];      /* materialised local id components             */
+    uint8_t block_x;       /* workgroup id x copied from the launch SGPR    */
 };
 
 /* Append one instruction and return the value it defines (0 when it defines
@@ -123,6 +126,8 @@ static uint8_t emit(struct build *b, uint8_t opcode, uint8_t src0, uint8_t src1,
     in->set = set;
     in->binding = binding;
     in->byte_offset = off;
+    in->alu = 0;
+    in->src2 = 0;
     return in->dst;
 }
 
@@ -155,29 +160,33 @@ static uint8_t local_component(struct build *b, unsigned c)
     return b->local[c];
 }
 
-/* Descriptor slots follow the binding number, which is exactly the mapping
- * the proven runs used: binding 0 -> slot 0 (table byte 0), binding 1 ->
- * slot 1 (table byte 16). */
+static uint8_t block_component(struct build *b, unsigned c)
+{
+    if (c != 0) return 0;
+    if (!b->block_x)
+        b->block_x = emit(b, SGPU_XIRP_LOAD_WORKGROUP_ID_X, 0, 0, 0, 0, 0, 0);
+    return b->block_x;
+}
+
+/* This RADV seam deliberately supports only set 0 and one 16-byte storage
+ * descriptor per binding.  In that restricted layout the descriptor-table
+ * slot is the binding number, including holes.  Compacting the used bindings
+ * would be wrong: a shader using bindings 0 and 2 still has binding 2 at byte
+ * 32, not byte 16.  Fill unused slots in the structural table so the generic
+ * encoder's array index remains the actual RADV descriptor slot. */
 static int slot_for(struct bindings_builder *b, uint32_t set, uint32_t binding,
-                    uint32_t bytes)
+                     uint32_t bytes)
 {
     unsigned i;
-    for (i = 0; i < b->table.count; i++)
-        if (b->table.resource[i].set == set && b->table.resource[i].binding == binding)
-            return (int)i;
-    if (b->table.count >= SGPU_XIRP_MAX_RESOURCES) return -1;
-    /* Keep the table ordered by (set, binding) so a slot is a stable function
-     * of the binding rather than of the order instructions happen to appear. */
-    for (i = b->table.count; i > 0; i--) {
-        const struct sgpu_xirp_resource *p = &b->table.resource[i - 1];
-        if (p->set < set || (p->set == set && p->binding < binding)) break;
-        b->table.resource[i] = *p;
+    if (set != 0 || binding >= SGPU_XIRP_MAX_RESOURCES) return -1;
+    for (i = b->table.count; i <= binding; i++) {
+        b->table.resource[i].set = 0;
+        b->table.resource[i].binding = i;
+        b->table.resource[i].bytes = bytes;
     }
-    b->table.resource[i].set = set;
-    b->table.resource[i].binding = binding;
-    b->table.resource[i].bytes = bytes;
-    b->table.count++;
-    return (int)i;
+    if (b->table.count <= binding) b->table.count = (uint8_t)(binding + 1u);
+    if (b->table.resource[binding].bytes != bytes) return -1;
+    return (int)binding;
 }
 
 /* Resolve one source to a register value, materialising a local id component
@@ -188,6 +197,7 @@ static uint8_t src_reg(struct build *b, const struct val *s, unsigned swizzle)
     if (s->kind == K_REG)
         return (swizzle || s->pending_shl3 || s->pending_neg) ? 0 : s->xir;
     if (s->kind == K_LOCAL_ID) return local_component(b, swizzle);
+    if (s->kind == K_BLOCK_ID) return block_component(b, swizzle);
     return 0;
 }
 
@@ -209,6 +219,15 @@ static uint8_t emit_alu(struct build *b, uint8_t alu, uint8_t src0, uint8_t src1
 {
     const uint8_t dst = emit(b, SGPU_XIRP_ALU, src0, src1, 0, 0, 0, 0);
     if (dst) b->p.instr[b->p.count - 1u].alu = alu;
+    return dst;
+}
+
+static uint8_t emit_select(struct build *b, uint8_t predicate,
+                           uint8_t false_value, uint8_t true_value)
+{
+    const uint8_t dst = emit(b, SGPU_XIRP_SELECT, predicate, false_value,
+                             0, 0, 0, 0);
+    if (dst) b->p.instr[b->p.count - 1u].src2 = true_value;
     return dst;
 }
 
@@ -262,7 +281,8 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
                 nir_alu_instr *a = nir_instr_as_alu(instr);
                 const unsigned sw0 = a->src[0].swizzle[0];
                 reason = "ALU outside the supported subset";
-                if (a->def.bit_size != 32) goto reject;
+                if (a->def.bit_size != 32 &&
+                    !(a->op == nir_op_ult && a->def.bit_size == 1)) goto reject;
                 switch (a->op) {
                 case nir_op_mov: {
                     struct val s = v[a->src[0].src.ssa->index];
@@ -488,6 +508,57 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
                                                    .pending_neg = true};
                     break;
                 }
+                case nir_op_inot: {
+                    struct val s = v[a->src[0].src.ssa->index];
+                    const uint8_t r = materialise(&b, &s, sw0);
+                    if (a->def.num_components != 1) goto reject;
+                    reason = "not operand that cannot be placed in a register";
+                    if (!r) goto reject;
+                    v[a->def.index] = (struct val){
+                        .kind = K_REG,
+                        .xir = emit(&b, SGPU_XIRP_NOT, r, 0, 0, 0, 0, 0)};
+                    break;
+                }
+                case nir_op_ult: {
+                    struct val x = v[a->src[0].src.ssa->index];
+                    struct val y = v[a->src[1].src.ssa->index];
+                    const uint8_t rx = materialise(&b, &x, sw0);
+                    const uint8_t ry = materialise(&b, &y, a->src[1].swizzle[0]);
+                    uint8_t pred;
+                    reason = "compare operand that cannot be placed in a register";
+                    if (a->def.num_components != 1 || !rx || !ry) goto reject;
+                    pred = emit(&b, SGPU_XIRP_CMP_ULT, rx, ry, 0, 0, 0, 0);
+                    v[a->def.index] = (struct val){.kind = K_PRED, .xir = pred};
+                    break;
+                }
+                case nir_op_b2i32: {
+                    struct val cond = v[a->src[0].src.ssa->index];
+                    uint8_t zero, one;
+                    reason = "b2i32 source is not a compare predicate";
+                    if (a->def.num_components != 1 || cond.kind != K_PRED || sw0) goto reject;
+                    /* Materialising 0/1 uses the already-proven literal VOP1;
+                     * the actual choice remains the measured VCC cndmask. */
+                    zero = emit(&b, SGPU_XIRP_CONST, 0, 0, 0, 0, 0, 0);
+                    one = emit(&b, SGPU_XIRP_CONST, 0, 0, 1, 0, 0, 0);
+                    v[a->def.index] = (struct val){
+                        .kind = K_REG,
+                        .xir = emit_select(&b, cond.xir, zero, one)};
+                    break;
+                }
+                case nir_op_bcsel: {
+                    struct val cond = v[a->src[0].src.ssa->index];
+                    struct val yes = v[a->src[1].src.ssa->index];
+                    struct val no = v[a->src[2].src.ssa->index];
+                    const uint8_t ry = materialise(&b, &yes, a->src[1].swizzle[0]);
+                    const uint8_t rn = materialise(&b, &no, a->src[2].swizzle[0]);
+                    reason = "select outside compare/register subset";
+                    if (a->def.num_components != 1 || cond.kind != K_PRED || sw0 ||
+                        !ry || !rn) goto reject;
+                    v[a->def.index] = (struct val){
+                        .kind = K_REG,
+                        .xir = emit_select(&b, cond.xir, rn, ry)};
+                    break;
+                }
                 case nir_op_isub:
                 case nir_op_iand:
                 case nir_op_ior:
@@ -530,6 +601,9 @@ int sgpu_nir_lower_explicit(struct nir_shader *nir, struct sgpu_xirp_program *ou
                 switch (i->intrinsic) {
                 case nir_intrinsic_load_local_invocation_id:
                     v[i->def.index] = (struct val){.kind = K_LOCAL_ID};
+                    break;
+                case nir_intrinsic_load_workgroup_id:
+                    v[i->def.index] = (struct val){.kind = K_BLOCK_ID};
                     break;
                 case nir_intrinsic_vulkan_resource_index: {
                     reason = "non-constant or non-zero resource array index";

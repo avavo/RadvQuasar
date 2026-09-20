@@ -1,0 +1,13 @@
+#version 450
+layout(local_size_x = 64) in;
+layout(set=0,binding=0,std430) readonly buffer A { uint a[]; };
+layout(set=0,binding=1,std430) readonly buffer B { uint b[]; };
+layout(set=0,binding=2,std430) buffer C { uint c[]; };
+void main()
+{
+    uint group = gl_WorkGroupID.x;
+    /* Every lane deliberately writes the same value to the same address.
+       This keeps the shader single-block while making each workgroup leave
+       a distinct, checkable result. */
+    c[group] = group + 1u;
+}

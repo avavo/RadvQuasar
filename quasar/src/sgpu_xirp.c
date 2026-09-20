@@ -24,6 +24,7 @@ int sgpu_xirp_allocate(const struct sgpu_xirp_program *program,
     struct sgpu_xirp_allocation a;
     bool defined[SGPU_XIRP_MAX_VALUE_ID + 1u] = {false};
     bool fixed[SGPU_XIRP_MAX_VALUE_ID + 1u] = {false};
+    bool predicate[SGPU_XIRP_MAX_VALUE_ID + 1u] = {false};
     unsigned i, v, other;
 
     if (!program || !out || !max_vgprs || max_vgprs > SGPU_XIRP_MAX_VGPRS ||
@@ -35,7 +36,7 @@ int sgpu_xirp_allocate(const struct sgpu_xirp_program *program,
     /* Build SSA live ranges and reject a use before its single definition. */
     for (i = 0; i < program->count; i++) {
         const struct sgpu_xirp_instr *in = &program->instr[i];
-        uint8_t uses[2] = {0, 0};
+        uint8_t uses[3] = {0, 0, 0};
         unsigned use_count = 0;
         bool has_dst = false;
 
@@ -44,6 +45,7 @@ int sgpu_xirp_allocate(const struct sgpu_xirp_program *program,
         case SGPU_XIRP_LOAD_PUSH:
         case SGPU_XIRP_LOAD_SSBO:
         case SGPU_XIRP_LOAD_LOCAL_ID_X:
+        case SGPU_XIRP_LOAD_WORKGROUP_ID_X:
             has_dst = true;
             if (in->opcode == SGPU_XIRP_LOAD_SSBO && in->src1)
                 uses[use_count++] = in->src1;
@@ -56,22 +58,31 @@ int sgpu_xirp_allocate(const struct sgpu_xirp_program *program,
         case SGPU_XIRP_SCALE:
         case SGPU_XIRP_LSHR_IMM:
         case SGPU_XIRP_AND_IMM:
+        case SGPU_XIRP_NOT:
             has_dst = true;
             uses[use_count++] = in->src0;
             break;
         case SGPU_XIRP_LSHL_ADD:
         case SGPU_XIRP_ALU:
+        case SGPU_XIRP_CMP_ULT:
             has_dst = true;
             uses[use_count++] = in->src0;
             uses[use_count++] = in->src1;
             break;
+        case SGPU_XIRP_SELECT:
+            has_dst = true;
+            uses[use_count++] = in->src0;
+            uses[use_count++] = in->src1;
+            uses[use_count++] = in->src2;
+            break;
         case SGPU_XIRP_STORE_SSBO:
             uses[use_count++] = in->src0;
             if (in->src1) uses[use_count++] = in->src1;
-            if (in->dst) return -EINVAL;
+            if (in->dst || in->src2) return -EINVAL;
             break;
         case SGPU_XIRP_END:
-            if (in->dst || in->src0 || in->src1 || i + 1u != program->count)
+            if (in->dst || in->src0 || in->src1 || in->src2 ||
+                i + 1u != program->count)
                 return -EINVAL;
             break;
         default:
@@ -81,12 +92,15 @@ int sgpu_xirp_allocate(const struct sgpu_xirp_program *program,
         for (unsigned u = 0; u < use_count; u++) {
             v = uses[u];
             if (!v || v > SGPU_XIRP_MAX_VALUE_ID || !defined[v]) return -EINVAL;
+            if ((in->opcode == SGPU_XIRP_SELECT && u == 0) != predicate[v])
+                return -EINVAL;
             a.live_end[v] = (uint8_t)i;
         }
         if (has_dst) {
             v = in->dst;
             if (!v || v > SGPU_XIRP_MAX_VALUE_ID || defined[v]) return -EINVAL;
             defined[v] = true;
+            predicate[v] = in->opcode == SGPU_XIRP_CMP_ULT;
             a.live_start[v] = a.live_end[v] = (uint8_t)i;
             if (in->opcode == SGPU_XIRP_LOAD_LOCAL_ID_X) fixed[v] = true;
         } else if (in->dst) {
@@ -114,7 +128,7 @@ int sgpu_xirp_allocate(const struct sgpu_xirp_program *program,
         for (v = 1; v <= SGPU_XIRP_MAX_VALUE_ID; v++) {
             uint8_t reg, preferred = 0xff;
             bool found = false;
-            if (!defined[v] || fixed[v] || a.live_start[v] != i) continue;
+            if (!defined[v] || fixed[v] || predicate[v] || a.live_start[v] != i) continue;
             /* Prefer a dying src0. This naturally produces two-address code,
              * reduces moves, and matches the measured GFX11 ALU sequences. */
             if (program->instr[i].src0 &&
@@ -466,7 +480,7 @@ static unsigned emit_vop2_imm(uint32_t *out, unsigned n, uint32_t opcode,
  * loads, and the VGPRs are v0 plus v1 when an address register is live. */
 static void note_usage(struct sgpu_shader_usage *u, unsigned num_vgprs, unsigned max_sgpr,
                        unsigned exec_words, unsigned slots, bool reads_thread_id_x,
-                       bool reads_thread_id_y)
+                       bool reads_thread_id_y, bool reads_block_id_x)
 {
     if (!u) return;
     memset(u, 0, sizeof(*u));
@@ -477,6 +491,7 @@ static void note_usage(struct sgpu_shader_usage *u, unsigned num_vgprs, unsigned
     u->wave_size = 64u;
     u->reads_thread_id[0] = reads_thread_id_x;
     u->reads_thread_id[1] = reads_thread_id_y;
+    u->reads_block_id[0] = reads_block_id_x;
     u->exec_bytes = exec_words * (uint32_t)sizeof(uint32_t);
     u->descriptor_slots = (uint8_t)slots;
 }
@@ -537,7 +552,7 @@ static int encode_push(const struct sgpu_xirp_program *p, uint32_t *out,
     /* The suffix loads a descriptor into s[4:7] and moves through s2/s3, so
      * the push template occupies s0..s7; it only ever writes v0.  It reads no
      * launch value: the datum comes from user data, not from the thread id. */
-    note_usage(usage, 1, 7, n, 1, false, false);
+    note_usage(usage, 1, 7, n, 1, false, false, false);
     finish(out, n);
     return 0;
 }
@@ -652,6 +667,41 @@ static unsigned emit_vop2_reg(uint32_t *out, unsigned n, uint8_t alu, unsigned d
     return n;
 }
 
+/* v_not_b32 v<dst>, v<src> -- VOP1 opcode 0x37.  The source uses the VGPR
+ * namespace (0x100+n).  ACO emitted 0x7e026f01 for v1 <- ~v1 on this device. */
+static unsigned emit_vnot(uint32_t *out, unsigned n, unsigned dst, unsigned src)
+{
+    out[n++] = 0x7e000000u | ((dst & 0xffu) << 17) | (0x37u << 9) |
+               (0x100u + (src & 0xffu));
+    return n;
+}
+
+/* v_mov_b32 v<dst>, s<src>.  The ACO workgroup-id probe emitted 0x7e000201
+ * for v0 <- s1 and separately proved TGID.x arrives in s3. */
+static unsigned emit_vmov_sgpr(uint32_t *out, unsigned n, unsigned dst, unsigned src)
+{
+    out[n++] = 0x7e000200u | ((dst & 0xffu) << 17) | (src & 0xffu);
+    return n;
+}
+
+/* v_cmp_lt_u32 vcc, v<src0>, v<src1> -- VOPC opcode 0x49. */
+static unsigned emit_vcmp_ult(uint32_t *out, unsigned n, unsigned src0, unsigned src1)
+{
+    out[n++] = 0x7c000000u | (0x49u << 17) | ((src1 & 0xffu) << 9) |
+               (0x100u + (src0 & 0xffu));
+    return n;
+}
+
+/* v_cndmask_b32 v<dst>, v<false>, v<true>, vcc -- one-word VOP2 form with
+ * implicit VCC.  ACO emitted 0x02080704 for dst=v4, false=v4, true=v3. */
+static unsigned emit_vcndmask(uint32_t *out, unsigned n, unsigned dst,
+                              unsigned false_src, unsigned true_src)
+{
+    out[n++] = 0x02000000u | ((dst & 0xffu) << 17) |
+               ((true_src & 0xffu) << 9) | (0x100u + (false_src & 0xffu));
+    return n;
+}
+
 /* Per-instruction domain check.  Every restriction the fixed-shape encoder
  * expressed as a whole-program condition is stated here against one
  * instruction, so a longer program is checked by the same rules rather than
@@ -662,15 +712,22 @@ static int validate_sequence(const struct sgpu_xirp_program *p,
 {
     unsigned i;
     uint8_t launch_value = 0;
+    uint8_t live_predicate = 0;
     bool seen_store = false;
 
     for (i = 0; i < p->count; i++) {
         const struct sgpu_xirp_instr *in = &p->instr[i];
+        if (in->opcode != SGPU_XIRP_SELECT && in->src2) return -EINVAL;
         switch (in->opcode) {
         case SGPU_XIRP_LOAD_LOCAL_ID_X:
             if (!(prof && prof->local_id_x)) return -ENOTSUP;
             if (in->set || in->binding || in->byte_offset || in->imm) return -EINVAL;
             launch_value = in->dst;
+            break;
+        case SGPU_XIRP_LOAD_WORKGROUP_ID_X:
+            if (!(prof && prof->workgroup_id_x)) return -ENOTSUP;
+            if (in->set || in->binding || in->byte_offset || in->imm || in->alu ||
+                in->src0 || in->src1 || in->src2) return -EINVAL;
             break;
         case SGPU_XIRP_CONST:
             if (!(prof && prof->const_value)) return -ENOTSUP;
@@ -704,6 +761,27 @@ static int validate_sequence(const struct sgpu_xirp_program *p,
             if (!in->src0 || !in->src1) return -EINVAL;
             if (!in->alu || in->alu > SGPU_ALU_LAST) return -ENOTSUP;
             if (!(prof && prof->alu_vop2)) return -ENOTSUP;
+            break;
+        case SGPU_XIRP_NOT:
+            if (in->set || in->binding || in->byte_offset || in->imm || in->alu ||
+                in->src1 || in->src2 || !in->src0) return -EINVAL;
+            if (!(prof && prof->alu_vop1)) return -ENOTSUP;
+            break;
+        case SGPU_XIRP_CMP_ULT:
+            if (in->set || in->binding || in->byte_offset || in->imm || in->alu ||
+                in->src2 || !in->src0 || !in->src1) return -EINVAL;
+            if (!(prof && prof->compare_select)) return -ENOTSUP;
+            /* VCC is one physical predicate.  Do not silently let a second
+             * comparison overwrite a still-live first one. */
+            if (live_predicate) return -ENOTSUP;
+            live_predicate = in->dst;
+            break;
+        case SGPU_XIRP_SELECT:
+            if (in->set || in->binding || in->byte_offset || in->imm || in->alu ||
+                !in->src0 || !in->src1 || !in->src2) return -EINVAL;
+            if (!(prof && prof->compare_select)) return -ENOTSUP;
+            if (in->src0 != live_predicate) return -ENOTSUP;
+            live_predicate = 0;
             break;
         case SGPU_XIRP_ADD:
             if (in->set || in->binding || in->byte_offset) return -EINVAL;
@@ -754,6 +832,7 @@ static int validate_sequence(const struct sgpu_xirp_program *p,
             break;
         }
         case SGPU_XIRP_END:
+            if (live_predicate) return -ENOTSUP;
             break;
         default:
             return -ENOTSUP;
@@ -789,6 +868,7 @@ static int emit_sequence(const struct sgpu_xirp_program *p,
     struct vm_state vm = {0, false};
     unsigned n = 0, i;
     uint8_t launch_value = 0;
+    uint8_t block_value = 0;
     bool reads_y = false;
 
     memset(out, 0, SGPU_ADD_PROGRAM_BYTES);
@@ -796,6 +876,14 @@ static int emit_sequence(const struct sgpu_xirp_program *p,
     out[n++] = 0xbf840003; /* s_cbranch_scc0 +3  */
     out[n++] = 0xbe804780; /* s_getpc_b64 s[0:1] */
     out[n++] = 0xbe800002; /* s_mov_b32 s0, s2   */
+    /* TGID.x is a system SGPR appended after the three user SGPRs, hence s3.
+     * Preserve it in its allocated VGPR before loading slot 0 into s[0:3]. */
+    for (i = 0; i < p->count; i++)
+        if (p->instr[i].opcode == SGPU_XIRP_LOAD_WORKGROUP_ID_X) {
+            block_value = p->instr[i].dst;
+            n = emit_vmov_sgpr(out, n, alloc->physical[block_value], 3);
+            break;
+        }
     for (unsigned slot = b->count; slot-- > 1;)
         n = emit_descriptor_load(out, n, slot * 4, slot * SGPU_XIRP_DESCRIPTOR_STRIDE);
     n = emit_descriptor_load(out, n, 0, 0);
@@ -805,15 +893,20 @@ static int emit_sequence(const struct sgpu_xirp_program *p,
         const unsigned d = alloc->physical[in->dst];
         const unsigned s0 = alloc->physical[in->src0];
         const unsigned s1 = in->src1 ? alloc->physical[in->src1] : 0u;
+        const unsigned s2 = in->src2 ? alloc->physical[in->src2] : 0u;
 
         /* Any read of a value still in flight needs the vector wait first. */
-        if (vm_in_flight(&vm, in->src0) || vm_in_flight(&vm, in->src1))
+        if (vm_in_flight(&vm, in->src0) || vm_in_flight(&vm, in->src1) ||
+            vm_in_flight(&vm, in->src2))
             n = vm_wait(out, n, &vm);
 
         switch (in->opcode) {
         case SGPU_XIRP_LOAD_LOCAL_ID_X:
             /* Costs no instruction: wave launch already placed it. */
             launch_value = in->dst;
+            break;
+        case SGPU_XIRP_LOAD_WORKGROUP_ID_X:
+            /* Copied from s3 in the prolog, before descriptor loads. */
             break;
         case SGPU_XIRP_CONST:
             n = emit_vmov_literal(out, n, d, in->imm);
@@ -838,6 +931,15 @@ static int emit_sequence(const struct sgpu_xirp_program *p,
             break;
         case SGPU_XIRP_ALU:
             n = emit_vop2_reg(out, n, in->alu, d, s0, s1);
+            break;
+        case SGPU_XIRP_NOT:
+            n = emit_vnot(out, n, d, s0);
+            break;
+        case SGPU_XIRP_CMP_ULT:
+            n = emit_vcmp_ult(out, n, s0, s1);
+            break;
+        case SGPU_XIRP_SELECT:
+            n = emit_vcndmask(out, n, d, s1, s2);
             break;
         case SGPU_XIRP_LOAD_SSBO: {
             const int slot = resolve(b, in->set, in->binding);
@@ -868,8 +970,9 @@ static int emit_sequence(const struct sgpu_xirp_program *p,
          * s[4*slot:4*slot+3] for the highest descriptor slot loaded. */
         unsigned max_sgpr = 4u * (b->count - 1u) + 3u;
         if (max_sgpr < 2u) max_sgpr = 2u;
+        if (block_value && max_sgpr < 3u) max_sgpr = 3u;
         note_usage(usage, alloc->num_vgprs, max_sgpr, n, b->count,
-                   launch_value != 0, reads_y);
+                   launch_value != 0, reads_y, block_value != 0);
     }
     finish(out, n);
     return 0;
@@ -911,7 +1014,7 @@ static int encode_ssbo(const struct sgpu_xirp_program *p,
                 out[i] = shape_b[i];
             out[0x1c / 4] = pl.load_off;
             note_usage(usage, 1, 3, sizeof(shape_b) / sizeof(shape_b[0]), 1,
-                       false, false);
+                       false, false, false);
             finish(out, sizeof(shape_b) / sizeof(shape_b[0]));
             return 0;
         }
@@ -1081,16 +1184,16 @@ int sgpu_xirp_build_lane_add_xy8(uint32_t load_set, uint32_t load_binding,
     const uint8_t address = 5, loaded = 6, sum = 7;
     if (!out) return -EINVAL;
     memset(&p, 0, sizeof(p));
-    p.instr[0] = (struct sgpu_xirp_instr){SGPU_XIRP_LOAD_LOCAL_ID_X, packed, 0, 0, 0, 0, 0, 0, 0};
-    p.instr[1] = (struct sgpu_xirp_instr){SGPU_XIRP_LSHR_IMM, y, packed, 0, 10, 0, 0, 0, 0};
-    p.instr[2] = (struct sgpu_xirp_instr){SGPU_XIRP_AND_IMM, x, packed, 0, 7, 0, 0, 0, 0};
-    p.instr[3] = (struct sgpu_xirp_instr){SGPU_XIRP_LSHL_ADD, index, y, x, 3, 0, 0, 0, 0};
-    p.instr[4] = (struct sgpu_xirp_instr){SGPU_XIRP_SCALE, address, index, 0, 4, 0, 0, 0, 0};
+    p.instr[0] = (struct sgpu_xirp_instr){SGPU_XIRP_LOAD_LOCAL_ID_X, packed, 0, 0, 0, 0, 0, 0, 0, 0};
+    p.instr[1] = (struct sgpu_xirp_instr){SGPU_XIRP_LSHR_IMM, y, packed, 0, 10, 0, 0, 0, 0, 0};
+    p.instr[2] = (struct sgpu_xirp_instr){SGPU_XIRP_AND_IMM, x, packed, 0, 7, 0, 0, 0, 0, 0};
+    p.instr[3] = (struct sgpu_xirp_instr){SGPU_XIRP_LSHL_ADD, index, y, x, 3, 0, 0, 0, 0, 0};
+    p.instr[4] = (struct sgpu_xirp_instr){SGPU_XIRP_SCALE, address, index, 0, 4, 0, 0, 0, 0, 0};
     p.instr[5] = (struct sgpu_xirp_instr){SGPU_XIRP_LOAD_SSBO, loaded, 0, address, 0,
-                                         load_set, load_binding, 0, 0};
-    p.instr[6] = (struct sgpu_xirp_instr){SGPU_XIRP_ADD, sum, loaded, 0, add_constant, 0, 0, 0, 0};
+                                         load_set, load_binding, 0, 0, 0};
+    p.instr[6] = (struct sgpu_xirp_instr){SGPU_XIRP_ADD, sum, loaded, 0, add_constant, 0, 0, 0, 0, 0};
     p.instr[7] = (struct sgpu_xirp_instr){SGPU_XIRP_STORE_SSBO, 0, sum, address, 0,
-                                         store_set, store_binding, 0, 0};
+                                         store_set, store_binding, 0, 0, 0};
     p.instr[8].opcode = SGPU_XIRP_END;
     p.count = 9;
     *out = p;

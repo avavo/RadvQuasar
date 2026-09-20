@@ -188,11 +188,10 @@ sgpu_abi_check_layout(const struct sgpu_abi_layout *layout,
         *reason = SGPU_CONFIG_REJECT_THREAD_ID_CLASH;
         return -ENOTSUP;
     }
-    /* A program that reads a workgroup id needs TGID_*_EN, which puts the id
-     * in the SGPR just past the user SGPRs.  Nothing emits that read today,
-     * so refuse rather than silently dispatching a grid whose workgroups all
-     * compute the same address. */
-    if (usage->reads_block_id[0] || usage->reads_block_id[1] || usage->reads_block_id[2] ||
+    /* TGID.x is now copied from the measured s3 launch location before the
+     * descriptor prolog overwrites s[0:3]. Y/Z and TG_SIZE still have no
+     * emitter. */
+    if (usage->reads_block_id[1] || usage->reads_block_id[2] ||
         usage->reads_local_invocation_index) {
         *reason = SGPU_CONFIG_REJECT_BLOCK_ID;
         return -ENOTSUP;
@@ -201,6 +200,13 @@ sgpu_abi_check_layout(const struct sgpu_abi_layout *layout,
     /* User SGPRs.  The prolog reads the set-0 pointer from s2, so the layout
      * has to place at least three. */
     if (!layout->user_sgpr_count || layout->user_sgpr_count > profile->max_user_sgprs) {
+        *reason = SGPU_CONFIG_REJECT_USER_SGPRS;
+        return -ENOTSUP;
+    }
+    /* The encoder's measured TGID copy is v_mov_b32 ..., s3.  RADV appends
+     * system SGPRs after user SGPRs, so this is valid only for the observed
+     * three-user-SGPR layout. */
+    if (usage->reads_block_id[0] && layout->user_sgpr_count != 3u) {
         *reason = SGPU_CONFIG_REJECT_USER_SGPRS;
         return -ENOTSUP;
     }
