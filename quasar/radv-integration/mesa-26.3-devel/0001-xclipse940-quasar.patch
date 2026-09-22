@@ -222,7 +222,7 @@ index ea67cbf1c2b..34cf4f0a587 100644
        color_write_policy = V_028410_CACHE_LRU_WR;
        color_read_policy = V_028410_CACHE_LRU_RD;
 diff --git a/src/amd/common/ac_cmdbuf.h b/src/amd/common/ac_cmdbuf.h
-index ccf15c9dcca..09d47d8b3aa 100644
+index ccf15c9dcca..252748e6887 100644
 --- a/src/amd/common/ac_cmdbuf.h
 +++ b/src/amd/common/ac_cmdbuf.h
 @@ -12,9 +12,25 @@
@@ -230,7 +230,7 @@ index ccf15c9dcca..09d47d8b3aa 100644
  #include "ac_pm4.h"
  #include "sid.h"
 +#include "ac_titan_regmap.h"
-+#include "ac_mariner_regmap.h"
++#include "ac_magellan_regmap.h"
  
  #include "util/bitset.h"
  
@@ -255,21 +255,21 @@ index ccf15c9dcca..09d47d8b3aa 100644
     __cs = NULL;                        \
  } while (0)
  
-+/* ac_mariner_regmap's table is empty (identity) until entries measured on Mariner (940) that
-+ * genuinely diverge from MGFX1/CHIP_TITAN exist -- see ac_mariner_regmap.h. Chaining it after
++/* ac_magellan_regmap's table is empty (identity) until entries measured on Magellan (940) that
++ * genuinely diverge from MGFX1/CHIP_TITAN exist -- see ac_magellan_regmap.h. Chaining it after
 + * ac_titan_remap_dw is safe: at most one of the two is ever non-identity for a given register on
 + * a real device, and each already checks its own _active flag. */
 +static inline uint32_t
 +ac_xclipse_remap_dw(uint32_t base, uint32_t dw)
 +{
-+   return ac_mariner_remap_dw(base, ac_titan_remap_dw(base, dw));
++   return ac_magellan_remap_dw(base, ac_titan_remap_dw(base, dw));
 +}
 +
 +static inline void
 +ac_xclipse_check_run(uint32_t base, uint32_t dw, uint32_t num)
 +{
 +   ac_titan_check_run(base, dw, num);
-+   ac_mariner_check_run(base, dw, num);
++   ac_magellan_check_run(base, dw, num);
 +}
 +
  /* Packet building helpers. Don't use directly. */
@@ -360,7 +360,7 @@ index 9e12b68953a..376fd53ad10 100644
  }
  
 diff --git a/src/amd/common/ac_gpu_info.c b/src/amd/common/ac_gpu_info.c
-index b864271c25f..5d91313add4 100644
+index b864271c25f..3b82a2fdc1c 100644
 --- a/src/amd/common/ac_gpu_info.c
 +++ b/src/amd/common/ac_gpu_info.c
 @@ -5,6 +5,7 @@
@@ -380,7 +380,7 @@ index b864271c25f..5d91313add4 100644
 +#include <android/log.h>
  #include "amdgfxregs.h"
 +#include "ac_titan_regmap.h"
-+#include "ac_mariner_regmap.h"
++#include "ac_magellan_regmap.h"
 +
 +/* TITAN's register remap is a global: __ac_cmdbuf_set_reg_seq() has no device pointer.
 + * See ac_titan_regmap.h. */
@@ -391,10 +391,10 @@ index b864271c25f..5d91313add4 100644
 +int ac_titan_cb_view_slot = -1;
 +uint32_t ac_titan_regmap_hits = 0;
 +
-+/* Mariner's own (currently empty/identity) table; see ac_mariner_regmap.h for why the 940's real
++/* Magellan's own (currently empty/identity) table; see ac_magellan_regmap.h for why the 940's real
 + * register handling lives in the RADV_XCLIPSE_MGFX2 block below instead, not here. */
-+bool ac_mariner_regmap_active = false;
-+uint32_t ac_mariner_regmap_hits = 0;
++bool ac_magellan_regmap_active = false;
++uint32_t ac_magellan_regmap_hits = 0;
 +
 +#define AC_TITAN_CTX_DWORDS ((SI_CONTEXT_REG_END - SI_CONTEXT_REG_OFFSET) / 4)
 +#define AC_TITAN_SH_DWORDS  ((SI_SH_REG_END - SI_SH_REG_OFFSET) / 4)
@@ -490,10 +490,10 @@ index b864271c25f..5d91313add4 100644
 +             base, dw, num, k, dk, d0 + k);
 +}
 +
-+/* Mariner's counterpart; unreachable today since ac_mariner_regmap.h's table is identity, kept so
++/* Magellan's counterpart; unreachable today since ac_magellan_regmap.h's table is identity, kept so
 + * the call site never has to change when entries are added. */
 +void
-+ac_mariner_report_split_run(uint32_t base, uint32_t dw, uint32_t num, uint32_t d0, uint32_t dk,
++ac_magellan_report_split_run(uint32_t base, uint32_t dw, uint32_t num, uint32_t d0, uint32_t dk,
 +                            uint32_t k)
 +{
 +   static uint32_t seen[64];
@@ -506,7 +506,7 @@ index b864271c25f..5d91313add4 100644
 +   if (n_seen < ARRAY_SIZE(seen))
 +      seen[n_seen++] = key;
 +
-+   RADV_LOGI("[XCLIPSE] MARINER SPLIT-RUN base=0x%05x dw=0x%03x num=%u : dw+%u lands at 0x%03x, "
++   RADV_LOGI("[XCLIPSE] MAGELLAN SPLIT-RUN base=0x%05x dw=0x%03x num=%u : dw+%u lands at 0x%03x, "
 +             "not 0x%03x -- this emission site must be split",
 +             base, dw, num, k, dk, d0 + k);
 +}
@@ -849,15 +849,20 @@ index b864271c25f..5d91313add4 100644
        case FAMILY_RMB:
           identify_chip(REMBRANDT);
           break;
-@@ -804,6 +1182,107 @@ ac_identify_chip(struct radeon_info *info, const struct drm_amdgpu_info_device *
+@@ -804,6 +1182,117 @@ ac_identify_chip(struct radeon_info *info, const struct drm_amdgpu_info_device *
        return false;
     }
  
 +   /* CHIP_TITAN: the 530 as its own family (RADV_XCLIPSE_TITAN).
 +    * TITAN is its AMD codename (MGFX_MOD 0x30 = AMDGPU_IS_MGFX1_MID; the 920 is MOD 0x60 GEN 0,
 +    * VOYAGER). Its context register map differs per block (ac_titan_regmap.h). gfx_level stays
-+    * GFX10_3; the GFX11 shader core is carried by gfx11_shader_core. */
-+   if (info->xclipse_model == AC_XCLIPSE_530) {
++    * GFX10_3; the GFX11 shader core is carried by gfx11_shader_core.
++    *
++    * 540 ("Ariel") and 550 ("Triton") reuse this path rather than getting one of their own --
++    * ac_detect_xclipse_model() cannot select either yet (no signature measured), so this is inert
++    * until it can. */
++   if (info->xclipse_model == AC_XCLIPSE_530 || info->xclipse_model == AC_XCLIPSE_540 ||
++       info->xclipse_model == AC_XCLIPSE_550) {
 +      const char *tsrc = "default";
 +      int twant = xclipse_knob_int("RADV_XCLIPSE_TITAN", "debug.radv_xclipse_titan", &tsrc);
 +
@@ -891,12 +896,17 @@ index b864271c25f..5d91313add4 100644
 +      }
 +   }
 +
-+   /* Mariner (this project's own name for Xclipse 940 / Exynos 2400, MGFX2 in the vendor's own
-+    * naming) uses the same register offsets as MGFX1 (Xclipse 530, CHIP_TITAN) for every register
-+    * shared by gc_10_4_0_offset_m1.h and gc_10_4_0_offset_m2.h (3740/3740 names, no differing
-+    * offsets). Reuse the generated kernel register map, but keep CHIP_VANGOGH: the shader-core/
-+    * ISA choice for the 940 is independently established by the working compute path. */
-+   if (info->xclipse_model == AC_XCLIPSE_940) {
++   /* Magellan (this project's own name for Xclipse 940 / Exynos 2400, "Magellan" as a display
++    * name, MGFX2 in the vendor's own naming) uses the same register offsets as MGFX1 (Xclipse
++    * 530, CHIP_TITAN) for every register shared by gc_10_4_0_offset_m1.h and
++    * gc_10_4_0_offset_m2.h (3740/3740 names, no differing offsets). Reuse the generated kernel
++    * register map, but keep CHIP_VANGOGH: the shader-core/ISA choice for the 940 is independently
++    * established by the working compute path.
++    *
++    * 950 ("Galileo") and 960 ("Juno") reuse this path rather than getting one of their own -- same
++    * caveat as 540/550 above: inert until ac_detect_xclipse_model() can actually select them. */
++   if (info->xclipse_model == AC_XCLIPSE_940 || info->xclipse_model == AC_XCLIPSE_950 ||
++       info->xclipse_model == AC_XCLIPSE_960) {
 +      const char *msrc = "default";
 +      int mwant = xclipse_knob_int("RADV_XCLIPSE_MGFX2", "debug.radv_xclipse_mgfx2", &msrc);
 +
@@ -957,7 +967,7 @@ index b864271c25f..5d91313add4 100644
  
  #define VCN_IP_VERSION(mj, mn, rv) (((mj) << 16) | ((mn) << 8) | (rv))
  
-@@ -930,6 +1409,11 @@ ac_identify_chip(struct radeon_info *info, const struct drm_amdgpu_info_device *
+@@ -930,6 +1419,11 @@ ac_identify_chip(struct radeon_info *info, const struct drm_amdgpu_info_device *
        info->rt_ip_version = RT_1_1;
  
     info->family_id = device_info->family;
@@ -969,7 +979,7 @@ index b864271c25f..5d91313add4 100644
     info->chip_external_rev = device_info->external_rev;
     info->chip_rev = device_info->chip_rev;
  
-@@ -1110,6 +1594,11 @@ void ac_fill_feature_info(struct radeon_info *info, const struct drm_amdgpu_info
+@@ -1110,6 +1604,11 @@ void ac_fill_feature_info(struct radeon_info *info, const struct drm_amdgpu_info
     info->has_gpuvm_fault_query = info->drm_minor >= 55;
     info->has_tmz_support = device_info->ids_flags & AMDGPU_IDS_FLAGS_TMZ;
  
@@ -981,7 +991,7 @@ index b864271c25f..5d91313add4 100644
     /* On GFX8, the TBA/TMA registers can be configured from the userspace.
      * On GFX9+, they are privileged registers and they need to be configured
      * from the kernel but it's not suppported yet.
-@@ -1122,6 +1611,20 @@ void ac_fill_feature_info(struct radeon_info *info, const struct drm_amdgpu_info
+@@ -1122,6 +1621,20 @@ void ac_fill_feature_info(struct radeon_info *info, const struct drm_amdgpu_info
      */
     info->has_clear_state = info->gfx_level >= GFX7 && info->gfx_level < GFX11;
  
@@ -1002,16 +1012,16 @@ index b864271c25f..5d91313add4 100644
     info->has_distributed_tess =
        info->gfx_level >= GFX10 || (info->gfx_level >= GFX8 && info->max_se >= 2);
  
-@@ -1365,6 +1868,8 @@ void ac_fill_hw_info(struct radeon_info *info, const struct drm_amdgpu_info_devi
+@@ -1365,6 +1878,8 @@ void ac_fill_hw_info(struct radeon_info *info, const struct drm_amdgpu_info_devi
           pc_lines = 512;
           break;
        case CHIP_VANGOGH:
 +      case CHIP_TITAN:
-+      case CHIP_MARINER:
++      case CHIP_MAGELLAN:
        case CHIP_REMBRANDT:
        case CHIP_RAPHAEL_MENDOCINO:
           pc_lines = 256;
-@@ -1494,10 +1999,22 @@ ac_query_gpu_info(int fd, void *dev_p, struct radeon_info *info,
+@@ -1494,10 +2009,22 @@ ac_query_gpu_info(int fd, void *dev_p, struct radeon_info *info,
     info->is_amdgpu = true;
  
     if (info->drm_minor < 54) {
@@ -1038,7 +1048,7 @@ index b864271c25f..5d91313add4 100644
  
     if (ac_drm_device_get_sync_provider(dev)->wait == NULL) {
 diff --git a/src/amd/common/ac_gpu_info.h b/src/amd/common/ac_gpu_info.h
-index f0ecf6e3dcc..70256184f94 100644
+index f0ecf6e3dcc..1728333a30c 100644
 --- a/src/amd/common/ac_gpu_info.h
 +++ b/src/amd/common/ac_gpu_info.h
 @@ -106,6 +106,9 @@ struct amd_ip_info {
@@ -1051,7 +1061,7 @@ index f0ecf6e3dcc..70256184f94 100644
     uint32_t max_waves_per_simd;
     uint32_t num_physical_sgprs_per_simd;
     uint32_t num_physical_wave64_vgprs_per_simd;
-@@ -233,6 +236,16 @@ struct ac_compiler_info {
+@@ -233,6 +236,33 @@ struct ac_compiler_info {
     uint32_t reserved : 2;
  };
  
@@ -1062,13 +1072,30 @@ index f0ecf6e3dcc..70256184f94 100644
 +   AC_XCLIPSE_920,       /* s5e9925/s5e9935, MGFX0, kernel family VGH(144), 6 CU, 4 L2 */
 +   AC_XCLIPSE_530,       /* s5e8845, MGFX1_MID, kernel family MGFX(147), 2 CU, 1 L2 */
 +   AC_XCLIPSE_940,       /* s5e9945, MGFX2, kernel family MGFX(147), 12 CU */
++   /* Reserved identities (Titan/530-grouped and Magellan/940-grouped, per the project's naming):
++    * no ro.soc.model or chip_rev signature has been measured for any of these chips, so
++    * ac_detect_xclipse_model() has no case that can ever select them. They exist so
++    * radv_xclipse_display_name() and the pc_lines switches already have a slot ready, without
++    * inventing a detection heuristic this project has no evidence for. Once a real device's
++    * ro.soc.model/chip_rev is known, add it to ac_detect_xclipse_model() and these become
++    * reachable; nothing else needs to change.
++    *
++    * The "gfx1NNN" numbers below are the project's own reference/documentation labels, not
++    * verified LLVM/AMDGPU target names -- ac_get_llvm_processor_name() (amd_family.c) keeps
++    * returning "gfx1100" for CHIP_TITAN/CHIP_MAGELLAN exactly as tested, because that string is
++    * also read by ACO's own disassembler (aco_print_asm.cpp), not just printed for humans; an
++    * unverified target name there is a real crash/garbage-output risk, not a cosmetic one. */
++   AC_XCLIPSE_540,       /* Xclipse 540, "Ariel"  (ref: gfx1104) -- reuses the 530 register path */
++   AC_XCLIPSE_550,       /* Xclipse 550, "Triton" (ref: gfx1104) -- reuses the 530 register path */
++   AC_XCLIPSE_950,       /* Xclipse 950, "Galileo" (ref: gfx1102) -- reuses the 940 register path */
++   AC_XCLIPSE_960,       /* Xclipse 960, "Juno"    (ref: gfx1201) -- reuses the 940 register path */
 +   AC_XCLIPSE_UNKNOWN,   /* a 0x73A0 whose SoC we do not recognise -- treat conservatively */
 +};
 +
  struct radeon_info {
     /* Device info. */
     char marketing_name[64];
-@@ -273,6 +286,16 @@ struct radeon_info {
+@@ -273,6 +303,16 @@ struct radeon_info {
     uint32_t pci_rev_id;
     enum radeon_family family;
     enum amd_gfx_level gfx_level;
@@ -1183,11 +1210,11 @@ index 3843b2519ca..ce5c85cf5bd 100644
  MESAPROC int ac_drm_read_mm_registers(ac_drm_device *dev, unsigned dword_offset, unsigned count,
                                    uint32_t instance, uint32_t flags, uint32_t *values) TAIL;
  MESAPROC int ac_drm_query_hw_ip_count(ac_drm_device *dev, unsigned type, uint32_t *count) TAIL;
-diff --git a/src/amd/common/ac_mariner_regmap.h b/src/amd/common/ac_mariner_regmap.h
+diff --git a/src/amd/common/ac_magellan_regmap.h b/src/amd/common/ac_magellan_regmap.h
 new file mode 100644
-index 00000000000..9079395f4ac
+index 00000000000..d3734cb19e5
 --- /dev/null
-+++ b/src/amd/common/ac_mariner_regmap.h
++++ b/src/amd/common/ac_magellan_regmap.h
 @@ -0,0 +1,113 @@
 +/*
 + * Copyright 2026 Quasar project contributors
@@ -1195,7 +1222,7 @@ index 00000000000..9079395f4ac
 + */
 +
 +/*
-+ * ac_mariner_regmap.h -- Mariner is this project's own name for Samsung Xclipse 940 / Exynos 2400
++ * ac_magellan_regmap.h -- Magellan is this project's own name for Samsung Xclipse 940 / Exynos 2400
 + * (chip_rev 0x02600200, gen=2 mod=0x60), the S926B this project measures against.
 + *
 + * IMPORTANT, found after this file was first written: the 940's register handling is NOT missing
@@ -1219,10 +1246,10 @@ index 00000000000..9079395f4ac
 + * shared between MGFX1 and MGFX2 -- i.e. anywhere the 3740/3740 identical-offset claim above turns
 + * out not to hold for a register this project has not yet exercised. Every lookup here is a
 + * passthrough (returns its argument unchanged) until such an entry is measured on THIS device and
-+ * added; `ac_mariner_regmap_active` defaults to false and changes nothing while it stays that way.
++ * added; `ac_magellan_regmap_active` defaults to false and changes nothing while it stays that way.
 + */
-+#ifndef AC_MARINER_REGMAP_H
-+#define AC_MARINER_REGMAP_H
++#ifndef AC_MAGELLAN_REGMAP_H
++#define AC_MAGELLAN_REGMAP_H
 +
 +#include <stdint.h>
 +#include <stdbool.h>
@@ -1233,65 +1260,65 @@ index 00000000000..9079395f4ac
 +extern "C" {
 +#endif
 +
-+extern bool ac_mariner_regmap_active;
-+extern uint32_t ac_mariner_regmap_hits; /* stays 0 until a real entry exists (identity table). */
++extern bool ac_magellan_regmap_active;
++extern uint32_t ac_magellan_regmap_hits; /* stays 0 until a real entry exists (identity table). */
 +
 +static inline uint32_t
-+ac_mariner_ctx_dw(uint32_t dw)
++ac_magellan_ctx_dw(uint32_t dw)
 +{
 +   return dw;
 +}
 +
 +static inline uint32_t
-+ac_mariner_sh_dw(uint32_t dw)
++ac_magellan_sh_dw(uint32_t dw)
 +{
 +   return dw;
 +}
 +
 +static inline uint32_t
-+ac_mariner_remap_dw_quiet(uint32_t base, uint32_t dw)
++ac_magellan_remap_dw_quiet(uint32_t base, uint32_t dw)
 +{
-+   if (!ac_mariner_regmap_active)
++   if (!ac_magellan_regmap_active)
 +      return dw;
 +   if (base == SI_CONTEXT_REG_OFFSET)
-+      return ac_mariner_ctx_dw(dw);
++      return ac_magellan_ctx_dw(dw);
 +   if (base == SI_SH_REG_OFFSET)
-+      return ac_mariner_sh_dw(dw);
++      return ac_magellan_sh_dw(dw);
 +   return dw;
 +}
 +
 +static inline uint32_t
-+ac_mariner_remap_dw(uint32_t base, uint32_t dw)
++ac_magellan_remap_dw(uint32_t base, uint32_t dw)
 +{
 +   uint32_t out = dw;
 +
-+   if (!ac_mariner_regmap_active)
++   if (!ac_magellan_regmap_active)
 +      return dw;
 +
 +   if (base == SI_CONTEXT_REG_OFFSET)
-+      out = ac_mariner_ctx_dw(dw);
++      out = ac_magellan_ctx_dw(dw);
 +   else if (base == SI_SH_REG_OFFSET)
-+      out = ac_mariner_sh_dw(dw);
++      out = ac_magellan_sh_dw(dw);
 +
 +   if (out != dw)
-+      ac_mariner_regmap_hits++;
++      ac_magellan_regmap_hits++;
 +   return out;
 +}
 +
-+void ac_mariner_report_split_run(uint32_t base, uint32_t dw, uint32_t num, uint32_t d0, uint32_t dk,
++void ac_magellan_report_split_run(uint32_t base, uint32_t dw, uint32_t num, uint32_t d0, uint32_t dk,
 +                                 uint32_t k);
 +
 +static inline void
-+ac_mariner_check_run(uint32_t base, uint32_t dw, uint32_t num)
++ac_magellan_check_run(uint32_t base, uint32_t dw, uint32_t num)
 +{
-+   if (!ac_mariner_regmap_active || num < 2)
++   if (!ac_magellan_regmap_active || num < 2)
 +      return;
 +
-+   const uint32_t d0 = ac_mariner_remap_dw_quiet(base, dw);
++   const uint32_t d0 = ac_magellan_remap_dw_quiet(base, dw);
 +   for (uint32_t k = 1; k < num; k++) {
-+      const uint32_t dk = ac_mariner_remap_dw_quiet(base, dw + k);
++      const uint32_t dk = ac_magellan_remap_dw_quiet(base, dw + k);
 +      if (dk != d0 + k) {
-+         ac_mariner_report_split_run(base, dw, num, d0, dk, k);
++         ac_magellan_report_split_run(base, dw, num, d0, dk, k);
 +         return;
 +      }
 +   }
@@ -1301,7 +1328,7 @@ index 00000000000..9079395f4ac
 +}
 +#endif
 +
-+#endif /* AC_MARINER_REGMAP_H */
++#endif /* AC_MAGELLAN_REGMAP_H */
 diff --git a/src/amd/common/ac_pm4.c b/src/amd/common/ac_pm4.c
 index 457be67ee56..bbe1e6cbbf3 100644
 --- a/src/amd/common/ac_pm4.c
@@ -2273,7 +2300,7 @@ index 00000000000..2cd006ed498
 +
 +#endif /* AC_XCLIPSE_LOG_H */
 diff --git a/src/amd/common/amd_family.c b/src/amd/common/amd_family.c
-index 1f082271194..1690b85b279 100644
+index 1f082271194..e0ddfa5ae68 100644
 --- a/src/amd/common/amd_family.c
 +++ b/src/amd/common/amd_family.c
 @@ -167,6 +167,12 @@ const char *ac_get_llvm_processor_name(enum radeon_family family)
@@ -2281,19 +2308,19 @@ index 1f082271194..1690b85b279 100644
     case CHIP_VANGOGH:
        return "gfx1033";
 +   case CHIP_TITAN:
-+   case CHIP_MARINER:
++   case CHIP_MAGELLAN:
 +      /* The Xclipse shader core decodes GFX11 ISA (PAL compiles gfx1100) while the CP and register
-+       * state are GFX10_3: the ISA name follows the shader core. Confirmed on Mariner (S926B)
++       * state are GFX10_3: the ISA name follows the shader core. Confirmed on Magellan (S926B)
 +       * itself via CHIP_VANGOGH's identical assignment below, not inferred from CHIP_TITAN. */
 +      return "gfx1100";
     case CHIP_NAVI24:
        return "gfx1034";
     case CHIP_REMBRANDT:
 diff --git a/src/amd/common/amd_family.h b/src/amd/common/amd_family.h
-index 3a023e1b19a..e376564a6c1 100644
+index 3a023e1b19a..7e23a86f899 100644
 --- a/src/amd/common/amd_family.h
 +++ b/src/amd/common/amd_family.h
-@@ -116,6 +116,20 @@ enum radeon_family
+@@ -116,6 +116,23 @@ enum radeon_family
     CHIP_NAVI24,         /* Radeon 6400, 6500 (formerly "Beige Goby") */
     CHIP_REMBRANDT,      /* Ryzen 6000 (formerly "Yellow Carp") */
     CHIP_RAPHAEL_MENDOCINO, /* Ryzen 7000(X), Ryzen 7045, Ryzen 7020 */
@@ -2302,15 +2329,18 @@ index 3a023e1b19a..e376564a6c1 100644
 +    * listed: the 920 (MGFX0) is served by CHIP_VANGOGH, and there is no VIKING device to test.
 +    * TITAN's context register map differs per block (ac_titan_regmap.h). */
 +   CHIP_TITAN,          /* Xclipse 530, Exynos 1480  (MGFX1 MID) */
-+   /* Mariner: this project's own name for Xclipse 940 / Exynos 2400 (MGFX2, the S926B this
-+    * project measures against). Kept separate from CHIP_TITAN and unused by ac_gpu_info.c's
-+    * default 940 detection path, which deliberately keeps info->family == CHIP_VANGOGH and arms
-+    * the register remap through the RADV_XCLIPSE_MGFX2 gate instead (see ac_mariner_regmap.h and
-+    * the "MGFX2 kernel register map" block below) -- MGFX1 and MGFX2 share every context/SH
-+    * register offset per the vendor's own kernel headers, so CHIP_TITAN's already-tested table
-+    * applies directly and this enum value is not needed for that. Available for anything that
-+    * genuinely needs a distinct 940 identity later. */
-+   CHIP_MARINER,        /* Xclipse 940, Exynos 2400   (MGFX2)     */
++   /* Magellan: this project's own internal name for Xclipse 940 / Exynos 2400 (MGFX2, the S926B
++    * this project measures against); "MAGELLAN" is the on-screen display name
++    * (radv_xclipse_display_name() in radv_physical_device.c) -- the two are deliberately
++    * decoupled, so renaming the display string never touches this enum. Kept separate from
++    * CHIP_TITAN and unused by ac_gpu_info.c's default 940 detection path, which deliberately
++    * keeps info->family == CHIP_VANGOGH and arms the register remap through the
++    * RADV_XCLIPSE_MGFX2 gate instead (see ac_magellan_regmap.h and the "MGFX2 kernel register
++    * map" block below) -- MGFX1 and MGFX2 share every context/SH register offset per the
++    * vendor's own kernel headers, so CHIP_TITAN's already-tested table applies directly and this
++    * enum value is not needed for that. Available for anything that genuinely needs a distinct
++    * 940 identity later. */
++   CHIP_MAGELLAN,        /* Xclipse 940, Exynos 2400   (MGFX2)     */
     /* GFX11 (RDNA 3) */
     CHIP_NAVI31,         /* Radeon 7900 */
     CHIP_NAVI32,         /* Radeon 7800, 7700 */
@@ -29910,7 +29940,7 @@ index f1831ea1327..a5a42317021 100644
        pAllocator = vk_default_allocator();
  
 diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
-index 909db340f70..0fd7724dae8 100644
+index 909db340f70..5724260643b 100644
 --- a/src/amd/vulkan/radv_physical_device.c
 +++ b/src/amd/vulkan/radv_physical_device.c
 @@ -9,7 +9,11 @@
@@ -30201,7 +30231,7 @@ index 909db340f70..0fd7724dae8 100644
 +            .heapIndex = gart_index,
 +         };
 +      }
-    }
++   }
 +   /* If the only heap is the GTT heap relabeled DEVICE_LOCAL above, propagate the bit to its types:
 +    * UMA apps need a DEVICE_LOCAL | HOST_VISIBLE type (Winlator aborts without one), and the vendor
 +    * marks every type DEVICE_LOCAL. Placement stays GTT. */
@@ -30211,7 +30241,7 @@ index 909db340f70..0fd7724dae8 100644
 +         if (pdev->memory_properties.memoryTypes[i].heapIndex == (uint32_t)gart_index)
 +            pdev->memory_properties.memoryTypes[i].propertyFlags |= VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
 +      }
-+   }
+    }
 +
     pdev->memory_properties.memoryTypeCount = type_count;
  
@@ -30290,7 +30320,46 @@ index 909db340f70..0fd7724dae8 100644
  static bool
  radv_is_gpu_supported(const struct radeon_info *info)
  {
-@@ -2681,6 +2986,12 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
+@@ -2590,6 +2895,38 @@ radv_init_dri_options(struct radv_physical_device *pdev)
+    }
+ }
+ 
++/* Xclipse display name, shown in place of ac_get_family_name()'s result (which stays whatever it
++ * already was -- CHIP_VANGOGH for the 940 and 920, CHIP_TITAN for the 530/540/550 -- so nothing
++ * that reads info->family for ordinal/equality checks changes). Keyed on xclipse_model, which is
++ * detected independently of family and already reliable (see ac_gpu_info.c's ac_detect_xclipse_model).
++ * Every 5xx model reuses the 530 (CHIP_TITAN) register-remap path and every 9xx model reuses the
++ * 940 (RADV_XCLIPSE_MGFX2) one -- this only changes what is printed, not which path runs.
++ * AC_XCLIPSE_540/550/950/960 are reserved identities: nothing in ac_detect_xclipse_model() can
++ * select them yet (no ro.soc.model or chip_rev signature has been measured for that hardware), so
++ * they stay unreachable until a real device establishes one -- see ac_gpu_info.h. */
++static const char *
++radv_xclipse_display_name(enum ac_xclipse_model model)
++{
++   switch (model) {
++   case AC_XCLIPSE_920:
++      return "VOYAGER (VANGOGH LITE)";
++   case AC_XCLIPSE_530:
++      return "TITAN";
++   case AC_XCLIPSE_540:
++      return "ARIEL";
++   case AC_XCLIPSE_550:
++      return "TRITON";
++   case AC_XCLIPSE_940:
++      return "MAGELLAN";
++   case AC_XCLIPSE_950:
++      return "GALILEO";
++   case AC_XCLIPSE_960:
++      return "JUNO";
++   default:
++      return NULL;
++   }
++}
++
+ static VkResult
+ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm_device,
+                                 struct radv_physical_device **pdev_out)
+@@ -2681,6 +3018,12 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
     memcpy(&pdev->info, &winsys_info.base, sizeof(pdev->info));
     memcpy(&pdev->syncobj_sync_type, &winsys_info.syncobj_sync_type, sizeof(pdev->syncobj_sync_type));
  
@@ -30303,7 +30372,17 @@ index 909db340f70..0fd7724dae8 100644
     for (uint32_t p = RADEON_CTX_PRIORITY_LOW; p <= RADEON_CTX_PRIORITY_REALTIME; p++) {
        if (winsys_info.global_priority_mask & BITFIELD_BIT(p))
           pdev->global_priority_mask |= radeon_to_vk_priority(p);
-@@ -2892,6 +3203,9 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
+@@ -2770,7 +3113,8 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
+    pdev->emulate_astc = pdev->drirc.features.require_astc;
+ #endif
+ 
+-   const char *name = ac_get_family_name(pdev->info.family);
++   const char *xclipse_name = radv_xclipse_display_name(pdev->info.xclipse_model);
++   const char *name = xclipse_name ? xclipse_name : ac_get_family_name(pdev->info.family);
+    snprintf(pdev->name, sizeof(pdev->name), "AMD RADV %s%s", name, radv_get_compiler_string(pdev));
+    snprintf(pdev->marketing_name, sizeof(pdev->name), "%s (RADV %s%s)", pdev->info.marketing_name, name,
+             radv_get_compiler_string(pdev));
+@@ -2892,6 +3236,9 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
      */
     char buf[VK_UUID_SIZE * 2 + 1];
     mesa_bytes_to_hex(buf, pdev->cache_uuid, VK_UUID_SIZE);
@@ -30313,7 +30392,7 @@ index 909db340f70..0fd7724dae8 100644
     pdev->vk.disk_cache = disk_cache_create("RADV", buf, 0);
  
     pdev->disk_cache_meta =
-@@ -2967,6 +3281,8 @@ create_drm_physical_device(struct vk_instance *vk_instance, struct _drmDevice *d
+@@ -2967,6 +3314,8 @@ create_drm_physical_device(struct vk_instance *vk_instance, struct _drmDevice *d
  
     supported_device |= device->bustype == DRM_BUS_PCI && device->deviceinfo.pci->vendor_id == ATI_VENDOR_ID;
  
@@ -30322,7 +30401,7 @@ index 909db340f70..0fd7724dae8 100644
     if (!supported_device)
        return VK_ERROR_INCOMPATIBLE_DRIVER;
  
-@@ -3433,10 +3749,32 @@ radv_get_memory_budget_properties(VkPhysicalDevice physicalDevice,
+@@ -3433,10 +3782,32 @@ radv_get_memory_budget_properties(VkPhysicalDevice physicalDevice,
              ++heap;
           }
  

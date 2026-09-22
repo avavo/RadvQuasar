@@ -135,7 +135,7 @@ arrays, store condicional, laço de contagem variável, LDS/barriers, atomics e
 images/samplers. O backend os recusa com segurança, e a matriz distingue
 `UNSUPPORTED` (motivo técnico registrado) de `NOT TESTED` (não medido).
 
-## Mariner: identidade própria para o Xclipse 940
+## Magellan: identidade própria para o Xclipse 940
 
 Lendo o overlay herdado para investigar `fs_invocations=0`, apareceu um remap de registradores
 (`CHIP_TITAN`/`ac_titan_regmap.h`) nunca conectado ao caminho de emissão por-draw — só ao
@@ -144,12 +144,18 @@ preâmbulo persistente. Corrigida a fiação, mas o gate que ativa esse remap é
 diferente do nosso, e nunca ativou em nenhum teste deste projeto no S926B. Aplicá-la ao 940 por
 analogia seria a mesma extrapolação entre chips que as regras deste projeto já proíbem para o 920.
 
-Criado **Mariner** como nome e identidade próprios do projeto para o Xclipse 940/Exynos 2400/S926B
-— `CHIP_MARINER`, `ac_mariner_regmap.h` — separado de Titan (530) e do uso de Van Gogh como
-stand-in de família para o 920. A tabela de Mariner é identidade (todo dword mapeia para si mesmo)
-até existir medição real neste aparelho; o gate (`RADV_XCLIPSE_MARINER`) fica desligado por
-padrão, então nada do comportamento já medido muda. Detalhe completo em
-[quasar/docs/graphics-evidence.md](quasar/docs/graphics-evidence.md) §0b–§0e.
+Criado **Magellan** como nome e identidade próprios do projeto para o Xclipse 940/Exynos 2400/S926B
+— `CHIP_MAGELLAN`, `ac_magellan_regmap.h` — separado de Titan (530) e do uso de Van Gogh como
+stand-in de família para o 920. A tabela de Magellan é identidade (todo dword mapeia para si mesmo)
+até existir medição real neste aparelho, e nada hoje atribui `info->family = CHIP_MAGELLAN`: o
+mecanismo que de fato roda no 940 por padrão é o gate `RADV_XCLIPSE_MGFX2` recuperado do próprio
+overlay (§0i), que mantém `family == CHIP_VANGOGH` de propósito. `CHIP_MAGELLAN` fica disponível
+para o que um dia precisar de identidade própria de verdade, sem mudar nada do que já roda.
+
+A nomenclatura completa do projeto para todos os chips Xclipse conhecidos até agora — incluindo
+Titan (530), Voyager (920) e os reservados sem detecção (Ariel/540, Triton/550, Galileo/950,
+Juno/960) — está em [quasar/docs/xclipse-naming.md](quasar/docs/xclipse-naming.md). Detalhe da
+investigação em [quasar/docs/graphics-evidence.md](quasar/docs/graphics-evidence.md) §0b–§0i.
 
 ## Gates
 

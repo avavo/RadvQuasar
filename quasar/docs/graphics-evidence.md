@@ -247,7 +247,7 @@ Isso muda o que "consertar" significa aqui. A tabela do TITAN nunca foi medida n
 nem *pode* ativar nele pelo gate atual. Ligá-la não teria dado o triângulo mesmo que funcionasse,
 porque descreve um SoC diferente (ver §0d).
 
-## 0d. Titan (530) não é o nosso chip — criado Mariner (940) como identidade própria
+## 0d. Titan (530) não é o nosso chip — criado Magellan (940) como identidade própria
 
 `src/amd/common/amd_family.h`, comentário do próprio overlay:
 
@@ -271,22 +271,22 @@ vendor driver on a 920 (VOYAGER) and a 530 (TITAN)"* — nunca num 940.
 
 Aplicar a tabela do TITAN ao nosso chip seria exatamente a extrapolação que as regras do projeto
 proíbem (`Xclipse 920 é referência arquitetural, não configuração 940 pronta` — e o mesmo vale
-para o 530). Por pedido explícito, criamos **Mariner** como identidade própria do projeto para o
+para o 530). Por pedido explícito, criamos **Magellan** como identidade própria do projeto para o
 Xclipse 940/Exynos 2400/S926B, separada de Titan (530) e de Van Gogh (920, usado como stand-in de
 family por causa do PCI ID compartilhado 0x73a0):
 
-- `CHIP_MARINER` — novo valor em `enum radeon_family`, ao lado de `CHIP_TITAN`;
-- `ac_mariner_regmap.h` — arquivo novo, estrutura paralela a `ac_titan_regmap.h`, mas **toda
-  entrada é identidade** (`ac_mariner_ctx_dw`/`sh_dw` retornam o dword sem alteração) até existir
+- `CHIP_MAGELLAN` — novo valor em `enum radeon_family`, ao lado de `CHIP_TITAN`;
+- `ac_magellan_regmap.h` — arquivo novo, estrutura paralela a `ac_titan_regmap.h`, mas **toda
+  entrada é identidade** (`ac_magellan_ctx_dw`/`sh_dw` retornam o dword sem alteração) até existir
   medição real no S926B. Nada nele reaproveita os números do Titan;
 - gate em `ac_gpu_info.c`: `if (info->xclipse_model == AC_XCLIPSE_940)`, com
-  `RADV_XCLIPSE_MARINER`/`debug.radv_xclipse_mariner` como knob opt-in — **desligado por padrão**,
+  `RADV_XCLIPSE_MAGELLAN`/`debug.radv_xclipse_magellan` como knob opt-in — **desligado por padrão**,
   e a própria atribuição de `info->family` fica atrás do knob, não incondicional, porque mudar
   `family` sem querer alteraria os dois `switch` que dependem dele (nome de ISA, `pc_lines`) para
   todo teste de compute já provado. Ligado ou desligado, o comportamento medido não muda hoje,
   porque a tabela é identidade;
 - `ac_cmdbuf.h` passa a chamar um dispatcher (`ac_xclipse_remap_dw`/`ac_xclipse_check_run`) que
-  encadeia Titan e Mariner — no máximo um dos dois é ativo por processo, e cada função já checa
+  encadeia Titan e Magellan — no máximo um dos dois é ativo por processo, e cada função já checa
   sua própria flag `_active` internamente.
 
 Isso não resolve o triângulo — não pode, dado que a tabela é vazia por construção. Estabelece a
@@ -295,7 +295,7 @@ chips que já causou confusão uma vez nesta investigação.
 
 ## 0e. Build recompilado e verificado no host; aparelho desconectado
 
-Recompilado com o `ac_mariner_regmap.h` novo: `231/231`, link limpo, zero warnings. Verificado
+Recompilado com o `ac_magellan_regmap.h` novo: `231/231`, link limpo, zero warnings. Verificado
 num worktree Git isolado que o patch reforjado (`0001-xclipse940-quasar.patch`, 90 arquivos)
 aplica de forma limpa sobre o commit `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35` e compila sozinho —
 não depende de nada residual da árvore de trabalho. `check-radv-overlay.sh` (via `zig cc` como
@@ -308,11 +308,11 @@ investigado mais a fundo aqui porque é um problema de conexão física (cabo/po
 não algo que se resolve por software neste lado. Fica pendente:
 
 - regressão completa de compute (a matriz consolidada) com o ICD reconstruído;
-- confirmar que `CHIP_MARINER`/`ac_mariner_regmap_active` continuam desligados por padrão e que
+- confirmar que `CHIP_MAGELLAN`/`ac_magellan_regmap_active` continuam desligados por padrão e que
   nada do comportamento medido antes desta sessão mudou;
 - retomar o P6 (por que o rasterizador produz `fs_invocations=0`) a partir do dump de IB que §0d
   deixou como próximo passo — agora sabendo que não é a tabela do Titan (nunca esteve ativa) nem,
-  hoje, a do Mariner (vazia por construção).
+  hoje, a do Magellan (vazia por construção).
 
 Nada disto foi marcado como `PROVEN` sem essa verificação.
 
@@ -360,8 +360,8 @@ Android arm64 qualquer, não como medição direta do 940. Resultado pendente.
 ## 0f. ADB voltou; regressão de compute confirmada, sem perda
 
 O S926B voltou a responder por USB. Rodada a matriz `test-p6-device.sh` duas vezes cada, ICD
-comprovado (`quasar-p6-20260920-01/icd.so`, 2026-09-20) e ICD reconstruído com Mariner
-(`quasar-p6-mariner-20260922/icd.so`, hoje), mesmo `vkl` (recompilado nesta sessão — o `vkl` antigo
+comprovado (`quasar-p6-20260920-01/icd.so`, 2026-09-20) e ICD reconstruído com Magellan
+(`quasar-p6-magellan-20260922/icd.so`, hoje), mesmo `vkl` (recompilado nesta sessão — o `vkl` antigo
 dos dois diretórios estava desatualizado, dando `spirv_open=FAIL`/`unknown expect mode` nos dois
 lados por igual antes da troca) e as mesmas fixtures `.spv`.
 
@@ -371,8 +371,8 @@ agora `PASS ... (matches ACO)`). Explicado sem precisar de nova hipótese: o `ic
 buildado contra o Quasar daquela data; o rebuild de hoje compilou contra o `quasar/src/*.c` atual,
 que já tinha VOP1 `not` e compare VOPC fechados por um commit posterior (ROADMAP.md, "Fechamento
 P5") — não existiam quando aquele `icd.so` foi gerado. Não é efeito desta sessão:
-`ac_mariner_regmap_active` continua desligado por padrão, confirmado no próprio log do teste —
-nenhuma linha `"family -> CHIP_MARINER"` aparece, porque o knob não foi setado.
+`ac_magellan_regmap_active` continua desligado por padrão, confirmado no próprio log do teste —
+nenhuma linha `"family -> CHIP_MAGELLAN"` aparece, porque o knob não foi setado.
 
 As demais falhas (`TGID.x`, varredura de constantes, `if`/`else`, os laços) são idênticas nos dois
 ICDs e vêm de descompasso entre a ordem de argumentos que o script atual passa e o que aquelas
@@ -380,7 +380,7 @@ fixtures/`vkl` antigos esperavam (`"unknown expect mode 0"`, igual nos dois lado
 obsoleta, não o ICD.
 
 **Resultado: nenhuma regressão de compute.** O ICD reconstruído com o wiring do Titan e a
-identidade Mariner iguala o comprovado em todo caso, e supera em dois por motivo alheio a esta
+identidade Magellan iguala o comprovado em todo caso, e supera em dois por motivo alheio a esta
 sessão.
 
 ## 6. Próximo passo
@@ -460,7 +460,7 @@ patch commitado (`0001-xclipse940-quasar.patch` no commit anterior a esta sessã
 [`recovered-20260922/0001-xclipse940-quasar-as-tested.patch`](../radv-integration/mesa-26.3-devel/recovered-20260922/0001-xclipse940-quasar-as-tested.patch).
 As três partes que faltavam:
 
-1. **`ac_gpu_info.c`, bloco `AC_XCLIPSE_940`** (o que virou "Mariner" nos comentários): arma
+1. **`ac_gpu_info.c`, bloco `AC_XCLIPSE_940`** (o que virou "Magellan" nos comentários): arma
    `ac_titan_regmap_active`/`ac_titan_regmap_level` diretamente para o 940, gated por
    `RADV_XCLIPSE_MGFX2` (default LEVEL 10, ligado por padrão — não opt-in). Justificado com
    evidência real do vendor, não por analogia entre chips: *"Xclipse 940 (MGFX2) usa os mesmos
@@ -498,10 +498,10 @@ não gera amostra nenhuma. Isso não é um caminho novo para tentar; é a prova 
   que fosse perdida, e preservada em
   [`recovered-20260922/`](../radv-integration/mesa-26.3-devel/recovered-20260922/).
 - Reconstruído `radv-xclipse/` a partir dela (não do patch commitado, que estava incompleto).
-- Meu trabalho de identidade "Mariner" (§0d) reaplicado por cima, sem tocar no mecanismo já
-  testado: `CHIP_MARINER` continua existindo como identidade disponível, mas o caminho real e
+- Meu trabalho de identidade "Magellan" (§0d) reaplicado por cima, sem tocar no mecanismo já
+  testado: `CHIP_MAGELLAN` continua existindo como identidade disponível, mas o caminho real e
   ativo por padrão para o 940 é o gate `RADV_XCLIPSE_MGFX2` existente, que mantém
-  `info->family == CHIP_VANGOGH` de propósito. `ac_mariner_regmap.h` permanece como um scaffold
+  `info->family == CHIP_VANGOGH` de propósito. `ac_magellan_regmap.h` permanece como um scaffold
   vazio (identidade) para qualquer registrador que um dia se prove **não** compartilhado entre
   MGFX1 e MGFX2 — não uma tabela nova para o que já está resolvido.
 - `0001-xclipse940-quasar.patch` regenerado a partir da árvore corrigida.
