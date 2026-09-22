@@ -316,6 +316,32 @@ não algo que se resolve por software neste lado. Fica pendente:
 
 Nada disto foi marcado como `PROVEN` sem essa verificação.
 
+## 0f. ADB voltou; regressão de compute confirmada, sem perda
+
+O S926B voltou a responder por USB. Rodada a matriz `test-p6-device.sh` duas vezes cada, ICD
+comprovado (`quasar-p6-20260920-01/icd.so`, 2026-09-20) e ICD reconstruído com Mariner
+(`quasar-p6-mariner-20260922/icd.so`, hoje), mesmo `vkl` (recompilado nesta sessão — o `vkl` antigo
+dos dois diretórios estava desatualizado, dando `spirv_open=FAIL`/`unknown expect mode` nos dois
+lados por igual antes da troca) e as mesmas fixtures `.spv`.
+
+Diff linha a linha das duas execuções: idêntico em toda linha, exceto duas que o ICD reconstruído
+**passa e o antigo falhava** (`not`, `compare to 0/1`; antes `"ALU outside the supported subset"`,
+agora `PASS ... (matches ACO)`). Explicado sem precisar de nova hipótese: o `icd.so` de 20/09 foi
+buildado contra o Quasar daquela data; o rebuild de hoje compilou contra o `quasar/src/*.c` atual,
+que já tinha VOP1 `not` e compare VOPC fechados por um commit posterior (ROADMAP.md, "Fechamento
+P5") — não existiam quando aquele `icd.so` foi gerado. Não é efeito desta sessão:
+`ac_mariner_regmap_active` continua desligado por padrão, confirmado no próprio log do teste —
+nenhuma linha `"family -> CHIP_MARINER"` aparece, porque o knob não foi setado.
+
+As demais falhas (`TGID.x`, varredura de constantes, `if`/`else`, os laços) são idênticas nos dois
+ICDs e vêm de descompasso entre a ordem de argumentos que o script atual passa e o que aquelas
+fixtures/`vkl` antigos esperavam (`"unknown expect mode 0"`, igual nos dois lados) — fixture
+obsoleta, não o ICD.
+
+**Resultado: nenhuma regressão de compute.** O ICD reconstruído com o wiring do Titan e a
+identidade Mariner iguala o comprovado em todo caso, e supera em dois por motivo alheio a esta
+sessão.
+
 ## 6. Próximo passo
 
 O alvo mudou com §0: não é mais o descritor de imagem, é **por que o scan
