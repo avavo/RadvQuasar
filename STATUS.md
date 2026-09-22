@@ -1,5 +1,27 @@
 # Quasar — Project Status
 
+> 2026-09-21/22 (P6 graphics): o triângulo ainda não renderiza, mas o defeito
+> foi isolado a uma fatia bem mais estreita. `VK_QUERY_PIPELINE_STATISTIC_
+> CLIPPING_PRIMITIVES_BIT` no S926B mede `clip_invocations=1 clip_primitives=1
+> fs_invocations=0`: o clipper/NGG produz uma primitiva válida, e o
+> **rasterizador de função fixa não gera nenhuma amostra** para ela. Um leitura
+> de imagem por descritor zerada (ACO puro, sem código Quasar) foi medida e
+> descartada como causa separada, não o bloqueio do triângulo. Confirmado
+> sistêmico (não peça defeituosa) num segundo SM-S721B com o mesmo `icd.so`
+> via coleta Termux/root. Um incidente de reprodutibilidade foi corrigido no
+> caminho: 284 linhas do overlay (gate `RADV_XCLIPSE_MGFX2`, viewport
+> intercalado, `CB_COLOR0_*` registrador-a-registrador, workarounds de
+> `SPI_PS_INPUT_*`) existiam só num cache local e nunca tinham sido commitadas;
+> recuperadas e reintegradas. O projeto ganhou nomenclatura própria para os
+> chips Xclipse — **Magellan** (940, antes "Mariner"), **Titan** (530),
+> **Voyager** (920) — com `deviceName` do Vulkan corrigido para mostrar o nome
+> certo, puramente textual. Sem regressão de compute. Bloqueado sem acesso
+> root ao S926B em si (debugfs vazio mesmo com root no segundo aparelho) ou
+> uma ferramenta de captura/trace de GPU para comparar registrador a
+> registrador com o driver vendor Samsung. [Detalhe completo](PORT_STATUS.md) ·
+> [evidência](quasar/docs/graphics-evidence.md) ·
+> [nomenclatura Xclipse](quasar/docs/xclipse-naming.md).
+
 > 2026-09-20: constantes do add varridas e controle de fluxo achatado aceito.
 > **Correção de avaliação:** dizer que "CFG bloqueia a maior parte de código
 > real" estava pessimista demais — o NIR do RADV achata `if`/`else` em `bcsel`

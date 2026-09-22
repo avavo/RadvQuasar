@@ -40,8 +40,16 @@ Addressing A/B is experimental: explicit points through byte offset0x20008
 have been verified with resources up to256KiB. This is not proof of a complete
 ISA or a generic compiler. NIR keeps its existing exact whitelist.
 The P5 compute milestone is closed with its remaining limits classified.
-Graphics now starts with the first triangle; WSI and a production-complete
-driver remain later work.
+Graphics work has started on the first triangle: it does not render yet, but
+`VK_QUERY_PIPELINE_STATISTIC_CLIPPING_PRIMITIVES_BIT` isolated the defect to
+the fixed-function rasterizer on the SM-S926B (`clip_primitives=1
+fs_invocations=0` — the clipper/NGG output is valid, the rasterizer emits no
+sample for it), confirmed systemic on a second physical device with the same
+SoC. The project also gave its Xclipse chips their own names — **Magellan**
+(940, formerly "Mariner"), **Titan** (530), **Voyager** (920) — with a
+corrected, purely textual Vulkan `deviceName`. See
+[quasar/docs/xclipse-naming.md](quasar/docs/xclipse-naming.md). WSI and a
+production-complete driver remain later work.
 
 - [Current status](PORT_STATUS.md)
 - [P5 compute closure](data/devices/SM-S926B/2026-09-20-p5-final-01/RESULTS.md)
