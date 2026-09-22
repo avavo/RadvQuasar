@@ -19,7 +19,7 @@ quantidade de código. O status vigente está em [docs/current-status.md](docs/c
 | 8d. ALU inteira com encoding medido | concluída no subconjunto | VOP2 mais VOP1 not e VOPC/VCC select validados no S926B contra ACO; mul VOP3 continua fora |
 | 8e. TGID.x e matriz consolidada | concluída no subconjunto | TGID.x em s3, grid de 8 workgroups, bindings esparsos e matriz consolidada; limites restantes fail-closed |
 | 8f. Constantes varridas e CFG achatado | concluída no subconjunto | 16 constantes de add medidas e executadas; `if`/`else`, `if` aninhado e laço de contagem constante passam; store condicional e laço variável seguem UNSUPPORTED com motivo |
-| 9a. Primeiro triângulo | próximo | primeiro vertex/fragment pipeline com saída observável no Xclipse 940 |
+| 9a. Primeiro triângulo | bloqueada por acesso a imagem | primeiro vertex/fragment pipeline com saída observável no Xclipse 940 |
 | 9b. Graphics e WSI | futuro | pipeline gráfico, texturas/depth/blending e apresentação Android |
 
 ## Concluído em 2026-09-20 (P5)
@@ -85,6 +85,27 @@ antes do backend. Ficam duas formas, bem menores:
 Isso muda a leitura sobre iniciar Graphics: um vertex/fragment shader simples
 provavelmente cabe no subconjunto atual, que é mais largo do que se pensava.
 
+## Medido em 2026-09-21 (P6 graphics, diagnóstico)
+
+O primeiro triângulo não falhava por estado de pipeline: falhava porque **o
+acesso a imagens por descritor retorna zeros neste aparelho**, com o RADV/ACO
+padrão. O ACO falha igual, então não é o compilador Quasar.
+
+Isolado sobre a mesma alocação, no mesmo command buffer e na mesma fila: a CPU
+escreve e relê a imagem; um `VkBuffer` ligado à mesma `VkDeviceMemory` é copiado
+pela GPU e volta certo (`black_pixels=4096`); a mesma memória, comprovadamente
+cheia, lida pelo caminho de imagem volta `nonzero_bytes=0`. Só o tipo de
+descritor muda entre os dois últimos.
+
+Descartados por medição, não por argumento: swizzle/tiling, endereço, metadata
+de tiling no kernel, formato de descritor (`DESCGFX` 10 e 11) e `ITERATE_256`.
+A restrição do DPU Samsung via gralloc é real e está documentada, mas não
+explica os zeros — com `tiling=optimal` o metadata é aplicado e o resultado é o
+mesmo. A tabela completa está em
+[quasar/docs/graphics-evidence.md](quasar/docs/graphics-evidence.md).
+
+Compute não foi tocado: as mudanças ficaram no harness de diagnóstico.
+
 ## Prioridade imediata
 
 1. **Store condicional.** O mais barato do que sobrou de controle de fluxo:
@@ -95,10 +116,12 @@ provavelmente cabe no subconjunto atual, que é mais largo do que se pensava.
    sobre grafo — dentro de um laço, um valor definido depois de um uso ainda
    está vivo na iteração seguinte, o que um índice linear não expressa. É o
    item que realmente exige reescrever a análise de tempo de vida.
-3. **P6: primeiro triângulo.** Preservar as matrizes compute como regressão e
-   abrir o caminho vertex/fragment mínimo. Pode andar em paralelo com os itens
-   acima: `if`/`else` e laços de contagem conhecida já passam, então um shader
-   gráfico simples provavelmente cabe no subconjunto atual.
+3. **Acesso a imagem pela GPU.** Bloqueia o triângulo e não é um problema de
+   compilador: medido em 2026-09-21, ler uma imagem por descritor retorna zeros
+   neste aparelho **também com o ACO**, enquanto a mesma memória lida por
+   descritor de buffer volta correta (4096/4096). Enquanto isso não andar,
+   nenhum estado de pipeline gráfico produz pixels. Evidência e método em
+   [quasar/docs/graphics-evidence.md](quasar/docs/graphics-evidence.md).
 4. **P7: pipeline gráfico.** Estado de rasterização e ligação dos estágios.
 5. **P8: texturas, depth e blending.**
 6. **P9: WSI Android.**
