@@ -346,6 +346,17 @@ capturar o mesmo draw pelo driver vendor da Samsung para comparar pacote a pacot
 nativo). Testar mais valores de registro um a um a partir daqui, sem uma referência capturada para
 comparar, seria exatamente a tentativa e erro que a regra principal desta etapa pede para evitar.
 
+## 0h. Coleta externa em andamento (2026-09-22)
+
+Sem root no S926B para ler debugfs/dmesg diretamente. Empacotado
+[`quasar/scripts/collect-gpu-diagnostics-termux.sh`](../scripts/collect-gpu-diagnostics-termux.sh)
+com o `vktri` atual, o `icd.so` comprovado e os shaders compilados, para rodar via Termux+root num
+aparelho de terceiros. Coleta identidade do chip, `dmesg`, o que existir em `/sys/kernel/debug`
+ligado a GPU, e duas rodadas do triângulo (normal e 8x) com `RADV_XCLIPSE_LOG=2` e
+`RADV_XCLIPSE_RUNCHECK=1`, devolvendo um zip. Não é o mesmo chip (Xclipse 940/S926B) — resultado
+serve para descartar "é o nosso aparelho especificamente" e para ver o que debugfs expõe num
+Android arm64 qualquer, não como medição direta do 940. Resultado pendente.
+
 ## 0f. ADB voltou; regressão de compute confirmada, sem perda
 
 O S926B voltou a responder por USB. Rodada a matriz `test-p6-device.sh` duas vezes cada, ICD
