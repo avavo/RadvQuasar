@@ -423,3 +423,93 @@ Modos diagnósticos do harness: `QUASAR_FILL_ONLY`, `QUASAR_BARRIER_ONLY`,
 `QUASAR_NO_DRAW`, `QUASAR_NO_COPY`, `QUASAR_LOAD_DONT_CARE`,
 `QUASAR_LINEAR_IMAGE`, `QUASAR_QUERY_PROBE`, `QUASAR_CLEAR_IMAGE`,
 `QUASAR_CPU_SEED_IMAGE`, `QUASAR_ALIAS_BUFFER`, `QUASAR_GPU_FILL_IMAGE`.
+
+## 0i. Correção grave: o registro do Titan/MGFX2 já estava ativo, e a fonte comitada estava incompleta (2026-09-22)
+
+Um amigo do usuário rodou o pacote de coleta (§0h) num **SM-S721B — mesmo SoC exato do S926B**
+(`ro.hardware=s5e9945`, Exynos 2400/Xclipse 940). Resultado, com o mesmíssimo `icd.so`:
+
+```
+pipeline_stats ia_vertices=3 vs_invocations=3 clip_invocations=1 clip_primitives=1 fs_invocations=0
+```
+
+**Falha idêntica em hardware físico diferente.** Descarta definitivamente peça defeituosa: é
+sistêmico no RADV/ACO para este chip, não uma unidade específica.
+
+O log `RADV_XCLIPSE` desse aparelho trouxe uma linha que **nunca apareceu em nenhuma captura
+nossa**:
+
+```
+[XCLIPSE] TITAN regmap: 337 ctx + 13 sh entries move, 62 warnings, fatal=no
+[XCLIPSE] MGFX2 kernel register map LEVEL 10 (from default), suppress=1 (from default)
+```
+
+Isso contradiz diretamente §0b/§0c, que concluíram (por leitura do código clonado do Mesa upstream
++ o patch então commitado) que o remap do Titan nunca ativa para `AC_XCLIPSE_940` e que o fix
+daquela sessão era inerte no nosso hardware. **Essa conclusão estava errada** — não por raciocínio
+ruim sobre o código lido, mas porque **o código lido não era o mesmo que gerou o `icd.so`
+comprovado**. Faltava um bloco inteiro no patch commitado.
+
+### O que estava faltando
+
+Comparado o hash do `icd.so` comprovado (usado neste projeto inteiro, inclusive por este amigo)
+contra builds órfãos numa pasta de cache local (`%TEMP%/quasar-external-refs/`, sobrevivente de
+uma sessão anterior) — `build-mesa263-patch-verify-02/src/amd/vulkan/libvulkan_radeon.so` bate
+**byte a byte**. Sua fonte, `mesa263-patch-verify-01`, tinha 284 linhas de diferença contra o
+patch commitado (`0001-xclipse940-quasar.patch` no commit anterior a esta sessão) — preservadas em
+[`recovered-20260922/0001-xclipse940-quasar-as-tested.patch`](../radv-integration/mesa-26.3-devel/recovered-20260922/0001-xclipse940-quasar-as-tested.patch).
+As três partes que faltavam:
+
+1. **`ac_gpu_info.c`, bloco `AC_XCLIPSE_940`** (o que virou "Mariner" nos comentários): arma
+   `ac_titan_regmap_active`/`ac_titan_regmap_level` diretamente para o 940, gated por
+   `RADV_XCLIPSE_MGFX2` (default LEVEL 10, ligado por padrão — não opt-in). Justificado com
+   evidência real do vendor, não por analogia entre chips: *"Xclipse 940 (MGFX2) usa os mesmos
+   offsets de registrador que o MGFX1 para todo registrador compartilhado entre
+   `gc_10_4_0_offset_m1.h` e `gc_10_4_0_offset_m2.h` (3740/3740 nomes, nenhum offset diferente)"*.
+   Mantém `info->family == CHIP_VANGOGH` deliberadamente, preservando o caminho de compute já
+   provado.
+2. **`radv_emit_viewport_state()`**: `if (pdev->info.gfx_level >= GFX12 || ac_titan_regmap_active)`
+   — a condição que faltava no que eu tinha lido hoje, que fazia o viewport sempre cair no ramo
+   GFX10_3 (6+2 runs separados) mesmo com o regmap ativo.
+3. **`radv_gfx6_emit_fb_color_state()`**: um caminho inteiro, gated por
+   `ac_titan_regmap_active && ac_titan_regmap_level >= 9`, que emite cada registrador
+   `CB_COLOR0_*` **individualmente** (bloco de 9 dwords) em vez de um run sequencial de 11 — porque
+   um run não pode ser remapeado se o destino não permanece contíguo.
+4. Dois workarounds 940-específicos em `SPI_PS_INPUT_ADDR`/`SPI_PS_INPUT_ENA` (colisão de bit
+   `LINE_STIPPLE_TEX_ENA`/`PERSP_SAMPLE_ENA`) e a correção do registrador de endereço alto do
+   estágio de geometria mesclado (`SPI_SHADER_PGM_HI_ES`, não `SPI_SHADER_PGM_RSRC3_GS`).
+
+### O que isso muda, e o que não muda
+
+**Não muda**: o isolamento de §0g continua de pé — `clip_primitives=1`, `fs_invocations=0`, medido
+com o `icd.so` que **já tinha tudo isso ativo**. Ou seja, viewport GFX12-interleaved, CB_COLOR
+registrador-a-registrador, os workarounds de PS input e o registrador de endereço alto corrigido —
+tudo isso já estava rodando durante toda a investigação desta sessão, e mesmo assim o rasterizador
+não gera amostra nenhuma. Isso não é um caminho novo para tentar; é a prova de que já tentamos
+(sem saber) e ainda falha.
+
+**Muda**: minha atribuição em §0c/§0d de que "o remap do Titan nunca ativou no nosso hardware" e
+"não existe medição 940-específica" — ambas erradas. Existe, sim, uma medição real (o
+`gc_10_4_0_offset_m1.h` vs `_m2.h`, 3740/3740) feita numa sessão anterior e nunca commitada.
+
+### Ação tomada
+
+- Recuperada a fonte completa (`mesa263-patch-verify-01`) de uma pasta de cache temporária antes
+  que fosse perdida, e preservada em
+  [`recovered-20260922/`](../radv-integration/mesa-26.3-devel/recovered-20260922/).
+- Reconstruído `radv-xclipse/` a partir dela (não do patch commitado, que estava incompleto).
+- Meu trabalho de identidade "Mariner" (§0d) reaplicado por cima, sem tocar no mecanismo já
+  testado: `CHIP_MARINER` continua existindo como identidade disponível, mas o caminho real e
+  ativo por padrão para o 940 é o gate `RADV_XCLIPSE_MGFX2` existente, que mantém
+  `info->family == CHIP_VANGOGH` de propósito. `ac_mariner_regmap.h` permanece como um scaffold
+  vazio (identidade) para qualquer registrador que um dia se prove **não** compartilhado entre
+  MGFX1 e MGFX2 — não uma tabela nova para o que já está resolvido.
+- `0001-xclipse940-quasar.patch` regenerado a partir da árvore corrigida.
+
+### Lição para o método
+
+Um binário testado e "comprovado" precisa ter sua fonte **commitada junto**, não só referenciada.
+Cache local (`%TEMP%`) não é controle de versão — quase perdi 284 linhas de trabalho real, já
+medido contra o kernel vendor, por elas terem ficado só numa pasta temporária de uma sessão
+anterior. A partir de agora, todo patch usado para um `icd.so` chamado de "comprovado" precisa
+estar no commit antes de o binário ser tratado como baseline.

@@ -55,3 +55,19 @@ Use `../scripts/build-jim-radv-reference.ps1 -ApplyQuasarOverlay
 `e1f3f372...` checkout. The defaults select `26.3.0-devel`; passing the old
 commit/version explicitly retains the 26.2.1 historical build. The script
 records the resulting AArch64 ICD hash in its manifest.
+
+**2026-09-22 incident, for the record.** The `icd.so` this project had used as
+its proven compute+graphics baseline for days did not match
+`0001-xclipse940-quasar.patch` as tracked at the time -- 284 lines
+(`AC_XCLIPSE_940`'s own register-remap gate, the GFX12-style interleaved
+viewport path, a 9-dword-per-MRT `CB_COLOR0_*` emission path, two Xclipse-940
+`SPI_PS_INPUT_*` workarounds, and a merged-shader high-address register fix)
+existed only in a source tree left in a local temp cache
+(`%TEMP%/quasar-external-refs/mesa263-patch-verify-01`) from an earlier
+session and were never committed. Recovered and merged back in; see
+[`mesa-26.3-devel/recovered-20260922/`](mesa-26.3-devel/recovered-20260922/)
+for the diff against what was tracked, and
+[`../docs/graphics-evidence.md`](../docs/graphics-evidence.md) §0i for the
+full account. A binary is not reproducible from a repository that does not
+contain the source that built it -- treat any `icd.so` called "proven" as
+suspect until its exact source is committed, not just referenced.
