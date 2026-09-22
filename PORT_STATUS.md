@@ -1,6 +1,75 @@
 # Quasar — estado consolidado do port
 
-## Marco atual (2026-09-20): constantes varridas, CFG achatado aceito
+## Marco atual (2026-09-21/22, P6 graphics): triângulo isolado ao rasterizador; Magellan criado
+
+**Ainda não renderiza.** Mas o alvo do bug mudou de lugar duas vezes nesta
+sessão, cada vez por medição, não suposição — e o achado final isola o
+defeito numa fatia bem mais estreita do que qualquer hipótese anterior.
+
+**Descoberta 1 — não é o acesso a imagem.** Ler uma imagem por descritor
+retorna zeros neste aparelho, com o RADV/ACO padrão (sem nenhum código do
+Quasar envolvido). Real e medido, mas depois isolado como **não** sendo o
+bloqueio do triângulo.
+
+**Descoberta 2 — `VK_QUERY_PIPELINE_STATISTIC_CLIPPING_PRIMITIVES_BIT` isola o
+ponto exato.** Com o ACO, no S926B:
+
+```
+ia_vertices=3 vs_invocations=3 clip_invocations=1 clip_primitives=1 fs_invocations=0
+```
+
+O clipper produz uma primitiva de saída para a uma que recebeu — a geometria
+sai válida e intacta do NGG/clipper. O defeito fica isolado a uma fatia
+única: entre a saída do clipper e a invocação do fragment shader, ou seja, o
+**rasterizador de função fixa não gera nenhuma amostra** para uma primitiva
+que tudo a montante confirma correta.
+
+**Confirmado num segundo aparelho físico.** Um SM-S721B (mesmo SoC exato,
+`ro.hardware=s5e9945`, Exynos 2400/Xclipse 940) rodou o mesmo `icd.so` via um
+pacote de coleta Termux/root e reproduziu a assinatura idêntica. Descarta
+definitivamente peça defeituosa: é sistêmico no RADV/ACO para este chip.
+
+**Testado e descartado, sem efeito em nenhum caso:**
+`RADV_XCLIPSE_HAS_CLEARSTATE=0`, `RADV_XCLIPSE_TEXIT256=1`,
+`RADV_XCLIPSE_DESCGFX=10/11`, `RADV_DEBUG=nonggc`,
+`RADV_DEBUG=nodcc`/`nofastclears`, `RADV_XCLIPSE_THDS=256`,
+`RADV_XCLIPSE_PRIMAMP=4`, `RADV_XCLIPSE_GSICNT`, `RADV_XCLIPSE_GSOUTPRIM`.
+
+**Incidente sério, corrigido: 284 linhas do overlay existiam só numa pasta de
+cache local, nunca commitadas.** O `icd.so` usado como baseline comprovado de
+compute+graphics não correspondia ao patch então commitado. Faltava: o gate
+que arma o remap de registradores diretamente para o 940 (`RADV_XCLIPSE_MGFX2`,
+justificado por evidência real do kernel vendor — MGFX1 e MGFX2 compartilham
+3740/3740 offsets de registrador, não é extrapolação entre chips), o layout de
+viewport intercalado estilo GFX12 quando o remap está ativo, um caminho de
+emissão registrador-a-registrador para `CB_COLOR0_*`, e dois workarounds
+940-específicos de `SPI_PS_INPUT_*`. Recuperado de
+`%TEMP%/quasar-external-refs/` e commitado de volta (ver
+[quasar/radv-integration/mesa-26.3-devel/recovered-20260922/](quasar/radv-integration/mesa-26.3-devel/recovered-20260922/)).
+Isso não abre caminho novo: prova que já tínhamos testado (sem saber) viewport
+intercalado + `CB_COLOR` registrador-a-registrador + os workarounds juntos, e o
+rasterizador ainda não gera amostra nenhuma.
+
+**Nomenclatura própria do projeto criada:** Magellan (Xclipse 940, antes
+"Mariner"), Titan (530) e Voyager (920) com `deviceName` do Vulkan corrigido
+para mostrar o nome certo — puramente textual, sem tocar em `info->family` nem
+em nenhum comportamento testado. Identidades reservadas (sem detecção real,
+por não haver `chip_rev`/`ro.soc.model` medido) para Ariel (540), Triton (550),
+Galileo (950) e Juno (960), agrupadas nos caminhos existentes de 530/940 em vez
+de ganhar um caminho cada. Detalhe completo em
+[quasar/docs/xclipse-naming.md](quasar/docs/xclipse-naming.md).
+
+Compute não regrediu em nenhum passo: matriz P6 e ALU básica seguem `PASS`
+idênticos entre o ICD comprovado e o reconstruído. Detalhe completo, com toda
+a cadeia de medição, em
+[quasar/docs/graphics-evidence.md](quasar/docs/graphics-evidence.md).
+
+**Limite desta sessão:** isolar mais que isso exige ler os
+`PA_SC_*`/`PA_CL_VPORT_*` que o hardware efetivamente recebeu (dump de IB) ou
+capturar o mesmo draw pelo driver vendor da Samsung — nenhum dos dois é
+possível sem root no S926B ou uma ferramenta de trace de GPU.
+
+## Marco anterior (2026-09-20): constantes varridas, CFG achatado aceito
 
 **Uma correção de avaliação, registrada primeiro.** A conclusão anterior de que
 "CFG bloqueia a maior parte de código real" estava pessimista demais. O NIR do
