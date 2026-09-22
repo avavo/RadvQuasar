@@ -316,6 +316,36 @@ não algo que se resolve por software neste lado. Fica pendente:
 
 Nada disto foi marcado como `PROVEN` sem essa verificação.
 
+## 0g. Isolado ao rasterizador de função fixa (2026-09-22)
+
+Adicionado `VK_QUERY_PIPELINE_STATISTIC_CLIPPING_PRIMITIVES_BIT` à sonda de pipeline statistics
+(`VK_QUERY_PIPELINE_STATISTIC_GEOMETRY_SHADER_*` falha a alocação no winsys deste ICD — domain=8,
+removido). Resultado, com o ACO, no S926B:
+
+```
+pipeline_stats ia_vertices=3 vs_invocations=3 clip_invocations=1 clip_primitives=1 fs_invocations=0
+```
+
+`clip_primitives=1` — o clipper produz exatamente uma primitiva de saída para a uma que recebeu.
+A geometria sai do NGG/clipper intacta, marcada válida. O defeito fica isolado a uma única fatia:
+entre a saída do clipper e a invocação do fragment shader, ou seja, no **rasterizador de função
+fixa** (scan converter) — que não gera nenhuma amostra para uma primitiva que tudo a montante
+confirma válida e visível.
+
+Testado e descartado nesta sessão, sem efeito em nenhum caso: `RADV_XCLIPSE_HAS_CLEARSTATE=0`,
+`RADV_XCLIPSE_TEXIT256=1`, `RADV_XCLIPSE_DESCGFX=10/11`, `RADV_DEBUG=nonggc`,
+`RADV_DEBUG=nodcc`/`nofastclears`, `RADV_XCLIPSE_THDS=256`, `RADV_XCLIPSE_PRIMAMP=4`,
+`RADV_XCLIPSE_GSICNT`, `RADV_XCLIPSE_GSOUTPRIM` (os quatro últimos vêm de discrepâncias já
+documentadas no overlay entre o valor que o RADV calcula e o que o driver vendor escreve para os
+mesmos registros NGG, medidas em sessão anterior — nenhuma delas é a causa).
+
+**Limite desta sessão sem acesso mais profundo ao hardware**: isolar mais que isso exige ler os
+registradores `PA_SC_*`/`PA_CL_VPORT_*` que o hardware efetivamente recebeu (dump de IB) ou
+capturar o mesmo draw pelo driver vendor da Samsung para comparar pacote a pacote. Nenhum dos dois
+é possível sem root no S926B ou uma ferramenta de trace de GPU (ex. um capture via driver vendor
+nativo). Testar mais valores de registro um a um a partir daqui, sem uma referência capturada para
+comparar, seria exatamente a tentativa e erro que a regra principal desta etapa pede para evitar.
+
 ## 0f. ADB voltou; regressão de compute confirmada, sem perda
 
 O S926B voltou a responder por USB. Rodada a matriz `test-p6-device.sh` duas vezes cada, ICD

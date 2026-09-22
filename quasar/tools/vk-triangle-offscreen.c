@@ -237,9 +237,15 @@ int main(int argc, char **argv)
         if (query_probe) {
             VkQueryPoolCreateInfo qi = {.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO,
                 .queryType = VK_QUERY_TYPE_PIPELINE_STATISTICS, .queryCount = 1,
+                /* GEOMETRY_SHADER_* and CLIPPING_PRIMITIVES separate "NGG's export marked the
+                 * primitive invalid" (a compiler-side bug) from "the fixed-function clip/rasterizer
+                 * stage drops a primitive NGG said was valid" (a hardware/register-config issue):
+                 * RADV maps NGG's primitive-export phase onto these counters even with no real
+                 * geometry shader bound. */
                 .pipelineStatistics = VK_QUERY_PIPELINE_STATISTIC_INPUT_ASSEMBLY_VERTICES_BIT |
                                       VK_QUERY_PIPELINE_STATISTIC_VERTEX_SHADER_INVOCATIONS_BIT |
                                       VK_QUERY_PIPELINE_STATISTIC_CLIPPING_INVOCATIONS_BIT |
+                                      VK_QUERY_PIPELINE_STATISTIC_CLIPPING_PRIMITIVES_BIT |
                                       VK_QUERY_PIPELINE_STATISTIC_FRAGMENT_SHADER_INVOCATIONS_BIT};
             CHECK(DFN(vkCreateQueryPool)(dev, &qi, NULL, &query_pool), "vkCreateQueryPool(stats)");
         }
@@ -625,13 +631,15 @@ int main(int argc, char **argv)
             CHECK(DFN(vkQueueSubmit)(queue, 1, &submit, VK_NULL_HANDLE), "vkQueueSubmit");
             CHECK(DFN(vkQueueWaitIdle)(queue), "vkQueueWaitIdle");
             if (query_probe) {
-                uint64_t stats[4] = {0};
+                uint64_t stats[5] = {0};
                 CHECK(DFN(vkGetQueryPoolResults)(dev, query_pool, 0, 1, sizeof(stats), stats,
                       sizeof(uint64_t), VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT),
                       "vkGetQueryPoolResults(stats)");
-                printf("pipeline_stats ia_vertices=%llu vs_invocations=%llu clip_invocations=%llu fs_invocations=%llu\n",
+                printf("pipeline_stats ia_vertices=%llu vs_invocations=%llu clip_invocations=%llu "
+                       "clip_primitives=%llu fs_invocations=%llu\n",
                        (unsigned long long)stats[0], (unsigned long long)stats[1],
-                       (unsigned long long)stats[2], (unsigned long long)stats[3]);
+                       (unsigned long long)stats[2], (unsigned long long)stats[3],
+                       (unsigned long long)stats[4]);
             }
             printf("gpu_completed=1 draw_vertices=%u instances=%u fill_only=%u barrier_only=%u no_draw=%u no_copy=%u\n",
                    (fill_only || barrier_only || no_draw) ? 0u : 3u,
