@@ -116,11 +116,13 @@ Compute não foi tocado: as mudanças ficaram no harness de diagnóstico.
    sobre grafo — dentro de um laço, um valor definido depois de um uso ainda
    está vivo na iteração seguinte, o que um índice linear não expressa. É o
    item que realmente exige reescrever a análise de tempo de vida.
-3. **Acesso a imagem pela GPU.** Bloqueia o triângulo e não é um problema de
-   compilador: medido em 2026-09-21, ler uma imagem por descritor retorna zeros
-   neste aparelho **também com o ACO**, enquanto a mesma memória lida por
-   descritor de buffer volta correta (4096/4096). Enquanto isso não andar,
-   nenhum estado de pipeline gráfico produz pixels. Evidência e método em
+3. **`fs_invocations=0`.** O bloqueio real, medido em 2026-09-21/22: o
+   triângulo chega ao clipper (`vs_invocations=3 clip_invocations=1`) e o
+   rasterizador não gera um fragmento sequer, com o ACO. Não é o acesso a
+   imagem (item anterior, real mas não é isto), não é CLEAR_STATE, NGG
+   culling, DCC/fast-clear nem estado de pipeline (todos medidos e
+   descartados). Próximo passo é dump de IB comparando `PA_SC_*`/`PA_CL_*`
+   contra o driver Samsung. Evidência completa em
    [quasar/docs/graphics-evidence.md](quasar/docs/graphics-evidence.md).
 4. **P7: pipeline gráfico.** Estado de rasterização e ligação dos estágios.
 5. **P8: texturas, depth e blending.**
@@ -132,6 +134,22 @@ escalar (PUSH) e nas demais operações, TGID.y/z, UBO/dynamic descriptors/
 arrays, store condicional, laço de contagem variável, LDS/barriers, atomics e
 images/samplers. O backend os recusa com segurança, e a matriz distingue
 `UNSUPPORTED` (motivo técnico registrado) de `NOT TESTED` (não medido).
+
+## Mariner: identidade própria para o Xclipse 940
+
+Lendo o overlay herdado para investigar `fs_invocations=0`, apareceu um remap de registradores
+(`CHIP_TITAN`/`ac_titan_regmap.h`) nunca conectado ao caminho de emissão por-draw — só ao
+preâmbulo persistente. Corrigida a fiação, mas o gate que ativa esse remap é
+`xclipse_model == AC_XCLIPSE_530`: a tabela foi medida num Xclipse 530 (Exynos 1480), um SoC
+diferente do nosso, e nunca ativou em nenhum teste deste projeto no S926B. Aplicá-la ao 940 por
+analogia seria a mesma extrapolação entre chips que as regras deste projeto já proíbem para o 920.
+
+Criado **Mariner** como nome e identidade próprios do projeto para o Xclipse 940/Exynos 2400/S926B
+— `CHIP_MARINER`, `ac_mariner_regmap.h` — separado de Titan (530) e do uso de Van Gogh como
+stand-in de família para o 920. A tabela de Mariner é identidade (todo dword mapeia para si mesmo)
+até existir medição real neste aparelho; o gate (`RADV_XCLIPSE_MARINER`) fica desligado por
+padrão, então nada do comportamento já medido muda. Detalhe completo em
+[quasar/docs/graphics-evidence.md](quasar/docs/graphics-evidence.md) §0b–§0e.
 
 ## Gates
 

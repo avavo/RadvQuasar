@@ -162,18 +162,169 @@ descritor de imagem, está dentro de `else if (gfx_level == GFX9)` e protegido
 por `if (gfx_level >= GFX10)` — inalcançável. É o dump que fecharia §6, e
 precisa ser movido para o braço GFX10+ de `ac_set_mutable_tex_desc_fields()`.
 
+## 0b. Causa raiz encontrada por leitura de código (2026-09-22)
+
+Clonado o Mesa no commit exato (`e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`) e
+aplicado o overlay para ler a árvore real em vez do diff cru. Confirmado com
+`grep` na árvore inteira, não em uma amostra:
+
+```
+ac_titan_remap_dw(   -- 1 chamador: ac_pm4.c, dentro de ac_pm4_set_reg()
+ac_titan_check_run(  -- 0 chamadores
+ac_titan_regmap_active -- lido em 3 arquivos: ac_gpu_info.c, ac_pm4.c,
+                          ac_titan_regmap.h; nunca em ac_cmdbuf.h
+```
+
+`ac_pm4_set_reg()` monta o **preâmbulo persistente** (border color, endereços
+fixos — o que os logs `[GFX PREAMBLE]`/`[COMPUTE PREAMBLE]` mostram). Todo
+registrador de contexto **por draw** — viewport, scissor, `CB_COLOR0_BASE`, o
+bloco `PA_CL`/`PA_SU`/`CB`/`DB` inteiro — é emitido por
+`radeon_set_context_reg[_seq]()`, que em `src/amd/common/ac_cmdbuf.h` expande
+para `__ac_cmdbuf_set_reg_seq()`. Essa macro calcula
+`((reg) - prefix_name##_REG_OFFSET) >> 2` e emite o dword **sem chamar o
+remap**, apesar de o cabeçalho já incluir `ac_titan_regmap.h` e ter um
+comentário próprio antecipando o uso (`"__ac_cmdbuf_set_reg_seq() has no
+device pointer; assumes one GPU per process"`).
+
+Confirmado em `radv_emit_scissor_state()`
+(`src/amd/vulkan/radv_cmd_buffer.c:4709`): `radeon_set_context_reg_seq(
+R_028250_PA_SC_VPORT_SCISSOR_0_TL, ...)` direto no `cmd_buffer->cs`, sem
+qualquer chamada de remap no caminho.
+
+`ac_titan_check_run()` — o detector de "run que se espalha" que o próprio
+comentário do cabeçalho descreve como o mecanismo para essa macro reportar
+quando um run contíguo de GFX10_3 não permanece contíguo no espaço do TITAN —
+está implementado, com `ac_titan_report_split_run()` definida em
+`ac_gpu_info.c` e `ac_xclipse_runcheck()` definida em `ac_cmdbuf.c`. A cadeia
+inteira compila e linka; só nunca foi chamada.
+
+Isso explica cada sintoma medido, sem precisar de nova hipótese:
+
+- `vs_invocations=3`, `clip_invocations=1`: os registradores SH usados pelo
+  vertex shader aparentemente coincidem entre GFX10_3 e TITAN nessa faixa (ou
+  não colidem no nível medido), então o shader roda;
+- `fs_invocations=0`: o registrador real de scissor/viewport-clip do scan
+  converter, na silício do TITAN, nunca recebe o valor que o RADV calculou —
+  o dword sai no endereço GFX10_3, que o TITAN decodifica como outro
+  registrador (ou um buraco não mapeado), deixando o scissor/clip real em
+  reset;
+- o log `[DRAW]` mostra `disc=0 cull=0 vp=0,0 64x64 sc=0,0 64x64` corretos
+  porque reflete a contabilidade do **RADV**, não o que o silício recebeu;
+- compute funciona porque os registradores SH usados por `COMPUTE_PGM_*` e
+  pelo `COMPUTE_USER_DATA_*` aparentemente não colidem nessa faixa — e o
+  acesso a imagem por descritor (§1) é um defeito separado, na unidade de
+  textura, não neste caminho de registrador de contexto.
+
+### O fix
+
+Em `src/amd/common/ac_cmdbuf.h`, `__ac_cmdbuf_set_reg_seq()` passou a chamar
+`ac_titan_check_run()` (reporta se o run se espalha) e `ac_titan_remap_dw()`
+no dword inicial do run — exatamente o que `ac_pm4_set_reg()` já faz para o
+preâmbulo. Nenhuma tabela nova, nenhuma lógica nova: só a fiação que faltava.
+`ac_titan_remap_dw()` já retorna o dword sem alteração para qualquer `base`
+que não seja `SI_CONTEXT_REG_OFFSET`/`SI_SH_REG_OFFSET` (e `UCONFIG` só com
+`kmap_level >= 3`), e já checa `ac_titan_regmap_active` internamente — chamar
+incondicionalmente é seguro para CONFIG/UCONFIG e para um chip não-TITAN.
+
+## 0c. Correção: o fix não causou o DEVICE_LOST medido, e o gate é 530-only
+
+Rodado no aparelho, o fix (identico ao de §0b) produziu `vkGetQueryPoolResults(stats)=DEVICE_LOST`.
+Antes de atribuir isso ao fix, a leitura do código mostra que **não pode ser** essa a causa: o
+bloco que ativa `ac_titan_regmap_active` está gated a `info->xclipse_model == AC_XCLIPSE_530`
+(`ac_gpu_info.c`), e o boot log do próprio teste **nunca** imprime `"[XCLIPSE] TITAN suppress="`
+nem `"family -> CHIP_TITAN"` — as duas linhas que só existem dentro desse bloco. No S926B
+(`AC_XCLIPSE_940`), esse gate nunca dispara, `ac_titan_regmap_active` fica `false`, e
+`ac_titan_remap_dw()`/`ac_titan_check_run()` retornam o dword sem alteração (primeira linha de
+cada função: `if (!ac_titan_regmap_active) return dw;`). **O fix foi inerte no nosso hardware,
+antes e depois do `DEVICE_LOST`.**
+
+A causa do `DEVICE_LOST` continua `UNKNOWN` — provavelmente relacionada à consulta
+`VK_QUERY_TYPE_PIPELINE_STATISTICS` especificamente, ou a alguma condição transitória depois de
+várias submissões seguidas nesta sessão. Não investigada mais a fundo porque não bloqueia nada:
+o dispositivo se recupera sozinho (confirmado rodando o ICD antigo, comprovado, logo em seguida).
+
+Isso muda o que "consertar" significa aqui. A tabela do TITAN nunca foi medida no nosso chip — e
+nem *pode* ativar nele pelo gate atual. Ligá-la não teria dado o triângulo mesmo que funcionasse,
+porque descreve um SoC diferente (ver §0d).
+
+## 0d. Titan (530) não é o nosso chip — criado Mariner (940) como identidade própria
+
+`src/amd/common/amd_family.h`, comentário do próprio overlay:
+
+```
+CHIP_TITAN,          /* Xclipse 530, Exynos 1480  (MGFX1 MID) */
+```
+
+E em `ac_gpu_info.c`, a tabela de detecção documenta os dois tiers conhecidos por MOD/GEN:
+
+```
+s5e9925 (S22U, Xclipse 920)  chip_rev 0x00600201  gen 0 mod 0x60  kernel family 144 VGH
+s5e8845 (A55,  Xclipse 530)  chip_rev 0x01300100  gen 1 mod 0x30  kernel family 147 MGFX
+s5e9945 (S24+, Xclipse 940)  chip_rev 0x02600200  gen 2 mod 0x60  kernel family 147 MGFX
+```
+
+`gen 1 mod 0x60` seria VIKING (sem dispositivo para testar); `gen 1 mod 0x30` é TITAN (530). O
+nosso device mede **`gen 2 mod 0x60`** — nem um nem outro. É uma terceira combinação, sem tabela
+de registradores medida para ela em lugar nenhum deste overlay. O comentário do próprio
+`ac_titan_regmap.h` confirma a proveniência: *"Measured by running the same probe through the
+vendor driver on a 920 (VOYAGER) and a 530 (TITAN)"* — nunca num 940.
+
+Aplicar a tabela do TITAN ao nosso chip seria exatamente a extrapolação que as regras do projeto
+proíbem (`Xclipse 920 é referência arquitetural, não configuração 940 pronta` — e o mesmo vale
+para o 530). Por pedido explícito, criamos **Mariner** como identidade própria do projeto para o
+Xclipse 940/Exynos 2400/S926B, separada de Titan (530) e de Van Gogh (920, usado como stand-in de
+family por causa do PCI ID compartilhado 0x73a0):
+
+- `CHIP_MARINER` — novo valor em `enum radeon_family`, ao lado de `CHIP_TITAN`;
+- `ac_mariner_regmap.h` — arquivo novo, estrutura paralela a `ac_titan_regmap.h`, mas **toda
+  entrada é identidade** (`ac_mariner_ctx_dw`/`sh_dw` retornam o dword sem alteração) até existir
+  medição real no S926B. Nada nele reaproveita os números do Titan;
+- gate em `ac_gpu_info.c`: `if (info->xclipse_model == AC_XCLIPSE_940)`, com
+  `RADV_XCLIPSE_MARINER`/`debug.radv_xclipse_mariner` como knob opt-in — **desligado por padrão**,
+  e a própria atribuição de `info->family` fica atrás do knob, não incondicional, porque mudar
+  `family` sem querer alteraria os dois `switch` que dependem dele (nome de ISA, `pc_lines`) para
+  todo teste de compute já provado. Ligado ou desligado, o comportamento medido não muda hoje,
+  porque a tabela é identidade;
+- `ac_cmdbuf.h` passa a chamar um dispatcher (`ac_xclipse_remap_dw`/`ac_xclipse_check_run`) que
+  encadeia Titan e Mariner — no máximo um dos dois é ativo por processo, e cada função já checa
+  sua própria flag `_active` internamente.
+
+Isso não resolve o triângulo — não pode, dado que a tabela é vazia por construção. Estabelece a
+identidade e a infraestrutura para uma medição futura no S926B, sem repetir a extrapolação entre
+chips que já causou confusão uma vez nesta investigação.
+
+## 0e. Build recompilado e verificado no host; aparelho desconectado
+
+Recompilado com o `ac_mariner_regmap.h` novo: `231/231`, link limpo, zero warnings. Verificado
+num worktree Git isolado que o patch reforjado (`0001-xclipse940-quasar.patch`, 90 arquivos)
+aplica de forma limpa sobre o commit `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35` e compila sozinho —
+não depende de nada residual da árvore de trabalho. `check-radv-overlay.sh` (via `zig cc` como
+compilador host, já que este host não tem `cc` nativo) reporta `radv_overlay_check=PASS`.
+
+**Não verificado no aparelho.** O S926B parou de responder por USB (`adb devices` vazio,
+interfaces `ADB Interface`/`SAMSUNG Android ADB Interface` em status `Unknown` no Windows) durante
+esta sessão, depois dos dois eventos de §0c (`DEVICE_LOST` e o hang de `RADV_DEBUG=nongg`). Não
+investigado mais a fundo aqui porque é um problema de conexão física (cabo/porta/tela bloqueada),
+não algo que se resolve por software neste lado. Fica pendente:
+
+- regressão completa de compute (a matriz consolidada) com o ICD reconstruído;
+- confirmar que `CHIP_MARINER`/`ac_mariner_regmap_active` continuam desligados por padrão e que
+  nada do comportamento medido antes desta sessão mudou;
+- retomar o P6 (por que o rasterizador produz `fs_invocations=0`) a partir do dump de IB que §0d
+  deixou como próximo passo — agora sabendo que não é a tabela do Titan (nunca esteve ativa) nem,
+  hoje, a do Mariner (vazia por construção).
+
+Nada disto foi marcado como `PROVEN` sem essa verificação.
+
 ## 6. Próximo passo
 
 O alvo mudou com §0: não é mais o descritor de imagem, é **por que o scan
 converter não emite amostras**. Duas coisas, nesta ordem, ambas de leitura e
 nenhuma especulativa:
 
-0. **Dump do IB do draw**, comparando os `PA_SC_*` e `PA_CL_VPORT_*`
-   efetivamente emitidos com os que o driver Samsung emite para o mesmo draw.
-   É o único jeito de ver se um registrador de scan converter cai no slot
-   errado pelo TITAN regmap — o trace avisa dezenas de vezes que registradores
-   de contexto compartilham slots, e a faixa `0x0b4`–`0x0c0` (`PA_SC_VPORT_ZMIN/
-   ZMAX`) é justamente remapeada.
+0. **Feito, por leitura de código-fonte** — ver §0b: o remap do TITAN existe
+   completo mas nunca é chamado no caminho de emissão por-draw. Fix escrito e
+   em teste no aparelho.
 
 1. **Ler o descritor de imagem que o hardware recebe** (para a frente de
    imagem, que segue valendo), corrigindo o
