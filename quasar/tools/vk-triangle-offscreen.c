@@ -117,12 +117,21 @@ int main(int argc, char **argv)
      * alias buffer, then reads it back through the IMAGE path. Tells "image
      * reads return zero whatever the memory holds" from "image reads work
      * but address the wrong place". */
+    /* Renders the triangle normally, then reads the colour target back
+     * through a BUFFER descriptor on the same allocation, bypassing the
+     * image read path entirely. */
+    const bool draw_alias = getenv("QUASAR_DRAW_ALIAS") != NULL;
+    /* Fills the colour target with a known pattern, renders on top of it,
+     * then reads it back through the buffer path: if the pattern survives
+     * untouched, the colour buffer never wrote. */
+    const bool fill_then_draw = getenv("QUASAR_FILL_THEN_DRAW") != NULL;
     const bool gpu_fill_image = getenv("QUASAR_GPU_FILL_IMAGE") != NULL;
     /* Reads the image memory through a BUFFER descriptor aliased onto the
      * same allocation: separates "image descriptor is wrong" from "the GPU
      * cannot reach this allocation". Implies the CPU seed. */
     const bool alias_buffer = getenv("QUASAR_ALIAS_BUFFER") != NULL;
-    const bool need_alias = alias_buffer || gpu_fill_image;
+    const bool need_alias = alias_buffer || gpu_fill_image || draw_alias ||
+                            fill_then_draw;
     /* Seeds the image from the CPU and copies it out with the GPU: tells
      * "the GPU cannot write image memory" from "the GPU cannot reach image
      * memory at all". Implies a linear, preinitialised image. */
@@ -131,6 +140,10 @@ int main(int argc, char **argv)
     const bool linear_image = cpu_seed_image ||
                               getenv("QUASAR_LINEAR_IMAGE") != NULL;
     const bool query_probe = getenv("QUASAR_QUERY_PROBE") != NULL;
+    /* Overrides the image memory type, to test whether the texture unit
+     * needs VRAM rather than GTT. */
+    const char *force_img_type_s = getenv("QUASAR_IMAGE_MEM_TYPE");
+    const int force_img_type = force_img_type_s ? atoi(force_img_type_s) : -1;
     /* Writes the image with a pure transfer clear instead of a render pass,
      * to tell "the render pass does not write" from "nothing writes the
      * image at all". */
@@ -293,8 +306,25 @@ int main(int argc, char **argv)
             CHECK(DFN(vkCreateImage)(dev, &ci, NULL, &image), "vkCreateImage(color)");
             printf("image_tiling=%s\n", linear_image ? "linear" : "optimal");
             DFN(vkGetImageMemoryRequirements)(dev, image, &req);
+            for (uint32_t i = 0; i < mp.memoryTypeCount; i++) {
+                const uint32_t h = mp.memoryTypes[i].heapIndex;
+                printf("mem_type[%u] flags=0x%x heap=%u heap_size=%lluMB heap_flags=0x%x\n",
+                       i, mp.memoryTypes[i].propertyFlags, h,
+                       (unsigned long long)(mp.memoryHeaps[h].size >> 20),
+                       mp.memoryHeaps[h].flags);
+            }
+            printf("image_type_bits=0x%x\n", req.memoryTypeBits);
             type = memory_type(&mp, req.memoryTypeBits, 0,
                                VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+            if (force_img_type >= 0) {
+                if (!(req.memoryTypeBits & (1u << (unsigned)force_img_type))) {
+                    printf("image_mem_type_override=REFUSED type=%d not in bits=0x%x\n",
+                           force_img_type, req.memoryTypeBits);
+                    return 1;
+                }
+                printf("image_mem_type_override=%d (was %d)\n", force_img_type, type);
+                type = force_img_type;
+            }
             printf("image_memory_type=%d bytes=%llu alignment=%llu\n", type,
                    (unsigned long long)req.size, (unsigned long long)req.alignment);
             if (type < 0) return 1;
@@ -478,6 +508,18 @@ int main(int argc, char **argv)
                         ? VK_PIPELINE_STAGE_TRANSFER_BIT
                         : VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
                     0, 0, NULL, 0, NULL, 1, &to_color);
+            if (fill_then_draw) {
+                /* Seed the allocation, then let the render pass run on top. */
+                VkMemoryBarrier seeded = {.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
+                    .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
+                    .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
+                                     VK_ACCESS_COLOR_ATTACHMENT_READ_BIT};
+                DFN(vkCmdFillBuffer)(command_buffer, alias, 0,
+                                     (VkDeviceSize)WIDTH * HEIGHT * 4u, 0xff000000u);
+                DFN(vkCmdPipelineBarrier)(command_buffer, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                    VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, 0, 1, &seeded,
+                    0, NULL, 0, NULL);
+            }
             VkClearValue clear = {.color = {{0.0f, 0.0f, 0.0f, 1.0f}}};
             VkRenderPassBeginInfo rbi = {.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
                 .renderPass = render_pass, .framebuffer = framebuffer,
@@ -531,7 +573,7 @@ int main(int argc, char **argv)
                 .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .image = image,
                 .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}};
             if (!fill_only && !barrier_only && !no_copy && !cpu_seed_image &&
-                !gpu_fill_image)
+                !gpu_fill_image && !draw_alias && !fill_then_draw)
                 DFN(vkCmdPipelineBarrier)(command_buffer,
                     clear_image ? VK_PIPELINE_STAGE_TRANSFER_BIT
                                 : VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
@@ -539,7 +581,17 @@ int main(int argc, char **argv)
             VkBufferImageCopy copy = {.bufferOffset = GUARD_BYTES,
                 .imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
                 .imageExtent = {WIDTH, HEIGHT, 1}};
-            if (alias_buffer && !gpu_fill_image) {
+            if (draw_alias || fill_then_draw) {
+                VkMemoryBarrier flush = {.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
+                    .srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+                    .dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT};
+                DFN(vkCmdPipelineBarrier)(command_buffer,
+                    VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+                    VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &flush, 0, NULL, 0, NULL);
+                VkBufferCopy bcopy = {.srcOffset = 0, .dstOffset = GUARD_BYTES,
+                                      .size = (VkDeviceSize)WIDTH * HEIGHT * 4u};
+                DFN(vkCmdCopyBuffer)(command_buffer, alias, readback, 1, &bcopy);
+            } else if (alias_buffer && !gpu_fill_image) {
                 VkBufferCopy bcopy = {.srcOffset = 0, .dstOffset = GUARD_BYTES,
                                       .size = (VkDeviceSize)WIDTH * HEIGHT * 4u};
                 DFN(vkCmdCopyBuffer)(command_buffer, alias, readback, 1, &bcopy);
@@ -601,6 +653,36 @@ int main(int argc, char **argv)
                     direct_nonzero += row[x] != 0;
             }
             {
+                /* Count the triangle directly in image memory, instead of
+                 * inferring it from a byte total. */
+                unsigned red = 0, black = 0, other = 0, in_red = 0, in_tot = 0;
+                for (unsigned y = 0; y < HEIGHT; y++) {
+                    const uint8_t *row = (const uint8_t *)image_map + layout.offset +
+                                         y * layout.rowPitch;
+                    for (unsigned x = 0; x < WIDTH; x++) {
+                        const uint8_t *q = row + 4u * x;
+                        const float px = (float)x + 0.5f, py = (float)y + 0.5f;
+                        const bool inside = edge(8, 8, 56, 8, px, py) > 0.0f &&
+                                            edge(56, 8, 32, 56, px, py) > 0.0f &&
+                                            edge(32, 56, 8, 8, px, py) > 0.0f;
+                        const bool is_red = q[0] == 255u && q[1] == 0 && q[2] == 0;
+                        if (is_red) red++;
+                        else if (q[0] == 0 && q[1] == 0 && q[2] == 0) black++;
+                        else other++;
+                        if (inside) { in_tot++; if (is_red) in_red++; }
+                    }
+                }
+                printf("image_pixels red=%u black=%u other=%u  inside_red=%u of %u\n",
+                       red, black, other, in_red, in_tot);
+                {
+                    const uint8_t *c = (const uint8_t *)image_map + layout.offset +
+                                       20u * layout.rowPitch + 4u * 32u;
+                    const uint8_t *o = (const uint8_t *)image_map + layout.offset;
+                    printf("image_sample inside(32,20)=%02x%02x%02x%02x outside(0,0)=%02x%02x%02x%02x\n",
+                           c[0], c[1], c[2], c[3], o[0], o[1], o[2], o[3]);
+                }
+            }
+            {
                 const uint8_t *first = (const uint8_t *)image_map + layout.offset;
                 printf("image_direct row_pitch=%llu offset=%llu nonzero_bytes=%u first=%02x%02x%02x%02x\n",
                        (unsigned long long)layout.rowPitch, (unsigned long long)layout.offset,
@@ -649,7 +731,7 @@ int main(int argc, char **argv)
             printf("framebuffer_readback red_pixels=%u black_pixels=%u wrong_pixels=%u guard_violations=%u\n",
                    red, black, wrong, guards);
             printf("command_status_word=0x%08x expected=0x12345678\n", status_word);
-            if (gpu_fill_image) {
+            if (gpu_fill_image || draw_alias || fill_then_draw) {
                 const uint8_t *p0 = pixels + GUARD_BYTES;
                 unsigned nz = 0;
                 for (unsigned i = 0; i < pixel_bytes; i++) nz += p0[i] != 0;

@@ -35,7 +35,8 @@ uma limitação do compilador Quasar.
 | 10 | Pipeline gráfico é criado | `PROVEN` | `vkCreateGraphicsPipelines=VK_SUCCESS`, `vertex_stride=8` |
 | 11 | Layout de superfície da imagem | `PROVEN` | linear `pitch=256 size=16384`; optimal `swizzle=22 size=16384` |
 | 12 | Metadata de tiling no kernel | `ANALYZED` | aplicado em optimal, pulado em linear (ver §4) |
-| 13 | Draw produz pixels | `UNKNOWN` | não observável enquanto (6)–(9) falham |
+| 13 | Draw produz pixels | `UNSUPPORTED` | `image_pixels red=0 inside_red=0 of 1152`, lido pela CPU |
+| 14 | Pixel dentro do triângulo difere do de fora | `UNSUPPORTED` | `inside(32,20)=000000ff outside(0,0)=000000ff` |
 
 ## 3. Como (6) foi isolado
 
@@ -56,11 +57,32 @@ Descartados por medição:
 
 - **swizzle/tiling errado** — produziria bytes embaralhados, não zeros; e
   `tiling=optimal` (com metadata) dá o mesmo zero;
-- **endereço errado** — leria outra memória, que no teste (3) está cheia;
 - **metadata ausente** — optimal aplica (`Force-set ... swizzle=22`) e falha;
 - **formato de descritor** — `RADV_XCLIPSE_DESCGFX` 10 e 11 medidos; 10 grava
   fora do range (`guard_violations=8`), 11 mantém as guardas e ambos leem zero;
 - **`ITERATE_256`** — `RADV_XCLIPSE_TEXIT256=1` medido, sem efeito.
+
+**Não descartado:** endereço errado no descritor. Uma versão anterior deste
+documento dizia que o teste (3) o eliminava, porque a alocação estava cheia. Isso
+está errado: se o descritor aponta para **fora** da alocação, ele lê outra página
+zerada, e o resultado é o mesmo zero. Distinguir isso exige ler o descritor que o
+hardware recebe — ver §5.
+
+## 3b. Uma armadilha de medição, registrada
+
+Ler o color attachment logo depois do render pass por `vkCmdCopyBuffer` a partir
+de um buffer aliado **não é confiável**: o color backend escreve por caches que a
+barreira usada não drena, e a mesma linha de comando produziu totais diferentes
+entre execuções (`nonzero_bytes` 16384, 2304 e 4096 para o mesmo modo). Duas
+conclusões intermediárias foram tiradas desses números — inclusive um "1152 × 2
+bytes, logo o triângulo está lá" — e **não se sustentam**.
+
+A leitura confiável é a CPU lendo a memória `HOST_COHERENT` da imagem linear
+depois de `vkQueueWaitIdle`, contando pixels em vez de somando bytes. Feito
+assim: `red=0`, `inside_red=0 of 1152`, e o pixel do centro do triângulo igual ao
+de fora. O draw não produz pixels.
+
+Regra que fica: contar o que se quer afirmar, não somar um proxy.
 
 ## 4. Sobre a hipótese "é o Android"
 
@@ -97,11 +119,20 @@ precisa ser movido para o braço GFX10+ de `ac_set_mutable_tex_desc_fields()`.
 
 ## 6. Próximo passo
 
-Ler o descritor de imagem que o hardware recebe, corrigindo o `[TEX_DESC]`
-inalcançável, e compará-lo com o descritor que o driver Samsung monta para a
-mesma imagem. Enquanto (6) não for resolvido, mexer em estado de pipeline
-gráfico não pode produzir um triângulo — todo caminho de saída depende de
-acesso a imagem.
+Duas coisas, nesta ordem, ambas de leitura e nenhuma especulativa:
+
+1. **Ler o descritor de imagem que o hardware recebe**, corrigindo o
+   `[TEX_DESC]` inalcançável. É o que decide entre descritor malformado e
+   endereço errado — a alternativa que §3 deixou aberta.
+2. **Dump do IB** para conferir `CB_COLOR0_BASE` e vizinhos. O trace do TITAN
+   regmap avisa dezenas de vezes que registradores de contexto caem em slots
+   compartilhados ("Clobbers ONLY if the driver writes 0x…"), e entre os
+   destinos aparecem `0x316`, `0x319` e `0x31a`, na faixa dos `CB_COLOR0_*`.
+   Se a base do color buffer for escrita no slot errado, o draw escreve em
+   endereço errado — o que casa com (13) e com (6).
+
+Knobs já medidos e sem efeito, para não serem repetidos: `DESCGFX` 10/11,
+`TEXIT256`, `RADV_DEBUG=nodcc`, `nofastclears`, `nodcc,nofastclears`.
 
 Compute não foi tocado nesta investigação: as mudanças ficaram no harness
 `quasar/tools/vk-triangle-offscreen.c`, e nada do ICD ou do Quasar mudou.
