@@ -78,9 +78,17 @@ static float edge(float ax, float ay, float bx, float by, float px, float py)
 
 int main(int argc, char **argv)
 {
-    static const float vertices[6] = {
+    static const float vertices_tri[6] = {
         -0.75f, -0.75f,  0.75f, -0.75f,  0.0f, 0.75f,
     };
+    /* A triangle far larger than the viewport: if any fragment can be produced
+     * at all, this one covers every pixel. Removes coordinates, scale and
+     * winding from the question. */
+    static const float vertices_big[6] = {
+        -4.0f, -4.0f,  4.0f, -4.0f,  0.0f, 4.0f,
+    };
+    const bool big_triangle = getenv("QUASAR_BIG_TRIANGLE") != NULL;
+    const float *vertices = big_triangle ? vertices_big : vertices_tri;
     const VkDeviceSize pixel_bytes = WIDTH * HEIGHT * 4u;
     const VkDeviceSize readback_bytes = pixel_bytes + 2u * GUARD_BYTES;
     size_t vs_bytes = 0, fs_bytes = 0;
@@ -239,7 +247,7 @@ int main(int argc, char **argv)
         /* Vertex buffer. */
         {
             VkBufferCreateInfo ci = {.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
-                                     .size = sizeof(vertices),
+                                     .size = sizeof(vertices_tri),
                                      .usage = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
                                      .sharingMode = VK_SHARING_MODE_EXCLUSIVE};
             CHECK(DFN(vkCreateBuffer)(dev, &ci, NULL, &vb), "vkCreateBuffer(vertex)");
@@ -256,9 +264,9 @@ int main(int argc, char **argv)
                                        .memoryTypeIndex = (uint32_t)type};
             CHECK(DFN(vkAllocateMemory)(dev, &ai, NULL, &vb_mem), "vkAllocateMemory(vertex)");
             CHECK(DFN(vkBindBufferMemory)(dev, vb, vb_mem, 0), "vkBindBufferMemory(vertex)");
-            CHECK(DFN(vkMapMemory)(dev, vb_mem, 0, sizeof(vertices), 0, &mapped),
+            CHECK(DFN(vkMapMemory)(dev, vb_mem, 0, sizeof(vertices_tri), 0, &mapped),
                   "vkMapMemory(vertex)");
-            memcpy(mapped, vertices, sizeof(vertices));
+            memcpy(mapped, vertices, sizeof(vertices_tri));
             DFN(vkUnmapMemory)(dev, vb_mem);
         }
 

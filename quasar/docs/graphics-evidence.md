@@ -9,15 +9,60 @@ Estados: `PROVEN` (medido no aparelho), `IMPLEMENTED` (existe, não provado),
 
 Nada aqui é `PROVEN` sem uma linha de saída do aparelho que o sustente.
 
-## 1. O achado principal
+## 0. Onde o triângulo morre (medido)
+
+`VK_QUERY_TYPE_PIPELINE_STATISTICS` no próprio draw, com o ACO:
+
+```
+ia_vertices=3  vs_invocations=3  clip_invocations=1  fs_invocations=0
+```
+
+Os três vértices entram, o vertex shader roda nas três invocações, e o clipper
+recebe **uma** primitiva. Nenhum fragmento é gerado. O triângulo morre entre o
+clipper e a rasterização, antes de qualquer escrita de cor.
+
+Isso reordena tudo o que vem abaixo: o color attachment e o descritor de imagem
+são problemas reais e medidos, mas **não** são o que impede o primeiro triângulo.
+Nada seria escrito de todo modo, porque não existe fragmento.
+
+Estado do harness: viewport `0,0,64,64` com depth `0..1`, scissor igual,
+`polygonMode=FILL`, `cullMode=NONE` (elimina culling), vértices em NDC
+`(-0.75,-0.75) (0.75,-0.75) (0.0,0.75)`, que mapeiam exatamente para os pixels
+que a verificação espera. Não é erro de entrada.
+
+Medido e sem efeito sobre `fs_invocations=0`:
+
+| Knob | Hipótese | Resultado |
+| --- | --- | --- |
+| `RADV_XCLIPSE_HAS_CLEARSTATE=0` | RADV pula `PA_SC_VPORT_SCISSOR_*`/ZMIN/ZMAX confiando no CLEAR_STATE; o PAL escreve tudo | `fs_invocations=0` |
+| `RADV_DEBUG=nonggc` | NGG culling descartando a primitiva | `fs_invocations=0` |
+| `RADV_DEBUG=nodcc`, `nofastclears` | compressão de framebuffer | `fs_invocations=0` |
+| `QUASAR_BIG_TRIANGLE=1` | coordenadas/escala/winding | `fs_invocations=0` com um triângulo 8× a viewport |
+
+O knob de CLEAR_STATE foi confirmado ativo, não presumido:
+`[XCLIPSE] has_clear_state 1 -> 0 (from env)` e `GRAPHICS preamble
+has_clear_state=0`.
+
+Estado do pipeline conferido no harness e correto, para não ser revisitado:
+`rasterizationSamples=1` igual no render pass e na imagem, `pSampleMask=NULL`
+(todos os bits), `colorWriteMask` com os quatro componentes, blend anexado,
+`VK_FORMAT_R8G8B8A8_UNORM`, `primitiveTopology` triangle list.
+
+`RADV_DEBUG=nongg` (caminho legacy, sem NGG) cria o pipeline
+(`vkCreateGraphicsPipelines=VK_SUCCESS`) e depois não retorna: 180 s sem chegar
+às estatísticas. O processo fica em estado `R`, consumindo CPU, e morre com
+`kill -9` — não é hang de kernel esperando fence. Fica `UNKNOWN`, e sugere que
+o caminho NGG não é opcional aqui.
+
+## 1. O que foi isolado antes disso
 
 **O acesso a imagens por descritor retorna zeros neste aparelho, com o RADV/ACO
-padrão.** Buffers funcionam. Isso é anterior a qualquer coisa gráfica: não é
-vertex shader, render pass, estado de rasterização, PM4 nem registrador de
-pipeline.
+padrão.** Buffers funcionam. É um defeito real e reproduzido, mas §0 mostra que
+ele não é o bloqueador do primeiro triângulo: o draw nem chega a produzir
+fragmentos.
 
-O primeiro triângulo falhava por isso, e falhava **também com o ACO** — não é
-uma limitação do compilador Quasar.
+O que vale para as duas frentes: falha **também com o ACO**, logo nada disso é
+limitação do compilador Quasar.
 
 ## 2. Matriz de evidência
 
@@ -119,9 +164,19 @@ precisa ser movido para o braço GFX10+ de `ac_set_mutable_tex_desc_fields()`.
 
 ## 6. Próximo passo
 
-Duas coisas, nesta ordem, ambas de leitura e nenhuma especulativa:
+O alvo mudou com §0: não é mais o descritor de imagem, é **por que o scan
+converter não emite amostras**. Duas coisas, nesta ordem, ambas de leitura e
+nenhuma especulativa:
 
-1. **Ler o descritor de imagem que o hardware recebe**, corrigindo o
+0. **Dump do IB do draw**, comparando os `PA_SC_*` e `PA_CL_VPORT_*`
+   efetivamente emitidos com os que o driver Samsung emite para o mesmo draw.
+   É o único jeito de ver se um registrador de scan converter cai no slot
+   errado pelo TITAN regmap — o trace avisa dezenas de vezes que registradores
+   de contexto compartilham slots, e a faixa `0x0b4`–`0x0c0` (`PA_SC_VPORT_ZMIN/
+   ZMAX`) é justamente remapeada.
+
+1. **Ler o descritor de imagem que o hardware recebe** (para a frente de
+   imagem, que segue valendo), corrigindo o
    `[TEX_DESC]` inalcançável. É o que decide entre descritor malformado e
    endereço errado — a alternativa que §3 deixou aberta.
 2. **Dump do IB** para conferir `CB_COLOR0_BASE` e vizinhos. O trace do TITAN
