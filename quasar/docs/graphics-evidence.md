@@ -1,6 +1,6 @@
 # Caminho gráfico no Xclipse 940 — tabela de evidência
 
-Atualizado em 2026-09-22. Aparelho: SM-S926B (`RQCWC05E23D`), `s5e9945`,
+Atualizado em 2026-09-23. Aparelho: SM-S926B (`RQCWC05E23D`), `s5e9945`,
 `chip_rev=0x02600200`, `model=940`, `gfx_level=13` (GFX10_3) com
 `gfx11_shader_core=1` e `desc_gfx_level=14` (GFX11).
 
@@ -8,6 +8,13 @@ Estados: `PROVEN` (medido no aparelho), `IMPLEMENTED` (existe, não provado),
 `ANALYZED` (lido no código/trace, não executado), `UNKNOWN`, `UNSUPPORTED`.
 
 Nada aqui é `PROVEN` sem uma linha de saída do aparelho que o sustente.
+
+**Estado atual: P6.8 OPEN / ANALYZED.** O controle stock é 10/10
+determinístico; o Quasar ainda alterna cobertura incompleta e, raramente,
+imagem correta. §0q e o [relatório P6.8](../../data/devices/SM-S926B/2026-09-23-p68-raster-01/RESULTS.md)
+substituem as inferências excessivas de §0p sobre uma suposta causa
+definitivamente interna ao rasterizer. As seções mais antigas abaixo são
+histórico de bring-up, não a conclusão corrente.
 
 ## 0. Onde o triângulo morre (medido)
 
@@ -1095,10 +1102,10 @@ Capturado (interposer LD_PRELOAD) o IB real de duas execuções consecutivas
 do mesmo comando — uma com `fs_invocations=206`, outra `186`. `diff` entre
 as duas capturas: a única diferença é o comentário de metadata do próprio
 interposer (endereço de mmap do processo, naturalmente distinto). **Os 672
-dwords de dados do command stream são idênticos, byte a byte.** Isso fecha
-definitivamente "existe algum registro/pacote/ordem diferente entre execução
-boa e ruim?" — não há. O mesmo comando produz resultados diferentes no mesmo
-hardware.
+dwords do IB de draw capturado são idênticos, byte a byte.** Isso exclui
+diferença nesses dwords como explicação do par 206/186; não exclui
+preâmbulo indireto, chunks CS, metadata ou estado interno. P6.8 captura
+essas superfícies adicionais até o limite observável.
 
 ### Padrão espacial: corte consistente perto do ápice, não ruído aleatório
 
@@ -1129,13 +1136,11 @@ solto (nunca aguardado por nada na IB) nesse ponto.
 
 ### Interpretação
 
-Comando idêntico produzindo resultados diferentes + forçar sincronização
-real sem efeito + corrida entre bins estruturalmente impossível (um bin só)
-→ a perda de fragmentos acontece **antes** do hardware sinalizar "draw
-concluído", dentro da própria contabilidade de conclusão do
-rasterizador/scan-converter de função fixa. Não alcançável por edição do
-command stream nesta investigação — na melhor hipótese não comprovada, uma
-race condition de hardware/firmware genuína.
+IB de draw idêntico produzindo resultados diferentes + flush forçado sem
+efeito + bin único restringem o espaço de hipóteses. Não provam que a
+causa seja exclusivamente o rasterizador/firmware nem que outro estado ou
+sequência de comandos não possa corrigi-la. A leitura causal antiga foi
+rebaixada a hipótese por P6.8.
 
 ### Regressão
 
@@ -1163,6 +1168,55 @@ first_triangle=PASS`, inalterado.
 Patch (três diagnósticos opt-in, nenhum promovido) e evidência bruta
 completa em
 [`p67-rasterizer-variability-20260923/`](../radv-integration/mesa-26.3-devel/p67-rasterizer-variability-20260923/).
+
+## 0q. P6.8 — sequência completa observável e vida útil (2026-09-23)
+
+**Ainda não é PASS-A nem PASS-B.** Controle Samsung stock: 10/10 processos
+novos com `fs=1152`, 1152 pixels vermelhos, 2944 pretos, 0 errados;
+10/10 reenvios do mesmo CB e 10/10 CBs novos no mesmo processo também
+passam. Quasar fresh original: `fs=206,312,186,186,186,186,186,206,206,186`,
+com **uma** imagem perfeita (`fs=312` no run 02). Em todos os runs
+completados: `copy_mismatch=0` e `guard_violations=0`.
+
+Além dos IBs 24/672 DW diretos, P6.8 capturou o preâmbulo indireto
+Quasar de 1232 DW e todos os chunks DRM CS. Os 13 artefatos BO pré-submit
+foram idênticos em dez processos Quasar (incluindo resultados 206 e 186);
+dois BOs de saída pós-submit diferiram. Reenvio do **mesmo CB** dez vezes
+no mesmo processo/`VkDevice`/contexto produziu
+`fs=206,206,186,206,186,206,206,186,206,186`: os 20 IBs diretos
+(24/672 DW por submissão) e a estrutura dos chunks são idênticos. Essa é
+a evidência central; não há inferência de que metadata ou comandos
+implícitos do kernel também sejam idênticos.
+
+Após remap físico MGFX2, `PA_SC_RASTER_CONFIG`, `PA_SC_AA_CONFIG`,
+`PA_SC_MODE_CNTL`, `PA_CL_CLIP_CNTL`, viewport, screen/window/generic/vport
+scissors e `PA_SC_BINNER_CNTL_0` têm os mesmos valores stock e Quasar
+antes do draw final. Alguns desses registros estão **só no preâmbulo
+indireto** Quasar e pareciam ausentes no IB de draw. Os `VS outputs` físicos
+e metadata interna de bin/tile não foram capturados; contadores
+`vs_invocations=3` e `clip_primitives=1` não bastam para prová-los iguais.
+
+Comparação temporal: stock envia 2 DRM CS e 5 IBs diretos, com primeiros
+IBs marcados `AMDGPU_IB_FLAG_EMIT_MEM_SYNC=0x40`; Quasar envia 1 CS com
+2 IBs (`0x0`) e preâmbulo indireto. Após o segundo draw, stock usa
+`RELEASE_MEM`+`ACQUIRE_MEM`; Quasar usa eventos/`RELEASE_MEM` e, mais tarde,
+`WAIT_REG_MEM`. Não são sequências equivalentes.
+
+Três A/B em ordem A1/B1/A2/B2, 10 processos por fase: adicionar flag
+`0x40`, igualar guard-band clip V/H ao stock, e inserir par stock
+`RELEASE_MEM`+`ACQUIRE_MEM` após draw. **Nenhum B produziu 10/10 imagens
+corretas; todos rejeitados como fixes isolados.** Teste singular de
+`VGT_SHADER_STAGES_EN=0x06412010` no draw final travou em
+`vkQueueWaitIdle`; processo morto e aparelho recuperado, não repetir
+nem promover. Não houve alteração do ICD, clearstate P6.3 ou workarounds
+P6.5/P6.6/P6.7.
+
+Limite: contexto novo dentro do mesmo processo, primitive export real,
+metadata/tile internos e comandos implícitos não isolados. A hipótese de
+estado/firmware interno é plausível, mas **não PROVEN**. P6.8 fica OPEN;
+P7 recebe o blocker, sem timing hack. Distribuições por run, hashes,
+timeline, valores de registros físicos, dumps e imagens estão no
+[relatório e diretório de evidência](../../data/devices/SM-S926B/2026-09-23-p68-raster-01/RESULTS.md).
 
 ## 6. Próximo passo
 

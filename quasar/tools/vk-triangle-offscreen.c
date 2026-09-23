@@ -80,6 +80,29 @@ static float edge(float ax, float ay, float bx, float by, float px, float py)
     return (bx - ax) * (py - ay) - (by - ay) * (px - ax);
 }
 
+static void save_rgba(const char *kind, unsigned run, const uint8_t *rgba)
+{
+    const char *dir = getenv("QUASAR_CAPTURE_DIR");
+    char path[512];
+    if (!dir || !dir[0]) return;
+    if (snprintf(path, sizeof(path), "%s/run-%02u-%s.rgba", dir, run, kind) >=
+        (int)sizeof(path)) return;
+    int fd = open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+    if (fd < 0) {
+        printf("capture_rgba=FAIL path=%s errno=%d\n", path, errno);
+        return;
+    }
+    size_t done = 0;
+    while (done < WIDTH * HEIGHT * 4u) {
+        ssize_t n = write(fd, rgba + done, WIDTH * HEIGHT * 4u - done);
+        if (n <= 0) break;
+        done += (size_t)n;
+    }
+    close(fd);
+    printf("capture_rgba=%s path=%s bytes=%zu\n",
+           done == WIDTH * HEIGHT * 4u ? "PASS" : "FAIL", path, done);
+}
+
 /* Ask Samsung's public libdrm_sgpu ABI to snapshot the device after the draw.
  * The open kernel implements this as SGPU_INFO_BPMD_TO_FD and dumps registers,
  * rings, BOs and VA mappings.  It is opt-in because production kernels may be
@@ -245,6 +268,10 @@ int main(int argc, char **argv)
     const bool linear_image = cpu_seed_image ||
                               getenv("QUASAR_LINEAR_IMAGE") != NULL;
     const bool query_probe = getenv("QUASAR_QUERY_PROBE") != NULL;
+    const char *repeat_text = getenv("QUASAR_REPEAT_COUNT");
+    const unsigned repeat_count = repeat_text ? (unsigned)strtoul(repeat_text, NULL, 10) : 1u;
+    const bool repeat_new_cb = getenv("QUASAR_REPEAT_NEW_CB") != NULL;
+    bool any_failed = false;
     /* Overrides the image memory type, to test whether the texture unit
      * needs VRAM rather than GTT. */
     const char *force_img_type_s = getenv("QUASAR_IMAGE_MEM_TYPE");
@@ -260,6 +287,10 @@ int main(int argc, char **argv)
     setvbuf(stdout, NULL, _IONBF, 0);
     if (argc != 4) {
         printf("usage: vk-triangle-offscreen <icd.so|system> <vs.spv> <fs.spv>\n");
+        return 2;
+    }
+    if (repeat_count < 1 || repeat_count > 100) {
+        printf("repeat_count=INVALID value=%s\n", repeat_text ? repeat_text : "");
         return 2;
     }
     vs_code = read_spirv(argv[2], &vs_bytes);
@@ -597,13 +628,22 @@ int main(int argc, char **argv)
                                           .queueFamilyIndex = (uint32_t)graphics_family};
             CHECK(DFN(vkCreateCommandPool)(dev, &pi, NULL, &command_pool),
                   "vkCreateCommandPool");
+        }
+        for (unsigned run = 1; run <= repeat_count; run++) {
+            printf("repeat_run=%u of %u cb=%s\n", run, repeat_count,
+                   repeat_new_cb ? "new" : "same");
+            image_snapshot_valid = false;
+            if (run == 1 || repeat_new_cb) {
             VkCommandBufferAllocateInfo ai = {.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
                 .commandPool = command_pool, .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
                 .commandBufferCount = 1};
             CHECK(DFN(vkAllocateCommandBuffers)(dev, &ai, &command_buffer),
                   "vkAllocateCommandBuffers");
-            VkCommandBufferBeginInfo bi = {.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
-                                           .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT};
+            VkCommandBufferBeginInfo bi = {
+                .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
+                .flags = (repeat_count == 1 || repeat_new_cb) ?
+                         VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT : 0,
+            };
             CHECK(DFN(vkBeginCommandBuffer)(command_buffer, &bi), "vkBeginCommandBuffer");
             if (query_probe) {
                 DFN(vkCmdResetQueryPool)(command_buffer, query_pool, 0, 1);
@@ -734,6 +774,8 @@ int main(int argc, char **argv)
             DFN(vkCmdPipelineBarrier)(command_buffer, VK_PIPELINE_STAGE_TRANSFER_BIT,
                 VK_PIPELINE_STAGE_HOST_BIT, 0, 0, NULL, 1, &host, 0, NULL);
             CHECK(DFN(vkEndCommandBuffer)(command_buffer), "vkEndCommandBuffer");
+            }
+            {
             VkSubmitInfo submit = {.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
                                    .commandBufferCount = 1,
                                    .pCommandBuffers = &command_buffer};
@@ -755,7 +797,7 @@ int main(int argc, char **argv)
                    (fill_only || barrier_only || no_draw) ? 0u : 3u,
                    (fill_only || barrier_only) ? 0u : 1u,
                    fill_only, barrier_only, no_draw, no_copy);
-        }
+            }
 
         if (linear_image && !fill_only && !barrier_only) {
             VkImageSubresource sub = {.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
@@ -883,6 +925,7 @@ int main(int argc, char **argv)
                 memcpy(image_snapshot[y], row, WIDTH * 4u);
             }
             image_snapshot_valid = true;
+            save_rgba("image", run, &image_snapshot[0][0][0]);
             DFN(vkUnmapMemory)(dev, image_mem);
         }
 
@@ -944,18 +987,23 @@ int main(int argc, char **argv)
                 printf("image_read_back nonzero_bytes=%u of %u first=%02x%02x%02x%02x\n",
                        nz, (unsigned)pixel_bytes, p0[0], p0[1], p0[2], p0[3]);
             }
+            save_rgba("readback", run, pixels + GUARD_BYTES);
             DFN(vkUnmapMemory)(dev, readback_mem);
-            if ((!diagnostic_only && (wrong || guards)) || status_word != 0x12345678u) {
+            if ((!diagnostic_only && (wrong || guards || copy_mismatch)) ||
+                status_word != 0x12345678u) {
                 printf("first_triangle=FAIL\n");
-                return 1;
-            }
-            if (diagnostic_only) {
+                printf("repeat_run_result=FAIL run=%u\n", run);
+                any_failed = true;
+            } else if (diagnostic_only) {
                 printf("command_execution=PASS diagnostic_only=1\n");
-                return 0;
+                printf("repeat_run_result=PASS run=%u diagnostic_only=1\n", run);
+            } else {
+                printf("first_triangle=PASS wrong_pixels=0 guard_violations=0 gpu_completed=1\n");
+                printf("repeat_run_result=PASS run=%u\n", run);
             }
         }
-        printf("first_triangle=PASS wrong_pixels=0 guard_violations=0 gpu_completed=1\n");
+        }
     }
     free(vs_code); free(fs_code);
-    return 0;
+    return any_failed ? 1 : 0;
 }

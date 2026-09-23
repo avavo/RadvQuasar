@@ -1,6 +1,38 @@
 # Quasar — estado consolidado do port
 
-## Marco atual (2026-09-23, P6.7): variabilidade do rasterizador investigada a fundo — causa não isolada
+## Marco atual (2026-09-23, P6.8): sequência e vida útil auditadas — causa ainda não provada
+
+**P6.8 permanece OPEN / ANALYZED, não PASS-A nem PASS-B.** No S926B,
+Samsung stock deu triângulo correto em 10/10 processos novos, 10/10
+reenvios do mesmo CB e 10/10 CBs novos no mesmo processo. Quasar teve
+resultado variável (no primeiro lote fresh, `fs=206,312,186,186,186,186,
+186,206,206,186`; só o run 02 teve 1152 pixels vermelhos e zero errados).
+`copy_mismatch=0` e `guard_violations=0` permaneceram em todos os runs
+completados.
+
+A captura agora inclui **todos os IBs submetidos**, os chunks DRM CS e o
+preâmbulo indireto Quasar de 1232 dwords que P6.7 não tinha incluído. Em
+10 runs Quasar, todos os 13 artefatos BO pré-submit foram byte-idênticos;
+só dois BOs de saída pós-submit variaram. Ainda mais forte: o **mesmo CB**
+reenviado dez vezes no mesmo processo/contexto apresentou
+`fs=206,206,186,206,186,206,206,186,206,186`, com IBs diretos 24/672
+dwords idênticos em cada submissão. Isso não demonstra igualdade de
+metadata interna do kernel/GPU.
+
+`PA_SC_RASTER_CONFIG`, AA/mode, clip, viewport e scissors físicos
+coincidem com stock após incluir o preâmbulo. Três A/B reversíveis de
+10× por fase (`EMIT_MEM_SYNC`, guard-band stock e par stock
+`RELEASE_MEM`+`ACQUIRE_MEM`) falharam em estabilizar o triângulo; um teste
+isolado de `VGT_SHADER_STAGES_EN` stock travou o processo e foi descartado.
+Nenhum fix especulativo foi promovido. Contexto recriado no mesmo processo,
+primitive export real e metadata/tile internos ainda não foram isolados;
+P7 herda esse blocker. **Corrige a leitura de P6.7 abaixo:** IB de draw
+idêntico não prova impossibilidade de correção via sequência/estado.
+
+[Relatório integral, matrizes, imagens, hashes e A/B](data/devices/SM-S926B/2026-09-23-p68-raster-01/RESULTS.md) ·
+[evidência gráfica](quasar/docs/graphics-evidence.md#0q-p68--sequência-completa-observável-e-vida-útil-2026-09-23)
+
+## Marco anterior (2026-09-23, P6.7): variabilidade do rasterizador investigada — causa não isolada
 
 **Não é PASS.** O objetivo do P6.7 era eliminar a variabilidade de
 `fs_invocations` (186/206/112/0) e chegar ao comportamento determinístico
@@ -12,8 +44,9 @@ descartadas com evidência direta — uma delas revelou um risco real de hang
 execuções consecutivas do mesmo comando — uma com `fs_invocations=206`,
 outra `186`. Os 672 dwords de dados são **byte a byte idênticos** entre as
 duas. O mesmo comando, no mesmo hardware, produz resultados diferentes.
-Isso fecha definitivamente qualquer hipótese de "registro/pacote/ordem de
-emissão errada" — não há nada assim para corrigir. `QUASAR_ROW_MAP` mostra
+Isso exclui diferenças **dentro desses 672 dwords** como explicação para
+aquele par de resultados; não exclui preâmbulo indireto, metadata, contexto
+ou outra sequência de comando que possa corrigir o problema. `QUASAR_ROW_MAP` mostra
 que o padrão não é ruído aleatório: a cobertura é idêntica linha a linha até
 perto do ápice do triângulo, onde corta numa fronteira que varia de
 execução para execução.
@@ -28,11 +61,10 @@ de sincronização real logo após o draw (imitando o `RELEASE_MEM`+
 `ACQUIRE_MEM` imediato que o stock tem e o Quasar não) — sem efeito na
 variabilidade.
 
-Conclusão: a perda de fragmentos acontece antes mesmo do hardware sinalizar
-"draw concluído" — dentro da contabilidade de conclusão do
-rasterizador/scan-converter de função fixa, não alcançável por edição do
-command stream. Classificado como **ANALYZED, não PROVEN**, mesmo padrão do
-P6.4.
+Interpretação de P6.7: a perda de fragmentos foi observada antes da cópia;
+atribuir a causa ao rasterizador de função fixa, ou declará-la inalcançável
+por comandos/estado, era hipótese, **não prova**. P6.8 verificou partes
+adicionais da sequência sem achar causa. Classificação **ANALYZED, não PROVEN**.
 
 `vkCmdCopyImageToBuffer`/color export (P6.5/P6.6) permanecem intactos:
 `copy_mismatch=0` e `guard_violations=0` em toda execução, independente da

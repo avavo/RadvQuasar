@@ -1,19 +1,36 @@
 # Quasar — Project Status
 
+> 2026-09-23 (P6.8): **OPEN / ANALYZED, ainda não PASS.** Samsung stock:
+> 10/10 fresh, 10/10 mesmo CB e 10/10 CB novo; Quasar fresh variável
+> (`206,312,186,186,186,186,186,206,206,186`, 1/10 imagem correta).
+> Mesmo CB Quasar reenviado 10× no mesmo processo/contexto deu
+> `206,206,186,206,186,206,206,186,206,186` com os IBs diretos 24/672
+> dwords byte-idênticos. Capturados também os chunks CS e o preâmbulo
+> indireto de 1232 dwords; 13 BOs pré-submit idênticos em 10 runs, só
+> saídas pós-submit variaram. Principais PA_SC/viewport/scissor físicos
+> coincidem com stock. A/B 10× para `EMIT_MEM_SYNC`, guard-band stock e
+> `RELEASE_MEM`+`ACQUIRE_MEM` stock: nenhum fix. Um valor isolado de
+> `VGT_SHADER_STAGES_EN` stock travou; não foi promovido. Metadata interna,
+> contexto novo no mesmo processo e primitive export real seguem sem
+> prova. **Correção de P6.7:** draw IB idêntico não torna impossível uma
+> solução por estado/sequência. Nenhum código do ICD mudou.
+> [Relatório P6.8](data/devices/SM-S926B/2026-09-23-p68-raster-01/RESULTS.md) ·
+> [evidência gráfica](quasar/docs/graphics-evidence.md).
+
 > 2026-09-23 (P6.7): **variabilidade do rasterizador investigada a fundo,
 > causa não isolada — não é PASS.** Achado central: capturado o command
 > buffer real de duas execuções do mesmo comando com resultados diferentes
 > (`fs_invocations=206` vs `186`) — os 672 dwords são **byte a byte
-> idênticos**. O mesmo comando produz resultados diferentes no mesmo
-> hardware; não há registro/pacote errado para corrigir.
+> idênticos**. Isso exclui apenas diferenças dentro desses 672 dwords
+> como explicação do par, não o preâmbulo indireto ou estado/metadata.
 > `QUASAR_ROW_MAP` mostra corte consistente perto do ápice do triângulo, não
 > ruído aleatório. Três hipóteses testadas e descartadas: corrida entre bins
 > (impossível — imagem inteira cabe num único bin de 128×128), desabilitar
 > binning (**travou o processo de teste**, recuperável, prova que binning
 > não é opcional neste chip), forçar sincronização real pós-draw (sem
-> efeito). Conclusão: a perda acontece antes do hardware sinalizar "draw
-> concluído", dentro do próprio rasterizador de função fixa — fora do
-> alcance de correção via command stream nesta investigação. Classificado
+> efeito). Atribuição da causa ao rasterizador de função fixa e a afirmação
+> de que correção por comando é impossível eram hipóteses, não provas.
+> Classificado
 > ANALYZED, não PROVEN (mesmo padrão do P6.4). `vkCmdCopyImageToBuffer`/
 > color export (P6.5/P6.6) intactos, compute P5.2 intacto (11/11), stock
 > intacto.

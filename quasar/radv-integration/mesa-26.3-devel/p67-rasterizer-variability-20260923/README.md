@@ -1,5 +1,13 @@
 # P6.7 — variabilidade do rasterizador: investigada a fundo, causa não isolada (2026-09-23)
 
+> Correção P6.8: a igualdade dos 672 dwords prova apenas que aqueles bytes
+> do IB de draw não explicam o par 206/186. P6.8 capturou também o IB de
+> preâmbulo indireto, chunks CS e BOs pré-submit; ainda não provou igualdade
+> de estado/metadata internos. As afirmações antigas abaixo de que não pode
+> existir correção por comando e de que a causa está definitivamente dentro
+> do rasterizador eram inferências excessivas. Ver
+> [`RESULTS.md`](../../../../data/devices/SM-S926B/2026-09-23-p68-raster-01/RESULTS.md).
+
 ## Resultado deste marco
 
 **Não é PASS.** `fs_invocations` continua variando (186/206/112/0) entre
@@ -24,11 +32,9 @@ comentário de metadata do próprio interposer (endereço de mmap do processo
 capturador, que naturalmente muda). **Os 672 dwords de dados do command
 stream são idênticos, byte a byte.**
 
-Isso fecha a pergunta "existe algum registro/pacote/ordem de emissão
-diferente entre uma execução boa e uma ruim?" com um **não** definitivo. Não
-há nenhuma mudança de código que "corrija um registro", porque não há
-registro errado — o mesmo comando, enviado ao mesmo hardware, produz
-resultados diferentes. Evidência bruta:
+Isso fecha apenas a pergunta "há bytes diferentes nestes 672 dwords?"
+com um **não**. Não exclui preâmbulo indireto, metadata, estado implícito
+ou outra sequência válida que corrija o problema. Evidência bruta:
 [`quasar-run-fs206.txt`](../../../../data/devices/SM-S926B/2026-09-22-p62-graphics-capture-01/raw/p67/quasar-run-fs206.txt),
 [`quasar-run-fs186.txt`](../../../../data/devices/SM-S926B/2026-09-22-p62-graphics-capture-01/raw/p67/quasar-run-fs186.txt),
 [`quasar-fs206-vs-fs186-diff.txt`](../../../../data/devices/SM-S926B/2026-09-22-p62-graphics-capture-01/raw/p67/quasar-fs206-vs-fs186-diff.txt).
@@ -55,14 +61,11 @@ estreita).
 
 ## Interpretação
 
-Como (a) o comando enviado é idêntico em execuções boas e ruins, (b) forçar
-uma barreira de sincronização real logo após o draw não muda nada, e (c) só
-existe um bin (não há corrida entre bins possível), a perda de fragmentos
-acontece **antes mesmo do hardware sinalizar "draw concluído"** — dentro da
-própria contabilidade de conclusão do rasterizador/scan-converter de função
-fixa. Isso não é alcançável por edição do que o RADV emite no command
-stream; é, na melhor hipótese não comprovada, uma race condition de
-hardware/firmware genuína no Xclipse 940.
+O IB de draw igual, o A/B de flush negativo e o bin único restringem as
+hipóteses, mas não provam o ponto exato de falha nem impossibilidade de
+correção por estado/comando. Rasterizer/firmware interno permanece hipótese
+**ANALYZED, NOT PROVEN**; P6.8 ampliou a captura e rejeitou outros A/B sem
+estabelecer causa raiz.
 
 ## O que continua provado e intacto
 

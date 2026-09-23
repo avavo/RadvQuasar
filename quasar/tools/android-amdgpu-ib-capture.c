@@ -215,12 +215,11 @@ capture_ib(const struct drm_amdgpu_cs_chunk_ib *ib)
       return;
    }
 
+   const uint32_t *dw = (const uint32_t *)(bo->cpu + bo_offset);
    dprintf(fd,
            "# resolved=1 handle=%u bo_offset=0x%llx bo_size=0x%llx cpu=%p\n",
            bo->handle, (unsigned long long)bo_offset,
            (unsigned long long)bo->size, bo->cpu);
-
-   const uint32_t *dw = (const uint32_t *)(bo->cpu + bo_offset);
    for (uint32_t i = 0; i < ib->ib_bytes / 4; i++)
       dprintf(fd, "%08x\n", dw[i]);
 
@@ -290,10 +289,23 @@ ioctl(int fd, int request, ...)
    } else if (is_amdgpu_ioctl(urequest, DRM_AMDGPU_CS)) {
       union drm_amdgpu_cs *cs = arg;
       const uint64_t *chunk_ptrs = (const uint64_t *)(uintptr_t)cs->in.chunks;
+      trace_event("cs_submit ctx=%u bo_list=%u chunks=%u flags=0x%x ib_sequence_start=%u\n",
+                  cs->in.ctx_id, cs->in.bo_list_handle, cs->in.num_chunks,
+                  cs->in.flags, capture_sequence);
       capture_mapped_bos();
       for (uint32_t i = 0; i < cs->in.num_chunks; i++) {
          const struct drm_amdgpu_cs_chunk *chunk =
             (const struct drm_amdgpu_cs_chunk *)(uintptr_t)chunk_ptrs[i];
+         if (chunk) {
+            trace_event("cs_chunk index=%u id=%u length_dw=%u", i,
+                        chunk->chunk_id, chunk->length_dw);
+            if (chunk->chunk_id != AMDGPU_CHUNK_ID_IB && chunk->chunk_data) {
+               const uint32_t *data = (const uint32_t *)(uintptr_t)chunk->chunk_data;
+               for (uint32_t j = 0; j < chunk->length_dw && j < 8; j++)
+                  trace_event(" word%u=0x%08x", j, data[j]);
+            }
+            trace_event("\n");
+         }
          if (chunk && chunk->chunk_id == AMDGPU_CHUNK_ID_IB &&
              chunk->length_dw * 4 >= sizeof(struct drm_amdgpu_cs_chunk_ib)) {
             capture_ib((const struct drm_amdgpu_cs_chunk_ib *)(uintptr_t)chunk->chunk_data);
