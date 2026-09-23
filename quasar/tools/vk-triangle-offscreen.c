@@ -820,6 +820,49 @@ int main(int argc, char **argv)
                     printf("image_sample inside(32,20)=%02x%02x%02x%02x outside(0,0)=%02x%02x%02x%02x\n",
                            c[0], c[1], c[2], c[3], o[0], o[1], o[2], o[3]);
                 }
+                if (getenv("QUASAR_DUMP_IMAGE")) {
+                    /* Byte-level table for P6.4 section 2: per-pixel dump of
+                     * every non-clear-black pixel, a unique-value histogram,
+                     * and the bounding box of touched pixels. Reads the live
+                     * CPU mapping directly (not a captured BO snapshot, which
+                     * P6.3 found could be stale relative to the final state). */
+                    unsigned min_x = WIDTH, max_x = 0, min_y = HEIGHT, max_y = 0, touched = 0;
+                    uint32_t uniq[64] = {0};
+                    unsigned uniq_count[64] = {0};
+                    unsigned n_uniq = 0;
+                    for (unsigned y = 0; y < HEIGHT; y++) {
+                        const uint8_t *row = (const uint8_t *)image_map + layout.offset +
+                                             y * layout.rowPitch;
+                        for (unsigned x = 0; x < WIDTH; x++) {
+                            const uint8_t *q = row + 4u * x;
+                            const bool is_black = q[0] == 0 && q[1] == 0 && q[2] == 0 && q[3] == 0;
+                            if (is_black) continue;
+                            touched++;
+                            if (x < min_x) min_x = x;
+                            if (x > max_x) max_x = x;
+                            if (y < min_y) min_y = y;
+                            if (y > max_y) max_y = y;
+                            uint32_t v = ((uint32_t)q[0] << 24) | ((uint32_t)q[1] << 16) |
+                                        ((uint32_t)q[2] << 8) | q[3];
+                            unsigned k;
+                            for (k = 0; k < n_uniq; k++)
+                                if (uniq[k] == v) { uniq_count[k]++; break; }
+                            if (k == n_uniq && n_uniq < 64) {
+                                uniq[n_uniq] = v;
+                                uniq_count[n_uniq] = 1;
+                                n_uniq++;
+                            }
+                            if (touched <= 64 || getenv("QUASAR_DUMP_IMAGE_FULL"))
+                                printf("px x=%2u y=%2u rgba=%02x%02x%02x%02x\n", x, y, q[0], q[1], q[2], q[3]);
+                        }
+                    }
+                    printf("image_dump touched=%u bbox=[%u,%u]-[%u,%u] unique_values=%u%s\n",
+                           touched, touched ? min_x : 0, touched ? min_y : 0,
+                           touched ? max_x : 0, touched ? max_y : 0, n_uniq,
+                           n_uniq >= 64 ? "(capped)" : "");
+                    for (unsigned k = 0; k < n_uniq; k++)
+                        printf("  value rgba=%08x count=%u\n", uniq[k], uniq_count[k]);
+                }
             }
             {
                 const uint8_t *first = (const uint8_t *)image_map + layout.offset;

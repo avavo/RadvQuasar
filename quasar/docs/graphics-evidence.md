@@ -691,6 +691,141 @@ e não testada como causa da escrita de cor. Não presumir que seja a mesma
 classe de bug do §1 (leitura de imagem por descritor); medir antes de
 declarar.
 
+## 0m. P6.4 — a escrita de cor isolada a um registro específico, causa não fechada (2026-09-23)
+
+Início obrigatório: leitura completa de `PORT_STATUS.md`, `STATUS.md` e
+deste documento, conforme exigido pelo protocolo do P6.4. Estado de partida
+confirmado intacto: `fs_invocations=206` determinístico, patch do P6.3 não
+tocado.
+
+### Tabela byte a byte (seção 2 do protocolo P6.4)
+
+Novo modo de diagnóstico `QUASAR_DUMP_IMAGE=1` em
+`quasar/tools/vk-triangle-offscreen.c`: lê a imagem via mapeamento CPU ao
+vivo (não uma captura de BO pelo interposer, que o P6.3 já tinha mostrado
+poder ficar obsoleta) e reporta bounding box, valores únicos e contagem por
+valor.
+
+| Campo | Quasar | Stock |
+| --- | --- | --- |
+| formato | RGBA8, `image_tiling=linear` | idêntico |
+| bytes não-zero | 1504 de 16384 | 5248 de 16384 |
+| valores únicos | **1** | **2** |
+| valor(es) | `ff00ff00` × 752 px | `000000ff` × 2944 px (clear), `ff0000ff` × 1152 px (triângulo) |
+| bounding box dos pixels tocados | `[8,8]-[55,54]` | `[0,0]-[63,63]` (imagem toda, clear incluso) |
+| pixels dentro do triângulo | 0 corretos de 1152 | 1152 de 1152 corretos |
+| `first_triangle` | FAIL | PASS |
+
+**Achado central: o bounding box do Quasar bate exatamente com a forma do
+triângulo (8,8)-(56,8)-(32,56), e todo pixel tocado tem o MESMO valor
+único.** Não é ruído, não é corrupção, não é escrita fora de posição — é
+uma cor uniformemente errada aplicada exatamente onde o triângulo deveria
+estar. Um modo `QUASAR_ROW_MAP=1` adicional confirma a forma afunilando
+corretamente linha a linha até o ápice (32,56).
+
+Decodificando `ff00ff00` contra o vermelho esperado `ff0000ff`: R e G
+corretos (`ff`, `00`); os bytes 2 e 3 (B e A) saem trocados (`ff,00` em vez
+de `00,ff`).
+
+### Color export do PS decodificado (seção 3 do protocolo)
+
+Usando o mesmo método de `aco_assembler.cpp` já validado no P6.3: os dois
+literais que precedem o EXP do PS Quasar são pares FP16 empacotados
+(`v_mov_b32` com literal):
+
+```
+v0 = pack(low=0x3c00=1.0, high=0x0000=0.0)   -> (R=1.0, G=0.0)
+v1 = pack(low=0x0000=0.0, high=0x3c00=1.0)   -> (B=0.0, A=1.0)
+exp mrt0 done=1 mask=1111, operands=(v0,v1,v128,v128)
+```
+
+**O shader está matematicamente correto.** v0 e v1 juntos codificam
+vermelho opaco exatamente como esperado para um export comprimido
+FP16_ABGR padrão (v0=RG empacotado, v1=BA empacotado — convenção AMD
+standard, não uma invenção do ACO). `v128,v128` nos slots 2/3 são
+placeholders sem uso em modo comprimido.
+
+O valor final `ff00ff00` é **literalmente v0 duplicado nos dois pares de
+canais** — o hardware/SPI está lendo v0 duas vezes e nunca lendo v1.
+
+### A causa aparente: `SPI_SHADER_COL_FORMAT` nunca chega ao hardware
+
+`ac_choose_spi_color_formats()` (`ac_shader_util.c`) confirma que
+`V_028C70_COLOR_8_8_8_8` (nosso formato) cai no branch
+`alpha=blend=blend_alpha=normal=V_028714_SPI_SHADER_FP16_ABGR` — **isso é
+comportamento AMD genérico, não específico de RB+** (testar
+`rbplus_allowed=false` para o 940 não mudou nada, descartado).
+
+Log direto em `radv_emit_fragment_output_state()` confirma o valor
+correto sendo computado:
+
+```
+raw=0x00000004 compacted=0x00000004 z_format=0x00000000 cb_shader_mask=0x0000000f
+```
+
+`0x4 = V_028714_SPI_SHADER_FP16_ABGR` — exatamente certo. Mas a busca
+exaustiva, pacote a pacote, byte a byte, na IB capturada (ambas as IBs,
+todos os opcodes PM4 presentes: `0x10,0x15,0x2d,0x2f,0x37,0x3c,0x42,0x46,
+0x49,0x50,0x69,0x76,0x79,0x7a` — **sem `0x6A`/`0xB8`/`0xB9`, ou seja
+`has_set_context_pairs_packed=false` para este draw, caminho legado
+confirmado**) mostra:
+
+- `SPI_SHADER_Z_FORMAT` (0x028710) presente, valor `0` — correto (sem
+  depth).
+- `SPI_SHADER_COL_FORMAT` (0x028714) **ausente em toda a captura**,
+  confirmado três formas independentes: busca por nome via
+  `decode-pm4.py`, busca pelo endereço físico bruto pacote a pacote, e
+  inspeção binária do pacote exato que escreve `Z_FORMAT`
+  (`header=c0016900 count=2 payload=[0x1c4, 0x0]` — um único registro,
+  não um par sequencial).
+
+Isso implica que o par `(Z_FORMAT, COL_FORMAT)` deveria ter sido emitido
+**junto** via `radeon_opt_set_context_reg2()` (que sempre escreve os dois
+valores atomicamente quando dispara), mas o pacote real na IB só tem UM
+registro. Ou seja: o código que realmente produziu o pacote capturado
+**não é** essa chamada.
+
+### Testes A/B realizados
+
+| Hipótese | Teste | Resultado |
+| --- | --- | --- |
+| RB+ escolhendo FP16 indevidamente | `info->rbplus_allowed=false` para AC_XCLIPSE_940 | **Sem efeito** — `other=752`, padrão `ff00ff00` idêntico. Descartado: a escolha de FP16_ABGR não passa por RB+ para este formato (confirmado por leitura de `ac_choose_spi_color_formats`). |
+| `CB_COLOR_INFO.FORMAT` no layout GFX10_3/GFX6 errado para hardware GFX11-shader-core | Estender `if (gfx_level>=GFX11)` para também cobrir `info->gfx11_shader_core` (não só multi-sample, como o código já fazia para `CB_COLOR_ATTRIB`) | Mudou o sintoma de `ff00ff00` para `ffffffff` (branco). Não corrigiu. **Revertido** — ficou só o comentário de investigação, sem mudança de comportamento. |
+| `tracked_regs` (cache de registrador do RADV) pulando a escrita por achar que já bate | Log direto do estado do cache antes da chamada | **Descartado com evidência direta**: `saved_z=0 saved_col=0` — cache vazio, a condição de emissão deveria disparar. |
+| Emissão incondicional via `SET_CONTEXT_REG_PAIRS_PACKED` (0xB9) | `gfx11_set_context_reg()` forçado para os três registros | **Travou o processo** (não o aparelho — recuperou sozinho). Causa provável: hardware/firmware não aceita 0xB9 quando `has_set_context_pairs_packed=false` para este chip; pacote de tipo errado para o modo ativo. Revertido imediatamente. |
+| Emissão incondicional via `SET_CONTEXT_REG_SEQ` legado (mesmo opcode 0x69 da IB real) | `radeon_set_context_reg_seq(Z_FORMAT,2)` forçado | Sem hang, mas **também sem efeito visível** — e o registrador continuou ausente da IB capturada. |
+| Contagem de dwords do command stream antes/depois da chamada original (não modificada) | Log de `cmd_buffer->cs->b->cdw` | `before=204 after=204` — **nenhum dword adicionado**, apesar do cache vazio devendo forçar emissão de pelo menos 6 dwords (CB_SHADER_MASK + par Z/COL_FORMAT). Contradiz a leitura do cache. Não resolvido nesta sessão — ponto de retomada. |
+
+### Estado ao encerrar esta investigação
+
+**ANALYZED, não PROVEN, não corrigido.** A cadeia de evidência é sólida e
+convergente (shader correto → formato correto computado → registro ausente
+da IB real → mecanismo de descarte não identificado), mas a causa exata de
+por que a emissão não produz dwords, apesar do cache reportar "vazio", não
+foi encontrada nesta sessão. Duas pistas não exploradas por falta de tempo/
+risco:
+
+1. **`radv_emit_fragment_output_state()` pode não ser a única, nem a real,
+   fonte do pacote de Z_FORMAT capturado** — o log confirma que a função
+   roda com os valores certos, mas não prova que o PACOTE dela é o que
+   chega à IB. Pode haver um segundo caminho de emissão (talvez ligado ao
+   mecanismo de "PS epilog", `ps_epilog->spi_shader_col_format`,
+   mencionado em `radv_pipeline_graphics.c:9305`) que escreve só
+   `Z_FORMAT` de outro lugar, enquanto a emissão real desta função é
+   descartada por um mecanismo ainda não identificado.
+2. **Remap Xclipse (MGFX2/Titan) na via de contexto por-draw** —
+   confirmado que `ac_titan_remap_dw()`/`ac_titan_check_run()` estão
+   conectados em `__ac_cmdbuf_set_reg_seq()` (`ac_cmdbuf.h`), e que
+   (diferente do que §0c/§0d concluíram antes de §0i corrigir) o regmap
+   MGFX2 está ativo por padrão para o 940. Não testado nesta sessão se
+   `SPI_SHADER_COL_FORMAT` tem entrada na tabela e se essa entrada, por
+   algum motivo, suprime a escrita em vez de só redirecionar o endereço.
+
+**Risco registrado:** emissão incondicional via packet type incompatível
+(`SET_CONTEXT_REG_PAIRS_PACKED`/0xB9) trava o processo neste hardware
+quando `has_set_context_pairs_packed=false` — não usar esse pacote sem
+confirmar antes que o modo está ativo.
+
 ## 6. Próximo passo
 
 §0j fechou o controle stock, o dump de IB e a captura dos shaders. O próximo

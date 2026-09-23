@@ -1,5 +1,20 @@
 # Quasar — Project Status
 
+> 2026-09-23 (P6.4): sem regressão do P6.3 (`fs_invocations=206`
+> determinístico, 5/5). Bloqueio de cor isolado muito mais estreito:
+> `image_dump` mostra 752 pixels tocados, bounding box exatamente a forma
+> do triângulo, **um único valor uniforme `ff00ff00`** em todos — não é
+> corrupção, é cor uniformemente errada. O PS decodificado está
+> **matematicamente correto** (par FP16 R,G em v0 / B,A em v1, convenção
+> AMD padrão); o valor errado é `v0` duplicado — o hardware nunca lê `v1`.
+> Causa aparente: `SPI_SHADER_COL_FORMAT` computado certo (`FP16_ABGR`,
+> confirmado por log) mas **ausente da IB real** capturada (confirmado por
+> três métodos independentes). Cinco hipóteses testadas e descartadas/
+> revertidas (RB+, formato GFX11 do CB_COLOR_INFO, cache `tracked_regs`
+> confirmado vazio, dois formatos de bypass incondicional — um travou o
+> processo de teste, recuperável). Causa exata não fechada nesta sessão.
+> [Detalhe completo](PORT_STATUS.md) · [evidência](quasar/docs/graphics-evidence.md).
+
 > 2026-09-22 (P6.3, avanço causal): **o rasterizador produz fragmentos pela
 > primeira vez em toda a investigação P6/P6.2/P6.3**, de forma determinística.
 > Causa raiz do bloqueio original (`fs_invocations=0`): o kernel open-source

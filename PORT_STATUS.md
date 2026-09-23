@@ -1,6 +1,38 @@
 # Quasar — estado consolidado do port
 
-## Marco atual (2026-09-22, P6.3): rasterizador produz fragmentos pela primeira vez — bloqueio de cor é o restante
+## Marco atual (2026-09-23, P6.4): escrita de cor isolada a um registro específico — causa exata não fechada
+
+**Não regrediu nada do P6.3.** `fs_invocations=206` continua determinístico
+no S926B (5/5 execuções). O P6.4 isolou o bloqueio de cor muito mais
+estreito do que estava no fim do P6.3.
+
+Um novo modo de diagnóstico (`QUASAR_DUMP_IMAGE=1`,
+`quasar/tools/vk-triangle-offscreen.c`) lê a imagem via mapeamento CPU ao
+vivo e mostra: **752 pixels tocados, bounding box `[8,8]-[55,54]`
+— exatamente a forma do triângulo — e um único valor uniforme
+`ff00ff00` em todos eles.** Não é corrupção nem posição errada; é uma cor
+uniformemente errada.
+
+Decodificado o color export do PS (mesmo método do P6.3): **o shader está
+matematicamente correto** — `v0` e `v1` contêm os dois pares FP16
+empacotados certos para vermelho opaco (R,G em v0; B,A em v1, convenção
+AMD padrão de export comprimido). O valor final incorreto é literalmente
+`v0` duplicado nos dois pares de canais — o hardware nunca lê `v1`.
+
+A causa aparente é `SPI_SHADER_COL_FORMAT`: computado corretamente como
+`FP16_ABGR` (confirmado por log direto), mas **ausente da IB real
+capturada** — confirmado por três métodos independentes de busca,
+incluindo inspeção binária pacote a pacote. Cinco hipóteses testadas
+(RB+, formato GFX11 do `CB_COLOR_INFO`, cache `tracked_regs` — confirmado
+vazio via leitura direta —, bypass incondicional em dois formatos de
+pacote diferentes) foram descartadas ou revertidas; uma delas travou o
+processo de teste (recuperável, aparelho não afetado). A causa exata de
+por que a emissão não produz dwords no command stream não foi encontrada
+nesta sessão.
+
+[Detalhe completo, tabela byte a byte e os cinco testes A/B](quasar/docs/graphics-evidence.md)
+
+## Marco anterior (2026-09-22, P6.3): rasterizador produz fragmentos pela primeira vez — bloqueio de cor é o restante
 
 **O bloqueio original do P6/P6.2 (`clip_primitives=1 fs_invocations=0` — o
 rasterizador de função fixa não gera nenhuma amostra) está resolvido.**
