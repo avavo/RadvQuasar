@@ -1,5 +1,27 @@
 # Quasar — Project Status
 
+> 2026-09-23 (P6.6): **`vkCmdCopyImageToBuffer` está provado byte a byte
+> correto**, fechando um defeito bem mais antigo ("ler uma imagem por
+> descritor retorna zeros") documentado desde o início da investigação
+> gráfica. Reativado um log `[TEX_DESC]` que existia mas nunca executava
+> (código morto), revelou que o campo `FORMAT` do descritor de textura usava
+> `gfx_level` mascarado (código `56`, GFX10.3) em vez de `desc_gfx_level`
+> (código `42`, GFX11 real) — campo que já existia no código com o
+> comentário "Use for descriptor (V#/T#) encoding" e já era usado
+> corretamente para buffers, nunca para imagens. Endereço/largura/altura/tipo
+> no descritor já estavam corretos; só o formato usava a tabela errada,
+> fazendo a unidade de textura real (GFX11) não reconhecer e retornar zero.
+> Corrigido em `ac_build_gfx10_texture_descriptor()`. Confirmado com
+> `copy_mismatch=0 de 4096` em 5/5 execuções (buffer de readback comparado
+> diretamente contra a imagem real, não só contra o ideal), incluindo num
+> binário reconstruído do zero só dos patches versionados. Ainda não é PASS
+> do triângulo: `wrong_pixels=0` determinístico depende de uma causa
+> diferente e já conhecida (cobertura incompleta do rasterizador,
+> `fs_invocations` variando). P6.6 BLOCKER RESOLVED / FOLLOW-UP REQUIRED.
+> Compute P5.2 intacto (5/5), stock intacto.
+> [Detalhe completo](PORT_STATUS.md) · [evidência](quasar/docs/graphics-evidence.md) ·
+> [patch](quasar/radv-integration/mesa-26.3-devel/p66-descgfxlevel-fix-20260923/).
+
 > 2026-09-23 (P6.5): **a cor do triângulo Quasar está provada byte a byte
 > idêntica ao stock.** A conclusão do P6.4 ("`SPI_SHADER_COL_FORMAT` ausente
 > da IB") estava errada — o par `(Z_FORMAT=0, COL_FORMAT=4)` sempre esteve

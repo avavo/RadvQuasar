@@ -1,6 +1,48 @@
 # Quasar — estado consolidado do port
 
-## Marco atual (2026-09-23, P6.5): causa da cor errada encontrada e corrigida — cor provada correta, readback ainda bloqueado por causa diferente e já conhecida
+## Marco atual (2026-09-23, P6.6): `vkCmdCopyImageToBuffer` corrigido — leitura de imagem por descritor funcionando
+
+**A cópia de imagem para buffer (`vkCmdCopyImageToBuffer`) está provada
+byte a byte correta.** Isso fecha um defeito muito mais antigo que este
+marco — "ler uma imagem por descritor retorna zeros neste aparelho",
+documentado desde o início da investigação gráfica (P6/P6.2) como um bug
+real mas separado do bloqueio do triângulo. Reproduzido isoladamente com
+`QUASAR_CLEAR_IMAGE=1` (só `vkCmdClearColorImage` + cópia, sem nenhum
+pipeline gráfico), confirmando que o defeito é completamente independente
+de tudo que P6.3/P6.5 já fecharam.
+
+Causa: um bloco de log `[TEX_DESC]` que dumparia o descritor real de
+textura existia no código mas nunca executava (código morto, já registrado
+como defeito conhecido). Reativado, revelou que o campo `FORMAT` do
+descritor de textura era calculado com `gfx_level` mascarado
+(GFX10_3=código `56` para `R8G8B8A8_UNORM`) em vez de `desc_gfx_level`
+(GFX11 real=código `42`) — um campo que **já existia no código, com
+comentário próprio dizendo "Use for descriptor (V#/T#) encoding"**, e que já
+era usado corretamente para descritores de buffer (por isso compute sempre
+funcionou), mas nunca tinha sido conectado à função que constrói
+descritores de imagem/textura. Endereço, largura, altura, tipo e swizzle no
+descritor já estavam corretos — só o código de formato usava a tabela da
+geração errada de hardware, fazendo a unidade de textura real (GFX11) não
+reconhecer o formato e retornar zero.
+
+Corrigido em dois pontos de `ac_build_gfx10_texture_descriptor()`
+(`ac_descriptors.c`). Confirmado com uma nova instrumentação que compara o
+buffer de readback **diretamente** contra um snapshot ao vivo da imagem
+(não só contra o triângulo ideal): `copy_mismatch=0 de 4096` em 5/5
+execuções, incluindo com um binário reconstruído do zero só a partir dos
+patches versionados (sem depender de nenhuma árvore de trabalho local).
+
+**Ainda não é PASS do triângulo.** O `wrong_pixels=0` determinístico
+continua bloqueado por uma causa **diferente e já documentada**: a
+variabilidade de `fs_invocations` (186/206/112/0 — cobertura incompleta do
+rasterizador, já registrada desde P6.3 como não resolvida). Fora do escopo
+deste marco. Classificação: **P6.6 BLOCKER RESOLVED / FOLLOW-UP REQUIRED**.
+Compute P5.2 intacto (5/5). Controle stock intacto.
+
+[Detalhe completo, descritor decodificado campo a campo e evidência](quasar/docs/graphics-evidence.md#0o-p66--vkcmdcopyimagetobuffer--leitura-de-imagem-por-descritor-corrigida-2026-09-23) ·
+[patch e README](quasar/radv-integration/mesa-26.3-devel/p66-descgfxlevel-fix-20260923/)
+
+## Marco anterior (2026-09-23, P6.5): causa da cor errada encontrada e corrigida — cor provada correta, readback ainda bloqueado por causa diferente e já conhecida
 
 **A cor do triângulo Quasar está provada byte a byte idêntica ao stock.**
 O P6.4 tinha concluído "`SPI_SHADER_COL_FORMAT` ausente da IB real" — essa

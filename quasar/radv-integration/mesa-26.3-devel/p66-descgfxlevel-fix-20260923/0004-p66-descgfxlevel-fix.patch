@@ -1,0 +1,76 @@
+diff --git a/src/amd/common/ac_descriptors.c b/src/amd/common/ac_descriptors.c
+index bbb93ee..882fc93 100644
+--- a/src/amd/common/ac_descriptors.c
++++ b/src/amd/common/ac_descriptors.c
+@@ -509,7 +509,15 @@ ac_build_gfx10_texture_descriptor(const struct radeon_info *info, const struct a
+ {
+    const struct radeon_surf *surf = state->surf;
+    const struct util_format_description *fmt_desc = util_format_description(state->format);
+-   const uint32_t img_format = ac_get_gfx10_img_format(info->gfx_level, state);
++   /* P6.6: FORMAT must use the texture unit's real generation (desc_gfx_level), not the
++    * masked gfx_level this chip reports for register/PM4 compatibility. gfx10_format_table
++    * and gfx11_format_table assign different numeric img_format codes to the same pipe
++    * format (e.g. R8G8B8A8_UNORM is 56 in the GFX10.3 table, 42 in the GFX11 one) - using
++    * the wrong table put a GFX10.3 code in front of the real GFX11 texture unit, which
++    * silently reads it as an unrecognized/invalid format and returns zero. See
++    * radeon_info::desc_gfx_level's own comment: "Use for descriptor (V#/T#) encoding."
++    */
++   const uint32_t img_format = ac_get_gfx10_img_format(info->desc_gfx_level, state);
+    const struct ac_surf_nbc_view *nbc_view = state->gfx10.nbc_view;
+    uint32_t num_samples;
+ 
+@@ -551,7 +559,10 @@ ac_build_gfx10_texture_descriptor(const struct radeon_info *info, const struct a
+       max_mip = nbc_view->num_levels - 1;
+ 
+    const uint32_t min_lod_clamped = util_unsigned_fixed(CLAMP(state->min_lod, 0, 15), 8);
+-   if (info->gfx_level >= GFX11) {
++   /* P6.6: same reasoning as img_format above - MAX_MIP/MIN_LOD moved to different dwords
++    * between GFX10.3 and GFX11; which layout the texture unit expects depends on
++    * desc_gfx_level, not the masked gfx_level. */
++   if (info->desc_gfx_level >= GFX11) {
+       desc[1] |= S_00A004_MAX_MIP_GFX11(max_mip);
+       desc[5] |= S_00A014_MIN_LOD_LO_GFX11(min_lod_clamped);
+       desc[6] |= S_00A018_MIN_LOD_HI(min_lod_clamped >> 5);
+@@ -769,6 +780,24 @@ ac_set_mutable_tex_desc_fields(const struct radeon_info *info, const struct ac_m
+       /* TITAN wants ITERATE_256 on every image; see ac_titan_tex_iterate256(). */
+       if (ac_titan_tex_iterate256())
+          desc[6] |= S_00A018_ITERATE_256(1);
++
++      /* P6.6: this block used to live inside `else if (gfx_level == GFX9)`,
++       * gated by `if (gfx_level >= GFX10)` - dead code, since that branch is
++       * only reached when gfx_level == GFX9 exactly. Moved here, into the
++       * real >= GFX10 branch, so the 8 descriptor dwords the hardware
++       * actually receives for a sampled-image read can finally be inspected
++       * (graphics-evidence.md section 5/1: "endereco errado no descritor"
++       * was flagged but never closed for lack of this dump). Read-only,
++       * unconditional for GFX10+ like the original intent (not just Xclipse).
++       */
++      RADV_LOGI("[TEX_DESC] va=0x%llx swizzle=%u sw_mode=%u surf_off=%llu pitch=%u uses_custom_pitch=%d is_linear=%d",
++                (unsigned long long)va, swizzle, surf->u.gfx9.swizzle_mode,
++                (unsigned long long)surf->u.gfx9.surf_offset,
++                surf->u.gfx9.surf_pitch, surf->u.gfx9.uses_custom_pitch, surf->is_linear);
++      RADV_LOGI("[TEX_DESC] desc[0]=0x%08x desc[1]=0x%08x desc[2]=0x%08x desc[3]=0x%08x",
++                desc[0], desc[1], desc[2], desc[3]);
++      RADV_LOGI("[TEX_DESC] desc[4]=0x%08x desc[5]=0x%08x desc[6]=0x%08x desc[7]=0x%08x",
++                desc[4], desc[5], desc[6], desc[7]);
+    } else if (info->gfx_level == GFX9) {
+       desc[0] |= surf->tile_swizzle;
+ 
+@@ -780,17 +809,6 @@ ac_set_mutable_tex_desc_fields(const struct radeon_info *info, const struct ac_m
+          desc[4] |= S_008F20_PITCH(surf->u.gfx9.epitch);
+       }
+ 
+-      if (info->gfx_level >= GFX10) {
+-         RADV_LOGI("[TEX_DESC] va=0x%llx swizzle=%u sw_mode=%u surf_off=%llu pitch=%u uses_custom_pitch=%d is_linear=%d",
+-                   (unsigned long long)va, swizzle, surf->u.gfx9.swizzle_mode,
+-                   (unsigned long long)surf->u.gfx9.surf_offset,
+-                   surf->u.gfx9.surf_pitch, surf->u.gfx9.uses_custom_pitch, surf->is_linear);
+-         RADV_LOGI("[TEX_DESC] desc[0]=0x%08x desc[1]=0x%08x desc[2]=0x%08x desc[3]=0x%08x",
+-                   desc[0], desc[1], desc[2], desc[3]);
+-         RADV_LOGI("[TEX_DESC] desc[4]=0x%08x desc[5]=0x%08x desc[6]=0x%08x desc[7]=0x%08x",
+-                   desc[4], desc[5], desc[6], desc[7]);
+-      }
+-
+       if (meta_va) {
+          struct gfx9_surf_meta_flags meta = {
+             .rb_aligned = 1,

@@ -179,6 +179,14 @@ int main(int argc, char **argv)
     const float *vertices = big_triangle ? vertices_big : vertices_tri;
     const VkDeviceSize pixel_bytes = WIDTH * HEIGHT * 4u;
     const VkDeviceSize readback_bytes = pixel_bytes + 2u * GUARD_BYTES;
+    /* P6.6: snapshot of the live vkMapMemory image read, taken before the
+     * image is unmapped, so the vkCmdCopyImageToBuffer readback can be
+     * compared directly against the image instead of only against the ideal
+     * triangle. Separates "copy path still buggy" from "rasterizer coverage
+     * already known incomplete" (P6.3/P6.5) -- both look like wrong_pixel vs
+     * `want`, but only the first one is this milestone's problem. */
+    static uint8_t image_snapshot[HEIGHT][WIDTH][4];
+    static bool image_snapshot_valid;
     size_t vs_bytes = 0, fs_bytes = 0;
     uint32_t *vs_code, *fs_code;
     void *lib;
@@ -870,6 +878,11 @@ int main(int argc, char **argv)
                        (unsigned long long)layout.rowPitch, (unsigned long long)layout.offset,
                        direct_nonzero, first[0], first[1], first[2], first[3]);
             }
+            for (unsigned y = 0; y < HEIGHT; y++) {
+                const uint8_t *row = (const uint8_t *)image_map + layout.offset + y * layout.rowPitch;
+                memcpy(image_snapshot[y], row, WIDTH * 4u);
+            }
+            image_snapshot_valid = true;
             DFN(vkUnmapMemory)(dev, image_mem);
         }
 
@@ -885,6 +898,7 @@ int main(int argc, char **argv)
         pixels = mapped;
         {
             unsigned wrong = 0, guards = 0, red = 0, black = 0;
+            unsigned copy_mismatch = 0;
             const uint32_t status_word = *(const uint32_t *)pixels;
             for (unsigned i = 4; i < GUARD_BYTES; i++)
                 if (pixels[i] != 0xcd)
@@ -908,10 +922,20 @@ int main(int argc, char **argv)
                                    want[0], want[1], want[2], want[3]);
                         wrong++;
                     }
+                    if (image_snapshot_valid && memcmp(got, image_snapshot[y][x], 4)) {
+                        if (copy_mismatch < 8)
+                            printf("copy_mismatch x=%u y=%u readback=%02x%02x%02x%02x image=%02x%02x%02x%02x\n",
+                                   x, y, got[0], got[1], got[2], got[3],
+                                   image_snapshot[y][x][0], image_snapshot[y][x][1],
+                                   image_snapshot[y][x][2], image_snapshot[y][x][3]);
+                        copy_mismatch++;
+                    }
                 }
             }
             printf("framebuffer_readback red_pixels=%u black_pixels=%u wrong_pixels=%u guard_violations=%u\n",
                    red, black, wrong, guards);
+            if (image_snapshot_valid)
+                printf("copy_vs_image copy_mismatch=%u of %u\n", copy_mismatch, WIDTH * HEIGHT);
             printf("command_status_word=0x%08x expected=0x12345678\n", status_word);
             if (gpu_fill_image || draw_alias || fill_then_draw) {
                 const uint8_t *p0 = pixels + GUARD_BYTES;

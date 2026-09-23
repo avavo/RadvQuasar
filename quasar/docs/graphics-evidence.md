@@ -961,6 +961,120 @@ real, não mais especulativo, para `first_triangle=PASS`.
 | compute P5.2 | **PROVEN intacto**, 10/10 |
 | controle stock | **PROVEN intacto**, sem mudança |
 
+## 0o. P6.6 — vkCmdCopyImageToBuffer / leitura de imagem por descritor corrigida (2026-09-23)
+
+Início obrigatório: leitura completa de `PORT_STATUS.md`, `STATUS.md` e
+deste documento. Estado de partida confirmado intacto: cor provada correta
+(P6.5), `framebuffer_readback` zerado.
+
+### Reprodução mínima: o bug independe do pipeline gráfico
+
+`QUASAR_CLEAR_IMAGE=1` (só `vkCmdClearColorImage` + barrier +
+`vkCmdCopyImageToBuffer`, sem render pass, sem VS/FS, sem NGG, sem color
+export) reproduz o mesmo sintoma: `image_pixels` correto,
+`framebuffer_readback` 4096/4096 errado. **Confirma que o defeito está
+inteiramente dentro do caminho de cópia/leitura de imagem, independente de
+qualquer estado já fechado por P6.3/P6.5.**
+
+### O erro de método: o dump do descritor de textura era código morto
+
+`ac_set_mutable_tex_desc_fields()` (`ac_descriptors.c`) tinha um bloco
+`RADV_LOGI("[TEX_DESC] ...")` já escrito para dumpar os 8 dwords do
+descritor de textura — mas dentro de `else if (info->gfx_level == GFX9)`,
+protegido por `if (info->gfx_level >= GFX10)`, uma condição que nunca podia
+ser verdadeira ali. Já registrado como defeito conhecido na seção 5 deste
+documento, nunca corrigido. Movido para o ramo `>= GFX10` real.
+
+### A causa: FORMAT do descritor de textura usa a geração de hardware errada
+
+Com o log reativado, o descritor real de uma leitura
+`VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE` (imagem 64×64 `R8G8B8A8_UNORM` linear):
+
+```
+desc[0]=0x01001100 desc[1]=0xc3800080 desc[2]=0x000fc00f desc[3]=0x90000fac
+desc[4]=0x00000000 desc[5]=0x00400000 desc[6]=0x00000000 desc[7]=0x00000000
+```
+
+Decodificado campo a campo com as macros `S_00A0*_*`/`G_00A0*_*` do próprio
+driver: endereço (`desc[0]`/`BASE_ADDRESS_HI`) bate byte a byte com
+`va>>8`/`va>>40` — **refutando a suspeita antiga "endereço errado no
+descritor" (seção 3)** —, `WIDTH=64`, `HEIGHT=64`, `TYPE=SQ_RSRC_IMG_2D`,
+`DST_SEL` identidade R,G,B,A, todos corretos. **Um campo errado**:
+`FORMAT_GFX10 = 0x38 = 56`.
+
+`56` é `V_008F0C_GFX10_FORMAT_8_8_8_8_UNORM` — correto para um GFX10.3
+genuíno. Este chip tem núcleo de shader e unidade de textura **GFX11
+reais**, que usam `V_008F0C_GFX11_FORMAT_8_8_8_8_UNORM = 42 = 0x2A` — um
+enum numérico **diferente** para o mesmo formato de pixel
+(`gfx10_format_table` vs `gfx11_format_table`, tabelas geradas distintas). O
+código `56` na frente da unidade de textura GFX11 real corresponde a outro
+formato/nenhum no enum dela: leitura silenciosamente reconhecida como
+inválida, retorna zero.
+
+**Já nomeado no próprio código, nunca conectado a este caminho.**
+`radeon_info::desc_gfx_level` (`ac_gpu_info.h`), comentário original:
+
+```c
+/* Anything the shader core consumes -- the ISA, and the descriptors the texture unit reads --
+ * must be built as GFX11, while state and register emission stay at gfx_level. */
+bool gfx11_shader_core;
+/* GFX11 on Xclipse, gfx_level everywhere else. Use for descriptor (V#/T#) encoding. */
+enum amd_gfx_level desc_gfx_level;
+```
+
+Já usado corretamente para descritores de **buffer** (por isso compute
+sempre funcionou — usa SSBOs), nunca para descritores de **imagem/textura**.
+Corrigido em dois pontos de `ac_build_gfx10_texture_descriptor()`: a escolha
+de tabela de formato (`ac_get_gfx10_img_format`) e o condicional que decide
+os dwords de `MAX_MIP`/`MIN_LOD`. `desc_gfx_level` é idêntico a `gfx_level`
+em qualquer chip não-Xclipse — correção neutra, sem knob.
+
+### Confirmação: comparação direta cópia vs imagem, não só contra o triângulo ideal
+
+Nova instrumentação em `vk-triangle-offscreen.c`: um snapshot da imagem (lida
+ao vivo, já provada correta desde P6.5) é salvo antes do `vkUnmapMemory`, e
+o buffer de readback é comparado **diretamente contra esse snapshot**
+(`copy_mismatch`), separando "cópia ainda errada" de "cobertura do
+rasterizador incompleta" (P6.3/P6.5, `fs_invocations` 186/206/312/0 — bug
+diferente, já documentado, não reaberto aqui).
+
+5/5 execuções pós-fix, incluindo casos com `fs_invocations` diferentes
+(112/186/206): **`copy_mismatch=0` de `4096` em todas.** A cópia é byte a
+byte idêntica à imagem real sempre, mesmo quando o conteúdo da imagem varia
+por causa da cobertura do rasterizador (bug diferente e já conhecido).
+Verificado também com `QUASAR_CLEAR_IMAGE=1` isoladamente.
+
+### Regressão
+
+Compute P5.2 (`vk_live8.comp`/`live8_64.spv`, modo `live8`): 5/5 `PASS`,
+`wrong=0`, sem crash. Controle stock: `wrong_pixels=0 first_triangle=PASS`,
+sem mudança. Verificada a distribuição de `fs_invocations` antes/depois do
+fix (8+8 execuções): mesma mistura 206/186 dominante nos dois casos, `0` e
+`112` aparecem como outliers raros em ambos — sem evidência de que o fix
+mudou essa variabilidade pré-existente.
+
+### O que ainda falta
+
+Causa e correção deste marco fechadas e provadas. `wrong_pixels=0`
+determinístico do teste formal do triângulo continua bloqueado por uma
+causa **diferente e já documentada**: a variabilidade de `fs_invocations`
+(cobertura incompleta do rasterizador, P6.3). Fora do escopo definido para
+o P6.6. Patch e evidência completa em
+[`p66-descgfxlevel-fix-20260923/`](../radv-integration/mesa-26.3-devel/p66-descgfxlevel-fix-20260923/).
+
+### Classificação ao encerrar P6.6
+
+| Item | Estado |
+| --- | --- |
+| Bug independe do pipeline gráfico (`QUASAR_CLEAR_IMAGE`) | **PROVEN** |
+| "Endereço errado no descritor" (suspeita antiga, seção 3) | **REFUTADO** — endereço bate byte a byte |
+| `FORMAT` do descritor de textura usa `gfx_level` mascarado em vez de `desc_gfx_level` | **PROVEN CAUSAL** |
+| Fix (`desc_gfx_level` em FORMAT e MAX_MIP/MIN_LOD) | **PROVEN: `copy_mismatch=0` de 4096, 5/5** |
+| `vkCmdCopyImageToBuffer`/leitura de imagem por descritor | **P6.6 BLOCKER RESOLVED** |
+| `wrong_pixels=0` determinístico / `first_triangle=PASS` | **FOLLOW-UP REQUIRED** — bloqueado por cobertura do rasterizador (fora de escopo) |
+| compute P5.2 | **PROVEN intacto**, 5/5 |
+| controle stock | **PROVEN intacto**, sem mudança |
+
 ## 6. Próximo passo
 
 §0j fechou o controle stock, o dump de IB e a captura dos shaders. O próximo
