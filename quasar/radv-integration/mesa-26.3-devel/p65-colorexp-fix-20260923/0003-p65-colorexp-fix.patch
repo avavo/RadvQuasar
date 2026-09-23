@@ -1,0 +1,111 @@
+diff --git a/src/amd/compiler/aco_assembler.cpp b/src/amd/compiler/aco_assembler.cpp
+index b30bea1..8c3bfa4 100644
+--- a/src/amd/compiler/aco_assembler.cpp
++++ b/src/amd/compiler/aco_assembler.cpp
+@@ -1001,6 +1001,48 @@ xclipse_posexp_bit19_enabled(void)
+    return enabled;
+ }
+ 
++/* P6.5 PROVEN: byte comparison of the captured stock PS color EXP (MRT0,
++ * dword 0xf8b2180f) against the Quasar/ACO one (0xf800080f) on the same
++ * S926B capture found five bits differing outside the fields
++ * emit_exp_instruction ever writes: 12, 17, 20, 21, 23. Isolated one at a
++ * time on-device (QUASAR_DUMP_IMAGE live CPU readback, not the meta-copy
++ * path - see the P6.5 readback caveat below): bits 12/17/21/23 alone have no
++ * effect or actively break coverage; bit 20 alone fixes R/G/B deterministically
++ * (5/5 runs) but leaves alpha at 0; bit 20+21 together reproduce the exact
++ * stock pixel values byte for byte (0xff0000ff inside the triangle,
++ * 0x000000ff outside, both exact expected counts) in 5/5 runs. This is not a
++ * documented AMD field - the public RDNA ISA docs mark that range reserved -
++ * same class of finding as the P6.3 POS-export bit 19, but this is the first
++ * one proven causal by device measurement rather than ruled out.
++ *
++ * Default ON for this fork (bit 20+21) because this compiler is Xclipse-940-
++ * only in practice; RADV_XCLIPSE_COLOREXP_BITS overrides (e.g. "0" to force
++ * the old behavior back off for A/B, or another mask to keep probing).
++ *
++ * Correction to the P6.3 record: this chip reports gfx_level=GFX10_3 (13) to
++ * ACO/RADV even though its shader core is GFX11, so the P6.3 bit19 test's
++ * `ctx.gfx_level >= GFX11` guard was never true - that hack never actually
++ * ran, "no effect" was a structural no-op, not evidence bit 19 is irrelevant.
++ * This knob does not repeat that mistake: it has no gfx_level guard.
++ *
++ * Known remaining gap (not this bit's job): with this fix, QUASAR_DUMP_IMAGE
++ * (live vkMapMemory read of the color image) shows byte-exact correct pixels,
++ * but framebuffer_readback (vkCmdCopyImageToBuffer, RADV's meta-copy image
++ * load path) still reads back all zero. Matches the pre-existing, separately
++ * documented "image read via descriptor returns zero" finding (graphics-
++ * evidence.md section 1) - a different code path (texture fetch, not color
++ * export), not reopened or fixed here. See P6.5 notes.
++ */
++static uint32_t
++xclipse_colorexp_bits_mask(void)
++{
++   static const uint32_t mask = [] {
++      const char *e = getenv("RADV_XCLIPSE_COLOREXP_BITS");
++      return e ? (uint32_t)strtoul(e, NULL, 0) : 0x300000u;
++   }();
++   return mask;
++}
++
+ void
+ emit_exp_instruction(asm_context& ctx, std::vector<uint32_t>& out, const Instruction* instr)
+ {
+@@ -1027,6 +1069,10 @@ emit_exp_instruction(asm_context& ctx, std::vector<uint32_t>& out, const Instruc
+       encoding |= 0b1 << 19;
+    }
+ 
++   if (exp.dest <= V_008DFC_SQ_EXP_MRTZ - 1) {
++      encoding |= xclipse_colorexp_bits_mask();
++   }
++
+    /* GFX6 (except OLAND and HAINAN) has a bug that it only looks at the X
+     * writemask component.
+     */
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+index 7d98247..6b3fcd6 100644
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -13393,6 +13393,25 @@ radv_emit_fragment_output_state(struct radv_cmd_buffer *cmd_buffer)
+ 
+    uint32_t col_format_compacted = radv_compact_spi_shader_col_format(cmd_buffer->state.spi_shader_col_format);
+ 
++   const bool __p65_diag = pdev->info.xclipse_model == AC_XCLIPSE_940;
++   uint32_t __p65_cdw_before = 0;
++   if (__p65_diag) {
++      struct ac_tracked_regs *__tr = &cmd_buffer->cs->tracked_regs;
++      bool saved_z = BITSET_TEST(__tr->reg_saved_mask, AC_TRACKED_SPI_SHADER_Z_FORMAT);
++      bool saved_col = BITSET_TEST(__tr->reg_saved_mask, AC_TRACKED_SPI_SHADER_COL_FORMAT);
++      uint32_t remap_z = ac_titan_remap_dw_quiet(SI_CONTEXT_REG_OFFSET,
++                                                 (R_028710_SPI_SHADER_Z_FORMAT - SI_CONTEXT_REG_OFFSET) >> 2);
++      uint32_t remap_col = ac_titan_remap_dw_quiet(SI_CONTEXT_REG_OFFSET,
++                                                   (R_028714_SPI_SHADER_COL_FORMAT - SI_CONTEXT_REG_OFFSET) >> 2);
++      __p65_cdw_before = cmd_buffer->cs->b->cdw;
++      RADV_LOGI("[P65_DIAG] want_z=0x%08x want_col=0x%08x saved_z=%d saved_col=%d cached_z=0x%08x cached_col=0x%08x "
++                "packed=%d gfx=%d titan_active=%d titan_level=%u remap_dw_z=0x%03x remap_dw_col=0x%03x cdw_before=%u",
++                cmd_buffer->state.spi_shader_z_format, col_format_compacted, (int)saved_z, (int)saved_col,
++                __tr->reg_value[AC_TRACKED_SPI_SHADER_Z_FORMAT], __tr->reg_value[AC_TRACKED_SPI_SHADER_COL_FORMAT],
++                pdev->info.has_set_context_pairs_packed, pdev->info.gfx_level, (int)ac_titan_regmap_active,
++                ac_titan_regmap_level, remap_z, remap_col, __p65_cdw_before);
++   }
++
+    radeon_begin(cmd_buffer->cs);
+    if (pdev->info.gfx_level >= GFX12) {
+       gfx12_begin_context_regs();
+@@ -13412,6 +13431,16 @@ radv_emit_fragment_output_state(struct radv_cmd_buffer *cmd_buffer)
+                                   cmd_buffer->state.spi_shader_z_format, col_format_compacted);
+    }
+    radeon_end();
++
++   if (__p65_diag) {
++      uint32_t cdw_after = cmd_buffer->cs->b->cdw;
++      char buf[256] = {0};
++      int off = 0;
++      for (uint32_t i = __p65_cdw_before; i < cdw_after && i < __p65_cdw_before + 16 && off < (int)sizeof(buf) - 10; i++)
++         off += snprintf(buf + off, sizeof(buf) - off, "%08x ", cmd_buffer->cs->b->buf[i]);
++      RADV_LOGI("[P65_DIAG] cdw_after=%u delta=%d dwords=%s", cdw_after,
++                (int)cdw_after - (int)__p65_cdw_before, buf);
++   }
+ }
+ 
+ static void

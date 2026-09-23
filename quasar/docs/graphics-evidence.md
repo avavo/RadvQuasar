@@ -826,6 +826,141 @@ risco:
 quando `has_set_context_pairs_packed=false` — não usar esse pacote sem
 confirmar antes que o modo está ativo.
 
+## 0n. P6.5 — causa do bloqueio de cor encontrada e corrigida (2026-09-23)
+
+Início obrigatório: leitura completa de `PORT_STATUS.md`, `STATUS.md` e
+deste documento, conforme exigido pelo protocolo do P6.5.
+
+### Reconstrução em worktree limpo, não na árvore scratch
+
+A árvore `%TEMP%/mesa263-patch-verify-01` (onde o P6.3/P6.4 trabalharam)
+tinha 13 arquivos com diffs não commitados que não correspondem a nenhum
+patch versionado — exatamente o padrão que já causou o incidente do §0i.
+Em vez de confiar nela, um worktree git novo foi criado a partir do commit
+base puro (`e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`), `0001-xclipse940-quasar.patch`
+e `0002-p63-ctxinit940-BREAKTHROUGH.patch` aplicados em sequência
+(`git apply --check` limpo em ambos), `radv_xclipse_ctxinit_940.h` copiado
+manualmente (não vem em nenhum patch), e o driver recompilado do zero
+(831/831 ações ninja). Duas diferenças de configuração de build precisaram
+ser corrigidas para bater com o binário de referência documentado
+(`libdrm:default_library=static` — sem isso o binário pede uma `.so` em
+runtime que não existe no aparelho — e `b_ndebug=true`, sem o qual um
+`assert()` interno do RADV dispara `SIGTRAP` logo após `vkCreateInstance`,
+never antes visto porque o build de referência sempre teve asserts
+desligados). Com essas duas opções corrigidas, 5/5 execuções reproduziram
+exatamente o estado documentado no fim do P6.4:
+`wrong_pixels=4096`, valor uniforme `ff00ff00`, `fs_invocations` alternando
+entre 186/206 (a variação residual já documentada, não nova).
+
+### O erro de método do P6.4: nome de registro sem aplicar remap
+
+Instrumentado `radv_emit_fragment_output_state()` com um log `[P65_DIAG]`
+(mantido no patch, só leitura) que imprime o estado do cache `tracked_regs`,
+o resultado do remap Titan/MGFX2 e os dwords realmente emitidos:
+
+```
+want_z=0x00000000 want_col=0x00000004 saved_z=0 saved_col=0 packed=0
+titan_active=1 titan_level=10 remap_dw_z=0x194 remap_dw_col=0x195
+dwords emitidos: c0016900 0000037b 0000000f c0026900 00000194 00000000 00000004
+```
+
+**O par `(SPI_SHADER_Z_FORMAT=0, SPI_SHADER_COL_FORMAT=4=FP16_ABGR)` sempre
+esteve sendo emitido, no endereço físico remapeado correto (`0x194`/`0x195`).**
+O P6.4 concluiu "ausente" porque `decode-pm4.py` resolve o nome de um
+registro a partir do offset físico bruto usando `sid.h`/`amdgfxregs.h`, **sem
+aplicar o remap Xclipse Titan/MGFX2** — `0x194`/`0x195` no espaço de nomes
+GFX10_3 original correspondem a `SPI_PS_INPUT_CNTL_3`/`_4`, registros
+diferentes. Confirmado contra a IB stock capturada na mesma vizinhança física
+(`stockib-0004.txt`, dword 713): `0x194=0x0 0x195=0x4`, byte a byte
+idêntico ao Quasar. Ferramenta nova para não repetir esse erro:
+[`quasar/scripts/decode-pm4-raw-offsets.py`](../scripts/decode-pm4-raw-offsets.py)
+(decodifica por offset bruto, sem resolver nome).
+
+### A causa real: cinco bits reservados no dword de controle do EXP de cor
+
+Com o registro de estado provado correto, o protocolo pedia avançar para o
+próximo estado divergente — não mais um registro de contexto, mas o
+**dword de controle da própria instrução EXP** do color export. Decodificado
+byte a byte do BO do shader capturado
+([`quasar/scripts/decode-exp-instructions.py`](../scripts/decode-exp-instructions.py),
+ground truth é `aco_assembler.cpp:emit_exp_instruction`, não a documentação
+pública de ISA RDNA — que marca essa faixa como reservada):
+
+| | Stock (MRT0) | Quasar/ACO (antes) |
+| --- | --- | --- |
+| dword de controle | `f8b2180f` | `f800080f` |
+| bits que diferem | 12, 17, **20**, **21**, 23 | — |
+
+Isolados um de cada vez no aparelho (`RADV_XCLIPSE_COLOREXP_BITS=<mask>`,
+leitura via `QUASAR_DUMP_IMAGE` — mapeamento CPU ao vivo, não o caminho de
+readback por cópia):
+
+| Máscara | Resultado | Classificação |
+| --- | --- | --- |
+| bit 12 | idêntico ao baseline | sem efeito |
+| bit 17 | idêntico ao baseline | sem efeito |
+| bit 21 sozinho | idêntico ao baseline | sem efeito |
+| bit 23 | pior (`00020000`, cobertura maior que o triângulo) | prejudicial, descartado |
+| **bit 20 sozinho** | `ff000000` — R,G,B corretos, determinístico 5/5; falta alfa | causal, parcial |
+| **bit 20+21** | `ff0000ff`×1152 dentro / `000000ff`×2944 fora — **byte a byte igual ao stock**, determinístico 5/5 | **PROVEN** |
+| bit 20+23 | quebrado | prejudicial, descartado |
+
+**Correção ao registro do P6.3:** este chip reporta `ctx.gfx_level=GFX10_3`
+(`13`) ao ACO mesmo com núcleo de shader GFX11 — confirmado pelo log acima
+(`gfx=13`). O hack do bit 19 (P6.3, export de posição) é condicionado a
+`ctx.gfx_level >= GFX11`, que **nunca é verdadeira** neste chip. O teste "sem
+efeito" do P6.3 não é evidência de que o bit 19 seja irrelevante — é
+evidência de que aquele código nunca executou. Não reabre a classificação do
+bit 19 (continua não testado de verdade), mas corrige a leitura do porquê.
+O knob novo (`xclipse_colorexp_bits_mask()`) não tem guarda de `gfx_level`.
+
+### Promovido a default
+
+Ativo por padrão para todo export de cor MRT0-7 neste fork (não gated por
+detecção de chip — este compilador só serve o Xclipse 940).
+`RADV_XCLIPSE_COLOREXP_BITS` sobrescreve (`0` desliga, outra máscara
+continua testando). Patch completo, README com a tabela de testes A/B
+completa e evidência bruta (IB/shader antes e depois, três formas de decode)
+em
+[`p65-colorexp-fix-20260923/`](../radv-integration/mesa-26.3-devel/p65-colorexp-fix-20260923/).
+
+### Regressão
+
+Compute P5.2 (`vk_live8.comp`/`live8_64.spv`, modo `live8`): `wrong=0` em
+10/10 execuções (binário final). Um abort de cleanup intermitente
+(`tagged pointer truncated`) em 1/10, *depois* do `PASS` já impresso,
+reproduzido de forma idêntica com o binário baseline sem nenhuma mudança de
+código — instabilidade pré-existente do ambiente, não causada por este
+patch (estrutural: a mudança só existe dentro de `emit_exp_instruction`,
+nunca chamada para compute). Controle stock: `wrong_pixels=0
+first_triangle=PASS`, sem mudança.
+
+### O que ainda falta
+
+`QUASAR_DUMP_IMAGE` (leitura direta via `vkMapMemory`) confirma a imagem
+byte a byte correta — a investigação de color export que o P6.4/P6.5 abriram
+está fechada. Mas `framebuffer_readback` (via `vkCmdCopyImageToBuffer`, o
+meta-copy do RADV, que lê a imagem por descritor) continua `wrong_pixels=4096`,
+tudo zero — batendo exatamente com o achado §1 já documentado e anterior a
+todo este trabalho: "ler uma imagem por descritor retorna zeros neste
+aparelho". Mecanismo diferente (leitura de textura via descritor, não export
+de cor do PS) — não reaberto nem investigado aqui. Esse é o próximo bloqueio
+real, não mais especulativo, para `first_triangle=PASS`.
+
+### Classificação ao encerrar P6.5
+
+| Item | Estado |
+| --- | --- |
+| `SPI_SHADER_COL_FORMAT` ausente da IB (conclusão do P6.4) | **REFUTADO** — sempre esteve presente; erro de ferramenta (nome sem remap) |
+| Par `(Z_FORMAT, COL_FORMAT)` no endereço físico remapeado | **PROVEN idêntico ao stock** |
+| bits 12/17/21(sozinho)/23 do EXP de cor | **PROVEN sem efeito causal ou prejudiciais — testados e descartados** |
+| bits 20+21 do EXP de cor | **PROVEN CAUSAL: corrige a cor byte a byte, 5/5 determinístico** |
+| Leitura de bit 19 do P6.3 (`ctx.gfx_level>=GFX11` nunca verdadeiro) | **Correção de registro: o teste anterior era um no-op estrutural, não evidência negativa** |
+| `image_dump`/leitura direta da imagem | **PASS** (cor correta, byte a byte igual ao stock) |
+| `framebuffer_readback`/`first_triangle` | **FAIL** — bloqueado por §1 (leitura de imagem por descritor), não por color export |
+| compute P5.2 | **PROVEN intacto**, 10/10 |
+| controle stock | **PROVEN intacto**, sem mudança |
+
 ## 6. Próximo passo
 
 §0j fechou o controle stock, o dump de IB e a captura dos shaders. O próximo

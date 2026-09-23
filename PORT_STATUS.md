@@ -1,6 +1,46 @@
 # Quasar — estado consolidado do port
 
-## Marco atual (2026-09-23, P6.4): escrita de cor isolada a um registro específico — causa exata não fechada
+## Marco atual (2026-09-23, P6.5): causa da cor errada encontrada e corrigida — cor provada correta, readback ainda bloqueado por causa diferente e já conhecida
+
+**A cor do triângulo Quasar está provada byte a byte idêntica ao stock.**
+O P6.4 tinha concluído "`SPI_SHADER_COL_FORMAT` ausente da IB real" — essa
+conclusão estava **errada**: o par `(SPI_SHADER_Z_FORMAT=0,
+SPI_SHADER_COL_FORMAT=4=FP16_ABGR)` sempre esteve sendo emitido, no endereço
+físico remapeado correto (`0x194`/`0x195`). O erro foi de ferramenta:
+`decode-pm4.py` resolve nomes de registro sem aplicar o remap Xclipse
+Titan/MGFX2, então procurava o nome certo no endereço errado. Confirmado por
+um log de diagnóstico ao vivo e por comparação direta com a mesma vizinhança
+física na IB stock capturada (byte a byte idêntico).
+
+Com o registro já provado correto, a investigação avançou para o próximo
+estado divergente: o **dword de controle da própria instrução EXP** do color
+export. Decodificação byte a byte do shader capturado encontrou **cinco bits
+reservados** (12, 17, 20, 21, 23 — fora de tudo que o ACO já escreve) que
+diferem entre o export de cor stock e o do Quasar/ACO. Isolados um a um no
+aparelho: a maioria sem efeito ou prejudicial, mas **bits 20+21 juntos
+reproduzem exatamente os valores de pixel do stock** — `ff0000ff`×1152
+dentro do triângulo, `000000ff`×2944 fora, byte a byte, determinístico em
+5/5 execuções. Promovido a default para todo export de cor no Xclipse 940.
+
+**Correção ao registro do P6.3:** o teste do bit 19 (export de posição)
+daquela sessão nunca rodou de verdade — está condicionado a
+`ctx.gfx_level >= GFX11`, e este chip reporta `GFX10_3` ao ACO mesmo com
+núcleo de shader GFX11. "Sem efeito" era um no-op estrutural, não evidência
+de que o bit seja irrelevante.
+
+**Ainda não é PASS.** `QUASAR_DUMP_IMAGE` (leitura direta da imagem via
+`vkMapMemory`) confirma cor 100% correta. Mas `framebuffer_readback` (via
+`vkCmdCopyImageToBuffer`, que lê a imagem por descritor) continua todo zero
+— batendo exatamente com um achado **já documentado antes de todo este
+trabalho** (seção 1 do graphics-evidence.md: "ler uma imagem por descritor
+retorna zeros neste aparelho"). Mecanismo diferente (leitura de textura, não
+export de cor), não investigado nesta sessão — é o próximo bloqueio real.
+Compute P5.2 intacto (10/10). Controle stock intacto.
+
+[Detalhe completo, tabela de testes A/B e evidência byte a byte](quasar/docs/graphics-evidence.md#0n-p65--causa-do-bloqueio-de-cor-encontrada-e-corrigida-2026-09-23) ·
+[patch e README](quasar/radv-integration/mesa-26.3-devel/p65-colorexp-fix-20260923/)
+
+## Marco anterior (2026-09-23, P6.4): escrita de cor isolada a um registro específico — causa exata não fechada
 
 **Não regrediu nada do P6.3.** `fs_invocations=206` continua determinístico
 no S926B (5/5 execuções). O P6.4 isolou o bloqueio de cor muito mais

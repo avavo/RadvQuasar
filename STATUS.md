@@ -1,5 +1,23 @@
 # Quasar — Project Status
 
+> 2026-09-23 (P6.5): **a cor do triângulo Quasar está provada byte a byte
+> idêntica ao stock.** A conclusão do P6.4 ("`SPI_SHADER_COL_FORMAT` ausente
+> da IB") estava errada — o par `(Z_FORMAT=0, COL_FORMAT=4)` sempre esteve
+> presente no endereço físico remapeado certo; o decodificador só não
+> aplicava o remap Titan/MGFX2 ao resolver nomes. A causa real: **cinco bits
+> reservados no dword de controle da instrução EXP de cor** (12, 17, 20, 21,
+> 23) que o stock seta e o ACO nunca setava. Isolados um a um no aparelho:
+> **bits 20+21 juntos reproduzem os valores de pixel do stock byte a byte**
+> (`ff0000ff`×1152 dentro, `000000ff`×2944 fora), determinístico 5/5.
+> Promovido a default. Correção ao P6.3: o teste do bit 19 nunca rodou de
+> verdade (`gfx_level>=GFX11` nunca é true neste chip). Ainda não é PASS:
+> `framebuffer_readback` (cópia via descritor) continua zerado — bate com um
+> achado **já documentado antes deste trabalho** (leitura de imagem por
+> descritor retorna zero), mecanismo diferente, não investigado agora.
+> Compute P5.2 intacto (10/10), stock intacto.
+> [Detalhe completo](PORT_STATUS.md) · [evidência](quasar/docs/graphics-evidence.md) ·
+> [patch](quasar/radv-integration/mesa-26.3-devel/p65-colorexp-fix-20260923/).
+
 > 2026-09-23 (P6.4): sem regressão do P6.3 (`fs_invocations=206`
 > determinístico, 5/5). Bloqueio de cor isolado muito mais estreito:
 > `image_dump` mostra 752 pixels tocados, bounding box exatamente a forma
