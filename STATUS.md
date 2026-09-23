@@ -1,5 +1,25 @@
 # Quasar — Project Status
 
+> 2026-09-23 (P6.7): **variabilidade do rasterizador investigada a fundo,
+> causa não isolada — não é PASS.** Achado central: capturado o command
+> buffer real de duas execuções do mesmo comando com resultados diferentes
+> (`fs_invocations=206` vs `186`) — os 672 dwords são **byte a byte
+> idênticos**. O mesmo comando produz resultados diferentes no mesmo
+> hardware; não há registro/pacote errado para corrigir.
+> `QUASAR_ROW_MAP` mostra corte consistente perto do ápice do triângulo, não
+> ruído aleatório. Três hipóteses testadas e descartadas: corrida entre bins
+> (impossível — imagem inteira cabe num único bin de 128×128), desabilitar
+> binning (**travou o processo de teste**, recuperável, prova que binning
+> não é opcional neste chip), forçar sincronização real pós-draw (sem
+> efeito). Conclusão: a perda acontece antes do hardware sinalizar "draw
+> concluído", dentro do próprio rasterizador de função fixa — fora do
+> alcance de correção via command stream nesta investigação. Classificado
+> ANALYZED, não PROVEN (mesmo padrão do P6.4). `vkCmdCopyImageToBuffer`/
+> color export (P6.5/P6.6) intactos, compute P5.2 intacto (11/11), stock
+> intacto.
+> [Detalhe completo](PORT_STATUS.md) · [evidência](quasar/docs/graphics-evidence.md) ·
+> [patch](quasar/radv-integration/mesa-26.3-devel/p67-rasterizer-variability-20260923/).
+
 > 2026-09-23 (P6.6): **`vkCmdCopyImageToBuffer` está provado byte a byte
 > correto**, fechando um defeito bem mais antigo ("ler uma imagem por
 > descritor retorna zeros") documentado desde o início da investigação

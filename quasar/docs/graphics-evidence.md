@@ -1075,6 +1075,95 @@ o P6.6. Patch e evidência completa em
 | compute P5.2 | **PROVEN intacto**, 5/5 |
 | controle stock | **PROVEN intacto**, sem mudança |
 
+## 0p. P6.7 — variabilidade do rasterizador: investigada a fundo, causa não isolada (2026-09-23)
+
+Início obrigatório: leitura completa de `PORT_STATUS.md`, `STATUS.md` e
+deste documento. Estado de partida confirmado intacto: cor provada correta
+(P6.5), `vkCmdCopyImageToBuffer` provado correto (P6.6),
+`copy_mismatch=0`/`guard_violations=0` sempre.
+
+### Baseline: distribuição completa, não suavizada
+
+10 execuções, mesmo binário: `206 186 206 112 0 206 186 206 206 206`.
+`clip_primitives=1` em toda execução que produziu algum fragmento.
+`copy_mismatch=0` e `guard_violations=0` sempre, independente de
+`fs_invocations` — confirma P6.6 intacto durante toda a investigação.
+
+### O achado central: o command buffer é byte a byte idêntico
+
+Capturado (interposer LD_PRELOAD) o IB real de duas execuções consecutivas
+do mesmo comando — uma com `fs_invocations=206`, outra `186`. `diff` entre
+as duas capturas: a única diferença é o comentário de metadata do próprio
+interposer (endereço de mmap do processo, naturalmente distinto). **Os 672
+dwords de dados do command stream são idênticos, byte a byte.** Isso fecha
+definitivamente "existe algum registro/pacote/ordem diferente entre execução
+boa e ruim?" — não há. O mesmo comando produz resultados diferentes no mesmo
+hardware.
+
+### Padrão espacial: corte consistente perto do ápice, não ruído aleatório
+
+`QUASAR_ROW_MAP` mostra cobertura linha a linha **idêntica** entre a
+execução de 206 e a de 186 até a linha 39; na linha 40 a contagem cai pela
+metade, e depois da linha 47 a execução de 186 simplesmente para de receber
+fragmentos (o resto do triângulo, até o ápice em y=56, fica sem cobertura
+naquela execução). Corte numa fronteira que varia de execução para
+execução, mas sempre na mesma região geral — não corrupção espacial
+aleatória.
+
+### Três hipóteses testadas, três descartadas (uma com risco real)
+
+Comparado o IB stock com o Quasar na vizinhança do draw real: ambos têm
+**dois** `DRAW_INDEX_AUTO` (o primeiro roda antes até de `CB_COLOR0_BASE`
+ser configurado em ambos os casos — não pode afetar o resultado visível,
+presente no stock que funciona, não investigado mais). A diferença notada:
+o stock emite `RELEASE_MEM`+`ACQUIRE_MEM` **imediatamente** após o segundo
+draw, antes de tocar em qualquer coisa; o Quasar emite um `RELEASE_MEM`
+solto (nunca aguardado por nada na IB) nesse ponto.
+
+| Hipótese | Teste (knob off por padrão) | Resultado |
+| --- | --- | --- |
+| Múltiplos bins competindo | Decodificado `PA_SC_BINNER_CNTL_0` capturado (`0x19ffed20`) campo a campo | `BIN_SIZE=128×128` para framebuffer 64×64 — **um único bin cobre a imagem inteira**. Corrida entre bins estruturalmente impossível aqui. Linha fechada, não só descartada. |
+| Desabilitar binning resolveria | `RADV_XCLIPSE_NOBINNING=1` força `radv_get_disabled_binning_state()` | **Travou o processo de teste** (`drm_syncobj_array_wait_timeout`, toda execução, inclusive processos seguintes do mesmo loop). Aparelho recuperado 100% após `kill -9`. Binning não é opcional neste chip — não seguir essa direção. |
+| `FLUSH_AND_INV_CB_META`/`PIXEL_DATA` emitido após todo draw (não só o "clear draw", como o próprio comentário do código já dizia ser o ideal) está interferindo | `RADV_XCLIPSE_CBFLUSH_SKIP=1` | Sem hang, **sem efeito** na distribuição (10 execuções) |
+| Falta barreira síncrona real logo após o draw (imitando o `RELEASE_MEM`+`ACQUIRE_MEM` imediato do stock) | `RADV_XCLIPSE_FORCE_FB_FLUSH=1`, `radv_cs_emit_cache_flush()` com `RADV_CMD_FLUSH_AND_INV_FRAMEBUFFER` logo após o draw | Sem hang, `copy_mismatch=0` preservado, **sem efeito** na distribuição (10 execuções) |
+
+### Interpretação
+
+Comando idêntico produzindo resultados diferentes + forçar sincronização
+real sem efeito + corrida entre bins estruturalmente impossível (um bin só)
+→ a perda de fragmentos acontece **antes** do hardware sinalizar "draw
+concluído", dentro da própria contabilidade de conclusão do
+rasterizador/scan-converter de função fixa. Não alcançável por edição do
+command stream nesta investigação — na melhor hipótese não comprovada, uma
+race condition de hardware/firmware genuína.
+
+### Regressão
+
+Compute P5.2: 11/11 execuções numericamente corretas (`wrong=0`); a mesma
+instabilidade de cleanup pós-sucesso já documentada no P6.6 reapareceu,
+sempre depois do resultado correto já impresso (confirmado com saída
+completa, não truncada). Controle stock: `wrong_pixels=0
+first_triangle=PASS`, inalterado.
+
+### Classificação ao encerrar P6.7
+
+| Item | Estado |
+| --- | --- |
+| IB determinística/byte-idêntica entre execuções com resultados diferentes | **PROVEN** |
+| Padrão espacial (corte consistente perto do ápice, não aleatório) | **PROVEN** |
+| Binning de bin único (descarta corrida multi-bin) | **PROVEN** |
+| Desabilitar binning como direção de correção | **DISCARDED — hang, risco registrado** |
+| Flush CB_META/PIXEL_DATA duplicado como causa | **DISCARDED — sem efeito** |
+| Falta de flush síncrono pós-draw como causa | **DISCARDED — sem efeito** |
+| Causa raiz da variabilidade de `fs_invocations` | **UNKNOWN — não isolada nesta sessão** |
+| `vkCmdCopyImageToBuffer`/color export (P6.5/P6.6) | **PROVEN intacto** |
+| compute P5.2 | **PROVEN intacto**, 11/11 |
+| controle stock | **PROVEN intacto**, sem mudança |
+
+Patch (três diagnósticos opt-in, nenhum promovido) e evidência bruta
+completa em
+[`p67-rasterizer-variability-20260923/`](../radv-integration/mesa-26.3-devel/p67-rasterizer-variability-20260923/).
+
 ## 6. Próximo passo
 
 §0j fechou o controle stock, o dump de IB e a captura dos shaders. O próximo

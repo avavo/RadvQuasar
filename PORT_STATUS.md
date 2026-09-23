@@ -1,6 +1,48 @@
 # Quasar — estado consolidado do port
 
-## Marco atual (2026-09-23, P6.6): `vkCmdCopyImageToBuffer` corrigido — leitura de imagem por descritor funcionando
+## Marco atual (2026-09-23, P6.7): variabilidade do rasterizador investigada a fundo — causa não isolada
+
+**Não é PASS.** O objetivo do P6.7 era eliminar a variabilidade de
+`fs_invocations` (186/206/112/0) e chegar ao comportamento determinístico
+`1152` do controle stock. Três hipóteses diretamente testáveis foram
+descartadas com evidência direta — uma delas revelou um risco real de hang
+— mas a causa raiz não foi isolada.
+
+**O achado mais importante:** capturado o command buffer real de duas
+execuções consecutivas do mesmo comando — uma com `fs_invocations=206`,
+outra `186`. Os 672 dwords de dados são **byte a byte idênticos** entre as
+duas. O mesmo comando, no mesmo hardware, produz resultados diferentes.
+Isso fecha definitivamente qualquer hipótese de "registro/pacote/ordem de
+emissão errada" — não há nada assim para corrigir. `QUASAR_ROW_MAP` mostra
+que o padrão não é ruído aleatório: a cobertura é idêntica linha a linha até
+perto do ápice do triângulo, onde corta numa fronteira que varia de
+execução para execução.
+
+Testado e descartado: (1) corrida entre múltiplos bins — decodificado o
+registro de binning real e confirmado que a imagem inteira (64×64) cabe num
+**único bin** de 128×128, corrida entre bins é estruturalmente impossível
+aqui; (2) desabilitar binning como correção — **travou o processo de teste**
+(recuperável, aparelho não afetado — mesma classe de risco já visto no
+P6.4), prova que binning não é opcional neste chip; (3) forçar uma barreira
+de sincronização real logo após o draw (imitando o `RELEASE_MEM`+
+`ACQUIRE_MEM` imediato que o stock tem e o Quasar não) — sem efeito na
+variabilidade.
+
+Conclusão: a perda de fragmentos acontece antes mesmo do hardware sinalizar
+"draw concluído" — dentro da contabilidade de conclusão do
+rasterizador/scan-converter de função fixa, não alcançável por edição do
+command stream. Classificado como **ANALYZED, não PROVEN**, mesmo padrão do
+P6.4.
+
+`vkCmdCopyImageToBuffer`/color export (P6.5/P6.6) permanecem intactos:
+`copy_mismatch=0` e `guard_violations=0` em toda execução, independente da
+variabilidade de `fs_invocations`. Compute P5.2 intacto (11/11 execuções
+numericamente corretas). Controle stock intacto.
+
+[Detalhe completo, prova de IB determinística e as três hipóteses testadas](quasar/docs/graphics-evidence.md#0p-p67--variabilidade-do-rasterizador-investigada-a-fundo-causa-não-isolada-2026-09-23) ·
+[patch e README](quasar/radv-integration/mesa-26.3-devel/p67-rasterizer-variability-20260923/)
+
+## Marco anterior (2026-09-23, P6.6): `vkCmdCopyImageToBuffer` corrigido — leitura de imagem por descritor funcionando
 
 **A cópia de imagem para buffer (`vkCmdCopyImageToBuffer`) está provada
 byte a byte correta.** Isso fecha um defeito muito mais antigo que este

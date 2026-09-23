@@ -1,0 +1,105 @@
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+index 6b3fcd6..62030da 100644
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -3069,6 +3069,15 @@ radv_get_binning_state(struct radv_cmd_buffer *cmd_buffer)
+    return pa_sc_binner_cntl_0;
+ }
+ 
++static bool
++xclipse_binning_disabled_test(void)
++{
++   static int cached = -1;
++   if (cached < 0)
++      cached = getenv("RADV_XCLIPSE_NOBINNING") != NULL;
++   return cached != 0;
++}
++
+ static void
+ radv_emit_binning_state(struct radv_cmd_buffer *cmd_buffer)
+ {
+@@ -3080,7 +3089,7 @@ radv_emit_binning_state(struct radv_cmd_buffer *cmd_buffer)
+       const uint32_t pa_sc_binner_cntl_0 = radv_get_binning_state(cmd_buffer);
+ 
+       radeon_begin(cs);
+-      if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
++      if (pdev->info.xclipse_model == AC_XCLIPSE_940 && !xclipse_binning_disabled_test()) {
+          /* Captured from the Samsung Xclipse 940 ICD for the same 64x64
+           * offscreen triangle.  Keep the exact M2/TLPBB state together while
+           * isolating the pre-raster stall; this is intentionally narrower
+@@ -3090,6 +3099,20 @@ radv_emit_binning_state(struct radv_cmd_buffer *cmd_buffer)
+          radeon_emit(0x19ffed20);
+          radeon_emit(0x06ff0154);
+          radeon_emit(0x03e00000);
++      } else if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
++         /* P6.7 diagnostic only (RADV_XCLIPSE_NOBINNING=1): force binning off instead of the
++          * captured-stock-state block above, to test whether the fs_invocations variability
++          * (186/206/112/0 across otherwise identical runs) is caused by the binning/DFSM path.
++          * RISK, MEASURED: on-device this hung the test process (state 'S' in
++          * drm_syncobj_array_wait_timeout, never returning) on every run tried. The device itself
++          * recovered fully after `kill -9` (confirmed with the known-good binary immediately
++          * after) -- it is the GPU command stream that never completes, not a device crash. This
++          * is evidence the Xclipse 940 binning path is not optional the way radv_get_disabled_
++          * binning_state() assumes for genuine GFX10/10.3 hardware; do not pursue "just disable
++          * binning" as a fix direction. Keep this knob for future A/B under supervision (killable
++          * with a timeout), never as a default. */
++         radeon_opt_set_context_reg(R_028C44_PA_SC_BINNER_CNTL_0, AC_TRACKED_PA_SC_BINNER_CNTL_0,
++                                    radv_get_disabled_binning_state(cmd_buffer));
+       } else {
+          radeon_opt_set_context_reg(R_028C44_PA_SC_BINNER_CNTL_0, AC_TRACKED_PA_SC_BINNER_CNTL_0, pa_sc_binner_cntl_0);
+       }
+@@ -14716,7 +14739,25 @@ radv_before_taskmesh_draw(struct radv_cmd_buffer *cmd_buffer, const struct radv_
+    return true;
+ }
+ 
+-ALWAYS_INLINE static void
++ALWAYS_INLINE static bool
++xclipse_cbflush_skip_test(void)
++{
++   static int cached = -1;
++   if (cached < 0)
++      cached = getenv("RADV_XCLIPSE_CBFLUSH_SKIP") != NULL;
++   return cached != 0;
++}
++
++static bool
++xclipse_force_fb_flush_test(void)
++{
++   static int cached = -1;
++   if (cached < 0)
++      cached = getenv("RADV_XCLIPSE_FORCE_FB_FLUSH") != NULL;
++   return cached != 0;
++}
++
++static void
+ radv_after_draw(struct radv_cmd_buffer *cmd_buffer)
+ {
+    struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
+@@ -14741,13 +14782,26 @@ radv_after_draw(struct radv_cmd_buffer *cmd_buffer)
+    /* The Samsung M2 stream flushes CB metadata and pixel data after its clear
+     * draw before programming the application draw.  Keep the bring-up path
+     * conservative until the exact meta-draw boundary is modeled. */
+-   if (gpu_info->xclipse_model == AC_XCLIPSE_940) {
++   if (gpu_info->xclipse_model == AC_XCLIPSE_940 && !xclipse_cbflush_skip_test()) {
+       radeon_begin(cmd_buffer->cs);
+       radeon_event_write(V_028A90_FLUSH_AND_INV_CB_META);
+       radeon_event_write(V_028A90_FLUSH_AND_INV_CB_PIXEL_DATA);
+       radeon_end();
+    }
+ 
++   /* P6.7 diagnostic only (RADV_XCLIPSE_FORCE_FB_FLUSH=1): the stock Samsung IB emits a full
++    * RELEASE_MEM+ACQUIRE_MEM pair immediately after its real draw, before touching anything else.
++    * RADV's default (lazy) flush_bits accumulation does not materialize an equivalent wait here -
++    * the next thing that actually blocks on a completion event is unrelated to this draw's
++    * rasterizer/binner finishing. Test whether forcing a real, synchronous framebuffer
++    * flush+wait right after the draw removes the fs_invocations variability (112/186/206/0). */
++   if (gpu_info->xclipse_model == AC_XCLIPSE_940 && xclipse_force_fb_flush_test()) {
++      enum ac_rgp_flush_bits rgp_flush_bits = 0;
++      radv_cs_emit_cache_flush(device->ws, cmd_buffer->cs, pdev->info.gfx_level, &cmd_buffer->gfx9_fence_idx,
++                               cmd_buffer->gfx9_fence_va, RADV_CMD_FLUSH_AND_INV_FRAMEBUFFER, &rgp_flush_bits,
++                               RADV_PWS_ACQUIRE_POINT_PFP, cmd_buffer->gfx9_eop_bug_va);
++   }
++
+    radv_cmd_buffer_after_draw(cmd_buffer, RADV_CMD_FLAG_VS_PARTIAL_FLUSH | RADV_CMD_FLAG_PS_PARTIAL_FLUSH);
+ }
+ 
