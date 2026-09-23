@@ -1,0 +1,16 @@
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index 5724260..04bc2c2 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -3116,7 +3116,10 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
+    const char *xclipse_name = radv_xclipse_display_name(pdev->info.xclipse_model);
+    const char *name = xclipse_name ? xclipse_name : ac_get_family_name(pdev->info.family);
+    snprintf(pdev->name, sizeof(pdev->name), "AMD RADV %s%s", name, radv_get_compiler_string(pdev));
+-   snprintf(pdev->marketing_name, sizeof(pdev->name), "%s (RADV %s%s)", pdev->info.marketing_name, name,
++   /* Quasar identity instead of upstream's "<marketing name> (RADV <chip>)": this is an
++    * independent driver, not a RADV build for genuine AMD hardware, so the reported device
++    * name should say so rather than leading with "AMD Radeon Graphics". */
++   snprintf(pdev->marketing_name, sizeof(pdev->name), "Quasar %s Mesa %s%s", name, PACKAGE_VERSION,
+             radv_get_compiler_string(pdev));
+ 
+    if (pdev->info.gfx_level >= GFX12)
