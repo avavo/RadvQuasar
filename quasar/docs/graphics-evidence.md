@@ -18,12 +18,15 @@ ia_vertices=3  vs_invocations=3  clip_invocations=1  fs_invocations=0
 ```
 
 Os três vértices entram, o vertex shader roda nas três invocações, e o clipper
-recebe **uma** primitiva. Nenhum fragmento é gerado. O triângulo morre entre o
-clipper e a rasterização, antes de qualquer escrita de cor.
+recebe e produz **uma** primitiva. No resultado reproduzível, nenhum fragmento
+é gerado: o triângulo morre entre o clipper e a rasterização, antes de qualquer
+escrita de cor. §0k registra uma exceção isolada de 312 invocações, ainda sem
+pixels e não reproduzível; ela não muda o estado `NOT PROVEN`.
 
 Isso reordena tudo o que vem abaixo: o color attachment e o descritor de imagem
-são problemas reais e medidos, mas **não** são o que impede o primeiro triângulo.
-Nada seria escrito de todo modo, porque não existe fragmento.
+são problemas reais e medidos. A captura posterior mostrou que há duas frentes:
+o caminho reproduzível não produz fragmentos e, na exceção intermitente em que
+produziu, o color write/readback continuou zerado.
 
 Estado do harness: viewport `0,0,64,64` com depth `0..1`, scissor igual,
 `polygonMode=FILL`, `cullMode=NONE` (elimina culling), vértices em NDC
@@ -58,8 +61,9 @@ o caminho NGG não é opcional aqui.
 
 **O acesso a imagens por descritor retorna zeros neste aparelho, com o RADV/ACO
 padrão.** Buffers funcionam. É um defeito real e reproduzido, mas §0 mostra que
-ele não é o bloqueador do primeiro triângulo: o draw nem chega a produzir
-fragmentos.
+ele não explica sozinho o primeiro triângulo: normalmente o draw nem chega a
+produzir fragmentos e, numa execução isolada que chegou, ainda não escreveu
+pixels.
 
 O que vale para as duas frentes: falha **também com o ACO**, logo nada disso é
 limitação do compilador Quasar.
@@ -385,24 +389,12 @@ sessão.
 
 ## 6. Próximo passo
 
-O alvo mudou com §0: não é mais o descritor de imagem, é **por que o scan
-converter não emite amostras**. Duas coisas, nesta ordem, ambas de leitura e
-nenhuma especulativa:
-
-0. **Feito, por leitura de código-fonte** — ver §0b: o remap do TITAN existe
-   completo mas nunca é chamado no caminho de emissão por-draw. Fix escrito e
-   em teste no aparelho.
-
-1. **Ler o descritor de imagem que o hardware recebe** (para a frente de
-   imagem, que segue valendo), corrigindo o
-   `[TEX_DESC]` inalcançável. É o que decide entre descritor malformado e
-   endereço errado — a alternativa que §3 deixou aberta.
-2. **Dump do IB** para conferir `CB_COLOR0_BASE` e vizinhos. O trace do TITAN
-   regmap avisa dezenas de vezes que registradores de contexto caem em slots
-   compartilhados ("Clobbers ONLY if the driver writes 0x…"), e entre os
-   destinos aparecem `0x316`, `0x319` e `0x31a`, na faixa dos `CB_COLOR0_*`.
-   Se a base do color buffer for escrita no slot errado, o draw escreve em
-   endereço errado — o que casa com (13) e com (6).
+§0j fechou o controle stock, o dump de IB e a captura dos shaders. O próximo
+passo já não é adivinhar outro registro: é comparar a ABI de user SGPRs,
+descritores e primitive export do shader stock direto com o lowering NGG/LDS
+do ACO. Em paralelo, a frente de imagem continua exigindo ler o descritor que
+o hardware recebe para separar formato de endereço. O relatório P6.2 encerra
+esta sessão antes de iniciar essas duas mudanças.
 
 Knobs já medidos e sem efeito, para não serem repetidos: `DESCGFX` 10/11,
 `TEXIT256`, `RADV_DEBUG=nodcc`, `nofastclears`, `nodcc,nofastclears`.

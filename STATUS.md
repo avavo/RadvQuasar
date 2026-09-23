@@ -31,10 +31,9 @@
 > recuperadas e reintegradas. O projeto ganhou nomenclatura própria para os
 > chips Xclipse — **Magellan** (940, antes "Mariner"), **Titan** (530),
 > **Voyager** (920) — com `deviceName` do Vulkan corrigido para mostrar o nome
-> certo, puramente textual. Sem regressão de compute. Bloqueado sem acesso
-> root ao S926B em si (debugfs vazio mesmo com root no segundo aparelho) ou
-> uma ferramenta de captura/trace de GPU para comparar registrador a
-> registrador com o driver vendor Samsung. [Detalhe completo](PORT_STATUS.md) ·
+> certo, puramente textual. Sem regressão de compute. Esse era o limite
+> daquela sessão; o interposer DRM de P6.2 depois capturou IBs e shaders sem
+> root. [Detalhe completo](PORT_STATUS.md) ·
 > [evidência](quasar/docs/graphics-evidence.md) ·
 > [nomenclatura Xclipse](quasar/docs/xclipse-naming.md).
 
