@@ -1,9 +1,32 @@
 # Quasar — estado atual
 
-Atualizado em 2026-09-20. Este é o índice vigente; documentos com data no nome
+Atualizado em 2026-09-22. Este é o índice vigente; documentos com data no nome
 são snapshots históricos e preservam o estado conhecido quando foram escritos.
 
-## Resultado vigente (2026-09-20): constantes varridas e CFG achatado
+## Resultado vigente (2026-09-22): controle stock e captura PM4/shaders
+
+O primeiro triângulo Quasar **ainda falha**. O avanço desta etapa é tornar a
+comparação objetiva: o mesmo harness via driver Samsung stock passa com
+`fs_invocations=1152`, 1152 pixels vermelhos, 2944 pretos,
+`wrong_pixels=0` e guardas intactas. Um hook Android por `LD_PRELOAD` capturou
+os cinco IBs e os BOs de shader stock sem root.
+
+O shader stock faz primitive export direto sem LDS; o ACO/Quasar gera o
+caminho NGG genérico com LDS e outra ABI de user SGPRs. Mesmo igualando no
+build experimental `VGT_SHADER_STAGES_EN`, `VGT_GS_ONCHIP_CNTL`,
+`VGT_GS_INSTANCE_CNT` e o swizzle físico de cor `0x0105c000`, seis repetições
+Quasar ficaram em `clip_primitives=1 fs_invocations=0`, zero pixels. Uma
+execução isolada chegou a `fs_invocations=312`, também sem pixels, mas não se
+repetiu e é `NOT PROVEN`.
+
+Nenhuma tentativa especulativa foi promovida ao patch Mesa. O repositório
+recebe só o harness stock/BPMD, o capturador DRM, o decoder PM4 e a evidência.
+O P5.2 de compute permanece `PROVEN` e não foi modificado.
+
+- [Relatório completo P6.2](../data/devices/SM-S926B/2026-09-22-p62-graphics-capture-01/RESULTS.md)
+- [Tabela de evidência gráfica](../quasar/docs/graphics-evidence.md)
+
+## Resultado anterior (2026-09-20): constantes varridas e CFG achatado
 
 **PROVADO NO S926B — e uma correção de avaliação.** A conclusão anterior de
 que "CFG bloqueia a maior parte de código real" estava pessimista demais, e só

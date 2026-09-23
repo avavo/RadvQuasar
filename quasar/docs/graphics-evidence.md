@@ -1,6 +1,6 @@
 # Caminho gráfico no Xclipse 940 — tabela de evidência
 
-Atualizado em 2026-09-21. Aparelho: SM-S926B (`RQCWC05E23D`), `s5e9945`,
+Atualizado em 2026-09-22. Aparelho: SM-S926B (`RQCWC05E23D`), `s5e9945`,
 `chip_rev=0x02600200`, `model=940`, `gfx_level=13` (GFX10_3) com
 `gfx11_shader_core=1` e `desc_gfx_level=14` (GFX11).
 
@@ -339,12 +339,12 @@ Testado e descartado nesta sessão, sem efeito em nenhum caso: `RADV_XCLIPSE_HAS
 documentadas no overlay entre o valor que o RADV calcula e o que o driver vendor escreve para os
 mesmos registros NGG, medidas em sessão anterior — nenhuma delas é a causa).
 
-**Limite desta sessão sem acesso mais profundo ao hardware**: isolar mais que isso exige ler os
+**Limite histórico desta sessão, superado em §0j**: isolar mais exigia ler os
 registradores `PA_SC_*`/`PA_CL_VPORT_*` que o hardware efetivamente recebeu (dump de IB) ou
-capturar o mesmo draw pelo driver vendor da Samsung para comparar pacote a pacote. Nenhum dos dois
-é possível sem root no S926B ou uma ferramenta de trace de GPU (ex. um capture via driver vendor
-nativo). Testar mais valores de registro um a um a partir daqui, sem uma referência capturada para
-comparar, seria exatamente a tentativa e erro que a regra principal desta etapa pede para evitar.
+capturar o mesmo draw pelo driver vendor da Samsung para comparar pacote a pacote. Naquele ponto
+isso parecia exigir root ou trace nativo. O interposer da §0j resolveu a captura pela UAPI DRM sem
+root. A regra metodológica continua válida: testar valores um a um sem referência seria tentativa
+e erro.
 
 ## 0h. Coleta externa em andamento (2026-09-22)
 
@@ -513,3 +513,91 @@ Cache local (`%TEMP%`) não é controle de versão — quase perdi 284 linhas de
 medido contra o kernel vendor, por elas terem ficado só numa pasta temporária de uma sessão
 anterior. A partir de agora, todo patch usado para um `icd.so` chamado de "comprovado" precisa
 estar no commit antes de o binário ser tratado como baseline.
+
+## 0j. Captura DRM stock sem root e controle positivo completo (2026-09-22)
+
+O limite descrito em §0g foi superado sem debugfs: um interposer Android por
+`LD_PRELOAD` passou a observar `ioctl`/`mmap`/`munmap` na UAPI DRM, relacionar
+GEM handles às VAs e copiar os IBs imediatamente antes de `DRM_AMDGPU_CS`. O
+modo opcional `QUASAR_IB_CAPTURE_BOS=1` também preserva BOs mapeados antes do
+`munmap`. A ferramenta só lê e copia; não altera o submit.
+
+O harness ganhou a opção `system`, que abre `libvulkan.so` e usa
+`vkGetInstanceProcAddr`. Assim, a execução stock e a Quasar compartilham o
+mesmo SPIR-V, vertex buffer, render pass, query e validador de pixels. O stock
+no próprio S926B é controle positivo:
+
+```text
+pipeline_stats ia_vertices=3 vs_invocations=3 clip_invocations=1 clip_primitives=1 fs_invocations=1152
+framebuffer_readback red_pixels=1152 black_pixels=2944 wrong_pixels=0 guard_violations=0
+first_triangle=PASS wrong_pixels=0 guard_violations=0 gpu_completed=1
+```
+
+Foram capturados cinco IBs stock resolvidos. O draw está no quinto. Também
+foram capturados quatro snapshots do BO de shader `VA=0x100040000`; o último
+contém VS/NGG em `+0x000` e PS em `+0x200`. O driver stock mede:
+
+- `vulkan.samsung.so` SHA-256
+  `34F419064DBBB635FB67F8926A8A3360CA96EB7BC38F862AE5CE832986F0089B`;
+- GNU build ID `7b6134ba45f561f28b006e07ef075b4d4c429bcd`;
+- snapshot final do BO de shader SHA-256
+  `1A506863E269BBDB561A9C468C72A6741B714812D5602BA0A5A8CA5A4218E9AF`.
+
+O PS stock no offset `0x200` começa por
+`b080200a bf840003 7e000280 f8b2180f 00000000 bfb00000`. A captura mostra uma
+diferença estrutural maior no pre-raster: primitive export direto, sem LDS, e
+11 user SGPRs no stock, contra o lowering NGG genérico do ACO/Quasar, com LDS
+e outra ABI de user SGPRs. Isso torna inválido simplesmente injetar o binário
+stock no RADV: os descritores e user data que ele consome não são os mesmos.
+
+O decoder PM4 usa `sid.h` e `amdgfxregs.h` gerados pelo Mesa. Para o Xclipse é
+obrigatório aplicar o remap MGFX/Titan antes de interpretar o nome físico; o
+nome do registrador lógico sozinho pode parecer deslocado.
+
+## 0k. Igualdade parcial de estado não fecha o triângulo
+
+No build experimental, depois de comparar os endereços físicos, ficaram
+iguais ao stock:
+
+| Estado | Stock | Quasar experimental |
+| --- | ---: | ---: |
+| `VGT_SHADER_STAGES_EN` | `0x06412010` | `0x06412010` |
+| `VGT_GS_ONCHIP_CNTL` | `0x10020040` | `0x10020040` |
+| `VGT_GS_INSTANCE_CNT` | `0x00000000` | `0x00000000` |
+| atributo/swizzle físico de cor | `0x0105c000` | `0x0105c000` |
+
+A última palavra substituiu o valor Quasar anterior `0x05a58000`: o stock usa
+`ADDR_SW_4KB_R_X` (mode 23), sem FMASK e sem CMASK alinhado. O experimento no
+addrlib/ac_surface/ac_descriptors produziu `size=16384`, `alignment=4096` e a
+palavra exata, mas ainda não produziu pixels.
+
+Resultado reproduzido seis vezes com `RADV_DEBUG=nocache`:
+
+```text
+pipeline_stats ia_vertices=3 vs_invocations=3 clip_invocations=1 clip_primitives=1 fs_invocations=0
+framebuffer_readback red_pixels=0 black_pixels=0 wrong_pixels=4096 guard_violations=0
+first_triangle=FAIL
+```
+
+Uma única execução, logo após `RADV_DEBUG=shaders,nocache`, registrou
+`fs_invocations=312`; o readback continuou todo zero e as seis repetições
+seguintes voltaram a zero fragmentos. Classificação: observação intermitente,
+**NOT PROVEN**. Ela não promove raster, fragment shader nem color write.
+
+Diagnósticos adicionais confirmam execução da fila
+(`command_status_word=0x12345678`) e guardas intactas. Imagem linear sem seed
+fica zerada; imagem linear semeada pela CPU e relida por alias buffer preserva
+4096 pixels pretos; fill por buffer antes do draw também sobrevive sem ser
+substituído. Clear/fill por caminho de imagem optimal ainda volta zero.
+Portanto existem pelo menos duas frentes abertas: primitive export/raster
+instável e acesso/color write de imagem. Nenhuma deve ser chamada de PASS
+porque a outra avançou uma vez.
+
+Os experimentos Mesa desta rodada não foram promovidos ao patch reproduzível:
+incluíam binner/VRS/AA/NGG, WGP/workgroup, PS input, flushes e superfície
+`4KB_R_X`, mas nenhum conjunto teve resultado causal. Uma tentativa wave32
+travou a query e foi removida; `RADV_DEBUG=nongg` já tinha travado antes. O
+repositório guarda apenas as ferramentas de diagnóstico e a evidência.
+
+A autoridade condensada, com todos os hashes e classificação, é
+[`2026-09-22-p62-graphics-capture-01/RESULTS.md`](../../data/devices/SM-S926B/2026-09-22-p62-graphics-capture-01/RESULTS.md).

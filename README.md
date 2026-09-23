@@ -40,12 +40,17 @@ Addressing A/B is experimental: explicit points through byte offset0x20008
 have been verified with resources up to256KiB. This is not proof of a complete
 ISA or a generic compiler. NIR keeps its existing exact whitelist.
 The P5 compute milestone is closed with its remaining limits classified.
-Graphics work has started on the first triangle: it does not render yet, but
-`VK_QUERY_PIPELINE_STATISTIC_CLIPPING_PRIMITIVES_BIT` isolated the defect to
-the fixed-function rasterizer on the SM-S926B (`clip_primitives=1
-fs_invocations=0` — the clipper/NGG output is valid, the rasterizer emits no
-sample for it), confirmed systemic on a second physical device with the same
-SoC. The project also gave its Xclipse chips their own names — **Magellan**
+Graphics work has started on the first triangle. It does not render through
+Quasar yet, but the identical harness now passes through Samsung's stock
+driver (`fs_invocations=1152`, 1152 red pixels, 2944 black pixels, no wrong
+pixels or guard violations). A rootless DRM interposer captured the stock
+PM4 and shader BOs: the stock pre-raster shader uses direct primitive export
+without LDS, while ACO/Quasar uses generic NGG lowering with LDS and a
+different user-SGPR ABI. Six Quasar repeats remain at `clip_primitives=1
+fs_invocations=0`; a single non-reproducible 312-fragment run still wrote no
+pixels and is explicitly NOT PROVEN. See the
+[P6.2 report](data/devices/SM-S926B/2026-09-22-p62-graphics-capture-01/RESULTS.md).
+The project also gave its Xclipse chips their own names — **Magellan**
 (940, formerly "Mariner"), **Titan** (530), **Voyager** (920) — with a
 corrected, purely textual Vulkan `deviceName`. See
 [quasar/docs/xclipse-naming.md](quasar/docs/xclipse-naming.md). WSI and a

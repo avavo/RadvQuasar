@@ -1,6 +1,37 @@
 # Quasar — estado consolidado do port
 
-## Marco atual (2026-09-21/22, P6 graphics): triângulo isolado ao rasterizador; Magellan criado
+## Marco atual (2026-09-22, P6.2): captura stock fechada; triângulo Quasar ainda não passa
+
+**O controle Samsung agora é diretamente comparável e passa.** O mesmo
+harness, SPIR-V, vertex buffer, render pass, queries e readback executados por
+`libvulkan.so`/`vulkan.samsung.so` no S926B produzem 1152 pixels vermelhos,
+2944 pretos, `wrong_pixels=0`, guardas intactas e
+`fs_invocations=1152`. Portanto aparelho, shaders, geometria e teste estão
+bons.
+
+Um interposer Android por `LD_PRELOAD` capturou, sem root, os cinco IBs do
+driver stock e os BOs de shader. O último BO contém VS/NGG stock em `+0x000` e
+PS em `+0x200`. A diferença estrutural mais forte é que o stock usa primitive
+export direto, sem LDS, enquanto o ACO/Quasar usa o lowering NGG genérico com
+LDS e outra ABI de user SGPRs. Copiar o binário stock não é válido porque a ABI
+de descritores/user data também é diferente.
+
+O build experimental igualou ao stock, no endereço físico, quatro estados
+importantes: `VGT_SHADER_STAGES_EN=0x06412010`,
+`VGT_GS_ONCHIP_CNTL=0x10020040`, `VGT_GS_INSTANCE_CNT=0` e a palavra de
+swizzle de cor `0x0105c000` (`4KB_R_X`, sem FMASK/CMASK). Ainda assim, seis
+repetições terminaram em `clip_primitives=1 fs_invocations=0` e zero pixels.
+Uma execução isolada mostrou `fs_invocations=312`, ainda com zero pixels, e
+não se repetiu; está registrada como **NOT PROVEN**, não como progresso.
+
+Os deltas especulativos do Mesa não foram promovidos ao patch reproduzível.
+Foram versionados apenas os instrumentos de diagnóstico e a documentação. O
+compute P5.2 não foi alterado e permanece `PROVEN`.
+
+[Relatório P6.2, hashes, PM4, shaders e classificação](data/devices/SM-S926B/2026-09-22-p62-graphics-capture-01/RESULTS.md) ·
+[tabela técnica detalhada](quasar/docs/graphics-evidence.md)
+
+## Marco anterior (2026-09-21/22, P6 graphics): triângulo isolado ao rasterizador; Magellan criado
 
 **Ainda não renderiza.** Mas o alvo do bug mudou de lugar duas vezes nesta
 sessão, cada vez por medição, não suposição — e o achado final isola o
@@ -64,10 +95,11 @@ idênticos entre o ICD comprovado e o reconstruído. Detalhe completo, com toda
 a cadeia de medição, em
 [quasar/docs/graphics-evidence.md](quasar/docs/graphics-evidence.md).
 
-**Limite desta sessão:** isolar mais que isso exige ler os
+**Limite daquela sessão, superado em P6.2:** isolar mais exigia ler os
 `PA_SC_*`/`PA_CL_VPORT_*` que o hardware efetivamente recebeu (dump de IB) ou
-capturar o mesmo draw pelo driver vendor da Samsung — nenhum dos dois é
-possível sem root no S926B ou uma ferramenta de trace de GPU.
+capturar o mesmo draw pelo driver vendor da Samsung. O interposer DRM descrito
+no marco atual conseguiu ambos sem root; esta observação fica preservada como
+histórico, não como bloqueio vigente.
 
 ## Marco anterior (2026-09-20): constantes varridas, CFG achatado aceito
 

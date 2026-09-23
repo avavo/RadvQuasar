@@ -1,6 +1,6 @@
 # Quasar roadmap
 
-Atualizado em 2026-09-20. O projeto avança por evidência no S926B, não por
+Atualizado em 2026-09-22. O projeto avança por evidência no S926B, não por
 quantidade de código. O status vigente está em [docs/current-status.md](docs/current-status.md).
 
 | Fase | Estado | Critério de saída |
@@ -19,7 +19,7 @@ quantidade de código. O status vigente está em [docs/current-status.md](docs/c
 | 8d. ALU inteira com encoding medido | concluída no subconjunto | VOP2 mais VOP1 not e VOPC/VCC select validados no S926B contra ACO; mul VOP3 continua fora |
 | 8e. TGID.x e matriz consolidada | concluída no subconjunto | TGID.x em s3, grid de 8 workgroups, bindings esparsos e matriz consolidada; limites restantes fail-closed |
 | 8f. Constantes varridas e CFG achatado | concluída no subconjunto | 16 constantes de add medidas e executadas; `if`/`else`, `if` aninhado e laço de contagem constante passam; store condicional e laço variável seguem UNSUPPORTED com motivo |
-| 9a. Primeiro triângulo | bloqueada por acesso a imagem | primeiro vertex/fragment pipeline com saída observável no Xclipse 940 |
+| 9a. Primeiro triângulo | em diagnóstico; stock PASS, Quasar FAIL | primeiro vertex/fragment pipeline com pixels corretos no Xclipse 940 |
 | 9b. Graphics e WSI | futuro | pipeline gráfico, texturas/depth/blending e apresentação Android |
 
 ## Concluído em 2026-09-20 (P5)
@@ -85,6 +85,22 @@ antes do backend. Ficam duas formas, bem menores:
 Isso muda a leitura sobre iniciar Graphics: um vertex/fragment shader simples
 provavelmente cabe no subconjunto atual, que é mais largo do que se pensava.
 
+## Medido em 2026-09-22 (P6.2, controle stock e captura)
+
+O mesmo harness pelo driver Samsung stock é um controle positivo completo:
+`fs_invocations=1152`, 1152 pixels vermelhos, 2944 pretos, `wrong=0`, guardas
+intactas. Um hook por `LD_PRELOAD` capturou cinco IBs e os BOs de shader stock
+sem root. Isso substitui tentativa e erro de registradores por comparação real.
+
+O shader stock usa primitive export direto sem LDS; ACO/Quasar usa NGG
+genérico com LDS e outra ABI. Quatro palavras físicas foram igualadas ao stock
+no build experimental, inclusive o swizzle de cor `4KB_R_X`, mas o Quasar
+continuou em `clip_primitives=1 fs_invocations=0` em seis repetições. Uma
+rodada isolada chegou a 312 fragmentos sem pixels e não se repetiu, portanto é
+`NOT PROVEN`. Os deltas Mesa não causais não foram integrados.
+
+[Relatório P6.2](data/devices/SM-S926B/2026-09-22-p62-graphics-capture-01/RESULTS.md)
+
 ## Medido em 2026-09-21 (P6 graphics, diagnóstico)
 
 O primeiro triângulo não falhava por estado de pipeline: falhava porque **o
@@ -116,13 +132,14 @@ Compute não foi tocado: as mudanças ficaram no harness de diagnóstico.
    sobre grafo — dentro de um laço, um valor definido depois de um uso ainda
    está vivo na iteração seguinte, o que um índice linear não expressa. É o
    item que realmente exige reescrever a análise de tempo de vida.
-3. **`fs_invocations=0`.** O bloqueio real, medido em 2026-09-21/22: o
+3. **Primitive export/ABI gráfica.** O bloqueio real, medido em 2026-09-21/22: o
    triângulo chega ao clipper (`vs_invocations=3 clip_invocations=1`) e o
-   rasterizador não gera um fragmento sequer, com o ACO. Não é o acesso a
-   imagem (item anterior, real mas não é isto), não é CLEAR_STATE, NGG
-   culling, DCC/fast-clear nem estado de pipeline (todos medidos e
-   descartados). Próximo passo é dump de IB comparando `PA_SC_*`/`PA_CL_*`
-   contra o driver Samsung. Evidência completa em
+   rasterizador normalmente não gera fragmentos com o ACO. A captura stock já
+   fechou o dump de IB e mostrou primitive export direto sem LDS, contra NGG
+   genérico com LDS e ABI distinta no Quasar. Não é o acesso a imagem,
+   CLEAR_STATE, NGG culling, DCC/fast-clear nem os quatro estados físicos já
+   igualados. A próxima análise deve partir dessa ABI/shader, não de novos
+   chutes de registrador. Evidência completa em
    [quasar/docs/graphics-evidence.md](quasar/docs/graphics-evidence.md).
 4. **P7: pipeline gráfico.** Estado de rasterização e ligação dos estágios.
 5. **P8: texturas, depth e blending.**

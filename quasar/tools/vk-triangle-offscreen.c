@@ -1,19 +1,23 @@
 /* Offscreen Vulkan graphics proof for the Xclipse 940.
  *
- * The ICD is dlopen'd directly, exactly like the compute harnesses: Android's
- * system loader is never involved.  A real vertex buffer feeds one triangle
- * into a VS, a constant-red FS writes an RGBA8 render target, and the image is
- * copied back into a host-visible buffer surrounded by byte guards.  A tiny
- * CPU rasterizer checks every pixel, so pipeline creation or queue completion
- * alone can never count as success.
+ * By default the ICD is dlopen'd directly, exactly like the compute harnesses.
+ * Passing "system" instead loads Android's libvulkan.so so the identical test
+ * can be run through the production Samsung loader/ICD path.  A real vertex
+ * buffer feeds one triangle into a VS, a constant-red FS writes an RGBA8 render
+ * target, and the image is copied back into a host-visible buffer surrounded
+ * by byte guards.  A tiny CPU rasterizer checks every pixel, so pipeline
+ * creation or queue completion alone can never count as success.
  */
 #define VK_NO_PROTOTYPES
 #include <dlfcn.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include <vulkan/vulkan.h>
 
 enum { WIDTH = 64, HEIGHT = 64, GUARD_BYTES = 256 };
@@ -76,6 +80,90 @@ static float edge(float ax, float ay, float bx, float by, float px, float py)
     return (bx - ax) * (py - ay) - (by - ay) * (px - ax);
 }
 
+/* Ask Samsung's public libdrm_sgpu ABI to snapshot the device after the draw.
+ * The open kernel implements this as SGPU_INFO_BPMD_TO_FD and dumps registers,
+ * rings, BOs and VA mappings.  It is opt-in because production kernels may be
+ * built without CONFIG_DRM_SGPU_BPMD_FILE_DUMP. */
+static void dump_bpmd_if_requested(void)
+{
+    typedef int (*init_fn)(int, uint32_t *, uint32_t *, void **);
+    typedef int (*deinit_fn)(void *);
+    typedef int (*dump_fn)(void *, int, bool);
+    typedef int (*dump_mem_fn)(void *, void *, uint32_t);
+    const char *path = getenv("QUASAR_BPMD_PATH");
+    void *lib, *device = NULL;
+    init_fn initialize;
+    deinit_fn deinitialize;
+    dump_fn dump;
+    dump_mem_fn dump_mem;
+    uint32_t major = 0, minor = 0;
+    int drm_fd, out_fd, r;
+
+    if (!path || !path[0]) return;
+    lib = dlopen("libdrm_sgpu.so", RTLD_NOW | RTLD_LOCAL);
+    if (!lib) {
+        printf("bpmd=UNAVAILABLE stage=dlopen error=%s\n", dlerror());
+        return;
+    }
+    initialize = (init_fn)dlsym(lib, "amdgpu_device_initialize");
+    deinitialize = (deinit_fn)dlsym(lib, "amdgpu_device_deinitialize");
+    dump = (dump_fn)dlsym(lib, "sgpu_query_dump_bpmd_to_fd");
+    dump_mem = (dump_mem_fn)dlsym(lib, "sgpu_query_dump_bpmd");
+    if (!initialize || !deinitialize || !dump || !dump_mem) {
+        printf("bpmd=UNAVAILABLE stage=symbols\n");
+        dlclose(lib);
+        return;
+    }
+    drm_fd = open("/dev/dri/renderD128", O_RDWR | O_CLOEXEC);
+    if (drm_fd < 0) {
+        printf("bpmd=UNAVAILABLE stage=open_drm errno=%d\n", errno);
+        dlclose(lib);
+        return;
+    }
+    r = initialize(drm_fd, &major, &minor, &device);
+    if (r != 0) {
+        printf("bpmd=UNAVAILABLE stage=device_initialize result=%d\n", r);
+        close(drm_fd);
+        dlclose(lib);
+        return;
+    }
+    out_fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+    if (out_fd < 0) {
+        printf("bpmd=UNAVAILABLE stage=open_output errno=%d\n", errno);
+    } else {
+        r = dump(device, out_fd, true);
+        if (r != 0) {
+            const int bytes = dump_mem(device, NULL, 0);
+            if (bytes > 0 && bytes <= (1 << 30)) {
+                uint8_t *data = malloc((size_t)bytes);
+                int got = data ? dump_mem(device, data, (uint32_t)bytes) : -ENOMEM;
+                ssize_t done = 0;
+                while (got > 0 && done < got) {
+                    const ssize_t n = write(out_fd, data + done, (size_t)(got - done));
+                    if (n <= 0) { got = -errno; break; }
+                    done += n;
+                }
+                printf("bpmd=%s mode=userptr fd_result=%d query_bytes=%d result=%d "
+                       "written=%lld path=%s libdrm=%u.%u\n",
+                       got > 0 && done == got ? "PASS" : "UNAVAILABLE",
+                       r, bytes, got, (long long)done, path, major, minor);
+                free(data);
+            } else {
+                printf("bpmd=UNAVAILABLE mode=userptr fd_result=%d query_result=%d "
+                       "path=%s libdrm=%u.%u\n",
+                       r, bytes, path, major, minor);
+            }
+        } else {
+            printf("bpmd=PASS mode=fd result=0 path=%s libdrm=%u.%u\n",
+                   path, major, minor);
+        }
+        close(out_fd);
+    }
+    deinitialize(device);
+    close(drm_fd);
+    dlclose(lib);
+}
+
 int main(int argc, char **argv)
 {
     static const float vertices_tri[6] = {
@@ -94,6 +182,7 @@ int main(int argc, char **argv)
     size_t vs_bytes = 0, fs_bytes = 0;
     uint32_t *vs_code, *fs_code;
     void *lib;
+    bool system_loader;
     VkInstance inst = VK_NULL_HANDLE;
     VkPhysicalDevice phys = VK_NULL_HANDLE;
     VkDevice dev = VK_NULL_HANDLE;
@@ -162,7 +251,7 @@ int main(int argc, char **argv)
 
     setvbuf(stdout, NULL, _IONBF, 0);
     if (argc != 4) {
-        printf("usage: vk-triangle-offscreen <icd.so> <vs.spv> <fs.spv>\n");
+        printf("usage: vk-triangle-offscreen <icd.so|system> <vs.spv> <fs.spv>\n");
         return 2;
     }
     vs_code = read_spirv(argv[2], &vs_bytes);
@@ -171,11 +260,23 @@ int main(int argc, char **argv)
     printf("triangle_target=%ux%u format=RGBA8 vs_bytes=%zu fs_bytes=%zu\n",
            WIDTH, HEIGHT, vs_bytes, fs_bytes);
 
-    lib = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
-    if (!lib) { printf("icd_dlopen=FAIL error=%s\n", dlerror()); return 1; }
-    gipa = (PFN_vkGetInstanceProcAddr)dlsym(lib, "vk_icdGetInstanceProcAddr");
-    if (!gipa) { printf("icd_entry=FAIL\n"); return 1; }
-    printf("icd_dlopen=PASS system_loader=0\n");
+    system_loader = strcmp(argv[1], "system") == 0;
+    lib = dlopen(system_loader ? "libvulkan.so" : argv[1],
+                 RTLD_NOW | RTLD_LOCAL);
+    if (!lib) {
+        printf("%s_dlopen=FAIL error=%s\n",
+               system_loader ? "loader" : "icd", dlerror());
+        return 1;
+    }
+    gipa = (PFN_vkGetInstanceProcAddr)dlsym(
+        lib, system_loader ? "vkGetInstanceProcAddr"
+                           : "vk_icdGetInstanceProcAddr");
+    if (!gipa) {
+        printf("%s_entry=FAIL\n", system_loader ? "loader" : "icd");
+        return 1;
+    }
+    printf("%s_dlopen=PASS system_loader=%u\n",
+           system_loader ? "loader" : "icd", system_loader);
 
     {
         VkApplicationInfo app = {.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
@@ -630,6 +731,7 @@ int main(int argc, char **argv)
                                    .pCommandBuffers = &command_buffer};
             CHECK(DFN(vkQueueSubmit)(queue, 1, &submit, VK_NULL_HANDLE), "vkQueueSubmit");
             CHECK(DFN(vkQueueWaitIdle)(queue), "vkQueueWaitIdle");
+            dump_bpmd_if_requested();
             if (query_probe) {
                 uint64_t stats[5] = {0};
                 CHECK(DFN(vkGetQueryPoolResults)(dev, query_pool, 0, 1, sizeof(stats), stats,

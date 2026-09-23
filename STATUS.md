@@ -1,5 +1,21 @@
 # Quasar — Project Status
 
+> 2026-09-22 (P6.2): o primeiro triângulo Quasar ainda não passa, mas agora há
+> controle stock e captura real sem root. O mesmo harness pelo driver Samsung
+> produz `fs_invocations=1152`, 1152 pixels vermelhos, 2944 pretos,
+> `wrong_pixels=0` e guardas intactas. Um interposer DRM por `LD_PRELOAD`
+> capturou cinco IBs stock e os BOs dos shaders; o stock usa primitive export
+> direto sem LDS, enquanto o ACO/Quasar usa NGG genérico com LDS e outra ABI
+> de user SGPRs. O build experimental igualou quatro palavras físicas
+> relevantes ao stock, incluindo `VGT_SHADER_STAGES_EN`,
+> `VGT_GS_ONCHIP_CNTL` e `CB_COLOR0_ATTRIB3=0x0105c000`, mas seis repetições
+> ainda deram `clip_primitives=1 fs_invocations=0` e zero pixels. Uma rodada
+> isolada deu `fs_invocations=312`, também sem pixels, e não se reproduziu:
+> **NOT PROVEN**. Nenhum delta especulativo do Mesa foi promovido; só as
+> ferramentas de captura/decodificação, o controle stock no harness e a
+> documentação foram versionados. Compute P5.2 permanece intacto.
+> [Relatório completo](data/devices/SM-S926B/2026-09-22-p62-graphics-capture-01/RESULTS.md).
+
 > 2026-09-21/22 (P6 graphics): o triângulo ainda não renderiza, mas o defeito
 > foi isolado a uma fatia bem mais estreita. `VK_QUERY_PIPELINE_STATISTIC_
 > CLIPPING_PRIMITIVES_BIT` no S926B mede `clip_invocations=1 clip_primitives=1
