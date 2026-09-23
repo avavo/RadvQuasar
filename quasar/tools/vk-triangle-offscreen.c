@@ -792,6 +792,27 @@ int main(int argc, char **argv)
                 }
                 printf("image_pixels red=%u black=%u other=%u  inside_red=%u of %u\n",
                        red, black, other, in_red, in_tot);
+                if (getenv("QUASAR_ROW_MAP")) {
+                    for (unsigned y = 0; y < HEIGHT; y++) {
+                        const uint8_t *row = (const uint8_t *)image_map + layout.offset +
+                                             y * layout.rowPitch;
+                        unsigned row_other = 0, row_red = 0;
+                        uint8_t sample[4] = {0, 0, 0, 0};
+                        for (unsigned x = 0; x < WIDTH; x++) {
+                            const uint8_t *q = row + 4u * x;
+                            const bool is_red = q[0] == 255u && q[1] == 0 && q[2] == 0;
+                            const bool is_black = q[0] == 0 && q[1] == 0 && q[2] == 0;
+                            if (is_red) row_red++;
+                            else if (!is_black) {
+                                row_other++;
+                                sample[0] = q[0]; sample[1] = q[1]; sample[2] = q[2]; sample[3] = q[3];
+                            }
+                        }
+                        if (row_other || row_red)
+                            printf("row %2u: other=%u red=%u last_other=%02x%02x%02x%02x\n",
+                                   y, row_other, row_red, sample[0], sample[1], sample[2], sample[3]);
+                    }
+                }
                 {
                     const uint8_t *c = (const uint8_t *)image_map + layout.offset +
                                        20u * layout.rowPitch + 4u * 32u;

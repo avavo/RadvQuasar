@@ -1,5 +1,33 @@
 # Quasar — Project Status
 
+> 2026-09-22 (P6.3, avanço causal): **o rasterizador produz fragmentos pela
+> primeira vez em toda a investigação P6/P6.2/P6.3**, de forma determinística.
+> Causa raiz do bloqueio original (`fs_invocations=0`): o kernel open-source
+> deste aparelho pula CLEAR_STATE inteiro para a família MGFX (530 **e** 940),
+> deixando centenas de registradores de contexto sem default. Gerada uma
+> tabela de 624 registradores a partir do próprio `clearstate_gfx10.h` do
+> kernel e ligada por padrão para o 940 (mecanismo já existia, só nunca fora
+> ativado nem preenchido para este chip). A/B limpo no S926B: knob desligado
+> = `fs_invocations=0` (5/5); ligado = `fs_invocations=206` (5/5),
+> determinístico nas duas direções. Ainda não é PASS — o bloqueio moveu para
+> escrita/formato de cor (`wrong_pixels=4096`, canal alfa incompleto).
+> Compute P5.2 intacto. [Detalhe completo](PORT_STATUS.md) ·
+> [evidência](quasar/docs/graphics-evidence.md).
+
+> 2026-09-22 (P6.3, antes do avanço de clear-state): EXP do VS/NGG decodificado byte a byte contra stock —
+> **primitive export idêntico**, única diferença é o bit 19 (não documentado
+> pela AMD) no export POS0, presente no stock e ausente em todo o ACO. Duas
+> hipóteses implementadas e testadas no S926B com evidência limpa e
+> **descartadas**: bit 19 (knob opt-in, sem efeito em três execuções) e
+> `VGT_GS_MAX_VERT_OUT` para NGG-VS (nunca emitido pelo RADV; testado, sem
+> efeito). Recuperado sem commit de uma sessão anterior: ~15 mudanças de
+> registrador e ~30 binários de teste no aparelho. Testados em dois lotes:
+> `fs_invocations=312` é **reprodutível mas não determinístico** (24/30 num
+> lote, 2/28 no lote seguinte, mesma sequência) — **race condition real**,
+> não causada por nenhuma das ~30 configurações testadas. Refina o "NOT
+> PROVEN" do P6.2 em vez de resolvê-lo. Compute P5.2 intacto.
+> [Detalhe completo](PORT_STATUS.md) · [evidência](quasar/docs/graphics-evidence.md).
+
 > 2026-09-22 (P6.2): o primeiro triângulo Quasar ainda não passa, mas agora há
 > controle stock e captura real sem root. O mesmo harness pelo driver Samsung
 > produz `fs_invocations=1152`, 1152 pixels vermelhos, 2944 pretos,

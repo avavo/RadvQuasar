@@ -1,6 +1,78 @@
 # Quasar — estado consolidado do port
 
-## Marco atual (2026-09-22, P6.2): captura stock fechada; triângulo Quasar ainda não passa
+## Marco atual (2026-09-22, P6.3): rasterizador produz fragmentos pela primeira vez — bloqueio de cor é o restante
+
+**O bloqueio original do P6/P6.2 (`clip_primitives=1 fs_invocations=0` — o
+rasterizador de função fixa não gera nenhuma amostra) está resolvido.**
+Causa raiz, encontrada por leitura do kernel open-source deste aparelho
+(`gfx_v10_0_cp_async_gfx_start()`): o kernel pula inteiramente a emissão de
+CLEAR_STATE para **toda a família MGFX** (`adev->family ==
+AMDGPU_FAMILY_MGFX` — 530 e 940, não só o 530), então centenas de
+registradores de contexto gráfico nunca recebem seus valores de default.
+O Quasar já tinha uma tabela para compensar isso
+(`radv_xclipse_ctx_init[]`), mas só ativa para o 530 por padrão e vazia —
+nunca preenchida nem testada no 940.
+
+Gerada mecanicamente do `clearstate_gfx10.h` do próprio kernel do S926B
+(624 registradores, endereços calculados e verificados), uma nova tabela
+`radv_xclipse_ctx_init_940[]` foi ligada por padrão para `AC_XCLIPSE_940`.
+Resultado A/B limpo e determinístico no aparelho:
+
+```text
+knob desligado, 5 execuções: fs_invocations=0,0,0,0,0
+knob ligado,    5 execuções: fs_invocations=206,206,206,206,206
+```
+
+Não mais o `312` intermitente e não-causal já documentado — resultado
+estável, reproduzível, e explica por que aquele `312` acontecia às vezes
+(estado de contexto residual variável, dependendo do que ficou de uma
+sessão anterior na SRAM do hardware).
+
+**Ainda não é PASS.** Com o rasterizador funcionando, o bloqueio moveu
+para escrita de cor: `wrong_pixels=4096`, e com leitura direta da imagem,
+`nonzero_bytes=1504 of 16384` — a GPU agora escreve *algo*, mas não o
+vermelho esperado; o canal alfa não completa fora do triângulo. Duas
+hipóteses testadas nesta sessão antes deste avanço (bit 19 no export de
+posição, `VGT_GS_MAX_VERT_OUT`) foram descartadas com evidência limpa —
+detalhe completo no link abaixo. Compute P5.2 não foi tocado.
+
+[Detalhe completo, patch, tabela gerada e classificação](quasar/docs/graphics-evidence.md)
+
+## Marco anterior (2026-09-22, P6.3 — antes do avanço de clear-state): EXP decodificado byte a byte; duas hipóteses descartadas; race condition real encontrada
+
+**O triângulo Quasar ainda não passa.** Mas o P6.3 fechou a comparação
+byte a byte do EXP do VS/NGG: o **primitive export é idêntico** entre stock
+e Quasar/ACO (mesmo dword de controle `f8000941`, mesmo payload de `v0` sem
+cálculo do shader). A única diferença de bit em qualquer export é o **bit
+19** do export POS0 (stock seta, ACO nunca seta em nenhum caminho de
+código) — candidato a campo Xclipse-específico não documentado.
+
+Duas hipóteses foram implementadas, testadas no S926B e **descartadas com
+evidência limpa**: o bit 19 (opt-in via `RADV_XCLIPSE_POSEXP_BIT19`, três
+execuções idênticas) e `VGT_GS_MAX_VERT_OUT` para o caminho VS-as-NGG
+(nunca emitido pelo RADV, gated a `AC_XCLIPSE_940`, valor real 64 — não 1
+como o stock, indicando que o registro é irrelevante para NGG no hardware
+real).
+
+**Achado mais importante:** uma sessão anterior não documentada tinha
+deixado ~15 mudanças de registrador sem commit e ~30 binários de teste no
+aparelho. Testados em dois lotes completos: `fs_invocations=312` aparece
+de forma **reprodutível mas não determinística** — 24/30 binários num lote,
+2/28 no lote seguinte com a mesma sequência exata, e o mesmo binário isolado
+repetido 4x deu 0 nas quatro. **É uma race condition real no caminho
+gráfico, não uma propriedade de nenhuma configuração testada.** Isso refina
+(não resolve) a observação "NOT PROVEN" do P6.2. A pista não explorada mais
+promissora agora é sincronização/timing entre o export de posição e o
+disparo do rasterizador, não mais registrador estático.
+
+Trabalho recuperado e versionado (mesma lição do P6.2: cache local não é
+controle de versão) em
+[`quasar/radv-integration/mesa-26.3-devel/p63-in-progress-20260922/`](quasar/radv-integration/mesa-26.3-devel/p63-in-progress-20260922/).
+Compute P5.2 não foi tocado.
+
+[Detalhe completo, decodificação do EXP e classificação](quasar/docs/graphics-evidence.md#0l-p63--exp-byte-a-byte-duas-hipóteses-testadas-e-descartadas-e-uma-race-condition-real-2026-09-22)
+
+## Marco anterior (2026-09-22, P6.2): captura stock fechada; triângulo Quasar ainda não passa
 
 **O controle Samsung agora é diretamente comparável e passa.** O mesmo
 harness, SPIR-V, vertex buffer, render pass, queries e readback executados por

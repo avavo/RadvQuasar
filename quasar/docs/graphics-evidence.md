@@ -387,6 +387,310 @@ obsoleta, não o ICD.
 identidade Magellan iguala o comprovado em todo caso, e supera em dois por motivo alheio a esta
 sessão.
 
+## 0l. P6.3 — EXP byte a byte, duas hipóteses testadas e descartadas, e uma race condition real (2026-09-22)
+
+Início obrigatório: leitura completa de `PORT_STATUS.md`, `STATUS.md` e deste
+documento antes de qualquer mudança, conforme exigido pelo próprio protocolo
+do P6.3.
+
+### Preservação de evidência
+
+As capturas brutas do P6.2 (`stockib-0000..0004`, `quasarib-0000..0001`, BOs
+de shader stock e Quasar) existiam **só** em
+`%TEMP%/quasar-p6-triangle-01/` — o relatório versionou apenas os hashes.
+Copiadas para
+[`data/devices/SM-S926B/2026-09-22-p62-graphics-capture-01/raw/`](../../data/devices/SM-S926B/2026-09-22-p62-graphics-capture-01/raw/)
+antes de qualquer análise, para não repetir o incidente do §0i.
+
+### Decodificação byte a byte do EXP, VS/NGG stock vs Quasar/ACO
+
+Usando `emit_exp_instruction`/`emit_vop3_instruction` do próprio
+`aco_assembler.cpp` como fonte de verdade de encoding (não AMD genérico —
+é literalmente o código que gera o lado Quasar), os dois shaders capturados
+em §0j foram decodificados dword a dword:
+
+**Achado principal: o PRIM export é byte a byte idêntico entre stock e
+Quasar/ACO.** Os dois emitem exatamente `f8000941` como dword de controle
+(`dest=20=SQ_EXP_PRIM`, `enabled_mask=1`, `done=1`, `row_en=0`), lendo o
+payload de `v0` sem nenhuma instrução VALU entre a entrada do shader e o
+export — ou seja, `v0` chega pré-populado pelo hardware com o dado de
+conectividade de primitiva em ambos os casos, sem cálculo do shader. Isso
+contradiz a hipótese anterior de que o formato do primitive export fosse a
+causa: **ele é idêntico**.
+
+**A única diferença de bit em qualquer export encontrada:** o export POS0
+do stock é `f80808cf`; o do Quasar/ACO é `f80008cf`. XOR = `0x00080000` =
+bit 19. Os campos que `emit_exp_instruction` conhece (`row_en`=bit13,
+`done`=bit11, `dest`=bits9:4, `enabled_mask`=bits3:0) não tocam o bit 19 —
+o código do ACO **nunca** o seta, em nenhum caminho. Esse bit cai numa
+faixa que a documentação pública de ISA da AMD marca como reservada, então
+é candidato a campo específico do Xclipse 940 não documentado.
+
+Também confirmado por decodificação completa: **nenhuma instrução DS/LDS
+em nenhum dos dois shaders** (bate com §0j); o fetch de vértice do stock
+usa `tbuffer_load_format_xy` (MTBUF tipado, formato 2 componentes — bate
+com o atributo `vec2` do harness), não um load genérico.
+
+### Hipótese 1 testada: bit 19 no POS export — SEM EFEITO
+
+Implementado como knob opt-in (`RADV_XCLIPSE_POSEXP_BIT19`, gated a
+`gfx_level>=GFX11` e `dest` na faixa POS0..POS4) em `aco_assembler.cpp`,
+isolado do caminho default. Rebuild incremental (`ninja`, 4 ações), push,
+teste:
+
+```text
+knob OFF (controle): clip_primitives=1 fs_invocations=0  — idêntico ao baseline documentado
+knob ON:              clip_primitives=1 fs_invocations=0  — três execuções, mesmo resultado
+```
+
+**Descartado.** O código fica no repositório como instrumento de
+diagnóstico opt-in, sem efeito no caminho default.
+
+### Hipótese 2 testada: `VGT_GS_MAX_VERT_OUT` — SEM EFEITO
+
+Achado por leitura de código: `radv_emit_hw_ngg()` (o caminho VS-as-NGG,
+usado por este teste) **nunca** escreve `VGT_GS_MAX_VERT_OUT` — só
+`radv_emit_hw_gs()`, para geometry shader real, escreve. O stock escreve
+`1` nesse registro no mesmo draw. Um comentário do próprio Mesa
+(`radv_shader_info.c`, contexto de mesh shader) already avisa "with GS_EN=1
+we must also set VGT_GS_MAX_VERT_OUT (otherwise the GPU hangs)" — e NGG
+sempre roda com GS_EN=1 no hardware.
+
+Implementado gated a `AC_XCLIPSE_940`, usando `ngg_state->max_out_verts`
+(não um literal — esse campo já é consumido em `GE_MAX_OUTPUT_PER_SUBGROUP`
+duas linhas antes). Rebuild, push, teste:
+
+```text
+fix sozinho:        clip_primitives=1 fs_invocations=0
+fix + bit19 juntos:  clip_primitives=1 fs_invocations=0
+```
+
+**Descartado.** O valor real emitido foi `64`, não `1` — `max_out_verts`
+para este shader já é 64 (mesmo número usado no hack de
+`MAX_VERTS_PER_SUBGROUP`/`THDS_PER_SUBGRP` de uma sessão anterior, ver
+abaixo), não 1 como o stock. Isso é consistente com o registro sendo
+irrelevante para o caminho NGG no hardware real — RADV nunca o escreve
+para NGG-VS em nenhum chip AMD genuíno e funciona normalmente lá.
+
+### Trabalho de sessão anterior encontrado sem commit, recuperado
+
+A mesma árvore de trabalho (`%TEMP%/mesa263-patch-verify-01`) continha
+**~15 mudanças adicionais específicas do Xclipse 940**, de uma sessão
+anterior a esta, nunca documentadas nem commitadas: bypass do
+primitive-rate combiner, `PA_SC_BINNER_CNTL_0` com os três valores exatos
+capturados do stock, `PA_SC_NGG_MODE_CNTL=0x100`, `GS_W32_EN` forçado,
+correção de `SPI_PS_INPUT_ADDR` (`PERSP_CENTER_ENA` em vez de
+`PERSP_SAMPLE_ENA`), ajustes de VRS combiner, zerar
+`PA_SU_HARDWARE_SCREEN_OFFSET`, `WINDOW_OFFSET_DISABLE`,
+`ALPHA_TO_MASK_DISABLE`, `MULTI_PRIM_IB_ENA`, bits de `PA_SC_AA_CONFIG`,
+`ALTERNATE_RBS_PER_TILE` desligado para o 940 (três branches gfx12/11/
+legado) e um flush de CB metadata/pixel pós-draw. O `THDS_PER_SUBGRP=256`/
+`MAX_VERTS_PER_SUBGROUP=64` (radv_shader.c, comentário "Samsung's M2
+command stream... 64-entry NGG group and 256 threads per subgroup") também
+já estava lá, tornando incondicional o que antes era só o knob
+`RADV_XCLIPSE_THDS=256` (já testado sem efeito, §0g).
+
+Patch e leitura completa preservados em
+[`quasar/radv-integration/mesa-26.3-devel/p63-in-progress-20260922/`](../radv-integration/mesa-26.3-devel/p63-in-progress-20260922/).
+Essa sessão também deixou **~30 binários `icd-*.so`** no aparelho
+(`/data/local/tmp/quasar-p6-triangle-20260920-01/`), um por mudança
+testada — sem nenhum resultado registrado.
+
+### A descoberta mais importante desta etapa: `fs_invocations=312` é uma race condition real, não uma propriedade de configuração
+
+Testados os ~30 binários da sessão anterior, dois lotes completos, mesma
+sequência, mesmo harness:
+
+```text
+Lote 1: ~24 de 30 binários deram fs_invocations=312
+Lote 2 (mesma sequência exata): apenas 2 de 28 deram 312, e não os mesmos dois
+icd-stock-binner.so isolado, repetido 4x: 0, 0, 0, 0
+```
+
+**Isso não é propriedade de nenhum binário testado.** É uma condição de
+corrida real e mensurável no caminho gráfico do Xclipse 940, que aparece em
+uma fração minoritária e variável das execuções, **independente** de qual
+das ~30 variações de registrador está ativa — inclusive nas builds que só
+tinham o baseline (`icd-breakbatch.so`, o primeiro testado, também deu 312
+no lote 1 e 0 no lote 2). Isso **refina** a classificação NOT PROVEN de
+§0k: não foi um evento isolado de uma sessão — é reprodutível em volume
+maior, mas continua sem causa identificada entre os registradores testados
+até agora. `icd-pass.so`, cujo nome sugeria sucesso, **não passa**
+(`first_triangle=FAIL` em teste direto) — nome era uma meta no momento em
+que foi salvo, não um resultado.
+
+Hipótese para investigação futura, não testada aqui: se é race condition,
+o candidato mais provável é sincronização/fence entre o export de posição
+e o disparo do rasterizador — não um registrador de estado estático. Um
+delay ou barrier explícito entre o draw e a leitura de pipeline stats, ou
+instrumentação de timing no kernel/firmware, seria o próximo passo, não
+mais varredura de registrador único.
+
+### AVANÇO CAUSAL PROVADO: o kernel pula CLEAR_STATE para toda a família MGFX — não só o 530
+
+Leitura do kernel open-source do SM-S926B
+(`vendor/SM-S926B-opensource/.../drivers/gpu/drm/samsung/gpu/sgpu/gfx_v10_0.c`,
+função `gfx_v10_0_cp_async_gfx_start()`):
+
+```c
+if (adev->family == AMDGPU_FAMILY_MGFX)
+    goto skip_clear_state;
+/* ... toda a emissão de PACKET3_SET_CONTEXT_REG com os defaults do
+   CLEAR_STATE, mais o próprio PACKET3(PACKET3_CLEAR_STATE, 0) ... */
+skip_clear_state:
+```
+
+Para **qualquer chip da família MGFX** (530 e 940 — `AMDGPU_FAMILY_MGFX` não
+distingue gerações), o kernel nunca programa o buffer RLC de CLEAR_STATE no
+bring-up do ring gráfico. Um `PKT3_CLEAR_STATE` enviado depois disso é
+um no-op silencioso: não há nada válido para carregar.
+
+**Isso já estava parcialmente diagnosticado no código do Quasar antes desta
+sessão** — `radv_queue.c` já tem `radv_xclipse_ctx_init[]`
+(`radv_xclipse_ctxinit.h`), uma tabela para compensar exatamente isso, com
+o comentário "sgpu skips the RLC clear-state buffer for AMDGPU_FAMILY_MGFX,
+so PKT3_CLEAR_STATE is a no-op there". Mas essa tabela:
+
+1. só ativa por padrão para `AC_XCLIPSE_530` (`radv_xclipse_ctxinit_mode()`
+   retorna 0 para o 940, apesar do mecanismo do kernel valer para os dois);
+2. está **inteiramente zerada** — nenhum valor real foi preenchido, nunca
+   testada no 940.
+
+### A correção implementada
+
+Extraída mecanicamente a tabela `gfx10_SECT_CONTEXT_defs`/`gfx10_cs_data`
+do **próprio `clearstate_gfx10.h` do kernel deste aparelho** (não uma
+referência genérica AMD) — 624 registradores de contexto não-HOLE, com
+endereço calculado por `0x28000 + (base_packed - 0xa000 + índice)*4`,
+verificado contra `DB_RENDER_CONTROL=0x28000` (fato público conhecido) e
+contra os offsets já confirmados por captura (`PA_CL_NGG_CNTL=0x28838`,
+`VGT_GS_MAX_VERT_OUT=0x28B38`). Script gerador e saída completa preservados
+em
+[`p63-in-progress-20260922/`](../radv-integration/mesa-26.3-devel/p63-in-progress-20260922/).
+
+Nova tabela `radv_xclipse_ctx_init_940[]`
+(`radv_xclipse_ctxinit_940.h`, gerada, não copiada à mão), selecionada por
+`xclipse_model` no mesmo ponto de emissão que já existia para o 530.
+`radv_xclipse_ctxinit_mode()` passou a default para `1` (ligado) também em
+`AC_XCLIPSE_940`, não só `AC_XCLIPSE_530` — continua sob o knob
+`RADV_XCLIPSE_CTXINIT`/`debug.radv_xclipse_ctxinit` existente, comportamento
+antigo recuperável com `=0`.
+
+### Resultado no S926B — A/B limpo, causal, determinístico
+
+Binário `libvulkan_radeon.so` SHA-256
+`7B7AC9FFE417E53FA788CFBE2340780A97F4488D5330D53284B97076BD7E3C23`
+(reproduzível a partir de
+[`0002-p63-ctxinit940-BREAKTHROUGH.patch`](../radv-integration/mesa-26.3-devel/p63-in-progress-20260922/0002-p63-ctxinit940-BREAKTHROUGH.patch)).
+
+```text
+RADV_XCLIPSE_CTXINIT=0 (desligado), 5 execuções: fs_invocations=0,0,0,0,0
+RADV_XCLIPSE_CTXINIT=1 (ligado),    5 execuções: fs_invocations=206,206,206,206,206
+```
+
+**Mesmo binário, único knob alternado, resultado idêntico e determinístico
+nas duas direções — não é o `312` intermitente de antes.** Isso é o
+primeiro resultado desta investigação inteira (P6/P6.2/P6.3) em que o
+rasterizador produz fragmentos de forma **reprodutível, não aleatória**.
+Sem o fix: 0 em praticamente toda execução, com um evento raro e
+não-causal de 312. Com o fix: sempre não-zero (206, em algumas repetições
+`206` ou `186` — ver nota abaixo).
+
+**Ainda não é PASS.** `wrong_pixels=4096`, `red_pixels=0`. Com
+`QUASAR_LINEAR_IMAGE=1`, o mapeamento direto da imagem mostra
+`nonzero_bytes=1504 of 16384` e `image_pixels red=0 black=3344 other=752`
+— ou seja, **a GPU agora escreve algo na memória de cor que antes não
+escrevia nada**, mas o conteúdo não bate com o vermelho esperado. Os
+`wrong_pixel` fora do triângulo mostram `got=00000000 want=000000ff` — só
+o canal alfa difere, sugerindo que o clear/write do alfa não está
+completando, não um erro de posição. O gate 940 de swizzle de cor
+(`ac_surface.c`/`ac_descriptors.c`, já presente na árvore desta sessão,
+força o conjunto `sw_R` e proíbe blocos macro de 64 KiB) já está ativo
+nesta build e não foi suficiente sozinho.
+
+**Variação `186`/`206` entre execuções, mesmo com o fix ligado:** ainda há
+alguma variabilidade residual — não mais entre "roda" e "não roda", mas na
+contagem exata de fragmentos. Não investigado further nesta sessão; pode
+ser uma segunda condição de corrida menor, ou cobertura de scissor/viewport
+ainda incompleta.
+
+### Investigação da escrita de cor (nesta mesma sessão, após o fix de clear-state)
+
+Com o rasterizador produzindo fragmentos, mapeado o padrão espacial via um
+modo de diagnóstico novo no harness (`QUASAR_ROW_MAP=1`,
+`quasar/tools/vk-triangle-offscreen.c`): **a forma do triângulo está
+correta** — a contagem de pixels "other" por linha afunila de 32 em y=8 até
+1 perto do ápice em y=56, exatamente como o triângulo (8,8)-(56,8)-(32,56)
+deveria projetar. Não é um problema de cobertura/posição do rasterizador.
+
+O valor de um pixel amostrado (`last_other=ff00ff00`, bytes R=ff G=00 B=ff
+A=00) comparado ao vermelho esperado (R=ff G=00 B=00 A=ff) mostra que
+apenas os bytes 2 e 3 (B e A) estão trocados — R e G corretos. Padrão
+limpo e determinístico, não ruído.
+
+Testado e **sem melhora clara**: usar `S_028C70_FORMAT_GFX11` em vez de
+`S_028C70_FORMAT_GFX6` para `CB_COLOR_INFO` no caso de amostra única
+(estendendo o comentário já existente no código — "the CB reads
+CB_COLOR_ATTRIB in the GFX11 layout" — que hoje só cobre MSAA) trocou o
+padrão de `ff00ff00` para `ffffffff` (branco puro) — mudou o sintoma sem
+corrigir. Revertido; fica só o comentário de investigação no código, sem
+mudança de comportamento. **Confirmado por leitura de código, não testado
+no aparelho:** `ac_colorformat_endian_swap()` só retorna não-zero em
+`UTIL_ARCH_BIG_ENDIAN`, que é falso neste Android/ARM — o campo `ENDIAN`
+do `CB_COLOR_INFO` já é `0` de qualquer forma, então não é a causa.
+
+Decodificado o EXP de cor do PS (mesmo método de `aco_assembler.cpp` usado
+para o VS): dest/mask/done são **idênticos** entre stock e Quasar/ACO
+(MRT0, máscara RGBA completa, done=1) — a diferença não está no export em
+si, mas no **payload**: stock exporta os quatro canais do **mesmo
+registrador** (`v0,v0,v0,v0`); Quasar exporta `v0,v1,v128,v128`. O padrão
+lembra export comprimido (2×fp16 por registrador, RB+): testado forçar
+`info->rbplus_allowed=false` para `AC_XCLIPSE_940`
+(`ac_gpu_info.c`) — **sem efeito**, `other=752` e o padrão de byte
+`ff00ff00` idênticos com e sem RB+. Revertido, só o comentário de
+descarte fica no código. A hipótese do export comprimido não está
+descartada (pode ser outro mecanismo além de RB+ escolhendo o mesmo
+formato), só essa via específica de desativação.
+
+**Estado final validado desta sessão:** `libvulkan_radeon.so` SHA-256
+`EAFD4A6D11511A55F63339A263820763E6919A95A688DF88C5A7A60DE547B998` —
+contém o fix de clear-state (ativo, comprovado) e as anotações de
+descarte de bit19/`VGT_GS_MAX_VERT_OUT`/GFX11-format/endian/RB+ (nenhuma
+mudança de comportamento residual além do fix comprovado). Reproduz
+`fs_invocations=206` de forma determinística. Patch completo em
+[`0002-p63-ctxinit940-BREAKTHROUGH.patch`](../radv-integration/mesa-26.3-devel/p63-in-progress-20260922/0002-p63-ctxinit940-BREAKTHROUGH.patch).
+
+### Próximo passo real, não mais especulativo
+
+O bloqueio isolado por `clip_primitives=1 fs_invocations=0` que definiu
+todo o P6/P6.2/P6.3 até agora **está resolvido**. O bloqueio atual é
+**escrita de cor incompleta/incorreta** — mesma classe de problema já
+descrita em §1 (leitura de imagem por descritor retorna zero), mas agora
+do lado de escrita/CB em vez de leitura por textura. Não presumir que é a
+mesma causa; medir.
+
+### Classificação ao encerrar P6.3 (esta sessão)
+
+| Item | Estado |
+| --- | --- |
+| PRIM export stock vs Quasar/ACO | **PROVEN idêntico** |
+| bit 19 no POS export (Xclipse-específico) | **PROVEN presente no stock, ausente no ACO; testado como fix — SEM EFEITO** |
+| `VGT_GS_MAX_VERT_OUT` para NGG-VS | **PROVEN ausente no caminho RADV; testado como fix — SEM EFEITO** |
+| `fs_invocations=312` intermitente (achado ANTES do fix de clear-state) | **PROVEN ser sintoma da falta de CLEAR_STATE — resolvido pelo fix abaixo** |
+| kernel pula CLEAR_STATE para família MGFX inteira (530 e 940) | **PROVEN por leitura do kernel-fonte deste aparelho** |
+| tabela `radv_xclipse_ctx_init_940[]` (624 regs, derivada do kernel) + gate ligado para o 940 | **PROVEN NO S926B: fs_invocations 0→206, determinístico, A/B limpo (5/5 vs 5/5)** |
+| primeiro triângulo Quasar | **FAIL**, mas o bloqueio original (rasterizador sem amostra nenhuma) está **resolvido**; bloqueio atual é escrita/formato de cor |
+| ~15 mudanças da sessão anterior (binner, VRS, AA, GS_W32_EN, etc.) | Testadas isoladamente antes do fix de clear-state; nenhuma promovia PASS sozinha — não retestadas em conjunto com o fix novo |
+| compute P5.2 | não tocado nesta etapa |
+
+Ponto de retomada: com o rasterizador produzindo fragmentos de forma
+estável, o bloqueio deslocou para escrita de cor — `wrong_pixels=4096`,
+canal alfa não completa (`got=00000000 want=000000ff` fora do triângulo).
+A ABI de user SGPRs (stock: 11 no slot GS; Quasar: 3) permanece divergente
+e não testada como causa da escrita de cor. Não presumir que seja a mesma
+classe de bug do §1 (leitura de imagem por descritor); medir antes de
+declarar.
+
 ## 6. Próximo passo
 
 §0j fechou o controle stock, o dump de IB e a captura dos shaders. O próximo

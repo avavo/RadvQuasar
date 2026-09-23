@@ -1,0 +1,288 @@
+diff --git a/src/amd/compiler/aco_assembler.cpp b/src/amd/compiler/aco_assembler.cpp
+index dc1fe8a..b30bea1 100644
+--- a/src/amd/compiler/aco_assembler.cpp
++++ b/src/amd/compiler/aco_assembler.cpp
+@@ -15,6 +15,7 @@
+ #include "ac_shader_util.h"
+ #include <algorithm>
+ #include <cstdint>
++#include <cstdlib>
+ #include <map>
+ #include <vector>
+ 
+@@ -984,6 +985,22 @@ emit_flatlike_instruction_gfx12(asm_context& ctx, std::vector<uint32_t>& out,
+    out.push_back(encoding);
+ }
+ 
++/* Xclipse 940 (Magellan): the stock vulkan.samsung.so compiler always sets bit
++ * 19 on POS-class EXP words; ACO never has a code path that touches it. Byte
++ * comparison of the captured stock VS/NGG shader against the Quasar/ACO one on
++ * the same S926B (P6.2/P6.3 interposer capture) found this as the only
++ * difference between the two POS0 export control dwords (0xf80808cf vs
++ * 0xf80008cf). Bit 19 sits in the range the public RDNA ISA docs mark
++ * reserved, so this is not a documented AMD field - it is opt-in and
++ * device-measured only. See quasar/docs/graphics-evidence.md P6.3 notes.
++ */
++static bool
++xclipse_posexp_bit19_enabled(void)
++{
++   static const bool enabled = getenv("RADV_XCLIPSE_POSEXP_BIT19") != NULL;
++   return enabled;
++}
++
+ void
+ emit_exp_instruction(asm_context& ctx, std::vector<uint32_t>& out, const Instruction* instr)
+ {
+@@ -1005,6 +1022,11 @@ emit_exp_instruction(asm_context& ctx, std::vector<uint32_t>& out, const Instruc
+    encoding |= exp.dest << 4;
+    encoding |= exp.enabled_mask;
+ 
++   if (ctx.gfx_level >= GFX11 && exp.dest >= V_008DFC_SQ_EXP_POS &&
++       exp.dest <= V_008DFC_SQ_EXP_POS + 4 && xclipse_posexp_bit19_enabled()) {
++      encoding |= 0b1 << 19;
++   }
++
+    /* GFX6 (except OLAND and HAINAN) has a bug that it only looks at the X
+     * writemask component.
+     */
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+index 00db425..7d98247 100644
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -2575,7 +2575,8 @@ radv_emit_sample_locations_state(struct radv_cmd_buffer *cmd_buffer)
+    radeon_emit(centroid_priority);
+    radeon_emit(centroid_priority >> 32);
+ 
+-   if (pdev->info.gfx_level >= GFX7 && pdev->info.gfx_level < GFX12) {
++   if (pdev->info.gfx_level >= GFX7 && pdev->info.gfx_level < GFX12 &&
++       pdev->info.xclipse_model != AC_XCLIPSE_940) {
+       uint32_t pa_su_prim_filter_cntl = S_02882C_XMAX_RIGHT_EXCLUSION(d->sample_location.xmax_right_exclusion) |
+                                         S_02882C_YMAX_BOTTOM_EXCLUSION(d->sample_location.ymax_bottom_exclusion);
+ 
+@@ -3079,7 +3080,19 @@ radv_emit_binning_state(struct radv_cmd_buffer *cmd_buffer)
+       const uint32_t pa_sc_binner_cntl_0 = radv_get_binning_state(cmd_buffer);
+ 
+       radeon_begin(cs);
+-      radeon_opt_set_context_reg(R_028C44_PA_SC_BINNER_CNTL_0, AC_TRACKED_PA_SC_BINNER_CNTL_0, pa_sc_binner_cntl_0);
++      if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
++         /* Captured from the Samsung Xclipse 940 ICD for the same 64x64
++          * offscreen triangle.  Keep the exact M2/TLPBB state together while
++          * isolating the pre-raster stall; this is intentionally narrower
++          * than a general binning policy until hardware validation passes.
++          */
++         radeon_set_context_reg_seq(R_028C44_PA_SC_BINNER_CNTL_0, 3);
++         radeon_emit(0x19ffed20);
++         radeon_emit(0x06ff0154);
++         radeon_emit(0x03e00000);
++      } else {
++         radeon_opt_set_context_reg(R_028C44_PA_SC_BINNER_CNTL_0, AC_TRACKED_PA_SC_BINNER_CNTL_0, pa_sc_binner_cntl_0);
++      }
+       radeon_end();
+    }
+ }
+@@ -3479,6 +3492,10 @@ radv_emit_hw_ngg(struct radv_cmd_buffer *cmd_buffer, const struct radv_shader *e
+    const uint64_t va = radv_shader_get_va(shader);
+    mesa_shader_stage es_type;
+    const struct gfx10_ngg_info *ngg_state = &shader->info.ngg_info;
++   const uint32_t pa_cl_vs_out_cntl = shader->regs.pa_cl_vs_out_cntl |
++                                      (pdev->info.xclipse_model == AC_XCLIPSE_940
++                                          ? S_02881C_BYPASS_PRIM_RATE_COMBINER(1)
++                                          : 0);
+ 
+    if (shader->info.stage == MESA_SHADER_GEOMETRY) {
+       if (shader->info.merged_shader_compiled_separately) {
+@@ -3523,7 +3540,7 @@ radv_emit_hw_ngg(struct radv_cmd_buffer *cmd_buffer, const struct radv_shader *e
+       radeon_begin(cs);
+       gfx12_begin_context_regs();
+       gfx12_opt_set_context_reg(R_028818_PA_CL_VS_OUT_CNTL, AC_TRACKED_PA_CL_VS_OUT_CNTL,
+-                                shader->regs.pa_cl_vs_out_cntl);
++                                pa_cl_vs_out_cntl);
+       gfx12_opt_set_context_reg(R_028B3C_VGT_GS_INSTANCE_CNT, AC_TRACKED_VGT_GS_INSTANCE_CNT,
+                                 shader->regs.vgt_gs_instance_cnt);
+       gfx12_opt_set_context_reg2(R_028648_SPI_SHADER_IDX_FORMAT, AC_TRACKED_SPI_SHADER_IDX_FORMAT,
+@@ -3538,7 +3555,7 @@ radv_emit_hw_ngg(struct radv_cmd_buffer *cmd_buffer, const struct radv_shader *e
+       radeon_begin(cs);
+       gfx11_begin_packed_context_regs();
+       gfx11_opt_set_context_reg(R_02881C_PA_CL_VS_OUT_CNTL, AC_TRACKED_PA_CL_VS_OUT_CNTL,
+-                                shader->regs.pa_cl_vs_out_cntl);
++                                pa_cl_vs_out_cntl);
+       gfx11_opt_set_context_reg(R_028B90_VGT_GS_INSTANCE_CNT, AC_TRACKED_VGT_GS_INSTANCE_CNT,
+                                 shader->regs.vgt_gs_instance_cnt);
+       gfx11_opt_set_context_reg(R_028A84_VGT_PRIMITIVEID_EN, AC_TRACKED_VGT_PRIMITIVEID_EN,
+@@ -3556,7 +3573,7 @@ radv_emit_hw_ngg(struct radv_cmd_buffer *cmd_buffer, const struct radv_shader *e
+    } else {
+       radeon_begin(cs);
+       radeon_opt_set_context_reg(R_02881C_PA_CL_VS_OUT_CNTL, AC_TRACKED_PA_CL_VS_OUT_CNTL,
+-                                 shader->regs.pa_cl_vs_out_cntl);
++                                 pa_cl_vs_out_cntl);
+       radeon_opt_set_context_reg(R_028B90_VGT_GS_INSTANCE_CNT, AC_TRACKED_VGT_GS_INSTANCE_CNT,
+                                  shader->regs.vgt_gs_instance_cnt);
+       radeon_opt_set_context_reg(R_028A84_VGT_PRIMITIVEID_EN, AC_TRACKED_VGT_PRIMITIVEID_EN,
+@@ -3580,6 +3597,22 @@ radv_emit_hw_ngg(struct radv_cmd_buffer *cmd_buffer, const struct radv_shader *e
+          radeon_set_context_reg(R_028838_PA_CL_NGG_CNTL, S_028838_VERTEX_REUSE_DEPTH(reuse));
+    }
+ 
++   if (pdev->info.xclipse_model == AC_XCLIPSE_940)
++      radeon_set_context_reg(R_028C50_PA_SC_NGG_MODE_CNTL, 0x100);
++
++   /* Xclipse 940 (Magellan): radv_emit_hw_ngg() (the plain VS-as-NGG / ES+GS
++    * merged path) never writes VGT_GS_MAX_VERT_OUT - only radv_emit_hw_gs(),
++    * for a real geometry shader, does (radv_shader.c). The stock M2 command
++    * stream for the same single-triangle draw explicitly sets it to 1 (P6.2/
++    * P6.3 interposer capture). A comment in radv_shader_info.c already warns
++    * "with GS_EN=1 we must also set VGT_GS_MAX_VERT_OUT (otherwise the GPU
++    * hangs)" for the mesh-shader case; NGG always runs through the hardware
++    * GS block (GS_EN=1), so the same hazard plausibly applies here too on
++    * this hardware. Device-measured gap, not documented AMD behaviour - see
++    * quasar/docs/graphics-evidence.md P6.3 notes. */
++   if (pdev->info.xclipse_model == AC_XCLIPSE_940)
++      radeon_set_context_reg(R_028B38_VGT_GS_MAX_VERT_OUT, ngg_state->max_out_verts);
++
+    uint32_t ge_cntl = shader->regs.ngg.ge_cntl;
+    if (pdev->info.gfx_level >= GFX11) {
+       ge_cntl |= S_03096C_BREAK_PRIMGRP_AT_EOI(break_wave_at_eoi);
+@@ -4126,7 +4159,7 @@ radv_emit_fragment_shader_state(struct radv_cmd_buffer *cmd_buffer, const struct
+    struct radv_cmd_stream *cs = cmd_buffer->cs;
+ 
+    if (pdev->info.xclipse_model == AC_XCLIPSE_940 && spi_ps_input_addr == S_0286D0_LINE_STIPPLE_TEX_ENA(1))
+-      spi_ps_input_addr = S_0286D0_PERSP_SAMPLE_ENA(1);
++      spi_ps_input_addr = S_0286D0_PERSP_CENTER_ENA(1);
+ 
+    radeon_begin(cs);
+    if (pdev->info.gfx_level >= GFX12) {
+@@ -4304,6 +4337,12 @@ radv_emit_vgt_shader_config_gfx6(struct radv_cmd_buffer *cmd_buffer, const struc
+       assert(!(key->gs && !key->ngg) || !key->gs_wave32);
+    }
+ 
++   /* The Xclipse 940 stock stream sets this stage-control bit even though
++    * its shader ABI is not compatible with RADV's generic wave32 compiler
++    * path.  On MGFX2 it is part of the proven NGG passthrough contract. */
++   if (pdev->info.xclipse_model == AC_XCLIPSE_940 && key->ngg)
++      stages |= S_028B54_GS_W32_EN(1);
++
+    radeon_begin(cs);
+    radeon_opt_set_context_reg(R_028B54_VGT_SHADER_STAGES_EN, AC_TRACKED_VGT_SHADER_STAGES_EN, stages);
+ 
+@@ -4946,6 +4985,11 @@ radv_emit_fsr_state(struct radv_cmd_buffer *cmd_buffer)
+     */
+    pa_cl_vrs_cntl |= S_028848_HTILE_RATE_COMBINER_MODE(htile_comb_mode);
+ 
++   if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
++      pa_cl_vrs_cntl |= S_028848_SAMPLE_ITER_COMBINER_MODE(V_028848_SC_VRS_COMB_MODE_OVERRIDE) |
++                        S_028848_EXPOSE_VRS_PIXELS_MASK(1);
++   }
++
+    radeon_begin(cs);
+ 
+    /* Emit per-draw VRS rate which is the first combiner. */
+@@ -4990,7 +5034,7 @@ radv_emit_rast_samples_state(struct radv_cmd_buffer *cmd_buffer)
+    const unsigned rasterization_samples = cmd_buffer->state.num_rast_samples;
+    unsigned ps_iter_samples = radv_get_ps_iter_samples(cmd_buffer);
+    const struct radv_dynamic_state *d = &cmd_buffer->state.dynamic;
+-   unsigned spi_baryc_cntl = S_0286E0_FRONT_FACE_ALL_BITS(0);
++   unsigned spi_baryc_cntl = S_0286E0_FRONT_FACE_ALL_BITS(pdev->info.xclipse_model == AC_XCLIPSE_940);
+    unsigned pa_sc_mode_cntl_1;
+    bool walk_align8;
+ 
+@@ -6379,6 +6423,9 @@ radv_emit_guardband_state(struct radv_cmd_buffer *cmd_buffer)
+    uint32_t pa_su_hardware_screen_offset =
+       S_028234_HW_SCREEN_OFFSET_X(hw_screen_offset_x) | S_028234_HW_SCREEN_OFFSET_Y(hw_screen_offset_y);
+ 
++   if (pdev->info.xclipse_model == AC_XCLIPSE_940)
++      pa_su_hardware_screen_offset = 0;
++
+    radeon_begin(cs);
+    if (pdev->info.gfx_level >= GFX12) {
+       radeon_set_context_reg_seq(R_02842C_PA_CL_GB_VERT_CLIP_ADJ, 4);
+@@ -11430,7 +11477,8 @@ radv_cmd_buffer_begin_rendering(struct radv_cmd_buffer *cmd_buffer, const VkRend
+       gfx11_end_packed_context_regs();
+    } else {
+       radeon_set_context_reg_seq(R_028204_PA_SC_WINDOW_SCISSOR_TL, 2);
+-      radeon_emit(S_028204_TL_X(minx) | S_028204_TL_Y_GFX6(miny));
++      radeon_emit(S_028204_TL_X(minx) | S_028204_TL_Y_GFX6(miny) |
++                  S_028204_WINDOW_OFFSET_DISABLE(pdev->info.xclipse_model == AC_XCLIPSE_940));
+       radeon_emit(S_028208_BR_X(maxx) | S_028208_BR_Y(maxy));
+       radeon_set_context_reg(R_028034_PA_SC_SCREEN_SCISSOR_BR,
+                              S_028034_BR_X(screen_scissor.width) | S_028034_BR_Y(screen_scissor.height));
+@@ -13267,6 +13315,9 @@ radv_emit_db_shader_control(struct radv_cmd_buffer *cmd_buffer)
+    db_shader_control |= S_02880C_COVERAGE_TO_MASK_ENABLE(
+       pdev->info.gfx_level < GFX11 && d->vk.ms.alpha_to_coverage_enable && d->vk.ms.alpha_to_one_enable);
+ 
++   if (pdev->info.xclipse_model == AC_XCLIPSE_940)
++      db_shader_control |= S_02880C_ALPHA_TO_MASK_DISABLE(1);
++
+    radeon_begin(cmd_buffer->cs);
+ 
+    if (pdev->info.gfx_level >= GFX12) {
+@@ -13488,6 +13539,9 @@ radv_emit_raster_state(struct radv_cmd_buffer *cmd_buffer)
+       S_028814_POLYMODE_FRONT_PTYPE(d->vk.rs.polygon_mode) | S_028814_POLYMODE_BACK_PTYPE(d->vk.rs.polygon_mode) |
+       S_028814_PROVOKING_VTX_LAST(d->vk.rs.provoking_vertex == VK_PROVOKING_VERTEX_MODE_LAST_VERTEX_EXT);
+ 
++   if (pdev->info.xclipse_model == AC_XCLIPSE_940)
++      pa_su_sc_mode_cntl |= S_028814_MULTI_PRIM_IB_ENA(1);
++
+    if (pdev->info.gfx_level >= GFX10 && pdev->info.gfx_level < GFX12) {
+       /* Ensure that SC processes the primitive group in the same order as PA produced them.  Needed
+        * when either POLY_MODE or PERPENDICULAR_ENDCAP_ENA is set.
+@@ -13797,6 +13851,11 @@ radv_emit_msaa_state(struct radv_cmd_buffer *cmd_buffer)
+       pdev->info.gfx_level >= GFX11 && pdev->info.gfx_level < GFX12 && render->ds_att.format == VK_FORMAT_UNDEFINED;
+    const uint32_t gfx11_null_db_z_info = S_028040_FORMAT(V_028040_Z_INVALID) | S_028040_NUM_SAMPLES(log_samples);
+ 
++   if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
++      pa_sc_aa_config |=
++         S_028BE0_SAMPLE_COVERAGE_ENCODING(1) | S_028BE0_COVERED_CENTROID_IS_CENTER(1);
++   }
++
+    radeon_begin(cmd_buffer->cs);
+    if (pdev->info.gfx_level >= GFX12) {
+       gfx12_begin_context_regs();
+@@ -13805,7 +13864,9 @@ radv_emit_msaa_state(struct radv_cmd_buffer *cmd_buffer)
+       gfx12_opt_set_context_reg(R_028BE0_PA_SC_AA_CONFIG, AC_TRACKED_PA_SC_AA_CONFIG, pa_sc_aa_config);
+       gfx12_opt_set_context_reg(
+          R_028A48_PA_SC_MODE_CNTL_0, AC_TRACKED_PA_SC_MODE_CNTL_0,
+-         S_028A48_ALTERNATE_RBS_PER_TILE(pdev->info.gfx_level >= GFX9) | S_028A48_VPORT_SCISSOR_ENABLE(1) |
++         S_028A48_ALTERNATE_RBS_PER_TILE(pdev->info.gfx_level >= GFX9 &&
++                                         pdev->info.xclipse_model != AC_XCLIPSE_940) |
++            S_028A48_VPORT_SCISSOR_ENABLE(1) |
+             S_028A48_LINE_STIPPLE_ENABLE(d->vk.rs.line.stipple.enable) | S_028A48_MSAA_ENABLE(msaa_enable));
+       gfx12_opt_set_context_reg(R_02807C_DB_ALPHA_TO_MASK, AC_TRACKED_DB_ALPHA_TO_MASK, db_alpha_to_mask);
+       gfx12_opt_set_context_reg(R_028C5C_PA_SC_SAMPLE_PROPERTIES, AC_TRACKED_PA_SC_SAMPLE_PROPERTIES,
+@@ -13821,7 +13882,9 @@ radv_emit_msaa_state(struct radv_cmd_buffer *cmd_buffer)
+       gfx11_opt_set_context_reg(R_028BE0_PA_SC_AA_CONFIG, AC_TRACKED_PA_SC_AA_CONFIG, pa_sc_aa_config);
+       gfx11_opt_set_context_reg(
+          R_028A48_PA_SC_MODE_CNTL_0, AC_TRACKED_PA_SC_MODE_CNTL_0,
+-         S_028A48_ALTERNATE_RBS_PER_TILE(pdev->info.gfx_level >= GFX9) | S_028A48_VPORT_SCISSOR_ENABLE(1) |
++         S_028A48_ALTERNATE_RBS_PER_TILE(pdev->info.gfx_level >= GFX9 &&
++                                         pdev->info.xclipse_model != AC_XCLIPSE_940) |
++            S_028A48_VPORT_SCISSOR_ENABLE(1) |
+             S_028A48_LINE_STIPPLE_ENABLE(d->vk.rs.line.stipple.enable) | S_028A48_MSAA_ENABLE(msaa_enable));
+       gfx11_opt_set_context_reg(R_028B70_DB_ALPHA_TO_MASK, AC_TRACKED_DB_ALPHA_TO_MASK, db_alpha_to_mask);
+       gfx11_opt_set_context_reg(R_028804_DB_EQAA, AC_TRACKED_DB_EQAA, db_eqaa);
+@@ -13836,7 +13899,9 @@ radv_emit_msaa_state(struct radv_cmd_buffer *cmd_buffer)
+       radeon_opt_set_context_reg(R_028BE0_PA_SC_AA_CONFIG, AC_TRACKED_PA_SC_AA_CONFIG, pa_sc_aa_config);
+       radeon_opt_set_context_reg(
+          R_028A48_PA_SC_MODE_CNTL_0, AC_TRACKED_PA_SC_MODE_CNTL_0,
+-         S_028A48_ALTERNATE_RBS_PER_TILE(pdev->info.gfx_level >= GFX9) | S_028A48_VPORT_SCISSOR_ENABLE(1) |
++         S_028A48_ALTERNATE_RBS_PER_TILE(pdev->info.gfx_level >= GFX9 &&
++                                         pdev->info.xclipse_model != AC_XCLIPSE_940) |
++            S_028A48_VPORT_SCISSOR_ENABLE(1) |
+             S_028A48_LINE_STIPPLE_ENABLE(d->vk.rs.line.stipple.enable) | S_028A48_MSAA_ENABLE(msaa_enable));
+       radeon_opt_set_context_reg(R_028B70_DB_ALPHA_TO_MASK, AC_TRACKED_DB_ALPHA_TO_MASK, db_alpha_to_mask);
+       radeon_opt_set_context_reg(R_028804_DB_EQAA, AC_TRACKED_DB_EQAA, db_eqaa);
+@@ -14644,6 +14709,16 @@ radv_after_draw(struct radv_cmd_buffer *cmd_buffer)
+       cmd_buffer->state.flush_bits |= RADV_CMD_FLAG_VGT_STREAMOUT_SYNC;
+    }
+ 
++   /* The Samsung M2 stream flushes CB metadata and pixel data after its clear
++    * draw before programming the application draw.  Keep the bring-up path
++    * conservative until the exact meta-draw boundary is modeled. */
++   if (gpu_info->xclipse_model == AC_XCLIPSE_940) {
++      radeon_begin(cmd_buffer->cs);
++      radeon_event_write(V_028A90_FLUSH_AND_INV_CB_META);
++      radeon_event_write(V_028A90_FLUSH_AND_INV_CB_PIXEL_DATA);
++      radeon_end();
++   }
++
+    radv_cmd_buffer_after_draw(cmd_buffer, RADV_CMD_FLAG_VS_PARTIAL_FLUSH | RADV_CMD_FLAG_PS_PARTIAL_FLUSH);
+ }
+ 
