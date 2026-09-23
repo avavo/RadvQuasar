@@ -218,6 +218,32 @@ resultado variável). `raw/stage/` guarda log e IB alterado. **UNSAFE / NÃO
 PROMOVIDO / NÃO REPETIR 10×**. Isolar somente os bits de primitive-gen sem
 adaptar o restante da pipeline não é um A/B válido para correção causal.
 
+## Snapshot BPMD do kernel (pós-draw, sanitizado)
+
+A API `SGPU_INFO_BPMD_TO_FD` retornou `-EINVAL` no modo FD, mas o fallback
+`sgpu_query_dump_bpmd` em userptr funcionou: 772168 bytes por snapshot,
+libdrm 3.42, um controle stock e dez runs Quasar. Distribuição Quasar
+exata com esta instrumentação: `fs=312,206,312,186,186,206,206,186,312,312`;
+stock `fs=1152`, imagem perfeita. Os logs estão em `raw/bpmd-logs/`.
+
+O formato está definido pelo kernel Samsung em `sgpu_bpmd_layout*.h`.
+Os dumps brutos incluem pacotes BO, ring memory e informação de VA/task
+potencialmente de outros processos: **não foram versionados**. O script
+`quasar/scripts/analyze-p68-bpmd.py` extraiu somente contagem/tamanho dos
+tipos de pacotes e o primeiro snapshot de 107 registradores MMIO globais,
+sem payload BO/ring/VA. Resultados em `analysis/bpmd-summary.tsv`,
+`bpmd-packets-sanitized.tsv` e `bpmd-registers-sanitized.tsv`.
+
+Os registradores MMIO pós-draw não dão uma assinatura causal simples.
+Exemplo: `CP_CNTX_STAT=0x10200000` tanto em `q-02` (`fs=206`, falha)
+quanto em `q-10` (`fs=312`, imagem correta); `RLC_GPM_STAT=0x00140037`
+tanto em `q-02` (falha) quanto em `q-03` (imagem correta).
+`CP_RB0_WPTR` avança entre runs como esperado. Esses snapshots **não**
+contêm primitive export nem metadata interna da fronteira de rasterização,
+e foram tirados só depois de `vkQueueWaitIdle`; não provam identidade
+pré-draw. A maior frequência de imagens corretas neste lote (4/10) não é
+um fix nem deve ser usada como timing hack.
+
 ## Regressão e classificação final
 
 - Nenhum código do ICD, `radv_xclipse_ctx_init_940[]` ou workaround P6.3/P6.5/

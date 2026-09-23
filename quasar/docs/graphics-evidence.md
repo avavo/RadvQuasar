@@ -1217,6 +1217,10 @@ estado/firmware interno é plausível, mas **não PROVEN**. P6.8 fica OPEN;
 P7 recebe o blocker, sem timing hack. Distribuições por run, hashes,
 timeline, valores de registros físicos, dumps e imagens estão no
 [relatório e diretório de evidência](../../data/devices/SM-S926B/2026-09-23-p68-raster-01/RESULTS.md).
+O BPMD público do kernel retornou 10 snapshots pós-draw Quasar; a extração
+sanitizada de MMIO global não revelou assinatura que separe pass/fail e
+não inclui primitive export/metadata interna. Dumps brutos BO/task não
+foram versionados.
 
 ## 6. Próximo passo
 

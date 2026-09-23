@@ -24,6 +24,10 @@ coincidem com stock após incluir o preâmbulo. Três A/B reversíveis de
 10× por fase (`EMIT_MEM_SYNC`, guard-band stock e par stock
 `RELEASE_MEM`+`ACQUIRE_MEM`) falharam em estabilizar o triângulo; um teste
 isolado de `VGT_SHADER_STAGES_EN` stock travou o processo e foi descartado.
+O BPMD público do kernel funcionou em 10 runs Quasar, mas seu snapshot
+pós-draw de MMIO global não expõe primitive export/metadata de raster e
+não deu assinatura causal; dumps brutos com dados de BO/task não foram
+versionados, apenas extração sanitizada.
 Nenhum fix especulativo foi promovido. Contexto recriado no mesmo processo,
 primitive export real e metadata/tile internos ainda não foram isolados;
 P7 herda esse blocker. **Corrige a leitura de P6.7 abaixo:** IB de draw

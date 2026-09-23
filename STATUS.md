@@ -12,7 +12,9 @@
 > `RELEASE_MEM`+`ACQUIRE_MEM` stock: nenhum fix. Um valor isolado de
 > `VGT_SHADER_STAGES_EN` stock travou; não foi promovido. Metadata interna,
 > contexto novo no mesmo processo e primitive export real seguem sem
-> prova. **Correção de P6.7:** draw IB idêntico não torna impossível uma
+> prova. BPMD pós-draw funcionou e foi sanitizado, mas não expôs a
+> fronteira de rasterização; dump bruto não foi publicado por conter
+> BO/task data. **Correção de P6.7:** draw IB idêntico não torna impossível uma
 > solução por estado/sequência. Nenhum código do ICD mudou.
 > [Relatório P6.8](data/devices/SM-S926B/2026-09-23-p68-raster-01/RESULTS.md) ·
 > [evidência gráfica](quasar/docs/graphics-evidence.md).
