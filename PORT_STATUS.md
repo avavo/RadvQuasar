@@ -1,6 +1,39 @@
 # Quasar — estado consolidado do port
 
-## Marco atual (2026-09-23, P6.8): sequência e vida útil auditadas — causa ainda não provada
+## Marco atual (2026-09-24, P6.9 parte 1): eixo D de contexto rejeitado, BOs pós-submit identificados
+
+**P6.9 permanece ANALYZED / OPEN**, mas duas hipóteses candidatas que §0q
+(P6.8) deixou em aberto foram fechadas. Ferramenta nova
+`quasar/tools/vk-triangle-context-matrix.c`: dentro de **um único processo
+e `VkInstance`**, cria e destrói um `VkDevice` inteiro (logo um contexto de
+kernel `AMDGPU_CTX_OP_ALLOC_CTX` genuinamente novo, confirmado por citação
+de código em `radv_device.c:1599`/`ac_linux_drm.c:321`, não suposição) a
+cada iteração, e desenha o triângulo. Isola o eixo "contexto novo dentro do
+mesmo processo" que P6.8 explicitamente não tinha testado.
+
+Controle stock: 10/10 `fs_invocations=1152` (valida a ferramenta). Quasar,
+dois lotes independentes de 10 iterações, mesmo ICD `icd_fbflush.so`
+(SHA-256 inalterado — nenhum código do driver mudou): `186,186,206,206,
+206,206,206,206,206,206` e `186×10` — **0/20 PASS**, exatamente a mesma
+assinatura 186/206 já conhecida de todo P6.7/P6.8, `guard_violations=0` e
+`status_word` correto em todas as 20. **Contexto de kernel residual dentro
+do processo: REJECTED** como explicação isolada.
+
+Os dois BOs pós-submit que P6.8 encontrou variando sem identificar
+(`analysis/bo-equivalence.tsv`) foram identificados cruzando tamanho/VA/
+momento de captura com o código-fonte do harness: são `image_mem` e
+`readback_mem` — **o próprio resultado do render**, não metadado oculto.
+As outras 13 BOs pré-submit continuam byte-idênticas em 10/10; não há BO de
+metadata/tile-bin desconhecida dentro do `bo_list` já capturado.
+
+Restam não testados: primitive export real pré-rasterizador, comandos
+implícitos do kernel fora do `bo_list`/IB observado, estado interno de
+binning/tile/cache do silício, e a compatibilidade P5.2 no ICD gráfico.
+
+[Relatório integral, tabela de classificação das 15 BOs e logs brutos](data/devices/SM-S926B/2026-09-24-p69-context-bo-01/RESULTS.md) ·
+[evidência gráfica](quasar/docs/graphics-evidence.md#0r-p69-parte-1--eixo-d-de-vida-útil-e-identificação-dos-bos-pós-submit-2026-09-24)
+
+## Marco anterior (2026-09-23, P6.8): sequência e vida útil auditadas — causa ainda não provada
 
 **P6.8 permanece OPEN / ANALYZED, não PASS-A nem PASS-B.** No S926B,
 Samsung stock deu triângulo correto em 10/10 processos novos, 10/10

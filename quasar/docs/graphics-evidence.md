@@ -1222,6 +1222,48 @@ sanitizada de MMIO global não revelou assinatura que separe pass/fail e
 não inclui primitive export/metadata interna. Dumps brutos BO/task não
 foram versionados.
 
+## 0r. P6.9 (parte 1) — eixo D de vida útil e identificação dos BOs pós-submit (2026-09-24)
+
+Duas hipóteses candidatas fechadas, causa raiz ainda **ANALYZED, NOT
+PROVEN**. Ferramenta nova
+[`quasar/tools/vk-triangle-context-matrix.c`](../tools/vk-triangle-context-matrix.c)
+(binário separado, não modifica `vk-triangle-offscreen.c`): dentro de um
+único processo e um único `VkInstance`, cria e destrói um `VkDevice`
+completo — triângulo, submit, leitura — em cada iteração. Isola o eixo que
+§0q deixou explicitamente não testado: *"contexto novo dentro do mesmo
+processo"*.
+
+Confirmado no código-fonte do RADV (`radv_device.c:1599`, nunca pulado
+entre `VkDevice`s distintos porque `hw_ctx[]` começa `NULL` em cada struct
+novo) que cada `vkCreateDevice` emite um `AMDGPU_CTX_OP_ALLOC_CTX` real
+(`ac_linux_drm.c:321`) — contexto de kernel genuinamente novo, não
+suposição. Controle stock: 10/10 `fs=1152` (valida a ferramenta). Quasar,
+dois lotes de 10 (mesmo ICD `icd_fbflush.so`, SHA-256 inalterado):
+`186,186,206,206,206,206,206,206,206,206` e `186×10` — **0/20 PASS**, mesma
+assinatura 186/206 já conhecida, `guard_violations=0` e `status_word`
+correto em todas. **Contexto de kernel residual dentro do processo:
+REJECTED** como explicação isolada — o item nº2 dos "próximos passos" de
+§0q fica fechado com resposta negativa direta.
+
+Os dois BOs pós-submit que §0q mencionou sem identificar
+(`unmap-0005-bo-0007-...0110000` e `unmap-0006-bo-0006-...0100000`, de
+`analysis/bo-equivalence.tsv` do P6.8) foram identificados cruzando
+tamanho/VA/momento de captura com o código-fonte: são exatamente
+`image_mem` (0x4000B, imagem linear 64×64 sem padding de linha) e
+`readback_mem` (0x5000B, arredondamento de página de
+`pixel_bytes+2×GUARD_BYTES=0x4200`) — **o próprio resultado do render**,
+não metadado oculto. As outras 13 BOs pré-submit permanecem byte-idênticas
+em 10/10; nenhuma BO de metadata/tile não identificada existe dentro do
+`bo_list` que o interposer do P6.8 já capturava.
+
+Nenhum código do ICD mudou. Detalhe completo, tabela de classificação das
+15 BOs e logs brutos em
+[`data/devices/SM-S926B/2026-09-24-p69-context-bo-01/RESULTS.md`](../../data/devices/SM-S926B/2026-09-24-p69-context-bo-01/RESULTS.md).
+Restam não testados: primitive export real pré-rasterizador, comandos
+implícitos do kernel fora do `bo_list`/IB observado, estado interno de
+binning/tile/cache do silício, e a compatibilidade P5.2 no ICD gráfico
+(distinta do ICD de compute isolado, já provado).
+
 ## 6. Próximo passo
 
 §0j fechou o controle stock, o dump de IB e a captura dos shaders. O próximo

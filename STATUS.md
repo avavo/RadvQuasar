@@ -1,5 +1,25 @@
 # Quasar — Project Status
 
+> 2026-09-24 (P6.9 parte 1): **OPEN / ANALYZED, ainda não PASS.** Eixo D da
+> matriz de vida útil (contexto Vulkan/kernel novo dentro do mesmo
+> processo, o item que P6.8 deixou sem testar) rodado com ferramenta nova
+> `vk-triangle-context-matrix.c`: cada iteração cria e destrói um `VkDevice`
+> inteiro no mesmo processo/`VkInstance`, confirmado por código
+> (`radv_device.c:1599`) que isso emite um `ioctl`
+> `AMDGPU_CTX_OP_ALLOC_CTX` real, contexto de kernel genuinamente novo.
+> Stock 10/10 `fs=1152` (valida a ferramenta); Quasar, dois lotes de 10,
+> `186,186,206,206,206,206,206,206,206,206` e `186×10` — **0/20 PASS**,
+> mesma assinatura já conhecida. **Contexto residual no processo:
+> REJECTED** como explicação isolada. Os dois BOs pós-submit que P6.8
+> encontrou variando sem identificar foram identificados (tamanho/VA/timing
+> cruzados com o código-fonte): são `image_mem` e `readback_mem` — o
+> próprio resultado do render, não metadata oculto; as outras 13 BOs
+> pré-submit seguem byte-idênticas. Nenhum código do ICD mudou. Restam sem
+> prova: primitive export real, comandos implícitos do kernel, estado
+> interno de binning/tile/cache, e regressão P5.2 no ICD gráfico.
+> [Relatório P6.9](data/devices/SM-S926B/2026-09-24-p69-context-bo-01/RESULTS.md) ·
+> [evidência gráfica](quasar/docs/graphics-evidence.md).
+
 > 2026-09-23 (P6.8): **OPEN / ANALYZED, ainda não PASS.** Samsung stock:
 > 10/10 fresh, 10/10 mesmo CB e 10/10 CB novo; Quasar fresh variável
 > (`206,312,186,186,186,186,186,206,206,186`, 1/10 imagem correta).
