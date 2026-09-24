@@ -1,0 +1,81 @@
+diff --git a/src/amd/common/ac_cmdbuf.c b/src/amd/common/ac_cmdbuf.c
+index 34cf4f0..72676a6 100644
+--- a/src/amd/common/ac_cmdbuf.c
++++ b/src/amd/common/ac_cmdbuf.c
+@@ -487,8 +487,16 @@ gfx10_init_graphics_preamble_state(const struct ac_preamble_state *state,
+    const struct radeon_info *info = pm4->info;
+    unsigned dcc_write_policy, dcc_read_policy, color_write_policy, color_read_policy;
+    unsigned htile_write_policy, htile_read_policy, zs_write_policy, zs_read_policy;
+-   unsigned cache_no_alloc = info->gfx_level >= GFX11 ? V_02807C_CACHE_NOA_GFX11:
+-                                                        V_02807C_CACHE_NOA_GFX10;
++   /* P6.9: V_02807C_CACHE_NOA_GFX10 (1) and V_02807C_CACHE_NOA_GFX11 (2) are different numeric
++    * cache-policy values on real silicon, not just a renamed constant -- GFX10(.3) and GFX11
++    * L2/RMI hardware encode "no-allocate" differently. This feeds color_read_policy (and, when
++    * max_render_backends > 4, dcc_read_policy) below, i.e. COLOR_RD_POLICY in
++    * CB_RMI_GL2_CACHE_CONTROL. On the Xclipse 940 the real cache/RMI hardware is the GFX11 core
++    * even though info->gfx_level stays GFX10_3 for PM4/CP compatibility, so this must key off
++    * info->desc_gfx_level (same reasoning as the P6.6 descriptor-format fix). Captured evidence:
++    * stock programs COLOR_RD_POLICY=2 here, Quasar (gfx_level-keyed) programs 1. */
++   unsigned cache_no_alloc = info->desc_gfx_level >= GFX11 ? V_02807C_CACHE_NOA_GFX11:
++                                                             V_02807C_CACHE_NOA_GFX10;
+ 
+    RADV_LOGI("[GFX PREAMBLE] gfx_level=%u family=%u border_color_va=0x%llx cache_cb_gl2=%d cache_db_gl2=%d max_render_backends=%u",
+              info->gfx_level, info->family,
+@@ -627,8 +635,14 @@ gfx10_init_graphics_preamble_state(const struct ac_preamble_state *state,
+    ac_pm4_set_reg(pm4, R_028080_TA_BC_BASE_ADDR, state->border_color_va >> 8);
+    ac_pm4_set_reg(pm4, R_028084_TA_BC_BASE_ADDR_HI, S_028084_ADDRESS(state->border_color_va >> 40));
+ 
++   /* P6.9: bit position, not just field value, differs between GFX10(.3) and GFX11 for
++    * COLOR_WR_POLICY/DCC_WR_POLICY (bits 6:7/4:5 vs 2:3/0:1). On the Xclipse 940 hybrid,
++    * info->gfx_level stays GFX10_3 for PM4/CP compatibility while the real cache/RMI hardware
++    * behind this register is the GFX11 core (info->desc_gfx_level), so this must key off the
++    * real silicon encoding, not the masked command-processor level -- same reasoning as the
++    * P6.6 descriptor-format fix in ac_build_gfx10_texture_descriptor(). */
+    ac_pm4_set_reg(pm4, R_028410_CB_RMI_GL2_CACHE_CONTROL,
+-                  (info->gfx_level >= GFX11 ?
++                  (info->desc_gfx_level >= GFX11 ?
+                       S_028410_COLOR_WR_POLICY_GFX11(color_write_policy) |
+                       S_028410_COLOR_RD_POLICY(color_read_policy) |
+                       S_028410_DCC_WR_POLICY_GFX11(dcc_write_policy) |
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+index 62030da..0649d12 100644
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -14757,6 +14757,15 @@ xclipse_force_fb_flush_test(void)
+    return cached != 0;
+ }
+ 
++static bool
++xclipse_ps_partial_flush_test(void)
++{
++   static int cached = -1;
++   if (cached < 0)
++      cached = getenv("RADV_XCLIPSE_PS_PARTIAL_FLUSH") != NULL;
++   return cached != 0;
++}
++
+ static void
+ radv_after_draw(struct radv_cmd_buffer *cmd_buffer)
+ {
+@@ -14779,6 +14788,21 @@ radv_after_draw(struct radv_cmd_buffer *cmd_buffer)
+       cmd_buffer->state.flush_bits |= RADV_CMD_FLAG_VGT_STREAMOUT_SYNC;
+    }
+ 
++   /* P6.9 diagnostic only (RADV_XCLIPSE_PS_PARTIAL_FLUSH=1): radv_cmd_buffer_after_draw()
++    * below requests RADV_CMD_FLAG_PS_PARTIAL_FLUSH into flush_bits, but decoded IB captures
++    * (P6.7 quasar-run-fs206, P6.8 stock-0004) show V_028A90_PS_PARTIAL_FLUSH (event type 16)
++    * never actually lands in the emitted command stream for this draw -- flush_bits accumulates
++    * lazily and nothing before the next barrier/dispatch forces it out. This is a shader-engine
++    * drain (wait for all in-flight PS waves across all num_rb=4 render backends to retire),
++    * distinct from the already-rejected stock RELEASE_MEM+ACQUIRE_MEM pair (a memory/cache TS
++    * fence). Test whether materializing a real PS_PARTIAL_FLUSH event immediately after the draw
++    * removes the fs_invocations variability (704/544/128/0 instead of deterministic 1024/1152). */
++   if (gpu_info->xclipse_model == AC_XCLIPSE_940 && xclipse_ps_partial_flush_test()) {
++      radeon_begin(cmd_buffer->cs);
++      radeon_event_write(V_028A90_PS_PARTIAL_FLUSH);
++      radeon_end();
++   }
++
+    /* The Samsung M2 stream flushes CB metadata and pixel data after its clear
+     * draw before programming the application draw.  Keep the bring-up path
+     * conservative until the exact meta-draw boundary is modeled. */

@@ -1264,6 +1264,49 @@ implícitos do kernel fora do `bo_list`/IB observado, estado interno de
 binning/tile/cache do silício, e a compatibilidade P5.2 no ICD gráfico
 (distinta do ICD de compute isolado, já provado).
 
+## 0s. P6.9 (parte 2) — padrão de blocos por tile e dois fixes de cache-policy (2026-09-24)
+
+**Corrige a leitura de P6.7**: o "corte perto do ápice" não é um efeito de
+geometria. Rodando `QUASAR_BIG_TRIANGLE=1` (triângulo sem ápice estreito
+dentro da viewport) o mesmo tipo de perda aparece — sempre como um bloco
+retangular grande alinhado a 16 ou 32 pixels (ex.: `fs=704` perde colunas
+32-47 nas linhas 8-15, colunas 32-63 nas linhas 16-31, etc.), nunca como
+gradiente suave. Mais forte ainda: capturas independentes com o mesmo
+`fs_invocations` produzem a **mesma imagem byte a byte** (4/4 capturas de
+`fs=704` com SHA-256 idêntico) — não é ruído por pixel, é a seleção de um
+entre um pequeno número de resultados discretos e internamente
+determinísticos.
+
+Decodificando `CB_RMI_GL2_CACHE_CONTROL` (offset `0x028410`, sem remap
+Titan/MGFX2 confirmado em `ac_titan_kmap.h`) contra o comparador de
+registros do P6.8: stock programa `COLOR_RD_POLICY=2`
+(`UNCACHED_RD`), Quasar programava `1` (`CACHE_NOA`). Dois bugs reais
+encontrados em `ac_cmdbuf.c` (`gfx10_init_graphics_preamble_state`), mesma
+classe do fix de descritor do P6.6: (1) `V_02807C_CACHE_NOA_GFX10`(1) e
+`_GFX11`(2) são valores numéricos diferentes no silício real, escolhidos
+por `info->gfx_level` (mascarado GFX10_3) em vez de `info->desc_gfx_level`;
+(2) a posição de bits de `COLOR_WR_POLICY`/`DCC_WR_POLICY` também muda
+entre GFX10(.3) e GFX11, mesmo erro de seleção. Ambos corrigidos trocando
+para `desc_gfx_level`. Um terceiro diagnóstico, `RADV_XCLIPSE_PS_PARTIAL_FLUSH`
+(evento de dreno de shader-engine que o código já pede via `flush_bits`
+mas nunca materializa no IB capturado — distinto do par stock
+`RELEASE_MEM`+`ACQUIRE_MEM` já rejeitado em P6.8), também foi testado.
+
+**Todos os três: REJECTED para a variabilidade de `fs_invocations`** — 10
+execuções por geometria, mesma distribuição já conhecida, sem hang, sem
+regressão (`guard_violations=0` mantido). Os dois fixes de `ac_cmdbuf.c`
+foram mantidos como correção de encoding independente e evidenciada; o
+knob de diagnóstico ficou desligado por padrão. Detalhe completo, tabelas
+de cobertura por linha/coluna e capturas RGBA brutas em
+[`data/devices/SM-S926B/2026-09-24-p69-cachepolicy-02/RESULTS.md`](../../data/devices/SM-S926B/2026-09-24-p69-cachepolicy-02/RESULTS.md).
+Patch:
+[`p69-cachepolicy-fix-20260924/`](../radv-integration/mesa-26.3-devel/p69-cachepolicy-fix-20260924/).
+
+Próximo passo identificado, não testado: `RADV_XCLIPSE_CBGL2=1` — knob já
+existente (`radv_queue.c`, `radv_xclipse_cb_gl2()`), nunca antes
+exercitado, que troca a política de cache GL2 de CB/DB de STREAM+NOA para
+LRU completo.
+
 ## 6. Próximo passo
 
 §0j fechou o controle stock, o dump de IB e a captura dos shaders. O próximo

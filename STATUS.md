@@ -1,5 +1,23 @@
 # Quasar — Project Status
 
+> 2026-09-24 (P6.9 parte 2): **OPEN / ANALYZED, ainda não PASS.** Corrige
+> P6.7: com `QUASAR_BIG_TRIANGLE=1` (sem ápice estreito), a mesma perda de
+> fragmentos aparece como bloco retangular alinhado a 16/32px, nunca como
+> corte suave — não é efeito de geometria. Capturas independentes com o
+> mesmo `fs_invocations` dão a mesma imagem byte a byte (4/4 em `fs=704`).
+> Dois bugs reais corrigidos em `ac_cmdbuf.c` (`CB_RMI_GL2_CACHE_CONTROL`:
+> valor numérico e posição de bits de cache-policy diferem entre GFX10 e
+> GFX11 no silício real; `info->gfx_level` mascarado usado em vez de
+> `info->desc_gfx_level`, mesma classe do fix do P6.6) e um diagnóstico
+> novo (`RADV_XCLIPSE_PS_PARTIAL_FLUSH`, dreno de shader-engine que o
+> código já pede mas nunca materializa no IB). **Os três testados 10× por
+> geometria: REJECTED** para a variabilidade — mesma distribuição já
+> conhecida, sem hang, sem regressão. Fixes mantidos (corretos,
+> independentes); diagnóstico desligado por padrão. Próximo passo:
+> `RADV_XCLIPSE_CBGL2=1`, knob já existente nunca testado.
+> [Relatório P6.9 parte 2](data/devices/SM-S926B/2026-09-24-p69-cachepolicy-02/RESULTS.md) ·
+> [evidência gráfica](quasar/docs/graphics-evidence.md).
+
 > 2026-09-24 (P6.9 parte 1): **OPEN / ANALYZED, ainda não PASS.** Eixo D da
 > matriz de vida útil (contexto Vulkan/kernel novo dentro do mesmo
 > processo, o item que P6.8 deixou sem testar) rodado com ferramenta nova

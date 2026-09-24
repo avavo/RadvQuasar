@@ -1,6 +1,42 @@
 # Quasar — estado consolidado do port
 
-## Marco atual (2026-09-24, P6.9 parte 1): eixo D de contexto rejeitado, BOs pós-submit identificados
+## Marco atual (2026-09-24, P6.9 parte 2): padrão por tile identificado, dois fixes de cache-policy (ainda não é a causa)
+
+**P6.9 permanece ANALYZED / OPEN.** Corrige a leitura de P6.7: rodando
+`QUASAR_BIG_TRIANGLE=1` (sem ápice estreito na viewport), o mesmo tipo de
+perda de fragmentos aparece — sempre como **bloco retangular alinhado a
+16/32 pixels**, nunca como gradiente suave perto de um ápice. Mais forte:
+capturas independentes com o mesmo `fs_invocations` produzem a **mesma
+imagem byte a byte** (4/4 capturas `fs=704` com SHA-256 idêntico) — não é
+ruído por pixel, é a seleção de um entre poucos resultados discretos e
+internamente determinísticos.
+
+Decodificando `CB_RMI_GL2_CACHE_CONTROL` contra a captura já existente do
+P6.8: stock usa `COLOR_RD_POLICY=UNCACHED_RD(2)`, Quasar usava
+`CACHE_NOA(1)`. Dois bugs reais de encoding corrigidos em `ac_cmdbuf.c`,
+mesma classe do fix de descritor do P6.6 — `info->gfx_level` (mascarado
+GFX10_3 neste chip híbrido) usado onde o hardware real de cache é GFX11,
+corrigido para `info->desc_gfx_level`: (1) o valor numérico de
+"no-allocate" difere entre GFX10 e GFX11 no silício real; (2) a posição de
+bits de `COLOR_WR_POLICY`/`DCC_WR_POLICY` também difere. Um terceiro
+diagnóstico, `RADV_XCLIPSE_PS_PARTIAL_FLUSH` (dreno de shader-engine que o
+código já pede mas nunca materializa no IB capturado), também testado.
+
+**Os três: REJECTED para a variabilidade de `fs_invocations`** — 10
+execuções por geometria, mesma distribuição já conhecida (186/206/312/0
+pequeno; 704/544/128/0 grande, 1/10 acerto casual em 1024), sem hang, sem
+regressão. Os dois fixes de `ac_cmdbuf.c` foram mantidos (correção
+independente e evidenciada); o diagnóstico ficou desligado por padrão.
+
+[Relatório integral, tabelas de cobertura e capturas RGBA](data/devices/SM-S926B/2026-09-24-p69-cachepolicy-02/RESULTS.md) ·
+[evidência gráfica](quasar/docs/graphics-evidence.md#0s-p69-parte-2--padrão-de-blocos-por-tile-e-dois-fixes-de-cache-policy-2026-09-24) ·
+[patch](quasar/radv-integration/mesa-26.3-devel/p69-cachepolicy-fix-20260924/)
+
+Próximo passo identificado, não testado: `RADV_XCLIPSE_CBGL2=1` (knob já
+existente, nunca exercitado, troca STREAM+NOA por LRU completo no cache
+GL2 de CB/DB).
+
+## Marco anterior (2026-09-24, P6.9 parte 1): eixo D de contexto rejeitado, BOs pós-submit identificados
 
 **P6.9 permanece ANALYZED / OPEN**, mas duas hipóteses candidatas que §0q
 (P6.8) deixou em aberto foram fechadas. Ferramenta nova
