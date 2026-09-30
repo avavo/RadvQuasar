@@ -1,0 +1,59 @@
+From: Quasar
+Subject: [PATCH 0015] radv/xclipse: advertise textureCompressionBC only with BC4-BC7 emulation (p71b)
+
+The Xclipse texture unit decodes BC1-BC3 only. BC4-BC7 rely on the GPU decoder in
+radv_meta_bc_decode.c, gated by pdev->emulate_bc, but nothing ever set emulate_bc (the
+assignment was lost; it is not in 0001 or the recovered patch). RADV still advertised
+textureCompressionBC = true while BC4-BC7 had no format features, so DXVK used BC5/BC7
+textures the driver cannot sample: NieR:Automata showed block garbage after the
+Square Enix logo.
+
+Now textureCompressionBC follows emulate_bc on gfx11_shader_core parts, and emulate_bc is
+off by default (RADV_XCLIPSE_BC_EMULATION=1 / debug.radv_xclipse_bc_emulation=1 turns the
+decoder on for testing). With BC off, the Wrapper emulates BCn, as with the vendor driver,
+which also reports textureCompressionBC = 0 with BC1-BC3 sampleable.
+
+Not yet validated on the device (phone not connected when built).
+
+---diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index 4d22cd7..d54b9ca 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -1314,7 +1314,7 @@ radv_physical_device_get_features(const struct radv_physical_device *pdev, struc
+       .samplerAnisotropy = true,
+       .textureCompressionETC2 = pdev->info.has_etc_support || pdev->emulate_etc2,
+       .textureCompressionASTC_LDR = pdev->emulate_astc,
+-      .textureCompressionBC = true,
++      .textureCompressionBC = !pdev->info.gfx11_shader_core || pdev->emulate_bc,
+       .occlusionQueryPrecise = true,
+       .pipelineStatisticsQuery = true,
+       .vertexPipelineStoresAndAtomics = true,
+@@ -3119,6 +3119,28 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
+    pdev->emulate_astc = pdev->drirc.features.require_astc;
+ #endif
+ 
++   /* Xclipse: the texture unit decodes only BC1-BC3; BC4-BC7 need the GPU decoder in
++    * radv_meta_bc_decode.c, which is not validated on the 940 yet and stays off by default.
++    * Without it BC4-BC7 have no features, so textureCompressionBC must not be advertised: DXVK
++    * then relies on the Wrapper's BCn emulation, as with the vendor driver (NieR:Automata drew
++    * BC5/BC7 textures as garbage). RADV_XCLIPSE_BC_EMULATION=1 or
++    * debug.radv_xclipse_bc_emulation=1 turns the decoder on. */
++   if (pdev->info.gfx11_shader_core) {
++      int bc = 0;
++      const char *e = getenv("RADV_XCLIPSE_BC_EMULATION");
++      if (e) {
++         bc = atoi(e);
++      }
++#ifdef __ANDROID__
++      else {
++         char pbuf[PROP_VALUE_MAX] = {0};
++         if (__system_property_get("debug.radv_xclipse_bc_emulation", pbuf) > 0 && pbuf[0])
++            bc = atoi(pbuf);
++      }
++#endif
++      pdev->emulate_bc = bc != 0;
++   }
++
+    const char *xclipse_name = radv_xclipse_display_name(pdev->info.xclipse_model);
+    const char *name = xclipse_name ? xclipse_name : ac_get_family_name(pdev->info.family);
+    snprintf(pdev->name, sizeof(pdev->name), "AMD RADV %s%s", name, radv_get_compiler_string(pdev));

@@ -31,6 +31,44 @@ GTT (único heap del 940) se creaba con flags 0. Patch 0014 lo etiqueta DEVICE_L
 - Compute: ABI 9/3/0 (`abi-matrix-p71a.log`), P6 35/2/0 (`p6-matrix-p71a.log`).
 - `vk_ahb_probe` por HAL: 30/30 (`vk_ahb_probe_p71a_1366x768.txt`).
 
+## 2026-09-30: p71b (BC honesto) y juegos de 32 bits
+
+### NieR:Automata (vídeo de un compañero)
+
+- **Configuración:** Proton 9 arm64ec, DXVK 2.3.1, driver p71a.
+- **Qué se ve:** el logo Square Enix sale bien (el gris era el fundido a blanco
+  250,247,238), pero luego aparecen bloques de basura y una pantalla negra a unos 19 fps.
+- **Causa:** `textureCompressionBC=1` mientras BC4-BC7 tenían `sampled=0` (patch 0015).
+
+### p71b
+
+- **Caps:** `textureCompressionBC=0`, BC1-BC3 sampleables, BC4-BC7 no (igual que el stock).
+- **Regresión:**
+  - p71a vs p71b: 220/220 (`report-p71a-vs-p71b.md`).
+  - stock vs p71b: 210/220 (`report-p71b.md`).
+  - ABI 9/3/0, P6 35/2/0, `vk_ahb_probe` 30/30.
+- **GameNative:** el AIO-Graphics-Test de 64 bits funciona.
+
+### TestD3D.exe de GameNative (x86 32 bits, DX9, DXVK 2.7.1)
+
+| Tipo de recurso de memoria | fps | GPU |
+| --- | --- | --- |
+| auto | 1,6 (p95 ~640 ms) | 0 % casi siempre |
+| dmabuf | lento | — |
+| ahb | lento | — |
+| opaque | 60 (bajadas a 47-55 al mover el ratón) | 20-50 % |
+
+- **Por qué:** bajo WoW64, Wine activa `map_memory_placed` y el Wrapper sustituye toda la
+  memoria host-visible. En "auto" usa dma-heap (`system-uncached`), importado con el tipo que
+  devuelve `vkGetMemoryFdPropertiesKHR`; si falla, AHB; y si falla, opaque. Solo opaque
+  usa BOs nativos de RADV.
+- **p71d:** no basta. Sigue a 1,6 fps en auto porque el import cae en el tipo DEVICE_LOCAL-only.
+- **p71e:** rechaza dma-bufs cuyo exportador no es drm/amdgpu/sgpu, así que "auto" termina
+  en opaque. Sin probar todavía.
+- **Detalles:** `quasar/docs/level2-20260929/informe-opus-wrapper-auto.md`.
+- **Logs del Wrapper:** los procesos gráficos de Wine mandan stdout a /dev/null; usar
+  `WRAPPER_LOG_FILE=/proc/self/fd/2`.
+
 ## Ludashi
 
 Winlator Ludashi 4.1 (`com.ludashi.benchmark`) cierra el mismo test en
