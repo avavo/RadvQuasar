@@ -1,0 +1,126 @@
+diff --git a/src/amd/common/ac_gpu_info.h b/src/amd/common/ac_gpu_info.h
+--- a/src/amd/common/ac_gpu_info.h
++++ b/src/amd/common/ac_gpu_info.h
+@@ -313,6 +313,10 @@
+    enum amd_gfx_level desc_gfx_level;
+    /* Which Xclipse. pci_id is 0x73A0 on all of them: key model-specific tuning on this. */
+    enum ac_xclipse_model xclipse_model;
++   /* P6.9c experiments, Xclipse 940 only, all off by default (see ac_gpu_info.c). */
++   bool xclipse_cvc_init;          /* zero the CVC block + PA_SC_TILE_STEERING_OVERRIDE in ctx init */
++   bool xclipse_rsrc4_gs_gfx11;    /* SPI_SHADER_PGM_RSRC4_GS in the MGFX2 (GFX11-shaped) layout */
++   bool xclipse_rmi_vendor_layout; /* CB_RMI_GL2_CACHE_CONTROL in the MGFX2 (GFX10-shaped) layout */
+    uint32_t family_id;
+    uint32_t chip_external_rev;
+    uint32_t chip_rev; /* 0 = A0, 1 = A1, etc. */
+diff --git a/src/amd/common/ac_gpu_info.c b/src/amd/common/ac_gpu_info.c
+--- a/src/amd/common/ac_gpu_info.c
++++ b/src/amd/common/ac_gpu_info.c
+@@ -1252,6 +1252,30 @@
+       }
+    }
+ 
++   /* P6.9c: three register-layout experiments taken from the device kernel's own
++    * gc_10_4_0_offset_m2.h / gc_10_4_0_sh_mask_m2.h and the P6.8 stock capture. All default off,
++    * so an ICD built with them behaves exactly like the P6.9 one until a knob is set.
++    *   RADV_XCLIPSE_CVCINIT=1     emit the CVC/tile-steering entries of radv_xclipse_ctx_init_940[]
++    *   RADV_XCLIPSE_RSRC4GS=11    SPI_SHADER_PGM_RSRC4_GS with CU_EN as a 1-bit field (MGFX2 layout)
++    *   RADV_XCLIPSE_RMILAYOUT=10  CB_RMI_GL2_CACHE_CONTROL with MGFX2's GFX10 bit positions
++    * Android properties: debug.radv_xclipse_cvcinit / _rsrc4gs / _rmilayout. */
++   info->xclipse_cvc_init = false;
++   info->xclipse_rsrc4_gs_gfx11 = false;
++   info->xclipse_rmi_vendor_layout = false;
++   if (info->xclipse_model == AC_XCLIPSE_940) {
++      const char *csrc = "default", *rsrc = "default", *lsrc = "default";
++      info->xclipse_cvc_init =
++         xclipse_knob_int("RADV_XCLIPSE_CVCINIT", "debug.radv_xclipse_cvcinit", &csrc) == 1;
++      info->xclipse_rsrc4_gs_gfx11 =
++         xclipse_knob_int("RADV_XCLIPSE_RSRC4GS", "debug.radv_xclipse_rsrc4gs", &rsrc) == 11;
++      info->xclipse_rmi_vendor_layout =
++         xclipse_knob_int("RADV_XCLIPSE_RMILAYOUT", "debug.radv_xclipse_rmilayout", &lsrc) == 10;
++      /* stderr, not RADV_LOGI: that needs RADV_XCLIPSE_LOG=2, whose per-draw trace changes timing. */
++      fprintf(stderr, "amdgpu: Xclipse 940 P6.9c cvc_init=%d (%s) rsrc4_gs_gfx11=%d (%s) rmi_vendor_layout=%d (%s)\n",
++              info->xclipse_cvc_init, csrc, info->xclipse_rsrc4_gs_gfx11, rsrc,
++              info->xclipse_rmi_vendor_layout, lsrc);
++   }
++
+    /* Samsung Xclipse 920 (Exynos 2200): GFX10_3 command processor and registers, GFX11 shader
+     * core. Genuine Van Gogh (Steam Deck) is a real GFX10.3 part, and PCI ID 0x73a0 on its own
+     * also falls in Navi 21's range, so both have to match.
+diff --git a/src/amd/common/ac_cmdbuf.c b/src/amd/common/ac_cmdbuf.c
+--- a/src/amd/common/ac_cmdbuf.c
++++ b/src/amd/common/ac_cmdbuf.c
+@@ -640,7 +640,20 @@
+     * info->gfx_level stays GFX10_3 for PM4/CP compatibility while the real cache/RMI hardware
+     * behind this register is the GFX11 core (info->desc_gfx_level), so this must key off the
+     * real silicon encoding, not the masked command-processor level -- same reasoning as the
+-    * P6.6 descriptor-format fix in ac_build_gfx10_texture_descriptor(). */
++    * P6.6 descriptor-format fix in ac_build_gfx10_texture_descriptor().
++    *
++    * P6.9c (opt-in, RADV_XCLIPSE_RMILAYOUT=10): the 940's own gc_10_4_0_sh_mask_m2.h keeps the
++    * GFX10 positions for this register (COLOR_WR_POLICY 7:6, DCC_WR_POLICY 5:4, FMASK_WR_POLICY
++    * 3:2), and the P6.8 stock capture writes 0x00800040 = COLOR_WR 1 at 7:6 + COLOR_RD 2 at 23:22,
++    * FMASK/CMASK 0. The P6.9 GFX11 positions above put COLOR_WR into FMASK_WR and leave the real
++    * COLOR_WR at 0. This branch uses the vendor positions and the stock fields only. */
++   if (info->xclipse_rmi_vendor_layout) {
++      ac_pm4_set_reg(pm4, R_028410_CB_RMI_GL2_CACHE_CONTROL,
++                     S_028410_COLOR_WR_POLICY_GFX10(color_write_policy) |
++                     S_028410_COLOR_RD_POLICY(color_read_policy) |
++                     S_028410_DCC_WR_POLICY_GFX10(dcc_write_policy) |
++                     S_028410_DCC_RD_POLICY(dcc_read_policy));
++   } else
+    ac_pm4_set_reg(pm4, R_028410_CB_RMI_GL2_CACHE_CONTROL,
+                   (info->desc_gfx_level >= GFX11 ?
+                       S_028410_COLOR_WR_POLICY_GFX11(color_write_policy) |
+diff --git a/src/amd/vulkan/radv_shader.c b/src/amd/vulkan/radv_shader.c
+--- a/src/amd/vulkan/radv_shader.c
++++ b/src/amd/vulkan/radv_shader.c
+@@ -1871,8 +1871,13 @@
+    regs->spi_shader_pgm_rsrc3_gs =
+       ac_apply_cu_en(S_00B21C_CU_EN(0xffff) | S_00B21C_WAVE_LIMIT(0x3F), C_00B21C_CU_EN, 0, &pdev->info);
+ 
+-   if (pdev->info.gfx_level >= GFX10) {
++   if (pdev->info.xclipse_rsrc4_gs_gfx11) {
++      /* P6.9c: see radv_precompute_registers_hw_ngg(). */
+       regs->spi_shader_pgm_rsrc4_gs_hs =
++         ac_apply_cu_en(S_00B204_CU_EN_GFX11(0x1) | S_00B204_SPI_SHADER_LATE_ALLOC_GS_GFX10(0), C_00B204_CU_EN_GFX11,
++                        16, &pdev->info);
++   } else if (pdev->info.gfx_level >= GFX10) {
++      regs->spi_shader_pgm_rsrc4_gs_hs =
+          ac_apply_cu_en(S_00B204_CU_EN_GFX10(0xffff) | S_00B204_SPI_SHADER_LATE_ALLOC_GS_GFX10(0), C_00B204_CU_EN_GFX10,
+                         16, &pdev->info);
+    }
+@@ -1922,6 +1927,13 @@
+             ac_apply_cu_en(S_00B204_CU_EN_GFX11(0x1) | S_00B204_SPI_SHADER_LATE_ALLOC_GS_GFX10(late_alloc_wave64) |
+                               S_00B204_INST_PREF_SIZE(inst_pref_size),
+                            C_00B204_CU_EN_GFX11, 16, &pdev->info);
++      } else if (pdev->info.xclipse_rsrc4_gs_gfx11) {
++         /* P6.9c: on MGFX2 (gc_10_4_0_sh_mask_m2.h) CU_EN is bit 0 only; bits 1-13 are RESERVED and
++          * bits 14/15 are PH_THROTTLE_EN/SPI_THROTTLE_EN, i.e. the GFX11 layout. CU_EN_GFX10(0xffff)
++          * set all of them (P6.8 capture: 0x003cffff). INST_PREF_SIZE stays 0: not measured here. */
++         regs->spi_shader_pgm_rsrc4_gs_hs =
++            ac_apply_cu_en(S_00B204_CU_EN_GFX11(0x1) | S_00B204_SPI_SHADER_LATE_ALLOC_GS_GFX10(late_alloc_wave64),
++                           C_00B204_CU_EN_GFX11, 16, &pdev->info);
+       } else {
+          regs->spi_shader_pgm_rsrc4_gs_hs =
+             ac_apply_cu_en(S_00B204_CU_EN_GFX10(0xffff) | S_00B204_SPI_SHADER_LATE_ALLOC_GS_GFX10(late_alloc_wave64),
+diff --git a/src/amd/vulkan/radv_queue.c b/src/amd/vulkan/radv_queue.c
+--- a/src/amd/vulkan/radv_queue.c
++++ b/src/amd/vulkan/radv_queue.c
+@@ -802,8 +802,15 @@
+    if (radv_xclipse_needs_ctx_init(pdev)) {
+       /* Ascending order: ac_pm4_set_reg coalesces consecutive registers. */
+       if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
+-         for (unsigned ci = 0; ci < ARRAY_SIZE(radv_xclipse_ctx_init_940); ci++)
+-            ac_pm4_set_reg(pm4, radv_xclipse_ctx_init_940[ci].reg, radv_xclipse_ctx_init_940[ci].val);
++         for (unsigned ci = 0; ci < ARRAY_SIZE(radv_xclipse_ctx_init_940); ci++) {
++            /* P6.9c: PA_SC_TILE_STEERING_OVERRIDE and the CVC block (0x028374..0x02838C) are not
++             * in clearstate_gfx10.h; they come from the stock preamble and are opt-in
++             * (RADV_XCLIPSE_CVCINIT=1) until measured. */
++            const uint32_t reg = radv_xclipse_ctx_init_940[ci].reg;
++            if (!pdev->info.xclipse_cvc_init && (reg == 0x02835C || (reg >= 0x028374 && reg <= 0x02838C)))
++               continue;
++            ac_pm4_set_reg(pm4, reg, radv_xclipse_ctx_init_940[ci].val);
++         }
+       } else {
+          for (unsigned ci = 0; ci < ARRAY_SIZE(radv_xclipse_ctx_init); ci++)
+             ac_pm4_set_reg(pm4, radv_xclipse_ctx_init[ci].reg, radv_xclipse_ctx_init[ci].val);

@@ -1,0 +1,54 @@
+diff --git a/src/amd/common/ac_gpu_info.c b/src/amd/common/ac_gpu_info.c
+--- a/src/amd/common/ac_gpu_info.c
++++ b/src/amd/common/ac_gpu_info.c
+@@ -1253,9 +1253,10 @@
+    }
+ 
+    /* P6.9c: three register-layout experiments taken from the device kernel's own
+-    * gc_10_4_0_offset_m2.h / gc_10_4_0_sh_mask_m2.h and the P6.8 stock capture. All default off,
+-    * so an ICD built with them behaves exactly like the P6.9 one until a knob is set.
+-    *   RADV_XCLIPSE_CVCINIT=1     emit the CVC/tile-steering entries of radv_xclipse_ctx_init_940[]
++    * gc_10_4_0_offset_m2.h / gc_10_4_0_sh_mask_m2.h and the P6.8 stock capture.
++    *   RADV_XCLIPSE_CVCINIT=0     skip the CVC/tile-steering entries of radv_xclipse_ctx_init_940[].
++    *                              DEFAULT ON since P6.9d: 143/143 correct triangles with them vs
++    *                              50/67 without (SM-S721B, data/devices/SM-S721B/2026-09-27-p69c-01)
+     *   RADV_XCLIPSE_RSRC4GS=11    SPI_SHADER_PGM_RSRC4_GS with CU_EN as a 1-bit field (MGFX2 layout)
+     *   RADV_XCLIPSE_RMILAYOUT=10  CB_RMI_GL2_CACHE_CONTROL with MGFX2's GFX10 bit positions
+     * Android properties: debug.radv_xclipse_cvcinit / _rsrc4gs / _rmilayout. */
+@@ -1265,7 +1266,7 @@
+    if (info->xclipse_model == AC_XCLIPSE_940) {
+       const char *csrc = "default", *rsrc = "default", *lsrc = "default";
+       info->xclipse_cvc_init =
+-         xclipse_knob_int("RADV_XCLIPSE_CVCINIT", "debug.radv_xclipse_cvcinit", &csrc) == 1;
++         xclipse_knob_int("RADV_XCLIPSE_CVCINIT", "debug.radv_xclipse_cvcinit", &csrc) != 0;
+       info->xclipse_rsrc4_gs_gfx11 =
+          xclipse_knob_int("RADV_XCLIPSE_RSRC4GS", "debug.radv_xclipse_rsrc4gs", &rsrc) == 11;
+       info->xclipse_rmi_vendor_layout =
+diff --git a/src/amd/vulkan/radv_queue.c b/src/amd/vulkan/radv_queue.c
+--- a/src/amd/vulkan/radv_queue.c
++++ b/src/amd/vulkan/radv_queue.c
+@@ -804,8 +804,8 @@
+       if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
+          for (unsigned ci = 0; ci < ARRAY_SIZE(radv_xclipse_ctx_init_940); ci++) {
+             /* P6.9c: PA_SC_TILE_STEERING_OVERRIDE and the CVC block (0x028374..0x02838C) are not
+-             * in clearstate_gfx10.h; they come from the stock preamble and are opt-in
+-             * (RADV_XCLIPSE_CVCINIT=1) until measured. */
++             * in clearstate_gfx10.h; they come from the stock preamble. Emitted by default since
++             * P6.9d; RADV_XCLIPSE_CVCINIT=0 skips them (reproduces the P6.7-P6.9 failures). */
+             const uint32_t reg = radv_xclipse_ctx_init_940[ci].reg;
+             if (!pdev->info.xclipse_cvc_init && (reg == 0x02835C || (reg >= 0x028374 && reg <= 0x02838C)))
+                continue;
+diff --git a/src/amd/vulkan/radv_xclipse_ctxinit_940.h b/src/amd/vulkan/radv_xclipse_ctxinit_940.h
+--- a/src/amd/vulkan/radv_xclipse_ctxinit_940.h
++++ b/src/amd/vulkan/radv_xclipse_ctxinit_940.h
+@@ -21,8 +21,8 @@
+  * them, Quasar inherited whatever the previous GPU client left there. The Samsung stock ICD
+  * zeroes all eight in its preamble (P6.8 capture, stock-01-0000 dw 0x00cf and 0x012f);
+  * the values below are that capture, not a guess. PA_SC_CLIPRECT_*_EXT / UNNAMED in the P6.8
+- * decoder output are these same addresses under GFX10 names. Emitted only with
+- * RADV_XCLIPSE_CVCINIT=1 (radv_queue.c, patch 0009) until measured on the S926B. */
++ * decoder output are these same addresses under GFX10 names. Emitted by default since P6.9d
++ * (radv_queue.c); RADV_XCLIPSE_CVCINIT=0 skips them. Measured: SM-S721B 2026-09-27-p69c-01. */
+ static const struct { uint32_t reg; uint32_t val; } radv_xclipse_ctx_init_940[] = {
+    {0x028000, 0x00000000}, /* DB_RENDER_CONTROL */
+    {0x028004, 0x00000000}, /* DB_COUNT_CONTROL */
