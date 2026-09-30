@@ -1,0 +1,576 @@
+diff --git a/src/amd/common/ac_descriptors.c b/src/amd/common/ac_descriptors.c
+--- a/src/amd/common/ac_descriptors.c
++++ b/src/amd/common/ac_descriptors.c
+@@ -1398,7 +1398,15 @@
+       /* Xclipse 920: the CB reads CB_COLOR_ATTRIB in the GFX11 layout; with the GFX10_3 encoding
+        * partially covered MSAA draws hang. Encode like the vendor (0x12 for 4x: NUM_FRAGMENTS[0:1] +
+        * LIMIT_COLOR_FETCH_TO_256B_MAX bit4; bit4 must not be set on single-sample targets). */
+-      if (info->gfx11_shader_core && state->num_storage_samples > 1) {
++      if (info->xclipse_model == AC_XCLIPSE_940 && state->num_storage_samples > 1) {
++         /* P7.0, Xclipse 940: Samsung's own layout, NUM_SAMPLES[2:0] | NUM_FRAGMENTS[4:3], read
++          * off the vendor ICD on the S721B (2x -> 0x09, 4x -> 0x12, also for R5G6B5: no
++          * FORCE_DST_ALPHA_1). The 920 encoding below only coincides with it at 4x; 2x rendered
++          * garbage. */
++         cb->cb_color_attrib &= ~0xFFFFFu;
++         cb->cb_color_attrib |= util_logbase2(state->num_samples) |
++                                util_logbase2(state->num_storage_samples) << 3;
++      } else if (info->gfx11_shader_core && state->num_storage_samples > 1) {
+          /* Drop the GFX10_3 sample/fragment/FMASK fields [0:19] entirely. */
+          cb->cb_color_attrib &= ~0xFFFFFu;
+          cb->cb_color_attrib |= S_028C74_NUM_FRAGMENTS_GFX11(util_logbase2(state->num_storage_samples)) |
+diff --git a/src/amd/common/ac_gpu_info.c b/src/amd/common/ac_gpu_info.c
+--- a/src/amd/common/ac_gpu_info.c
++++ b/src/amd/common/ac_gpu_info.c
+@@ -667,7 +667,10 @@
+    out->local_invocation_ids_packed =
+       info->gfx_level >= GFX11 || info->gfx11_shader_core ||
+       (!info->has_graphics && info->family >= CHIP_MI200);
+-   out->has_fmask = info->gfx_level <= GFX10_3;
++   /* P7.0: the Xclipse 940's CB is GFX11-style and has no FMASK. With it, every MSAA target read
++    * back as a grid of stray samples on the S721B; without it (RADV_DEBUG=nofmask) 4x colour,
++    * depth, FP16 and vkCmdResolveImage are byte-identical to the vendor ICD. */
++   out->has_fmask = info->gfx_level <= GFX10_3 && info->xclipse_model != AC_XCLIPSE_940;
+ 
+    out->has_3d_cube_border_color_mipmap = info->has_graphics || info->family == CHIP_MI100;
+ 
+diff --git a/src/amd/common/nir/ac_nir.h b/src/amd/common/nir/ac_nir.h
+--- a/src/amd/common/nir/ac_nir.h
++++ b/src/amd/common/nir/ac_nir.h
+@@ -36,6 +36,8 @@
+    AC_EXP_FLAG_COMPRESSED = (1 << 0),
+    AC_EXP_FLAG_DONE       = (1 << 1),
+    AC_EXP_FLAG_VALID_MASK = (1 << 2),
++   /* Xclipse 940: four unpacked f32 channels for an FP16_ABGR target, EXP bit 23 (ACO). */
++   AC_EXP_FLAG_XCLIPSE_FP16_UNPACKED = (1 << 3),
+ };
+ 
+ enum {
+@@ -408,6 +410,10 @@
+     * with gfx_level GFX10_3. */
+    bool gfx11_export_conventions;
+ 
++   /* Xclipse 940 (P7.0): FP16_ABGR targets are exported as four unpacked f32 channels with
++    * AC_EXP_FLAG_XCLIPSE_FP16_UNPACKED, the vendor compiler's encoding. */
++   bool xclipse_fp16_unpacked;
++
+    /* System values. */
+    bool bc_optimize_for_persp;
+    bool bc_optimize_for_linear;
+diff --git a/src/amd/common/nir/ac_nir_lower_ps_late.c b/src/amd/common/nir/ac_nir_lower_ps_late.c
+--- a/src/amd/common/nir/ac_nir_lower_ps_late.c
++++ b/src/amd/common/nir/ac_nir_lower_ps_late.c
+@@ -418,6 +418,19 @@
+          }
+       }
+       break;
++
++   case V_028714_SPI_SHADER_FP16_ABGR:
++      if (s->options->xclipse_fp16_unpacked) {
++         for (int i = 0; i < 4; i++) {
++            if (data[i]) {
++               outputs[i] = nir_convert_to_bit_size(b, data[i], base_type, 32);
++               enabled_channels |= BITFIELD_BIT(i);
++            }
++         }
++         flags |= AC_EXP_FLAG_XCLIPSE_FP16_UNPACKED;
++         break;
++      }
++      FALLTHROUGH;
+ 
+    default: {
+       nir_op pack_op = nir_op_pack_32_2x16;
+diff --git a/src/amd/compiler/aco_assembler.cpp b/src/amd/compiler/aco_assembler.cpp
+--- a/src/amd/compiler/aco_assembler.cpp
++++ b/src/amd/compiler/aco_assembler.cpp
+@@ -1036,9 +1036,13 @@
+ static uint32_t
+ xclipse_colorexp_bits_mask(void)
+ {
++   /* P7.0: default 0. Since P6.9f (0012) colour goes out as unpacked 32_ABGR and needs no extra
++    * bits; bit 20 then forces every exported alpha to 1.0 (measured on the S721B: RGBA8 uploads,
++    * clears and texture sampling all came back with A=0xff; with 0 they match the vendor ICD byte
++    * for byte). The P6.5 "fix" only ever looked right on opaque red. */
+    static const uint32_t mask = [] {
+       const char *e = getenv("RADV_XCLIPSE_COLOREXP_BITS");
+-      return e ? (uint32_t)strtoul(e, NULL, 0) : 0x300000u;
++      return e ? (uint32_t)strtoul(e, NULL, 0) : 0u;
+    }();
+    return mask;
+ }
+@@ -1072,6 +1076,12 @@
+    if (exp.dest <= V_008DFC_SQ_EXP_MRTZ - 1) {
+       encoding |= xclipse_colorexp_bits_mask();
+    }
++
++   /* Xclipse 940: an unpacked f32 export for an FP16_ABGR target, as the vendor compiler emits it
++    * (its EXP carries bits 20/21/23; 23 is the one that routes four f32 channels into the FP16
++    * path, 20 forces alpha to 1.0 in our layout). Measured, see aco_compiler_options. */
++   if (exp.xclipse_fp16_unpacked)
++      encoding |= 1u << 23;
+ 
+    /* GFX6 (except OLAND and HAINAN) has a bug that it only looks at the X
+     * writemask component.
+diff --git a/src/amd/compiler/aco_ir.cpp b/src/amd/compiler/aco_ir.cpp
+--- a/src/amd/compiler/aco_ir.cpp
++++ b/src/amd/compiler/aco_ir.cpp
+@@ -130,6 +130,7 @@
+    program->dev.has_desc_resource_level = options->compiler_info->has_desc_resource_level;
+    program->dev.has_vopd = options->has_vopd;
+    program->dev.no_delay_alu = options->no_delay_alu;
++   program->dev.xclipse_fp16_unpacked_export = options->xclipse_fp16_unpacked_export;
+ 
+    if (program->gfx_level >= GFX12) {
+       program->dev.scratch_global_offset_min = -8388608;
+diff --git a/src/amd/compiler/aco_ir.h b/src/amd/compiler/aco_ir.h
+--- a/src/amd/compiler/aco_ir.h
++++ b/src/amd/compiler/aco_ir.h
+@@ -1859,7 +1859,8 @@
+    bool valid_mask : 1;
+    bool row_en : 1;
+    bool disable_wqm : 1;
+-   uint8_t padding0 : 3;
++   bool xclipse_fp16_unpacked : 1; /* Xclipse 940: EXP bit 23, see aco_compiler_options */
++   uint8_t padding0 : 2;
+    uint8_t padding1;
+ };
+ static_assert(sizeof(Export_instruction) == sizeof(Instruction) + 4, "Unexpected padding");
+@@ -1867,6 +1868,7 @@
+ struct Pseudo_instruction : public Instruction {
+    PhysReg scratch_sgpr;   /* might not be valid if it's not needed */
+    bool needs_scratch_reg; /* if scratch_sgpr/scc can be written, initialized by RA. */
++   bool xclipse_fp16_unpacked; /* p_dual_src_export_gfx11: see Export_instruction */
+ };
+ static_assert(sizeof(Pseudo_instruction) == sizeof(Instruction) + 4, "Unexpected padding");
+ 
+@@ -2308,6 +2310,7 @@
+    bool has_desc_resource_level = false;
+    bool has_vopd = false;
+    bool no_delay_alu = false;
++   bool xclipse_fp16_unpacked_export = false;
+ 
+    int32_t scratch_global_offset_min;
+    int32_t scratch_global_offset_max;
+diff --git a/src/amd/compiler/aco_lower_to_hw_instr.cpp b/src/amd/compiler/aco_lower_to_hw_instr.cpp
+--- a/src/amd/compiler/aco_lower_to_hw_instr.cpp
++++ b/src/amd/compiler/aco_lower_to_hw_instr.cpp
+@@ -2906,6 +2906,8 @@
+                exp[1] =
+                   bld.exp(aco_opcode::exp, mrt1[0], mrt1[1], mrt1[2], mrt1[3], enabled_channels,
+                           V_008DFC_SQ_EXP_MRT + 22, false, false, false, disable_wqm);
++               for (unsigned i = 0; i < 2; i++)
++                  exp[i]->exp().xclipse_fp16_unpacked = instr->pseudo().xclipse_fp16_unpacked;
+ 
+                if (disable_wqm) {
+                   for (unsigned i = 0; i < 2; i++) {
+diff --git a/src/amd/compiler/aco_shader_info.h b/src/amd/compiler/aco_shader_info.h
+--- a/src/amd/compiler/aco_shader_info.h
++++ b/src/amd/compiler/aco_shader_info.h
+@@ -165,6 +165,11 @@
+    bool has_vopd;
+    /* Do not emit s_delay_alu: an RDNA3 hardware feature. The vendor compiler emits none here. */
+    bool no_delay_alu;
++   /* Xclipse 940 (P7.0): FP16_ABGR colour targets are exported like the vendor compiler does,
++    * four unpacked f32 channels with EXP bit 23 set, while SPI_SHADER_COL_FORMAT keeps saying
++    * FP16_ABGR. A packed export only has its first VGPR read on this chip, and a 32_ABGR export
++    * blends garbage. */
++   bool xclipse_fp16_unpacked_export;
+    uint32_t address32_hi;
+ };
+ 
+diff --git a/src/amd/compiler/instruction_selection/aco_instruction_selection.h b/src/amd/compiler/instruction_selection/aco_instruction_selection.h
+--- a/src/amd/compiler/instruction_selection/aco_instruction_selection.h
++++ b/src/amd/compiler/instruction_selection/aco_instruction_selection.h
+@@ -297,6 +297,7 @@
+    unsigned enabled_channels;
+    unsigned target;
+    bool compr;
++   bool xclipse_fp16_unpacked = false;
+ };
+ void create_fs_dual_src_export_gfx11(isel_context* ctx, const struct aco_export_mrt* mrt0,
+                                      const struct aco_export_mrt* mrt1);
+diff --git a/src/amd/compiler/instruction_selection/aco_isel_helpers.cpp b/src/amd/compiler/instruction_selection/aco_isel_helpers.cpp
+--- a/src/amd/compiler/instruction_selection/aco_isel_helpers.cpp
++++ b/src/amd/compiler/instruction_selection/aco_isel_helpers.cpp
+@@ -632,6 +632,7 @@
+ 
+    instr_exact_mask(exp.get()) = Operand();
+    instr_wqm_mask(exp.get()) = Operand();
++   exp->pseudo().xclipse_fp16_unpacked = mrt0->xclipse_fp16_unpacked;
+ 
+    RegClass type = RegClass(RegType::vgpr, util_bitcount(mrt0->enabled_channels));
+    exp->definitions[0] = bld.def(type); /* mrt0 */
+diff --git a/src/amd/compiler/instruction_selection/aco_select_nir_intrinsics.cpp b/src/amd/compiler/instruction_selection/aco_select_nir_intrinsics.cpp
+--- a/src/amd/compiler/instruction_selection/aco_select_nir_intrinsics.cpp
++++ b/src/amd/compiler/instruction_selection/aco_select_nir_intrinsics.cpp
+@@ -4931,6 +4931,7 @@
+          exp->exp().valid_mask = false;
+ 
+       exp->exp().row_en = row_en;
++      exp->exp().xclipse_fp16_unpacked = flags & AC_EXP_FLAG_XCLIPSE_FP16_UNPACKED;
+ 
+       /* Compressed export uses two bits for a channel. */
+       uint32_t channel_mask = exp->exp().compressed
+@@ -4938,10 +4939,20 @@
+                                  : write_mask;
+ 
+       Temp value = get_ssa_temp(ctx, instr->src[0].ssa);
++      const bool xclipse_vec = flags & AC_EXP_FLAG_XCLIPSE_FP16_UNPACKED;
+       for (unsigned i = 0; i < 4; i++) {
+          exp->operands[i] = channel_mask & BITFIELD_BIT(i)
+                                ? Operand(emit_extract_vector(ctx, value, i, v1))
+                                : Operand(v1);
++         /* Xclipse 940: in the unpacked FP16 mode the export reads its channels in pairs, and the
++          * second VGPR of a pair comes back as the first when both sit in the same VGPR bank
++          * (measured: MRT1 v17/v9 gave G == R). The vendor compiler always exports four
++          * consecutive VGPRs; do the same. */
++         if (xclipse_vec) {
++            exp->operands[i] = Operand(bld.copy(
++               bld.def(v1), exp->operands[i].isUndefined() ? Operand::zero() : exp->operands[i]));
++            exp->operands[i].setVectorAligned(i < 3);
++         }
+       }
+ 
+       if (row_en) {
+diff --git a/src/amd/compiler/instruction_selection/aco_select_ps_epilog.cpp b/src/amd/compiler/instruction_selection/aco_select_ps_epilog.cpp
+--- a/src/amd/compiler/instruction_selection/aco_select_ps_epilog.cpp
++++ b/src/amd/compiler/instruction_selection/aco_select_ps_epilog.cpp
+@@ -75,8 +75,17 @@
+ {
+    Builder bld(ctx->program, ctx->block);
+ 
+-   bld.exp(aco_opcode::exp, mrt->out[0], mrt->out[1], mrt->out[2], mrt->out[3],
+-           mrt->enabled_channels, mrt->target, mrt->compr);
++   Operand out[4] = {mrt->out[0], mrt->out[1], mrt->out[2], mrt->out[3]};
++   if (mrt->xclipse_fp16_unpacked) {
++      /* Four consecutive VGPRs, see the export_amd handling in aco_select_nir_intrinsics.cpp. */
++      for (unsigned i = 0; i < 4; i++) {
++         out[i] = Operand(bld.copy(bld.def(v1), out[i].isUndefined() ? Operand::zero() : out[i]));
++         out[i].setVectorAligned(i < 3);
++      }
++   }
++   Instruction* exp = bld.exp(aco_opcode::exp, out[0], out[1], out[2], out[3],
++                              mrt->enabled_channels, mrt->target, mrt->compr);
++   exp->exp().xclipse_fp16_unpacked = mrt->xclipse_fp16_unpacked;
+ 
+    ctx->program->has_color_exports = true;
+ }
+@@ -100,6 +109,7 @@
+    unsigned enabled_channels = 0;
+    aco_opcode compr_op = aco_opcode::num_opcodes;
+    bool compr = false;
++   bool xclipse_fp16_unpacked = false;
+    bool is_16bit = colors[0].regClass() == v2b;
+    assert(is_16bit == (color_type != ACO_TYPE_ANY32));
+    bool is_int8 = (info->color_is_int8 >> slot) & 1;
+@@ -166,6 +176,16 @@
+       break;
+ 
+    case V_028714_SPI_SHADER_FP16_ABGR:
++      if (ctx->program->dev.xclipse_fp16_unpacked_export) {
++         /* Xclipse 940: four unpacked f32 channels, EXP bit 23 (see aco_compiler_options). */
++         if (color_type == ACO_TYPE_FLOAT16) {
++            for (unsigned i = 0; i < 4; i++)
++               values[i] = bld.vop1(aco_opcode::v_cvt_f32_f16, bld.def(v1), values[i]);
++         }
++         enabled_channels = 0xf;
++         xclipse_fp16_unpacked = true;
++         break;
++      }
+       for (int i = 0; i < 2; i++) {
+          if (is_16bit) {
+             values[i] = bld.pseudo(aco_opcode::p_create_vector, bld.def(v1), values[i * 2],
+@@ -282,6 +302,7 @@
+    mrt->target = V_008DFC_SQ_EXP_MRT;
+    mrt->enabled_channels = enabled_channels;
+    mrt->compr = compr;
++   mrt->xclipse_fp16_unpacked = xclipse_fp16_unpacked;
+ 
+    return true;
+ }
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -4829,6 +4829,8 @@
+ static void
+ radv_emit_depth_bias_state(struct radv_cmd_buffer *cmd_buffer)
+ {
++   const struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
++   const struct radv_physical_device *pdev = radv_device_physical(device);
+    const struct radv_dynamic_state *d = &cmd_buffer->state.dynamic;
+    struct radv_rendering_state *render = &cmd_buffer->state.render;
+    unsigned slope = fui(d->vk.rs.depth_bias.slope_factor * 16.0f);
+@@ -4840,7 +4842,10 @@
+       VkFormat format = vk_format_depth_only(render->ds_att.format);
+ 
+       if (format == VK_FORMAT_D16_UNORM) {
+-         pa_su_poly_offset_db_fmt_cntl = S_028B78_POLY_OFFSET_NEG_NUM_DB_BITS(-16);
++         /* P7.0: the Xclipse 940 vendor ICD programs -15 for D16 (0xf1); with -16 the constant
++          * bias came out half as large on the S721B. */
++         pa_su_poly_offset_db_fmt_cntl = S_028B78_POLY_OFFSET_NEG_NUM_DB_BITS(
++            pdev->info.xclipse_model == AC_XCLIPSE_940 ? -15 : -16);
+       } else {
+          assert(format == VK_FORMAT_D32_SFLOAT);
+          if (d->vk.rs.depth_bias.representation ==
+@@ -5492,7 +5497,30 @@
+    radeon_set_context_reg(R_028ABC_DB_HTILE_SURFACE, db_htile_surface);
+    radeon_set_context_reg(R_028010_DB_RENDER_OVERRIDE2, ds->db_render_override2);
+ 
+-   if (pdev->info.gfx_level >= GFX10) {
++   if (pdev->info.gfx_level >= GFX10 && ac_titan_regmap_active) {
++      /* P7.0: the MGFX kernel map moves DB_DEPTH_INFO (0x00f -> 0x007) and scatters the BASE_HI
++       * registers (0x01a -> 0x01f, 0x01b -> 0x023, 0x01c -> 0x022), while DB_Z_INFO..
++       * DB_STENCIL_WRITE_BASE stay put. A register run only remaps its first register, so the
++       * GFX10_3 runs below wrote DB_Z_INFO and the surface bases over DB_DEPTH_BOUNDS, the
++       * DB_*_CLEAR values and PA_SC_SCREEN_SCISSOR_TL/BR: every pass with a depth attachment lost
++       * all of its colour (RADV_XCLIPSE_RUNCHECK reported both runs). Emit them so each register
++       * goes through the map on its own. */
++      radeon_set_context_reg(R_028014_DB_HTILE_DATA_BASE, db_htile_data_base);
++      radeon_set_context_reg(R_02801C_DB_DEPTH_SIZE_XY, ds->ac.db_depth_size);
++      radeon_set_context_reg(R_02803C_DB_DEPTH_INFO, S_02803C_RESOURCE_LEVEL(1));
++      radeon_set_context_reg_seq(R_028040_DB_Z_INFO, 6);
++      radeon_emit(db_z_info);
++      radeon_emit(ds->ac.db_stencil_info);
++      radeon_emit(ds->ac.db_depth_base);
++      radeon_emit(ds->ac.db_stencil_base);
++      radeon_emit(ds->ac.db_depth_base);
++      radeon_emit(ds->ac.db_stencil_base);
++      radeon_set_context_reg(R_028068_DB_Z_READ_BASE_HI, S_028068_BASE_HI(ds->ac.db_depth_base >> 32));
++      radeon_set_context_reg(R_02806C_DB_STENCIL_READ_BASE_HI, S_02806C_BASE_HI(ds->ac.db_stencil_base >> 32));
++      radeon_set_context_reg(R_028070_DB_Z_WRITE_BASE_HI, S_028070_BASE_HI(ds->ac.db_depth_base >> 32));
++      radeon_set_context_reg(R_028074_DB_STENCIL_WRITE_BASE_HI, S_028074_BASE_HI(ds->ac.db_stencil_base >> 32));
++      radeon_set_context_reg(R_028078_DB_HTILE_DATA_BASE_HI, S_028078_BASE_HI(db_htile_data_base >> 32));
++   } else if (pdev->info.gfx_level >= GFX10) {
+       radeon_set_context_reg(R_028014_DB_HTILE_DATA_BASE, db_htile_data_base);
+       radeon_set_context_reg(R_02801C_DB_DEPTH_SIZE_XY, ds->ac.db_depth_size);
+       radeon_set_context_reg_seq(R_02803C_DB_DEPTH_INFO, 7);
+@@ -13338,8 +13366,11 @@
+    db_shader_control |= S_02880C_COVERAGE_TO_MASK_ENABLE(
+       pdev->info.gfx_level < GFX11 && d->vk.ms.alpha_to_coverage_enable && d->vk.ms.alpha_to_one_enable);
+ 
++   /* P7.0: the vendor ICD sets ALPHA_TO_MASK_DISABLE on every draw except alpha-to-coverage ones
++    * (0x810 -> 0x010 on the S721B for the same pipelines); forcing it on unconditionally left
++    * alpha-to-coverage with full coverage. */
+    if (pdev->info.xclipse_model == AC_XCLIPSE_940)
+-      db_shader_control |= S_02880C_ALPHA_TO_MASK_DISABLE(1);
++      db_shader_control |= S_02880C_ALPHA_TO_MASK_DISABLE(!d->vk.ms.alpha_to_coverage_enable);
+ 
+    radeon_begin(cmd_buffer->cs);
+ 
+@@ -13753,7 +13784,9 @@
+ 
+       /* Xclipse 920: disable the RB+ blend optimisation hints (OPT_COMB_NONE) while keeping RB+.
+        * Mis-encoded hints make the CB skip real dst reads, so colour writes never land. */
+-      if (pdev->info.gfx11_shader_core) {
++      /* P7.0: not on the 940, whose vendor ICD programs the real hints (0x06000600 unblended,
++       * 0x01010111 for ONE/ONE/ADD); forcing NONE there broke partially masked/blended MRTs. */
++      if (pdev->info.gfx11_shader_core && pdev->info.xclipse_model != AC_XCLIPSE_940) {
+          for (unsigned i = 0; i < MAX_RTS; i++) {
+             sx_mrt_blend_opt[i] =
+                S_028760_COLOR_COMB_FCN(V_028760_OPT_COMB_NONE) | S_028760_ALPHA_COMB_FCN(V_028760_OPT_COMB_NONE);
+diff --git a/src/amd/vulkan/radv_formats.c b/src/amd/vulkan/radv_formats.c
+--- a/src/amd/vulkan/radv_formats.c
++++ b/src/amd/vulkan/radv_formats.c
+@@ -247,6 +247,27 @@
+       return false;
+ 
+    return ac_is_zs_format_supported(radv_format_to_pipe_format(format)) || format == VK_FORMAT_S8_UINT;
++}
++
++/* P7.0: formats the Xclipse 940 texture unit does not filter: 16-bit UNORM/SNORM, 32-bit float and
++ * depth. The vendor ICD does not advertise FILTER_LINEAR for exactly these, and on the S721B our
++ * bilinear results for R16/RGBA16/R32F/RGBA32F were up to 135/255 away from the CPU reference
++ * (RGBA8 in the same scene: 1). */
++static bool
++radv_xclipse940_no_linear_filter(const struct radv_physical_device *pdev, VkFormat format)
++{
++   if (pdev->info.xclipse_model != AC_XCLIPSE_940)
++      return false;
++   if (vk_format_has_depth(format))
++      return true;
++
++   const struct util_format_description *desc = vk_format_description(format);
++   const int c = vk_format_get_first_non_void_channel(format);
++   if (!desc || c < 0 || desc->layout != UTIL_FORMAT_LAYOUT_PLAIN)
++      return false;
++   const struct util_format_channel_description *ch = &desc->channel[c];
++   return (ch->size == 32 && ch->type == UTIL_FORMAT_TYPE_FLOAT) ||
++          (ch->size == 16 && ch->normalized && ch->type != UTIL_FORMAT_TYPE_FLOAT);
+ }
+ 
+ static bool
+@@ -460,8 +481,9 @@
+             tiled |= VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_MINMAX_BIT;
+ 
+          if (vk_format_has_depth(format)) {
+-            tiled |= VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT |
+-                     VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_DEPTH_COMPARISON_BIT;
++            tiled |= VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_DEPTH_COMPARISON_BIT;
++            if (!radv_xclipse940_no_linear_filter(pdev, format))
++               tiled |= VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT;
+          }
+ 
+          /* Don't support blitting surfaces with depth/stencil. */
+@@ -492,7 +514,7 @@
+             linear |= VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_MINMAX_BIT;
+          }
+ 
+-         if (linear_sampling) {
++         if (linear_sampling && !radv_xclipse940_no_linear_filter(pdev, format)) {
+             linear |= VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT;
+             tiled |= VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT;
+          }
+@@ -1093,7 +1115,10 @@
+         (VK_FORMAT_FEATURE_2_COLOR_ATTACHMENT_BIT | VK_FORMAT_FEATURE_2_DEPTH_STENCIL_ATTACHMENT_BIT)) &&
+        !(image_flags & VK_IMAGE_CREATE_2_CUBE_COMPATIBLE_BIT_KHR) &&
+        !(image_usage & VK_IMAGE_USAGE_2_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR)) {
+-      sampleCounts |= VK_SAMPLE_COUNT_2_BIT | VK_SAMPLE_COUNT_4_BIT | VK_SAMPLE_COUNT_8_BIT;
++      sampleCounts |= VK_SAMPLE_COUNT_2_BIT | VK_SAMPLE_COUNT_4_BIT;
++      /* P7.0: no 8x on the Xclipse 940 (vendor ICD caps at 4x; 8x rendered garbage). */
++      if (pdev->info.xclipse_model != AC_XCLIPSE_940)
++         sampleCounts |= VK_SAMPLE_COUNT_8_BIT;
+    }
+ 
+    if (tiling == VK_IMAGE_TILING_LINEAR && vk_format_is_96bit(format)) {
+diff --git a/src/amd/vulkan/radv_image.c b/src/amd/vulkan/radv_image.c
+--- a/src/amd/vulkan/radv_image.c
++++ b/src/amd/vulkan/radv_image.c
+@@ -275,8 +275,10 @@
+    if (pdev->drirc.debug.disable_dcc_stores && (image->vk.usage & VK_IMAGE_USAGE_2_STORAGE_BIT_KHR))
+       return false;
+ 
+-   /* DCC MSAA can't work on GFX10.3 and earlier without FMASK. */
+-   if (image->vk.samples > 1 && pdev->info.gfx_level < GFX11 && (RADV_DEBUG(instance, NO_FMASK)))
++   /* DCC MSAA can't work on GFX10.3 and earlier without FMASK. P7.0: test use_fmask, not only the
++    * debug flag, so a GFX10_3 chip without FMASK (Xclipse 940) keeps DCC off its MSAA images too;
++    * with DCC, 4x MSAA read back wrong on the S721B. */
++   if (image->vk.samples > 1 && pdev->info.gfx_level < GFX11 && !pdev->use_fmask)
+       return false;
+ 
+    return radv_are_formats_dcc_compatible(pdev, pCreateInfo->pNext, format, image->vk.create_flags, sign_reinterpret);
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -2062,7 +2062,8 @@
+ static void
+ radv_get_physical_device_properties(struct radv_physical_device *pdev)
+ {
+-   VkSampleCountFlags sample_counts = 0xf;
++   /* P7.0: 1/2/4 on the Xclipse 940, like the vendor ICD (8x rendered garbage on the S721B). */
++   VkSampleCountFlags sample_counts = pdev->info.xclipse_model == AC_XCLIPSE_940 ? 0x7 : 0xf;
+ 
+    size_t max_descriptor_set_size = radv_max_descriptor_set_size();
+ 
+@@ -2446,7 +2447,8 @@
+ 
+       /* VK_EXT_sample_locations */
+       .sampleLocationSampleCounts = (pdev->info.gfx_level >= GFX10 ? VK_SAMPLE_COUNT_1_BIT : 0) |
+-                                    VK_SAMPLE_COUNT_2_BIT | VK_SAMPLE_COUNT_4_BIT | VK_SAMPLE_COUNT_8_BIT,
++                                    VK_SAMPLE_COUNT_2_BIT | VK_SAMPLE_COUNT_4_BIT |
++                                    (pdev->info.xclipse_model == AC_XCLIPSE_940 ? 0 : VK_SAMPLE_COUNT_8_BIT),
+       .maxSampleLocationGridSize = (VkExtent2D){2, 2},
+       .sampleLocationCoordinateRange = {0.0f, 0.9375f},
+       .sampleLocationSubPixelBits = 4,
+@@ -3161,9 +3163,15 @@
+                    pdev->info.gfx_level >= GFX11;
+ 
+    /* TODO: Investigate if NGG culling helps on GFX11. */
++   /* P7.0: NGG culling is off on the Xclipse 940 (a GFX11 shader core behind a GFX10_3 front
++    * end, like GFX11 itself where RADV already leaves it off). With it, any draw needing more than
++    * one wave lost the whole command buffer on the S721B; RADV_DEBUG=nonggc made 8- and 16-quad
++    * draws byte-identical to the vendor ICD, which also runs NGG in passthrough mode.
++    * RADV_PERFTEST=nggc still turns it back on for A/B. */
+    pdev->use_ngg_culling = pdev->use_ngg &&
+-                           (pdev->info.gfx_level == GFX10 ||
+-                            (pdev->info.gfx_level == GFX10_3 && pdev->info.family != CHIP_RAPHAEL_MENDOCINO) ||
++                           (((pdev->info.gfx_level == GFX10 ||
++                              (pdev->info.gfx_level == GFX10_3 && pdev->info.family != CHIP_RAPHAEL_MENDOCINO)) &&
++                             pdev->info.xclipse_model != AC_XCLIPSE_940) ||
+                             instance->perftest_flags & RADV_PERFTEST_NGGC) &&
+                            !(RADV_DEBUG(instance, NO_NGGC));
+ 
+diff --git a/src/amd/vulkan/radv_pipeline.c b/src/amd/vulkan/radv_pipeline.c
+--- a/src/amd/vulkan/radv_pipeline.c
++++ b/src/amd/vulkan/radv_pipeline.c
+@@ -249,6 +249,8 @@
+       return 0x1;
+    return nir_chase_binding(*src).success ? 0x2 : 0x3;
+ }
++
++int radv_xclipse_color32_mode(void); /* radv_pipeline_graphics.c */
+ 
+ void
+ radv_postprocess_nir(const struct radv_compiler_info *compiler_info, const struct radv_graphics_state_key *gfx_state,
+@@ -442,6 +444,8 @@
+          /* Xclipse 920: packed exports use GFX11 conventions (per-VGPR enable mask, no COMPR); a
+           * COMPR export is dropped. */
+          .gfx11_export_conventions = compiler_info->hw.gfx11_isa,
++         /* P7.0, see radv_xclipse_color32_mode() in radv_pipeline_graphics.c. */
++         .xclipse_fp16_unpacked = compiler_info->hw.xclipse940 && radv_xclipse_color32_mode() == 3,
+          .bc_optimize_for_persp = G_0286CC_PERSP_CENTER_ENA(stage->info.ps.spi_ps_input_ena) &&
+                                   G_0286CC_PERSP_CENTROID_ENA(stage->info.ps.spi_ps_input_ena),
+          .bc_optimize_for_linear = G_0286CC_LINEAR_CENTER_ENA(stage->info.ps.spi_ps_input_ena) &&
+diff --git a/src/amd/vulkan/radv_pipeline_graphics.c b/src/amd/vulkan/radv_pipeline_graphics.c
+--- a/src/amd/vulkan/radv_pipeline_graphics.c
++++ b/src/amd/vulkan/radv_pipeline_graphics.c
+@@ -103,7 +103,15 @@
+  * VGPR of a packed export (0.25/0.5/0.75/1.0 came out 40 80 40 80, or 40 80 00 ff with the P6.5
+  * bits 20+21). With mode 1, gl_FragCoord and varying shaders are byte-identical to stock and the
+  * P6.5 bits are no longer needed. Only FP16_ABGR was measured; the other packed 16-bit formats
+- * go the same way because ACO packs them the same way. */
++ * go the same way because ACO packs them the same way.
++ *
++ *   3        DEFAULT since P7.0: FP16_ABGR stays FP16_ABGR everywhere in RADV (register, RB+/SX
++ *            state), and ACO exports it as four unpacked f32 with EXP bit 23, exactly like the
++ *            vendor compiler (aco_compiler_options::xclipse_fp16_unpacked_export). The other packed
++ *            16-bit formats still go to 32_ABGR as in mode 1. Measured on the S721B: with mode 1
++ *            every blended FP16_ABGR target (RGBA8, BGRA8, SRGB, RGB10A2, RGBA16F...) produced
++ *            run-to-run different garbage; with mode 3 the single-blend probe matches the vendor
++ *            ICD. */
+ int radv_xclipse_color32_mode(void);
+ static unsigned radv_choose_spi_color_format_upstream(const struct radv_compiler_info *compiler_info,
+                                                       VkFormat vk_format, bool blend_enable,
+@@ -115,7 +123,7 @@
+    static int mode = -1;
+    if (mode < 0) {
+       const char *e = getenv("RADV_XCLIPSE_COLOR32");
+-      mode = e && e[0] ? atoi(e) : 1;
++      mode = e && e[0] ? atoi(e) : 3;
+    }
+    return mode;
+ }
+@@ -125,9 +133,13 @@
+                              bool blend_need_alpha)
+ {
+    unsigned cf = radv_choose_spi_color_format_upstream(compiler_info, vk_format, blend_enable, blend_need_alpha);
+-   if (compiler_info->hw.xclipse940 && radv_xclipse_color32_mode() != 0) {
++   const int mode = compiler_info->hw.xclipse940 ? radv_xclipse_color32_mode() : 0;
++   if (mode != 0) {
+       switch (cf) {
+       case V_028714_SPI_SHADER_FP16_ABGR:
++         if (mode != 3)
++            cf = V_028714_SPI_SHADER_32_ABGR;
++         break;
+       case V_028714_SPI_SHADER_UNORM16_ABGR:
+       case V_028714_SPI_SHADER_SNORM16_ABGR:
+       case V_028714_SPI_SHADER_UINT16_ABGR:
+diff --git a/src/amd/vulkan/radv_shader.c b/src/amd/vulkan/radv_shader.c
+--- a/src/amd/vulkan/radv_shader.c
++++ b/src/amd/vulkan/radv_shader.c
+@@ -3582,6 +3582,8 @@
+    options->check_ir = compiler_info->debug.check_ir;
+ }
+ 
++int radv_xclipse_color32_mode(void); /* radv_pipeline_graphics.c */
++
+ static inline void
+ radv_aco_fill_compiler_options(struct aco_compiler_options *aco_info, const struct radv_compiler_info *compiler_info,
+                                const struct radv_shader_stage_key *stage_key,
+@@ -3608,6 +3610,8 @@
+       aco_info->gfx_level = GFX11;
+    aco_info->has_vopd = aco_info->gfx_level >= GFX11 && !compiler_info->hw.gfx11_isa;
+    aco_info->no_delay_alu = compiler_info->hw.gfx11_isa;
++   /* P7.0, see radv_xclipse_color32_mode() in radv_pipeline_graphics.c. */
++   aco_info->xclipse_fp16_unpacked_export = compiler_info->hw.xclipse940 && radv_xclipse_color32_mode() == 3;
+ }
+ 
+ void

@@ -1,0 +1,116 @@
+diff --git a/src/amd/vulkan/radv_pipeline_graphics.c b/src/amd/vulkan/radv_pipeline_graphics.c
+--- a/src/amd/vulkan/radv_pipeline_graphics.c
++++ b/src/amd/vulkan/radv_pipeline_graphics.c
+@@ -93,10 +93,58 @@
+    }
+ }
+ 
++/* P6.9e (Xclipse 940), RADV_XCLIPSE_COLOR32:
++ *   0        upstream: 16-bit ABGR formats -> ACO packs RG/BA into two VGPRs (GFX11 style)
++ *   1        DEFAULT: packed 16-bit ABGR formats exported as 32_ABGR, four unpacked channels,
++ *            register says 32_ABGR
++ *   2        experiment: same export, SPI_SHADER_COL_FORMAT still written as FP16_ABGR
++ *            (radv_cmd_buffer.c), as the stock driver does; needs EXP bit 23 to work
++ * Measured on the S721B (data/devices/SM-S721B/2026-09-27-p69e-01): the 940 reads only the first
++ * VGPR of a packed export (0.25/0.5/0.75/1.0 came out 40 80 40 80, or 40 80 00 ff with the P6.5
++ * bits 20+21). With mode 1, gl_FragCoord and varying shaders are byte-identical to stock and the
++ * P6.5 bits are no longer needed. Only FP16_ABGR was measured; the other packed 16-bit formats
++ * go the same way because ACO packs them the same way. */
++int radv_xclipse_color32_mode(void);
++static unsigned radv_choose_spi_color_format_upstream(const struct radv_compiler_info *compiler_info,
++                                                      VkFormat vk_format, bool blend_enable,
++                                                      bool blend_need_alpha);
++
++int
++radv_xclipse_color32_mode(void)
++{
++   static int mode = -1;
++   if (mode < 0) {
++      const char *e = getenv("RADV_XCLIPSE_COLOR32");
++      mode = e && e[0] ? atoi(e) : 1;
++   }
++   return mode;
++}
++
+ static unsigned
+ radv_choose_spi_color_format(const struct radv_compiler_info *compiler_info, VkFormat vk_format, bool blend_enable,
+                              bool blend_need_alpha)
+ {
++   unsigned cf = radv_choose_spi_color_format_upstream(compiler_info, vk_format, blend_enable, blend_need_alpha);
++   if (compiler_info->hw.xclipse940 && radv_xclipse_color32_mode() != 0) {
++      switch (cf) {
++      case V_028714_SPI_SHADER_FP16_ABGR:
++      case V_028714_SPI_SHADER_UNORM16_ABGR:
++      case V_028714_SPI_SHADER_SNORM16_ABGR:
++      case V_028714_SPI_SHADER_UINT16_ABGR:
++      case V_028714_SPI_SHADER_SINT16_ABGR:
++         cf = V_028714_SPI_SHADER_32_ABGR;
++         break;
++      default:
++         break;
++      }
++   }
++   return cf;
++}
++
++static unsigned
++radv_choose_spi_color_format_upstream(const struct radv_compiler_info *compiler_info, VkFormat vk_format,
++                                      bool blend_enable, bool blend_need_alpha)
++{
+    const struct util_format_description *desc = radv_format_description(vk_format);
+    bool use_rbplus = compiler_info->hw.rbplus_allowed;
+    struct ac_spi_color_formats formats = {0};
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -13408,6 +13408,8 @@
+    return value;
+ }
+ 
++int radv_xclipse_color32_mode(void); /* radv_pipeline_graphics.c, P6.9e */
++
+ static void
+ radv_emit_fragment_output_state(struct radv_cmd_buffer *cmd_buffer)
+ {
+@@ -13416,6 +13418,17 @@
+ 
+    uint32_t col_format_compacted = radv_compact_spi_shader_col_format(cmd_buffer->state.spi_shader_col_format);
+ 
++   /* P6.9e, RADV_XCLIPSE_COLOR32=2: the shader exports 32_ABGR (four f32), the register says
++    * FP16_ABGR, as the stock driver programs it. Experiment only: this rewrites every 32_ABGR
++    * nibble, including targets that genuinely want 32_ABGR (fine for the RGBA8 probes). */
++   if (pdev->info.xclipse_model == AC_XCLIPSE_940 && radv_xclipse_color32_mode() == 2) {
++      for (unsigned i = 0; i < 8; i++) {
++         if (((col_format_compacted >> (4 * i)) & 0xf) == V_028714_SPI_SHADER_32_ABGR)
++            col_format_compacted = (col_format_compacted & ~(0xfu << (4 * i))) |
++                                   (V_028714_SPI_SHADER_FP16_ABGR << (4 * i));
++      }
++   }
++
+    const bool __p65_diag = pdev->info.xclipse_model == AC_XCLIPSE_940;
+    uint32_t __p65_cdw_before = 0;
+    if (__p65_diag) {
+diff --git a/src/amd/vulkan/radv_shader.h b/src/amd/vulkan/radv_shader.h
+--- a/src/amd/vulkan/radv_shader.h
++++ b/src/amd/vulkan/radv_shader.h
+@@ -550,7 +550,8 @@
+       uint32_t rbplus_allowed : 1;
+       uint32_t address_prt_wa_control_bit : 8;
+       uint32_t gfx11_isa : 1;
+-      uint32_t padding : 14;
++      uint32_t xclipse940 : 1; /* P6.9e: colour exports as 32_ABGR, see radv_pipeline_graphics.c */
++      uint32_t padding : 13;
+    } hw;
+ 
+    /* Misc values included as part of the cache key */
+diff --git a/src/amd/vulkan/radv_device.c b/src/amd/vulkan/radv_device.c
+--- a/src/amd/vulkan/radv_device.c
++++ b/src/amd/vulkan/radv_device.c
+@@ -1232,6 +1232,7 @@
+             .address_prt_wa_control_bit = pdev->info.address_prt_wa_control_bit,
+             .rbplus_allowed = pdev->info.rbplus_allowed,
+             .gfx11_isa = gfx11_isa,
++            .xclipse940 = pdev->info.xclipse_model == AC_XCLIPSE_940,
+          },
+       /* Misc values included as part of the cache key */
+       .key =

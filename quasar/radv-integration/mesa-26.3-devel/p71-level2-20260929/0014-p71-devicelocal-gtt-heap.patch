@@ -1,0 +1,35 @@
+From: Quasar
+Subject: [PATCH 0014] radv/xclipse: label the GTT-only heap DEVICE_LOCAL (p71a)
+
+On the Xclipse 940 (vram_size_kb == 0) the GTT heap is the only heap and it
+was created with flags 0, so no memory type was DEVICE_LOCAL. The existing
+Xclipse code that adds a DEVICE_LOCAL-only type, propagates DEVICE_LOCAL to
+the GTT types and adds the PAL-parity heap is gated on that heap flag and
+never ran. Mesa WSI (wsi_select_memory_type) then aborts with "No memory
+type found" inside the Winlator/GameNative Wrapper.
+
+Result: 9 types / 2 heaps. Level 1 unchanged (p70n vs p71a 220/220 byte
+identical, stock vs p71a 210/220 as before), ABI 9/3/0, P6 35/2/0,
+vk_ahb_probe 30/30. DXVK test renders on screen in GameNative at 60 fps.
+
+---
+ src/amd/vulkan/radv_physical_device.c | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -722,8 +722,13 @@
+    if (gtt_size > 0) {
+       gart_index = pdev->memory_properties.memoryHeapCount++;
+       pdev->heaps |= RADV_HEAP_GTT;
++      /* Xclipse (vram_size_kb == 0): GTT is the only heap and it is the GPU's memory, so label it
++       * DEVICE_LOCAL like the vendor does. Without it no type is DEVICE_LOCAL and Mesa WSI
++       * (wsi_select_memory_type) aborts in Winlator/GameNative. */
++      const bool xclipse_gtt_only = pdev->info.gfx11_shader_core && vram_index < 0 && !visible_vram_size;
+       pdev->memory_properties.memoryHeaps[gart_index] = (VkMemoryHeap){
+          .size = gtt_size,
+-         .flags = 0,
++         .flags = xclipse_gtt_only ? VK_MEMORY_HEAP_DEVICE_LOCAL_BIT : 0,
+       };
+    }

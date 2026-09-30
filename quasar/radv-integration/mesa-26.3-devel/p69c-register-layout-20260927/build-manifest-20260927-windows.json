@@ -1,0 +1,12 @@
+{
+    "mesa_commit":  "e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35",
+    "series":  "0001, p63/0002, 0003..0007 (ref); + 0008 header + 0009 (p69c)",
+    "ndk":  "r29",
+    "meson":  "1.12.1",
+    "ninja":  "1.13.2.git.kitware.jobserver-pipe-1",
+    "glslang":  "Glslang Version: 11:16.6.0",
+    "icd_ref_sha256":  "B723A35641CBFB17F6BC498EC23AB5AD233698C0E4FA4CCBC5BF1755CCBA1187",
+    "icd_p69c_sha256":  "EDDB637E92937BA96F9266D3BD602AC2AA04691938393C294880693E2F1A5731",
+    "vktri_sha256":  "4BDF4EC1DBE8946EB833A08AC430E089799B97F3E87F0B338C630FC46C7CF4D8",
+    "gpu_tested":  false
+}

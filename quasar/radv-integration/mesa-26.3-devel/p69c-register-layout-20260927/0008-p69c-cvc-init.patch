@@ -1,0 +1,38 @@
+diff --git a/src/amd/vulkan/radv_xclipse_ctxinit_940.h b/src/amd/vulkan/radv_xclipse_ctxinit_940.h
+--- a/src/amd/vulkan/radv_xclipse_ctxinit_940.h
++++ b/src/amd/vulkan/radv_xclipse_ctxinit_940.h
+@@ -13,6 +13,16 @@
+  * device's own kernel source, not observed on real hardware -- see radv_queue.c and
+  * quasar/docs/graphics-evidence.md, P6.3. */
+ /* 624 registers, 297 holes skipped, from sgpu clearstate_gfx10.h */
++/* P6.9c (2026-09-27): +8 registers NOT from clearstate_gfx10.h, marked "stock preamble" below.
++ * The GFX10 clearstate has no entry for PA_SC_TILE_STEERING_OVERRIDE nor for the Samsung-only
++ * CVC block at context dwords 0xdd..0xe3 (names/offsets from the S926B kernel's own
++ * gc_10_4_0_offset_m2.h; fields from gc_10_4_0_sh_mask_m2.h: CVC_CNTL has OP_MODE, BIN_SIZE_X/Y,
++ * BIN_COUNT_X/Y and ALLOW_SKIP_BIN). With CLEAR_STATE a no-op on MGFX and nothing else writing
++ * them, Quasar inherited whatever the previous GPU client left there. The Samsung stock ICD
++ * zeroes all eight in its preamble (P6.8 capture, stock-01-0000 dw 0x00cf and 0x012f);
++ * the values below are that capture, not a guess. PA_SC_CLIPRECT_*_EXT / UNNAMED in the P6.8
++ * decoder output are these same addresses under GFX10 names. Emitted only with
++ * RADV_XCLIPSE_CVCINIT=1 (radv_queue.c, patch 0009) until measured on the S926B. */
+ static const struct { uint32_t reg; uint32_t val; } radv_xclipse_ctx_init_940[] = {
+    {0x028000, 0x00000000}, /* DB_RENDER_CONTROL */
+    {0x028004, 0x00000000}, /* DB_COUNT_CONTROL */
+@@ -140,9 +150,17 @@
+    {0x028350, 0x00000000}, /* PA_SC_RASTER_CONFIG */
+    {0x028354, 0x00000000}, /* PA_SC_RASTER_CONFIG_1 */
+    {0x028358, 0x00000000}, /* PA_SC_SCREEN_EXTENT_CONTROL */
++   {0x02835C, 0x00000000}, /* PA_SC_TILE_STEERING_OVERRIDE -- stock preamble */
+    {0x028360, 0x00000000}, /* CP_PERFMON_CNTX_CNTL */
+    {0x028364, 0x00000000}, /* CP_RINGID */
+    {0x028368, 0x00000000}, /* CP_VMID */
++   {0x028374, 0x00000000}, /* CVC_CNTL -- stock preamble */
++   {0x028378, 0x00000000}, /* CVC_CNTL_2 -- stock preamble */
++   {0x02837C, 0x00000000}, /* CVC_VIZ_CNTL -- stock preamble */
++   {0x028380, 0x00000000}, /* CVC_VIZ_CNTL_2 -- stock preamble */
++   {0x028384, 0x00000000}, /* CVC_VIZ_OVERRIDE -- stock preamble */
++   {0x028388, 0x00000000}, /* CVC_VIZ_BUFFER_BASE_HI -- stock preamble */
++   {0x02838C, 0x00000000}, /* CVC_VIZ_BUFFER_BASE_LO -- stock preamble */
+    {0x0283A0, 0x00000000}, /* PA_SC_RIGHT_VERT_GRID */
+    {0x0283A4, 0x00000000}, /* PA_SC_LEFT_VERT_GRID */
+    {0x0283A8, 0x00000000}, /* PA_SC_HORIZ_GRID */

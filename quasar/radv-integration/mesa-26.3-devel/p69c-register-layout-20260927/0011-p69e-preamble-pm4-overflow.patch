@@ -1,0 +1,36 @@
+diff --git a/src/amd/vulkan/radv_queue.c b/src/amd/vulkan/radv_queue.c
+--- a/src/amd/vulkan/radv_queue.c
++++ b/src/amd/vulkan/radv_queue.c
+@@ -784,7 +784,17 @@
+    bool has_clear_state = pdev->info.has_clear_state;
+    int i;
+ 
+-   struct ac_pm4_state *pm4 = ac_pm4_create_sized(&pdev->info, false, 512, false);
++   /* P6.9e: the Xclipse ctx init tables (530: 535 regs, 940: 632 regs) are emitted into this
++    * same PM4 state. ac_pm4 only bounds-checks with assert(), compiled out with b_ndebug=true,
++    * so the upstream 512-dword size silently overflowed the heap by ~720 dwords on every
++    * vkCreateDevice (malloc_debug on the S721B: 2080-byte allocation, rear guard overwritten;
++    * symptoms: free(0x2a9) in ac_destroy_perfcounters, a SPIR-V module whose magic number was
++    * overwritten). Worst case is one 3-dword SET_CONTEXT_REG packet per table entry. */
++   const unsigned xclipse_ctx_init_dw =
++      radv_xclipse_needs_ctx_init(pdev)
++         ? 3 * MAX2(ARRAY_SIZE(radv_xclipse_ctx_init), ARRAY_SIZE(radv_xclipse_ctx_init_940))
++         : 0;
++   struct ac_pm4_state *pm4 = ac_pm4_create_sized(&pdev->info, false, 512 + xclipse_ctx_init_dw, false);
+    if (!pm4)
+       return;
+ 
+@@ -953,6 +963,13 @@
+    }
+ 
+    ac_pm4_finalize(pm4);
++   /* Release builds have no bounds check in ac_pm4: say so loudly if this ever overflows again. */
++   if (xclipse_ctx_init_dw)
++      fprintf(stderr, "amdgpu: Xclipse graphics preamble %u/%u PM4 dwords\n", (unsigned)pm4->ndw,
++              (unsigned)pm4->max_dw);
++   if (pm4->ndw > pm4->max_dw)
++      fprintf(stderr, "radv: graphics preamble PM4 overflow: %u dwords written, %u allocated\n",
++              (unsigned)pm4->ndw, (unsigned)pm4->max_dw);
+    ac_pm4_emit_commands(cs->b, pm4);
+    ac_pm4_free_state(pm4);
+ 

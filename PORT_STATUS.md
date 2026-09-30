@@ -1,6 +1,109 @@
 # Quasar — estado consolidado do port
 
-## Marco atual (2026-09-24, P6.9 parte 2): padrão por tile identificado, dois fixes de cache-policy (ainda não é a causa)
+## Marco atual (2026-09-29, P7.1): Nível 2 — imagem na tela no GameNative
+
+**PROVEN no SM-S721B** (`icd_p71a.so`, patch 0014, pacote `quasar940-p71a.zip`, nome
+"Quasar940-P71"). Um teste DX11 (DXVK) roda na tela no GameNative (`app.gamenative`,
+contêiner Bionic, driver gráfico `wrapper-gamenative`, versão Quasar940-P71) a 60 fps,
+com o driver carregado pelo adrenotools como módulo HAL.
+
+Bug corrigido: no 940 o heap GTT é o único heap e era criado com flags 0, então nenhum tipo
+de memória era DEVICE_LOCAL. A WSI do Mesa no Wrapper abortava em `wsi_select_memory_type`
+("No memory type found"). Agora: 9 tipos / 2 heaps, como o stock. Nível 1 inalterado (p70n vs
+p71a 220/220 byte a byte; stock vs p71a 210/220), compute ABI `9/3/0`, P6 `35/2/0`,
+`vk_ahb_probe` 30/30 (import AHB OPTIMAL/LINEAR, dma-heap, fd opaco, export AHB; o stock faz
+22/3). No Winlator Ludashi 4.1 (`com.ludashi.benchmark`) o teste fecha em
+`vkGetPhysicalDeviceSurfaceFormatsKHR` também com o driver Samsung: é configuração
+do app, não do driver.
+
+[Resultados](data/devices/SM-S721B/2026-09-29-level2-gamenative) ·
+[sondas AHB](data/devices/SM-S721B/2026-09-29-level2-probes) ·
+[patch 0014](quasar/radv-integration/mesa-26.3-devel/p71-level2-20260929/0014-p71-devicelocal-gtt-heap.patch)
+
+## Marco anterior (2026-09-28, P7.0): Nível 1 — 210/220 resultados gráficos idênticos ao stock
+
+**PROVEN no SM-S721B, sem nenhuma variável de ambiente** (`icd_p70n.so`, patch 0013).
+Bateria nova `quasar/tools/vk-scenes.c` (57 cenas: texturas, depth/stencil, blending,
+MSAA, indexado/instancing/indirect, MRT, clears, cópias, blits), cada uma comparada byte a
+byte com o driver Samsung: **69/220 → 210/220**; os 10 restantes são capacidade que o stock
+não tem, valores fora do intervalo ou ±1 de arredondamento em blit/resolve/aniso.
+
+Nove bugs corrigidos: runs de registros DB espalhados pelo mapa MGFX (depth apagava a cor),
+alfa forçado pelo bit 20 de P6.5, NGG culling (draws grandes perdidos), blending com
+32_ABGR (agora FP16_ABGR + export 4×f32 com bit 23, como o stock), pares de VGPR no mesmo
+banco no export, FMASK/DCC em MSAA, `CB_COLOR_ATTRIB` Samsung para 2×, alpha-to-coverage e
+depth bias D16. Filtro linear em 16-bit norm/32-bit float/depth e MSAA 8× removidos (o
+hardware não faz; o stock também não anuncia). Compute ABI `9/3/0`, P6 `35/2/0`, triângulo
+alternado 10/10, tudo determinístico em execução repetida.
+
+[Resultados](data/devices/SM-S721B/2026-09-28-p70-level1/RESULTS.md) ·
+[patch e ferramentas](quasar/radv-integration/mesa-26.3-devel/p70-level1-20260927/README.md)
+
+## Marco anterior (2026-09-27, P6.9f): cor real e heap corrigidos — shaders de cor idênticos ao stock
+
+**PROVEN no SM-S721B, sem nenhuma variável de ambiente** (`icd_p69f.so`, patches 0010–0012):
+
+- **Export de cor (0012):** o 940 só lê o primeiro VGPR de um export 16-bit empacotado
+  (`0.25/0.5/0.75/1.0` saía `40 80 40 80`). No 940 os formatos 16-bit ABGR passam a
+  `32_ABGR` (quatro canais sem empacotar). `const4`, gradiente de `gl_FragCoord`, varying
+  interpolado e o triângulo: **0 pixels diferentes do stock** em 12/12 comparações. O "fix"
+  de P6.5 (bits 20+21) forçava B=0/A=1 e era coincidência do vermelho.
+- **Heap (0011):** o preâmbulo gráfico (1201 dwords medidos) era escrito num buffer de 512;
+  `ac_pm4` só checa com `assert`, desligado em release. 689 dwords sobre o heap em todo
+  `vkCreateDevice` desde P6.3 — a causa do `free(0x2a9)` e do SPIR-V corrompido.
+  malloc_debug: 20/20 corrompidos antes, 0 depois.
+- **Compute com os scripts originais:** ABI `9/3/0` e P6 `35/2/0`, idênticos ao S926B P5.2.
+
+[Resultados](data/devices/SM-S721B/2026-09-27-p69f-01/RESULTS.md) ·
+[patches](quasar/radv-integration/mesa-26.3-devel/p69c-register-layout-20260927/README.md)
+
+## Marco anterior (2026-09-27, P6.9d): CVC ligado por padrão; export de cor não constante quebrado; heap corrompido
+
+- **CVC por padrão (patch 0010), PROVEN no S721B:** sem nenhuma variável, 50/50 triângulos
+  corretos; com `RADV_XCLIPSE_CVCINIT=0`, 14/20, com as falhas de P6.7–P6.9.
+- **Não há sombreamento 2×2:** com saída dependente do pixel o Quasar faz `fs=4096` como o
+  stock; `312`/`1024` só aparecem com cor constante.
+- **Novo bloqueio real:** com `gl_FragCoord` ou um varying na cor, a imagem sai errada
+  (R e B sempre 0). Só a cor constante de P6.5 estava certa. Anterior a P6.9c (mesmo
+  padrão no `icd_ref`). Bloqueia qualquer shader real.
+- **Compute sem regressão** (ABI `9/3/0` idêntico ao S926B; P6 `34/1/2`, as 2 falhas
+  explicadas por crash de CPU). Dois crashes pré-existentes no S721B: `free(0x2a9)` em
+  `ac_destroy_perfcounters` e SPIR-V com número mágico sobrescrito — corrupção de heap.
+
+[Resultados](data/devices/SM-S721B/2026-09-27-p69d-01/RESULTS.md)
+
+## Marco anterior (2026-09-27, P6.9c): causa da variabilidade do rasterizador encontrada — bloco CVC Samsung não inicializado
+
+**PROVEN no SM-S721B; confirmação no SM-S926B pendente.** Os dwords de contexto
+`0xdd..0xe3`, que o decoder de P6.8 chamava `PA_SC_CLIPRECT_*_EXT`/`UNNAMED`, são
+no 940 o bloco exclusivo Samsung `CVC_*` (binning com buffer de visibilidade e
+`ALLOW_SKIP_BIN`), segundo o próprio `gc_10_4_0_offset_m2.h`/`_sh_mask_m2.h` do
+kernel. O stock os zera no preâmbulo; o Quasar nunca os escrevia, e como
+`CLEAR_STATE` é no-op no MGFX, herdava o estado do cliente anterior.
+
+Com eles e `PA_SC_TILE_STEERING_OVERRIDE` zerados no ctx init
+(`RADV_XCLIPSE_CVCINIT=1`): **143/143** triângulos corretos (pequeno e grande),
+contra **50/67** sem o fix. Depois de uma execução stock: 0/141 falhas com o fix
+e 16/62 sem ele (Fisher ≈ 10⁻⁹). As falhas sem o fix reproduzem as assinaturas de
+P6.7–P6.9: `fs=206`/`red=752`, `fs=704`, zero fragmentos e travamentos.
+
+**Corrige a leitura de P6.7–P6.9:** com imagem 100% correta, o Quasar conta
+`fs=312` (pequeno) e `fs=1024` (grande), ~1/4 do stock. `312` era cobertura
+completa; só `186`/`206`/`704`/`544`/`128` eram parciais. Possível sombreamento
+2×2, NÃO TESTADO.
+
+A mesma sessão auditou o layout de registradores contra o header do 940:
+[auditoria](quasar/docs/register-layout-audit-20260927.md). O fix #1 de P6.9
+(posições GFX11 em `CB_RMI_GL2_CACHE_CONTROL`) contradiz o header e a captura
+stock; `SPI_SHADER_PGM_RSRC4_GS` era escrito no layout errado (`0x003cffff`).
+Os dois têm knob (`RMILAYOUT`, `RSRC4GS`): sem regressão sobre o CVC, sem efeito
+no sintoma. Os três knobs seguem desligados por padrão até a confirmação no S926B
+e a regressão compute P5.2.
+
+[Resultados e dados brutos](data/devices/SM-S721B/2026-09-27-p69c-01/RESULTS.md) ·
+[patches, build e scripts](quasar/radv-integration/mesa-26.3-devel/p69c-register-layout-20260927/README.md)
+
+## Marco anterior (2026-09-24, P6.9 parte 2): padrão por tile identificado, dois fixes de cache-policy (ainda não é a causa)
 
 **P6.9 permanece ANALYZED / OPEN.** Corrige a leitura de P6.7: rodando
 `QUASAR_BIG_TRIANGLE=1` (sem ápice estreito na viewport), o mesmo tipo de
