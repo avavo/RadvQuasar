@@ -1,0 +1,241 @@
+p71e - fuente original (SM-S721B), SOLO REFERENCIA: no forma parte de la serie.
+
+Es el diff exacto con el que se compilo icd_p71e.so (2026-10-01), contra el arbol con
+0001-0013 + 0014 + 0015 (sin el 0016/RMILAYOUT del SM-S926B). El patch activo es
+0017-p71f-foreign-dmabuf-policy.patch, una reconstruccion funcional de esta misma politica.
+Se deja aqui para comparar las dos implementaciones (p. ej. lectura del exportador:
+open/read de /proc/self/fdinfo aqui, fopen/sscanf en 0017).
+
+Verificado en el dispositivo: GameNative TestD3D (x86 DX9) a 55-60 fps con
+WRAPPER_RESOURCE_TYPE=auto (antes 1,6 fps); vk_ahb_probe 22/3; Nivel 1 220/220 vs p71b.
+
+: Quasar
+Subject: [PATCH 0016] radv/xclipse: imported memory like the vendor driver, so Wrapper "auto" uses opaque fd (p71e)
+
+32-bit games under WoW64 ran at 1.6 fps in GameNative (TestD3D, x86 DX9) with the
+Wrapper's default "auto" memory backend and at 60 fps with "opaque". With map_memory_placed
+enabled by Wine, wrapper_AllocateMemory replaces every host-visible allocation, per
+allocation, with: dma-heap (/dev/dma_heap/system-uncached + vkGetMemoryFdPropertiesKHR +
+import into the first type it returns) -> AHB export -> opaque fd. It moves to the next
+backend when a step fails. Only opaque fd uses native RADV BOs; imported foreign memory is
+very slow on the 940 (physical cause not isolated).
+
+The vendor driver makes "auto" end in opaque fd. This patch does the same on gfx11_shader_core
+(Xclipse):
+- memory_types_import: vkGetMemoryFdPropertiesKHR(DMA_BUF) and
+  vkGetAndroidHardwareBufferPropertiesANDROID offer no host-visible type. Swapchain AHB
+  imports only need DEVICE_LOCAL.
+- vkAllocateMemory refuses dma-buf/AHB imports and AHB exports into host-visible types.
+- vkGetMemoryFdPropertiesKHR refuses dma-bufs whose exporter (/proc/self/fdinfo exp_name)
+  is not drm/amdgpu/sgpu, i.e. dma-heap or gralloc buffers. It logs once to stderr.
+RADV_XCLIPSE_IMPORT_HOST_VISIBLE=1 or debug.radv_xclipse_import_host_visible=1 restores the
+upstream behaviour.
+
+Result on SM-S721B:
+- GameNative TestD3D at 60 fps with "auto" (log: "refusing foreign dma-buf (exporter
+  'system-uncached')"). Forcing "dmabuf" or "ahb" now fails allocation, as with the vendor
+  driver.
+- vk_ahb_probe 22/3, the same profile as the vendor driver (T5 dma-heap and T7 AHB export
+  refused).
+- Level 1 220/220 vs p71b, stock 210/220; ABI 9/3/0, P6 35/2/0.
+
+Analysis: quasar/docs/level2-20260929/informe-opus-wrapper-auto.md.
+
+---diff --git a/src/amd/vulkan/radv_android.c b/src/amd/vulkan/radv_android.c
+index 249ddb0..002ea7d 100644
+--- a/src/amd/vulkan/radv_android.c
++++ b/src/amd/vulkan/radv_android.c
+@@ -425,7 +425,8 @@ radv_GetAndroidHardwareBufferPropertiesANDROID(VkDevice device_h, const struct A
+    uint32_t memory_types = (1u << pdev->memory_properties.memoryTypeCount) - 1;
+ 
+    pProperties->allocationSize = lseek(dma_buf, 0, SEEK_END);
+-   pProperties->memoryTypeBits = memory_types & ~pdev->memory_types_32bit;
++   /* memory_types_import drops the host-visible types on Xclipse (vendor parity). */
++   pProperties->memoryTypeBits = memory_types & ~pdev->memory_types_32bit & pdev->memory_types_import;
+ 
+    return VK_SUCCESS;
+ }
+diff --git a/src/amd/vulkan/radv_device.c b/src/amd/vulkan/radv_device.c
+index 157736d..6184de4 100644
+--- a/src/amd/vulkan/radv_device.c
++++ b/src/amd/vulkan/radv_device.c
+@@ -11,10 +11,12 @@
+ #include <errno.h>
+ #include <fcntl.h>
+ #include <stdbool.h>
++#include <stdio.h>
+ #include <string.h>
+ 
+ #ifdef __linux__
+ #include <sys/inotify.h>
++#include <unistd.h>
+ #endif
+ 
+ #include "layers/radv_app_workarounds.h"
+@@ -1899,6 +1901,44 @@ radv_GetMemoryFdKHR(VkDevice _device, const VkMemoryGetFdInfoKHR *pGetFdInfo, in
+    return VK_SUCCESS;
+ }
+ 
++/* Xclipse: true when the dma-buf was NOT exported by a GPU/DRM driver, i.e. it comes from a
++ * dma-heap (/dev/dma_heap/system[-uncached]), ION or gralloc. The exporter name is read from
++ * /proc/self/fdinfo ("exp_name:"); drm_gem_prime_export() reports "drm", vendor kernels may use
++ * the module name. Anything unreadable counts as foreign. Copies the exporter name to exp_name.
++ */
++static bool
++radv_xclipse_dmabuf_is_foreign(int fd, char *exp_name, size_t exp_name_size)
++{
++   snprintf(exp_name, exp_name_size, "?");
++#ifdef __linux__
++   char path[64];
++   char buf[1024];
++
++   snprintf(path, sizeof(path), "/proc/self/fdinfo/%d", fd);
++   int info_fd = open(path, O_RDONLY | O_CLOEXEC);
++   if (info_fd < 0)
++      return true;
++   ssize_t n = read(info_fd, buf, sizeof(buf) - 1);
++   close(info_fd);
++   if (n <= 0)
++      return true;
++   buf[n] = '\0';
++
++   const char *p = strstr(buf, "exp_name:");
++   if (!p)
++      return true;
++   p += strlen("exp_name:");
++   while (*p == ' ' || *p == '\t')
++      p++;
++   size_t len = strcspn(p, "\n");
++   snprintf(exp_name, exp_name_size, "%.*s", (int)len, p);
++
++   return !(strncmp(p, "drm", 3) == 0 || strncmp(p, "amdgpu", 6) == 0 || strncmp(p, "sgpu", 4) == 0);
++#else
++   return false;
++#endif
++}
++
+ static uint32_t
+ radv_compute_valid_memory_types_attempt(struct radv_physical_device *pdev, enum radeon_bo_domain domains,
+                                         enum radeon_bo_flag flags, enum radeon_bo_flag ignore_flags)
+@@ -1956,10 +1996,42 @@ radv_GetMemoryFdPropertiesKHR(VkDevice _device, VkExternalMemoryHandleTypeFlagBi
+    case VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT: {
+       enum radeon_bo_domain domains;
+       enum radeon_bo_flag flags;
++
++      /* Xclipse: refuse foreign dma-bufs here. The Wrapper's "auto" memory backend (used for ALL
++       * host-visible memory of 32-bit games under WoW64) allocates from /dev/dma_heap, calls this,
++       * and imports into the first type of memoryTypeBits with any of DL|HV|HC, ignoring the type
++       * the app asked for. Returning only non-host-visible bits (p71d) was not enough: it just
++       * imported into the DEVICE_LOCAL-only type and 32-bit games stayed at 1.6 fps. Failing here
++       * makes "auto" fall back to AHB (refused in radv_alloc_memory) and then to the opaque-fd
++       * backend (native BOs, 60 fps). Checked before buffer_get_flags_from_fd to skip a PRIME
++       * import of the whole heap buffer. RADV_XCLIPSE_IMPORT_HOST_VISIBLE=1 disables it. */
++      if (pdev->memory_types_import != ~0u) {
++         char exp_name[64];
++         if (radv_xclipse_dmabuf_is_foreign(fd, exp_name, sizeof(exp_name))) {
++            static bool logged = false;
++            if (!logged) {
++               logged = true;
++               fprintf(stderr,
++                       "radv: Xclipse: refusing foreign dma-buf (exporter '%s') in "
++                       "vkGetMemoryFdPropertiesKHR; Wrapper 'auto' falls back to opaque fd.\n",
++                       exp_name);
++            }
++            return VK_ERROR_INVALID_EXTERNAL_HANDLE;
++         }
++      }
++
+       if (!device->ws->buffer_get_flags_from_fd(device->ws, fd, &domains, &flags))
+          return vk_error(device, VK_ERROR_INVALID_EXTERNAL_HANDLE);
+ 
+-      pMemoryFdProperties->memoryTypeBits = radv_compute_valid_memory_types(pdev, domains, flags);
++      uint32_t bits = radv_compute_valid_memory_types(pdev, domains, flags);
++      if (pdev->memory_types_import != ~0u) {
++         /* Xclipse: no host-visible types for imports (see memory_types_import). */
++         bits &= pdev->memory_types_import;
++         if (!bits)
++            bits = BITFIELD_MASK(pdev->memory_properties.memoryTypeCount) & pdev->memory_types_import &
++                   ~pdev->memory_types_32bit & ~pdev->memory_types_protected;
++      }
++      pMemoryFdProperties->memoryTypeBits = bits;
+       return VK_SUCCESS;
+    }
+    default:
+diff --git a/src/amd/vulkan/radv_device_memory.c b/src/amd/vulkan/radv_device_memory.c
+index 8716137..ec79b78 100644
+--- a/src/amd/vulkan/radv_device_memory.c
++++ b/src/amd/vulkan/radv_device_memory.c
+@@ -106,6 +106,21 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
+       return VK_SUCCESS;
+    }
+ 
++   /* Xclipse: refuse dma-buf/AHB imports and AHB exports into host-visible types, like the vendor
++    * driver. The Wrapper's "auto" memory backend tries dma-heap import, then AHB export, then opaque
++    * fd, and moves on when vkAllocateMemory fails; only the opaque-fd backend keeps 32-bit games
++    * fast. See memory_types_import. */
++   {
++      const struct radv_physical_device *pdev = radv_device_physical(device);
++      const bool dmabuf_import =
++         import_info && import_info->handleType == VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT;
++      const bool ahb_export =
++         export_info && (export_info->handleTypes & VK_EXTERNAL_MEMORY_HANDLE_TYPE_ANDROID_HARDWARE_BUFFER_BIT_ANDROID);
++      if (!is_internal && !(pdev->memory_types_import & BITFIELD_BIT(pAllocateInfo->memoryTypeIndex)) &&
++          (dmabuf_import || ahb_import_info || ahb_export))
++         return vk_error(device, ahb_export ? VK_ERROR_OUT_OF_DEVICE_MEMORY : VK_ERROR_INVALID_EXTERNAL_HANDLE);
++   }
++
+    mem = vk_zalloc2(&device->vk.alloc, pAllocator, sizeof(*mem), 8, VK_SYSTEM_ALLOCATION_SCOPE_OBJECT);
+    if (mem == NULL)
+       return vk_error(device, VK_ERROR_OUT_OF_HOST_MEMORY);
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index d54b9ca..00d4cf3 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -944,6 +944,31 @@ radv_physical_device_init_mem_types(struct radv_physical_device *pdev)
+       if (pdev->memory_flags[i] & RADEON_FLAG_ENCRYPTED)
+          pdev->memory_types_protected |= BITFIELD_BIT(i);
+    }
++
++   /* Xclipse: like the vendor driver, offer no host-visible type for imported dma-bufs and AHBs.
++    * The Winlator/GameNative Wrapper backs all host-visible memory with such imports when they
++    * are offered ("auto" picks dma-heap, then AHB) and 32-bit games then crawl (TestD3D 1.6 fps
++    * vs 60 fps on the opaque-fd backend, which "auto" falls back to when imports cannot be
++    * host-visible). Swapchain AHB imports only need a device-local type.
++    * RADV_XCLIPSE_IMPORT_HOST_VISIBLE=1 or debug.radv_xclipse_import_host_visible=1 restores
++    * the upstream behaviour. */
++   pdev->memory_types_import = ~0u;
++   if (pdev->info.gfx11_shader_core) {
++      int hv = 0;
++      const char *e = getenv("RADV_XCLIPSE_IMPORT_HOST_VISIBLE");
++      if (e) {
++         hv = atoi(e);
++      }
++#ifdef __ANDROID__
++      else {
++         char pbuf[PROP_VALUE_MAX] = {0};
++         if (__system_property_get("debug.radv_xclipse_import_host_visible", pbuf) > 0 && pbuf[0])
++            hv = atoi(pbuf);
++      }
++#endif
++      if (!hv)
++         pdev->memory_types_import = ~pdev->memory_types_host_visible;
++   }
+ }
+ 
+ static void
+diff --git a/src/amd/vulkan/radv_physical_device.h b/src/amd/vulkan/radv_physical_device.h
+index 88f9b92..83f1195 100644
+--- a/src/amd/vulkan/radv_physical_device.h
++++ b/src/amd/vulkan/radv_physical_device.h
+@@ -163,6 +163,11 @@ struct radv_physical_device {
+    /* Bitmask of memory types that are protected. */
+    uint32_t memory_types_protected;
+ 
++   /* Memory types offered when importing a dma-buf or AHB (memoryTypeBits of
++    * vkGetMemoryFdPropertiesKHR / vkGetAndroidHardwareBufferPropertiesANDROID). ~0 upstream; on
++    * Xclipse only the non-host-visible types, see radv_physical_device_init_mem_types(). */
++   uint32_t memory_types_import;
++
+ #ifndef _WIN32
+    int available_nodes;
+    drmPciBusInfo bus_info;
