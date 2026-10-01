@@ -18,8 +18,18 @@ Explicit environment `=0` takes precedence over property `=1`.
 **PROVEN on SM-S926B** for API policy, native DMA_BUF roundtrip, opaque placed
 mapping + GPU transfers, AHB direct/blit image transfers and regressions.
 220/220 readbacks equal to 0016; 210/220 against stock; ABI 9/3/0, P6 35/2/0.
-**32-bit game FPS / actual Wrapper auto fallback: NOT TESTED.**
+**0017 game FPS / actual Wrapper auto fallback on SM-S926B: NOT TESTED.**
 
 This is a functional reconstruction from the supplied binary and the
 collaborator's report, not a claim of identical original source or bytes.
+The original source was subsequently published in PR #4 as
+[`p71e-original-source.diff`](p71e-original-source.diff), against 0001–0015
+without our 0016. It is **reference only, not another patch to apply**.
+
+The original p71e restored TestD3D x86/DX9 from 1.6 to 55–60 fps with "auto"
+on SM-S721B (GameNative, Proton 10 ARM64EC, DXVK 2.7.1). The improvement is
+attributed to the memory fix ported in 0017, but does not measure 0017 FPS.
+The principal default policy matches; model gates, fallback masks, allocation
+edge cases and parser details differ. Keep 0017 and RMILAYOUT=1 active.
+[Source comparison and result scope](../../../docs/p71e-source-review-20261001.md).
 [Evidence and commands](../../../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).

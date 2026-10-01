@@ -9,6 +9,16 @@ Workspace canônico `C:/Users/usuario/Documents/Quasar`; o caminho
 foi restaurado como junction para o canônico. Ambos acessam os mesmos
 arquivos/Git, portanto documentos e código ficam alinhados automaticamente.
 
+## P7.1e confirmado: fix de memória, TestD3D x86 e fonte original
+
+**Ganho atribuído ao fix p71e incorporado no 0017:** TestD3D x86/DX9 passou
+de 1,6 para 55–60 fps em `auto`, com p71e original no **S721B**,
+GameNative/Bionic, Proton 10 ARM64EC e DXVK 2.7.1. O PR #4 publicou a fonte
+original como referência; a série ativa não muda. O resultado confirma o
+mecanismo nesse cenário, não FPS de GTA SA ou do ZIP 0017 no S926B.
+[Relato](../data/devices/SM-S721B/2026-09-29-level2-gamenative/RESULTS.md) ·
+[comparação das fontes e diagnóstico GTA SA](../quasar/docs/p71e-source-review-20261001.md).
+
 ## P71f / 0017: política de memória p71e integrada
 
 **Série vigente 0001–0017.** Foreign DMA_BUF e AHB host-visible recusados,
@@ -17,8 +27,11 @@ S926B: opaque placed/CPU↔GPU, dma-buf nativo roundtrip, AHB 14/14, triângulo
 10/10; Nível 1 220/220 contra 0016 e 210/220 contra stock, ABI 9/3/0,
 P6 35/2/0. Replay pristine dos 17 patches: 98 arquivos iguais ao build.
 ZIP stripped validado por HAL; pacote em Downloads, sem instalação nos apps.
-**FPS/Wine/WoW64/auto real do Wrapper: NOT TESTED**; fonte original ausente,
-reconstrução funcional, não identidade binária. P7.2 mantém os mesmos limites.
+**FPS do 0017/Wine/WoW64/auto real do Wrapper no S926B: NOT TESTED**;
+fonte original agora disponível, sem identidade de implementação/binário.
+GTA SA parou antes do Vulkan (`wine` não encontrado, status 255). O ZIP
+v0.1.7 contém o SO 0017 correto; identidade do driver instalado ainda não
+confirmada por hash. P7.2 mantém os mesmos limites.
 [Fix e A/B](../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
 
 ## Atualização P7.2: auditoria 64-bit, compatibilidade OPEN
@@ -50,11 +63,12 @@ Nível 2 medido no S721B:
 | Cor | idêntica ao stock com `gl_FragCoord`, varyings e constantes (export 4×f32) | [P6.9f](../data/devices/SM-S721B/2026-09-27-p69f-01/RESULTS.md) |
 | Nível 1 | 210/220 resultados de 57 cenas idênticos byte a byte ao driver Samsung; os 10 restantes não são bugs | [P7.0](../data/devices/SM-S721B/2026-09-28-p70-level1/RESULTS.md) |
 | Nível 2 | DX9, DX10, DX11, DX12, Vulkan e OpenGL (Zink) na tela no GameNative, 60 fps | [P7.1](../data/devices/SM-S721B/2026-09-29-level2-gamenative/RESULTS.md) |
+| Memória x86 / auto | TestD3D DX9 55–60 fps com p71e original no S721B; fix portado no 0017 | [P7.1e e revisão](../quasar/docs/p71e-source-review-20261001.md) |
 | Compute | ABI `9/3/0`, P6 `35/2/0` (= P5.2 no S926B) | idem |
 
 Aberto: TF e compute-image padrão (P7.2); regenerar o patch 0014; Nível 2 no
-SM-S926B. Fix de política de memória integrado no 0017; validação de FPS em
-jogos x86 de 32 bits continua pendente (contorno histórico: "opaque"). Lista completa em
+SM-S926B. Fix de política de memória integrado no 0017 e mecanismo confirmado
+com p71e no S721B; FPS do 0017/jogos no S926B continua pendente. Lista completa em
 [`../quasar/docs/graphics-evidence.md`](../quasar/docs/graphics-evidence.md) §6.
 
 ## Resultado anterior (2026-09-22): controle stock e captura PM4/shaders

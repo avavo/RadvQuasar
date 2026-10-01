@@ -9,6 +9,12 @@ Checagem adicional reaberta depois: [ZIP p71e de Soula](../2026-10-01-p71e-packa
 Política foreign-FD/AHB/opaque provada, fix ausente da série, FPS 32-bit não
 medido. Não altera os resultados P7.2 nem o ICD desta matriz.
 
+> Atualização posterior: o fix foi integrado no 0017 e seus probes P7.2
+> mantiveram os mesmos resultados. O PR #4 confirmou TestD3D x86 55–60 fps
+> em auto com p71e original no S721B; ganho atribuído ao fix portado, sem
+> fechar TF/imagens ou medir FPS do 0017 no S926B. A fonte original agora
+> está disponível como referência. [Escopo vigente](../../../../quasar/docs/p71e-source-review-20261001.md).
+
 ## Identidade e integridade
 
 SM-S926B (Galaxy S24 Plus), serial `RQCWC05E23D`, Android 16,

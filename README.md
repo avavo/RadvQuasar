@@ -18,8 +18,9 @@ repository alone, it reproduces the same results on both:
   uint clears, ±1 LSB in blit/resolve, anisotropic filter parameters).
 - **Level 2:** DX9, DX10, DX11, DX12 (vkd3d), Vulkan and OpenGL (Zink) tests
   render on screen at 60 fps in GameNative (measured on the SM-S721B), with
-  the driver loaded by adrenotools. 32-bit x86 games are slow with the
-  Wrapper's imported memory ("opaque" works around it).
+  the driver loaded by adrenotools. The p71e memory fix also restores
+  TestD3D x86/DX9 from 1.6 to 55–60 fps with Wrapper memory set to "auto"
+  on SM-S721B (Proton 10 ARM64EC, DXVK 2.7.1).
 - The first-triangle variability of P6.2–P6.9 had one cause: the Samsung-only
   `CVC_*` binning block was never initialized and inherited the previous GPU
   client's state. Switching its initialization off brings the old failures
@@ -42,10 +43,17 @@ as patch 0017, preserving our 0016/RMILAYOUT default. Foreign dma-buf and
 host-visible AHB rejection, opaque placed GPU transfers, native dma-buf
 roundtrip and AHB images pass on SM-S926B. 220/220 readbacks equal to 0016,
 210/220 against stock; ABI/P6 unchanged. The stripped package loads via HAL.
-**32-bit game FPS and actual Wrapper auto fallback remain NOT TESTED.**
+The measured x86 improvement is attributed to the p71e memory fix ported
+in 0017; the measurement used the original p71e binary on SM-S721B.
+**0017 game FPS and actual Wrapper auto fallback on SM-S926B remain NOT TESTED.**
+The original source is now published as reference, with implementation
+differences documented in the [source review](quasar/docs/p71e-source-review-20261001.md).
 [Fix and evidence](data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
 
-Open: those two execution failures, 32-bit game validation of the memory fix and the items in
+The GTA SA launch attempt on SM-S926B failed to find Wine 9.2 before Vulkan
+started; it is not evidence of a driver failure or a bad driver ZIP.
+
+Open: those two execution failures, game validation of 0017 on SM-S926B and the items in
 [quasar/docs/graphics-evidence.md](quasar/docs/graphics-evidence.md) §6. Not a
 conformant (CTS) driver.
 

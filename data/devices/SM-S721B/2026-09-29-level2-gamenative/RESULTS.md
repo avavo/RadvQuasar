@@ -69,7 +69,17 @@ GTT (único heap del 940) se creaba con flags 0. Patch 0014 lo etiqueta DEVICE_L
 - **Logs del Wrapper:** los procesos gráficos de Wine mandan stdout a /dev/null; usar
   `WRAPPER_LOG_FILE=/proc/self/fd/2`.
 
-## 2026-10-01: p71e — "auto" fluido (misma política que el patch 0017)
+## 2026-10-01: p71e — "auto" fluido (política principal portada en 0017)
+
+**Alcance:** ICD p71e original, SM-S721B / Xclipse 940, GameNative/Bionic,
+`wrapper-gamenative`, Proton 10.0 ARM64EC, DXVK 2.7.1, TestD3D x86/DX9.
+La mejora se atribuye al fix de memoria portado en 0017; esta medición no
+ejecutó el binario 0017 en el S926B ni GTA SA. El diff original es referencia
+fuera de la serie, con diferencias de implementación documentadas en la
+[revisión](../../../../quasar/docs/p71e-source-review-20261001.md).
+
+La nota "sin probar todavía" del 30-09 es histórica y queda superada por
+este resultado para p71e en esta configuración.
 
 - **TestD3D, Quasar940-P71e, `WRAPPER_RESOURCE_TYPE=auto`:** 55-60 fps, p95 ~19 ms, GPU al
   22-48 %. Antes iba a 1,6 fps.

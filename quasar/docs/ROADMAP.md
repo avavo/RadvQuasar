@@ -70,7 +70,12 @@ com um build só do repositório (mais o 0016), mantendo as matrizes compute
 
 Exceção solicitada pelo usuário: fix p71e **integrado no 0017**, com a base
 p71d, preservando nosso 0016/RMILAYOUT=1. Política, opaque placed, native DMA
-roundtrip, AHB e regressão provados no S926B. Sem prova nova de FPS/WoW64.
+roundtrip, AHB e regressão provados no S926B. O PR #4 confirmou depois
+TestD3D x86 a 55–60 fps com auto usando p71e original no S721B, Proton 10
+ARM64EC e DXVK 2.7.1. Ganho atribuído ao fix portado no 0017; fonte original
+disponível como referência. FPS do 0017/GTA SA no S926B ainda não validado;
+o lançamento do GTA SA parou antes do Vulkan por Wine não encontrado.
+[Revisão da fonte e escopo](p71e-source-review-20261001.md).
 [Resultados](../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
 
 [Matriz DXVK](dxvk-compatibility.md). 210/220 é Quasar × stock; 220/220 do

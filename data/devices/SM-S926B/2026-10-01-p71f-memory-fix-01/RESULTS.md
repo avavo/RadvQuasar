@@ -5,7 +5,14 @@ Reconstrução funcional do fix de Soula, não cópia de seu ICD nem reproduçã
 binária: Mesa `26.3.0-devel`, commit
 `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35` + patches **0001–0017**.
 Preservado o nosso 0016: `rmi_vendor_layout=1`, contra 0 no ZIP p71e.
-**FPS/jogos Wine/WoW64 de 32 bits continuam NOT TESTED.**
+**FPS/jogos Wine/WoW64 de 32 bits com 0017 no S926B continuam NOT TESTED.**
+
+> Atualização posterior no mesmo dia (PR #4): o colaborador registrou
+> TestD3D x86/DX9 55–60 fps em auto com **p71e original no S721B**, Proton 10
+> ARM64EC e DXVK 2.7.1. Ganho atribuído ao fix de memória portado no 0017;
+> não é medição de FPS deste binário/aparelho. A fonte original foi publicada
+> como referência; [comparação e escopo](../../../../quasar/docs/p71e-source-review-20261001.md).
+> Os resultados de API/GPU abaixo não mudaram e não foram repetidos nesta revisão.
 
 ## Implementação
 

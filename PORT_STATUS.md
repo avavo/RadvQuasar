@@ -1,9 +1,11 @@
 # Quasar — estado consolidado do port
 
-## P7.1e confirmado no SM-S721B (2026-10-01): jogo de 32 bits a 60 fps com "auto"
+## P7.1e confirmado no SM-S721B (2026-10-01): TestD3D x86 a 55–60 fps com "auto"
 
-Cobre o "NOT TESTED" do 0017 (FPS / WoW64 / fallback real do "auto" do Wrapper). Teste com o
-ICD p71e original, que tem a mesma política do 0017:
+**Ganho atribuído ao fix de memória p71e incorporado no 0017.** A medição
+com o ICD p71e original confirma o mecanismo no cenário abaixo; não é um
+teste de FPS do binário 0017/GTA SA no S926B. A política principal coincide
+no 940 padrão, mas há diferenças pontuais de implementação:
 
 - **Configuração:** GameNative (`app.gamenative`), contêiner Bionic, `wrapper-gamenative`,
   proton-10.0-arm64ec, "Memory Resource Type" = **auto**.
@@ -18,6 +20,7 @@ ICD p71e original, que tem a mesma política do 0017:
   só para referência e fora da série. O 0017 continua sendo o patch ativo.
 
 [Resultados](data/devices/SM-S721B/2026-09-29-level2-gamenative/RESULTS.md) ·
+[revisão da fonte e escopo](quasar/docs/p71e-source-review-20261001.md) ·
 [análise do Wrapper](quasar/docs/level2-20260929/informe-opus-wrapper-auto.md)
 
 ## P71f (2026-10-01): fix de memória p71e integrado como patch 0017
@@ -35,10 +38,17 @@ CPU↔GPU e dma-buf nativo roundtrip passam; ZIP stripped carregado pela HAL.
 Probes P7.2 mantêm os mesmos limites, sem piora nem correção de TF/imagens.
 
 Pacote local `Downloads/quasar940-p71f-0017.zip`; nenhum app/sistema recebeu
-instalação. **FPS/Wine/WoW64/auto real do Wrapper: NOT TESTED.** Reconstrução
-funcional, não identidade binária com a fonte ausente de Soula.
+instalação. **FPS do 0017/Wine/WoW64/auto real do Wrapper no S926B: NOT TESTED.**
+A fonte original foi publicada depois no PR #4; revisão disponível acima.
+Reconstrução funcional, sem alegação de identidade de fonte/binário.
 [Fix e evidência](data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md) ·
 [auditoria inicial do ZIP](data/devices/SM-S926B/2026-10-01-p71e-package-audit-01/RESULTS.md).
+
+**GTA SA no S926B:** a tentativa no GameNative/Wine 9.2 x86_64 parou com
+`File is not found. (wine)`, status 255, antes do Vulkan. O ZIP v0.1.7 contém
+o SO stripped 0017 correto; o SO efetivamente instalado/carregado no app
+ainda não foi identificado por hash. Não é falha comprovada do driver.
+[Diagnóstico e identidade do pacote](quasar/docs/p71e-source-review-20261001.md).
 
 ## P7.2 (2026-10-01): auditoria DXVK de 64 bits — compatibilidade OPEN
 

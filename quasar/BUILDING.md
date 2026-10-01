@@ -26,7 +26,10 @@ gera probes com warnings-as-errors, manifesto e ZIP adrenotools stripped.
 `scripts/verify-mesa-series.py <src> <out.json>` confere a série inteira sobre
 a base, inclusive normalização Windows e a cópia ctx-init. Testes/evidência:
 [`P71f`](../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
-FPS 32-bit / auto real do Wrapper não medidos.
+FPS do 0017 / auto real do Wrapper no S926B não medidos. O p71e original
+foi confirmado depois no S721B (TestD3D x86 55–60 fps em auto). Seu diff
+publicado no PR #4 é **referência, não parte da série**; manter o 0017 e
+RMILAYOUT=1. [Revisão e escopo](docs/p71e-source-review-20261001.md).
 
 Para build incremental nesta rodada, Meson 1.12.1 e Ninja 1.11.1.1 foram
 restaurados em `Temp/quasar-p71e-audit-20261001/build-deps` (runtime Python

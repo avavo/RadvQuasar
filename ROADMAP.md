@@ -2,7 +2,8 @@
 
 Atualizado em 2026-10-01. O projeto avança por evidência no aparelho, não por
 quantidade de código: SM-S926B até P6.9, SM-S721B (mesmo SoC Exynos 2400) de
-P6.9c em diante. O status vigente está em [docs/current-status.md](docs/current-status.md).
+P6.9c em diante; série gráfica e 0017 também validados no S926B em 2026-10-01.
+O status vigente está em [docs/current-status.md](docs/current-status.md).
 
 | Fase | Estado | Critério de saída |
 | --- | --- | --- |
@@ -23,7 +24,7 @@ P6.9c em diante. O status vigente está em [docs/current-status.md](docs/current
 | 9a. Primeiro triângulo | concluída no S721B e no S926B (P6.9c–f) | pixels corretos e determinísticos; cor idêntica ao stock |
 | 9b. Nível 1 — graphics contra o stock | concluída no S721B e no S926B (P7.0) | 210/220 resultados de 57 cenas idênticos ao driver Samsung |
 | 9c. Nível 2 — WSI e aplicações | concluída no S721B (P7.1/P7.1b) | DX9–DX12, Vulkan e OpenGL (Zink) na tela no GameNative |
-| 9d. Jogos e compatibilidade | em andamento; P7.2 auditado, OPEN | TF e compute-image padrão, DXVK/Wrapper 64-bit, Nível 2 no S926B, CTS focado; 32 bits adiado |
+| 9d. Jogos e compatibilidade | em andamento; P7.2 OPEN, p71e x86 confirmado no S721B | TF e compute-image padrão, Nível 2 e jogos com 0017 no S926B, Winlator separado, CTS focado |
 
 ## Concluído em 2026-09-27..30 (P6.9c–P7.1b, SM-S721B)
 
@@ -169,7 +170,12 @@ Driver gráfico (RADV + ACO, série 0001–0017):
 32 bits/WoW64 e sua lentidão de memória importada estão **adiados por pedido
 do usuário**, exceto o fix p71e solicitado depois: **integrado no 0017**,
 política FD/AHB/opaque e transferências GPU provadas no S926B, RMILAYOUT
-preservado, 220/220 contra 0016. FPS e auto real do Wrapper ainda não medidos.
+preservado, 220/220 contra 0016. O PR #4 confirmou TestD3D x86 55–60 fps em
+auto com p71e original no S721B (Proton 10 ARM64EC / DXVK 2.7.1): ganho
+atribuído ao fix portado. Fonte original agora disponível como referência.
+FPS/auto com 0017 e GTA SA no S926B ainda não medidos; tentativa de GTA SA
+parou antes do Vulkan por Wine não encontrado. Não confundir esses escopos.
+[Revisão e pendências](quasar/docs/p71e-source-review-20261001.md).
 [Fix p71f](data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
 O P7.2 não alterou o ICD nem expandiu o compiler; preservou
 210/220 contra stock, 220/220 entre ICD anterior e 0016, ABI/P6 e triângulo.

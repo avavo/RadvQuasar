@@ -16,4 +16,8 @@ Read [`current-status.md`](current-status.md) first. The dated
 [`30-current-status-2026-09-07.md`](30-current-status-2026-09-07.md) and earlier
 “not demonstrated” wording are historical and retained as the reasoning trail.
 
+The [p71e / 0017 source review](../quasar/docs/p71e-source-review-20261001.md)
+consolidates the SM-S721B x86 performance result, its attribution to the
+ported memory fix, implementation differences and pending SM-S926B game validation.
+
 The repository also publishes the **5 dois meios** plan in `artifacts/PLANO_Xclipse_Open_940.pdf` and the separate technical `artifacts/RAMIFICACAO_Xclipse_Open_940.pdf`. The second PDF contains only the mapped Xclipse/kernel/GPU/firmware/DRM/Vulkan/OpenCL structure; it is not the repository directory tree.

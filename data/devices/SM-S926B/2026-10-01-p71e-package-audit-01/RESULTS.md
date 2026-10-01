@@ -4,6 +4,12 @@ Snapshot da auditoria **anterior à implementação**. Depois dela, por pedido
 do usuário, o comportamento foi integrado como 0017, preservando RMILAYOUT.
 Estado vigente: [P71f e regressão](../2026-10-01-p71f-memory-fix-01/RESULTS.md).
 
+> Depois, o PR #4 publicou a fonte original como referência e o resultado
+> de TestD3D x86 55–60 fps em auto com p71e no S721B. Ganho atribuído ao fix
+> portado no 0017, sem medição de FPS deste no S926B. As notas abaixo sobre
+> fonte ausente e FPS não medido descrevem o momento desta auditoria do ZIP,
+> não o estado global posterior. [Revisão vigente](../../../../quasar/docs/p71e-source-review-20261001.md).
+
 **O fix de política de memória existe no binário recebido, mas não está na
 série 0001–0016 versionada. Comportamento de API PROVEN no SM-S926B; ganho de
 FPS em Wine/WoW64/32 bits NOT TESTED nesta sessão.** O usuário reabriu esta

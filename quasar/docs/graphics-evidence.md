@@ -27,8 +27,13 @@ encontram TF/counter/query FAIL e compute-image padrão FAIL/wave64 PASS;
 210/220 contra stock, 220/220 contra o Quasar anterior. 32 bits/WoW64 adiado.
 
 **P71f (§0za): política p71e integrada no 0017**, RMILAYOUT=1 preservado.
-API/GPU transfers, AHB e regressão passam; FPS/WoW64 ainda NOT TESTED.
+API/GPU transfers, AHB e regressão passam; FPS do 0017 no S926B ainda NOT TESTED.
 [Fix e evidência](../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
+
+**P7.1e (§0zb):** TestD3D x86/DX9 55–60 fps em auto no S721B, com p71e
+original, Proton 10 ARM64EC e DXVK 2.7.1. Ganho atribuído ao fix de memória
+incorporado no 0017; fonte original agora disponível, sem teste de FPS
+do nosso ZIP. [Revisão e limites](p71e-source-review-20261001.md).
 
 ## 0. Onde o triângulo morre (medido)
 
@@ -1426,6 +1431,9 @@ Os pacotes `0x6A`/`0x9B` do stock são pares (offset, valor), não runs:
 
 ## 0x. P7.1/P7.1b — Nível 2: imagem na tela no GameNative; BC honesto (2026-09-29/30, SM-S721B)
 
+> Snapshot de 29/30-09. A pendência x86 abaixo foi depois confirmada para
+> p71e original no S721B (§0zb); o FPS do 0017 no S926B continua não medido.
+
 - **P7.1 (0014), PROVEN:** o heap GTT é o único do 940 e era criado com flags
   0; nenhum tipo era `DEVICE_LOCAL` e a WSI do Mesa no Wrapper abortava em
   `wsi_select_memory_type`. Agora 9 tipos / 2 heaps, como o stock. No
@@ -1508,12 +1516,28 @@ HAL e executa AHB/opaque. Triângulo 10/10 contra 10/10 do 0016, Nível 1
 220/220 igual ao 0016 / 210/220 contra stock, ABI 9/3/0, P6 35/2/0.
 P7.2 mantém 3/9 padrão e 7/9 wave64; TF/imagens padrão não corrigidos.
 Replay dos 17 patches sobre a base gera os mesmos 98 arquivos do build.
-**FPS 32-bit / auto real do Wrapper NOT TESTED**, sem instalação nos apps.
+**FPS do 0017 / auto real do Wrapper no S926B NOT TESTED**, sem instalação nos apps.
 [Resultados](../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
+
+## 0zb. P7.1e confirmado e fonte original publicada (2026-10-01, PR #4)
+
+**PROVEN no teste relatado no S721B:** TestD3D x86/DX9 passou de 1,6 a
+55–60 fps com auto, p71e original, GameNative/Bionic, Proton 10 ARM64EC e
+DXVK 2.7.1. Ganho atribuído ao fix de memória portado no 0017. Regressão
+p71e × p71b 220/220, contra stock 210/220, ABI 9/3/0, P6 35/2/0.
+O novo diff original é referência contra 0001–0015, não altera a série
+0001–0017 e não substitui RMILAYOUT=1. Política principal coincide; detalhes
+de gate, fallback e parsing diferem. Não comprova FPS do binário 0017.
+
+No S926B, GTA SA parou antes do Vulkan (`wine` não encontrado, status 255).
+O ZIP v0.1.7 contém o SO stripped 0017 correto; ainda falta confirmar a
+identidade do SO instalado e executar o workload. P7.2 permanece OPEN.
+[Revisão e diagnóstico](p71e-source-review-20261001.md) ·
+[relato S721B](../../data/devices/SM-S721B/2026-09-29-level2-gamenative/RESULTS.md).
 
 ## 6. Próximo passo
 
-Atualizado em 2026-10-01, depois de §0za:
+Atualizado em 2026-10-01, depois de §0zb:
 
 1. **TF/counter/query:** capturar o reproducer stock/Quasar e corrigir a
    fronteira MGFX; o gate gfx_level/GDS é hipótese, não fix pronto.
@@ -1533,7 +1557,10 @@ Atualizado em 2026-10-01, depois de §0za:
 [informe do Wrapper](level2-20260929/informe-opus-wrapper-auto.md) registra
 p71d testado sem efeito. O fix completo p71e foi depois reconstruído no
 0017 (§0za), mantendo RMILAYOUT; política e GPU transfers provadas no S926B.
-FPS/WoW64 e auto real do Wrapper ainda NOT TESTED.
+O PR #4 confirmou o ganho de auto/TestD3D x86 com p71e original no S721B
+(§0zb); FPS do 0017 e auto real do Wrapper no S926B ainda NOT TESTED.
+Para GTA SA, resolver Wine antes de diagnosticar Vulkan e confirmar o SO
+realmente carregado. [Escopo e pendências](p71e-source-review-20261001.md).
 Ver [fix e regressão](../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
 
 Knobs já medidos e sem efeito, para não serem repetidos: `DESCGFX` 10/11,

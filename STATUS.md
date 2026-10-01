@@ -1,12 +1,21 @@
 # Quasar — Project Status
 
+> 2026-10-01 (PR #4, P7.1e / SM-S721B): **fix de memória confirmado em
+> TestD3D x86/DX9: 1,6 → 55–60 fps com auto.** Ganho atribuído à política
+> p71e incorporada no 0017. Medição com p71e original, GameNative/Bionic,
+> Proton 10 ARM64EC, DXVK 2.7.1; não é teste de FPS do 0017 no S926B.
+> Fonte original publicada como referência; série ativa 0001–0017 inalterada.
+> GTA SA no S926B parou antes do Vulkan: Wine 9.2 não encontrado, status 255.
+> [Revisão da fonte, evidência e limites](quasar/docs/p71e-source-review-20261001.md).
+
 > 2026-10-01 (P71f / 0017): **fix p71e integrado, RMILAYOUT=1 preservado.**
 > Política de FD/AHB/opaque, overrides e GPU transfers PROVEN no S926B.
 > Série 0001–0017 reaplicada sobre a base: 98 arquivos iguais ao build.
 > Regressão: 220/220 contra 0016, 210/220 contra stock; triângulo 10/10,
 > AHB 14/14, ABI 9/3/0, P6 35/2/0. ZIP stripped validado via HAL.
 > Pacote `Downloads/quasar940-p71f-0017.zip`, sem instalação em apps/sistema.
-> FPS/jogos 32-bit e auto real do Wrapper **NOT TESTED**; P7.2 segue OPEN.
+> FPS/jogos 32-bit com 0017 e auto real do Wrapper no S926B **NOT TESTED**;
+> o p71e original no S721B foi confirmado acima. P7.2 segue OPEN.
 > [Resultados](data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
 
 > 2026-10-01 (P7.2, SM-S926B): **auditoria 64-bit executada; compatibilidade

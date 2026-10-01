@@ -35,6 +35,14 @@ there, on the device named.
 record of an uncommitted tree, **not** part of the series: `0002` already
 contains its hunks and does not apply on top of it.
 
+PR #4 also publishes the original p71e memory-policy source in
+[`p71f-memory-policy-20261001/p71e-original-source.diff`](p71f-memory-policy-20261001/p71e-original-source.diff).
+Its historical "0016" label is unrelated to our RMILAYOUT patch: it targets
+0001–0015 and is **reference only**, not part of the current apply sequence.
+The x86 performance gain is attributed to this fix ported in 0017; the
+55–60 fps measurement used p71e on SM-S721B, not the 0017 package on SM-S926B.
+[Source review and evidence scope](../../docs/p71e-source-review-20261001.md).
+
 ## How to apply
 
 ```sh
@@ -96,11 +104,12 @@ generated from that tree with `../../scripts/make-patch.py`.
 
 ## Known issues
 
-- **32-bit game FPS remains untested here.** The p71e memory policy is now
-  reconstructed in 0017 with matching masks/gates, preserving 0016/RMILAYOUT.
-  API/GPU tests pass, but actual Wrapper auto fallback and Wine/WoW64 FPS
-  need game validation. Soula's original source/base is absent from the ZIP;
-  no claim of binary identity.
+- **0017 game FPS on SM-S926B remains untested.** The p71e principal memory
+  policy is ported in 0017, preserving 0016/RMILAYOUT. API/GPU tests pass;
+  original p71e TestD3D x86 FPS is confirmed on SM-S721B. Actual 0017 Wrapper
+  auto fallback and Wine/WoW64 FPS still need game validation. The original
+  source is now available as reference, with differences documented above;
+  no claim of source or binary identity.
   [Fix and evidence](../../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
 - **0014 has a wrong hunk header.** It declares `@@ -722,8 +722,13 @@` and
   its message says 6 insertions, but the body carries 5 (the comment, the
