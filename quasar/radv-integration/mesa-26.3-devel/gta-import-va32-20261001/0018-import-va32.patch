@@ -1,0 +1,108 @@
+diff --git a/src/amd/vulkan/radv_android.c b/src/amd/vulkan/radv_android.c
+--- a/src/amd/vulkan/radv_android.c
++++ b/src/amd/vulkan/radv_android.c
+@@ -490,7 +490,7 @@
+       return VK_ERROR_INVALID_EXTERNAL_HANDLE;
+ 
+    uint64_t alloc_size = 0;
+-   VkResult result = radv_bo_from_fd(device, dma_buf, priority, mem, &alloc_size);
++   VkResult result = radv_bo_from_fd(device, dma_buf, priority, mem, &alloc_size, 0);
+    if (result != VK_SUCCESS)
+       return result;
+ 
+diff --git a/src/amd/vulkan/radv_buffer.c b/src/amd/vulkan/radv_buffer.c
+--- a/src/amd/vulkan/radv_buffer.c
++++ b/src/amd/vulkan/radv_buffer.c
+@@ -330,14 +330,14 @@
+ 
+ VkResult
+ radv_bo_from_fd(struct radv_device *device, int fd, unsigned priority, struct radv_device_memory *mem,
+-                uint64_t *alloc_size)
++                uint64_t *alloc_size, enum radeon_bo_flag flags)
+ {
+    struct radv_physical_device *pdev = radv_device_physical(device);
+    struct radv_instance *instance = radv_physical_device_instance(pdev);
+    struct radeon_winsys *ws = device->ws;
+    VkResult result;
+ 
+-   result = ws->buffer_from_fd(ws, fd, priority, &mem->bo, alloc_size);
++   result = ws->buffer_from_fd(ws, fd, priority, &mem->bo, alloc_size, flags);
+    if (result != VK_SUCCESS)
+       return result;
+ 
+diff --git a/src/amd/vulkan/radv_buffer.h b/src/amd/vulkan/radv_buffer.h
+--- a/src/amd/vulkan/radv_buffer.h
++++ b/src/amd/vulkan/radv_buffer.h
+@@ -42,7 +42,7 @@
+ void radv_bo_destroy(struct radv_device *device, struct vk_object_base *object, struct radeon_winsys_bo *bo);
+ 
+ VkResult radv_bo_from_fd(struct radv_device *device, int fd, unsigned priority, struct radv_device_memory *mem,
+-                         uint64_t *alloc_size);
++                         uint64_t *alloc_size, enum radeon_bo_flag flags);
+ 
+ VkResult radv_bo_from_ptr(struct radv_device *device, void *host_ptr, uint64_t alloc_size, unsigned priority,
+                           struct radv_device_memory *mem);
+diff --git a/src/amd/vulkan/radv_device_memory.c b/src/amd/vulkan/radv_device_memory.c
+--- a/src/amd/vulkan/radv_device_memory.c
++++ b/src/amd/vulkan/radv_device_memory.c
+@@ -182,7 +182,10 @@
+    } else if (import_info) {
+       assert(import_info->handleType == VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD_BIT ||
+              import_info->handleType == VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT);
+-      result = radv_bo_from_fd(device, import_info->fd, priority, mem, NULL);
++      enum radeon_bo_flag import_flags = 0;
++      if (pdev->info.xclipse_model == AC_XCLIPSE_940)
++         import_flags = pdev->memory_flags[pAllocateInfo->memoryTypeIndex] & RADEON_FLAG_32BIT;
++      result = radv_bo_from_fd(device, import_info->fd, priority, mem, NULL, import_flags);
+       if (result != VK_SUCCESS) {
+          goto fail;
+       } else {
+diff --git a/src/amd/vulkan/radv_radeon_winsys.h b/src/amd/vulkan/radv_radeon_winsys.h
+--- a/src/amd/vulkan/radv_radeon_winsys.h
++++ b/src/amd/vulkan/radv_radeon_winsys.h
+@@ -251,7 +251,7 @@
+                                struct radeon_winsys_bo **out_bo);
+ 
+    VkResult (*buffer_from_fd)(struct radeon_winsys *ws, int fd, unsigned priority, struct radeon_winsys_bo **out_bo,
+-                              uint64_t *alloc_size);
++                              uint64_t *alloc_size, enum radeon_bo_flag flags);
+ 
+    bool (*buffer_get_fd)(struct radeon_winsys *ws, struct radeon_winsys_bo *bo, int *fd);
+ 
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
+@@ -1251,7 +1251,7 @@
+ 
+ static VkResult
+ radv_amdgpu_winsys_bo_from_fd(struct radeon_winsys *_ws, int fd, unsigned priority, struct radeon_winsys_bo **out_bo,
+-                              uint64_t *alloc_size)
++                              uint64_t *alloc_size, enum radeon_bo_flag flags)
+ {
+    struct radv_amdgpu_winsys *ws = radv_amdgpu_winsys(_ws);
+    struct radv_amdgpu_winsys_bo *bo;
+@@ -1293,10 +1293,15 @@
+    }
+ 
+    r = ac_drm_va_range_alloc(ws->dev, amdgpu_gpu_va_range_general, result.alloc_size, 1 << 20, 0, &va, &va_handle,
+-                             AMDGPU_VA_RANGE_HIGH);
++                             AMDGPU_VA_RANGE_HIGH | (flags & RADEON_FLAG_32BIT ? AMDGPU_VA_RANGE_32_BIT : 0));
+    if (r) {
+       vk_result = VK_ERROR_OUT_OF_DEVICE_MEMORY;
+       goto error_query;
++   }
++
++   if ((flags & RADEON_FLAG_32BIT) && (uint32_t)(va >> 32) != ws->info.address32_hi) {
++      vk_result = VK_ERROR_INVALID_EXTERNAL_HANDLE;
++      goto error_va_map;
+    }
+ 
+    r = radv_amdgpu_bo_va_op(ws, kms_handle, 0, result.alloc_size, va, 0, 0, AMDGPU_VA_OP_MAP);
+@@ -1321,6 +1326,7 @@
+    bo->base.size = result.alloc_size;
+    bo->base.imported = true;
+    bo->priority = priority;
++   bo->flags = flags;
+ 
+    /* Treat imported dma-bufs as resident and never list them per submit, like the vendor driver.
+     * Listing them made the kernel bind them at submit, and the cold bind's ENG17 flush reset the

@@ -38,7 +38,14 @@ Regression remains **210/220 against Samsung stock**; **220/220 compares the
 previous Quasar ICD with patch 0016**, not Quasar with stock. Triangle 10/10
 per driver, ABI 9/3/0, P6 35/2/0. 32-bit/WoW64 work is deferred for this stage.
 
-**Current series: 0001–0017.** Soula's p71e memory policy is reconstructed
+**Current series: 0001–0018.** Patch 0018 preserves the selected 32-bit GPU
+VA window on FD imports, proven on SM-S926B with a real imported descriptor
+heap and three GPU dispatch offsets. Descriptor matrix: 13 PASS / 1 SKIP;
+0017 vs 0018: 220/220, stock vs 0018: 210/220; ABI/P6/AHB unchanged.
+[Fix and evidence](data/devices/SM-S926B/2026-10-01-gta-import-va32-03/RESULTS.md).
+[New 0.1.8 package](packages/quasar940-adrenotools/0018/README.md).
+
+Soula's p71e memory policy is reconstructed
 as patch 0017, preserving our 0016/RMILAYOUT default. Foreign dma-buf and
 host-visible AHB rejection, opaque placed GPU transfers, native dma-buf
 roundtrip and AHB images pass on SM-S926B. 220/220 readbacks equal to 0016,
@@ -52,16 +59,17 @@ differences documented in the [source review](quasar/docs/p71e-source-review-202
 [Fix and evidence](data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
 
 **GTA SA on SM-S926B: TESTED / FAIL.** After switching to Proton 10 ARM64EC-2
-and DXVK 2.7.1 GPLAsync, 0017/r2 renders an initial 3D scene but frames stop
+and DXVK 2.7.1 GPLAsync, 0017/r2 and now 0018 render initially but frames stop
 while audio continues. DXVK info confirms `VK_ERROR_DEVICE_LOST` in two
-Quasar launches. A captured Samsung control keeps presenting after a D3D9
+0017 launches and two 0018 launches. A captured Samsung control keeps presenting after a D3D9
 reset, without device loss in that window. The XServer Present error occurs
 on both drivers. Descriptor buffers are enabled on Quasar, disabled on Samsung;
-the controlled disable test is NOT TESTED, not a confirmed fix. Root cause
+0018 also loses the device with descriptor buffers effectively disabled.
+Disabling alone does not fix the game; auto vs opaque is the next control. Root cause
 remains OPEN. Initial FPS counters do not prove stable gameplay.
 [A/B diagnosis](data/devices/SM-S926B/2026-10-01-gta-sa-dxvk-info-02/RESULTS.md).
 
-Open: those two execution failures, game validation of 0017 on SM-S926B and the items in
+Open: those execution failures, stable game validation of 0018 on SM-S926B and the items in
 [quasar/docs/graphics-evidence.md](quasar/docs/graphics-evidence.md) §6. Not a
 conformant (CTS) driver.
 

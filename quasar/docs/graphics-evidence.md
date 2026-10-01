@@ -12,7 +12,7 @@ Estados: `PROVEN` (medido no aparelho), `IMPLEMENTED` (existe, não provado),
 
 Nada aqui é `PROVEN` sem uma linha de saída do aparelho que o sustente.
 
-**Estado atual: 0001–0016 nos dois aparelhos; 0017 validado no S926B.**
+**Estado atual: 0001–0016 nos dois aparelhos; 0017/0018 validados no S926B.**
 O caminho gráfico funciona. A bateria `vk-scenes` dá 210/220 resultados idênticos byte a byte
 ao driver Samsung, com as mesmas 10 diferenças no S721B e no S926B (nenhuma é
 bug do driver, §0w), e testes DX9–DX12, Vulkan e OpenGL (Zink) rodam na tela
@@ -37,8 +37,14 @@ do nosso ZIP. [Revisão e limites](p71e-source-review-20261001.md).
 
 **GTA SA (§0zc–§0zd): TESTED / FAIL com 0017/r2 no S926B.** DXVK info confirma
 device loss em dois lançamentos. Samsung capturado continua após reset D3D9;
-Present/BadImplementation existe nos dois. Descriptor buffers: Quasar=1,
-Samsung=0; teste com essa feature desligada NOT TESTED, causa OPEN, sem fix.
+Present/BadImplementation existe nos dois. No baseline, descriptor buffers:
+Quasar=1/Samsung=0. O teste posterior off no 0018 também falhou (§0ze).
+
+**0018 (§0ze): import FD na janela GPU 32-bit PROVEN.** Descriptor matrix
+13 PASS/1 SKIP; 220/220 contra 0017, 210/220 stock, ABI/P6/AHB intactos.
+GTA retestado com 0018: **FAIL com descriptorBuffer=1 e =0 efetivo**.
+Off sozinho não resolve. Próximo controle auto × opaque ainda não coletado.
+As notas §0zc–§0zd são snapshots anteriores a esse teste.
 
 ## 0. Onde o triângulo morre (medido)
 
@@ -1576,9 +1582,37 @@ confirmado. O array/dynamic P7.2 usa descriptor sets, não prova esta API.
 Nenhum driver, pacote ou parâmetro foi alterado; logs privados ficaram locais.
 [A/B, diferenças, hashes e plano](../../data/devices/SM-S926B/2026-10-01-gta-sa-dxvk-info-02/RESULTS.md).
 
+## 0ze. 0018: import FD GPU 32-bit corrigido, GTA ainda FAIL
+
+**PROVEN nativamente no SM-S926B, Android 16, sem root.** Descriptor heap
+OPAQUE_FD exige tipo 2/mask 0x4. No 0017, high32 importado era `ffff8001`,
+fora da janela original `ffff8000`; o reprodutor recusou antes de submeter.
+O 0018 propaga `RADEON_FLAG_32BIT` do memoryType só no 940 e valida high32
+com cleanup. VA agora `0xffff800000600000`, dispatch em 0/4096/4194272:
+wrong=0/guards=0. Nenhum PTE/cache policy, encoding ou wave64 global mudou.
+
+Matriz descriptor (SSBO64, storage image R32_UINT local1/local64, sets e
+buffers, controles Samsung): 13 PASS/1 SKIP. Samsung externo SKIP sem tipo
+coerente neste harness; Samsung não externo usa descriptor buffers e PASS.
+Regressão 0017 × 0018 220/220, stock × 0018 210/220, triângulo 10/10
+por ICD, AHB 14/14, ABI 9/3/0, P6 35/2/0. P7.2 3/9 padrão, 7/9 wave64.
+Replay 18 patches/100 arquivos, RMILAYOUT e política 0017 preservados.
+
+**GTA / 0018: TESTED / FAIL.** Novo ID/path carregado, com descriptorBuffer=1
+loss às 20:05:35.653; segundo lançamento lê `DXVK_CONFIG` e =0, mas loss
+às 20:10:14.435 (11,407 s após reset D3D9). Off sozinho não resolve.
+Retorno breve relatado ao tirar print não demonstra recovery do VkDevice.
+Próximo A/B auto × opaque mantendo 0018/off, ainda não coletado.
+Fonte SGPU em `Documents/xclipse` analisada, não identificada como firmware
+instalado; comentário de timeout stale não é prova de watchdog de 10 s.
+[Fix, matrizes, kernel, pacote e dois testes GTA](../../data/devices/SM-S926B/2026-10-01-gta-import-va32-03/RESULTS.md).
+
 ## 6. Próximo passo
 
-Atualizado em 2026-10-01, depois de §0zd:
+Atualizado em 2026-10-01, depois de §0ze:
+
+Prioridade de jogo: 0018/off, auto × opaque. O bug nativo de import FD
+32-bit foi corrigido, mas o hang GTA persiste com descriptor buffers off.
 
 1. **TF/counter/query:** capturar o reproducer stock/Quasar e corrigir a
    fronteira MGFX; o gate gfx_level/GDS é hipótese, não fix pronto.
@@ -1602,7 +1636,7 @@ O PR #4 confirmou o ganho de auto/TestD3D x86 com p71e original no S721B
 (§0zb). Depois, GTA SA com 0017/r2 iniciou e mostrou imagem, mas congela
 (§0zc–§0zd); gameplay/FPS estável não provado. O erro antigo de Wine faltante
 foi superado por Proton. Samsung e DXVK info agora capturados; próximo:
-descriptor buffers off isoladamente, depois auto × opaque se necessário,
+auto × opaque (descriptor buffers off já falhou no 0018),
 com retorno ao baseline entre fatores. [Escopo](p71e-source-review-20261001.md).
 Ver [fix e regressão](../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
 

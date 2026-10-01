@@ -1,5 +1,26 @@
 # Quasar — estado consolidado do port
 
+## 0018 (2026-10-01): import FD 32-bit corrigido; GTA continua FAIL
+
+**Série vigente 0001–0018**, Mesa `26.3.0-devel` `e1f3f372`.
+Reprodutor nativo no S926B prova que o 0017 importava um descriptor heap
+OPAQUE_FD fora da janela GPU de 32 bits. O 0018 propaga `RADEON_FLAG_32BIT`
+do memoryType no 940, valida high32 e preserva 0016/RMILAYOUT e 0017.
+Dispatch do heap importado passa em três offsets, wrong=0/guards=0.
+Matriz descriptor: 13 PASS / 1 SKIP; replay: 18 patches / 100 arquivos.
+Regressão: **220/220 contra 0017, 210/220 contra stock**; triângulo 10/10
+por ICD, AHB 14/14, ABI 9/3/0, P6 35/2/0, P7.2 com os mesmos limites.
+
+**GTA SA / 0018: TESTED / FAIL com descriptorBuffer=1 e =0.** Segundo
+lançamento confirma que o DXVK leu `DXVK_CONFIG` corretamente e ainda perdeu
+o device 11,407 s após reset. Off sozinho não resolve; o fix nativo não é
+atribuído ao hang. Próximo A/B: manter 0018/off e mudar apenas auto → opaque.
+ZIP novo `Downloads/AMD_RADV_Quasar_v0.1.8.zip`; 0.1.7 preservado.
+Repo local `Documents/xclipse` inspecionado: SGPU/timeout estático analisado,
+sem root/flash e sem tratar comentário stale como prova do watchdog instalado.
+[Fix, regressão e dois testes GTA](data/devices/SM-S926B/2026-10-01-gta-import-va32-03/RESULTS.md).
+As seções abaixo preservam os marcos/rodadas anteriores.
+
 ## GTA SA no S926B (2026-10-01): device loss no Quasar — TESTED / FAIL
 
 GameNative/Bionic, Proton 10 ARM64EC-2, DXVK 2.7.1 GPLAsync, Quasar 0017/r2,

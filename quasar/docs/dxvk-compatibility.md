@@ -1,5 +1,14 @@
 # P7.2 — compatibilidade DX9/DX10/DX11 e DXVK no Xclipse 940
 
+**Atualização 0018, 2026-10-01:** import FD na janela GPU 32-bit corrigido,
+com descriptor heap importado executado no S926B. Matriz nativa de sets e
+descriptor buffers: 13 PASS/1 SKIP (inclui controles Samsung). Regressão
+220/220 contra 0017, 210/220 stock; P7.2 mantém 3/9 padrão e 7/9 wave64.
+**GTA SA continua FAIL** com 0018: descriptorBuffer=1 e =0 confirmado.
+Off sozinho não resolve. Auto × opaque é o próximo controle, não coletado.
+Série atual 0001–0018; a auditoria inicial abaixo usou 0016.
+[Evidência atual](../../data/devices/SM-S926B/2026-10-01-gta-import-va32-03/RESULTS.md).
+
 Atualizado em 2026-10-01. **Auditoria nativa de 64 bits executada no SM-S926B;
 compatibilidade completa continua OPEN.** 32 bits, WoW64 e sua investigação de
 memória importada estão adiados por pedido do usuário. Nenhum patch do ICD nem
@@ -23,8 +32,9 @@ com diferenças pontuais. [Escopo e comparação](p71e-source-review-20261001.md
 com áudio/processo vivos. DXVK info confirma device loss em dois lançamentos.
 Samsung capturado mantém frames após reset D3D9, sem loss na janela;
 erro XServer/Present também existe no stock. Descriptor buffers estão
-ativos no Quasar, não no Samsung; desligar só essa feature é o próximo
-A/B, ainda NOT TESTED. Sem causa primária fechada nem alteração do ICD.
+ativos no Quasar, não no Samsung; na rodada posterior com 0018, desligar
+só essa feature também falhou. Sem causa primária fechada; o 0018 corrige
+um bug nativo de import, não comprovadamente este hang.
 [Diagnóstico A/B](../../data/devices/SM-S926B/2026-10-01-gta-sa-dxvk-info-02/RESULTS.md).
 
 Base: Mesa `26.3.0-devel` `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`,

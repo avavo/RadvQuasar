@@ -5,7 +5,7 @@ Base: official Mesa main commit
 2026-09-19. This is an exact development snapshot, not a released Mesa 26.3.0
 tag.
 
-## Patch series (current: 0001–0017, ICD `P71f-0017`)
+## Patch series (current: 0001–0018, ICD `0018`)
 
 Apply in this order to a clean checkout of the base commit. Each folder's
 README has the evidence; the "Status" column is the classification recorded
@@ -30,6 +30,7 @@ there, on the device named.
 | 0015 | [`p71-level2-20260929/0015-p71b-honest-bc-feature.patch`](p71-level2-20260929/0015-p71b-honest-bc-feature.patch) | `textureCompressionBC` follows `emulate_bc` (off; `RADV_XCLIPSE_BC_EMULATION=1` enables) | PROVEN: 220/220 vs p71a |
 | 0016 | [`rmilayout-default-20261001/`](rmilayout-default-20261001/README.md) | `CB_RMI_GL2_CACHE_CONTROL` in the 940's layout by default (`0x00800040`, as stock); `RADV_XCLIPSE_RMILAYOUT=11` restores 0007 | PROVEN on SM-S926B: register equals stock, Level 1 220/220 vs 0015, compute unchanged |
 | 0017 | [`p71f-memory-policy-20261001/`](p71f-memory-policy-20261001/README.md) | Reconstruct p71e foreign DMA_BUF / host-visible AHB policy, preserve opaque and 0016/RMILAYOUT | PROVEN API/GPU/regressions on SM-S926B; 32-bit game FPS NOT TESTED |
+| 0018 | [`gta-import-va32-20261001/`](gta-import-va32-20261001/README.md) | Preserve selected 32-bit GPU VA window on FD imports on 940; reject bad high32 before mapping | PROVEN native descriptor heap; regressions preserved. GTA still FAIL with descriptorBuffer=1 and =0 |
 
 `p63-in-progress-20260922/0001-p63-experiments-as-found.patch` is a historical
 record of an uncommitted tree, **not** part of the series: `0002` already
@@ -65,15 +66,24 @@ git apply --recount $D/p71-level2-20260929/0014-p71-devicelocal-gtt-heap.patch
 git apply $D/p71-level2-20260929/0015-p71b-honest-bc-feature.patch
 git apply $D/rmilayout-default-20261001/0016-rmilayout-default-on.patch
 git apply $D/p71f-memory-policy-20261001/0017-p71f-foreign-dmabuf-policy.patch
+git apply $D/gta-import-va32-20261001/0018-import-va32.patch
 ```
 
 Build options: those of `../../scripts/build-jim-radv-reference.ps1`, plus
 `libdrm/expat/zlib:default_library=static` and `b_ndebug=true` (see
-[`quasar/BUILDING.md`](../../BUILDING.md#icd-gráfico-atual--série-00010017)).
+[`quasar/BUILDING.md`](../../BUILDING.md#icd-gráfico-atual--série-00010018)).
 
 ## Verification record (2026-10-01)
 
-Latest 0001–0017 replay: all patches apply to pristine base blobs (0014 with
+Latest **0001–0018** replay: 18 patches/100 paths match the compiled tree.
+Imported descriptor heap now dispatches at three offsets, wrong=0/guards=0.
+Native descriptor matrix: 13 PASS/1 SKIP; 0017 vs 0018 220/220, stock vs
+0018 210/220; triangle/AHB/ABI/P6 and P7.2 profiles unchanged. GTA lost the
+device with descriptor buffers both enabled and effectively disabled;
+this native fix is not a demonstrated gameplay fix.
+[0018 evidence](../../../data/devices/SM-S926B/2026-10-01-gta-import-va32-03/RESULTS.md).
+
+Earlier 0001–0017 replay: all patches apply to pristine base blobs (0014 with
 `--recount`), 98 paths match the compiled tree after LF/CRLF normalization.
 `../../scripts/verify-mesa-series.py` performs this check. 0017 preserves
 0016's graphics/compute verdicts: 220/220 vs 0016, 210/220 vs stock, ABI

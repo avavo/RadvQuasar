@@ -25,6 +25,7 @@ SERIES = [
     "p71-level2-20260929/0015-p71b-honest-bc-feature.patch",
     "rmilayout-default-20261001/0016-rmilayout-default-on.patch",
     "p71f-memory-policy-20261001/0017-p71f-foreign-dmabuf-policy.patch",
+    "gta-import-va32-20261001/0018-import-va32.patch",
 ]
 
 

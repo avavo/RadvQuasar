@@ -8,9 +8,9 @@ selecionado por `-MesaSource`, `-MesaArchive` e `-MesaBuild`. O NDK padrão é
 `C:\Users\usuario\android-ndk-r29` via `$env:USERPROFILE/android-ndk-r29`.
 Novos outputs e relatórios devem sempre usar nomes inéditos.
 
-## ICD gráfico atual — série 0001–0017
+## ICD gráfico atual — série 0001–0018
 
-O ICD atual (`P71f-0017`; Nível 2 histórico medido antes do 0017) é o Mesa oficial
+O ICD atual (`0018`; Nível 2 histórico medido antes do 0017) é o Mesa oficial
 `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35` mais a série de patches de
 [`radv-integration/mesa-26.3-devel/`](radv-integration/mesa-26.3-devel/README.md).
 Os comandos exatos de aplicação estão nesse README; dois detalhes que
@@ -19,6 +19,11 @@ quebram o build se esquecidos:
 - `radv_xclipse_ctxinit_940.h` não vem no 0002: copiar o de
   `p63-in-progress-20260922/` para `src/amd/vulkan/` antes do 0003;
 - o 0014 só aplica com `git apply --recount`.
+
+O 0018 propaga a janela GPU 32-bit aos imports FD no 940. 18 patches/100
+arquivos no replay, regressão 220/220 contra 0017. Probe e comandos em
+[0018](radv-integration/mesa-26.3-devel/gta-import-va32-20261001/README.md).
+Pacote stripped 0.1.8 separado em Downloads; não é fix de GTA comprovado.
 
 O 0017 adiciona a política de memória p71e, sem reverter RMILAYOUT. Após
 compilar Mesa, `scripts/build-p71f-probes.ps1 -MesaSource <src> -MesaBuild <build>`

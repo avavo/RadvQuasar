@@ -1,5 +1,16 @@
 # Quasar — Project Status
 
+> 2026-10-01 (0018 / SM-S926B): **import FD na janela GPU 32-bit PROVEN**.
+> Descriptor heap importado executa em três offsets, wrong=0/guards=0.
+> Série atual 0001–0018; replay 18 patches/100 arquivos. Matriz descriptor
+> 13 PASS/1 SKIP, 220/220 contra 0017, 210/220 stock; ABI/P6/AHB preservados.
+> **GTA SA continua TESTED / FAIL**, com descriptorBuffer=1 e =0 efetivo.
+> Off sozinho não resolve. Próximo: 0018/off, auto × opaque; ainda NOT TESTED.
+> ZIP 0.1.8-0018 em Downloads, 0.1.7 preservado; sem fix de gameplay atribuído.
+> [Evidência atual](data/devices/SM-S926B/2026-10-01-gta-import-va32-03/RESULTS.md).
+>
+> As entradas seguintes são snapshots das rodadas anteriores.
+
 > 2026-10-01 (GTA SA / SM-S926B): **TESTED / FAIL neste cenário.** Quasar
 > 0017/r2, Proton 10 ARM64EC-2, DXVK 2.7.1 GPLAsync, auto: imagem 3D inicial,
 > depois frames zeram, áudio/processo vivos; aviso do filtro 0017 presente.

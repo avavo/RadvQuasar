@@ -1,4 +1,12 @@
-# Quasar v0.1.7 — pacote adrenotools r2 (2026-10-01)
+# Pacotes adrenotools Quasar (2026-10-01)
+
+Atual: [v0.1.8-0018](0018/README.md), ZIP separado em Downloads, corrigindo
+import FD na janela GPU 32-bit, PROVEN nativamente no S926B. Não substitui
+o 0.1.7/r2. **GTA SA continua FAIL** no 0018 com descriptor buffers ativos
+e desligados; próximo controle auto × opaque, ainda não coletado.
+[Fix, regressão e jogo](../../data/devices/SM-S926B/2026-10-01-gta-import-va32-03/RESULTS.md).
+
+## Histórico: Quasar v0.1.7 — pacote adrenotools r2
 
 Metadados versionados em [`meta.json`](meta.json). O ZIP e o ICD são outputs
 locais ignorados, não novos binários commitados nesta pasta.

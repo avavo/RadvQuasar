@@ -1,5 +1,10 @@
 # GTA SA / GameNative — A/B Samsung × Quasar com DXVK info
 
+**Nota posterior:** [0018 / import FD 32-bit](../2026-10-01-gta-import-va32-03/RESULTS.md)
+corrige um bug nativo comprovado. GTA foi retestado com 0018 e falhou com
+descriptor buffers ativos e efetivamente desligados. Off sozinho não resolve.
+O texto abaixo preserva o diagnóstico/estado da rodada 0017, anterior ao fix.
+
 2026-10-01, America/Sao_Paulo (UTC−03). **Quasar 0017/r2: TESTED / FAIL.**
 Dois lançamentos separados registraram `VK_ERROR_DEVICE_LOST` na apresentação,
 submissão e espera de fence. O controle Samsung foi agora capturado: frames

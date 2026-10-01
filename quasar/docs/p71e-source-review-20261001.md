@@ -3,6 +3,12 @@
 Atualizado em 2026-10-01 após o PR #4, merge `caa270d81`.
 Revisão documental e de código; nenhum novo build, teste GPU ou patch nesta rodada.
 
+**Posterior à revisão:** série atual **0001–0018**, preservando esta política
+p71e/0017 e RMILAYOUT/0016. 0018 corrige import FD na janela GPU 32-bit,
+PROVEN nativamente no S926B. GTA SA retestado: FAIL com descriptor buffers
+ativos e efetivamente desligados; sem ganho de FPS/gameplay atribuído ao fix.
+[Evidência posterior](../../data/devices/SM-S926B/2026-10-01-gta-import-va32-03/RESULTS.md).
+
 ## Resultado e atribuição
 
 O ganho de TestD3D x86/DX9 em `auto` é atribuído ao **fix de memória p71e de
@@ -38,7 +44,7 @@ foi publicado contra a árvore com **0001–0015, sem nosso 0016/RMILAYOUT**.
 Seu cabeçalho histórico chama a alteração de "0016", mas esse número não é
 o 0016 da série atual. É **referência, fora da série de aplicação**.
 
-A série ativa permanece **0001–0017** sobre Mesa `26.3.0-devel`, commit
+A série baseline desta revisão era **0001–0017** sobre Mesa `26.3.0-devel`, commit
 `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`. Não aplicar o diff original sobre
 ela nem substituir o ICD atual pelo antigo: o 0017 preserva `RMILAYOUT=1`,
 enquanto o p71e recebido usa 0.

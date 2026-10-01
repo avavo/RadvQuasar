@@ -9,7 +9,22 @@ Workspace canônico `C:/Users/usuario/Documents/Quasar`; o caminho
 foi restaurado como junction para o canônico. Ambos acessam os mesmos
 arquivos/Git, portanto documentos e código ficam alinhados automaticamente.
 
-## GTA SA / Quasar no S926B: TESTED / FAIL no cenário atual
+## 0018: import FD 32-bit PROVEN; GTA SA continua TESTED / FAIL
+
+**Série vigente 0001–0018**, Mesa 26.3-devel `e1f3f372`, sem root.
+Descriptor heap OPAQUE_FD importado agora fica na janela GPU 32-bit correta
+e executa em três offsets; matriz 13 PASS/1 SKIP. Replay 18/100 PASS.
+0017 × 0018 220/220, stock × 0018 210/220, ABI 9/3/0, P6 35/2/0,
+AHB 14/14 e triângulo 10/10 preservados; P7.2 continua OPEN.
+ZIP novo `AMD_RADV_Quasar_v0.1.8.zip` em Downloads, 0.1.7 preservado.
+O usuário testou 0018 no GTA: **device loss com descriptorBuffer=1 e com
+=0 confirmado no log**. Off sozinho não resolve. Próximo: manter 0018/off,
+trocar só auto → opaque. Ainda não coletado; causalidade do fix nativo ao
+hang não demonstrada. `Documents/xclipse` forneceu referência SGPU estática,
+não um fault do kernel instalado nem autorização para supor recovery.
+[Evidência vigente](../data/devices/SM-S926B/2026-10-01-gta-import-va32-03/RESULTS.md).
+
+## Histórico GTA SA / 0017 no S926B: TESTED / FAIL
 
 Agora com Proton 10 ARM64EC-2 e DXVK 2.7.1 GPLAsync, o jogo inicia e mostra
 imagem 3D com 0017/r2 em auto, mas congela: frames caem a zero, áudio e
@@ -33,7 +48,7 @@ mecanismo nesse cenário, não FPS de GTA SA ou do ZIP 0017 no S926B.
 
 ## P71f / 0017: política de memória p71e integrada
 
-**Série vigente 0001–0017.** Foreign DMA_BUF e AHB host-visible recusados,
+**Baseline da rodada P71f: 0001–0017.** Foreign DMA_BUF e AHB host-visible recusados,
 opaque preservado; RMILAYOUT=1 do 0016 mantido. API e casos GPU PROVEN no
 S926B: opaque placed/CPU↔GPU, dma-buf nativo roundtrip, AHB 14/14, triângulo
 10/10; Nível 1 220/220 contra 0016 e 210/220 contra stock, ABI 9/3/0,

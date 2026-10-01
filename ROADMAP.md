@@ -2,7 +2,7 @@
 
 Atualizado em 2026-10-01. O projeto avança por evidência no aparelho, não por
 quantidade de código: SM-S926B até P6.9, SM-S721B (mesmo SoC Exynos 2400) de
-P6.9c em diante; série gráfica e 0017 também validados no S926B em 2026-10-01.
+P6.9c em diante; série gráfica e 0017/0018 também validados no S926B em 2026-10-01.
 O status vigente está em [docs/current-status.md](docs/current-status.md).
 
 | Fase | Estado | Critério de saída |
@@ -24,7 +24,7 @@ O status vigente está em [docs/current-status.md](docs/current-status.md).
 | 9a. Primeiro triângulo | concluída no S721B e no S926B (P6.9c–f) | pixels corretos e determinísticos; cor idêntica ao stock |
 | 9b. Nível 1 — graphics contra o stock | concluída no S721B e no S926B (P7.0) | 210/220 resultados de 57 cenas idênticos ao driver Samsung |
 | 9c. Nível 2 — WSI e aplicações | concluída no S721B (P7.1/P7.1b) | DX9–DX12, Vulkan e OpenGL (Zink) na tela no GameNative |
-| 9d. Jogos e compatibilidade | em andamento; P7.2 OPEN, p71e x86 confirmado no S721B | TF e compute-image padrão, Nível 2 e jogos com 0017 no S926B, Winlator separado, CTS focado |
+| 9d. Jogos e compatibilidade | em andamento; P7.2 OPEN, p71e x86 confirmado no S721B | TF e compute-image padrão, gameplay estável com 0018 no S926B, Winlator separado, CTS focado |
 
 ## Concluído em 2026-09-27..30 (P6.9c–P7.1b, SM-S721B)
 
@@ -154,7 +154,13 @@ Compute não foi tocado: as mudanças ficaram no harness de diagnóstico.
 
 ## Prioridade imediata (2026-10-01)
 
-Driver gráfico (RADV + ACO, série 0001–0017):
+Driver gráfico (RADV + ACO, série 0001–0018):
+
+0018 fecha um bug nativo de import FD GPU 32-bit (13 PASS/1 SKIP;
+220/220 contra 0017, 210/220 stock; ABI/P6/AHB intactos). GTA SA continua
+FAIL no 0018 com descriptorBuffer=1 e =0 efetivo. Prioridade de jogo:
+auto × opaque mantendo 0018/off; não é fix de gameplay comprovado.
+[Resultados atuais](data/devices/SM-S926B/2026-10-01-gta-import-va32-03/RESULTS.md).
 
 1. **Transform feedback:** reproducer P7.2 captura/counter/query falha no
    S926B; capturar stock/Quasar e corrigir a fronteira MGFX, sem trocar todos
@@ -177,8 +183,9 @@ Tentativa posterior de GTA SA com 0017/r2 no S926B foi executada: Proton
 10 ARM64EC-2 / DXVK 2.7.1 GPLAsync mostra imagem 3D, depois congela.
 DXVK info confirma device loss em dois lançamentos; Samsung capturado
 continua após reset D3D9. Present/BadImplementation aparece nos dois.
-Próximo A/B: desativar somente descriptor buffers (Quasar=1/Samsung=0),
-ainda NOT TESTED; depois auto × opaque separadamente. Sem fix nem FPS estável.
+Depois, 0018 corrigiu o import nativo 32-bit; o jogo foi retestado com
+descriptor buffers efetivamente desligados e também falhou. Próximo A/B:
+auto × opaque separadamente. Sem fix de gameplay nem FPS estável.
 [Diagnóstico GTA SA](data/devices/SM-S926B/2026-10-01-gta-sa-dxvk-info-02/RESULTS.md).
 [Revisão e pendências](quasar/docs/p71e-source-review-20261001.md).
 [Fix p71f](data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
@@ -260,7 +267,7 @@ investigação em [quasar/docs/graphics-evidence.md](quasar/docs/graphics-eviden
   três estados separadamente e falha se um caso que deveria ser recusado
   instalar.
 - O caminho gráfico funcional é RADV + ACO com a série 0001–0016 nos dois
-  aparelhos, mais o delta de memória 0017 validado no S926B, medido pelo
+  aparelhos, mais os deltas de memória 0017/0018 validados no S926B, medidos pelo
   Nível 1 (57 cenas contra o stock) e pelo Nível 2 (aplicações no GameNative);
   não implica conformidade CTS. O backend Quasar segue restrito ao slice
   compute exato.
