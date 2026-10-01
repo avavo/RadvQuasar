@@ -1,0 +1,41 @@
+# Quasar v0.1.7 — pacote adrenotools r2 (2026-10-01)
+
+Metadados versionados em [`meta.json`](meta.json). O ZIP e o ICD são outputs
+locais ignorados, não novos binários commitados nesta pasta.
+
+O pacote em `C:/Users/usuario/Downloads/AMD_RADV_Quasar_v0.1.7.zip` foi
+atualizado a pedido do usuário, sem recompilar nem alterar o driver:
+
+- Nome interno: **Quasar-v0.1.7-0017-r2**; `packageVersion` = `"2"`.
+- Marca v0.1.7 preservada; autores Avavo, Soula; Mesa `26.3.0-devel`.
+- API mínima 34; `libraryName` = `vulkan.quasar.so`.
+- ZIP: somente `meta.json` e `vulkan.quasar.so` na raiz.
+- Nome único para distinguir esta importação do ID genérico/built-in `Quasar`.
+
+| Artefato | Tamanho | SHA-256 |
+| --- | --- | --- |
+| ZIP r2 atual | 4.386.907 bytes | `9fb9405a3a00e05820987cf1634be95ffde95cec749b244d8ef1e29c7e6e2dac` |
+| SO 0017, inalterado | 18.261.336 bytes | `2bd05c94345446378f144d68e8823413e77ccb402704b58c1e43e8279cd687be` |
+| ZIP anterior, backup | 4.078.159 bytes | `66b8b88dc5108f2cd0e031c5b7f62ed70a1757c2d082a03e9ad116637f69de73` |
+
+Backup recuperável: `C:/Users/usuario/Downloads/AMD_RADV_Quasar_v0.1.7-before-r2-20261001.zip`.
+Output intermediário: `quasar/build-zip-v017-r2-20261001/`.
+O ZIP novo foi reaberto: JSON validado, layout de dois arquivos conferido,
+SO descompactado com hash idêntico ao 0017 validado e hash do ZIP em Downloads
+igual ao output. O original foi copiado para backup antes da substituição.
+
+Para reempacotar, combinar estes metadados com o SO stripped de hash acima,
+mantendo os dois arquivos na raiz. Timestamp/compressor podem alterar o
+hash/tamanho do ZIP; a identidade do driver é o hash do SO.
+
+Importar o ZIP e selecionar **Quasar-v0.1.7-0017-r2** no app. A seleção antiga
+`Quasar` não comprova o carregamento deste pacote. Nenhum app foi instalado
+ou reconfigurado nesta atualização; o arquivo no PC não atualiza sozinho o
+driver selecionado no telefone.
+
+Esta é uma revisão de **empacotamento**, não um novo fix de Wine ou medição
+de FPS. A tentativa de GTA SA no S926B parou antes do Vulkan por `wine` não
+encontrado. O resultado x86 55–60 fps foi medido com p71e no S721B, sendo
+atribuído ao fix portado no 0017.
+[Evidência do driver](../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md) ·
+[revisão e escopo](../../quasar/docs/p71e-source-review-20261001.md).

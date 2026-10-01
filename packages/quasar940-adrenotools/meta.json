@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar-v0.1.7-0017-r2",
+  "description": "Quasar v0.1.7: p71e memory fix, RMILAYOUT preserved. Xclipse 940. Packaging r2.",
+  "author": "Avavo, Soula",
+  "packageVersion": "2",
+  "vendor": "Samsung, AMD",
+  "driverVersion": "Mesa 26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

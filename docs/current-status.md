@@ -34,6 +34,11 @@ v0.1.7 contém o SO 0017 correto; identidade do driver instalado ainda não
 confirmada por hash. P7.2 mantém os mesmos limites.
 [Fix e A/B](../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
 
+**Pacote em Downloads atualizado:** `AMD_RADV_Quasar_v0.1.7.zip`, nome
+interno `Quasar-v0.1.7-0017-r2`, versão de pacote 2. Mesmo SO 0017, sem
+novo build; ZIP anterior em backup. Importação/seleção no app ainda cabe
+ao usuário. [Metadados e hashes](../packages/quasar940-adrenotools/README.md).
+
 ## Atualização P7.2: auditoria 64-bit, compatibilidade OPEN
 
 No SM-S926B, sem mudar o ICD 0016: TF/counter/query falham; compute image/texel/

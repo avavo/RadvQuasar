@@ -80,12 +80,18 @@ WSI Android direto e não prova compatibilidade Winlator.
 
 ## GTA SA / ZIP no S926B: diagnóstico separado
 
-O ZIP do usuário `AMD_RADV_Quasar_v0.1.7.zip` contém `meta.json` e
+O ZIP do usuário `AMD_RADV_Quasar_v0.1.7.zip`, antes da revisão de pacote r2,
+contém `meta.json` e
 `vulkan.quasar.so` na raiz; `libraryName` corresponde ao arquivo, API mínima 34.
 O SO é byte-idêntico ao stripped 0017 entregue:
 
 - ZIP SHA-256: `66b8b88dc5108f2cd0e031c5b7f62ed70a1757c2d082a03e9ad116637f69de73`.
 - SO SHA-256: `2bd05c94345446378f144d68e8823413e77ccb402704b58c1e43e8279cd687be`.
+
+Depois, a pedido do usuário, o ZIP em Downloads foi reempacotado com nome
+interno `Quasar-v0.1.7-0017-r2` e versão de pacote 2. SO inalterado; original
+preservado em backup. [Pacote vigente, metadados e novo hash](../../packages/quasar940-adrenotools/README.md).
+Essa atualização não altera os resultados nem instala o driver no telefone.
 
 Na tentativa de 2026-10-01, GameNative selecionou `wine-9.2-x86_64` e
 DXVK async-1.10.3, uma configuração diferente do teste confirmado no S721B.

@@ -50,6 +50,11 @@ o SO stripped 0017 correto; o SO efetivamente instalado/carregado no app
 ainda não foi identificado por hash. Não é falha comprovada do driver.
 [Diagnóstico e identidade do pacote](quasar/docs/p71e-source-review-20261001.md).
 
+**Pacote atualizado em Downloads:** `AMD_RADV_Quasar_v0.1.7.zip`, nome
+interno `Quasar-v0.1.7-0017-r2`, versão de pacote 2. Reempacotamento apenas:
+SO 0017 inalterado, original em backup, sem instalação no app.
+[Metadados, hashes e seleção](packages/quasar940-adrenotools/README.md).
+
 ## P7.2 (2026-10-01): auditoria DXVK de 64 bits — compatibilidade OPEN
 
 Sem alterar o ICD 0016, probes novos no **SM-S926B** encontraram dois limites
