@@ -69,6 +69,18 @@ GTT (único heap del 940) se creaba con flags 0. Patch 0014 lo etiqueta DEVICE_L
 - **Logs del Wrapper:** los procesos gráficos de Wine mandan stdout a /dev/null; usar
   `WRAPPER_LOG_FILE=/proc/self/fd/2`.
 
+## 2026-10-01: p71e — "auto" fluido (misma política que el patch 0017)
+
+- **TestD3D, Quasar940-P71e, `WRAPPER_RESOURCE_TYPE=auto`:** 55-60 fps, p95 ~19 ms, GPU al
+  22-48 %. Antes iba a 1,6 fps.
+  - Log: `radv: Xclipse: refusing foreign dma-buf (exporter 'system-uncached') in
+    vkGetMemoryFdPropertiesKHR; Wrapper 'auto' falls back to opaque fd.`
+- **Regresión:**
+  - p71b vs p71e: 220/220 (`report-p71b-vs-p71e.md`).
+  - stock vs p71e: 210/220 (`report-p71e.md`).
+  - ABI 9/3/0, P6 35/2/0.
+  - `vk_ahb_probe`: 22 PASS / 3 FAIL, igual que el stock (T5 y T7 rechazados a propósito).
+
 ## Ludashi
 
 Winlator Ludashi 4.1 (`com.ludashi.benchmark`) cierra el mismo test en

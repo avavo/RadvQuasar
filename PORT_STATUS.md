@@ -1,5 +1,25 @@
 # Quasar — estado consolidado do port
 
+## P7.1e confirmado no SM-S721B (2026-10-01): jogo de 32 bits a 60 fps com "auto"
+
+Cobre o "NOT TESTED" do 0017 (FPS / WoW64 / fallback real do "auto" do Wrapper). Teste com o
+ICD p71e original, que tem a mesma política do 0017:
+
+- **Configuração:** GameNative (`app.gamenative`), contêiner Bionic, `wrapper-gamenative`,
+  proton-10.0-arm64ec, "Memory Resource Type" = **auto**.
+- **Resultado:** o TestD3D.exe (x86, DX9, DXVK 2.7.1) passou de 1,6 fps (p95 ~640 ms, com
+  p70n/p71a/p71b/p71d) para **55-60 fps** (p95 ~19 ms, GPU 22-48 %).
+- **Log:** `radv: Xclipse: refusing foreign dma-buf (exporter 'system-uncached') in
+  vkGetMemoryFdPropertiesKHR; Wrapper 'auto' falls back to opaque fd.`
+- **Regressão:** p71b vs p71e 220/220; stock vs p71e 210/220; ABI 9/3/0, P6 35/2/0;
+  `vk_ahb_probe` 22/3, o mesmo perfil do stock.
+- **Fonte original do p71e:** diff contra a série até 0015 em
+  [p71e-original-source.diff](quasar/radv-integration/mesa-26.3-devel/p71f-memory-policy-20261001/p71e-original-source.diff),
+  só para referência e fora da série. O 0017 continua sendo o patch ativo.
+
+[Resultados](data/devices/SM-S721B/2026-09-29-level2-gamenative/RESULTS.md) ·
+[análise do Wrapper](quasar/docs/level2-20260929/informe-opus-wrapper-auto.md)
+
 ## P71f (2026-10-01): fix de memória p71e integrado como patch 0017
 
 **IMPLEMENTED / PROVEN no SM-S926B para os casos de API/GPU medidos.**
