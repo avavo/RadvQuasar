@@ -1,0 +1,54 @@
+From: Quasar
+Subject: [PATCH 0016] radv/xclipse: CB_RMI_GL2_CACHE_CONTROL in the MGFX2 layout by default
+
+Patch 0007 (P6.9) moved COLOR_WR_POLICY/DCC_WR_POLICY to the GFX11 bit positions
+(3:2 / 1:0) on the Xclipse 940. The 940's own gc_10_4_0_sh_mask_m2.h keeps the GFX10
+positions for this register, and the stock driver writes 0x00800040; with 0007 the ICD
+wrote 0x00880004 (the policy landed in FMASK_WR_POLICY and the real COLOR_WR stayed 0).
+Patch 0009 added the fix behind RADV_XCLIPSE_RMILAYOUT=10, off by default.
+
+Make the MGFX2 layout the default. RADV_XCLIPSE_RMILAYOUT=11 (or the property
+debug.radv_xclipse_rmilayout=11) restores the 0007 branch for A/B.
+
+Measured on the SM-S926B (data/devices/SM-S926B/2026-10-01-p71b-confirm-01): the
+captured preamble writes 0x00800040, identical to stock (0x00880004 with =11).
+
+diff --git a/src/amd/common/ac_cmdbuf.c b/src/amd/common/ac_cmdbuf.c
+index 62f880b..4b5d14a 100644
+--- a/src/amd/common/ac_cmdbuf.c
++++ b/src/amd/common/ac_cmdbuf.c
+@@ -642,7 +642,8 @@ gfx10_init_graphics_preamble_state(const struct ac_preamble_state *state,
+     * real silicon encoding, not the masked command-processor level -- same reasoning as the
+     * P6.6 descriptor-format fix in ac_build_gfx10_texture_descriptor().
+     *
+-    * P6.9c (opt-in, RADV_XCLIPSE_RMILAYOUT=10): the 940's own gc_10_4_0_sh_mask_m2.h keeps the
++    * P6.9c (default since 2026-10-01; RADV_XCLIPSE_RMILAYOUT=11 restores the P6.9 branch below):
++    * the 940's own gc_10_4_0_sh_mask_m2.h keeps the
+     * GFX10 positions for this register (COLOR_WR_POLICY 7:6, DCC_WR_POLICY 5:4, FMASK_WR_POLICY
+     * 3:2), and the P6.8 stock capture writes 0x00800040 = COLOR_WR 1 at 7:6 + COLOR_RD 2 at 23:22,
+     * FMASK/CMASK 0. The P6.9 GFX11 positions above put COLOR_WR into FMASK_WR and leave the real
+diff --git a/src/amd/common/ac_gpu_info.c b/src/amd/common/ac_gpu_info.c
+index fb59523..37972f2 100644
+--- a/src/amd/common/ac_gpu_info.c
++++ b/src/amd/common/ac_gpu_info.c
+@@ -1261,7 +1261,10 @@ ac_identify_chip(struct radeon_info *info, const struct drm_amdgpu_info_device *
+     *                              DEFAULT ON since P6.9d: 143/143 correct triangles with them vs
+     *                              50/67 without (SM-S721B, data/devices/SM-S721B/2026-09-27-p69c-01)
+     *   RADV_XCLIPSE_RSRC4GS=11    SPI_SHADER_PGM_RSRC4_GS with CU_EN as a 1-bit field (MGFX2 layout)
+-    *   RADV_XCLIPSE_RMILAYOUT=10  CB_RMI_GL2_CACHE_CONTROL with MGFX2's GFX10 bit positions
++    *   RADV_XCLIPSE_RMILAYOUT=11  CB_RMI_GL2_CACHE_CONTROL with the P6.9 (patch 0007) GFX11 bit
++    *                              positions. DEFAULT is the MGFX2/stock layout (GFX10 positions,
++    *                              0x00800040) since 2026-10-01: Level 1 220/220 unchanged, triangle
++    *                              and compute matrices unchanged (SM-S926B, 2026-10-01-p71b-confirm-01)
+     * Android properties: debug.radv_xclipse_cvcinit / _rsrc4gs / _rmilayout. */
+    info->xclipse_cvc_init = false;
+    info->xclipse_rsrc4_gs_gfx11 = false;
+@@ -1273,7 +1276,7 @@ ac_identify_chip(struct radeon_info *info, const struct drm_amdgpu_info_device *
+       info->xclipse_rsrc4_gs_gfx11 =
+          xclipse_knob_int("RADV_XCLIPSE_RSRC4GS", "debug.radv_xclipse_rsrc4gs", &rsrc) == 11;
+       info->xclipse_rmi_vendor_layout =
+-         xclipse_knob_int("RADV_XCLIPSE_RMILAYOUT", "debug.radv_xclipse_rmilayout", &lsrc) == 10;
++         xclipse_knob_int("RADV_XCLIPSE_RMILAYOUT", "debug.radv_xclipse_rmilayout", &lsrc) != 11;
+       /* stderr, not RADV_LOGI: that needs RADV_XCLIPSE_LOG=2, whose per-draw trace changes timing. */
+       fprintf(stderr, "amdgpu: Xclipse 940 P6.9c cvc_init=%d (%s) rsrc4_gs_gfx11=%d (%s) rmi_vendor_layout=%d (%s)\n",
+               info->xclipse_cvc_init, csrc, info->xclipse_rsrc4_gs_gfx11, rsrc,

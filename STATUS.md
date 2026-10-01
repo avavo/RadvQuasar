@@ -1,5 +1,15 @@
 # Quasar — Project Status
 
+> 2026-10-01 (SM-S926B): **PROVEN — driver reproduzido só a partir do
+> repositório e confirmado no S926B.** Mesa `e1f3f372` + série compilados nesta
+> máquina (832/832, 0 warnings). Triângulo 40/40; com `CVCINIT=0`, 2/20 e as
+> falhas de setembro deste aparelho (`fs=206/186/704/544`) voltam. Nível 1
+> 210/220 com as mesmas 10 diferenças do S721B; compute ABI 9/3/0, P6 35/2/0.
+> **Patch 0016:** `CB_RMI_GL2_CACHE_CONTROL` no layout do 940 por padrão; o
+> valor capturado passa de `0x00880004` (regressão do 0007) a `0x00800040`,
+> igual ao stock, sem mudança no Nível 1, no triângulo nem no compute.
+> [Resultados](data/devices/SM-S926B/2026-10-01-p71b-confirm-01/RESULTS.md).
+
 > 2026-10-01 (revisão de documentação): a série de patches 0001–0015 foi
 > reaplicada do zero sobre um Mesa `e1f3f372` limpo: tudo aplica, mas o
 > **0014 precisa de `git apply --recount`** (cabeçalho de hunk errado; o

@@ -11,7 +11,7 @@ and [build guide](BUILDING.md).
 
 The working graphics ICD is Mesa `e1f3f372` (26.3.0-devel) plus the patch
 series in [`radv-integration/mesa-26.3-devel/`](radv-integration/mesa-26.3-devel/README.md)
-(0001–0015). It does not use the Quasar compiler: shaders go through ACO.
+(0001–0016). It does not use the Quasar compiler: shaders go through ACO.
 Evidence and the per-milestone account are in
 [`docs/graphics-evidence.md`](docs/graphics-evidence.md); the 940's register
 layout, field by field, is in

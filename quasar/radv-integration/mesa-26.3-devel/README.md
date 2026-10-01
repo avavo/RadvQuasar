@@ -5,7 +5,7 @@ Base: official Mesa main commit
 2026-09-19. This is an exact development snapshot, not a released Mesa 26.3.0
 tag.
 
-## Patch series (current: 0001–0015, ICD `icd_p71b`)
+## Patch series (current: 0001–0016, ICD `icd_p71b_0016`)
 
 Apply in this order to a clean checkout of the base commit. Each folder's
 README has the evidence; the "Status" column is the classification recorded
@@ -19,15 +19,16 @@ there, on the device named.
 | 0004 | [`p66-descgfxlevel-fix-20260923/`](p66-descgfxlevel-fix-20260923/) | Texture descriptor FORMAT/MIP placement by `desc_gfx_level` | PROVEN (P6.6) |
 | 0005 | [`quasar-device-name-20260923/`](quasar-device-name-20260923/) | `deviceName` = `Quasar <chip> Mesa <version>` | — |
 | 0006 | [`p67-rasterizer-variability-20260923/`](p67-rasterizer-variability-20260923/) | Three P6.7 diagnostic knobs, all off | Diagnostic only |
-| 0007 | [`p69-cachepolicy-fix-20260924/`](p69-cachepolicy-fix-20260924/) | `CB_RMI_GL2_CACHE_CONTROL` by `desc_gfx_level` (two changes) + `RADV_XCLIPSE_PS_PARTIAL_FLUSH` (off) | Value change correct; **bit-position change is a regression** (see below) |
+| 0007 | [`p69-cachepolicy-fix-20260924/`](p69-cachepolicy-fix-20260924/) | `CB_RMI_GL2_CACHE_CONTROL` by `desc_gfx_level` (two changes) + `RADV_XCLIPSE_PS_PARTIAL_FLUSH` (off) | Value change correct; bit-position change was a regression, **undone by 0016** |
 | 0008 | [`p69c-register-layout-20260927/`](p69c-register-layout-20260927/) | +8 ctx-init entries: Samsung `CVC_*` block + `PA_SC_TILE_STEERING_OVERRIDE` | PROVEN on SM-S721B (cause of P6.7–P6.9 variability) |
-| 0009 | same folder | Knobs `CVCINIT`, `RSRC4GS`, `RMILAYOUT` | `RSRC4GS`/`RMILAYOUT` still **off by default** |
+| 0009 | same folder | Knobs `CVCINIT`, `RSRC4GS`, `RMILAYOUT` | `RSRC4GS` still off; `RMILAYOUT` default since 0016 |
 | 0010 | same folder | `CVCINIT` on by default | PROVEN 50/50 on SM-S721B |
 | 0011 | same folder | Graphics preamble PM4 buffer sized for the table (689-dword heap overflow since P6.3) | PROVEN (malloc_debug clean) |
 | 0012 | same folder | 16-bit ABGR color exports as `32_ABGR` on the 940 | PROVEN, then refined by 0013 |
 | 0013 | [`p70-level1-20260927/`](p70-level1-20260927/) | Level 1: nine fixes (MGFX DB runs, alpha, NGG culling off, FP16 export 4×f32 + bit 23, VGPR banks, no FMASK, Samsung `CB_COLOR_ATTRIB`, A2C, D16 bias) + caps aligned to stock | PROVEN on SM-S721B: 210/220 scene results identical to stock |
 | 0014 | [`p71-level2-20260929/0014-p71-devicelocal-gtt-heap.patch`](p71-level2-20260929/0014-p71-devicelocal-gtt-heap.patch) | GTT-only heap labelled `DEVICE_LOCAL` (WSI needed it) | PROVEN: on screen in GameNative. **Apply with `--recount`** (see below) |
 | 0015 | [`p71-level2-20260929/0015-p71b-honest-bc-feature.patch`](p71-level2-20260929/0015-p71b-honest-bc-feature.patch) | `textureCompressionBC` follows `emulate_bc` (off; `RADV_XCLIPSE_BC_EMULATION=1` enables) | PROVEN: 220/220 vs p71a |
+| 0016 | [`rmilayout-default-20261001/`](rmilayout-default-20261001/README.md) | `CB_RMI_GL2_CACHE_CONTROL` in the 940's layout by default (`0x00800040`, as stock); `RADV_XCLIPSE_RMILAYOUT=11` restores 0007 | PROVEN on SM-S926B: register equals stock, Level 1 220/220 vs 0015, compute unchanged |
 
 `p63-in-progress-20260922/0001-p63-experiments-as-found.patch` is a historical
 record of an uncommitted tree, **not** part of the series: `0002` already
@@ -53,11 +54,12 @@ done
 git apply $D/p70-level1-20260927/0013-p70-level1-fixes.patch
 git apply --recount $D/p71-level2-20260929/0014-p71-devicelocal-gtt-heap.patch
 git apply $D/p71-level2-20260929/0015-p71b-honest-bc-feature.patch
+git apply $D/rmilayout-default-20261001/0016-rmilayout-default-on.patch
 ```
 
 Build options: those of `../../scripts/build-jim-radv-reference.ps1`, plus
 `libdrm/expat/zlib:default_library=static` and `b_ndebug=true` (see
-[`quasar/BUILDING.md`](../../BUILDING.md#icd-gráfico-atual--série-00010015)).
+[`quasar/BUILDING.md`](../../BUILDING.md#icd-gráfico-atual--série-00010016)).
 
 ## Verification record (2026-10-01)
 
@@ -71,10 +73,17 @@ A pristine `e1f3f372` (shallow fetch from `gitlab.freedesktop.org/mesa/mesa`,
   snapshot);
 - `git diff --check` clean; 98 paths differ from the base.
 
-This verifies that the tracked series applies. It does not rebuild the ICD:
-`icd_p69f`/`icd_p70n`/`icd_p71a`/`icd_p71b` were built from the working tree
-on the SM-S721B build machine, and the patches 0013–0015 were generated from
-that tree with `../../scripts/make-patch.py`.
+The same day the series was **built** from that tree on this repository's
+machine (832/832 ninja actions, 0 warnings) and the ICD was measured on the
+SM-S926B: triangle 40/40 with the defaults, Level 1 210/220 against stock with
+the same 10 differences as on the SM-S721B, compute ABI `9/3/0` and P6
+`35/2/0`. So the repository alone reproduces the working driver. 0016 was
+generated from that tree and checked to apply on top of 0001–0015. Results:
+[`data/devices/SM-S926B/2026-10-01-p71b-confirm-01/`](../../../data/devices/SM-S926B/2026-10-01-p71b-confirm-01/RESULTS.md).
+
+`icd_p69f`/`icd_p70n`/`icd_p71a`/`icd_p71b` themselves were built from the
+working tree on the SM-S721B build machine, and the patches 0013–0015 were
+generated from that tree with `../../scripts/make-patch.py`.
 
 ## Known issues
 
@@ -84,16 +93,18 @@ that tree with `../../scripts/make-patch.py`.
   corrupt; `--recount` applies the visible content. The missing line is not
   recoverable from the repository; regenerate 0014 from the build tree to
   close this.
-- **0007's bit-position change is wrong.** The 940's own
+- **0007's bit-position change was wrong — fixed by 0016.** The 940's own
   `gc_10_4_0_sh_mask_m2.h` and the stock capture keep `COLOR_WR_POLICY` at
-  bits 7:6 (GFX10.3 layout); 0007 moves it to 3:2 and emits `0x00880004`
-  instead of the stock `0x00800040`. `RADV_XCLIPSE_RMILAYOUT=10` (0009)
-  restores the stock value but is **off by default**, so the shipped ICD still
-  carries the regression. 0007's value change (`CACHE_NOA` = 2) is correct.
+  bits 7:6 (GFX10.3 layout); 0007 moved it to 3:2 and emitted `0x00880004`
+  instead of the stock `0x00800040`. Up to 0015 the fix was behind
+  `RADV_XCLIPSE_RMILAYOUT=10`, off; 0016 makes it the default (measured
+  `0x00800040` in the captured stream). 0007's value change (`CACHE_NOA` = 2)
+  is correct.
   See [`../../docs/register-layout-audit-20260927.md`](../../docs/register-layout-audit-20260927.md).
 - `RADV_XCLIPSE_RSRC4GS=11` (`SPI_SHADER_PGM_RSRC4_GS` in the 940 layout) is
-  also off by default; no regression and no measured effect.
-- SHA-256 of `icd_p71a.so`/`icd_p71b.so` is not recorded in the repository.
+  off by default; no regression and no measured effect on the SM-S721B.
+- SHA-256 of the collaborator's `icd_p71a.so`/`icd_p71b.so` is not recorded
+  in the repository; the repository builds below are.
 
 ## ICD lineage
 
@@ -106,6 +117,8 @@ that tree with `../../scripts/make-patch.py`.
 | `icd_p70n` | + 0013 | `f48ff580…dd6de9e8` | [Level 1](../../../data/devices/SM-S721B/2026-09-28-p70-level1/RESULTS.md) |
 | `icd_p71a` | + 0014 | not recorded | [Level 2](../../../data/devices/SM-S721B/2026-09-29-level2-gamenative/RESULTS.md) |
 | `icd_p71b` | + 0015 | not recorded | same |
+| `icd_p71b` (repository build) | 0001..0015 from this repo | `ff1379b0…7d05f157` | [S926B confirmation](../../../data/devices/SM-S926B/2026-10-01-p71b-confirm-01/RESULTS.md) |
+| `icd_p71b_0016` | + 0016 | `aa5c4c96…6abbe16a` | same |
 
 ## About 0001
 

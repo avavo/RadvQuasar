@@ -1,6 +1,33 @@
 # Quasar — estado consolidado do port
 
+## Marco atual (2026-10-01): driver reproduzido do repositório e confirmado no SM-S926B; patch 0016
+
+**PROVEN no SM-S926B.** O ICD compilado nesta máquina só com o Mesa oficial
+`e1f3f372` e os patches versionados (832/832, 0 warnings) reproduz tudo o que
+P6.9c–P7.1b mediram no SM-S721B:
+
+- **Triângulo:** 40/40 com os padrões do ICD. Com `RADV_XCLIPSE_CVCINIT=0`, 2/20,
+  e as falhas são as assinaturas de setembro neste mesmo aparelho
+  (`fs=206/186` no pequeno, `fs=704/544` no grande): o bloco `CVC_*` é a causa
+  também aqui.
+- **Nível 1:** 210/220 idênticos ao stock, com as mesmas 10 diferenças e a mesma
+  única diferença de capacidade do S721B; stock × stock 220/220.
+- **Compute:** ABI `9/3/0`, P6 `35/2/0`, iguais ao P5.2.
+- **Patch 0016:** `CB_RMI_GL2_CACHE_CONTROL` no layout do 940 por padrão. O
+  valor capturado no command stream passa de `0x00880004` (regressão do 0007) a
+  `0x00800040`, igual ao stock. Nível 1 220/220 contra o ICD anterior, triângulo
+  e compute inalterados. `RADV_XCLIPSE_RMILAYOUT=11` volta ao 0007 para A/B.
+
+ICDs: `icd_p71b` (repo) `ff1379b0…`, `icd_p71b_0016` `aa5c4c96…`. O aparelho tem
+root (KernelSU) desde esta data; os testes não o usaram.
+
+[Resultados](data/devices/SM-S926B/2026-10-01-p71b-confirm-01/RESULTS.md) ·
+[patch 0016](quasar/radv-integration/mesa-26.3-devel/rmilayout-default-20261001/README.md)
+
 ## Revisão (2026-10-01): série de patches reaplicada do zero, docs atualizadas
+
+> Atualização no mesmo dia: o primeiro e o último item das pendências abaixo
+> foram resolvidos pelo marco acima (0016; confirmação no S926B).
 
 A série **0001–0015** foi reaplicada sobre um Mesa `e1f3f372` limpo (fetch
 raso do repositório oficial), na ordem documentada:

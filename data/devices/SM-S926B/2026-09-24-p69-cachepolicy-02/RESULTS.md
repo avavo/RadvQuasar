@@ -15,6 +15,8 @@
 >   o 940 mantém as posições GFX10.3 nesse registro (header do kernel + captura
 >   stock `0x00800040`). A mudança de valor (`CACHE_NOA` = 2) está certa. Ver
 >   a [auditoria](../../../../quasar/docs/register-layout-audit-20260927.md).
+>   Desfeita por padrão pelo patch 0016, medido neste aparelho em
+>   [2026-10-01](../2026-10-01-p71b-confirm-01/RESULTS.md).
 > - O próximo passo `RADV_XCLIPSE_CBGL2` ficou sem objeto e não foi testado.
 
 **Resultado: dois bugs reais de encoding corrigidos (mantidos), mas nenhum

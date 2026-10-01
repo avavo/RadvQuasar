@@ -51,8 +51,9 @@ Atualizado em 2026-10-01. O caminho gráfico (RADV + ACO) está na seção
 
 ## Graphics (estado em 2026-10-01)
 
-Feito no SM-S721B com a série de patches 0001–0015, mantendo as matrizes
-compute (ABI `9/3/0`, P6 `35/2/0`) como regressão em todo ICD:
+Feito no SM-S721B com a série de patches 0001–0015 e confirmado no SM-S926B
+com um build só do repositório (mais o 0016), mantendo as matrizes compute
+(ABI `9/3/0`, P6 `35/2/0`) como regressão em todo ICD:
 
 1. ~~Primeiro triângulo~~ — determinístico desde P6.9c (bloco Samsung `CVC_*`).
 2. ~~Pipeline vertex/fragment e estado de rasterização~~ — Nível 1 (P7.0).
@@ -61,9 +62,9 @@ compute (ABI `9/3/0`, P6 `35/2/0`) como regressão em todo ICD:
 4. ~~WSI Android~~ — Nível 2 (P7.1): aplicações DX9–DX12, Vulkan e OpenGL na
    tela no GameNative.
 5. CTS focado e aplicações reais — em andamento: jogos de 32 bits lentos com
-   memória importada; confirmação no SM-S926B.
+   memória importada; Nível 2 no SM-S926B.
 
-Detalhe em [`graphics-evidence.md`](graphics-evidence.md) §0t–§0x e §6. O
+Detalhe em [`graphics-evidence.md`](graphics-evidence.md) §0t–§0y e §6. O
 caminho gráfico usa ACO; o backend Quasar não participa dele.
 
 O backlog compute permanece fail-closed: mul VOP3, constantes no add escalar

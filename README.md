@@ -6,26 +6,28 @@ Quasar is an evidence-driven, experimental GPU backend for Xclipse 940 / Exynos
 ## Current state (2026-10-01)
 
 **Graphics works.** The Mesa 26.3-devel RADV port with the patch series
-0001–0015 (`icd_p71b`) was measured on the SM-S721B (Galaxy S24 FE, same
-Exynos 2400 / `s5e9945` SoC as the S926B):
+0001–0016 was measured on the SM-S721B (Galaxy S24 FE) and the SM-S926B
+(Galaxy S24 Ultra), the same Exynos 2400 / `s5e9945` SoC. Built from this
+repository alone, it reproduces the same results on both:
 
 - **Level 1:** a 57-scene battery (`quasar/tools/vk-scenes.c`: textures,
   depth/stencil, blending, MSAA, indexed/instanced/indirect draws, MRT, clears,
   copies, blits) gives 210/220 results byte-identical to Samsung's own driver
-  run by the same binary. The other 10 are not driver bugs (a vertex format the
-  stock driver lacks, out-of-range uint clears, ±1 LSB in blit/resolve,
-  anisotropic filter parameters).
+  run by the same binary, with the same 10 differences on both phones. Those
+  10 are not driver bugs (a vertex format the stock driver lacks, out-of-range
+  uint clears, ±1 LSB in blit/resolve, anisotropic filter parameters).
 - **Level 2:** DX9, DX10, DX11, DX12 (vkd3d), Vulkan and OpenGL (Zink) tests
-  render on screen at 60 fps in GameNative, with the driver loaded by
-  adrenotools. 32-bit x86 games are slow with the Wrapper's imported memory
-  ("opaque" works around it).
+  render on screen at 60 fps in GameNative (measured on the SM-S721B), with
+  the driver loaded by adrenotools. 32-bit x86 games are slow with the
+  Wrapper's imported memory ("opaque" works around it).
 - The first-triangle variability of P6.2–P6.9 had one cause: the Samsung-only
   `CVC_*` binning block was never initialized and inherited the previous GPU
-  client's state.
+  client's state. Switching its initialization off brings the old failures
+  back on both phones.
 
-Open: confirmation on the SM-S926B, the imported-memory slowdown, and the
-items in [quasar/docs/graphics-evidence.md](quasar/docs/graphics-evidence.md)
-§6. Not a conformant (CTS) driver.
+Open: the imported-memory slowdown and the items in
+[quasar/docs/graphics-evidence.md](quasar/docs/graphics-evidence.md) §6. Not a
+conformant (CTS) driver.
 
 ### Compute and the Quasar backend
 
@@ -73,7 +75,8 @@ and the driver reports `Quasar MAGELLAN Mesa 26.3.0-devel`. See
 
 - [Current status](PORT_STATUS.md)
 - [Graphics evidence](quasar/docs/graphics-evidence.md)
-- [Patch series 0001–0015](quasar/radv-integration/mesa-26.3-devel/README.md)
+- [Patch series 0001–0016](quasar/radv-integration/mesa-26.3-devel/README.md)
+- [SM-S926B confirmation and patch 0016](data/devices/SM-S926B/2026-10-01-p71b-confirm-01/RESULTS.md)
 - [Level 1 results](data/devices/SM-S721B/2026-09-28-p70-level1/RESULTS.md)
 - [Level 2 results](data/devices/SM-S721B/2026-09-29-level2-gamenative/RESULTS.md)
 - [Register layout audit](quasar/docs/register-layout-audit-20260927.md)
@@ -113,7 +116,7 @@ The NIR script reuses `quasar/deps-nir-20260907` by default; use
 `-Dependencies`, `-MesaSource`, `-MesaArchive` and `-MesaBuild` to select a
 different verified Mesa source/build pair.
 See [BUILDING.md](quasar/BUILDING.md) for device validation and limitations.
-The graphics ICD is Mesa `e1f3f372` plus the patch series 0001–0015; the apply
+The graphics ICD is Mesa `e1f3f372` plus the patch series 0001–0016; the apply
 order is in
 [quasar/radv-integration/mesa-26.3-devel/README.md](quasar/radv-integration/mesa-26.3-devel/README.md)
 and the build in BUILDING.md.

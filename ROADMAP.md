@@ -20,10 +20,10 @@ P6.9c em diante. O status vigente está em [docs/current-status.md](docs/current
 | 8d. ALU inteira com encoding medido | concluída no subconjunto | VOP2 mais VOP1 not e VOPC/VCC select validados no S926B contra ACO; mul VOP3 continua fora |
 | 8e. TGID.x e matriz consolidada | concluída no subconjunto | TGID.x em s3, grid de 8 workgroups, bindings esparsos e matriz consolidada; limites restantes fail-closed |
 | 8f. Constantes varridas e CFG achatado | concluída no subconjunto | 16 constantes de add medidas e executadas; `if`/`else`, `if` aninhado e laço de contagem constante passam; store condicional e laço variável seguem UNSUPPORTED com motivo |
-| 9a. Primeiro triângulo | concluída no S721B (P6.9c–f) | pixels corretos e determinísticos; cor idêntica ao stock |
-| 9b. Nível 1 — graphics contra o stock | concluída no S721B (P7.0) | 210/220 resultados de 57 cenas idênticos ao driver Samsung |
+| 9a. Primeiro triângulo | concluída no S721B e no S926B (P6.9c–f) | pixels corretos e determinísticos; cor idêntica ao stock |
+| 9b. Nível 1 — graphics contra o stock | concluída no S721B e no S926B (P7.0) | 210/220 resultados de 57 cenas idênticos ao driver Samsung |
 | 9c. Nível 2 — WSI e aplicações | concluída no S721B (P7.1/P7.1b) | DX9–DX12, Vulkan e OpenGL (Zink) na tela no GameNative |
-| 9d. Jogos e compatibilidade | em andamento | memória importada (jogos de 32 bits), confirmação no S926B, CTS focado |
+| 9d. Jogos e compatibilidade | em andamento | memória importada (jogos de 32 bits), Nível 2 no S926B, CTS focado |
 
 ## Concluído em 2026-09-27..30 (P6.9c–P7.1b, SM-S721B)
 
@@ -153,17 +153,19 @@ Compute não foi tocado: as mudanças ficaram no harness de diagnóstico.
 
 ## Prioridade imediata (2026-10-01)
 
-Driver gráfico (RADV + ACO, série 0001–0015):
+Driver gráfico (RADV + ACO, série 0001–0016):
 
-1. **Confirmar no SM-S926B** tudo o que foi medido de P6.9c em diante.
-2. **Promover `RADV_XCLIPSE_RMILAYOUT=10`**, que desfaz a regressão de posição
-   de bits do P6.9 parte 2, e avaliar `RSRC4GS=11`, com A/B do Nível 1 e
-   matriz compute.
-3. **Memória importada lenta** (jogos x86 de 32 bits a 1,6 fps no modo "auto"
+1. **Memória importada lenta** (jogos x86 de 32 bits a 1,6 fps no modo "auto"
    do Wrapper): testar p71d/p71e e isolar a causa física.
-4. **Regenerar o patch 0014** (cabeçalho de hunk errado) e registrar o SHA-256
-   dos ICDs `p71a`/`p71b`.
-5. CTS focado e mais aplicações reais.
+2. **Regenerar o patch 0014** (cabeçalho de hunk errado) a partir da árvore de
+   build do colaborador.
+3. Avaliar `RADV_XCLIPSE_RSRC4GS=11` com A/B do Nível 1 e matriz compute.
+4. Nível 2 também no SM-S926B, CTS focado e mais aplicações reais.
+
+Feito em 2026-10-01: confirmação de toda a série no SM-S926B, a partir de um
+build só do repositório, e patch 0016 (`RMILAYOUT` por padrão, desfaz a
+regressão do 0007). Ver
+[data/devices/SM-S926B/2026-10-01-p71b-confirm-01/](data/devices/SM-S926B/2026-10-01-p71b-confirm-01/RESULTS.md).
 
 O backend Quasar (NIR → XIR, opt-in `RADV_QUASAR_INSTALL=1`) é separado do
 caminho gráfico, que usa ACO. Seu backlog continua:
@@ -233,7 +235,7 @@ investigação em [quasar/docs/graphics-evidence.md](quasar/docs/graphics-eviden
 - UNSUPPORTED nunca é contado como PASS. A matriz de dispositivo reporta os
   três estados separadamente e falha se um caso que deveria ser recusado
   instalar.
-- O caminho gráfico funcional é RADV + ACO com a série 0001–0015, medido pelo
+- O caminho gráfico funcional é RADV + ACO com a série 0001–0016, medido pelo
   Nível 1 (57 cenas contra o stock) e pelo Nível 2 (aplicações no GameNative);
   não implica conformidade CTS. O backend Quasar segue restrito ao slice
   compute exato.

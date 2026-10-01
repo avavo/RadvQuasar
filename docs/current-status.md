@@ -4,10 +4,13 @@ Atualizado em 2026-10-01. Este é o índice vigente; documentos com data no nome
 são snapshots históricos e preservam o estado conhecido quando foram escritos.
 O detalhe por marco está em [`../PORT_STATUS.md`](../PORT_STATUS.md).
 
-## Resultado vigente (2026-09-30): gráficos funcionando — Nível 1 e Nível 2
+## Resultado vigente (2026-10-01): gráficos funcionando — Nível 1 e Nível 2
 
-**PROVEN no SM-S721B** (Galaxy S24 FE, mesmo SoC Exynos 2400 / `s5e9945` do
-S926B), ICD `icd_p71b` = série de patches 0001–0015:
+**PROVEN no SM-S721B e no SM-S926B** (mesmo SoC Exynos 2400 / `s5e9945`). Série
+de patches 0001–0016; no S926B o ICD foi compilado só a partir do repositório e
+reproduziu triângulo, Nível 1 e compute
+([confirmação](../data/devices/SM-S926B/2026-10-01-p71b-confirm-01/RESULTS.md)).
+Nível 2 medido no S721B:
 
 | Frente | Resultado | Evidência |
 | --- | --- | --- |
@@ -18,8 +21,7 @@ S926B), ICD `icd_p71b` = série de patches 0001–0015:
 | Compute | ABI `9/3/0`, P6 `35/2/0` (= P5.2 no S926B) | idem |
 
 Aberto: jogos x86 de 32 bits lentos com memória importada (contorno: "opaque"
-no Wrapper); confirmação no SM-S926B; promover o knob `RMILAYOUT`; regenerar o
-patch 0014. Lista completa em
+no Wrapper); regenerar o patch 0014; Nível 2 no SM-S926B. Lista completa em
 [`../quasar/docs/graphics-evidence.md`](../quasar/docs/graphics-evidence.md) §6.
 
 ## Resultado anterior (2026-09-22): controle stock e captura PM4/shaders

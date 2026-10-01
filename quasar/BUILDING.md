@@ -8,9 +8,9 @@ selecionado por `-MesaSource`, `-MesaArchive` e `-MesaBuild`. O NDK padrão é
 `C:\Users\usuario\android-ndk-r29` via `$env:USERPROFILE/android-ndk-r29`.
 Novos outputs e relatórios devem sempre usar nomes inéditos.
 
-## ICD gráfico atual — série 0001–0015
+## ICD gráfico atual — série 0001–0016
 
-O ICD que renderiza (Nível 1 e Nível 2, `icd_p71b`) é o Mesa oficial
+O ICD que renderiza (Nível 1 e Nível 2; atual `icd_p71b_0016`) é o Mesa oficial
 `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35` mais a série de patches de
 [`radv-integration/mesa-26.3-devel/`](radv-integration/mesa-26.3-devel/README.md).
 Os comandos exatos de aplicação estão nesse README; dois detalhes que
@@ -28,6 +28,16 @@ asserts no `vkCreateInstance`. Atenção: `b_ndebug=true` também remove o
 `assert` de limite do `ac_pm4`, e foi isso que escondeu o overflow do
 preâmbulo até P6.9e — o 0011 imprime em stderr
 `amdgpu: Xclipse graphics preamble N/M PM4 dwords` e avisa se `N > M`.
+
+Em 2026-10-01 a série foi compilada do zero nesta máquina, com o Mesa limpo e
+os subprojetos baixados pelo meson: 832/832 ações, 0 warnings. O comando
+exato e os hashes estão em
+`data/devices/SM-S926B/2026-10-01-p71b-confirm-01/raw/build-info/build-manifest.txt`.
+Nesta máquina: NDK em `C:\Users\usuario\android-ndk-r29`, glslang em
+`C:\Users\usuario\tools\glslang-16.6.0\bin`, meson/ninja/mako no runtime Python
+`C:\Users\usuario\.cache\codex-runtimes\codex-primary-runtime\dependencies\python`
+(exportar `NINJA=<...>\Scripts\ninja.exe`, porque a string de versão do ninja do
+pip confunde a detecção do meson).
 
 Scripts Windows usados para os ICDs de P6.9c em diante (NDK r29, meson
 1.12.1, glslang 16.6.0, sem git; a árvore Mesa já com a série aplicada):

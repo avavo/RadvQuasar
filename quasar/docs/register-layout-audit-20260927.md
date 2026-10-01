@@ -8,9 +8,11 @@ um knob desligado por padrão (patch `0009`) e tem teste A/B pronto em
 > **Medido depois, no SM-S721B (2026-09-27):** `RSRC4GS=11` e `RMILAYOUT=10`,
 > sempre sobre o fix CVC, 10/10 em cada geometria — sem regressão e sem efeito
 > mensurável no triângulo ([P6.9c](../../data/devices/SM-S721B/2026-09-27-p69c-01/RESULTS.md)).
-> Os dois seguem **desligados por padrão** no ICD atual (`icd_p71b`), então a
-> regressão do achado 1 continua no driver até `RMILAYOUT` ser promovido. O
-> `CB_COLOR_ATTRIB` Samsung para MSAA foi corrigido em 0013 (Nível 1).
+> `RMILAYOUT` passou a padrão no patch 0016 (2026-10-01, SM-S926B): o valor
+> capturado é `0x00800040`, igual ao stock, e a regressão do achado 1 saiu do
+> driver ([resultados](../../data/devices/SM-S926B/2026-10-01-p71b-confirm-01/RESULTS.md)).
+> `RSRC4GS` segue desligado. O `CB_COLOR_ATTRIB` Samsung para MSAA foi
+> corrigido em 0013 (Nível 1).
 
 ## Por que esta auditoria
 

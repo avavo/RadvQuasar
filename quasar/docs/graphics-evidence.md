@@ -12,14 +12,14 @@ Estados: `PROVEN` (medido no aparelho), `IMPLEMENTED` (existe, não provado),
 
 Nada aqui é `PROVEN` sem uma linha de saída do aparelho que o sustente.
 
-**Estado atual (P7.1b, SM-S721B): o caminho gráfico funciona.** A bateria
-`vk-scenes` dá 210/220 resultados idênticos byte a byte ao driver Samsung
-(os 10 restantes não são bugs do driver, §0w), e testes DX9–DX12, Vulkan e
-OpenGL (Zink) rodam na tela no GameNative (§0x). A variabilidade de
-P6.2–P6.9 tinha uma causa só: o bloco Samsung `CVC_*` não inicializado (§0t).
-Pendente: confirmar tudo no SM-S926B. As seções §0b–§0s são histórico de
-bring-up; várias conclusões delas foram corrigidas depois e têm nota no
-início da seção.
+**Estado atual (série 0001–0016): o caminho gráfico funciona nos dois
+aparelhos.** A bateria `vk-scenes` dá 210/220 resultados idênticos byte a byte
+ao driver Samsung, com as mesmas 10 diferenças no S721B e no S926B (nenhuma é
+bug do driver, §0w), e testes DX9–DX12, Vulkan e OpenGL (Zink) rodam na tela
+no GameNative (§0x, S721B). A variabilidade de P6.2–P6.9 tinha uma causa só: o
+bloco Samsung `CVC_*` não inicializado (§0t), confirmada no S926B (§0y). As
+seções §0b–§0s são histórico de bring-up; várias conclusões delas foram
+corrigidas depois e têm nota no início da seção.
 
 ## 0. Onde o triângulo morre (medido)
 
@@ -1282,9 +1282,9 @@ binning/tile/cache do silício, e a compatibilidade P5.2 no ICD gráfico
 > **Corrigido em §0t:** os blocos eram bins pulados pelo `CVC_*`; `fs=1024`
 > (grande) e `fs=312` (pequeno) são cobertura completa com cor constante. A
 > mudança de **posição de bits** abaixo está errada — o 940 mantém
-> `CB_RMI_GL2_CACHE_CONTROL` no layout GFX10.3 (`RADV_XCLIPSE_RMILAYOUT=10`
-> corrige, ainda desligado por padrão); a de **valor** (`CACHE_NOA`=2) está
-> certa. O próximo passo `CBGL2` ficou sem objeto.
+> `CB_RMI_GL2_CACHE_CONTROL` no layout GFX10.3; desfeita por padrão pelo patch
+> 0016 (§0y). A de **valor** (`CACHE_NOA`=2) está certa. O próximo passo
+> `CBGL2` ficou sem objeto.
 
 **Corrige a leitura de P6.7**: o "corte perto do ápice" não é um efeito de
 geometria. Rodando `QUASAR_BIG_TRIANGLE=1` (triângulo sem ápice estreito
@@ -1354,8 +1354,9 @@ registradores](register-layout-audit-20260927.md) contra o header do kernel
 do 940: 173 registros com layout diferente entre GFX10.3 e GFX11, dos quais
 192 campos seguem GFX11, 305 GFX10.3 e 59 nenhum dos dois. Dois achados viraram
 knobs desligados por padrão (0009): `RMILAYOUT=10` (desfaz a mudança de
-posição de bits de §0s) e `RSRC4GS=11` (`SPI_SHADER_PGM_RSRC4_GS` no layout do
-940). Sem regressão e sem efeito no triângulo.
+posição de bits de §0s; padrão desde o patch 0016, §0y) e `RSRC4GS=11`
+(`SPI_SHADER_PGM_RSRC4_GS` no layout do 940). Sem regressão e sem efeito no
+triângulo.
 [Resultados](../../data/devices/SM-S721B/2026-09-27-p69c-01/RESULTS.md) ·
 [patches](../radv-integration/mesa-26.3-devel/p69c-register-layout-20260927/README.md)
 
@@ -1434,22 +1435,39 @@ Os pacotes `0x6A`/`0x9B` do stock são pares (offset, valor), não runs:
 [Resultados](../../data/devices/SM-S721B/2026-09-29-level2-gamenative/RESULTS.md) ·
 [análise do Wrapper](level2-20260929/informe-opus-wrapper-auto.md)
 
+## 0y. Confirmação no SM-S926B a partir do repositório; patch 0016 (2026-10-01)
+
+**PROVEN no SM-S926B.** Mesa `e1f3f372` limpo + série 0001–0015 compilados nesta
+máquina, sem nenhum binário do colaborador (832/832, 0 warnings; recompilado
+depois, mesmo SHA-256 — build determinístico). Mesmo `vktri` e mesmos SPIR-V do
+P6.8 e do P6.9c.
+
+- **Triângulo:** 40/40 com os padrões do ICD; com `RADV_XCLIPSE_CVCINIT=0`,
+  2/20, e as falhas são as de P6.7–P6.9 **neste aparelho**: `fs=206/186`
+  (pequeno), `fs=704/544` (grande), os mesmos valores de §0s.
+- **Nível 1:** 210/220 contra o stock, as mesmas 10 diferenças e a mesma
+  diferença de capacidade do S721B; stock × stock 220/220.
+- **Compute:** ABI `9/3/0`, P6 `35/2/0`.
+- **Patch 0016:** `RMILAYOUT` passa a padrão. Capturado com o interposer: o ICD
+  escreve `CB_RMI_GL2_CACHE_CONTROL=0x00800040` como o stock (`0x00880004` com
+  `RADV_XCLIPSE_RMILAYOUT=11`, o ramo do 0007). Nível 1 220/220 contra o ICD
+  anterior; triângulo e compute inalterados.
+
+[Resultados](../../data/devices/SM-S926B/2026-10-01-p71b-confirm-01/RESULTS.md) ·
+[patch 0016](../radv-integration/mesa-26.3-devel/rmilayout-default-20261001/README.md)
+
 ## 6. Próximo passo
 
-Atualizado em 2026-10-01, depois de P7.1b:
+Atualizado em 2026-10-01, depois de §0y:
 
-1. **Confirmar no SM-S926B** a série inteira (P6.9c–P7.1b só foi medida no
-   S721B). O S926B foi o aparelho de P6.7–P6.9, onde o ICD de referência deu
-   0/20.
-2. **Promover `RADV_XCLIPSE_RMILAYOUT=10`** (desfaz a regressão de posição de
-   bits de §0s) e avaliar `RSRC4GS=11`, com A/B do Nível 1 e matriz compute.
-3. **Memória importada lenta** (jogos de 32 bits): testar p71d/p71e e isolar a
+1. **Memória importada lenta** (jogos de 32 bits): testar p71d/p71e e isolar a
    causa física.
-4. **Regenerar o patch 0014** a partir da árvore de build (cabeçalho de hunk
-   errado; ver [índice da série](../radv-integration/mesa-26.3-devel/README.md)).
-5. Limpeza: o `gfx10_export_encoding` morto em `aco_ir.cpp` e o knob de bits do
+2. **Regenerar o patch 0014** a partir da árvore de build do colaborador
+   (cabeçalho de hunk errado; ver [índice da série](../radv-integration/mesa-26.3-devel/README.md)).
+3. Avaliar `RSRC4GS=11` com A/B do Nível 1 e matriz compute.
+4. Limpeza: o `gfx10_export_encoding` morto em `aco_ir.cpp` e o knob de bits do
    EXP de P6.5.
-6. CTS focado e mais aplicações reais.
+5. Nível 2 no SM-S926B, CTS focado e mais aplicações reais.
 
 Knobs já medidos e sem efeito, para não serem repetidos: `DESCGFX` 10/11,
 `TEXIT256`, `RADV_DEBUG=nodcc`, `nofastclears`, `nodcc,nofastclears`

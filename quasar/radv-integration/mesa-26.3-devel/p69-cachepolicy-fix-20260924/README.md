@@ -12,7 +12,9 @@
 >   de P6.9c) está errada.** O header do 940 (`gc_10_4_0_sh_mask_m2.h`) mantém
 >   `CB_RMI_GL2_CACHE_CONTROL` nas posições GFX10.3, e a captura stock
 >   (`0x00800040`) concorda; este patch emite `0x00880004`.
->   `RADV_XCLIPSE_RMILAYOUT=10` (0009) corrige, mas segue desligado por padrão.
+>   Desfeita por padrão pelo patch 0016
+>   ([`../rmilayout-default-20261001/`](../rmilayout-default-20261001/README.md)),
+>   medido no S926B: o ICD passa a escrever `0x00800040` como o stock.
 >   A mudança de valor (item 1, `CACHE_NOA` = 2) está certa. A premissa "o
 >   hardware de cache é GFX11" vale por campo, não por registro:
 >   [auditoria](../../../docs/register-layout-audit-20260927.md).
