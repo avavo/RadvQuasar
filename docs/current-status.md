@@ -1,9 +1,28 @@
 # Quasar — estado atual
 
-Atualizado em 2026-09-22. Este é o índice vigente; documentos com data no nome
+Atualizado em 2026-10-01. Este é o índice vigente; documentos com data no nome
 são snapshots históricos e preservam o estado conhecido quando foram escritos.
+O detalhe por marco está em [`../PORT_STATUS.md`](../PORT_STATUS.md).
 
-## Resultado vigente (2026-09-22): controle stock e captura PM4/shaders
+## Resultado vigente (2026-09-30): gráficos funcionando — Nível 1 e Nível 2
+
+**PROVEN no SM-S721B** (Galaxy S24 FE, mesmo SoC Exynos 2400 / `s5e9945` do
+S926B), ICD `icd_p71b` = série de patches 0001–0015:
+
+| Frente | Resultado | Evidência |
+| --- | --- | --- |
+| Triângulo | determinístico; a variabilidade de P6.2–P6.9 era o bloco Samsung `CVC_*` não inicializado | [P6.9c](../data/devices/SM-S721B/2026-09-27-p69c-01/RESULTS.md) |
+| Cor | idêntica ao stock com `gl_FragCoord`, varyings e constantes (export 4×f32) | [P6.9f](../data/devices/SM-S721B/2026-09-27-p69f-01/RESULTS.md) |
+| Nível 1 | 210/220 resultados de 57 cenas idênticos byte a byte ao driver Samsung; os 10 restantes não são bugs | [P7.0](../data/devices/SM-S721B/2026-09-28-p70-level1/RESULTS.md) |
+| Nível 2 | DX9, DX10, DX11, DX12, Vulkan e OpenGL (Zink) na tela no GameNative, 60 fps | [P7.1](../data/devices/SM-S721B/2026-09-29-level2-gamenative/RESULTS.md) |
+| Compute | ABI `9/3/0`, P6 `35/2/0` (= P5.2 no S926B) | idem |
+
+Aberto: jogos x86 de 32 bits lentos com memória importada (contorno: "opaque"
+no Wrapper); confirmação no SM-S926B; promover o knob `RMILAYOUT`; regenerar o
+patch 0014. Lista completa em
+[`../quasar/docs/graphics-evidence.md`](../quasar/docs/graphics-evidence.md) §6.
+
+## Resultado anterior (2026-09-22): controle stock e captura PM4/shaders
 
 O primeiro triângulo Quasar **ainda falha**. O avanço desta etapa é tornar a
 comparação objetiva: o mesmo harness via driver Samsung stock passa com

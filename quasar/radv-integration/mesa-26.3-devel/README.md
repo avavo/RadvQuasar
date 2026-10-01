@@ -5,7 +5,111 @@ Base: official Mesa main commit
 2026-09-19. This is an exact development snapshot, not a released Mesa 26.3.0
 tag.
 
-Apply `0001-xclipse940-quasar.patch` to that clean commit. The patch SHA-256 is
+## Patch series (current: 0001–0015, ICD `icd_p71b`)
+
+Apply in this order to a clean checkout of the base commit. Each folder's
+README has the evidence; the "Status" column is the classification recorded
+there, on the device named.
+
+| # | File | What it does | Status |
+| --- | --- | --- | --- |
+| 0001 | [`0001-xclipse940-quasar.patch`](0001-xclipse940-quasar.patch) | Combined Xclipse platform/winsys/compiler port + Quasar hook (88 paths) | P5 compute PROVEN on SM-S926B |
+| 0002 | [`p63-in-progress-20260922/0002-p63-ctxinit940-BREAKTHROUGH.patch`](p63-in-progress-20260922/0002-p63-ctxinit940-BREAKTHROUGH.patch) **+ copy `p63-in-progress-20260922/radv_xclipse_ctxinit_940.h` to `src/amd/vulkan/`** | 624-register context-init table (MGFX `CLEAR_STATE` is a no-op) | PROVEN (P6.3) |
+| 0003 | [`p65-colorexp-fix-20260923/`](p65-colorexp-fix-20260923/) | EXP bits 20+21 knob (`RADV_XCLIPSE_COLOREXP_BITS`) | **Superseded**: it forced B=0/A=1 (P6.9f); default is 0 since 0013 |
+| 0004 | [`p66-descgfxlevel-fix-20260923/`](p66-descgfxlevel-fix-20260923/) | Texture descriptor FORMAT/MIP placement by `desc_gfx_level` | PROVEN (P6.6) |
+| 0005 | [`quasar-device-name-20260923/`](quasar-device-name-20260923/) | `deviceName` = `Quasar <chip> Mesa <version>` | — |
+| 0006 | [`p67-rasterizer-variability-20260923/`](p67-rasterizer-variability-20260923/) | Three P6.7 diagnostic knobs, all off | Diagnostic only |
+| 0007 | [`p69-cachepolicy-fix-20260924/`](p69-cachepolicy-fix-20260924/) | `CB_RMI_GL2_CACHE_CONTROL` by `desc_gfx_level` (two changes) + `RADV_XCLIPSE_PS_PARTIAL_FLUSH` (off) | Value change correct; **bit-position change is a regression** (see below) |
+| 0008 | [`p69c-register-layout-20260927/`](p69c-register-layout-20260927/) | +8 ctx-init entries: Samsung `CVC_*` block + `PA_SC_TILE_STEERING_OVERRIDE` | PROVEN on SM-S721B (cause of P6.7–P6.9 variability) |
+| 0009 | same folder | Knobs `CVCINIT`, `RSRC4GS`, `RMILAYOUT` | `RSRC4GS`/`RMILAYOUT` still **off by default** |
+| 0010 | same folder | `CVCINIT` on by default | PROVEN 50/50 on SM-S721B |
+| 0011 | same folder | Graphics preamble PM4 buffer sized for the table (689-dword heap overflow since P6.3) | PROVEN (malloc_debug clean) |
+| 0012 | same folder | 16-bit ABGR color exports as `32_ABGR` on the 940 | PROVEN, then refined by 0013 |
+| 0013 | [`p70-level1-20260927/`](p70-level1-20260927/) | Level 1: nine fixes (MGFX DB runs, alpha, NGG culling off, FP16 export 4×f32 + bit 23, VGPR banks, no FMASK, Samsung `CB_COLOR_ATTRIB`, A2C, D16 bias) + caps aligned to stock | PROVEN on SM-S721B: 210/220 scene results identical to stock |
+| 0014 | [`p71-level2-20260929/0014-p71-devicelocal-gtt-heap.patch`](p71-level2-20260929/0014-p71-devicelocal-gtt-heap.patch) | GTT-only heap labelled `DEVICE_LOCAL` (WSI needed it) | PROVEN: on screen in GameNative. **Apply with `--recount`** (see below) |
+| 0015 | [`p71-level2-20260929/0015-p71b-honest-bc-feature.patch`](p71-level2-20260929/0015-p71b-honest-bc-feature.patch) | `textureCompressionBC` follows `emulate_bc` (off; `RADV_XCLIPSE_BC_EMULATION=1` enables) | PROVEN: 220/220 vs p71a |
+
+`p63-in-progress-20260922/0001-p63-experiments-as-found.patch` is a historical
+record of an uncommitted tree, **not** part of the series: `0002` already
+contains its hunks and does not apply on top of it.
+
+## How to apply
+
+```sh
+git -c advice.detachedHead=false checkout e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35
+D=<path-to>/quasar/radv-integration/mesa-26.3-devel
+git apply $D/0001-xclipse940-quasar.patch
+git apply $D/p63-in-progress-20260922/0002-p63-ctxinit940-BREAKTHROUGH.patch
+cp $D/p63-in-progress-20260922/radv_xclipse_ctxinit_940.h src/amd/vulkan/
+git apply $D/p65-colorexp-fix-20260923/0003-p65-colorexp-fix.patch
+git apply $D/p66-descgfxlevel-fix-20260923/0004-p66-descgfxlevel-fix.patch
+git apply $D/quasar-device-name-20260923/0005-quasar-device-name.patch
+git apply $D/p67-rasterizer-variability-20260923/0006-p67-binning-sync-diagnostics.patch
+git apply $D/p69-cachepolicy-fix-20260924/0007-p69-cachepolicy-fix.patch
+for p in 0008-p69c-cvc-init 0009-p69c-register-layout-knobs 0010-p69d-cvc-init-default-on \
+         0011-p69e-preamble-pm4-overflow 0012-p69f-color-export-32abgr; do
+  git apply $D/p69c-register-layout-20260927/$p.patch
+done
+git apply $D/p70-level1-20260927/0013-p70-level1-fixes.patch
+git apply --recount $D/p71-level2-20260929/0014-p71-devicelocal-gtt-heap.patch
+git apply $D/p71-level2-20260929/0015-p71b-honest-bc-feature.patch
+```
+
+Build options: those of `../../scripts/build-jim-radv-reference.ps1`, plus
+`libdrm/expat/zlib:default_library=static` and `b_ndebug=true` (see
+[`quasar/BUILDING.md`](../../BUILDING.md#icd-gráfico-atual--série-00010015)).
+
+## Verification record (2026-10-01)
+
+A pristine `e1f3f372` (shallow fetch from `gitlab.freedesktop.org/mesa/mesa`,
+`VERSION=26.3.0-devel`) with the commands above:
+
+- 0001–0013 and 0015 apply with plain `git apply`; 0014 needs `--recount`;
+- after 0008 the ctx-init header has the same 632 entries as
+  `p69c-register-layout-20260927/radv_xclipse_ctxinit_940.h`; the only
+  difference is the comment that 0010 updates (that copy is the pre-0010
+  snapshot);
+- `git diff --check` clean; 98 paths differ from the base.
+
+This verifies that the tracked series applies. It does not rebuild the ICD:
+`icd_p69f`/`icd_p70n`/`icd_p71a`/`icd_p71b` were built from the working tree
+on the SM-S721B build machine, and the patches 0013–0015 were generated from
+that tree with `../../scripts/make-patch.py`.
+
+## Known issues
+
+- **0014 has a wrong hunk header.** It declares `@@ -722,8 +722,13 @@` and
+  its message says 6 insertions, but the body carries 5 (the comment, the
+  `xclipse_gtt_only` flag and the new `.flags`). `git apply` rejects it as
+  corrupt; `--recount` applies the visible content. The missing line is not
+  recoverable from the repository; regenerate 0014 from the build tree to
+  close this.
+- **0007's bit-position change is wrong.** The 940's own
+  `gc_10_4_0_sh_mask_m2.h` and the stock capture keep `COLOR_WR_POLICY` at
+  bits 7:6 (GFX10.3 layout); 0007 moves it to 3:2 and emits `0x00880004`
+  instead of the stock `0x00800040`. `RADV_XCLIPSE_RMILAYOUT=10` (0009)
+  restores the stock value but is **off by default**, so the shipped ICD still
+  carries the regression. 0007's value change (`CACHE_NOA` = 2) is correct.
+  See [`../../docs/register-layout-audit-20260927.md`](../../docs/register-layout-audit-20260927.md).
+- `RADV_XCLIPSE_RSRC4GS=11` (`SPI_SHADER_PGM_RSRC4_GS` in the 940 layout) is
+  also off by default; no regression and no measured effect.
+- SHA-256 of `icd_p71a.so`/`icd_p71b.so` is not recorded in the repository.
+
+## ICD lineage
+
+| ICD | Series | SHA-256 | Results |
+| --- | --- | --- | --- |
+| `icd_ref` | 0001..0007, P6.3 header | `B723A356…BA1187` | [p69c](../../../data/devices/SM-S721B/2026-09-27-p69c-01/RESULTS.md) |
+| `icd_p69c` | + 0008, 0009 | `EDDB637E…1A5731` | same |
+| `icd_p69d` | + 0010 | `b4674200…564f014` | [p69d](../../../data/devices/SM-S721B/2026-09-27-p69d-01/RESULTS.md) |
+| `icd_p69f` | + 0011, 0012 | `b68731c1…a1fd51af` | [p69f](../../../data/devices/SM-S721B/2026-09-27-p69f-01/RESULTS.md) |
+| `icd_p70n` | + 0013 | `f48ff580…dd6de9e8` | [Level 1](../../../data/devices/SM-S721B/2026-09-28-p70-level1/RESULTS.md) |
+| `icd_p71a` | + 0014 | not recorded | [Level 2](../../../data/devices/SM-S721B/2026-09-29-level2-gamenative/RESULTS.md) |
+| `icd_p71b` | + 0015 | not recorded | same |
+
+## About 0001
+
+The patch SHA-256 is
 `4AA4D57590C0E1AF07DAEEE2FBB712017FBE69900D5E9C3F7912506E428A0D4A` and it
 touches 88 paths. `git apply --check` and `git diff --check` were run in a
 fresh detached worktree.
@@ -16,8 +120,8 @@ to 26.3-devel crosses compiler, winsys, NIR, Android runtime and RADV internal
 interfaces. Keeping the exact base and one generated patch makes the result
 reproducible without pretending the old commits replay cleanly.
 
-Device validation is recorded under
+Device validation of 0001 alone is recorded under
 `data/devices/SM-S926B/2026-09-20-radv263-clean-icd-01/` (classified matrix
 `pass=9 unsupported=3 fail=0`, bidirectional cache separation, ACO control,
-packed 8x8x1). The normal ACO path remains
-the default. `RADV_QUASAR_INSTALL=1` is opt-in and fail-closed.
+packed 8x8x1). The normal ACO path remains the default.
+`RADV_QUASAR_INSTALL=1` is opt-in and fail-closed.

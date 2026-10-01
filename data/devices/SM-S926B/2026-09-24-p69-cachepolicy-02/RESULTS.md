@@ -1,5 +1,22 @@
 # P6.9 (parte 2) — padrão de blocos por tile e dois bugs de cache-policy GFX10 vs GFX11 (2026-09-24)
 
+> **Correções (P6.9c e auditoria de layout, 2026-09-27):**
+>
+> - **Causa:** os blocos alinhados a 16/32 px eram **bins pulados** pelo bloco
+>   Samsung `CVC_*` (`ALLOW_SKIP_BIN`), que o Quasar nunca inicializava. A
+>   linha `0x028374 PA_SC_CLIPRECT_0_EXT 0x81000000 NOT_WRITTEN` do
+>   `draw-state-comparison.tsv` do P6.8, lida nesta sessão, era o `CVC_CNTL` —
+>   ficou sem investigação aqui. Ver
+>   [P6.9c](../../SM-S721B/2026-09-27-p69c-01/RESULTS.md).
+> - **`fs=1024` no grande e `fs=312` no pequeno são cobertura completa**
+>   (com cor constante o Quasar conta ~1/4 do stock; com saída por pixel conta
+>   igual). A comparação com `1152` era inválida.
+> - **A mudança de posição de bits em `CB_RMI_GL2_CACHE_CONTROL` está errada:**
+>   o 940 mantém as posições GFX10.3 nesse registro (header do kernel + captura
+>   stock `0x00800040`). A mudança de valor (`CACHE_NOA` = 2) está certa. Ver
+>   a [auditoria](../../../../quasar/docs/register-layout-audit-20260927.md).
+> - O próximo passo `RADV_XCLIPSE_CBGL2` ficou sem objeto e não foi testado.
+
 **Resultado: dois bugs reais de encoding corrigidos (mantidos), mas nenhum
 dos dois — nem uma terceira hipótese de sincronização — explica a
 variabilidade de `fs_invocations`. A causa raiz continua ANALYZED, NOT

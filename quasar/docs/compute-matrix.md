@@ -3,6 +3,14 @@
 Atualizada em 2026-09-20. Base Mesa `26.3.0-devel`, commit
 `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`.
 
+> **Regressão no SM-S721B (2026-09-27..30):** os scripts originais desta
+> matriz foram reexecutados com cada ICD gráfico (`icd_p69f`, `icd_p70n`,
+> `icd_p71a`, `icd_p71b`): ABI `pass=9 unsupported=3 fail=0` e P6
+> `pass=35 unsupported=2 fail=0`, idênticos ao S926B. Antes do patch 0011 havia
+> falhas intermitentes por corrupção de heap (overflow do preâmbulo gráfico),
+> não por compute. As linhas PROVEN abaixo continuam sendo do S926B. Ver
+> [P6.9f](../../data/devices/SM-S721B/2026-09-27-p69f-01/RESULTS.md).
+
 Esta é a matriz consolidada única. Os quatro estados têm significados
 distintos e não são intercambiáveis:
 

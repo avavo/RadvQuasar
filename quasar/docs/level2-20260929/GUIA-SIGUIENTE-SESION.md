@@ -1,5 +1,15 @@
 # Guía para la siguiente sesión (nivel 2 — imagen en pantalla en Winlator Ludashi)
 
+> **Estado (2026-10-01): guía histórica, ya cumplida.** El nivel 2 se alcanzó en
+> GameNative con `icd_p71a` (parche 0014): DX9–DX12, Vulkan y OpenGL (Zink) en
+> pantalla; luego `icd_p71b` (parche 0015, BC honesto). Ludashi cierra el test
+> también con el driver Samsung (configuración de la app). Abierto: juegos x86
+> de 32 bits lentos con memoria importada (p71d/p71e sin probar). Estado actual
+> en [`PORT_STATUS.md`](../../../PORT_STATUS.md) y
+> [`RESULTS.md`](../../../data/devices/SM-S721B/2026-09-29-level2-gamenative/RESULTS.md);
+> serie de parches en
+> [`radv-integration/mesa-26.3-devel/README.md`](../../radv-integration/mesa-26.3-devel/README.md).
+
 ## Dónde estamos
 - Nivel 1 terminado: driver `icd_p70n.so` (parche 0013), 210/220 escenas idénticas al driver
   Samsung en el S24 FE (SM-S721B, serial RZCXC011D1J). Detalles en `PORT_STATUS.md` y

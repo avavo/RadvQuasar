@@ -1,6 +1,7 @@
 # Roadmap do módulo Quasar
 
-Atualizado em 2026-09-20.
+Atualizado em 2026-10-01. O caminho gráfico (RADV + ACO) está na seção
+"Graphics" abaixo; o resto deste documento é o backend Quasar de compute.
 
 ## Concluído no subconjunto atual
 
@@ -48,13 +49,22 @@ Atualizado em 2026-09-20.
 2. **Laço de contagem variável.** Precisa de branch para trás e de live range
    sobre grafo, o que exige reescrever a análise de tempo de vida.
 
-## Próximo: Graphics
+## Graphics (estado em 2026-10-01)
 
-1. Primeiro triângulo, mantendo compute como regressão.
-2. Pipeline vertex/fragment e estado de rasterização.
-3. Texturas, depth e blending.
-4. WSI Android.
-5. CTS focado e aplicações reais.
+Feito no SM-S721B com a série de patches 0001–0015, mantendo as matrizes
+compute (ABI `9/3/0`, P6 `35/2/0`) como regressão em todo ICD:
+
+1. ~~Primeiro triângulo~~ — determinístico desde P6.9c (bloco Samsung `CVC_*`).
+2. ~~Pipeline vertex/fragment e estado de rasterização~~ — Nível 1 (P7.0).
+3. ~~Texturas, depth e blending~~ — Nível 1: 210/220 resultados idênticos ao
+   stock em 57 cenas.
+4. ~~WSI Android~~ — Nível 2 (P7.1): aplicações DX9–DX12, Vulkan e OpenGL na
+   tela no GameNative.
+5. CTS focado e aplicações reais — em andamento: jogos de 32 bits lentos com
+   memória importada; confirmação no SM-S926B.
+
+Detalhe em [`graphics-evidence.md`](graphics-evidence.md) §0t–§0x e §6. O
+caminho gráfico usa ACO; o backend Quasar não participa dele.
 
 O backlog compute permanece fail-closed: mul VOP3, constantes no add escalar
 (PUSH) e nas demais operações, TGID.y/z, UBO/dynamic descriptors/arrays, store
@@ -72,9 +82,7 @@ que o frontend aceita e por que recusa o resto está em
 ## Etapas posteriores
 
 - semaphores/fences Vulkan GPU-real e regressões CTS focadas;
-- images/samplers e operações de memória adicionais;
-- graphics;
-- WSI/apresentação.
+- images/samplers e operações de memória adicionais no backend Quasar.
 
 O status consolidado e as porcentagens por frente estão em
 [`../../docs/current-status.md`](../../docs/current-status.md).

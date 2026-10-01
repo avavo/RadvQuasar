@@ -1,20 +1,25 @@
 # Caminho gráfico no Xclipse 940 — tabela de evidência
 
-Atualizado em 2026-09-23. Aparelho: SM-S926B (`RQCWC05E23D`), `s5e9945`,
-`chip_rev=0x02600200`, `model=940`, `gfx_level=13` (GFX10_3) com
-`gfx11_shader_core=1` e `desc_gfx_level=14` (GFX11).
+Atualizado em 2026-10-01. Aparelhos (mesmo SoC Exynos 2400, `s5e9945`,
+Xclipse 940): SM-S926B (`RQCWC05E23D`, P1–P6.9) e SM-S721B (`RZCXC011D1J`,
+P6.9c em diante). `chip_rev=0x02600200`, `model=940`, `gfx_level=13`
+(GFX10_3) com `gfx11_shader_core=1` e `desc_gfx_level=14` (GFX11). O layout
+real dos registradores é híbrido **por registro**, não "núcleo GFX11 atrás de
+CP GFX10.3": ver a [auditoria de layout](register-layout-audit-20260927.md).
 
 Estados: `PROVEN` (medido no aparelho), `IMPLEMENTED` (existe, não provado),
 `ANALYZED` (lido no código/trace, não executado), `UNKNOWN`, `UNSUPPORTED`.
 
 Nada aqui é `PROVEN` sem uma linha de saída do aparelho que o sustente.
 
-**Estado atual: P6.8 OPEN / ANALYZED.** O controle stock é 10/10
-determinístico; o Quasar ainda alterna cobertura incompleta e, raramente,
-imagem correta. §0q e o [relatório P6.8](../../data/devices/SM-S926B/2026-09-23-p68-raster-01/RESULTS.md)
-substituem as inferências excessivas de §0p sobre uma suposta causa
-definitivamente interna ao rasterizer. As seções mais antigas abaixo são
-histórico de bring-up, não a conclusão corrente.
+**Estado atual (P7.1b, SM-S721B): o caminho gráfico funciona.** A bateria
+`vk-scenes` dá 210/220 resultados idênticos byte a byte ao driver Samsung
+(os 10 restantes não são bugs do driver, §0w), e testes DX9–DX12, Vulkan e
+OpenGL (Zink) rodam na tela no GameNative (§0x). A variabilidade de
+P6.2–P6.9 tinha uma causa só: o bloco Samsung `CVC_*` não inicializado (§0t).
+Pendente: confirmar tudo no SM-S926B. As seções §0b–§0s são histórico de
+bring-up; várias conclusões delas foram corrigidas depois e têm nota no
+início da seção.
 
 ## 0. Onde o triângulo morre (medido)
 
@@ -835,6 +840,11 @@ confirmar antes que o modo está ativo.
 
 ## 0n. P6.5 — causa do bloqueio de cor encontrada e corrigida (2026-09-23)
 
+> **Corrigido em §0v (P6.9f):** os bits 20+21 do EXP não faziam o 940 ler o
+> export de cor; forçavam B=0/A=1, que por acaso é o vermelho do triângulo.
+> A correção real é o export 4×f32 sem empacotar (0012/0013); o padrão de
+> `RADV_XCLIPSE_COLOREXP_BITS` é 0 desde 0013.
+
 Início obrigatório: leitura completa de `PORT_STATUS.md`, `STATUS.md` e
 deste documento, conforme exigido pelo protocolo do P6.5.
 
@@ -1084,6 +1094,9 @@ o P6.6. Patch e evidência completa em
 
 ## 0p. P6.7 — variabilidade do rasterizador: investigada a fundo, causa não isolada (2026-09-23)
 
+> **Causa encontrada em §0t (P6.9c):** bloco Samsung `CVC_*` não
+> inicializado; o "corte" era bin pulado (`ALLOW_SKIP_BIN`).
+
 Início obrigatório: leitura completa de `PORT_STATUS.md`, `STATUS.md` e
 deste documento. Estado de partida confirmado intacto: cor provada correta
 (P6.5), `vkCmdCopyImageToBuffer` provado correto (P6.6),
@@ -1266,6 +1279,13 @@ binning/tile/cache do silício, e a compatibilidade P5.2 no ICD gráfico
 
 ## 0s. P6.9 (parte 2) — padrão de blocos por tile e dois fixes de cache-policy (2026-09-24)
 
+> **Corrigido em §0t:** os blocos eram bins pulados pelo `CVC_*`; `fs=1024`
+> (grande) e `fs=312` (pequeno) são cobertura completa com cor constante. A
+> mudança de **posição de bits** abaixo está errada — o 940 mantém
+> `CB_RMI_GL2_CACHE_CONTROL` no layout GFX10.3 (`RADV_XCLIPSE_RMILAYOUT=10`
+> corrige, ainda desligado por padrão); a de **valor** (`CACHE_NOA`=2) está
+> certa. O próximo passo `CBGL2` ficou sem objeto.
+
 **Corrige a leitura de P6.7**: o "corte perto do ápice" não é um efeito de
 geometria. Rodando `QUASAR_BIG_TRIANGLE=1` (triângulo sem ápice estreito
 dentro da viewport) o mesmo tipo de perda aparece — sempre como um bloco
@@ -1307,20 +1327,135 @@ existente (`radv_queue.c`, `radv_xclipse_cb_gl2()`), nunca antes
 exercitado, que troca a política de cache GL2 de CB/DB de STREAM+NOA para
 LRU completo.
 
+## 0t. P6.9c — causa da variabilidade: bloco CVC Samsung não inicializado (2026-09-27, SM-S721B)
+
+**PROVEN no SM-S721B.** No 940, os dwords de contexto `0xdd..0xe3` não são os
+`PA_SC_CLIPRECT_*_EXT` que o decoder do P6.8 mostrava: segundo o próprio
+`gc_10_4_0_offset_m2.h`/`_sh_mask_m2.h` do kernel, são o bloco exclusivo
+Samsung `CVC_*` (binning com buffer de visibilidade; `CVC_CNTL` tem
+`ALLOW_SKIP_BIN` no bit 24). O stock os zera no preâmbulo e escreve
+`CVC_CNTL=0x81000000` por draw; o Quasar não escrevia nenhum, e como
+`CLEAR_STATE` é no-op no MGFX, herdava o estado do último cliente da GPU.
+
+Com os sete `CVC_*` e `PA_SC_TILE_STEERING_OVERRIDE` zerados no ctx init
+(patch 0008, knob 0009): **143/143** triângulos corretos nas duas geometrias,
+contra 50/67 sem o fix; depois de uma execução stock, 0/141 falhas com o fix e
+16/62 sem ele (Fisher ≈ 10⁻⁹). As falhas sem o fix reproduzem P6.7–P6.9:
+`fs=206`/`red=752`, `fs=704`, zero fragmentos e travamentos. Isso explica as
+quatro observações sem causa de §0p–§0s: blocos alinhados a 16/32 px (bins
+pulados), poucos modos discretos e determinísticos, o mesmo CB variando, e
+contexto/processo novo sem efeito (o estado vinha de fora do processo).
+
+Correção de leitura: `fs_invocations` não se compara ao stock. Com imagem
+100% correta o Quasar conta `fs=312` (pequeno) e `fs=1024` (grande).
+
+A mesma sessão produziu a [auditoria de layout de
+registradores](register-layout-audit-20260927.md) contra o header do kernel
+do 940: 173 registros com layout diferente entre GFX10.3 e GFX11, dos quais
+192 campos seguem GFX11, 305 GFX10.3 e 59 nenhum dos dois. Dois achados viraram
+knobs desligados por padrão (0009): `RMILAYOUT=10` (desfaz a mudança de
+posição de bits de §0s) e `RSRC4GS=11` (`SPI_SHADER_PGM_RSRC4_GS` no layout do
+940). Sem regressão e sem efeito no triângulo.
+[Resultados](../../data/devices/SM-S721B/2026-09-27-p69c-01/RESULTS.md) ·
+[patches](../radv-integration/mesa-26.3-devel/p69c-register-layout-20260927/README.md)
+
+## 0u. P6.9d — CVC por padrão; export de cor não constante quebrado (2026-09-27, SM-S721B)
+
+- **CVC por padrão (0010), PROVEN:** sem nenhuma variável, 30/30 (pequeno) e
+  20/20 (grande) em pares `stock → Quasar`; com `RADV_XCLIPSE_CVCINIT=0`,
+  8/10 e 6/10 com as falhas antigas.
+- **Não há sombreamento 2×2:** com saída dependente do pixel o Quasar faz
+  `fs=4096` como o stock; o `~1/4` só aparece com cor constante.
+- **Novo bloqueio, anterior a P6.9c:** com `gl_FragCoord` ou varying na cor, R e
+  B saíam sempre 0. Só a cor constante de P6.5 estava certa.
+- Compute sem regressão atribuível (ABI `9/3/0`), mas com crashes de CPU
+  intermitentes (`free(0x2a9)`, SPIR-V corrompido) — resolvidos em §0v.
+
+[Resultados](../../data/devices/SM-S721B/2026-09-27-p69d-01/RESULTS.md)
+
+## 0v. P6.9e/f — overflow do preâmbulo e export de cor 4×f32 (2026-09-27, SM-S721B)
+
+**PROVEN no SM-S721B, sem nenhuma variável de ambiente** (`icd_p69f`):
+
+- **Heap (0011):** a tabela de ctx init do P6.3 era emitida num `ac_pm4_state`
+  de 512 dwords; o preâmbulo usa 1201. `ac_pm4` só checa com `assert()`
+  (removido por `b_ndebug=true`): 689 dwords escritos além do buffer em todo
+  `vkCreateDevice` desde P6.3. Era a causa do `free(0x2a9)` e do SPIR-V
+  corrompido. `malloc_debug`: 20/20 corrompidos antes, 0 depois.
+- **Export de cor (0012):** o 940 só lê o primeiro VGPR de um export 16-bit
+  empacotado (`const4` saía `40 80 40 80`). Varredura dos bits 10 e 12–23 do
+  EXP: nenhum faz o hardware ler o segundo VGPR. No 940 os formatos 16-bit ABGR
+  passam a `32_ABGR`. `const4`, gradiente de `gl_FragCoord`, varying e
+  triângulo: **0 pixels diferentes do stock** em 12/12 comparações.
+- Compute com os scripts originais: ABI `9/3/0`, P6 `35/2/0` (= S926B P5.2).
+
+[Resultados](../../data/devices/SM-S721B/2026-09-27-p69f-01/RESULTS.md) ·
+[dados brutos P6.9e](../../data/devices/SM-S721B/2026-09-27-p69e-01/README.md)
+
+## 0w. P7.0 — Nível 1: 210/220 resultados idênticos ao stock (2026-09-28, SM-S721B)
+
+**PROVEN, sem variável de ambiente** (`icd_p70n`, patch 0013). Bateria nova
+[`quasar/tools/vk-scenes.c`](../tools/vk-scenes.c): 57 cenas (texturas,
+depth/stencil, blending, MSAA, indexado/instancing/indirect, MRT, clears,
+cópias, blits), cada resultado comparado byte a byte com o driver Samsung pelo
+mesmo binário. **69/220 → 210/220.** Nove bugs corrigidos: runs de registros DB
+no mapa MGFX (depth apagava a cor), alfa forçado pelo bit 20 de P6.5, NGG
+culling (draws grandes perdidos), blending (FP16_ABGR + export 4×f32 com bit
+23, como o stock), pares de VGPR no mesmo banco, FMASK/DCC em MSAA,
+`CB_COLOR_ATTRIB` Samsung para 2×, alpha-to-coverage e depth bias D16. Filtro
+linear em 16-bit norm/32-bit float/depth e MSAA 8× removidos (o hardware não
+faz; o stock também não anuncia).
+
+Os 10 restantes não são bugs do driver: formato de vértice que o stock não tem,
+valor uint fora do intervalo, ±1 LSB em blit/resolve, parâmetros de aniso 16×.
+Os pacotes `0x6A`/`0x9B` do stock são pares (offset, valor), não runs:
+`pm4-state-diff.py`/`pm4-dump.py` decodificam assim desde então.
+
+[Resultados](../../data/devices/SM-S721B/2026-09-28-p70-level1/RESULTS.md) ·
+[patch e ferramentas](../radv-integration/mesa-26.3-devel/p70-level1-20260927/README.md)
+
+## 0x. P7.1/P7.1b — Nível 2: imagem na tela no GameNative; BC honesto (2026-09-29/30, SM-S721B)
+
+- **P7.1 (0014), PROVEN:** o heap GTT é o único do 940 e era criado com flags
+  0; nenhum tipo era `DEVICE_LOCAL` e a WSI do Mesa no Wrapper abortava em
+  `wsi_select_memory_type`. Agora 9 tipos / 2 heaps, como o stock. No
+  GameNative (`wrapper-gamenative`, driver carregado pelo adrenotools), o
+  AIO-Graphics-Test de 64 bits roda DX9, DX10, DX11, DX12 (vkd3d), Vulkan e
+  OpenGL (Zink) a 60 fps. `vk_ahb_probe` 30/30 (stock 22/3). Nível 1 sem
+  regressão.
+- **P7.1b (0015), PROVEN:** o RADV anunciava `textureCompressionBC` sem BC4–BC7
+  amostráveis (o 940 só decodifica BC1–BC3, e `emulate_bc` nunca era
+  atribuído). O DXVK usava BC5/BC7 e o NieR:Automata mostrava blocos de lixo.
+  Agora segue `emulate_bc` (desligado; o Wrapper emula BCn, como com o stock).
+- **Aberto:** jogos x86 de 32 bits (WoW64) a 1,6 fps com memória "auto" do
+  Wrapper (dma-buf/AHB importados) e 60 fps com "opaque". Correções no driver
+  (p71d/p71e) ainda não testadas.
+
+[Resultados](../../data/devices/SM-S721B/2026-09-29-level2-gamenative/RESULTS.md) ·
+[análise do Wrapper](level2-20260929/informe-opus-wrapper-auto.md)
+
 ## 6. Próximo passo
 
-§0j fechou o controle stock, o dump de IB e a captura dos shaders. O próximo
-passo já não é adivinhar outro registro: é comparar a ABI de user SGPRs,
-descritores e primitive export do shader stock direto com o lowering NGG/LDS
-do ACO. Em paralelo, a frente de imagem continua exigindo ler o descritor que
-o hardware recebe para separar formato de endereço. O relatório P6.2 encerra
-esta sessão antes de iniciar essas duas mudanças.
+Atualizado em 2026-10-01, depois de P7.1b:
+
+1. **Confirmar no SM-S926B** a série inteira (P6.9c–P7.1b só foi medida no
+   S721B). O S926B foi o aparelho de P6.7–P6.9, onde o ICD de referência deu
+   0/20.
+2. **Promover `RADV_XCLIPSE_RMILAYOUT=10`** (desfaz a regressão de posição de
+   bits de §0s) e avaliar `RSRC4GS=11`, com A/B do Nível 1 e matriz compute.
+3. **Memória importada lenta** (jogos de 32 bits): testar p71d/p71e e isolar a
+   causa física.
+4. **Regenerar o patch 0014** a partir da árvore de build (cabeçalho de hunk
+   errado; ver [índice da série](../radv-integration/mesa-26.3-devel/README.md)).
+5. Limpeza: o `gfx10_export_encoding` morto em `aco_ir.cpp` e o knob de bits do
+   EXP de P6.5.
+6. CTS focado e mais aplicações reais.
 
 Knobs já medidos e sem efeito, para não serem repetidos: `DESCGFX` 10/11,
-`TEXIT256`, `RADV_DEBUG=nodcc`, `nofastclears`, `nodcc,nofastclears`.
-
-Compute não foi tocado nesta investigação: as mudanças ficaram no harness
-`quasar/tools/vk-triangle-offscreen.c`, e nada do ICD ou do Quasar mudou.
+`TEXIT256`, `RADV_DEBUG=nodcc`, `nofastclears`, `nodcc,nofastclears`
+(P6.2), `RADV_XCLIPSE_NOBINNING` (trava), `CBFLUSH_SKIP`, `FORCE_FB_FLUSH`
+(P6.7), `EMIT_MEM_SYNC`, guard-band, `RELEASE_MEM`+`ACQUIRE_MEM` (P6.8),
+`PS_PARTIAL_FLUSH` (P6.9).
 
 ## 7. Reprodução
 

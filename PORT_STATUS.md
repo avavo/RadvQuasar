@@ -1,5 +1,29 @@
 # Quasar — estado consolidado do port
 
+## Revisão (2026-10-01): série de patches reaplicada do zero, docs atualizadas
+
+A série **0001–0015** foi reaplicada sobre um Mesa `e1f3f372` limpo (fetch
+raso do repositório oficial), na ordem documentada:
+
+- 0001–0013 e 0015 aplicam com `git apply`;
+- **0014 só aplica com `--recount`**: o cabeçalho declara `+722,13` e a
+  mensagem diz 6 inserções, mas o corpo tem 5. O binário `icd_p71a/p71b` não é
+  afetado (veio da árvore de build), mas a série não reproduz sem a flag. A
+  linha que falta não se recupera pelo repositório: regenerar 0014 da árvore;
+- o header de ctx init após 0008 tem as mesmas 632 entradas da cópia em
+  `p69c-register-layout-20260927/`.
+
+Pendências que esta revisão deixou explícitas:
+
+- a mudança de posição de bits do P6.9 parte 2 (`CB_RMI_GL2_CACHE_CONTROL`) é
+  regressão confirmada pela auditoria e **ainda está ativa por padrão**;
+  `RADV_XCLIPSE_RMILAYOUT=10` corrige;
+- `p63/0001` é registro histórico, não parte da série (`p63/0002` já o contém);
+- SHA-256 do `icd_p71a`/`icd_p71b` não está registrado;
+- tudo de P6.9c em diante foi medido só no SM-S721B.
+
+[Índice da série, ordem e linhagem dos ICDs](quasar/radv-integration/mesa-26.3-devel/README.md)
+
 ## Atualização (2026-09-30, P7.1b): texturas BC honestas — lixo do NieR:Automata
 
 **Testado no SM-S721B** (`icd_p71b.so`, patch 0015, pacote `quasar940-p71b.zip`, nome
@@ -140,6 +164,11 @@ e a regressão compute P5.2.
 [patches, build e scripts](quasar/radv-integration/mesa-26.3-devel/p69c-register-layout-20260927/README.md)
 
 ## Marco anterior (2026-09-24, P6.9 parte 2): padrão por tile identificado, dois fixes de cache-policy (ainda não é a causa)
+
+> **Corrigido por P6.9c:** os blocos eram bins pulados pelo bloco Samsung
+> `CVC_*`; `fs=1024`/`312` eram cobertura completa. A mudança de posição de
+> bits está errada (layout GFX10.3 no 940; `RMILAYOUT=10` corrige), a de valor
+> está certa. O próximo passo `CBGL2` abaixo ficou sem objeto.
 
 **P6.9 permanece ANALYZED / OPEN.** Corrige a leitura de P6.7: rodando
 `QUASAR_BIG_TRIANGLE=1` (sem ápice estreito na viewport), o mesmo tipo de

@@ -1,5 +1,17 @@
 # P6.5 — causa do bloqueio de cor encontrada e corrigida (2026-09-23)
 
+> **Correção (P6.9f, 2026-09-27, SM-S721B):** os bits 20+21 do EXP **não**
+> consertavam o export de cor. O 940 só lia o primeiro VGPR de um export 16-bit
+> empacotado; os bits forçavam B=0/A=1, o que por acaso é o vermelho constante
+> do triângulo. Com `const4.frag` (0.25/0.5/0.75/1.0) o resultado era
+> `40 80 00 ff` em vez de `40 80 bf ff`. A correção real é exportar 4×f32 sem
+> empacotar (patches 0012 e 0013); desde 0013 o padrão de
+> `RADV_XCLIPSE_COLOREXP_BITS` é 0, porque o bit 20 forçava alfa 1.0 em
+> uploads e clears. Ver
+> [`p69f-01/RESULTS.md`](../../../../data/devices/SM-S721B/2026-09-27-p69f-01/RESULTS.md)
+> e [`p70-level1/RESULTS.md`](../../../../data/devices/SM-S721B/2026-09-28-p70-level1/RESULTS.md).
+> O texto abaixo é o registro da sessão P6.5.
+
 ## O que este patch faz
 
 `0003-p65-colorexp-fix.patch` aplica sobre `0001-xclipse940-quasar.patch` +

@@ -26,8 +26,9 @@ que já está provado — não antes.
 
 ## O que é exibido na tela vs. o que afeta o comportamento
 
-- `deviceName` do Vulkan (o que aparece em apps, ex. "AMD Radeon Graphics
-  (RADV MAGELLAN)") vem de `radv_xclipse_display_name()` em
+- `deviceName` do Vulkan (o que aparece em apps; desde o patch 0005,
+  `"Quasar MAGELLAN Mesa 26.3.0-devel"`, antes `"AMD Radeon Graphics (RADV
+  MAGELLAN)"`) usa o nome de `radv_xclipse_display_name()` em
   `radv_physical_device.c`, indexado por `xclipse_model` — **puramente
   textual**, não influencia nenhuma decisão de codegen ou registrador.
 - `info->family` (o enum `CHIP_VANGOGH`/`CHIP_TITAN`/`CHIP_MAGELLAN`)

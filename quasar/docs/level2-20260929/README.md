@@ -1,5 +1,10 @@
 ﻿# Nivel 2 — análisis previo (2026-09-29, sin teléfono)
 
+> Resultados medidos después de este análisis:
+> [`data/devices/SM-S721B/2026-09-29-level2-gamenative/RESULTS.md`](../../../data/devices/SM-S721B/2026-09-29-level2-gamenative/RESULTS.md).
+> `informe-opus-wrapper-auto.md` (2026-09-30) analiza la lentitud de los juegos
+> de 32 bits con memoria importada.
+
 Dos análisis hechos por subagentes (Sonnet 5.5), solo lectura:
 
 - `informe-wrapper.md`: cómo el Wrapper de WinXclipse carga el driver (adrenotools → HAL `HMI`),

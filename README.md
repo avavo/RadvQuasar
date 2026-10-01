@@ -3,7 +3,31 @@
 Quasar is an evidence-driven, experimental GPU backend for Xclipse 940 / Exynos
 2400. Former project name: RadvXclipse. It is not a production Vulkan ICD.
 
-## Current state
+## Current state (2026-10-01)
+
+**Graphics works.** The Mesa 26.3-devel RADV port with the patch series
+0001–0015 (`icd_p71b`) was measured on the SM-S721B (Galaxy S24 FE, same
+Exynos 2400 / `s5e9945` SoC as the S926B):
+
+- **Level 1:** a 57-scene battery (`quasar/tools/vk-scenes.c`: textures,
+  depth/stencil, blending, MSAA, indexed/instanced/indirect draws, MRT, clears,
+  copies, blits) gives 210/220 results byte-identical to Samsung's own driver
+  run by the same binary. The other 10 are not driver bugs (a vertex format the
+  stock driver lacks, out-of-range uint clears, ±1 LSB in blit/resolve,
+  anisotropic filter parameters).
+- **Level 2:** DX9, DX10, DX11, DX12 (vkd3d), Vulkan and OpenGL (Zink) tests
+  render on screen at 60 fps in GameNative, with the driver loaded by
+  adrenotools. 32-bit x86 games are slow with the Wrapper's imported memory
+  ("opaque" works around it).
+- The first-triangle variability of P6.2–P6.9 had one cause: the Samsung-only
+  `CVC_*` binning block was never initialized and inherited the previous GPU
+  client's state.
+
+Open: confirmation on the SM-S926B, the imported-memory slowdown, and the
+items in [quasar/docs/graphics-evidence.md](quasar/docs/graphics-evidence.md)
+§6. Not a conformant (CTS) driver.
+
+### Compute and the Quasar backend
 
 Direct SGPU compute submission, GPU fence completion and CPU readback are
 verified on the SM-S926B. A deliberately restricted Mesa SPIR-V → NIR path
@@ -39,24 +63,20 @@ shaders do not fall back silently to ACO.
 Addressing A/B is experimental: explicit points through byte offset0x20008
 have been verified with resources up to256KiB. This is not proof of a complete
 ISA or a generic compiler. NIR keeps its existing exact whitelist.
-The P5 compute milestone is closed with its remaining limits classified.
-Graphics work has started on the first triangle. It does not render through
-Quasar yet, but the identical harness now passes through Samsung's stock
-driver (`fs_invocations=1152`, 1152 red pixels, 2944 black pixels, no wrong
-pixels or guard violations). A rootless DRM interposer captured the stock
-PM4 and shader BOs: the stock pre-raster shader uses direct primitive export
-without LDS, while ACO/Quasar uses generic NGG lowering with LDS and a
-different user-SGPR ABI. Six Quasar repeats remain at `clip_primitives=1
-fs_invocations=0`; a single non-reproducible 312-fragment run still wrote no
-pixels and is explicitly NOT PROVEN. See the
-[P6.2 report](data/devices/SM-S926B/2026-09-22-p62-graphics-capture-01/RESULTS.md).
-The project also gave its Xclipse chips their own names — **Magellan**
-(940, formerly "Mariner"), **Titan** (530), **Voyager** (920) — with a
-corrected, purely textual Vulkan `deviceName`. See
-[quasar/docs/xclipse-naming.md](quasar/docs/xclipse-naming.md). WSI and a
-production-complete driver remain later work.
+The P5 compute milestone is closed with its remaining limits classified;
+the compute matrices (ABI `9/3/0`, P6 `35/2/0`) are re-run as a regression
+check on every graphics ICD. Graphics uses RADV with ACO, not the Quasar
+backend. The project also gave its Xclipse chips their own names —
+**Magellan** (940, formerly "Mariner"), **Titan** (530), **Voyager** (920) —
+and the driver reports `Quasar MAGELLAN Mesa 26.3.0-devel`. See
+[quasar/docs/xclipse-naming.md](quasar/docs/xclipse-naming.md).
 
 - [Current status](PORT_STATUS.md)
+- [Graphics evidence](quasar/docs/graphics-evidence.md)
+- [Patch series 0001–0015](quasar/radv-integration/mesa-26.3-devel/README.md)
+- [Level 1 results](data/devices/SM-S721B/2026-09-28-p70-level1/RESULTS.md)
+- [Level 2 results](data/devices/SM-S721B/2026-09-29-level2-gamenative/RESULTS.md)
+- [Register layout audit](quasar/docs/register-layout-audit-20260927.md)
 - [P5 compute closure](data/devices/SM-S926B/2026-09-20-p5-final-01/RESULTS.md)
 - [Technical current-status index](docs/current-status.md)
 - [RADV 920 audit and integration report](data/devices/SM-S926B/2026-09-19-radv-integration-01/RESULTS.md)
@@ -93,6 +113,10 @@ The NIR script reuses `quasar/deps-nir-20260907` by default; use
 `-Dependencies`, `-MesaSource`, `-MesaArchive` and `-MesaBuild` to select a
 different verified Mesa source/build pair.
 See [BUILDING.md](quasar/BUILDING.md) for device validation and limitations.
+The graphics ICD is Mesa `e1f3f372` plus the patch series 0001–0015; the apply
+order is in
+[quasar/radv-integration/mesa-26.3-devel/README.md](quasar/radv-integration/mesa-26.3-devel/README.md)
+and the build in BUILDING.md.
 
 ## Evidence and licensing
 

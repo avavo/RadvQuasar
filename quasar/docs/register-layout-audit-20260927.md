@@ -5,6 +5,13 @@ abaixo é comportamento medido no S926B. Cada correção proposta está atrás d
 um knob desligado por padrão (patch `0009`) e tem teste A/B pronto em
 [`p69c-register-layout-20260927/`](../radv-integration/mesa-26.3-devel/p69c-register-layout-20260927/).
 
+> **Medido depois, no SM-S721B (2026-09-27):** `RSRC4GS=11` e `RMILAYOUT=10`,
+> sempre sobre o fix CVC, 10/10 em cada geometria — sem regressão e sem efeito
+> mensurável no triângulo ([P6.9c](../../data/devices/SM-S721B/2026-09-27-p69c-01/RESULTS.md)).
+> Os dois seguem **desligados por padrão** no ICD atual (`icd_p71b`), então a
+> regressão do achado 1 continua no driver até `RMILAYOUT` ser promovido. O
+> `CB_COLOR_ATTRIB` Samsung para MSAA foi corrigido em 0013 (Nível 1).
+
 ## Por que esta auditoria
 
 Três bugs de encoding já apareceram um a um no aparelho, todos da mesma

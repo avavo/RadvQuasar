@@ -1,5 +1,14 @@
 # P6.7 — variabilidade do rasterizador: investigada a fundo, causa não isolada (2026-09-23)
 
+> **Causa encontrada em P6.9c (2026-09-27, SM-S721B):** o bloco exclusivo
+> Samsung `CVC_*` (binning com buffer de visibilidade e `ALLOW_SKIP_BIN`,
+> dwords de contexto `0xdd..0xe3`) nunca era escrito pelo Quasar; como
+> `CLEAR_STATE` é no-op no MGFX, ele herdava o estado do cliente anterior da
+> GPU. Zerado no ctx init: 143/143 triângulos corretos contra 50/67 sem o fix.
+> O "corte perto do ápice" abaixo era bin pulado, e `fs=312` é cobertura
+> completa com cor constante (não `1152`). Ver
+> [`p69c-register-layout-20260927/`](../p69c-register-layout-20260927/README.md).
+
 > Correção P6.8: a igualdade dos 672 dwords prova apenas que aqueles bytes
 > do IB de draw não explicam o par 206/186. P6.8 capturou também o IB de
 > preâmbulo indireto, chunks CS e BOs pré-submit; ainda não provou igualdade

@@ -1,5 +1,12 @@
 # P6.9 (parte 1) — eixo D de vida útil de contexto e identificação dos BOs pós-submit (2026-09-24)
 
+> **Correção (P6.9c, 2026-09-27, SM-S721B):** a rejeição do eixo D continua
+> válida e é explicada pela causa real: o estado vinha de **fora** do processo.
+> O bloco Samsung `CVC_*` não era escrito pelo Quasar e, com `CLEAR_STATE`
+> no-op no MGFX, herdava o que o último cliente da GPU (o SurfaceFlinger, pelo
+> driver stock) deixou — por isso nem contexto novo nem processo novo mudavam
+> nada. Ver [P6.9c](../../SM-S721B/2026-09-27-p69c-01/RESULTS.md).
+
 **Resultado: dois itens fechados, causa raiz ainda não isolada.** O eixo D da
 matriz de vida útil (contexto Vulkan/kernel novo dentro do mesmo processo),
 que P6.8 explicitamente deixou sem testar, foi executado e **rejeitado**

@@ -1,5 +1,26 @@
 # P6.9 (parte 2) — dois fixes de cache-policy GFX10 vs GFX11 (2026-09-24)
 
+> **Correções (2026-10-01), depois de P6.9c:**
+>
+> - **A causa da variabilidade foi encontrada em P6.9c:** o bloco Samsung
+>   `CVC_*` (dwords de contexto `0xdd..0xe3`) nunca era escrito pelo Quasar e
+>   herdava o estado do cliente anterior. Patches 0008–0010,
+>   [`../p69c-register-layout-20260927/`](../p69c-register-layout-20260927/README.md).
+>   O "próximo passo" `RADV_XCLIPSE_CBGL2` deste README ficou sem objeto e não
+>   foi testado.
+> - **A mudança de posição de bits (item 2 abaixo; "fix #1 de P6.9" nos docs
+>   de P6.9c) está errada.** O header do 940 (`gc_10_4_0_sh_mask_m2.h`) mantém
+>   `CB_RMI_GL2_CACHE_CONTROL` nas posições GFX10.3, e a captura stock
+>   (`0x00800040`) concorda; este patch emite `0x00880004`.
+>   `RADV_XCLIPSE_RMILAYOUT=10` (0009) corrige, mas segue desligado por padrão.
+>   A mudança de valor (item 1, `CACHE_NOA` = 2) está certa. A premissa "o
+>   hardware de cache é GFX11" vale por campo, não por registro:
+>   [auditoria](../../../docs/register-layout-audit-20260927.md).
+> - **Ordem de aplicação:** a série canônica usa `p63/0002` (não `p63/0001`),
+>   seguido de `0003`…`0006`. Este patch aplica igual sobre as duas, porque os
+>   dois arquivos que toca não diferem entre elas; a ordem completa está em
+>   [`../README.md`](../README.md).
+
 **Não fecha o P6.9.** Dois bugs reais de encoding corrigidos (mesma classe
 já provada em P6.6: `info->gfx_level`, mascarado para GFX10_3 neste chip
 híbrido, usado onde o hardware real de cache/RMI é GFX11 e precisa de

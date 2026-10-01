@@ -1,5 +1,15 @@
 # P6.8 — auditoria da variabilidade do rasterizador (2026-09-23)
 
+> **Correção (P6.9c, 2026-09-27, SM-S721B):** os dwords de contexto
+> `0xdd..0xe3` que o decoder desta sessão rotulou `PA_SC_CLIPRECT_*_EXT` e
+> `UNNAMED` são, no 940, o bloco exclusivo Samsung `CVC_*`
+> (`gc_10_4_0_offset_m2.h`). `analysis/writes-physical.tsv` já mostrava o
+> stock zerando os sete e escrevendo `CVC_CNTL=0x81000000` por draw, e o
+> Quasar sem escrever nenhum — é a causa da variabilidade, provada em
+> [P6.9c](../../SM-S721B/2026-09-27-p69c-01/RESULTS.md). Além disso, os
+> pacotes `0x6A`/`0x9B` do stock são pares (offset, valor), não runs (P7.0).
+> As conclusões abaixo são o registro desta sessão.
+
 **Resultado: P6.8 AINDA NÃO É PASS-A NEM PASS-B.** A investigação isolou
 diferenças reais, rejeitou três candidatos por A/B e reproduziu a
 variabilidade com o **mesmo CB reenviado no mesmo processo/contexto**, mas não

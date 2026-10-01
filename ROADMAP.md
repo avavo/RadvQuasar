@@ -1,7 +1,8 @@
 # Quasar roadmap
 
-Atualizado em 2026-09-22. O projeto avança por evidência no S926B, não por
-quantidade de código. O status vigente está em [docs/current-status.md](docs/current-status.md).
+Atualizado em 2026-10-01. O projeto avança por evidência no aparelho, não por
+quantidade de código: SM-S926B até P6.9, SM-S721B (mesmo SoC Exynos 2400) de
+P6.9c em diante. O status vigente está em [docs/current-status.md](docs/current-status.md).
 
 | Fase | Estado | Critério de saída |
 | --- | --- | --- |
@@ -19,8 +20,29 @@ quantidade de código. O status vigente está em [docs/current-status.md](docs/c
 | 8d. ALU inteira com encoding medido | concluída no subconjunto | VOP2 mais VOP1 not e VOPC/VCC select validados no S926B contra ACO; mul VOP3 continua fora |
 | 8e. TGID.x e matriz consolidada | concluída no subconjunto | TGID.x em s3, grid de 8 workgroups, bindings esparsos e matriz consolidada; limites restantes fail-closed |
 | 8f. Constantes varridas e CFG achatado | concluída no subconjunto | 16 constantes de add medidas e executadas; `if`/`else`, `if` aninhado e laço de contagem constante passam; store condicional e laço variável seguem UNSUPPORTED com motivo |
-| 9a. Primeiro triângulo | em diagnóstico; stock PASS, Quasar FAIL | primeiro vertex/fragment pipeline com pixels corretos no Xclipse 940 |
-| 9b. Graphics e WSI | futuro | pipeline gráfico, texturas/depth/blending e apresentação Android |
+| 9a. Primeiro triângulo | concluída no S721B (P6.9c–f) | pixels corretos e determinísticos; cor idêntica ao stock |
+| 9b. Nível 1 — graphics contra o stock | concluída no S721B (P7.0) | 210/220 resultados de 57 cenas idênticos ao driver Samsung |
+| 9c. Nível 2 — WSI e aplicações | concluída no S721B (P7.1/P7.1b) | DX9–DX12, Vulkan e OpenGL (Zink) na tela no GameNative |
+| 9d. Jogos e compatibilidade | em andamento | memória importada (jogos de 32 bits), confirmação no S926B, CTS focado |
+
+## Concluído em 2026-09-27..30 (P6.9c–P7.1b, SM-S721B)
+
+- **Variabilidade do triângulo resolvida:** o bloco Samsung `CVC_*` (dwords de
+  contexto `0xdd..0xe3`, binning com `ALLOW_SKIP_BIN`) não era inicializado e
+  herdava o estado do cliente anterior. 143/143 triângulos corretos com o fix.
+- **Heap:** overflow de 689 dwords do preâmbulo gráfico desde P6.3, causa dos
+  crashes de CPU nas matrizes compute.
+- **Cor:** export 4×f32 sem empacotar; cor idêntica ao stock em qualquer
+  shader. Os bits 20+21 de P6.5 eram coincidência.
+- **Nível 1:** bateria `vk-scenes` (57 cenas), 69/220 → 210/220 idênticos ao
+  stock; nove bugs corrigidos.
+- **Nível 2:** heap GTT `DEVICE_LOCAL` para a WSI; DX9–DX12/Vulkan/OpenGL na
+  tela no GameNative; `textureCompressionBC` honesto.
+- **Auditoria de layout de registradores** contra o header do kernel do 940:
+  o chip é híbrido por registro.
+
+Detalhe em [PORT_STATUS.md](PORT_STATUS.md); série de patches em
+[quasar/radv-integration/mesa-26.3-devel/](quasar/radv-integration/mesa-26.3-devel/README.md).
 
 ## Concluído em 2026-09-20 (P5)
 
@@ -87,6 +109,9 @@ provavelmente cabe no subconjunto atual, que é mais largo do que se pensava.
 
 ## Medido em 2026-09-22 (P6.2, controle stock e captura)
 
+> Histórico. A hipótese de primitive export/ABI desta seção estava errada: o
+> triângulo falhava pelo bloco Samsung `CVC_*` não inicializado (P6.9c).
+
 O mesmo harness pelo driver Samsung stock é um controle positivo completo:
 `fs_invocations=1152`, 1152 pixels vermelhos, 2944 pretos, `wrong=0`, guardas
 intactas. Um hook por `LD_PRELOAD` capturou cinco IBs e os BOs de shader stock
@@ -102,6 +127,10 @@ rodada isolada chegou a 312 fragmentos sem pixels e não se repetiu, portanto é
 [Relatório P6.2](data/devices/SM-S926B/2026-09-22-p62-graphics-capture-01/RESULTS.md)
 
 ## Medido em 2026-09-21 (P6 graphics, diagnóstico)
+
+> Histórico. A leitura de imagem por descritor foi corrigida em P6.6 (formato
+> do descritor por `desc_gfx_level`); a falha do triângulo era o bloco `CVC_*`
+> (P6.9c).
 
 O primeiro triângulo não falhava por estado de pipeline: falhava porque **o
 acesso a imagens por descritor retorna zeros neste aparelho**, com o RADV/ACO
@@ -122,7 +151,22 @@ mesmo. A tabela completa está em
 
 Compute não foi tocado: as mudanças ficaram no harness de diagnóstico.
 
-## Prioridade imediata
+## Prioridade imediata (2026-10-01)
+
+Driver gráfico (RADV + ACO, série 0001–0015):
+
+1. **Confirmar no SM-S926B** tudo o que foi medido de P6.9c em diante.
+2. **Promover `RADV_XCLIPSE_RMILAYOUT=10`**, que desfaz a regressão de posição
+   de bits do P6.9 parte 2, e avaliar `RSRC4GS=11`, com A/B do Nível 1 e
+   matriz compute.
+3. **Memória importada lenta** (jogos x86 de 32 bits a 1,6 fps no modo "auto"
+   do Wrapper): testar p71d/p71e e isolar a causa física.
+4. **Regenerar o patch 0014** (cabeçalho de hunk errado) e registrar o SHA-256
+   dos ICDs `p71a`/`p71b`.
+5. CTS focado e mais aplicações reais.
+
+O backend Quasar (NIR → XIR, opt-in `RADV_QUASAR_INSTALL=1`) é separado do
+caminho gráfico, que usa ACO. Seu backlog continua:
 
 1. **Store condicional.** O mais barato do que sobrou de controle de fluxo:
    precisa de máscara de execução (`v_cmp`, `s_and_saveexec_b64`, restaurar
@@ -132,19 +176,13 @@ Compute não foi tocado: as mudanças ficaram no harness de diagnóstico.
    sobre grafo — dentro de um laço, um valor definido depois de um uso ainda
    está vivo na iteração seguinte, o que um índice linear não expressa. É o
    item que realmente exige reescrever a análise de tempo de vida.
-3. **Primitive export/ABI gráfica.** O bloqueio real, medido em 2026-09-21/22: o
-   triângulo chega ao clipper (`vs_invocations=3 clip_invocations=1`) e o
-   rasterizador normalmente não gera fragmentos com o ACO. A captura stock já
-   fechou o dump de IB e mostrou primitive export direto sem LDS, contra NGG
-   genérico com LDS e ABI distinta no Quasar. Não é o acesso a imagem,
-   CLEAR_STATE, NGG culling, DCC/fast-clear nem os quatro estados físicos já
-   igualados. A próxima análise deve partir dessa ABI/shader, não de novos
-   chutes de registrador. Evidência completa em
-   [quasar/docs/graphics-evidence.md](quasar/docs/graphics-evidence.md).
-4. **P7: pipeline gráfico.** Estado de rasterização e ligação dos estágios.
-5. **P8: texturas, depth e blending.**
-6. **P9: WSI Android.**
-7. **P10: CTS focado e aplicações reais.**
+
+Itens antigos desta lista que saíram: "primitive export/ABI gráfica" (a
+hipótese de 2026-09-21/22 estava errada — o bloqueio era o bloco `CVC_*` não
+inicializado, §0t de
+[graphics-evidence.md](quasar/docs/graphics-evidence.md)) e as fases P7–P9
+(pipeline gráfico, texturas/depth/blending, WSI), concluídas no S721B como
+Nível 1 e Nível 2.
 
 Backlog compute explicitamente não fechado: mul VOP3, constantes no add
 escalar (PUSH) e nas demais operações, TGID.y/z, UBO/dynamic descriptors/
@@ -176,7 +214,14 @@ investigação em [quasar/docs/graphics-evidence.md](quasar/docs/graphics-eviden
 
 ## Gates
 
-- S926B é a autoridade para registradores, ISA, descritores e sincronização.
+- O aparelho é a autoridade para registradores, ISA, descritores e
+  sincronização: S926B e S721B (mesmo SoC `s5e9945`). Um resultado medido só
+  em um deles é registrado com o nome do aparelho até ser confirmado no outro.
+- O header do kernel do 940 (`gc_10_4_0_*_m2.h`) é a fonte de layout: o chip é
+  híbrido por registro e por campo. Antes de trocar um layout por `gfx_level`/
+  `desc_gfx_level`, consultar `quasar/docs/register-layout-audit-20260927/field-layout.tsv`.
+- O driver Samsung stock, pelo mesmo binário de teste, é o controle positivo;
+  "igual ao stock byte a byte" é o critério do Nível 1.
 - Xclipse 920 é referência arquitetural, não configuração 940 pronta.
 - CPU signal não conta como GPU completion.
 - Um teste host não promove capability de hardware.
@@ -188,5 +233,7 @@ investigação em [quasar/docs/graphics-evidence.md](quasar/docs/graphics-eviden
 - UNSUPPORTED nunca é contado como PASS. A matriz de dispositivo reporta os
   três estados separadamente e falha se um caso que deveria ser recusado
   instalar.
-- “RADV funcional” significa aqui o slice compute exato; não implica cobertura
-  geral Vulkan, CTS, graphics ou WSI.
+- O caminho gráfico funcional é RADV + ACO com a série 0001–0015, medido pelo
+  Nível 1 (57 cenas contra o stock) e pelo Nível 2 (aplicações no GameNative);
+  não implica conformidade CTS. O backend Quasar segue restrito ao slice
+  compute exato.

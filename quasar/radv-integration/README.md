@@ -6,11 +6,20 @@ The current integration target is the official Mesa main snapshot
 not the marketing version alone, is therefore part of the reproducibility
 contract.
 
+The current ICD is the patch series **0001–0015** in
+[`mesa-26.3-devel/`](mesa-26.3-devel/README.md), which has the ordered table,
+the exact apply commands, a from-scratch verification record and the known
+issues (0014 needs `git apply --recount`; 0007's bit-position change is a
+regression still on by default). That ICD (`icd_p71b`) renders: 210/220
+graphics scene results identical to the Samsung driver and DX9–DX12, Vulkan
+and OpenGL (Zink) tests on screen in GameNative, measured on the SM-S721B
+(same Exynos 2400 / `s5e9945` SoC). Confirmation on the SM-S926B is pending.
+
 `mesa-26.3-devel/0001-xclipse940-quasar.patch` is the clean combined port
 against that exact snapshot. It contains the Xclipse platform/winsys/compiler
 adaptation derived from the audited JimVulkan tree plus the Quasar hook. The
 patch applies cleanly to a detached checkout of the commit, builds an AArch64
-Android ICD, and is the series validated on the SM-S926B.
+Android ICD, and is the compute series validated on the SM-S926B.
 
 The three root-level patches remain as the historical overlay for audited
 `JimVulkan/radv-xclipse` commit

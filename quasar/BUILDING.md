@@ -8,7 +8,55 @@ selecionado por `-MesaSource`, `-MesaArchive` e `-MesaBuild`. O NDK padrão é
 `C:\Users\usuario\android-ndk-r29` via `$env:USERPROFILE/android-ndk-r29`.
 Novos outputs e relatórios devem sempre usar nomes inéditos.
 
-## Build atual — RADV/Quasar
+## ICD gráfico atual — série 0001–0015
+
+O ICD que renderiza (Nível 1 e Nível 2, `icd_p71b`) é o Mesa oficial
+`e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35` mais a série de patches de
+[`radv-integration/mesa-26.3-devel/`](radv-integration/mesa-26.3-devel/README.md).
+Os comandos exatos de aplicação estão nesse README; dois detalhes que
+quebram o build se esquecidos:
+
+- `radv_xclipse_ctxinit_940.h` não vem no 0002: copiar o de
+  `p63-in-progress-20260922/` para `src/amd/vulkan/` antes do 0003;
+- o 0014 só aplica com `git apply --recount`.
+
+Opções de meson: as de `scripts/build-jim-radv-reference.ps1`, mais
+`-Dlibdrm:default_library=static -Dexpat:default_library=static
+-Dzlib:default_library=static -Db_ndebug=true`. Sem as estáticas o ICD não
+carrega no aparelho (`libdrm_amdgpu.so` ausente); sem `b_ndebug` aborta em
+asserts no `vkCreateInstance`. Atenção: `b_ndebug=true` também remove o
+`assert` de limite do `ac_pm4`, e foi isso que escondeu o overflow do
+preâmbulo até P6.9e — o 0011 imprime em stderr
+`amdgpu: Xclipse graphics preamble N/M PM4 dwords` e avisa se `N > M`.
+
+Scripts Windows usados para os ICDs de P6.9c em diante (NDK r29, meson
+1.12.1, glslang 16.6.0, sem git; a árvore Mesa já com a série aplicada):
+
+- `radv-integration/mesa-26.3-devel/p69c-register-layout-20260927/build-p69c-windows.ps1 -Root <dir>`:
+  build completo de duas variantes (`icd_ref`, `icd_p69c`) e do `vktri`;
+  toca os arquivos trocados para o ninja não reaproveitar objetos da outra
+  variante;
+- `radv-integration/mesa-26.3-devel/p70-level1-20260927/build-icd.ps1 -Name <x>`:
+  build incremental que gera `out/icd_<x>.so` e imprime o SHA-256. A raiz
+  `C:\Users\marik\qbuild` está fixa no script; ajuste em outra máquina.
+
+Harnesses e comparação (compilados com o NDK como `tools/vk-triangle-offscreen.c`,
+`aarch64-linux-android34-clang ... -ldl`):
+
+| Ferramenta | Uso |
+| --- | --- |
+| `tools/vk-triangle-offscreen.c` | triângulo com readback guardado; `QUASAR_BIG_TRIANGLE`, `QUASAR_QUERY_PROBE`, `QUASAR_CAPTURE_DIR`, … |
+| `tools/vk-scenes.c` | Nível 1: `vkscenes <icd.so\|system> <spv_dir> <out_dir> <cena>`, `vkscenes list`; shaders em `tests/graphics/scenes/` |
+| `tools/vk-triangle-context-matrix.c` | eixo de vida útil de `VkDevice` (P6.9) |
+| `scripts/compare-scenes.py <stock_dir> <quasar_dir> [--png d] [--md r.md]` | relatório byte a byte stock × Quasar |
+| `scripts/pm4-dump.py`, `scripts/pm4-state-diff.py`, `scripts/mgfx-names.py` | decode de IBs capturados com nomes físicos do mapa MGFX |
+| `scripts/make-patch.py <base> <novo> <prefixo>` | gera o patch entre duas árvores Mesa |
+
+No aparelho, `p70-level1-20260927/run-scenes.sh <rótulo> <icd.so|system>`
+roda todas as cenas, um processo por cena. Rodar um teste de GPU por vez:
+o estado da GPU passa de um processo para o outro.
+
+## Backend Quasar (compute) — cliente NIR e oráculos
 
 Da raiz do repositório:
 

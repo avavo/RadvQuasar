@@ -1,6 +1,61 @@
 # Quasar — Project Status
 
-> 2026-09-24 (P6.9 parte 2): **OPEN / ANALYZED, ainda não PASS.** Corrige
+> 2026-10-01 (revisão de documentação): a série de patches 0001–0015 foi
+> reaplicada do zero sobre um Mesa `e1f3f372` limpo: tudo aplica, mas o
+> **0014 precisa de `git apply --recount`** (cabeçalho de hunk errado; o
+> binário não é afetado). Índice da série, ordem exata e pendências em
+> [`quasar/radv-integration/mesa-26.3-devel/README.md`](quasar/radv-integration/mesa-26.3-devel/README.md).
+
+> 2026-09-30 (P7.1b, SM-S721B): **PROVEN.** `textureCompressionBC` era
+> anunciado sem BC4–BC7 amostráveis (o 940 só decodifica BC1–BC3 e
+> `emulate_bc` nunca era atribuído); o NieR:Automata mostrava blocos de lixo.
+> Agora segue `emulate_bc` (desligado; o Wrapper emula BCn como com o stock).
+> p71a vs p71b 220/220, stock vs p71b 210/220, ABI 9/3/0, P6 35/2/0,
+> `vk_ahb_probe` 30/30. **Aberto:** jogos x86 de 32 bits a 1,6 fps com memória
+> "auto" do Wrapper; 60 fps com "opaque" (contorno). Patch 0015.
+
+> 2026-09-29 (P7.1, SM-S721B): **Nível 2 PROVEN — imagem na tela.** O heap
+> GTT (único do 940) passa a `DEVICE_LOCAL`; sem isso a WSI do Wrapper
+> abortava. No GameNative, AIO-Graphics-Test 64 bits: DX9, DX10, DX11, DX12
+> (vkd3d), Vulkan e OpenGL (Zink) a 60 fps. Nível 1 sem regressão. Patch 0014.
+> [Resultados](data/devices/SM-S721B/2026-09-29-level2-gamenative/RESULTS.md).
+
+> 2026-09-28 (P7.0, SM-S721B): **Nível 1 PROVEN — 210/220 resultados
+> gráficos idênticos ao driver Samsung** (eram 69/220), sem variável de
+> ambiente. Bateria nova `quasar/tools/vk-scenes.c` (57 cenas). Nove bugs
+> corrigidos: runs DB no mapa MGFX, alfa forçado pelo bit 20 de P6.5, NGG
+> culling, export FP16 4×f32 com bit 23, bancos de VGPR, FMASK/DCC em MSAA,
+> `CB_COLOR_ATTRIB` Samsung, alpha-to-coverage, depth bias D16. Os 10
+> restantes não são bugs do driver. Compute ABI 9/3/0, P6 35/2/0. Patch 0013.
+> [Resultados](data/devices/SM-S721B/2026-09-28-p70-level1/RESULTS.md).
+
+> 2026-09-27 (P6.9e/f, SM-S721B): **PROVEN.** (1) O preâmbulo gráfico (1201
+> dwords) era escrito num buffer de 512 desde P6.3 — overflow de heap que
+> causava `free(0x2a9)` e SPIR-V corrompido (patch 0011). (2) O 940 só lê o
+> primeiro VGPR de um export 16-bit empacotado: exportar como `32_ABGR` deixa
+> `const4`, gradiente, varying e triângulo **idênticos ao stock** (patch 0012).
+> **Corrige P6.5:** os bits 20+21 forçavam B=0/A=1, coincidência do vermelho.
+> [Resultados](data/devices/SM-S721B/2026-09-27-p69f-01/RESULTS.md).
+
+> 2026-09-27 (P6.9d, SM-S721B): CVC ligado por padrão (patch 0010), 50/50
+> sem variável; `=0` reproduz as falhas antigas. Sem sombreamento 2×2. Achado
+> o bloqueio seguinte: cor não constante saía com R=B=0.
+> [Resultados](data/devices/SM-S721B/2026-09-27-p69d-01/RESULTS.md).
+
+> 2026-09-27 (P6.9c, SM-S721B): **causa da variabilidade P6.2–P6.9
+> encontrada.** Os dwords de contexto `0xdd..0xe3` são o bloco exclusivo
+> Samsung `CVC_*` (binning com `ALLOW_SKIP_BIN`), não `PA_SC_CLIPRECT_*_EXT`;
+> o stock os zera, o Quasar herdava o estado do cliente anterior. Zerados no
+> ctx init: **143/143** triângulos corretos contra 50/67. `fs=312`/`1024` eram
+> cobertura completa. Auditoria de layout de registradores contra o header do
+> 940: a mudança de posição de bits do P6.9 parte 2 está errada (knob
+> `RMILAYOUT`, ainda desligado). Patches 0008/0009.
+> [Resultados](data/devices/SM-S721B/2026-09-27-p69c-01/RESULTS.md) ·
+> [auditoria](quasar/docs/register-layout-audit-20260927.md).
+
+> 2026-09-24 (P6.9 parte 2) — *corrigido por P6.9c: os blocos eram bins
+> pulados pelo `CVC_*`; a mudança de posição de bits abaixo está errada, a de
+> valor está certa.* **OPEN / ANALYZED, ainda não PASS.** Corrige
 > P6.7: com `QUASAR_BIG_TRIANGLE=1` (sem ápice estreito), a mesma perda de
 > fragmentos aparece como bloco retangular alinhado a 16/32px, nunca como
 > corte suave — não é efeito de geometria. Capturas independentes com o
