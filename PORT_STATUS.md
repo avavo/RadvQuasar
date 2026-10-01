@@ -1,5 +1,41 @@
 # Quasar — estado consolidado do port
 
+## Atualização (2026-09-30, P7.1b): texturas BC honestas — lixo do NieR:Automata
+
+**Testado no SM-S721B** (`icd_p71b.so`, patch 0015, pacote `quasar940-p71b.zip`, nome
+"Quasar940-P71b").
+
+- **Sintoma:** um vídeo do NieR:Automata mostrava o logo Square Enix correto e depois blocos
+  de lixo.
+- **Causa:** o RADV anunciava `textureCompressionBC = true`, mas BC4-BC7 não tinham nenhuma
+  feature de formato. A unidade de textura do 940 só decodifica BC1-BC3, e o decodificador
+  por GPU (`radv_meta_bc_decode.c`) depende de `pdev->emulate_bc`, que nunca era atribuído:
+  a atribuição se perdeu na recuperação de 22-09 e não está no 0001. O DXVK então usava
+  texturas BC5/BC7 que o driver não amostra.
+- **Por que o Nível 1 não pegou:** a cena `tex_bc` passava porque o stock também não tem
+  BC4-BC7, e os dois pulavam esses formatos.
+- **Correção:** `textureCompressionBC` segue `emulate_bc`, que fica desligado por padrão
+  (`RADV_XCLIPSE_BC_EMULATION=1` o liga para testes). O Wrapper emula BCn, como com o
+  driver Samsung, que também reporta `textureCompressionBC=0` com BC1-BC3 amostráveis.
+- **Regressão:** p71a vs p71b 220/220 byte a byte; stock vs p71b 210/220, e as diferenças
+  de CAP caíram de 57 cenas para 1; ABI `9/3/0`, P6 `35/2/0`; `vk_ahb_probe` 30/30.
+
+**Aberto — jogos de 32 bits:** o TestD3D do GameNative (x86, DX9) roda a 1,6 fps com
+"Memory Resource Type" auto/dmabuf/ahb e a 60 fps com **opaque**. Sob WoW64, o Wrapper
+coloca toda a memória host-visible em dma-bufs de `/dev/dma_heap` (ou AHB) importados, e
+memória importada é lenta no 940 (causa física ainda não isolada).
+
+Contorno: usar **opaque**. A correção no driver ainda não foi testada:
+
+- p71d recusa import/export host-visible;
+- p71e recusa dma-bufs estrangeiros em `vkGetMemoryFdPropertiesKHR`, e o "auto" cai no
+  opaque.
+
+Análise: [informe-opus-wrapper-auto.md](quasar/docs/level2-20260929/informe-opus-wrapper-auto.md).
+
+O `build-icd.ps1` foi corrigido: o reconfigure do meson (após instalar o Git) precisa de
+ninja/glslang no PATH, e o pipeline não aborta mais o ninja.
+
 ## Marco atual (2026-09-29, P7.1): Nível 2 — imagem na tela no GameNative
 
 **PROVEN no SM-S721B** (`icd_p71a.so`, patch 0014, pacote `quasar940-p71a.zip`, nome
