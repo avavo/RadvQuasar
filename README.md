@@ -45,13 +45,18 @@ roundtrip and AHB images pass on SM-S926B. 220/220 readbacks equal to 0016,
 210/220 against stock; ABI/P6 unchanged. The stripped package loads via HAL.
 The measured x86 improvement is attributed to the p71e memory fix ported
 in 0017; the measurement used the original p71e binary on SM-S721B.
-**0017 game FPS and actual Wrapper auto fallback on SM-S926B remain NOT TESTED.**
+**Stable 0017 game FPS/general Wrapper compatibility on SM-S926B remain NOT PROVEN.**
+The GTA SA attempt described below is now tested and fails after initial rendering.
 The original source is now published as reference, with implementation
 differences documented in the [source review](quasar/docs/p71e-source-review-20261001.md).
 [Fix and evidence](data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
 
-The GTA SA launch attempt on SM-S926B failed to find Wine 9.2 before Vulkan
-started; it is not evidence of a driver failure or a bad driver ZIP.
+**GTA SA on SM-S926B: TESTED / FAIL.** After switching to Proton 10 ARM64EC-2
+and DXVK 2.7.1 GPLAsync, 0017/r2 renders an initial 3D scene but frames stop
+while audio continues. The user reports Samsung works with only the driver
+changed. An XServer Present error precedes the freeze; the Quasar/Wrapper
+root cause is not isolated. Initial FPS counters do not prove stable gameplay.
+[Diagnosis](data/devices/SM-S926B/2026-10-01-gta-sa-gamenative-01/RESULTS.md).
 
 Open: those two execution failures, game validation of 0017 on SM-S926B and the items in
 [quasar/docs/graphics-evidence.md](quasar/docs/graphics-evidence.md) §6. Not a

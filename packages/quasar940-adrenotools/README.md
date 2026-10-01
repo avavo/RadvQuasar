@@ -34,8 +34,10 @@ ou reconfigurado nesta atualização; o arquivo no PC não atualiza sozinho o
 driver selecionado no telefone.
 
 Esta é uma revisão de **empacotamento**, não um novo fix de Wine ou medição
-de FPS. A tentativa de GTA SA no S926B parou antes do Vulkan por `wine` não
-encontrado. O resultado x86 55–60 fps foi medido com p71e no S721B, sendo
+de FPS. A primeira tentativa de GTA SA parou por `wine` não encontrado;
+na posterior, Proton inicia e 0017 mostra imagem 3D, mas congela (TESTED / FAIL).
+[Diagnóstico GTA SA](../../data/devices/SM-S926B/2026-10-01-gta-sa-gamenative-01/RESULTS.md).
+O resultado x86 55–60 fps foi medido com p71e no S721B, sendo
 atribuído ao fix portado no 0017.
 [Evidência do driver](../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md) ·
 [revisão e escopo](../../quasar/docs/p71e-source-review-20261001.md).

@@ -1,5 +1,17 @@
 # Quasar — estado consolidado do port
 
+## GTA SA no S926B (2026-10-01): imagem 3D, depois congelamento — TESTED / FAIL
+
+GameNative/Bionic, Proton 10 ARM64EC-2, DXVK 2.7.1 GPLAsync, Quasar 0017/r2,
+memória auto: jogo inicia e há imagem 3D; depois frames e uso da GPU caem
+a zero, com áudio/processo ativos. Recusa de dma-buf do 0017 observada.
+Às 14:47:52, XServer registra `BadImplementation`, opcode −103 (Present
+na fonte pública); queda a zero em 14:47:54. Causa ainda não isolada.
+**A/B informado pelo usuário:** Samsung funciona com a mesma configuração,
+mudando só o driver; a diferença aponta para Quasar/Wrapper, não só o app.
+Não declarar 60 fps funcional pelos counters iniciais/overlay retido.
+[Relatório, evidência e próximos controles](data/devices/SM-S926B/2026-10-01-gta-sa-gamenative-01/RESULTS.md).
+
 ## P7.1e confirmado no SM-S721B (2026-10-01): TestD3D x86 a 55–60 fps com "auto"
 
 **Ganho atribuído ao fix de memória p71e incorporado no 0017.** A medição
@@ -44,10 +56,11 @@ Reconstrução funcional, sem alegação de identidade de fonte/binário.
 [Fix e evidência](data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md) ·
 [auditoria inicial do ZIP](data/devices/SM-S926B/2026-10-01-p71e-package-audit-01/RESULTS.md).
 
-**GTA SA no S926B:** a tentativa no GameNative/Wine 9.2 x86_64 parou com
+**Primeira tentativa de GTA SA no S926B:** no GameNative/Wine 9.2 x86_64 parou com
 `File is not found. (wine)`, status 255, antes do Vulkan. O ZIP v0.1.7 contém
 o SO stripped 0017 correto; o SO efetivamente instalado/carregado no app
-ainda não foi identificado por hash. Não é falha comprovada do driver.
+ainda não foi identificado por hash. Esse erro de Wine foi superado na
+tentativa posterior registrada no topo; não explicava a falha gráfica nova.
 [Diagnóstico e identidade do pacote](quasar/docs/p71e-source-review-20261001.md).
 
 **Pacote atualizado em Downloads:** `AMD_RADV_Quasar_v0.1.7.zip`, nome

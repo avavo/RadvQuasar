@@ -27,13 +27,17 @@ encontram TF/counter/query FAIL e compute-image padrão FAIL/wave64 PASS;
 210/220 contra stock, 220/220 contra o Quasar anterior. 32 bits/WoW64 adiado.
 
 **P71f (§0za): política p71e integrada no 0017**, RMILAYOUT=1 preservado.
-API/GPU transfers, AHB e regressão passam; FPS do 0017 no S926B ainda NOT TESTED.
+API/GPU transfers, AHB e regressão passam; gameplay/FPS estável no S926B não provado.
 [Fix e evidência](../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
 
 **P7.1e (§0zb):** TestD3D x86/DX9 55–60 fps em auto no S721B, com p71e
 original, Proton 10 ARM64EC e DXVK 2.7.1. Ganho atribuído ao fix de memória
 incorporado no 0017; fonte original agora disponível, sem teste de FPS
 do nosso ZIP. [Revisão e limites](p71e-source-review-20261001.md).
+
+**GTA SA (§0zc): TESTED / FAIL com 0017/r2 no S926B.** Imagem inicial,
+depois frames zeram com áudio ativo; Samsung funciona no A/B do usuário,
+mudando só o driver. Erro XServer/Present é pista, não causa encerrada.
 
 ## 0. Onde o triângulo morre (medido)
 
@@ -1535,9 +1539,22 @@ identidade do SO instalado e executar o workload. P7.2 permanece OPEN.
 [Revisão e diagnóstico](p71e-source-review-20261001.md) ·
 [relato S721B](../../data/devices/SM-S721B/2026-09-29-level2-gamenative/RESULTS.md).
 
+## 0zc. GTA SA com 0017 no S926B: imagem inicial, depois congelamento
+
+**TESTED / FAIL neste cenário.** GameNative 1.2.1/Bionic, Proton 10 ARM64EC-2,
+DXVK 2.7.1 GPLAsync, FEX 2605 EXTREME, auto, ID `Quasar-v0.1.7-0017-r2`.
+Aviso do filtro 0017 presente e imagem 3D inicial; depois frames zeram com
+áudio/processo vivos. XServer acusa `BadImplementation`, opcode −103, às
+14:47:52; fonte pública mapeia esse opcode a Present, mas o minor opcode
+não foi capturado. A/B do usuário: Samsung funciona mudando só o driver.
+Investigar diferença Quasar/Wrapper em apresentação/sync/memória; não
+atribuir apenas ao app nem concluir GPU fault pela métrica de 100% isolada.
+Contador inicial/overlay ~60 não prova gameplay estável. Nenhum código mudou.
+[Relatório e controles](../../data/devices/SM-S926B/2026-10-01-gta-sa-gamenative-01/RESULTS.md).
+
 ## 6. Próximo passo
 
-Atualizado em 2026-10-01, depois de §0zb:
+Atualizado em 2026-10-01, depois de §0zc:
 
 1. **TF/counter/query:** capturar o reproducer stock/Quasar e corrigir a
    fronteira MGFX; o gate gfx_level/GDS é hipótese, não fix pronto.
@@ -1558,9 +1575,10 @@ Atualizado em 2026-10-01, depois de §0zb:
 p71d testado sem efeito. O fix completo p71e foi depois reconstruído no
 0017 (§0za), mantendo RMILAYOUT; política e GPU transfers provadas no S926B.
 O PR #4 confirmou o ganho de auto/TestD3D x86 com p71e original no S721B
-(§0zb); FPS do 0017 e auto real do Wrapper no S926B ainda NOT TESTED.
-Para GTA SA, resolver Wine antes de diagnosticar Vulkan e confirmar o SO
-realmente carregado. [Escopo e pendências](p71e-source-review-20261001.md).
+(§0zb). Depois, GTA SA com 0017/r2 iniciou e mostrou imagem, mas congela
+(§0zc); gameplay/FPS estável não provado. O erro antigo de Wine faltante
+foi superado por Proton. Próximo: capturar Samsung, auto × opaque e logs
+DXVK/Wrapper no mesmo ponto de apresentação. [Escopo](p71e-source-review-20261001.md).
 Ver [fix e regressão](../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
 
 Knobs já medidos e sem efeito, para não serem repetidos: `DESCGFX` 10/11,

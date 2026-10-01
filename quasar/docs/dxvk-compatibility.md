@@ -8,16 +8,22 @@ do compilador Quasar foi alterado nesta etapa.
 Depois, o usuário solicitou integrar o fix p71e de Soula. **0017 integrado e
 validado no S926B**, preservando nosso 0016/RMILAYOUT=1: política FD/AHB/opaque,
 GPU transfers e regressão passaram. Os probes desta auditoria foram rerodados:
-padrão 3/9, wave64 7/9, mesmos limites. FPS 32-bit do 0017 e auto real do
-Wrapper no S926B continuam NOT TESTED; API sozinha não prova FPS.
+padrão 3/9, wave64 7/9, mesmos limites. Nessa sessão nativa não foram
+medidos jogos/auto real do Wrapper; API sozinha não prova FPS.
 [Fix e regressão](../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
 
 **Confirmação posterior, PR #4:** TestD3D x86/DX9 no S721B passou de 1,6 a
 55–60 fps em `auto`, com p71e original, Proton 10 ARM64EC e DXVK 2.7.1.
 O ganho é atribuído ao fix de memória portado no 0017, não a uma correção de
 TF/imagens nem a suporte nativo ao DXVK inteiro. Fonte original disponível,
-com diferenças pontuais; GTA SA no S926B parou antes do Vulkan por Wine não
-encontrado. [Escopo e comparação](p71e-source-review-20261001.md).
+com diferenças pontuais. [Escopo e comparação](p71e-source-review-20261001.md).
+
+**GTA SA posterior, S926B: TESTED / FAIL.** Proton 10 ARM64EC-2, DXVK
+2.7.1 GPLAsync, 0017/r2 em auto: imagem 3D inicial, depois frames zeram
+com áudio/processo vivos. A/B informado pelo usuário: Samsung funciona
+mudando só o driver. Erro XServer/Present precede a queda; investigar a
+diferença Quasar/Wrapper, sem causa primária fechada.
+[Diagnóstico](../../data/devices/SM-S926B/2026-10-01-gta-sa-gamenative-01/RESULTS.md).
 
 Base: Mesa `26.3.0-devel` `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`,
 série 0001–0016, Android 16, testes via ADB como shell, sem root.
@@ -102,7 +108,7 @@ cobertura, não sinônimo de ausência de suporte.
 | Synchronization2 / timeline / BDA / atomics | DXVK conforme caminho | ADVERTISED_BUT_UNVERIFIED | as barreiras usadas nos probes são da API tradicional, não synchronization2 |
 | Memória nativa host-visible/device-local | todos | SUPPORTED, operações medidas | heaps/tipos coletados; map, submit, queue idle e readback dos probes |
 | External/imported memory | interoperabilidade | ADVERTISED_BUT_UNVERIFIED nesta rodada | histórico AHB separado; sem nova alegação de performance/import neste P7.2 |
-| Política p71e / 0017 para memória x86 em auto | Wrapper GameNative | PROVEN nos escopos registrados | p71e original: TestD3D x86 55–60 fps no S721B; 0017: API/GPU no S926B; FPS 0017 ainda não medido |
+| Política p71e / 0017 para memória x86 em auto | Wrapper GameNative | PROVEN nos escopos registrados | p71e original: TestD3D x86 55–60 fps no S721B; 0017: API/GPU no S926B; GTA SA inicia mas congela, não é PASS de gameplay |
 | WSI Android direto | todos | UNSUPPORTED neste build | surface/swapchain não anunciados; GameNative apresenta por outra camada |
 | BC completo / apresentação no Wrapper | todos | EMULATED / caminho histórico | Nível 2 no S721B; versão/configuração no S926B NOT TESTED |
 

@@ -9,6 +9,16 @@ Workspace canônico `C:/Users/usuario/Documents/Quasar`; o caminho
 foi restaurado como junction para o canônico. Ambos acessam os mesmos
 arquivos/Git, portanto documentos e código ficam alinhados automaticamente.
 
+## GTA SA / Quasar no S926B: TESTED / FAIL no cenário atual
+
+Agora com Proton 10 ARM64EC-2 e DXVK 2.7.1 GPLAsync, o jogo inicia e mostra
+imagem 3D com 0017/r2 em auto, mas congela: frames caem a zero, áudio e
+processo continuam. Aviso do filtro 0017 presente; erro XServer/Present
+`BadImplementation` imediatamente antes da queda. Samsung funciona segundo
+o controle do usuário, mudando só o driver. Prioridade: isolar interop de
+apresentação/sync/memória Quasar ↔ Wrapper. Não é PASS de gameplay/FPS.
+[Relatório](../data/devices/SM-S926B/2026-10-01-gta-sa-gamenative-01/RESULTS.md).
+
 ## P7.1e confirmado: fix de memória, TestD3D x86 e fonte original
 
 **Ganho atribuído ao fix p71e incorporado no 0017:** TestD3D x86/DX9 passou
@@ -27,9 +37,10 @@ S926B: opaque placed/CPU↔GPU, dma-buf nativo roundtrip, AHB 14/14, triângulo
 10/10; Nível 1 220/220 contra 0016 e 210/220 contra stock, ABI 9/3/0,
 P6 35/2/0. Replay pristine dos 17 patches: 98 arquivos iguais ao build.
 ZIP stripped validado por HAL; pacote em Downloads, sem instalação nos apps.
-**FPS do 0017/Wine/WoW64/auto real do Wrapper no S926B: NOT TESTED**;
+**FPS estável/compatibilidade geral do 0017 no S926B: NOT PROVEN**;
 fonte original agora disponível, sem identidade de implementação/binário.
-GTA SA parou antes do Vulkan (`wine` não encontrado, status 255). O ZIP
+GTA SA inicialmente parou antes do Vulkan (`wine` não encontrado, status 255),
+superado com Proton na tentativa posterior; agora há falha gráfica acima. O ZIP
 v0.1.7 contém o SO 0017 correto; identidade do driver instalado ainda não
 confirmada por hash. P7.2 mantém os mesmos limites.
 [Fix e A/B](../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
@@ -73,7 +84,8 @@ Nível 2 medido no S721B:
 
 Aberto: TF e compute-image padrão (P7.2); regenerar o patch 0014; Nível 2 no
 SM-S926B. Fix de política de memória integrado no 0017 e mecanismo confirmado
-com p71e no S721B; FPS do 0017/jogos no S926B continua pendente. Lista completa em
+com p71e no S721B; GTA SA com 0017 no S926B foi testado e congela,
+apesar de imagem inicial. Lista completa em
 [`../quasar/docs/graphics-evidence.md`](../quasar/docs/graphics-evidence.md) §6.
 
 ## Resultado anterior (2026-09-22): controle stock e captura PM4/shaders
