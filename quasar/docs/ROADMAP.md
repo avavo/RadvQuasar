@@ -75,9 +75,12 @@ TestD3D x86 a 55–60 fps com auto usando p71e original no S721B, Proton 10
 ARM64EC e DXVK 2.7.1. Ganho atribuído ao fix portado no 0017; fonte original
 disponível como referência. GTA SA com 0017/r2 no S926B foi testado depois:
 inicia com Proton 10 ARM64EC-2 / DXVK 2.7.1 GPLAsync, mostra 3D e congela.
-Samsung funciona no A/B do usuário mudando só o driver. Isolar interop
-Quasar/Wrapper e apresentação/sync; não há PASS de gameplay/FPS estável.
-[Diagnóstico](../../data/devices/SM-S926B/2026-10-01-gta-sa-gamenative-01/RESULTS.md).
+DXVK info confirma device loss em dois lançamentos; Samsung capturado
+continua após reset D3D9, sem loss na janela. Present/BadImplementation
+existe nos dois. Próximo A/B desliga só descriptor buffers (Quasar=1,
+Samsung=0), ainda NOT TESTED; depois auto × opaque separadamente.
+Não há fix nem PASS de gameplay/FPS estável.
+[Diagnóstico](../../data/devices/SM-S926B/2026-10-01-gta-sa-dxvk-info-02/RESULTS.md).
 [Revisão da fonte e escopo](p71e-source-review-20261001.md).
 [Resultados](../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
 

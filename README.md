@@ -53,10 +53,13 @@ differences documented in the [source review](quasar/docs/p71e-source-review-202
 
 **GTA SA on SM-S926B: TESTED / FAIL.** After switching to Proton 10 ARM64EC-2
 and DXVK 2.7.1 GPLAsync, 0017/r2 renders an initial 3D scene but frames stop
-while audio continues. The user reports Samsung works with only the driver
-changed. An XServer Present error precedes the freeze; the Quasar/Wrapper
-root cause is not isolated. Initial FPS counters do not prove stable gameplay.
-[Diagnosis](data/devices/SM-S926B/2026-10-01-gta-sa-gamenative-01/RESULTS.md).
+while audio continues. DXVK info confirms `VK_ERROR_DEVICE_LOST` in two
+Quasar launches. A captured Samsung control keeps presenting after a D3D9
+reset, without device loss in that window. The XServer Present error occurs
+on both drivers. Descriptor buffers are enabled on Quasar, disabled on Samsung;
+the controlled disable test is NOT TESTED, not a confirmed fix. Root cause
+remains OPEN. Initial FPS counters do not prove stable gameplay.
+[A/B diagnosis](data/devices/SM-S926B/2026-10-01-gta-sa-dxvk-info-02/RESULTS.md).
 
 Open: those two execution failures, game validation of 0017 on SM-S926B and the items in
 [quasar/docs/graphics-evidence.md](quasar/docs/graphics-evidence.md) §6. Not a

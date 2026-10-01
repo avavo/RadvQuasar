@@ -11,6 +11,13 @@ não uma falha independente de configuração do GameNative. Não isola ainda
 o culpado entre render, memória, sincronização e apresentação; o erro do
 XServer pode ser consequência, não causa primária.
 
+> Atualização posterior com DXVK info: dois lançamentos Quasar registraram
+> `VK_ERROR_DEVICE_LOST`; o Samsung foi capturado e mantém frames após reset
+> D3D9. **O Samsung também registra BadImplementation**, portanto esse erro
+> sozinho não explica a falha. Descriptor buffers: Quasar=1/Samsung=0;
+> desativação controlada ainda NOT TESTED, causa OPEN.
+> [Novo A/B e plano vigente](../2026-10-01-gta-sa-dxvk-info-02/RESULTS.md).
+
 ## Configuração observada
 
 - SM-S926B / Xclipse 940, Android 16, ADB shell, sem root nos diagnósticos.

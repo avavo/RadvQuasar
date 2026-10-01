@@ -13,11 +13,13 @@ arquivos/Git, portanto documentos e código ficam alinhados automaticamente.
 
 Agora com Proton 10 ARM64EC-2 e DXVK 2.7.1 GPLAsync, o jogo inicia e mostra
 imagem 3D com 0017/r2 em auto, mas congela: frames caem a zero, áudio e
-processo continuam. Aviso do filtro 0017 presente; erro XServer/Present
-`BadImplementation` imediatamente antes da queda. Samsung funciona segundo
-o controle do usuário, mudando só o driver. Prioridade: isolar interop de
-apresentação/sync/memória Quasar ↔ Wrapper. Não é PASS de gameplay/FPS.
-[Relatório](../data/devices/SM-S926B/2026-10-01-gta-sa-gamenative-01/RESULTS.md).
+processo continuam. DXVK info confirma `VK_ERROR_DEVICE_LOST` em dois
+lançamentos. Samsung agora capturado: frames continuam após reset D3D9,
+sem device loss na janela. `BadImplementation`/Present existe nos dois,
+não demonstra a causa. Descriptor buffers: Quasar=1/Samsung=0; próximo A/B
+desliga só essa feature, ainda NOT TESTED. Causa OPEN; driver/ZIP inalterados.
+Não é PASS de gameplay/FPS.
+[Relatório A/B](../data/devices/SM-S926B/2026-10-01-gta-sa-dxvk-info-02/RESULTS.md).
 
 ## P7.1e confirmado: fix de memória, TestD3D x86 e fonte original
 
@@ -47,8 +49,9 @@ confirmada por hash. P7.2 mantém os mesmos limites.
 
 **Pacote em Downloads atualizado:** `AMD_RADV_Quasar_v0.1.7.zip`, nome
 interno `Quasar-v0.1.7-0017-r2`, versão de pacote 2. Mesmo SO 0017, sem
-novo build; ZIP anterior em backup. Importação/seleção no app ainda cabe
-ao usuário. [Metadados e hashes](../packages/quasar940-adrenotools/README.md).
+novo build; ZIP anterior em backup. ID r2 selecionado e identidade Quasar
+confirmados no log DXVK; hash do SO privado no app não lido.
+[Metadados e hashes](../packages/quasar940-adrenotools/README.md).
 
 ## Atualização P7.2: auditoria 64-bit, compatibilidade OPEN
 

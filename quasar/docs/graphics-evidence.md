@@ -35,9 +35,10 @@ original, Proton 10 ARM64EC e DXVK 2.7.1. Ganho atribuído ao fix de memória
 incorporado no 0017; fonte original agora disponível, sem teste de FPS
 do nosso ZIP. [Revisão e limites](p71e-source-review-20261001.md).
 
-**GTA SA (§0zc): TESTED / FAIL com 0017/r2 no S926B.** Imagem inicial,
-depois frames zeram com áudio ativo; Samsung funciona no A/B do usuário,
-mudando só o driver. Erro XServer/Present é pista, não causa encerrada.
+**GTA SA (§0zc–§0zd): TESTED / FAIL com 0017/r2 no S926B.** DXVK info confirma
+device loss em dois lançamentos. Samsung capturado continua após reset D3D9;
+Present/BadImplementation existe nos dois. Descriptor buffers: Quasar=1,
+Samsung=0; teste com essa feature desligada NOT TESTED, causa OPEN, sem fix.
 
 ## 0. Onde o triângulo morre (medido)
 
@@ -1552,9 +1553,32 @@ atribuir apenas ao app nem concluir GPU fault pela métrica de 100% isolada.
 Contador inicial/overlay ~60 não prova gameplay estável. Nenhum código mudou.
 [Relatório e controles](../../data/devices/SM-S926B/2026-10-01-gta-sa-gamenative-01/RESULTS.md).
 
+## 0zd. GTA SA com DXVK info: device loss e controle Samsung capturado
+
+**TESTED / FAIL no Quasar, causa OPEN.** Runtime `v2.7.1-1-gplasync` x86,
+Proton 10 ARM64EC-2, auto. Dois lançamentos registram
+`VK_ERROR_DEVICE_LOST` na submissão/WSI às 18:52:02 e 18:54:56, cerca de
+10 s após reset D3D9. Samsung foi capturado entre eles: mantém frames após
+reset com os mesmos parâmetros D3D9 solicitados, sem loss na janela curta.
+O A/B não é replay de duração/entradas idênticas nem prova de estabilidade geral.
+
+**Corrige a pista §0zc:** `BadImplementation`, opcode −103, ocorre também
+no stock sem parar os frames, e no início dos lançamentos Quasar. Não
+discrimina a falha nem justifica corrigir o XServer por essa linha isolada.
+O reset D3D9 não demonstra reset do kernel. `dmesg` negado sem root;
+device loss lógico não prova perda física da GPU.
+
+DXVK ativa `descriptorBuffer=1` no Quasar, com heaps 32/4096 KiB, mas 0
+no Samsung. GPL e presentId/presentWait são 1 nos dois. Próximo teste:
+`DXVK_CONFIG` com `dxvk.enableDescriptorBuffer = False`, confirmar feature=0
+no log, preservar o restante e repetir o mesmo ponto. **NOT TESTED**, não fix
+confirmado. O array/dynamic P7.2 usa descriptor sets, não prova esta API.
+Nenhum driver, pacote ou parâmetro foi alterado; logs privados ficaram locais.
+[A/B, diferenças, hashes e plano](../../data/devices/SM-S926B/2026-10-01-gta-sa-dxvk-info-02/RESULTS.md).
+
 ## 6. Próximo passo
 
-Atualizado em 2026-10-01, depois de §0zc:
+Atualizado em 2026-10-01, depois de §0zd:
 
 1. **TF/counter/query:** capturar o reproducer stock/Quasar e corrigir a
    fronteira MGFX; o gate gfx_level/GDS é hipótese, não fix pronto.
@@ -1576,9 +1600,10 @@ p71d testado sem efeito. O fix completo p71e foi depois reconstruído no
 0017 (§0za), mantendo RMILAYOUT; política e GPU transfers provadas no S926B.
 O PR #4 confirmou o ganho de auto/TestD3D x86 com p71e original no S721B
 (§0zb). Depois, GTA SA com 0017/r2 iniciou e mostrou imagem, mas congela
-(§0zc); gameplay/FPS estável não provado. O erro antigo de Wine faltante
-foi superado por Proton. Próximo: capturar Samsung, auto × opaque e logs
-DXVK/Wrapper no mesmo ponto de apresentação. [Escopo](p71e-source-review-20261001.md).
+(§0zc–§0zd); gameplay/FPS estável não provado. O erro antigo de Wine faltante
+foi superado por Proton. Samsung e DXVK info agora capturados; próximo:
+descriptor buffers off isoladamente, depois auto × opaque se necessário,
+com retorno ao baseline entre fatores. [Escopo](p71e-source-review-20261001.md).
 Ver [fix e regressão](../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
 
 Knobs já medidos e sem efeito, para não serem repetidos: `DESCGFX` 10/11,

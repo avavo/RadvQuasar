@@ -22,7 +22,7 @@ O log registra a recusa do exporter `system-uncached`.
 | --- | --- | --- |
 | Fix p71e elimina a lentidão de `auto` no TestD3D x86 | PROVEN no teste relatado | p71e original, S721B, configuração acima |
 | Política principal de memória do p71e portado no 0017 | IMPLEMENTED / PROVEN nos casos medidos | comparação de fonte e A/B de API/GPU no S926B |
-| GTA SA x86 com 0017/r2 no S926B | TESTED / FAIL neste cenário | tentativa posterior inicia, mostra 3D e congela; Samsung funciona no A/B do usuário |
+| GTA SA x86 com 0017/r2 no S926B | TESTED / FAIL neste cenário | imagem inicial, device loss em dois lançamentos; Samsung capturado mantém frames após reset na janela |
 | FPS estável/compatibilidade geral do ZIP 0017 | NOT PROVEN | counters iniciais não provam gameplay; Winlator não testado |
 
 O PR adiciona o relato de FPS, dois relatórios de regressão e a fonte original;
@@ -82,10 +82,12 @@ WSI Android direto e não prova compatibilidade Winlator.
 ## GTA SA / ZIP no S926B: diagnóstico separado
 
 > Atualização posterior: com Proton 10 ARM64EC-2 / DXVK 2.7.1 GPLAsync o
-> Wine inicia, o jogo mostra imagem 3D e depois congela. Controle do usuário:
-> Samsung funciona mudando só o driver. **TESTED / FAIL**, investigar o caminho
-> Quasar/Wrapper, não atribuir a esta falha o erro antigo de Wine abaixo.
-> [Novo diagnóstico](../../data/devices/SM-S926B/2026-10-01-gta-sa-gamenative-01/RESULTS.md).
+> Wine inicia, o jogo mostra imagem 3D e depois congela. DXVK info confirma
+> device loss em dois lançamentos; Samsung capturado mantém frames após reset.
+> Present/BadImplementation existe nos dois. Descriptor buffers: Quasar=1,
+> Samsung=0; desativação isolada ainda NOT TESTED. **TESTED / FAIL**, causa OPEN;
+> não atribuir esta falha ao erro antigo de Wine abaixo.
+> [Novo diagnóstico A/B](../../data/devices/SM-S926B/2026-10-01-gta-sa-dxvk-info-02/RESULTS.md).
 
 O ZIP do usuário `AMD_RADV_Quasar_v0.1.7.zip`, antes da revisão de pacote r2,
 contém `meta.json` e
@@ -121,5 +123,6 @@ Plano da primeira tentativa: resolver seleção/instalação do Wine, identifica
 realmente carregado, registrar versões do Wrapper/DXVK/Wine e comparar
 `auto` × `opaque` no mesmo workload. Só então registrar FPS do 0017/GTA SA
 no S926B. Nenhuma instalação ou configuração de app foi alterada nesta revisão.
-O plano vigente agora é o A/B auto/opaque e captura da falha de apresentação
-descritos no novo diagnóstico; a execução deixou de ser NOT TESTED.
+O plano vigente começa pelo A/B com descriptor buffers desligados; auto/opaque
+vem depois, separadamente. Samsung/logs DXVK já foram capturados; a execução
+deixou de ser NOT TESTED, mas não há correção ou FPS estável comprovado.

@@ -3,10 +3,12 @@
 > 2026-10-01 (GTA SA / SM-S926B): **TESTED / FAIL neste cenário.** Quasar
 > 0017/r2, Proton 10 ARM64EC-2, DXVK 2.7.1 GPLAsync, auto: imagem 3D inicial,
 > depois frames zeram, áudio/processo vivos; aviso do filtro 0017 presente.
-> XServer/Present registra BadImplementation antes da queda. **A/B do usuário:**
-> Samsung funciona mudando só o driver. Falha do caminho Quasar/Wrapper,
-> sem causa primária isolada; não declarar 60 fps funcional pelo overlay.
-> [Diagnóstico](data/devices/SM-S926B/2026-10-01-gta-sa-gamenative-01/RESULTS.md).
+> DXVK info confirma `VK_ERROR_DEVICE_LOST` em dois lançamentos Quasar.
+> Samsung capturado continua após reset D3D9, sem device loss na janela;
+> BadImplementation/Present existe nos dois. Descriptor buffers: Quasar=1,
+> Samsung=0; A/B com a feature desligada ainda NOT TESTED. Causa OPEN, sem fix;
+> não declarar 60 fps funcional pelo overlay.
+> [Diagnóstico A/B](data/devices/SM-S926B/2026-10-01-gta-sa-dxvk-info-02/RESULTS.md).
 
 > 2026-10-01 (PR #4, P7.1e / SM-S721B): **fix de memória confirmado em
 > TestD3D x86/DX9: 1,6 → 55–60 fps com auto.** Ganho atribuído à política

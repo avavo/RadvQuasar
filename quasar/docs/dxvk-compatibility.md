@@ -20,10 +20,12 @@ com diferenças pontuais. [Escopo e comparação](p71e-source-review-20261001.md
 
 **GTA SA posterior, S926B: TESTED / FAIL.** Proton 10 ARM64EC-2, DXVK
 2.7.1 GPLAsync, 0017/r2 em auto: imagem 3D inicial, depois frames zeram
-com áudio/processo vivos. A/B informado pelo usuário: Samsung funciona
-mudando só o driver. Erro XServer/Present precede a queda; investigar a
-diferença Quasar/Wrapper, sem causa primária fechada.
-[Diagnóstico](../../data/devices/SM-S926B/2026-10-01-gta-sa-gamenative-01/RESULTS.md).
+com áudio/processo vivos. DXVK info confirma device loss em dois lançamentos.
+Samsung capturado mantém frames após reset D3D9, sem loss na janela;
+erro XServer/Present também existe no stock. Descriptor buffers estão
+ativos no Quasar, não no Samsung; desligar só essa feature é o próximo
+A/B, ainda NOT TESTED. Sem causa primária fechada nem alteração do ICD.
+[Diagnóstico A/B](../../data/devices/SM-S926B/2026-10-01-gta-sa-dxvk-info-02/RESULTS.md).
 
 Base: Mesa `26.3.0-devel` `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`,
 série 0001–0016, Android 16, testes via ADB como shell, sem root.
@@ -38,8 +40,9 @@ O backend Quasar restrito é verificado separadamente pelas matrizes ABI/P6.
 O Nível 2 histórico usa DXVK/vkd3d/Zink **através do Wrapper GameNative e
 adrenotools**, no SM-S721B. Isso não prova que o ICD nativo sozinho satisfaz
 um DXVK upstream arbitrário, nem que essa mesma aplicação já foi executada no
-SM-S926B. A versão de DXVK efetivamente embutida nesse pacote GameNative ainda
-não foi identificada nesta auditoria.
+SM-S926B. Nesta auditoria nativa a versão embutida ainda não era conhecida;
+na reprodução posterior de GTA SA, o runtime identificou
+`v2.7.1-1-gplasync` x86. Não implica identidade de fonte com upstream v2.7.1.
 
 ## 2. Requisitos presos a versões reais
 
@@ -104,13 +107,14 @@ cobertura, não sinônimo de ausência de suporte.
 | SSBO descriptor array não uniforme | DX10/11 | SUPPORTED, caso testado com ACO | quatro slots, 64 invocações, `i & 3`, guardas intactas |
 | Dispatch indirect + transfer barrier | DX11 | SUPPORTED, caso testado | args escritos pela GPU via update, barreira, dispatch, readback |
 | Update-after-bind / partially bound / runtime arrays | DXVK moderno | ADVERTISED_BUT_UNVERIFIED | o probe usa array fixo totalmente preenchido; não prova essas três features |
+| Descriptor buffers | DXVK 2.7.1 / Wrapper | ADVERTISED_BUT_UNVERIFIED | DXVK ativa no Quasar (1), não no Samsung (0); GTA SA perde o device, mas causalidade NOT PROVEN; array P7.2 não testa esta API |
 | Pipeline libraries / dynamic rendering / extended dynamic state | DXVK conforme versão | ADVERTISED_BUT_UNVERIFIED | estados tradicionais do Nível 1 não exercitam GPL ou todas as extensões |
 | Synchronization2 / timeline / BDA / atomics | DXVK conforme caminho | ADVERTISED_BUT_UNVERIFIED | as barreiras usadas nos probes são da API tradicional, não synchronization2 |
 | Memória nativa host-visible/device-local | todos | SUPPORTED, operações medidas | heaps/tipos coletados; map, submit, queue idle e readback dos probes |
 | External/imported memory | interoperabilidade | ADVERTISED_BUT_UNVERIFIED nesta rodada | histórico AHB separado; sem nova alegação de performance/import neste P7.2 |
 | Política p71e / 0017 para memória x86 em auto | Wrapper GameNative | PROVEN nos escopos registrados | p71e original: TestD3D x86 55–60 fps no S721B; 0017: API/GPU no S926B; GTA SA inicia mas congela, não é PASS de gameplay |
 | WSI Android direto | todos | UNSUPPORTED neste build | surface/swapchain não anunciados; GameNative apresenta por outra camada |
-| BC completo / apresentação no Wrapper | todos | EMULATED / caminho histórico | Nível 2 no S721B; versão/configuração no S926B NOT TESTED |
+| BC completo / apresentação no Wrapper | todos | EMULATED / escopo limitado | Nível 2 no S721B; GTA SA no S926B com DXVK GPLAsync 2.7.1 inicia e perde o device; BCn completo não isolado |
 
 Não existe PASS global de `VK_EXT_robustness2` ou de descriptor indexing. As
 coleções JSON mantêm campos anunciados como não provados; a evidência scoped
