@@ -1,7 +1,21 @@
 # Matriz de compute do Quasar — Xclipse 940 / SM-S926B
 
-Atualizada em 2026-09-20. Base Mesa `26.3.0-devel`, commit
+Atualizada em 2026-10-01 (regressão; subconjunto do backend mantido desde P5.2).
+Base Mesa `26.3.0-devel`, commit
 `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`.
+
+> **P71f / 0017, SM-S926B, 2026-10-01:** política de memória p71e integrada;
+> scripts originais novamente ABI `9/3/0`, P6 `35/2/0`. Sem mudança no
+> compilador ou promoção do subconjunto abaixo. Probes ACO P7.2 mantêm
+> 3/9 padrão e 7/9 wave64, com as mesmas falhas conhecidas.
+> [Evidência](../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
+
+> **P7.2, SM-S926B, 2026-10-01:** ICD 0001–0016 (`aa5c4c96…`) reexecutou os
+> scripts originais: ABI `9/3/0`, P6 `35/2/0`, sem regressão. Probes novos de
+> UBO/dynamic descriptors/arrays/images usam **ACO** e não promovem nenhuma
+> linha do backend Quasar abaixo. Em compute image ACO local_size=1, default
+> FAIL/wave64 PASS é um defeito separado, não uma regressão do install path.
+> [Evidência](../../data/devices/SM-S926B/2026-10-01-p72-dxvk-audit-01/RESULTS.md).
 
 > **Regressão no SM-S721B (2026-09-27..30):** os scripts originais desta
 > matriz foram reexecutados com cada ICD gráfico (`icd_p69f`, `icd_p70n`,

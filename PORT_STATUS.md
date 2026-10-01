@@ -1,5 +1,48 @@
 # Quasar — estado consolidado do port
 
+## P71f (2026-10-01): fix de memória p71e integrado como patch 0017
+
+**IMPLEMENTED / PROVEN no SM-S926B para os casos de API/GPU medidos.**
+Recriada a política p71d/p71e: foreign DMA_BUF recusado antes do winsys,
+AHB host-visible recusado, tipos importáveis coerentes, opaque preservado.
+Nosso **0016/RMILAYOUT=1 foi mantido**; não usamos o default antigo do ZIP.
+Overrides por ambiente e propriedade Android passaram, inclusive precedência.
+
+Série ativa **0001–0017**, replay pristine conferido: 17 patches, 98 arquivos
+iguais ao build. Regressão: **220/220 contra 0016; 210/220 contra stock**;
+triângulo 10/10 em cada ICD, ABI 9/3/0, P6 35/2/0. AHB 14/14, opaque placed
+CPU↔GPU e dma-buf nativo roundtrip passam; ZIP stripped carregado pela HAL.
+Probes P7.2 mantêm os mesmos limites, sem piora nem correção de TF/imagens.
+
+Pacote local `Downloads/quasar940-p71f-0017.zip`; nenhum app/sistema recebeu
+instalação. **FPS/Wine/WoW64/auto real do Wrapper: NOT TESTED.** Reconstrução
+funcional, não identidade binária com a fonte ausente de Soula.
+[Fix e evidência](data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md) ·
+[auditoria inicial do ZIP](data/devices/SM-S926B/2026-10-01-p71e-package-audit-01/RESULTS.md).
+
+## P7.2 (2026-10-01): auditoria DXVK de 64 bits — compatibilidade OPEN
+
+Sem alterar o ICD 0016, probes novos no **SM-S926B** encontraram dois limites
+reais: transform feedback/counter/query falham (stock passa); quatro casos de
+imagem/texel/null em compute ACO falham no padrão e passam com wave64 exigida.
+SSBO OOB/null e UBO/SSBO dynamic + array não uniforme de quatro slots + dispatch
+indireto passam. Não é PASS global de robustness2/descriptor indexing.
+
+Anúncios coletados: Quasar 223 extensões/440 campos booleanos, stock 154/314;
+184 formatos core por driver, limites, queues, heaps/tipos. DXVK oficial
+v2.7.1/v3.1.1 exige BC e swapchain que este build nativo não anuncia;
+**o caminho GameNative usa Wrapper**, não se confunde com o ICD sozinho.
+Não houve ainda ganho de compatibilidade nem correção especulativa.
+
+Regressão: **Quasar 0016 × stock 210/220; ICD anterior × 0016 atual 220/220;
+stock × stock 220/220**. O 220/220 do patch 0016 sempre foi entre ICDs, não
+contra stock. Triângulo stock/Quasar 10/10 cada; ABI 9/3/0, P6 35/2/0 intactos.
+32 bits/WoW64 adiados por pedido do usuário. S721B não conectado nesta rodada;
+Nível 2/Winlator no S926B e os demais caminhos de DXVK continuam NOT TESTED.
+
+[Auditoria/matriz](quasar/docs/dxvk-compatibility.md) ·
+[resultados e reprodução](data/devices/SM-S926B/2026-10-01-p72-dxvk-audit-01/RESULTS.md)
+
 ## Marco atual (2026-10-01): driver reproduzido do repositório e confirmado no SM-S926B; patch 0016
 
 **PROVEN no SM-S926B.** O ICD compilado nesta máquina só com o Mesa oficial

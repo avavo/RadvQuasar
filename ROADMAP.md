@@ -23,7 +23,7 @@ P6.9c em diante. O status vigente está em [docs/current-status.md](docs/current
 | 9a. Primeiro triângulo | concluída no S721B e no S926B (P6.9c–f) | pixels corretos e determinísticos; cor idêntica ao stock |
 | 9b. Nível 1 — graphics contra o stock | concluída no S721B e no S926B (P7.0) | 210/220 resultados de 57 cenas idênticos ao driver Samsung |
 | 9c. Nível 2 — WSI e aplicações | concluída no S721B (P7.1/P7.1b) | DX9–DX12, Vulkan e OpenGL (Zink) na tela no GameNative |
-| 9d. Jogos e compatibilidade | em andamento | memória importada (jogos de 32 bits), Nível 2 no S926B, CTS focado |
+| 9d. Jogos e compatibilidade | em andamento; P7.2 auditado, OPEN | TF e compute-image padrão, DXVK/Wrapper 64-bit, Nível 2 no S926B, CTS focado; 32 bits adiado |
 
 ## Concluído em 2026-09-27..30 (P6.9c–P7.1b, SM-S721B)
 
@@ -153,14 +153,27 @@ Compute não foi tocado: as mudanças ficaram no harness de diagnóstico.
 
 ## Prioridade imediata (2026-10-01)
 
-Driver gráfico (RADV + ACO, série 0001–0016):
+Driver gráfico (RADV + ACO, série 0001–0017):
 
-1. **Memória importada lenta** (jogos x86 de 32 bits a 1,6 fps no modo "auto"
-   do Wrapper): testar p71d/p71e e isolar a causa física.
-2. **Regenerar o patch 0014** (cabeçalho de hunk errado) a partir da árvore de
+1. **Transform feedback:** reproducer P7.2 captura/counter/query falha no
+   S926B; capturar stock/Quasar e corrigir a fronteira MGFX, sem trocar todos
+   os gates por GFX11 por hipótese.
+2. **Compute image padrão:** quatro casos OOB/null passam com wave64 exigida,
+   falham no padrão; isolar configuração/ISA, sem force-wave64 global.
+3. **DXVK/Wrapper 64-bit:** identificar versões, exercitar os caminhos ainda
+   apenas anunciados e Nível 2 no S926B; Winlator separado, CTS focado.
+4. **Regenerar o patch 0014** (cabeçalho de hunk errado) a partir da árvore de
    build do colaborador.
-3. Avaliar `RADV_XCLIPSE_RSRC4GS=11` com A/B do Nível 1 e matriz compute.
-4. Nível 2 também no SM-S926B, CTS focado e mais aplicações reais.
+5. Avaliar `RADV_XCLIPSE_RSRC4GS=11` com A/B do Nível 1 e matriz compute.
+
+32 bits/WoW64 e sua lentidão de memória importada estão **adiados por pedido
+do usuário**, exceto o fix p71e solicitado depois: **integrado no 0017**,
+política FD/AHB/opaque e transferências GPU provadas no S926B, RMILAYOUT
+preservado, 220/220 contra 0016. FPS e auto real do Wrapper ainda não medidos.
+[Fix p71f](data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
+O P7.2 não alterou o ICD nem expandiu o compiler; preservou
+210/220 contra stock, 220/220 entre ICD anterior e 0016, ABI/P6 e triângulo.
+[Auditoria P7.2](quasar/docs/dxvk-compatibility.md).
 
 Feito em 2026-10-01: confirmação de toda a série no SM-S926B, a partir de um
 build só do repositório, e patch 0016 (`RMILAYOUT` por padrão, desfaz a
@@ -235,7 +248,8 @@ investigação em [quasar/docs/graphics-evidence.md](quasar/docs/graphics-eviden
 - UNSUPPORTED nunca é contado como PASS. A matriz de dispositivo reporta os
   três estados separadamente e falha se um caso que deveria ser recusado
   instalar.
-- O caminho gráfico funcional é RADV + ACO com a série 0001–0016, medido pelo
+- O caminho gráfico funcional é RADV + ACO com a série 0001–0016 nos dois
+  aparelhos, mais o delta de memória 0017 validado no S926B, medido pelo
   Nível 1 (57 cenas contra o stock) e pelo Nível 2 (aplicações no GameNative);
   não implica conformidade CTS. O backend Quasar segue restrito ao slice
   compute exato.

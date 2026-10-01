@@ -1,0 +1,155 @@
+# P7.2 — compatibilidade DX9/DX10/DX11 e DXVK no Xclipse 940
+
+Atualizado em 2026-10-01. **Auditoria nativa de 64 bits executada no SM-S926B;
+compatibilidade completa continua OPEN.** 32 bits, WoW64 e sua investigação de
+memória importada estão adiados por pedido do usuário. Nenhum patch do ICD nem
+do compilador Quasar foi alterado nesta etapa.
+
+Depois, o usuário solicitou integrar o fix p71e de Soula. **0017 integrado e
+validado no S926B**, preservando nosso 0016/RMILAYOUT=1: política FD/AHB/opaque,
+GPU transfers e regressão passaram. Os probes desta auditoria foram rerodados:
+padrão 3/9, wave64 7/9, mesmos limites. FPS 32-bit e auto real do Wrapper
+continuam NOT TESTED; não declarar ganho de compatibilidade de jogos por API.
+[Fix e regressão](../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
+
+Base: Mesa `26.3.0-devel` `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`,
+série 0001–0016, Android 16, testes via ADB como shell, sem root.
+[Resultados e comandos](../../data/devices/SM-S926B/2026-10-01-p72-dxvk-audit-01/RESULTS.md).
+
+## 1. Não confundir os caminhos
+
+O Nível 1 usa a API Vulkan nativa: stock Samsung ou ICD Quasar/RADV, com ACO.
+Os novos probes também usam esse caminho. `RADV_QUASAR_INSTALL` fica desligado.
+O backend Quasar restrito é verificado separadamente pelas matrizes ABI/P6.
+
+O Nível 2 histórico usa DXVK/vkd3d/Zink **através do Wrapper GameNative e
+adrenotools**, no SM-S721B. Isso não prova que o ICD nativo sozinho satisfaz
+um DXVK upstream arbitrário, nem que essa mesma aplicação já foi executada no
+SM-S926B. A versão de DXVK efetivamente embutida nesse pacote GameNative ainda
+não foi identificada nesta auditoria.
+
+## 2. Requisitos presos a versões reais
+
+O comparador extrai os requisitos obrigatórios de `dxvk_device_info.cpp`, os
+aliases de feature structs do registro Vulkan e `MaxTotalPushDataSize` de
+`dxvk_limits.h`. O resultado detalhado, com linha de origem de cada campo, está
+em [audit.json](../../data/devices/SM-S926B/2026-10-01-p72-dxvk-audit-01/audit.json).
+É uma verificação de anúncio, não execução de DXVK ou CTS.
+
+| DXVK oficial | Requisitos anunciados ausentes no Quasar nativo | Ausentes no stock nativo |
+| --- | --- | --- |
+| [v2.7.1 / c3dd74be](https://github.com/doitsujin/dxvk/blob/c3dd74be6baec53786d4e064a572185b70347a17/src/dxvk/dxvk_device_info.cpp) | `textureCompressionBC`, `VK_KHR_swapchain` | BC, push constants ≥256 (stock=128), `maintenance5` |
+| [v3.1.1 / b1a1c99a](https://github.com/doitsujin/dxvk/blob/b1a1c99ab52b687cf950d62c88bc2fa316b41663/src/dxvk/dxvk_device_info.cpp) | BC, `VK_KHR_swapchain` | BC, push constants ≥256, `VK_KHR_load_store_op_none`, `maintenance5`, `maintenance6` |
+
+Também foi lido o código das linhas antigas, sem tratá-las como equivalentes
+às atuais: [D3D9 v1.10.3](https://github.com/doitsujin/dxvk/blob/v1.10.3/src/d3d9/d3d9_device.cpp)
+solicita BC; [D3D11 v1.10.3](https://github.com/doitsujin/dxvk/blob/v1.10.3/src/d3d11/d3d11_device.cpp)
+exige transform feedback e geometry streams a partir de FL10_0;
+[D3D11 v2.3.1](https://github.com/doitsujin/dxvk/blob/v2.3.1/src/d3d11/d3d11_device.cpp)
+também usa BC e stream output. Nas linhas novas, o TF é opcional no backend
+genérico de DXVK, mas isso não o torna dispensável para aplicações D3D que
+usam stream output.
+
+BC1–BC3 têm formatos amostráveis nos dois drivers; BC4–BC7 não têm features de
+formato na configuração padrão. Logo `textureCompressionBC=0` é honesto.
+Ligar o anúncio para satisfazer DXVK sem provar a emulação não resolve.
+A emulação de BC no caminho Wrapper é histórica; não foi revalidada aqui.
+
+O ICD específico auditado não anuncia `VK_KHR_surface`,
+`VK_KHR_android_surface` nem `VK_KHR_swapchain`. A coleta final enumera as
+extensões de instância e ativa surface/Android quando disponíveis; não é apenas um esquecimento
+de ativar `KHR_surface`. `radv_instance.c:203` condiciona as extensões de WSI
+a `RADV_USE_WSI_PLATFORM`; o build Android-stub atual não as expõe.
+`EXT_headless_surface` é anunciado separadamente, sem provar apresentação.
+Isso é um limite **do build nativo**, não invalida a apresentação intermediada
+pelo Wrapper já medida no S721B.
+
+## 3. Matriz de execução e anúncio
+
+`SUPPORTED` abaixo significa somente o caso/combinação especificado passou.
+`EMULATED` identifica um caminho intermediado, com a origem da evidência.
+`ADVERTISED_BUT_UNVERIFIED` não promove o anúncio a suporte; um `FAIL` medido
+é destacado separadamente. `UNSUPPORTED` descreve a API/configuração atual,
+não a capacidade física definitiva do silício. `NOT TESTED` é um estado de
+cobertura, não sinônimo de ausência de suporte.
+
+| Área relevante | Uso DX9 / DX10 / DX11 | Estado Quasar nativo | Evidência / limite |
+| --- | --- | --- | --- |
+| Texturas, samplers, mipmaps | todos | SUPPORTED, subconjunto Nível 1 | 57 cenas; BC somente 1–3, aniso tem diferença conhecida |
+| RTs, MRT, blending, sRGB | todos; MRT conforme feature level | SUPPORTED, subconjunto Nível 1 | formatos e combinações medidos, não todos os possíveis |
+| Depth/stencil | todos | SUPPORTED para D16/D32/D32S8/S8; D24/X8D24 UNSUPPORTED | D24/X8D24 pulados também pelo stock; fallback D3D não executado aqui |
+| MSAA | todos | SUPPORTED 2×/4× nos casos testados; 8× UNSUPPORTED | sample shading/resolve RGB565 têm diferenças conhecidas |
+| Vertex/index/instancing | todos | SUPPORTED, subconjunto | indexed16/32, restart, topologias e instancing do Nível 1 |
+| Draw indirect | DX10/11 | SUPPORTED, subconjunto | `draw_indirect`; indexed-indirect/multi-draw combinations NOT TESTED |
+| Copies, clear, blit, mipgen | todos | SUPPORTED, subconjunto | readbacks comparados, diferenças conhecidas fora de regressão |
+| Stream output / transform feedback | DX10/11 | ADVERTISED_BUT_UNVERIFIED **+ execução FAIL** | capture de 8 vértices e resume para 12 falham; stock passa |
+| Geometry streams, GS/tessellation | DX10/11 | ADVERTISED_BUT_UNVERIFIED | geometryStreams não foi exercitado; nenhuma prova completa de GS/tess nesta rodada |
+| Robustness2, SSBO OOB | principalmente DX11 / backend DXVK | SUPPORTED, caso testado | descriptor range=16, 32 invocações, cargas OOB zero, stores OOB descartados, guardas intactas |
+| Null SSBO | backend DXVK | SUPPORTED, caso testado | load retorna zero, store não altera as guardas |
+| Robust image/texel + null image | DX11 / compute | ADVERTISED_BUT_UNVERIFIED **+ execução FAIL padrão** | quatro casos R32_UINT/2D passam com wave64 exigida; caminho padrão falha |
+| UBO/SSBO dynamic offsets | todos | SUPPORTED, caso testado com ACO | offset=256, sete buffers, resultado exato; não é suporte no backend Quasar |
+| SSBO descriptor array não uniforme | DX10/11 | SUPPORTED, caso testado com ACO | quatro slots, 64 invocações, `i & 3`, guardas intactas |
+| Dispatch indirect + transfer barrier | DX11 | SUPPORTED, caso testado | args escritos pela GPU via update, barreira, dispatch, readback |
+| Update-after-bind / partially bound / runtime arrays | DXVK moderno | ADVERTISED_BUT_UNVERIFIED | o probe usa array fixo totalmente preenchido; não prova essas três features |
+| Pipeline libraries / dynamic rendering / extended dynamic state | DXVK conforme versão | ADVERTISED_BUT_UNVERIFIED | estados tradicionais do Nível 1 não exercitam GPL ou todas as extensões |
+| Synchronization2 / timeline / BDA / atomics | DXVK conforme caminho | ADVERTISED_BUT_UNVERIFIED | as barreiras usadas nos probes são da API tradicional, não synchronization2 |
+| Memória nativa host-visible/device-local | todos | SUPPORTED, operações medidas | heaps/tipos coletados; map, submit, queue idle e readback dos probes |
+| External/imported memory | interoperabilidade | ADVERTISED_BUT_UNVERIFIED nesta rodada | histórico AHB separado; sem nova alegação de performance/import neste P7.2 |
+| WSI Android direto | todos | UNSUPPORTED neste build | surface/swapchain não anunciados; GameNative apresenta por outra camada |
+| BC completo / apresentação no Wrapper | todos | EMULATED / caminho histórico | Nível 2 no S721B; versão/configuração no S926B NOT TESTED |
+
+Não existe PASS global de `VK_EXT_robustness2` ou de descriptor indexing. As
+coleções JSON mantêm campos anunciados como não provados; a evidência scoped
+de execução fica na matriz de probes.
+
+## 4. Dois defeitos reproduzidos e onde investigar
+
+**TF:** `xfb`/`xfb_resume` no Quasar concluem a submissão, mas não escrevem os
+vértices, o contador fica zero e a consulta retorna `VK_NOT_READY` após queue
+idle. Stock retorna 8/8 na consulta e 128/192 bytes. O runner final não usa
+`VK_QUERY_RESULT_WAIT_BIT`: o timeout exploratório era a espera dessa consulta,
+não evidência de hang de GPU. Ambos os casos foram repetidos em três coortes.
+
+Leitura estática do Mesa aplicado: `radv_CmdBeginTransformFeedback2EXT`
+(`radv_cmd_buffer.c:17355`) decide entre VGT legado/GDS usando `info.gfx_level`;
+a reserva de GDS OA (`:9416`) também usa esse nível. No 940 ele é mascarado
+como GFX10_3, enquanto o shader core é GFX11. **Hipótese de fronteira híbrida,
+não causa demonstrada nem autorização para trocar tudo por GFX11.** Próximo:
+capturar streamout/query stock e Quasar com o reproducer mínimo.
+
+**Imagens em compute:** `robust_texel`, `null_texel`, `robust_image` e
+`null_image` deixam as 32 palavras de saída em `0xa5a5a5a5` no padrão; com
+`VkPipelineShaderStageRequiredSubgroupSizeCreateInfo(requiredSubgroupSize=64)`
+todos passam. O mesmo shader com modo via push constant é usado nos dois
+lados. Um teste exploratório de modo constante também falhou sem wave64:
+não basta atribuir a falha ao branch sobre push constant.
+
+`radv_shader.c:422` seleciona wave32 para grupos locais ≤32, apesar de
+`cs_wave_size=64` em `radv_physical_device.c:3212`. Isso torna a seleção de
+wave uma pista concreta. A correlação está provada; a instrução/configuração
+exata responsável ainda não. Não foi instalado um force-wave64 global.
+As imagens em fragment shader do Nível 1 continuam passando; este achado é
+de **compute ACO com local_size=1**, não uma regressão geral de texturas.
+O probe emite imageStore, mas só valida o load no SSBO de saída: image writeback
+completo e image atomics continuam NOT TESTED.
+
+## 5. Regressão e critério de saída
+
+| Comparação / teste | Resultado |
+| --- | --- |
+| Quasar 0016 × Samsung stock | **210/220**; mesmas dez diferenças históricas |
+| Quasar anterior (0001–0015) × rodada atual 0016 | **220/220** |
+| stock × segunda rodada stock | **220/220** |
+| Triângulo, stock / Quasar 0016 | **10/10 / 10/10**, wrong=0, guard=0 |
+| ABI / P6 originais | **9/3/0 / 35/2/0**; sem regressão |
+
+O 220/220 do patch 0016 era equivalência **entre ICDs**, não correção das dez
+diferenças contra stock. Não se misturam 57 cenas com 220 imagens/resultados:
+52 cenas executam e cinco são SKIP por capacidade nos dois drivers.
+
+A coleta e a primeira auditoria estão concluídas. P7.2 de compatibilidade
+permanece OPEN: corrigir/provar TF e o compute-image padrão, testar os demais
+caminhos anunciados efetivamente usados, identificar o DXVK do Wrapper e medir
+workloads DX9/10/11 de 64 bits no S926B. O S721B não estava conectado: a evidência
+dele é histórica, não uma nova regressão. Não ampliar o compilador Quasar para
+contornar esses defeitos do caminho RADV/ACO.

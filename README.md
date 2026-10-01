@@ -25,7 +25,27 @@ repository alone, it reproduces the same results on both:
   client's state. Switching its initialization off brings the old failures
   back on both phones.
 
-Open: the imported-memory slowdown and the items in
+**P7.2 native 64-bit audit:** transform-feedback capture/resume fails on the
+SM-S926B; four compute image/texel/null cases fail by default and pass with an
+explicit wave64 subgroup. Robust/null buffers and dynamic UBO/SSBO offsets
+with a non-uniform four-buffer array and indirect dispatch pass. This stage
+adds probes/evidence only, not an ICD compatibility fix. Native upstream DXVK
+requirements and the GameNative Wrapper path are audited separately.
+[Compatibility matrix](quasar/docs/dxvk-compatibility.md).
+
+Regression remains **210/220 against Samsung stock**; **220/220 compares the
+previous Quasar ICD with patch 0016**, not Quasar with stock. Triangle 10/10
+per driver, ABI 9/3/0, P6 35/2/0. 32-bit/WoW64 work is deferred for this stage.
+
+**Current series: 0001–0017.** Soula's p71e memory policy is reconstructed
+as patch 0017, preserving our 0016/RMILAYOUT default. Foreign dma-buf and
+host-visible AHB rejection, opaque placed GPU transfers, native dma-buf
+roundtrip and AHB images pass on SM-S926B. 220/220 readbacks equal to 0016,
+210/220 against stock; ABI/P6 unchanged. The stripped package loads via HAL.
+**32-bit game FPS and actual Wrapper auto fallback remain NOT TESTED.**
+[Fix and evidence](data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
+
+Open: those two execution failures, 32-bit game validation of the memory fix and the items in
 [quasar/docs/graphics-evidence.md](quasar/docs/graphics-evidence.md) §6. Not a
 conformant (CTS) driver.
 
@@ -74,6 +94,7 @@ and the driver reports `Quasar MAGELLAN Mesa 26.3.0-devel`. See
 [quasar/docs/xclipse-naming.md](quasar/docs/xclipse-naming.md).
 
 - [Current status](PORT_STATUS.md)
+- [P7.2 DXVK/64-bit compatibility audit](quasar/docs/dxvk-compatibility.md)
 - [Graphics evidence](quasar/docs/graphics-evidence.md)
 - [Patch series 0001–0016](quasar/radv-integration/mesa-26.3-devel/README.md)
 - [SM-S926B confirmation and patch 0016](data/devices/SM-S926B/2026-10-01-p71b-confirm-01/RESULTS.md)

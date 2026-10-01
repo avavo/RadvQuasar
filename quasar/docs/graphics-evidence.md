@@ -12,14 +12,23 @@ Estados: `PROVEN` (medido no aparelho), `IMPLEMENTED` (existe, não provado),
 
 Nada aqui é `PROVEN` sem uma linha de saída do aparelho que o sustente.
 
-**Estado atual (série 0001–0016): o caminho gráfico funciona nos dois
-aparelhos.** A bateria `vk-scenes` dá 210/220 resultados idênticos byte a byte
+**Estado atual: 0001–0016 nos dois aparelhos; 0017 validado no S926B.**
+O caminho gráfico funciona. A bateria `vk-scenes` dá 210/220 resultados idênticos byte a byte
 ao driver Samsung, com as mesmas 10 diferenças no S721B e no S926B (nenhuma é
 bug do driver, §0w), e testes DX9–DX12, Vulkan e OpenGL (Zink) rodam na tela
 no GameNative (§0x, S721B). A variabilidade de P6.2–P6.9 tinha uma causa só: o
 bloco Samsung `CVC_*` não inicializado (§0t), confirmada no S926B (§0y). As
 seções §0b–§0s são histórico de bring-up; várias conclusões delas foram
 corrigidas depois e têm nota no início da seção.
+
+**P7.2 (§0z): compatibilidade completa OPEN.** Novos probes nativos no S926B
+encontram TF/counter/query FAIL e compute-image padrão FAIL/wave64 PASS;
+57 cenas não cobriam esses caminhos. Sem alteração no ICD, nem regressão:
+210/220 contra stock, 220/220 contra o Quasar anterior. 32 bits/WoW64 adiado.
+
+**P71f (§0za): política p71e integrada no 0017**, RMILAYOUT=1 preservado.
+API/GPU transfers, AHB e regressão passam; FPS/WoW64 ainda NOT TESTED.
+[Fix e evidência](../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
 
 ## 0. Onde o triângulo morre (medido)
 
@@ -1456,18 +1465,76 @@ P6.8 e do P6.9c.
 [Resultados](../../data/devices/SM-S926B/2026-10-01-p71b-confirm-01/RESULTS.md) ·
 [patch 0016](../radv-integration/mesa-26.3-devel/rmilayout-default-20261001/README.md)
 
+## 0z. P7.2 — auditoria DXVK/64-bit (2026-10-01, SM-S926B)
+
+**Medido, compatibilidade OPEN; ICD 0016 inalterado.** Coleta de anúncios:
+223 extensões/440 campos booleanos no Quasar, 154/314 no stock; 184 formatos
+core, limites, queues, heaps/tipos. Tudo anunciado permanece não provado
+até execução específica. O build nativo não anuncia BC completo nem WSI
+surface/swapchain necessários ao DXVK oficial v2.7.1/v3.1.1; não confundir
+esse limite com o caminho Wrapper do Nível 2 histórico.
+
+- TF: captura 8 vértices e resume para 12 falham no Quasar; stock passa.
+  Submit/queue idle completam, output sentinel e counter=0, query NOT_READY.
+  Timeout exploratório foi da query WAIT, não evidência de hang de GPU.
+- Robust/null SSBO: PASS, OOB zero/store descartado, guardas intactas.
+- Quatro casos compute R32_UINT image/texel/OOB/null: padrão FAIL, exigindo
+  wave64 PASS, mesmo shader/modo via push constant. Não é uma falha de todas
+  as texturas fragment; o Nível 1 permanece igual. Image-store writeback ainda
+  NOT TESTED.
+- UBO/SSBO dynamic (offset=256), array SSBO não uniforme de quatro slots e
+  dispatch indireto após transfer barrier: PASS. Não prova update-after-bind,
+  runtime arrays, partially bound ou synchronization2.
+- Regressão: stock × Quasar **210/220**, Quasar anterior × atual **220/220**,
+  stock × stock **220/220**; triângulo 10/10 por driver; ABI 9/3/0, P6 35/2/0.
+
+Nenhuma mudança em Mesa/ACO/Quasar install path. 32-bit/WoW64 adiado pelo
+usuário. Não havia S721B conectado; GameNative/Winlator e workloads 64-bit no
+S926B ainda NOT TESTED. Próximo: TF, isolamento de wave/ISA, requisitos DXVK
+apenas anunciados e versões/capacidades da fronteira Wrapper.
+
+[Matriz/inspeção de fontes](dxvk-compatibility.md) ·
+[resultados, brutos e reprodução](../../data/devices/SM-S926B/2026-10-01-p72-dxvk-audit-01/RESULTS.md)
+
+## 0za. P71f / 0017: memória p71e reconstruída (2026-10-01)
+
+**IMPLEMENTED / PROVEN nos casos medidos no S926B.** Foreign DMA_BUF
+recusado antes do winsys, AHB host-visible recusado, tipos importáveis
+coerentes, opaque preservado. RMILAYOUT=1 mantido, sem alterações em ACO,
+PM4 ou backend Quasar. Overrides ambiente/Android e sua precedência passam.
+Opaque placed CPU↔GPU e DMA_BUF nativo export/import passam sem erros ou
+violação de guardas; imagens AHB direct/blit 14/14. ZIP stripped carrega pela
+HAL e executa AHB/opaque. Triângulo 10/10 contra 10/10 do 0016, Nível 1
+220/220 igual ao 0016 / 210/220 contra stock, ABI 9/3/0, P6 35/2/0.
+P7.2 mantém 3/9 padrão e 7/9 wave64; TF/imagens padrão não corrigidos.
+Replay dos 17 patches sobre a base gera os mesmos 98 arquivos do build.
+**FPS 32-bit / auto real do Wrapper NOT TESTED**, sem instalação nos apps.
+[Resultados](../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
+
 ## 6. Próximo passo
 
-Atualizado em 2026-10-01, depois de §0y:
+Atualizado em 2026-10-01, depois de §0za:
 
-1. **Memória importada lenta** (jogos de 32 bits): testar p71d/p71e e isolar a
-   causa física.
-2. **Regenerar o patch 0014** a partir da árvore de build do colaborador
+1. **TF/counter/query:** capturar o reproducer stock/Quasar e corrigir a
+   fronteira MGFX; o gate gfx_level/GDS é hipótese, não fix pronto.
+2. **Compute image padrão:** isolar wave/ISA; required-wave64 é evidência,
+   não solução global instalada.
+3. **DXVK/Wrapper 64-bit:** identificar versões e exercitar descritores,
+   sync/pipeline, GS/tess e workloads no S926B; Winlator precisa teste próprio.
+4. **Regenerar o patch 0014** a partir da árvore de build do colaborador
    (cabeçalho de hunk errado; ver [índice da série](../radv-integration/mesa-26.3-devel/README.md)).
-3. Avaliar `RSRC4GS=11` com A/B do Nível 1 e matriz compute.
-4. Limpeza: o `gfx10_export_encoding` morto em `aco_ir.cpp` e o knob de bits do
+5. Avaliar `RSRC4GS=11` com A/B do Nível 1 e matriz compute.
+6. Limpeza: o `gfx10_export_encoding` morto em `aco_ir.cpp` e o knob de bits do
    EXP de P6.5.
-5. Nível 2 no SM-S926B, CTS focado e mais aplicações reais.
+7. Nível 2 no SM-S926B, CTS focado e mais aplicações reais.
+
+32 bits/WoW64/imported-memory adiado por pedido do usuário. A nota histórica
+§0x de p71d/p71e não descreve o status da investigação posterior:
+[informe do Wrapper](level2-20260929/informe-opus-wrapper-auto.md) registra
+p71d testado sem efeito. O fix completo p71e foi depois reconstruído no
+0017 (§0za), mantendo RMILAYOUT; política e GPU transfers provadas no S926B.
+FPS/WoW64 e auto real do Wrapper ainda NOT TESTED.
+Ver [fix e regressão](../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
 
 Knobs já medidos e sem efeito, para não serem repetidos: `DESCGFX` 10/11,
 `TEXIT256`, `RADV_DEBUG=nodcc`, `nofastclears`, `nodcc,nofastclears`

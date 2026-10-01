@@ -4,10 +4,42 @@ Atualizado em 2026-10-01. Este é o índice vigente; documentos com data no nome
 são snapshots históricos e preservam o estado conhecido quando foram escritos.
 O detalhe por marco está em [`../PORT_STATUS.md`](../PORT_STATUS.md).
 
+Workspace canônico `C:/Users/usuario/Documents/Quasar`; o caminho
+`C:/Users/usuario/Documents/ChatGPT/quasar`, ausente no início da rodada,
+foi restaurado como junction para o canônico. Ambos acessam os mesmos
+arquivos/Git, portanto documentos e código ficam alinhados automaticamente.
+
+## P71f / 0017: política de memória p71e integrada
+
+**Série vigente 0001–0017.** Foreign DMA_BUF e AHB host-visible recusados,
+opaque preservado; RMILAYOUT=1 do 0016 mantido. API e casos GPU PROVEN no
+S926B: opaque placed/CPU↔GPU, dma-buf nativo roundtrip, AHB 14/14, triângulo
+10/10; Nível 1 220/220 contra 0016 e 210/220 contra stock, ABI 9/3/0,
+P6 35/2/0. Replay pristine dos 17 patches: 98 arquivos iguais ao build.
+ZIP stripped validado por HAL; pacote em Downloads, sem instalação nos apps.
+**FPS/Wine/WoW64/auto real do Wrapper: NOT TESTED**; fonte original ausente,
+reconstrução funcional, não identidade binária. P7.2 mantém os mesmos limites.
+[Fix e A/B](../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
+
+## Atualização P7.2: auditoria 64-bit, compatibilidade OPEN
+
+No SM-S926B, sem mudar o ICD 0016: TF/counter/query falham; compute image/texel/
+null falha no padrão e passa exigindo wave64. Buffers robust/null e recursos
+dinâmicos/array não uniforme/dispatch indireto passam nos casos especificados.
+Os demais anúncios continuam não provados. DXVK nativo não é o mesmo caminho
+que DXVK pelo Wrapper GameNative; Winlator e workloads DX9/10/11 no S926B
+ainda precisam de validação. 32-bit/WoW64 adiado por pedido do usuário.
+
+Regressão: **Quasar 0016 × stock 210/220; anterior × 0016 220/220;
+stock × stock 220/220**. Triângulo 10/10 em cada driver, ABI 9/3/0, P6 35/2/0.
+[Matriz](../quasar/docs/dxvk-compatibility.md) ·
+[brutos](../data/devices/SM-S926B/2026-10-01-p72-dxvk-audit-01/RESULTS.md).
+
 ## Resultado vigente (2026-10-01): gráficos funcionando — Nível 1 e Nível 2
 
 **PROVEN no SM-S721B e no SM-S926B** (mesmo SoC Exynos 2400 / `s5e9945`). Série
-de patches 0001–0016; no S926B o ICD foi compilado só a partir do repositório e
+de patches 0001–0016 nos dois aparelhos, mais 0017 validado no S926B;
+no S926B o ICD foi compilado só a partir do repositório e
 reproduziu triângulo, Nível 1 e compute
 ([confirmação](../data/devices/SM-S926B/2026-10-01-p71b-confirm-01/RESULTS.md)).
 Nível 2 medido no S721B:
@@ -20,8 +52,9 @@ Nível 2 medido no S721B:
 | Nível 2 | DX9, DX10, DX11, DX12, Vulkan e OpenGL (Zink) na tela no GameNative, 60 fps | [P7.1](../data/devices/SM-S721B/2026-09-29-level2-gamenative/RESULTS.md) |
 | Compute | ABI `9/3/0`, P6 `35/2/0` (= P5.2 no S926B) | idem |
 
-Aberto: jogos x86 de 32 bits lentos com memória importada (contorno: "opaque"
-no Wrapper); regenerar o patch 0014; Nível 2 no SM-S926B. Lista completa em
+Aberto: TF e compute-image padrão (P7.2); regenerar o patch 0014; Nível 2 no
+SM-S926B. Fix de política de memória integrado no 0017; validação de FPS em
+jogos x86 de 32 bits continua pendente (contorno histórico: "opaque"). Lista completa em
 [`../quasar/docs/graphics-evidence.md`](../quasar/docs/graphics-evidence.md) §6.
 
 ## Resultado anterior (2026-09-22): controle stock e captura PM4/shaders

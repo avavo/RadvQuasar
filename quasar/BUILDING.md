@@ -8,9 +8,9 @@ selecionado por `-MesaSource`, `-MesaArchive` e `-MesaBuild`. O NDK padrão é
 `C:\Users\usuario\android-ndk-r29` via `$env:USERPROFILE/android-ndk-r29`.
 Novos outputs e relatórios devem sempre usar nomes inéditos.
 
-## ICD gráfico atual — série 0001–0016
+## ICD gráfico atual — série 0001–0017
 
-O ICD que renderiza (Nível 1 e Nível 2; atual `icd_p71b_0016`) é o Mesa oficial
+O ICD atual (`P71f-0017`; Nível 2 histórico medido antes do 0017) é o Mesa oficial
 `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35` mais a série de patches de
 [`radv-integration/mesa-26.3-devel/`](radv-integration/mesa-26.3-devel/README.md).
 Os comandos exatos de aplicação estão nesse README; dois detalhes que
@@ -19,6 +19,20 @@ quebram o build se esquecidos:
 - `radv_xclipse_ctxinit_940.h` não vem no 0002: copiar o de
   `p63-in-progress-20260922/` para `src/amd/vulkan/` antes do 0003;
 - o 0014 só aplica com `git apply --recount`.
+
+O 0017 adiciona a política de memória p71e, sem reverter RMILAYOUT. Após
+compilar Mesa, `scripts/build-p71f-probes.ps1 -MesaSource <src> -MesaBuild <build>`
+gera probes com warnings-as-errors, manifesto e ZIP adrenotools stripped.
+`scripts/verify-mesa-series.py <src> <out.json>` confere a série inteira sobre
+a base, inclusive normalização Windows e a cópia ctx-init. Testes/evidência:
+[`P71f`](../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
+FPS 32-bit / auto real do Wrapper não medidos.
+
+Para build incremental nesta rodada, Meson 1.12.1 e Ninja 1.11.1.1 foram
+restaurados em `Temp/quasar-p71e-audit-20261001/build-deps` (runtime Python
+não os disponibilizava). Exportar `PYTHONPATH=<build-deps>` e
+`NINJA=<build-deps>/ninja/data/bin/ninja.exe`; manter os cross/build flags
+abaixo. A recompilação final do 0017 terminou sem warnings.
 
 Opções de meson: as de `scripts/build-jim-radv-reference.ps1`, mais
 `-Dlibdrm:default_library=static -Dexpat:default_library=static

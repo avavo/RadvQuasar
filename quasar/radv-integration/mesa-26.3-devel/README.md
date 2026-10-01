@@ -5,7 +5,7 @@ Base: official Mesa main commit
 2026-09-19. This is an exact development snapshot, not a released Mesa 26.3.0
 tag.
 
-## Patch series (current: 0001–0016, ICD `icd_p71b_0016`)
+## Patch series (current: 0001–0017, ICD `P71f-0017`)
 
 Apply in this order to a clean checkout of the base commit. Each folder's
 README has the evidence; the "Status" column is the classification recorded
@@ -29,6 +29,7 @@ there, on the device named.
 | 0014 | [`p71-level2-20260929/0014-p71-devicelocal-gtt-heap.patch`](p71-level2-20260929/0014-p71-devicelocal-gtt-heap.patch) | GTT-only heap labelled `DEVICE_LOCAL` (WSI needed it) | PROVEN: on screen in GameNative. **Apply with `--recount`** (see below) |
 | 0015 | [`p71-level2-20260929/0015-p71b-honest-bc-feature.patch`](p71-level2-20260929/0015-p71b-honest-bc-feature.patch) | `textureCompressionBC` follows `emulate_bc` (off; `RADV_XCLIPSE_BC_EMULATION=1` enables) | PROVEN: 220/220 vs p71a |
 | 0016 | [`rmilayout-default-20261001/`](rmilayout-default-20261001/README.md) | `CB_RMI_GL2_CACHE_CONTROL` in the 940's layout by default (`0x00800040`, as stock); `RADV_XCLIPSE_RMILAYOUT=11` restores 0007 | PROVEN on SM-S926B: register equals stock, Level 1 220/220 vs 0015, compute unchanged |
+| 0017 | [`p71f-memory-policy-20261001/`](p71f-memory-policy-20261001/README.md) | Reconstruct p71e foreign DMA_BUF / host-visible AHB policy, preserve opaque and 0016/RMILAYOUT | PROVEN API/GPU/regressions on SM-S926B; 32-bit game FPS NOT TESTED |
 
 `p63-in-progress-20260922/0001-p63-experiments-as-found.patch` is a historical
 record of an uncommitted tree, **not** part of the series: `0002` already
@@ -55,13 +56,21 @@ git apply $D/p70-level1-20260927/0013-p70-level1-fixes.patch
 git apply --recount $D/p71-level2-20260929/0014-p71-devicelocal-gtt-heap.patch
 git apply $D/p71-level2-20260929/0015-p71b-honest-bc-feature.patch
 git apply $D/rmilayout-default-20261001/0016-rmilayout-default-on.patch
+git apply $D/p71f-memory-policy-20261001/0017-p71f-foreign-dmabuf-policy.patch
 ```
 
 Build options: those of `../../scripts/build-jim-radv-reference.ps1`, plus
 `libdrm/expat/zlib:default_library=static` and `b_ndebug=true` (see
-[`quasar/BUILDING.md`](../../BUILDING.md#icd-gráfico-atual--série-00010016)).
+[`quasar/BUILDING.md`](../../BUILDING.md#icd-gráfico-atual--série-00010017)).
 
 ## Verification record (2026-10-01)
+
+Latest 0001–0017 replay: all patches apply to pristine base blobs (0014 with
+`--recount`), 98 paths match the compiled tree after LF/CRLF normalization.
+`../../scripts/verify-mesa-series.py` performs this check. 0017 preserves
+0016's graphics/compute verdicts: 220/220 vs 0016, 210/220 vs stock, ABI
+9/3/0, P6 35/2/0; AHB and opaque/native-DMA transfers pass.
+[P71f evidence](../../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
 
 A pristine `e1f3f372` (shallow fetch from `gitlab.freedesktop.org/mesa/mesa`,
 `VERSION=26.3.0-devel`) with the commands above:
@@ -87,6 +96,12 @@ generated from that tree with `../../scripts/make-patch.py`.
 
 ## Known issues
 
+- **32-bit game FPS remains untested here.** The p71e memory policy is now
+  reconstructed in 0017 with matching masks/gates, preserving 0016/RMILAYOUT.
+  API/GPU tests pass, but actual Wrapper auto fallback and Wine/WoW64 FPS
+  need game validation. Soula's original source/base is absent from the ZIP;
+  no claim of binary identity.
+  [Fix and evidence](../../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
 - **0014 has a wrong hunk header.** It declares `@@ -722,8 +722,13 @@` and
   its message says 6 insertions, but the body carries 5 (the comment, the
   `xclipse_gtt_only` flag and the new `.flags`). `git apply` rejects it as
@@ -119,6 +134,7 @@ generated from that tree with `../../scripts/make-patch.py`.
 | `icd_p71b` | + 0015 | not recorded | same |
 | `icd_p71b` (repository build) | 0001..0015 from this repo | `ff1379b0…7d05f157` | [S926B confirmation](../../../data/devices/SM-S926B/2026-10-01-p71b-confirm-01/RESULTS.md) |
 | `icd_p71b_0016` | + 0016 | `aa5c4c96…6abbe16a` | same |
+| `P71f-0017` | + 0017 | `8bb870c8…e21fffc7` (stripped `2bd05c94…cd687be`) | [memory fix](../../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md) |
 
 ## About 0001
 

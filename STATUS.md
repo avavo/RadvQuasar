@@ -1,5 +1,25 @@
 # Quasar — Project Status
 
+> 2026-10-01 (P71f / 0017): **fix p71e integrado, RMILAYOUT=1 preservado.**
+> Política de FD/AHB/opaque, overrides e GPU transfers PROVEN no S926B.
+> Série 0001–0017 reaplicada sobre a base: 98 arquivos iguais ao build.
+> Regressão: 220/220 contra 0016, 210/220 contra stock; triângulo 10/10,
+> AHB 14/14, ABI 9/3/0, P6 35/2/0. ZIP stripped validado via HAL.
+> Pacote `Downloads/quasar940-p71f-0017.zip`, sem instalação em apps/sistema.
+> FPS/jogos 32-bit e auto real do Wrapper **NOT TESTED**; P7.2 segue OPEN.
+> [Resultados](data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
+
+> 2026-10-01 (P7.2, SM-S926B): **auditoria 64-bit executada; compatibilidade
+> OPEN, sem mudança no ICD 0016.** TF/counter/query falham; quatro casos de
+> compute image/texel/null falham no padrão e passam exigindo wave64. Buffers
+> robust/null e UBO/SSBO dynamic + array não uniforme + dispatch indireto passam.
+> Anúncios inventariados não são suporte provado. DXVK upstream e Wrapper
+> GameNative são caminhos diferentes. Regressão preservada: **0016 × stock
+> 210/220; ICD anterior × 0016 220/220; stock × stock 220/220**; triângulo
+> 10/10 em cada driver, ABI 9/3/0, P6 35/2/0. 32 bits/WoW64 adiados.
+> [Matriz](quasar/docs/dxvk-compatibility.md) ·
+> [evidência](data/devices/SM-S926B/2026-10-01-p72-dxvk-audit-01/RESULTS.md).
+
 > 2026-10-01 (SM-S926B): **PROVEN — driver reproduzido só a partir do
 > repositório e confirmado no S926B.** Mesa `e1f3f372` + série compilados nesta
 > máquina (832/832, 0 warnings). Triângulo 40/40; com `CVCINIT=0`, 2/20 e as

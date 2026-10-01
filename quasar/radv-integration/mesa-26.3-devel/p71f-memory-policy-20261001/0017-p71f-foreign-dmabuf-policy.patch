@@ -1,0 +1,147 @@
+diff --git a/src/amd/vulkan/radv_android.c b/src/amd/vulkan/radv_android.c
+--- a/src/amd/vulkan/radv_android.c
++++ b/src/amd/vulkan/radv_android.c
+@@ -425,7 +425,7 @@
+    uint32_t memory_types = (1u << pdev->memory_properties.memoryTypeCount) - 1;
+ 
+    pProperties->allocationSize = lseek(dma_buf, 0, SEEK_END);
+-   pProperties->memoryTypeBits = memory_types & ~pdev->memory_types_32bit;
++   pProperties->memoryTypeBits = memory_types & ~pdev->memory_types_32bit & pdev->memory_types_import;
+ 
+    return VK_SUCCESS;
+ }
+diff --git a/src/amd/vulkan/radv_device.c b/src/amd/vulkan/radv_device.c
+--- a/src/amd/vulkan/radv_device.c
++++ b/src/amd/vulkan/radv_device.c
+@@ -11,10 +11,12 @@
+ #include <errno.h>
+ #include <fcntl.h>
+ #include <stdbool.h>
++#include <stdio.h>
+ #include <string.h>
+ 
+ #ifdef __linux__
+ #include <sys/inotify.h>
++#include <unistd.h>
+ #endif
+ 
+ #include "layers/radv_app_workarounds.h"
+@@ -1945,6 +1947,26 @@
+ 
+    return bits;
+ }
++static bool
++radv_xclipse_dmabuf_is_foreign(int fd, char exporter[64])
++{
++   strcpy(exporter, "unknown");
++#ifdef __linux__
++   char path[64];
++   snprintf(path, sizeof(path), "/proc/self/fdinfo/%d", fd);
++   FILE *file = fopen(path, "r");
++   if (file) {
++      char line[256];
++      while (fgets(line, sizeof(line), file)) {
++         if (sscanf(line, "exp_name: %63s", exporter) == 1)
++            break;
++      }
++      fclose(file);
++   }
++#endif
++   return strncmp(exporter, "drm", 3) && strncmp(exporter, "amdgpu", 6) && strncmp(exporter, "sgpu", 4);
++}
++
+ VKAPI_ATTR VkResult VKAPI_CALL
+ radv_GetMemoryFdPropertiesKHR(VkDevice _device, VkExternalMemoryHandleTypeFlagBits handleType, int fd,
+                               VkMemoryFdPropertiesKHR *pMemoryFdProperties)
+@@ -1954,12 +1976,26 @@
+ 
+    switch (handleType) {
+    case VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT: {
++      if (pdev->memory_types_import != UINT32_MAX) {
++         char exporter[64];
++         if (radv_xclipse_dmabuf_is_foreign(fd, exporter)) {
++            static int warned;
++            pMemoryFdProperties->memoryTypeBits = 0;
++            if (!p_atomic_cmpxchg(&warned, 0, 1))
++               fprintf(stderr, "radv: Xclipse: refusing foreign dma-buf (exporter '%s'); use opaque fd.\n", exporter);
++            return vk_error(device, VK_ERROR_INVALID_EXTERNAL_HANDLE);
++         }
++      }
+       enum radeon_bo_domain domains;
+       enum radeon_bo_flag flags;
+       if (!device->ws->buffer_get_flags_from_fd(device->ws, fd, &domains, &flags))
+          return vk_error(device, VK_ERROR_INVALID_EXTERNAL_HANDLE);
+ 
+-      pMemoryFdProperties->memoryTypeBits = radv_compute_valid_memory_types(pdev, domains, flags);
++      uint32_t bits = radv_compute_valid_memory_types(pdev, domains, flags);
++      bits &= pdev->memory_types_import;
++      if (!bits && pdev->memory_types_import != UINT32_MAX)
++         bits = pdev->memory_types_import;
++      pMemoryFdProperties->memoryTypeBits = bits;
+       return VK_SUCCESS;
+    }
+    default:
+diff --git a/src/amd/vulkan/radv_device_memory.c b/src/amd/vulkan/radv_device_memory.c
+--- a/src/amd/vulkan/radv_device_memory.c
++++ b/src/amd/vulkan/radv_device_memory.c
+@@ -98,6 +98,15 @@
+    const struct wsi_memory_allocate_info *wsi_info =
+       vk_find_struct_const(pAllocateInfo->pNext, WSI_MEMORY_ALLOCATE_INFO_MESA);
+ 
++   const struct radv_physical_device *pdev = radv_device_physical(device);
++   if (!(pdev->memory_types_import & BITFIELD_BIT(pAllocateInfo->memoryTypeIndex))) {
++      if (ahb_import_info || (import_info && import_info->handleType == VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT))
++         return vk_error(device, VK_ERROR_INVALID_EXTERNAL_HANDLE);
++      if (export_info &&
++          (export_info->handleTypes & VK_EXTERNAL_MEMORY_HANDLE_TYPE_ANDROID_HARDWARE_BUFFER_BIT_ANDROID))
++         return vk_error(device, VK_ERROR_OUT_OF_DEVICE_MEMORY);
++   }
++
+    if (pAllocateInfo->allocationSize == 0 && !ahb_import_info &&
+        !(export_info &&
+          (export_info->handleTypes & VK_EXTERNAL_MEMORY_HANDLE_TYPE_ANDROID_HARDWARE_BUFFER_BIT_ANDROID))) {
+@@ -207,7 +216,6 @@
+       }
+       mem->import_handle_type = host_ptr_info->handleType;
+    } else {
+-      const struct radv_physical_device *pdev = radv_device_physical(device);
+       uint64_t alloc_size = align64(pAllocateInfo->allocationSize, 4096);
+       uint32_t heap_index;
+ 
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -943,6 +943,21 @@
+          pdev->memory_types_host_visible |= BITFIELD_BIT(i);
+       if (pdev->memory_flags[i] & RADEON_FLAG_ENCRYPTED)
+          pdev->memory_types_protected |= BITFIELD_BIT(i);
++   }
++
++   pdev->memory_types_import = UINT32_MAX;
++   if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
++      const char *value = getenv("RADV_XCLIPSE_IMPORT_HOST_VISIBLE");
++      bool allow_host_visible = value && atoi(value);
++#if DETECT_OS_ANDROID
++      if (!value) {
++         char prop[PROP_VALUE_MAX] = {0};
++         __system_property_get("debug.radv_xclipse_import_host_visible", prop);
++         allow_host_visible = atoi(prop);
++      }
++#endif
++      if (!allow_host_visible)
++         pdev->memory_types_import = BITFIELD_MASK(type_count) & ~pdev->memory_types_host_visible;
+    }
+ }
+ 
+diff --git a/src/amd/vulkan/radv_physical_device.h b/src/amd/vulkan/radv_physical_device.h
+--- a/src/amd/vulkan/radv_physical_device.h
++++ b/src/amd/vulkan/radv_physical_device.h
+@@ -160,6 +160,8 @@
+    /* Bitmask of memory types that are host-visible. */
+    uint32_t memory_types_host_visible;
+ 
++   uint32_t memory_types_import;
++
+    /* Bitmask of memory types that are protected. */
+    uint32_t memory_types_protected;
+ 

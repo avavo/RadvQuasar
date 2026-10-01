@@ -1,0 +1,96 @@
+"""Apply the versioned series to pristine base blobs and compare the built tree."""
+import argparse
+import hashlib
+import io
+import json
+import subprocess
+import tarfile
+import tempfile
+from pathlib import Path
+
+BASE = "e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35"
+SERIES = [
+    "0001-xclipse940-quasar.patch",
+    "p63-in-progress-20260922/0002-p63-ctxinit940-BREAKTHROUGH.patch",
+    "p65-colorexp-fix-20260923/0003-p65-colorexp-fix.patch",
+    "p66-descgfxlevel-fix-20260923/0004-p66-descgfxlevel-fix.patch",
+    "quasar-device-name-20260923/0005-quasar-device-name.patch",
+    "p67-rasterizer-variability-20260923/0006-p67-binning-sync-diagnostics.patch",
+    "p69-cachepolicy-fix-20260924/0007-p69-cachepolicy-fix.patch",
+    *[f"p69c-register-layout-20260927/{name}.patch" for name in (
+        "0008-p69c-cvc-init", "0009-p69c-register-layout-knobs", "0010-p69d-cvc-init-default-on",
+        "0011-p69e-preamble-pm4-overflow", "0012-p69f-color-export-32abgr")],
+    "p70-level1-20260927/0013-p70-level1-fixes.patch",
+    "p71-level2-20260929/0014-p71-devicelocal-gtt-heap.patch",
+    "p71-level2-20260929/0015-p71b-honest-bc-feature.patch",
+    "rmilayout-default-20261001/0016-rmilayout-default-on.patch",
+    "p71f-memory-policy-20261001/0017-p71f-foreign-dmabuf-policy.patch",
+]
+
+
+def verify(source):
+    source = source.resolve()
+    patches = Path(__file__).parents[1] / "radv-integration" / "mesa-26.3-devel"
+    paths = set()
+    for name in SERIES:
+        for line in (patches / name).read_text(encoding="utf-8").splitlines():
+            if line.startswith("+++ b/") or line.startswith("--- a/"):
+                path = line[6:].split("\t", 1)[0]
+                if Path(path).is_absolute() or ".." in Path(path).parts:
+                    raise ValueError(f"Unsafe patch path: {path}")
+                paths.add(path)
+    header = "src/amd/vulkan/radv_xclipse_ctxinit_940.h"
+    paths.add(header)
+    tracked = set(subprocess.check_output(["git", "-C", str(source), "ls-tree", "-r", "--name-only", BASE], text=True).splitlines())
+    archive = subprocess.check_output(["git", "-C", str(source), "archive", BASE, "--", *sorted(paths & tracked)])
+    with tempfile.TemporaryDirectory(prefix="quasar-series-verify-") as temporary:
+        root = Path(temporary)
+        symlinks = {}
+        with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+            for member in tar:
+                if member.name not in paths:
+                    continue
+                target = root / member.name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if member.issym():
+                    target.write_bytes(member.linkname.encode("utf-8"))
+                    symlinks[member.name] = target.read_bytes()
+                elif member.isfile():
+                    target.write_bytes(tar.extractfile(member).read().replace(b"\r\n", b"\n"))
+                else:
+                    raise ValueError(f"Unexpected archive entry: {member.name}")
+        subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+        subprocess.run(["git", "config", "core.symlinks", "false"], cwd=root, check=True)
+        subprocess.run(["git", "config", "core.autocrlf", "false"], cwd=root, check=True)
+        subprocess.run(["git", "add", "."], cwd=root, check=True)
+        for path, data in symlinks.items():
+            blob = subprocess.check_output(["git", "hash-object", "-w", "--stdin"], input=data, cwd=root).decode().strip()
+            subprocess.run(["git", "update-index", "--cacheinfo", f"120000,{blob},{path}"], cwd=root, check=True)
+        for index, name in enumerate(SERIES, 1):
+            command = ["git", "-c", "core.symlinks=false", "apply"] + (["--recount"] if index == 14 else [])
+            normalized = root / f".replay-{index:04d}.patch"
+            normalized.write_bytes((patches / name).read_bytes().replace(b"\r\n", b"\n"))
+            patch = str(normalized)
+            subprocess.run(command + ["--check", patch], cwd=root, check=True)
+            subprocess.run(command + [patch], cwd=root, check=True)
+            if index == 2:
+                (root / header).write_bytes((patches / "p63-in-progress-20260922/radv_xclipse_ctxinit_940.h").read_bytes())
+        files = {}
+        for path in sorted(paths):
+            expected = (root / path).read_bytes().replace(b"\r\n", b"\n")
+            actual = (source / path).read_bytes().replace(b"\r\n", b"\n")
+            if expected != actual:
+                raise ValueError(f"Built tree differs from replayed series: {path}")
+            files[path] = hashlib.sha256(expected).hexdigest()
+    return {"base": BASE, "series": SERIES, "status": "PASS", "files_lf_sha256": files,
+            "patch_sha256": {name: hashlib.sha256((patches / name).read_bytes()).hexdigest() for name in SERIES}}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    result = verify(args.source)
+    args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print(f"mesa_series=PASS patches={len(SERIES)} files={len(result['files_lf_sha256'])}")

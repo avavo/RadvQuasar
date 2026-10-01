@@ -61,8 +61,21 @@ com um build só do repositório (mais o 0016), mantendo as matrizes compute
    stock em 57 cenas.
 4. ~~WSI Android~~ — Nível 2 (P7.1): aplicações DX9–DX12, Vulkan e OpenGL na
    tela no GameNative.
-5. CTS focado e aplicações reais — em andamento: jogos de 32 bits lentos com
-   memória importada; Nível 2 no SM-S926B.
+5. **P7.2, compatibilidade 64-bit OPEN:** TF/counter/query falha, quatro casos
+   de compute image/texel/null falham no padrão e passam com wave64 exigida.
+   Buffers robust/null e UBO/SSBO dynamic + array não uniforme/dispatch
+   indireto passam. Sem mudanças no ICD ou no compiler.
+6. CTS focado e aplicações reais — Nível 2 no SM-S926B e Winlator ainda não
+   validados aqui; 32 bits/WoW64/imported-memory adiado por pedido do usuário.
+
+Exceção solicitada pelo usuário: fix p71e **integrado no 0017**, com a base
+p71d, preservando nosso 0016/RMILAYOUT=1. Política, opaque placed, native DMA
+roundtrip, AHB e regressão provados no S926B. Sem prova nova de FPS/WoW64.
+[Resultados](../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
+
+[Matriz DXVK](dxvk-compatibility.md). 210/220 é Quasar × stock; 220/220 do
+0016 é contra o ICD anterior. As matrizes compute continuam ABI 9/3/0, P6
+35/2/0; recursos novos do probe usam **ACO**, não ampliam o backend Quasar.
 
 Detalhe em [`graphics-evidence.md`](graphics-evidence.md) §0t–§0y e §6. O
 caminho gráfico usa ACO; o backend Quasar não participa dele.

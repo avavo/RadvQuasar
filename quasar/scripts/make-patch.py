@@ -22,11 +22,12 @@ if not files:
             if not os.path.exists(b) or open(b, "rb").read() != open(os.path.join(new, rel), "rb").read():
                 files.append(rel)
 out = sys.stdout
+out.reconfigure(newline="\n")
 for rel in sorted(files):
     a_path = os.path.join(base, rel)
     b_path = os.path.join(new, rel)
-    a = open(a_path, encoding="utf-8", newline="").read().splitlines(keepends=True) if os.path.exists(a_path) else []
-    b = open(b_path, encoding="utf-8", newline="").read().splitlines(keepends=True)
+    a = open(a_path, encoding="utf-8").read().splitlines(keepends=True) if os.path.exists(a_path) else []
+    b = open(b_path, encoding="utf-8").read().splitlines(keepends=True)
     name = f"{prefix}/{rel}"
     diff = list(difflib.unified_diff(a, b, f"a/{name}", f"b/{name}", n=3))
     if diff:

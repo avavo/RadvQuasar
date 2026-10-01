@@ -10,7 +10,7 @@ por padrão o layout MGFX2 de `CB_RMI_GL2_CACHE_CONTROL` e desfaz a regressão d
 
 ## Identidade
 
-- SM-S926B (Galaxy S24 Ultra), `ro.hardware=s5e9945`, serial `RQCWC05E23D`,
+- SM-S926B (Galaxy S24 Plus), `ro.hardware=s5e9945`, serial `RQCWC05E23D`,
   build `samsung/e2sxxx/e2s:16/BP4A.251205.006/S926BXXSHDZH3:user/release-keys`.
 - Testes como `uid=2000(shell)`, SELinux Enforcing, `/dev/dri/renderD128`
   `crw-rw-rw- root graphics`. O aparelho tem root (KernelSU) nesta data, mas nenhum
