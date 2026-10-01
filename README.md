@@ -7,7 +7,7 @@ Quasar is an evidence-driven, experimental GPU backend for Xclipse 940 / Exynos
 
 **Graphics works.** The Mesa 26.3-devel RADV port with the patch series
 0001–0016 was measured on the SM-S721B (Galaxy S24 FE) and the SM-S926B
-(Galaxy S24 Ultra), the same Exynos 2400 / `s5e9945` SoC. Built from this
+(Galaxy S24 Plus), the same Exynos 2400 / `s5e9945` SoC. Built from this
 repository alone, it reproduces the same results on both:
 
 - **Level 1:** a 57-scene battery (`quasar/tools/vk-scenes.c`: textures,
