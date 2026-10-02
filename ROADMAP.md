@@ -5,6 +5,12 @@ quantidade de código: SM-S926B até P6.9, SM-S721B (mesmo SoC Exynos 2400) de
 P6.9c em diante; série gráfica e 0017/0018 também validados no S926B em 2026-10-01.
 O status vigente está em [docs/current-status.md](docs/current-status.md).
 
+Rodada 0019/diag2: fix de descriptor pool PROVEN no S926B (BCn crash CPU,
+40 readbacks/256 MiB extras, 220/220 versus 0018); **não fecha P7.2/jogos**.
+Cuphead diag1 continua FAIL com timeout GPU e artefato constante. Leak/causa
+física OPEN; próximo é teste do ZIP diag2 enviado, mesmas opções Ludashi.
+[Evidência e pendências](data/devices/SM-S926B/2026-10-01-cuphead-pool-06/RESULTS.md).
+
 | Fase | Estado | Critério de saída |
 | --- | --- | --- |
 | 0. Identidade, kernel e UAPI | concluída no alvo | device/chip rev/família e ABI versionados |

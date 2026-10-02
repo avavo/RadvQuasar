@@ -1,5 +1,14 @@
 # Pacotes adrenotools Quasar (2026-10-01)
 
+Atual: [v0.1.9-0019](0019/README.md) (produção) e
+[v0.1.9-diag2](0019-diag2/README.md) (mesmo fix + recorder).
+**ZIP diag2 completo enviado ao Download do S926B**, hash conferido, ID
+Quasar-v0.1.9-diag2. Importar/selecionar manualmente, manter opções Ludashi.
+0019 pool/BCn nativo PROVEN, 220/220 versus 0018; gameplay/visual ainda
+NOT TESTED. Cuphead diag1 FAIL com syncobj timeout; leak/causa OPEN.
+[Evidência atual](../../data/devices/SM-S926B/2026-10-01-cuphead-pool-06/RESULTS.md).
+As entradas seguintes são histórico dos pacotes anteriores.
+
 **Ludashi testado depois:** Cuphead DX11/x64 e GTA DX9/x86 com 0018 têm
 corrupção/device loss; stock sem loss nas janelas e sem artefatos pelo relato.
 Diag1 ainda não usado; mesmo ZIP, só coletor/diagnóstico documental ampliado.

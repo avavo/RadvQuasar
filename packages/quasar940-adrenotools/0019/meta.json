@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar-v0.1.9-0019",
+  "description": "Quasar 0019: descriptor pool range, exhaustion and failed-allocation cleanup. Native tested; game validation pending.",
+  "author": "Avavo, Soula",
+  "packageVersion": "1",
+  "vendor": "Samsung, AMD",
+  "driverVersion": "Mesa 26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

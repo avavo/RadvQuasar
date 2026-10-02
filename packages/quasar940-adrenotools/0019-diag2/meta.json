@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar-v0.1.9-diag2",
+  "description": "Quasar 0019 descriptor pool fix plus diag2 first-failure recorder, enabled by default. Game validation pending.",
+  "author": "Avavo, Soula",
+  "packageVersion": "1",
+  "vendor": "Samsung, AMD",
+  "driverVersion": "Mesa 26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

@@ -1,5 +1,25 @@
 # Quasar — estado consolidado do port
 
+## 0019 + diag2 (2026-10-01): pool BCn corrigido; Cuphead ainda OPEN
+
+**Série vigente 0001–0019.** Pool esgotado retornava FRAGMENTED_POOL;
+a camada BCn instalada no Ludashi não recuperava e atualizava um set nulo.
+Crash CPU reproduzido no 0018; 0019 retorna OUT_OF_POOL, preserva fragmentação,
+corrige cleanup/limite da arena. Wrapper + BCn explícito: 4 rodadas,
+256 MiB extras, 40 readbacks, wrong=0/guards=0. Native pool PASS.
+Regressão **220/220 versus 0018, 210/220 stock**, AHB 14/14, imports PASS.
+
+**Cuphead com diag1 TESTED / FAIL:** primeiro erro real é sync.materialize
+ETIME após ~5,08 s, seguido de DEVICE_LOST, não o crash CPU do probe.
+Guest PID491 usa ~2,42 GiB no contador GPU; pressão de memória observada,
+mas leak/causa do hang NÃO provados. Corrupção constante pelo relato.
+0019/diag2 nos jogos e correção visual **NOT TESTED** nesta entrega.
+ZIP completo **AMD_RADV_Quasar_v0.1.9-diag2.zip** enviado ao Download do S926B,
+ID Quasar-v0.1.9-diag2, hash conferido; manter auto/BCn=3/runtime, só trocar ICD.
+Replay produção 19/102, diag2 19+1/107; 23 testes host PASS.
+[Logs, fix, memória, reprodução e pendências](data/devices/SM-S926B/2026-10-01-cuphead-pool-06/RESULTS.md).
+**As entradas abaixo são snapshots anteriores; seu NOT TESTED não substitui esta atualização.**
+
 ## Ludashi (2026-10-01): Cuphead DX11/x64 e GTA DX9/x86 — renderizam, mas FAIL
 
 **Dois jogos com Quasar 0018 registram VK_ERROR_DEVICE_LOST**, além da

@@ -12,14 +12,15 @@ Estados: `PROVEN` (medido no aparelho), `IMPLEMENTED` (existe, não provado),
 
 Nada aqui é `PROVEN` sem uma linha de saída do aparelho que o sustente.
 
-**Última rodada (§0zg): Ludashi / 0018 no S926B.** Cuphead DX11/x64 e GTA
-DX9/x86 chegam a renderizar, mas screenshots mostram corrupção e logs dos
-dois têm device loss. Stock sem loss nas janelas, sem corrupção pelo relato.
-ICD/PE/runtimes conferidos; diag1 ainda não usado. Próximo: só trocar ICD,
-preservar auto/BCn=3 e coletar primeira falha. Não é aprovação global/FPS.
-[Evidência e hipótese de recursos/imagens/lifetime](../../data/devices/SM-S926B/2026-10-01-winlator-games-05/RESULTS.md).
+**Última rodada (§0zh): 0019 + diag2.** Cuphead diag1 FAIL: sync.materialize
+ETIME ~5,08 s, artefato constante. Memória sob pressão; leak/causa OPEN.
+0019 corrige pool esgotado/cleanup/arena e elimina crash CPU do probe BCn;
+40 readbacks/256 MiB extras PASS, 220/220 versus 0018, 210/220 stock.
+Não atribuir o timeout GPU ao crash CPU. Gameplay/visual 0019/diag2 ainda
+NOT TESTED; ZIP diag2 enviado ao Download do S926B para teste do usuário.
+[Evidência vigente](../../data/devices/SM-S926B/2026-10-01-cuphead-pool-06/RESULTS.md).
 
-**Estado atual: 0001–0016 nos dois aparelhos; 0017/0018 validados no S926B.**
+**Estado atual: 0001–0016 nos dois aparelhos; 0017–0019 validados nativamente no S926B.**
 O caminho gráfico funciona. A bateria `vk-scenes` dá 210/220 resultados idênticos byte a byte
 ao driver Samsung, com as mesmas 10 diferenças no S721B e no S926B (nenhuma é
 bug do driver, §0w), e testes DX9–DX12, Vulkan e OpenGL (Zink) rodam na tela
@@ -1669,13 +1670,34 @@ Todos os buffers (~124 MB) e logs disponíveis salvos antes de liberar ADB,
 trocar apenas ICD. Coletor aceita `-Package com.ludashi.benchmark`.
 [Quatro sessões por PID, identidades, hashes e hipóteses](../../data/devices/SM-S926B/2026-10-01-winlator-games-05/RESULTS.md).
 
+## 0zh. Cuphead diag1 e fix 0019 de descriptor pool (2026-10-01)
+
+**Cuphead diag1 TESTED / FAIL:** first fault sync.materialize ETIME após
+~5,08 s; ring completo, CS ioctl anterior aceito, conclusão GPU não provada.
+Artefato constante pelo relato. Guest PID491 ~2,42 GiB no contador GPU;
+pressão do sistema observada, leak/causa física não demonstrados.
+
+Separadamente, Wrapper + camada BCn instalada, explicitamente ativada no
+probe, crashava em BC3 após BC1: pool esgotado retornava FRAGMENTED_POOL,
+camada recuperava só OUT_OF_POOL e atualizava set nulo. **Crash CPU distinto
+do timeout GPU do jogo.** 0019 corrige retorno/cleanup/arena, preservando
+fragmentação real. Quatro rodadas/40 readbacks/256 MiB extras PASS 0/0.
+Native pool PASS; 220/220 contra 0018, 210/220 stock, triângulos/AHB/imports
+PASS. ABI/P5/P6/P7.2 dedicados não repetidos nesta rodada.
+
+Série atual 0001–0019, replay 19/102; addon separado diag2 19+1/107.
+ZIP completo diag2 enviado ao telefone, sem importação/seleção automática.
+**Gameplay/visual e GPU diag2 NOT TESTED** no fechamento; usuário retoma
+teste, probes concorrentes suspensos. Mesmas configurações Ludashi, só ICD.
+[Logs, fonte, memória, hashes e pendências](../../data/devices/SM-S926B/2026-10-01-cuphead-pool-06/RESULTS.md).
+
 ## 6. Próximo passo
 
-Atualizado em 2026-10-01, depois de §0zg:
+Atualizado em 2026-10-01, depois de §0zh:
 
-Prioridade de jogo: **primeira falha instrumentada com diag1**, mantendo
-opaque/off. O bug nativo de import FD 32-bit foi corrigido, mas o hang GTA
-persiste. Não mudar outra feature antes de colher essa evidência.
+Prioridade de jogo: **testar ZIP diag2/0019 enviado**, mantendo configurações.
+Cuphead diag1 já forneceu first fault de sync; 0019 corrigiu pool/BCn no probe,
+não demonstrou correção de jogo/artefato. Colher diag2 e comparar sintomas.
 No **Ludashi**, manter sua baseline observada auto/BCn=3, Proton 11 e DXVK
 2.3.x. Não aplicar à reprodução nova as configurações do outro app.
 

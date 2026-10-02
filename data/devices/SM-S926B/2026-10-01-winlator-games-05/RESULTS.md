@@ -1,5 +1,10 @@
 # Winlator Ludashi: Cuphead DX11/x64 e GTA SA DX9/x86 — corrupção e device loss
 
+Nota posterior: Cuphead diag1 TESTED / FAIL, primeiro timeout instrumentado
+capturado; fix nativo 0019 e ZIP diag2 entregues, gameplay/visual ainda
+pendentes. [Rodada seguinte](../2026-10-01-cuphead-pool-06/RESULTS.md).
+As classificações abaixo são o snapshot anterior.
+
 2026-10-01, SM-S926B / Xclipse 940, Android 16, ADB sem root.
 Relato do usuário + três screenshots + captura imediata antes de desconectar
 ADB. **O pacote diag1 ainda NÃO foi testado nestes jogos.** Nenhum novo fix

@@ -1,5 +1,9 @@
 # GTA SA: opaque/off também FAIL; diag1 para capturar a primeira falha
 
+Nota posterior: Cuphead diag1 foi capturado e falhou com syncobj timeout;
+0019 corrigiu um crash CPU distinto no probe BCn. [Entrega 0019/diag2](../2026-10-01-cuphead-pool-06/RESULTS.md).
+Os estados abaixo preservam esta rodada histórica.
+
 2026-10-01, SM-S926B / Xclipse 940, Android 16, sem root.
 GameNative/Bionic, Proton 10 ARM64EC-2, DXVK 2.7.1 GPLAsync.
 Mesa `26.3.0-devel`, base `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`.

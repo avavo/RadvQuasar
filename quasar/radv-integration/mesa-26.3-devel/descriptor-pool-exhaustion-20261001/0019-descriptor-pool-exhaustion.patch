@@ -1,0 +1,50 @@
+diff --git a/src/amd/vulkan/radv_descriptor_pool.c b/src/amd/vulkan/radv_descriptor_pool.c
+--- a/src/amd/vulkan/radv_descriptor_pool.c
++++ b/src/amd/vulkan/radv_descriptor_pool.c
+@@ -158,7 +158,7 @@
+       pool->host_memory_end = (uint8_t *)pool + size;
+    } else {
+       if (bo_size) {
+-         util_vma_heap_init(&pool->bo_heap, RADV_POOL_HEAP_OFFSET, bo_size + RADV_POOL_HEAP_OFFSET);
++         util_vma_heap_init(&pool->bo_heap, RADV_POOL_HEAP_OFFSET, bo_size);
+          pool->bo_heap.alloc_high = false;
+       }
+    }
+@@ -235,7 +235,7 @@
+ 
+    if (!pool->host_memory_base && pool->size) {
+       util_vma_heap_finish(&pool->bo_heap);
+-      util_vma_heap_init(&pool->bo_heap, RADV_POOL_HEAP_OFFSET, pool->size + RADV_POOL_HEAP_OFFSET);
++      util_vma_heap_init(&pool->bo_heap, RADV_POOL_HEAP_OFFSET, pool->size);
+       pool->bo_heap.alloc_high = false;
+    }
+ 
+diff --git a/src/amd/vulkan/radv_descriptor_set.c b/src/amd/vulkan/radv_descriptor_set.c
+--- a/src/amd/vulkan/radv_descriptor_set.c
++++ b/src/amd/vulkan/radv_descriptor_set.c
+@@ -376,7 +376,8 @@
+       if (set->header.size) {
+          uint64_t pool_vma_offset = util_vma_heap_alloc(&pool->bo_heap, set->header.size, 32);
+          if (!pool_vma_offset)
+-            return VK_ERROR_FRAGMENTED_POOL;
++            return set->header.size > pool->bo_heap.free_size ? VK_ERROR_OUT_OF_POOL_MEMORY
++                                                            : VK_ERROR_FRAGMENTED_POOL;
+ 
+          assert(pool_vma_offset >= RADV_POOL_HEAP_OFFSET && pool_vma_offset <= pool->size + RADV_POOL_HEAP_OFFSET);
+          set->header.offset = pool_vma_offset - RADV_POOL_HEAP_OFFSET;
+@@ -452,8 +453,14 @@
+    set->header.size = align(layout_size, 32);
+ 
+    result = radv_alloc_descriptor_pool_entry(device, pool, set);
+-   if (result != VK_SUCCESS)
++   if (result != VK_SUCCESS) {
++      vk_object_base_finish(&set->header.base);
++      if (!pool->host_memory_base)
++         vk_free2(&device->vk.alloc, NULL, set);
++      else
++         pool->host_memory_ptr -= mem_size;
+       return result;
++   }
+ 
+    if (layout->has_immutable_samplers) {
+       for (unsigned i = 0; i < layout->binding_count; ++i) {

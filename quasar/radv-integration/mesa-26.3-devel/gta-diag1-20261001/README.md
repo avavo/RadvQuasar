@@ -1,5 +1,12 @@
 # diag1 — primeira falha de submit/sync, não um fix de gameplay
 
+**Atualização posterior:** Cuphead com diag1 no Ludashi TESTED / FAIL,
+first fault sync.materialize ETIME ~5,08 s. RGBA8 nativo diag1 PASS; GTA
+diag1 segue NOT TESTED. Série vigente 0019 e [diag2](../gta-diag2-20261001/README.md)
+enviado ao telefone; cache externo termina em diag2, não neste addon.
+[Evidência nova e limites](../../../../data/devices/SM-S926B/2026-10-01-cuphead-pool-06/RESULTS.md).
+O restante registra a entrega histórica do diag1 sobre 0018.
+
 Addon de diagnóstico sobre Mesa `26.3.0-devel`
 `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35` + **0001–0018**.
 Não é o patch 0019 e **não entra na série de produção**.

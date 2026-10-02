@@ -26,6 +26,7 @@ SERIES = [
     "rmilayout-default-20261001/0016-rmilayout-default-on.patch",
     "p71f-memory-policy-20261001/0017-p71f-foreign-dmabuf-policy.patch",
     "gta-import-va32-20261001/0018-import-va32.patch",
+    "descriptor-pool-exhaustion-20261001/0019-descriptor-pool-exhaustion.patch",
 ]
 
 

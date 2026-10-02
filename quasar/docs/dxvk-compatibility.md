@@ -1,5 +1,17 @@
 # P7.2 — compatibilidade DX9/DX10/DX11 e DXVK no Xclipse 940
 
+**Vigente: 0019 + diag2.** Cuphead diag1 TESTED / FAIL: primeiro erro
+sync.materialize ETIME ~5,08 s; corrupção constante pelo relato. Pressão de
+memória observada, mas leak/causa do hang OPEN. Native Wrapper + camada BCn
+explícita crashava por pool esgotado reportado como fragmentação/set nulo.
+0019 corrige isso, cleanup e arena; 4 rodadas/40 readbacks/256 MiB PASS.
+220/220 contra 0018 e 210/220 stock, AHB/imports preservados.
+**Esse crash CPU não é o timeout GPU do jogo.** 0019/diag2 gameplay/visual
+NOT TESTED nesta entrega; ZIP completo enviado ao telefone para próximo A/B.
+Nenhum resultado TF/compute image/wave32 anterior promovido por esse fix.
+[Evidência vigente](../../data/devices/SM-S926B/2026-10-01-cuphead-pool-06/RESULTS.md).
+Os parágrafos seguintes são snapshots das rodadas anteriores.
+
 **Últimos jogos no Ludashi / S926B:** Cuphead DX11/x64 e GTA DX9/x86 com
 0018 iniciam, mas há corrupção e device loss nos dois. Stock sem loss na
 janela e sem corrupção pelo relato. Runtimes Proton 11/DXVK 2.3.x, auto/BCn=3

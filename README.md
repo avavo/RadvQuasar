@@ -12,9 +12,20 @@ windows and no artifacts according to the user. This is not stable-gameplay
 or global compatibility PASS. Proton 11 ARM64EC and DXVK 2.3/2.3.1 GPLAsync
 differ from the earlier GameNative runtime; both Ludashi backends use auto/BCn=3.
 All-buffer logs preserved locally; private raw logs are not published.
-Diag1 remains untested in these games. Next user test changes only the ICD
-and captures the first instrumented failure, with Ludashi settings preserved.
+Cuphead diag1 also failed: the first recorded fault is a ~5 s syncobj wait
+timeout. Memory pressure was observed, but a game leak/root cause is unproven.
+Visual corruption is constant according to the user, a separate open symptom.
 [A/B evidence, screenshots and hypotheses](data/devices/SM-S926B/2026-10-01-winlator-games-05/RESULTS.md).
+
+**Current series: 0001–0019.** A native reproducer exposed wrong descriptor
+pool exhaustion reporting and a resulting null-set CPU crash in the installed
+BCn layer. 0019 fixes classification, failure cleanup and arena size; preserves
+real fragmentation. Wrapper + explicitly activated BCn: 40 correct readbacks,
+4 rounds, 256 MiB extra. Regression: 220/220 vs 0018, 210/220 vs Samsung.
+This is **not proof of a Cuphead/GTA hang or visual fix**. Game validation of
+0019/diag2 is pending. The full v0.1.9-diag2 ZIP was sent to the S926B Download
+folder for the user's next test; keep Ludashi settings, change only the ICD.
+[Current evidence, memory snapshots, source and limits](data/devices/SM-S926B/2026-10-01-cuphead-pool-06/RESULTS.md).
 
 **Graphics works.** The Mesa 26.3-devel RADV port with the patch series
 0001–0016 was measured on the SM-S721B (Galaxy S24 FE) and the SM-S926B

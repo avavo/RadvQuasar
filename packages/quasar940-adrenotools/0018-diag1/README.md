@@ -1,7 +1,9 @@
 # Quasar v0.1.8-diag1 — diagnóstico, não correção de gameplay
 
-**Uso no Ludashi:** pacote idêntico, ainda não testado em Cuphead/GTA nesse
-app. Preservar sua baseline auto/BCn=3/Proton 11/DXVK 2.3.x, só trocar ICD.
+**Uso no Ludashi:** Cuphead posteriormente **TESTED / FAIL** com este pacote,
+first fault sync.materialize ETIME ~5,08 s. GTA com diag1 ainda NOT TESTED.
+Próximo pacote é [diag2/0019](../0019-diag2/README.md), fix de pool provado
+nativamente, gameplay/visual pendentes. Preservar auto/BCn=3/runtime, só ICD.
 Após falhar, coletar com `./quasar/scripts/collect-gta-diag.ps1 -Package com.ludashi.benchmark`.
 O default do coletor continua GameNative; não mistura UIDs entre os dois apps.
 [Teste do 0018 puro e imagens](../../../data/devices/SM-S926B/2026-10-01-winlator-games-05/RESULTS.md).
@@ -39,6 +41,6 @@ handles de sync, IBs e arquivo/linha de device/queue loss.
 Compilação, replay e seis testes de parser PASS; logger CPU no S926B PASS
 (256 eventos ordenados, oito falhas sintéticas, errno preservado, dois canais
 idênticos e modo desligado silencioso). ADB voltou e coletor funcionou.
-Execução GPU/GTA com **este** ICD **NOT TESTED**.
+Execução Cuphead com **este** ICD **FAIL**; GTA diagnóstico **NOT TESTED**.
 O 0018 puro já falhou também com `opaque`/descriptorBuffer=0.
 [Evidência e limites](../../../data/devices/SM-S926B/2026-10-01-gta-diag1-04/RESULTS.md).

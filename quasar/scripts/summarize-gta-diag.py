@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-MARKER = re.compile(r"\b(READY version=diag1|FAULT number=\d+|EVENT pid=\d+|HISTORY_BEGIN pid=\d+|HISTORY_END pid=\d+).*"
+MARKER = re.compile(r"\b(READY version=diag[12]\b|FAULT number=\d+|EVENT pid=\d+|HISTORY_BEGIN pid=\d+|HISTORY_END pid=\d+).*"
                     r"$")
 
 

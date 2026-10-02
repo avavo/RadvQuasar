@@ -16,13 +16,19 @@ Read [`current-status.md`](current-status.md) first. The dated
 [`30-current-status-2026-09-07.md`](30-current-status-2026-09-07.md) and earlier
 “not demonstrated” wording are historical and retained as the reasoning trail.
 
-Latest app evidence: [Winlator Ludashi Cuphead/GTA A/B, screenshots and captured logs](../data/devices/SM-S926B/2026-10-01-winlator-games-05/RESULTS.md).
-Two APIs/bitness reach rendering but fail on Quasar 0018; diag1 games remain pending.
+Latest: [Cuphead diag1 fault, memory investigation and proven 0019 pool fix](../data/devices/SM-S926B/2026-10-01-cuphead-pool-06/RESULTS.md).
+Cuphead diag1 fails with syncobj timeout; visual corruption is constant.
+Native BCn CPU crash fixed by 0019; game/visual fix still pending. Full diag2
+ZIP sent to phone. Production 19/102, diagnostic 19+1/107 replay PASS.
+
+Earlier app evidence: [Winlator Ludashi Cuphead/GTA A/B, screenshots and captured logs](../data/devices/SM-S926B/2026-10-01-winlator-games-05/RESULTS.md).
+Two APIs/bitness reach rendering but fail on Quasar 0018.
 
 Latest GTA diagnostic: [diag1 evidence and collection](../data/devices/SM-S926B/2026-10-01-gta-diag1-04/RESULTS.md).
 Opaque/off also failed on 0018; the separate diagnostic package records
 the first instrumented failure. CPU logger/collector pass on the S926B;
-GPU/ICD/GTA diagnostic execution is pending, not a claimed fix.
+Cuphead diagnostic execution was subsequently captured above; GTA diagnostic
+execution remains pending, not a claimed fix.
 
 The [p71e / 0017 source review](../quasar/docs/p71e-source-review-20261001.md)
 consolidates the SM-S721B x86 performance result, its attribution to the

@@ -49,6 +49,11 @@ class DiagnosticSummary(unittest.TestCase):
         report = self.parse("OtherLogger READY version=diag1 unrelated=1\n")
         self.assertEqual(report["status"], "NO_DIAG_MARKERS")
 
+    def test_diag2_baseline_and_no_prefix_match(self):
+        report = self.parse("QUASAR_DIAG READY version=diag2 baseline=0019 pid=12 capacity=256\n"
+                            "QUASAR_DIAG READY version=diag20 baseline=anything\n")
+        self.assertEqual(report["ready_markers"], ["READY version=diag2 baseline=0019 pid=12 capacity=256"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,452 @@
+diff --git a/src/amd/common/ac_linux_drm.c b/src/amd/common/ac_linux_drm.c
+--- a/src/amd/common/ac_linux_drm.c
++++ b/src/amd/common/ac_linux_drm.c
+@@ -8,6 +8,7 @@
+ #include "util/simple_mtx.h"
+ #include "util/os_misc.h"
+ #include "util/os_time.h"
++#include "util/quasar_diag.h"
+ #include "util/u_math.h"
+ #include "util/u_sync_provider.h"
+ #include "ac_gpu_info.h"
+@@ -15,6 +16,7 @@
+ #include "drm-uapi/drm.h"
+ 
+ #include <stdlib.h>
++#include <inttypes.h>
+ #include <time.h>
+ #include <unistd.h>
+ 
+@@ -482,26 +484,46 @@
+ ac_drm_syncobj_wait_materialized(ac_drm_device *dev, uint32_t syncobj)
+ {
+    int64_t abs_timeout = (int64_t)os_time_get_absolute_timeout(5ull * 1000 * 1000 * 1000 /* 5s */);
+-   return dev->p->wait(dev->p, &syncobj, 1, abs_timeout,
+-                       DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
++   uint64_t start = quasar_diag_begin("sync.materialize.begin", "fd=%d handle=%u timeout_ns=%" PRIi64,
++                                     dev->fd, syncobj, abs_timeout);
++   int ret = dev->p->wait(dev->p, &syncobj, 1, abs_timeout,
++                         DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
++   int error = errno;
++   quasar_diag_end("sync.materialize.end", start, ret, error);
++   if (ret)
++      quasar_diag_fault("sync.materialize", ret, error, "fd=%d handle=%u", dev->fd, syncobj);
++   errno = error;
++   return ret;
+ }
+ 
+ int ac_drm_cs_syncobj_export_sync_file(ac_drm_device *dev, uint32_t syncobj, int *sync_file_fd)
+ {
++   quasar_diag_record("sync.export", "fd=%d handle=%u", dev->fd, syncobj);
+    int ret = ac_drm_syncobj_wait_materialized(dev, syncobj);
+    if (ret)
+       return ret;
+-   return dev->p->export_sync_file(dev->p, syncobj, sync_file_fd);
++   ret = dev->p->export_sync_file(dev->p, syncobj, sync_file_fd);
++   if (ret)
++      quasar_diag_fault("sync.export", ret, errno, "fd=%d handle=%u", dev->fd, syncobj);
++   return ret;
+ }
+ 
+ int ac_drm_cs_syncobj_import_sync_file(ac_drm_device *dev, uint32_t syncobj, int sync_file_fd)
+ {
+-   return dev->p->import_sync_file(dev->p, syncobj, sync_file_fd);
++   uint64_t start = quasar_diag_begin("sync.import.begin", "fd=%d handle=%u sync_fd=%d", dev->fd, syncobj, sync_file_fd);
++   int ret = dev->p->import_sync_file(dev->p, syncobj, sync_file_fd);
++   int error = errno;
++   quasar_diag_end("sync.import.end", start, ret, error);
++   if (ret)
++      quasar_diag_fault("sync.import", ret, error, "handle=%u", syncobj);
++   errno = error;
++   return ret;
+ }
+ 
+ int ac_drm_cs_syncobj_export_sync_file2(ac_drm_device *dev, uint32_t syncobj, uint64_t point,
+                                         uint32_t flags, int *sync_file_fd)
+ {
++   quasar_diag_record("sync.export2", "fd=%d handle=%u point=%" PRIu64 " flags=0x%x", dev->fd, syncobj, point, flags);
+    uint32_t binary_handle;
+    int ret;
+ 
+@@ -524,7 +546,15 @@
+ int ac_drm_cs_syncobj_transfer(ac_drm_device *dev, uint32_t dst_handle, uint64_t dst_point,
+                                uint32_t src_handle, uint64_t src_point, uint32_t flags)
+ {
+-   return dev->p->transfer(dev->p, dst_handle, dst_point, src_handle, src_point, flags);
++   uint64_t start = quasar_diag_begin("sync.transfer.begin", "fd=%d dst=%u:%" PRIu64 " src=%u:%" PRIu64 " flags=0x%x",
++                                     dev->fd, dst_handle, dst_point, src_handle, src_point, flags);
++   int ret = dev->p->transfer(dev->p, dst_handle, dst_point, src_handle, src_point, flags);
++   int error = errno;
++   quasar_diag_end("sync.transfer.end", start, ret, error);
++   if (ret)
++      quasar_diag_fault("sync.transfer", ret, error, "dst=%u src=%u", dst_handle, src_handle);
++   errno = error;
++   return ret;
+ }
+ 
+ int ac_drm_cs_syncobj_timeline_wait(ac_drm_device *dev, uint32_t *handles, uint64_t *points,
+@@ -555,9 +585,25 @@
+    cs.in.ctx_id = ctx_id;
+    cs.in.bo_list_handle = bo_list_handle;
+    cs.in.num_chunks = num_chunks;
++   uint64_t start = quasar_diag_begin("ioctl.cs.begin", "fd=%d ctx=%u bo_list=%u chunks=%d", dev->fd, ctx_id,
++                                     bo_list_handle, num_chunks);
++   unsigned diag_ibs = 0;
++   for (int chunk = 0; chunk < num_chunks && diag_ibs < 4; chunk++) {
++      if (chunks[chunk].chunk_id != AMDGPU_CHUNK_ID_IB ||
++          chunks[chunk].length_dw * sizeof(uint32_t) < sizeof(struct drm_amdgpu_cs_chunk_ib))
++         continue;
++      const struct drm_amdgpu_cs_chunk_ib *ib = (const void *)(uintptr_t)chunks[chunk].chunk_data;
++      quasar_diag_record("ioctl.cs.ib", "ctx=%u ip=%u ring=%u va=0x%" PRIx64 " bytes=%u flags=0x%x",
++                         ctx_id, ib->ip_type, ib->ring, (uint64_t)ib->va_start, ib->ib_bytes, ib->flags);
++      diag_ibs++;
++   }
+    r = drm_ioctl_write_read(dev->fd, DRM_AMDGPU_CS, &cs, sizeof(cs));
++   int error = errno;
++   quasar_diag_end("ioctl.cs.end", start, r, error);
+    if (!r && seq_no)
+       *seq_no = cs.out.handle;
++   quasar_diag_record("ioctl.cs.sequence", "ctx=%u sequence=%" PRIu64 " result=%d", ctx_id, (uint64_t)cs.out.handle, r);
++   errno = error;
+    return r;
+ }
+ 
+diff --git a/src/amd/vulkan/radv_queue.c b/src/amd/vulkan/radv_queue.c
+--- a/src/amd/vulkan/radv_queue.c
++++ b/src/amd/vulkan/radv_queue.c
+@@ -21,6 +21,7 @@
+ #include "vk_common_entrypoints.h"
+ #include "vk_semaphore.h"
+ #include "vk_sync.h"
++#include "util/quasar_diag.h"
+ 
+ #include "ac_cmdbuf.h"
+ #include "ac_debug.h"
+@@ -2041,6 +2042,9 @@
+ {
+    struct radv_queue *queue = (struct radv_queue *)vqueue;
+    struct radv_device *device = radv_queue_device(queue);
++   uint64_t start = quasar_diag_begin("radv.submit.begin", "queue=%p family=%u index=%u command_buffers=%u waits=%u signals=%u",
++                                     (void *)queue, queue->vk.queue_family_index, queue->vk.index_in_family,
++                                     submission->command_buffer_count, submission->wait_count, submission->signal_count);
+ 
+    VkResult result = radv_queue_submit_bind_sparse_memory(device, submission);
+    if (result != VK_SUCCESS)
+@@ -2064,7 +2068,12 @@
+        * VK_ERROR_DEVICE_LOST to ensure the clients do not attempt
+        * to submit the same job again to this device.
+        */
++      quasar_diag_end("radv.submit.end", start, result, errno);
++      quasar_diag_fault("radv.submit", result, errno, "command_buffers=%u waits=%u signals=%u",
++                        submission->command_buffer_count, submission->wait_count, submission->signal_count);
+       result = radv_queue_set_lost(queue, "vkQueueSubmit() failed");
++   } else {
++      quasar_diag_end("radv.submit.end", start, result, errno);
+    }
+    return result;
+ }
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c
+@@ -16,6 +16,7 @@
+ #include "tools/radv_debug.h"
+ #include "util/detect_os.h"
+ #include "util/os_time.h"
++#include "util/quasar_diag.h"
+ #include "util/u_memory.h"
+ #include "ac_cmdbuf_cp.h"
+ #include "ac_debug.h"
+@@ -1954,6 +1955,13 @@
+                  r);
+          result = VK_ERROR_UNKNOWN;
+       }
++      int submit_errno = errno;
++      uint64_t reset_flags = 0;
++      int reset_result = ac_drm_cs_query_reset_state2(ctx->ws->dev, ctx->ctx_handle, &reset_flags);
++      quasar_diag_record("ctx.reset.query", "ctx=%u result=%d flags=0x%" PRIx64,
++                         ctx->ctx_handle, reset_result, reset_flags);
++      quasar_diag_fault("winsys.cs.submit", r, submit_errno, "ctx=%u result_vk=%d", ctx->ctx_handle, result);
++      errno = submit_errno;
+    }
+ 
+ error_out:
+diff --git a/src/util/meson.build b/src/util/meson.build
+--- a/src/util/meson.build
++++ b/src/util/meson.build
+@@ -65,6 +65,8 @@
+   'u_idalloc.h',
+   'list.h',
+   'log.c',
++  'quasar_diag.c',
++  'quasar_diag.h',
+   'lut.c',
+   'macros.h',
+   'memstream.c',
+diff --git a/src/util/quasar_diag.c b/src/util/quasar_diag.c
+new file mode 100644
+--- /dev/null
++++ b/src/util/quasar_diag.c
+@@ -0,0 +1,161 @@
++#include "quasar_diag.h"
++#include <errno.h>
++#include <inttypes.h>
++#include <pthread.h>
++#include <stdarg.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/syscall.h>
++#include <time.h>
++#include <unistd.h>
++#ifdef __ANDROID__
++#include <android/log.h>
++#endif
++
++enum { QUASAR_DIAG_EVENTS = 256, QUASAR_DIAG_TEXT = 240 };
++struct quasar_diag_entry {
++   uint64_t sequence;
++   uint64_t time_ns;
++   long thread;
++   char text[QUASAR_DIAG_TEXT];
++};
++static struct quasar_diag_entry history[QUASAR_DIAG_EVENTS];
++static pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
++static pthread_once_t once = PTHREAD_ONCE_INIT;
++static uint64_t sequence;
++static unsigned faults;
++static bool enabled;
++
++static void
++quasar_diag_emit(const char *line)
++{
++   fprintf(stderr, "QUASAR_DIAG %s\n", line);
++#ifdef __ANDROID__
++   __android_log_write(ANDROID_LOG_ERROR, "QUASAR_DIAG", line);
++#endif
++}
++
++static void
++quasar_diag_init(void)
++{
++   const char *option = getenv("QUASAR_DIAG");
++   enabled = !option || strcmp(option, "0");
++   if (enabled) {
++      char line[128];
++      snprintf(line, sizeof(line), "READY version=diag2 baseline=0019 pid=%ld capacity=%u", (long)getpid(), QUASAR_DIAG_EVENTS);
++      quasar_diag_emit(line);
++   }
++}
++
++bool
++quasar_diag_enabled(void)
++{
++   int saved_errno = errno;
++   pthread_once(&once, quasar_diag_init);
++   errno = saved_errno;
++   return enabled;
++}
++
++static uint64_t
++quasar_diag_time(void)
++{
++   int saved_errno = errno;
++   struct timespec time;
++   int result = clock_gettime(CLOCK_MONOTONIC, &time);
++   errno = saved_errno;
++   return result ? 0 : (uint64_t)time.tv_sec * 1000000000ull + time.tv_nsec;
++}
++
++static void
++quasar_diag_record_v(const char *event, const char *format, va_list args)
++{
++   int saved_errno = errno;
++   if (!quasar_diag_enabled())
++      return;
++   char text[QUASAR_DIAG_TEXT] = {0};
++   size_t prefix = (size_t)snprintf(text, sizeof(text), "%s ", event);
++   if (prefix < sizeof(text))
++      vsnprintf(text + prefix, sizeof(text) - prefix, format, args);
++   pthread_mutex_lock(&mutex);
++   struct quasar_diag_entry *entry = &history[sequence % QUASAR_DIAG_EVENTS];
++   entry->sequence = ++sequence;
++   entry->time_ns = quasar_diag_time();
++   entry->thread = syscall(SYS_gettid);
++   memcpy(entry->text, text, sizeof(text));
++   entry->text[sizeof(entry->text) - 1] = 0;
++   pthread_mutex_unlock(&mutex);
++   errno = saved_errno;
++}
++
++void
++quasar_diag_record(const char *event, const char *format, ...)
++{
++   va_list args;
++   va_start(args, format);
++   quasar_diag_record_v(event, format, args);
++   va_end(args);
++}
++
++uint64_t
++quasar_diag_begin(const char *event, const char *format, ...)
++{
++   if (!quasar_diag_enabled())
++      return 0;
++   uint64_t start = quasar_diag_time();
++   va_list args;
++   va_start(args, format);
++   quasar_diag_record_v(event, format, args);
++   va_end(args);
++   return start;
++}
++
++void
++quasar_diag_end(const char *event, uint64_t start, int result, int error)
++{
++   if (start)
++      quasar_diag_record(event, "result=%d errno=%d elapsed_ns=%" PRIu64, result, result ? error : 0, quasar_diag_time() - start);
++}
++
++void
++quasar_diag_fault(const char *event, int result, int error, const char *format, ...)
++{
++   int saved_errno = errno;
++   if (!quasar_diag_enabled())
++      return;
++   char reason[QUASAR_DIAG_TEXT];
++   va_list args;
++   va_start(args, format);
++   vsnprintf(reason, sizeof(reason), format, args);
++   va_end(args);
++   struct quasar_diag_entry snapshot[QUASAR_DIAG_EVENTS];
++   unsigned count = 0;
++   uint64_t last;
++   pthread_mutex_lock(&mutex);
++   unsigned number = ++faults;
++   last = sequence;
++   if (number == 1) {
++      count = sequence < QUASAR_DIAG_EVENTS ? (unsigned)sequence : QUASAR_DIAG_EVENTS;
++      for (unsigned i = 0; i < count; i++)
++         snapshot[i] = history[(sequence - count + i) % QUASAR_DIAG_EVENTS];
++   }
++   pthread_mutex_unlock(&mutex);
++   if (number <= 8) {
++      char line[512];
++      snprintf(line, sizeof(line), "FAULT number=%u pid=%ld mono_ns=%" PRIu64 " event=%s result=%d errno=%d reason=%s",
++               number, (long)getpid(), quasar_diag_time(), event, result, error, reason);
++      quasar_diag_emit(line);
++      if (number == 1) {
++         snprintf(line, sizeof(line), "HISTORY_BEGIN pid=%ld count=%u last_sequence=%" PRIu64, (long)getpid(), count, last);
++         quasar_diag_emit(line);
++         for (unsigned i = 0; i < count; i++) {
++            snprintf(line, sizeof(line), "EVENT pid=%ld seq=%" PRIu64 " mono_ns=%" PRIu64 " tid=%ld %s",
++                     (long)getpid(), snapshot[i].sequence, snapshot[i].time_ns, snapshot[i].thread, snapshot[i].text);
++            quasar_diag_emit(line);
++         }
++         snprintf(line, sizeof(line), "HISTORY_END pid=%ld", (long)getpid());
++         quasar_diag_emit(line);
++      }
++   }
++   errno = saved_errno;
++}
+diff --git a/src/util/quasar_diag.h b/src/util/quasar_diag.h
+new file mode 100644
+--- /dev/null
++++ b/src/util/quasar_diag.h
+@@ -0,0 +1,10 @@
++#ifndef QUASAR_DIAG_H
++#define QUASAR_DIAG_H
++#include <stdbool.h>
++#include <stdint.h>
++bool quasar_diag_enabled(void);
++uint64_t quasar_diag_begin(const char *event, const char *format, ...) __attribute__((format(printf, 2, 3)));
++void quasar_diag_record(const char *event, const char *format, ...) __attribute__((format(printf, 2, 3)));
++void quasar_diag_end(const char *event, uint64_t start, int result, int error);
++void quasar_diag_fault(const char *event, int result, int error, const char *format, ...) __attribute__((format(printf, 4, 5)));
++#endif
+diff --git a/src/vulkan/runtime/vk_device.c b/src/vulkan/runtime/vk_device.c
+--- a/src/vulkan/runtime/vk_device.c
++++ b/src/vulkan/runtime/vk_device.c
+@@ -37,6 +37,7 @@
+ #include "util/compiler.h"
+ #include "util/detect_os.h"
+ #include "util/u_debug.h"
++#include "util/quasar_diag.h"
+ #include "util/hash_table.h"
+ #include "util/perf/cpu_trace.h"
+ #include "util/ralloc.h"
+@@ -438,6 +439,13 @@
+ 
+    va_list ap;
+    va_start(ap, msg);
++   va_list diagnostic_args;
++   va_copy(diagnostic_args, ap);
++   char diagnostic_message[256];
++   vsnprintf(diagnostic_message, sizeof(diagnostic_message), msg, diagnostic_args);
++   va_end(diagnostic_args);
++   quasar_diag_fault("vk.device.lost", VK_ERROR_DEVICE_LOST, errno, "file=%s line=%d message=%s", file, line,
++                     diagnostic_message);
+    __vk_errorv(device, VK_ERROR_DEVICE_LOST, file, line, msg, ap);
+    va_end(ap);
+ 
+diff --git a/src/vulkan/runtime/vk_drm_syncobj.c b/src/vulkan/runtime/vk_drm_syncobj.c
+--- a/src/vulkan/runtime/vk_drm_syncobj.c
++++ b/src/vulkan/runtime/vk_drm_syncobj.c
+@@ -24,12 +24,14 @@
+ #include "vk_drm_syncobj.h"
+ 
+ #include <sched.h>
++#include <inttypes.h>
+ #include <xf86drm.h>
+ 
+ #include "drm-uapi/drm.h"
+ 
+ #include "util/libsync.h"
+ #include "util/os_time.h"
++#include "util/quasar_diag.h"
+ #include "util/u_sync_provider.h"
+ 
+ #include "vk_device.h"
+@@ -326,6 +328,11 @@
+       syncobj_wait_flags |= DRM_SYNCOBJ_WAIT_FLAGS_WAIT_ALL;
+ 
+    int err;
++   uint64_t start = quasar_diag_begin("sync.wait.begin", "count=%u timeline=%u flags=0x%x timeout_ns=%" PRIu64,
++                                     wait_count, has_timeline, syncobj_wait_flags, abs_timeout_ns);
++   for (uint32_t i = 0; i < MIN2(wait_count, 4u); i++)
++      quasar_diag_record("sync.wait.handle", "handle=%u point=%" PRIu64 " pending=%u",
++                         handles[i], wait_values[i], !!(wait_flags & VK_SYNC_WAIT_PENDING));
+    if (wait_count == 0) {
+       err = 0;
+    } else if (wait_flags & VK_SYNC_WAIT_PENDING) {
+@@ -350,6 +357,11 @@
+                                NULL /* first_signaled */);
+    }
+ 
++   int wait_errno = errno;
++   quasar_diag_end("sync.wait.end", start, err, wait_errno);
++   if (err && wait_errno != ETIME)
++      quasar_diag_fault("sync.wait", err, wait_errno, "count=%u timeline=%u", wait_count, has_timeline);
++   errno = wait_errno;
+    STACK_ARRAY_FINISH(handles);
+    STACK_ARRAY_FINISH(wait_values);
+ 
+diff --git a/src/vulkan/runtime/vk_queue.c b/src/vulkan/runtime/vk_queue.c
+--- a/src/vulkan/runtime/vk_queue.c
++++ b/src/vulkan/runtime/vk_queue.c
+@@ -25,6 +25,7 @@
+ 
+ #include "util/perf/cpu_trace.h"
+ #include "util/u_debug.h"
++#include "util/quasar_diag.h"
+ #include <inttypes.h>
+ 
+ #include "vk_alloc.h"
+@@ -130,6 +131,8 @@
+    va_start(ap, msg);
+    vsnprintf(queue->_lost.error_msg, sizeof(queue->_lost.error_msg), msg, ap);
+    va_end(ap);
++   quasar_diag_fault("vk.queue.lost", VK_ERROR_DEVICE_LOST, errno, "file=%s line=%d message=%s", file, line,
++                     queue->_lost.error_msg);
+ 
+    p_atomic_inc(&queue->base.device->_lost.lost);
+ 

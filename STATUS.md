@@ -1,5 +1,19 @@
 # Quasar — Project Status
 
+> 2026-10-01 (0019 + diag2 / S926B): **descriptor pool fix PROVEN**.
+> 0018 retornava fragmentação no esgotamento; camada BCn instalada crashava
+> atualizando set nulo. 0019 corrige retorno/cleanup/arena; BC1/BC3 + RGBA8,
+> 4 rodadas, 256 MiB extras, 40 readbacks wrong=0/guards=0.
+> 220/220 versus 0018, 210/220 stock, AHB 14/14, imports e triângulos PASS.
+> Cuphead diag1 **TESTED / FAIL**, primeiro erro sync.materialize ETIME ~5,08 s.
+> Pressão de memória observada; leak e causa do hang OPEN. Artefato é constante.
+> **Não confundir timeout do jogo com crash CPU do probe.** 0019/diag2 jogos
+> NOT TESTED; ZIP diag2 completo enviado ao Download do aparelho para teste.
+> Série atual 0001–0019, addon diag2 separado, replay 19/102 e 19+1/107 PASS.
+> [Evidência vigente](data/devices/SM-S926B/2026-10-01-cuphead-pool-06/RESULTS.md).
+>
+> As entradas abaixo preservam o estado das rodadas anteriores.
+
 > 2026-10-01 (Winlator Ludashi / S926B): Cuphead DX11/x64 e GTA DX9/x86
 > iniciam/renderizam com 0018, mas **DEVICE_LOST confirmado nos dois** e
 > screenshots mostram corrupção. Stock sem loss nas janelas, sem artefatos

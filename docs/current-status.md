@@ -9,7 +9,25 @@ Workspace canônico `C:/Users/usuario/Documents/Quasar`; o caminho
 foi restaurado como junction para o canônico. Ambos acessam os mesmos
 arquivos/Git, portanto documentos e código ficam alinhados automaticamente.
 
-## Winlator Ludashi: Cuphead DX11/x64 e GTA DX9/x86 — device loss nos dois
+## 0019: descriptor pool corrigido; diag2 enviado, jogo ainda pendente
+
+Série atual **0001–0019**, replay 19/102 PASS. Esgotamento devolvia
+FRAGMENTED_POOL; a camada BCn instalada usava set nulo e crashava no probe.
+0019 corrige retorno, cleanup e tamanho da arena; fragmentação real preservada.
+Wrapper + BCn explícito: 40 readbacks corretos em 4 rodadas/256 MiB extras.
+220/220 versus 0018, 210/220 Samsung, AHB/imports/triângulos preservados.
+
+Cuphead **diag1 TESTED / FAIL**: primeiro erro ETIME de sync.materialize
+~5,08 s, depois device loss. Corrupção constante pelo relato, não apenas
+efeito do hang. Pressão de memória observada, leak e causa física OPEN.
+Crash CPU BCn reproduzido é distinto do timeout GPU do jogo.
+0019/diag2 gameplay, artefato e execução GPU do addon **NOT TESTED** ao fechar.
+ZIP diag2 enviado ao Download do S926B; ID **Quasar-v0.1.9-diag2**, manter
+baseline Ludashi auto/BCn=3 e runtime, trocar só ICD e capturar com ADB.
+[Evidência vigente, hashes e pendências](../data/devices/SM-S926B/2026-10-01-cuphead-pool-06/RESULTS.md).
+As seções seguintes são snapshots históricos, não o índice vigente.
+
+## Histórico Ludashi: Cuphead DX11/x64 e GTA DX9/x86 — device loss nos dois
 
 Quasar 0018 identificado por hash: dois jogos iniciam, mas ambos têm
 `VK_ERROR_DEVICE_LOST`; três screenshots mostram corrupção. Stock sem loss

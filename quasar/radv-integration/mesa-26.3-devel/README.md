@@ -5,14 +5,14 @@ Base: official Mesa main commit
 2026-09-19. This is an exact development snapshot, not a released Mesa 26.3.0
 tag.
 
-## Patch series (current: 0001–0018, ICD `0018`)
+## Patch series (current: 0001–0019, ICD `0019`)
 
-Separate [diag1 addon](gta-diag1-20261001/README.md) / Quasar-v0.1.8-diag1:
-first observed submit/sync/device-loss failure, enabled by default. **Not
-part of this production series**, not a new gameplay fix. Build/replay/parser
-checks and CPU logger/collector pass on the S926B; ICD/GTA diagnostic execution
-NOT TESTED. Opaque/off
-also failed with production 0018. [Current diagnostic evidence](../../../data/devices/SM-S926B/2026-10-01-gta-diag1-04/RESULTS.md).
+Separate [diag2 addon](gta-diag2-20261001/README.md) / Quasar-v0.1.9-diag2:
+same first-failure recorder as diag1, now on production 0019. **Not part of
+this series**, not patch 0020. Replay/build/parser/ZIP PASS; diag2 GPU/game
+execution NOT TESTED at delivery. Cuphead diag1 failed with a syncobj timeout.
+0019 fixes a distinct, native BCn CPU crash; no game/visual fix claimed.
+[Current evidence](../../../data/devices/SM-S926B/2026-10-01-cuphead-pool-06/RESULTS.md).
 
 Apply in this order to a clean checkout of the base commit. Each folder's
 README has the evidence; the "Status" column is the classification recorded
@@ -38,6 +38,7 @@ there, on the device named.
 | 0016 | [`rmilayout-default-20261001/`](rmilayout-default-20261001/README.md) | `CB_RMI_GL2_CACHE_CONTROL` in the 940's layout by default (`0x00800040`, as stock); `RADV_XCLIPSE_RMILAYOUT=11` restores 0007 | PROVEN on SM-S926B: register equals stock, Level 1 220/220 vs 0015, compute unchanged |
 | 0017 | [`p71f-memory-policy-20261001/`](p71f-memory-policy-20261001/README.md) | Reconstruct p71e foreign DMA_BUF / host-visible AHB policy, preserve opaque and 0016/RMILAYOUT | PROVEN API/GPU/regressions on SM-S926B; 32-bit game FPS NOT TESTED |
 | 0018 | [`gta-import-va32-20261001/`](gta-import-va32-20261001/README.md) | Preserve selected 32-bit GPU VA window on FD imports on 940; reject bad high32 before mapping | PROVEN native descriptor heap; regressions preserved. GTA still FAIL with descriptorBuffer=1 and =0 |
+| 0019 | [`descriptor-pool-exhaustion-20261001/`](descriptor-pool-exhaustion-20261001/README.md) | Correct pool exhaustion reporting, failure cleanup and arena size | PROVEN native pool and installed Wrapper/BCn on S926B; 220/220 vs 0018; games pending |
 
 `p63-in-progress-20260922/0001-p63-experiments-as-found.patch` is a historical
 record of an uncommitted tree, **not** part of the series: `0002` already
@@ -74,15 +75,25 @@ git apply $D/p71-level2-20260929/0015-p71b-honest-bc-feature.patch
 git apply $D/rmilayout-default-20261001/0016-rmilayout-default-on.patch
 git apply $D/p71f-memory-policy-20261001/0017-p71f-foreign-dmabuf-policy.patch
 git apply $D/gta-import-va32-20261001/0018-import-va32.patch
+git apply $D/descriptor-pool-exhaustion-20261001/0019-descriptor-pool-exhaustion.patch
 ```
 
 Build options: those of `../../scripts/build-jim-radv-reference.ps1`, plus
 `libdrm/expat/zlib:default_library=static` and `b_ndebug=true` (see
-[`quasar/BUILDING.md`](../../BUILDING.md#icd-gráfico-atual--série-00010018)).
+[`quasar/BUILDING.md`](../../BUILDING.md#icd-gráfico-atual--série-00010019)).
 
 ## Verification record (2026-10-01)
 
-Latest **0001–0018** replay: 18 patches/100 paths match the compiled tree.
+Latest **0001–0019** replay: 19 patches/102 paths match the production tree.
+Pool exhaustion and real fragmentation distinguished; Wrapper + explicitly
+activated installed BCn: 4 rounds, 256 MiB extra, 40 correct readbacks.
+0018 vs 0019 220/220, Samsung vs 0019 210/220; triangle 3/3 per ICD, AHB
+14/14, opaque/native-DMA PASS. Dedicated ABI/P5/P6/P7.2 not rerun this round.
+The current external cache ends in 19 + diag2, verified 19+1/107; pure
+0019 outputs are separate. Cuphead/GTA on 0019/diag2 remain pending.
+[0019 evidence](../../../data/devices/SM-S926B/2026-10-01-cuphead-pool-06/RESULTS.md).
+
+Earlier **0001–0018** replay: 18 patches/100 paths match the compiled tree.
 Imported descriptor heap now dispatches at three offsets, wrong=0/guards=0.
 Native descriptor matrix: 13 PASS/1 SKIP; 0017 vs 0018 220/220, stock vs
 0018 210/220; triangle/AHB/ABI/P6 and P7.2 profiles unchanged. GTA lost the

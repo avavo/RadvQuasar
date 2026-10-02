@@ -8,18 +8,19 @@ selecionado por `-MesaSource`, `-MesaArchive` e `-MesaBuild`. O NDK padrão é
 `C:\Users\usuario\android-ndk-r29` via `$env:USERPROFILE/android-ndk-r29`.
 Novos outputs e relatórios devem sempre usar nomes inéditos.
 
-## Build diagnóstico GTA diag1 — separado da produção
+## Build diagnóstico diag2 — separado da produção 0019
 
 O coletor também aceita `-Package com.ludashi.benchmark`; nesse caso não
 tenta o Wine log público do GameNative, salvo `-WineLog <path>` explícito.
 Resumo offline dos jogos: `scripts/summarize-winlator-log.py <logcat> <out.json>`.
-Sem novo build de ICD/ZIP: [Ludashi, imagens e baseline](../data/devices/SM-S926B/2026-10-01-winlator-games-05/RESULTS.md).
+[Evidência vigente e novos ZIPs](../data/devices/SM-S926B/2026-10-01-cuphead-pool-06/RESULTS.md).
 
-Série de produção continua 0001–0018. O [addon diag1](radv-integration/mesa-26.3-devel/gta-diag1-20261001/README.md)
-é aplicado depois, apenas para o ZIP Quasar-v0.1.8-diag1. Replay:
-`scripts/verify-diag-addon.py <mesa> <fresh.json>`, 18+1/105 PASS.
+Série de produção **0001–0019**. O [addon diag2](radv-integration/mesa-26.3-devel/gta-diag2-20261001/README.md)
+é aplicado depois, apenas para o ZIP Quasar-v0.1.9-diag2. Replay:
+`scripts/verify-diag-addon.py <mesa> <fresh.json> --addon diag2`, 19+1/107 PASS.
+Sem o argumento, o verificador mantém a série histórica diag1/18+1.
 O verificador normal é somente para a árvore sem addon. O cache externo
-mesa263-p71b-src/build-mesa263-p71b desta máquina agora contém diag1.
+mesa263-p71b-src/build-mesa263-p71b desta máquina agora contém **diag2**.
 Manter essa distinção antes de novos builds de produção.
 
 NDK/API/opções Mesa anteriores preservados; build incremental final sem
@@ -27,13 +28,14 @@ warnings C/link. Regeneração Meson teve avisos de ambiente/cross e precisou
 Mako/PyYAML/MarkupSafe no output local ignorado `build-gta-diag1-20261001/python-deps`.
 Adicionar esse diretório ao PYTHONPATH junto ao build-deps anterior e usar
 o Ninja nativo em `build-deps/ninja/data/bin/ninja.exe`, não seu launcher Python.
-Selftest C compilado com Werror e executado no S926B PASS, só CPU;
-coletor PASS. ICD/GTA diagnóstico NOT TESTED.
-[Hashes e escopo](../data/devices/SM-S926B/2026-10-01-gta-diag1-04/RESULTS.md).
+Selftest anterior diag1 no S926B PASS, só CPU; Cuphead diag1 posteriormente
+FAIL com syncobj timeout. Diag2 só muda o banner do addon, além da base 0019;
+compilação/replay/parser/ZIP PASS, **execução GPU diag2 NOT TESTED** nesta entrega.
+23 testes host PASS. Não confundir regressão 0019 puro com prova do addon.
 
-## ICD gráfico atual — série 0001–0018
+## ICD gráfico atual — série 0001–0019
 
-O ICD atual (`0018`; Nível 2 histórico medido antes do 0017) é o Mesa oficial
+O ICD atual (`0019`; Nível 2 histórico medido antes do 0017) é o Mesa oficial
 `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35` mais a série de patches de
 [`radv-integration/mesa-26.3-devel/`](radv-integration/mesa-26.3-devel/README.md).
 Os comandos exatos de aplicação estão nesse README; dois detalhes que
@@ -43,7 +45,16 @@ quebram o build se esquecidos:
   `p63-in-progress-20260922/` para `src/amd/vulkan/` antes do 0003;
 - o 0014 só aplica com `git apply --recount`.
 
-O 0018 propaga a janela GPU 32-bit aos imports FD no 940. 18 patches/100
+O 0019 corrige retorno de esgotamento/cleanup/arena de descriptor pools.
+Replay 19/102 PASS; 220/220 contra 0018, 210/220 stock, AHB/imports/triângulos
+PASS. Wrapper + BCn explícito: 40 readbacks/4 rodadas/256 MiB extras corretos.
+Build dos probes: `scripts/build-image-memory-probe.ps1 -Output <novo>`;
+runners de imagens, Wrapper e regressão em `scripts/run-*-device.sh`.
+Não executar probes concorrentes a jogos nem continuar após erro GPU.
+GPU/gameplay diag2 e correção visual/hang **NOT TESTED** nesta entrega.
+[Fonte, ambiente, manifests e limites](../data/devices/SM-S926B/2026-10-01-cuphead-pool-06/RESULTS.md).
+
+Histórico 0018: propaga a janela GPU 32-bit aos imports FD no 940. 18 patches/100
 arquivos no replay, regressão 220/220 contra 0017. Probe e comandos em
 [0018](radv-integration/mesa-26.3-devel/gta-import-va32-20261001/README.md).
 Pacote stripped 0.1.8 separado em Downloads; não é fix de GTA comprovado.
