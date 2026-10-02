@@ -8,6 +8,24 @@ selecionado por `-MesaSource`, `-MesaArchive` e `-MesaBuild`. O NDK padrão é
 `C:\Users\usuario\android-ndk-r29` via `$env:USERPROFILE/android-ndk-r29`.
 Novos outputs e relatórios devem sempre usar nomes inéditos.
 
+## Build diagnóstico GTA diag1 — separado da produção
+
+Série de produção continua 0001–0018. O [addon diag1](radv-integration/mesa-26.3-devel/gta-diag1-20261001/README.md)
+é aplicado depois, apenas para o ZIP Quasar-v0.1.8-diag1. Replay:
+`scripts/verify-diag-addon.py <mesa> <fresh.json>`, 18+1/105 PASS.
+O verificador normal é somente para a árvore sem addon. O cache externo
+mesa263-p71b-src/build-mesa263-p71b desta máquina agora contém diag1.
+Manter essa distinção antes de novos builds de produção.
+
+NDK/API/opções Mesa anteriores preservados; build incremental final sem
+warnings C/link. Regeneração Meson teve avisos de ambiente/cross e precisou
+Mako/PyYAML/MarkupSafe no output local ignorado `build-gta-diag1-20261001/python-deps`.
+Adicionar esse diretório ao PYTHONPATH junto ao build-deps anterior e usar
+o Ninja nativo em `build-deps/ninja/data/bin/ninja.exe`, não seu launcher Python.
+Selftest C compilado com Werror e executado no S926B PASS, só CPU;
+coletor PASS. ICD/GTA diagnóstico NOT TESTED.
+[Hashes e escopo](../data/devices/SM-S926B/2026-10-01-gta-diag1-04/RESULTS.md).
+
 ## ICD gráfico atual — série 0001–0018
 
 O ICD atual (`0018`; Nível 2 histórico medido antes do 0017) é o Mesa oficial

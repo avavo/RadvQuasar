@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar-v0.1.8-diag1",
+  "description": "Diagnostic 0018: first-failure sync/submit flight recorder. Not a gameplay fix; tracing enabled by default.",
+  "author": "Avavo, Soula",
+  "packageVersion": "1",
+  "vendor": "Samsung, AMD",
+  "driverVersion": "Mesa 26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

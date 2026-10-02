@@ -16,6 +16,11 @@ Read [`current-status.md`](current-status.md) first. The dated
 [`30-current-status-2026-09-07.md`](30-current-status-2026-09-07.md) and earlier
 “not demonstrated” wording are historical and retained as the reasoning trail.
 
+Latest GTA diagnostic: [diag1 evidence and collection](../data/devices/SM-S926B/2026-10-01-gta-diag1-04/RESULTS.md).
+Opaque/off also failed on 0018; the separate diagnostic package records
+the first instrumented failure. CPU logger/collector pass on the S926B;
+GPU/ICD/GTA diagnostic execution is pending, not a claimed fix.
+
 The [p71e / 0017 source review](../quasar/docs/p71e-source-review-20261001.md)
 consolidates the SM-S721B x86 performance result, its attribution to the
 ported memory fix, implementation differences and pending SM-S926B game validation.

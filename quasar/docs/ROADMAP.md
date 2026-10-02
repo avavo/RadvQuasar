@@ -54,9 +54,16 @@ Atualizado em 2026-10-01. O caminho gráfico (RADV + ACO) está na seção
 Série vigente **0001–0018**: import FD do descriptor heap GPU 32-bit
 corrigido e PROVEN no S926B, 13 PASS/1 SKIP; 220/220 contra 0017,
 210/220 stock, ABI/P6/AHB intactos. **GTA continua FAIL** no 0018 com
-descriptor buffers ativos e efetivamente desligados. Próximo fator isolado:
-auto × opaque mantendo 0018/off, ainda não coletado.
+descriptor buffers ativos e efetivamente desligados. Auto × opaque mantendo
+0018/off também foi coletado e falhou (12,082 s do reset ao loss).
 [Fix e testes do jogo](../../data/devices/SM-S926B/2026-10-01-gta-import-va32-03/RESULTS.md).
+
+**Próximo: primeira falha observável, não outro workaround cego.** Addon
+diag1/ZIP Quasar-v0.1.8-diag1 separado, logger 256 eventos + raw erro/errno,
+duração/sync/IBs/origem da perda de device. Compilação/replay/parser e logger
+CPU/coletor no S926B PASS; execução ICD/GTA NOT TESTED. Selecionar o novo ID mantendo
+opaque/off e usar coletor sem fechar jogo. Produção permanece 0001–0018.
+[Instrumentação e critério de captura](../../data/devices/SM-S926B/2026-10-01-gta-diag1-04/RESULTS.md).
 
 Feito no SM-S721B com a série de patches 0001–0015 e confirmado no SM-S926B
 com um build só do repositório (mais o 0016), mantendo as matrizes compute
@@ -85,7 +92,7 @@ inicia com Proton 10 ARM64EC-2 / DXVK 2.7.1 GPLAsync, mostra 3D e congela.
 DXVK info confirma device loss em dois lançamentos; Samsung capturado
 continua após reset D3D9, sem loss na janela. Present/BadImplementation
 existe nos dois. O A/B posterior no 0018 desligou de fato descriptor buffers
-e também falhou; próximo é auto × opaque separadamente.
+e também falhou; opaque/off foi coletado depois e também falhou.
 Há fix nativo de import, mas não fix nem PASS de gameplay/FPS estável.
 [Diagnóstico](../../data/devices/SM-S926B/2026-10-01-gta-sa-dxvk-info-02/RESULTS.md).
 [Revisão da fonte e escopo](p71e-source-review-20261001.md).

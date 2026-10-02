@@ -1,5 +1,25 @@
 # Quasar — estado consolidado do port
 
+## diag1 (2026-10-01): opaque/off também FAIL; primeira falha instrumentada
+
+**GTA SA / 0018: TESTED / FAIL também com opaque + descriptorBuffer=0.**
+ID e feature efetiva confirmados; device loss 12,082 s após Device reset.
+Off e opaque não resolveram. Causa primária OPEN; não repetir como pendentes.
+
+Build **Quasar-v0.1.8-diag1** separada: ring de 256 eventos, dump na primeira
+falha de submit/sync/device loss, retorno bruto/errno/duração, handles, IBs
+e arquivo/linha do erro. Logs em stderr/logcat, ligados por padrão.
+Não é novo fix, não muda timeouts/features, não entra na série 0001–0018.
+Compilação, ZIP, replay 18+1/105, parser 6/6 e sintaxe coletor PASS.
+ADB voltou: logger CPU no S926B **PASS**, ligado/desligado, errno preservado,
+256 eventos ordenados/oito falhas sintéticas, stderr/logcat iguais; coletor PASS.
+ICD/GTA diagnóstico **NOT TESTED**. Regressores GPU do 0018 não provam o addon.
+ZIP `Downloads/AMD_RADV_Quasar_v0.1.8-diag1.zip`, produção preservada.
+Próximo: selecionar o ID novo, manter opaque/off e capturar a primeira falha
+com `quasar/scripts/collect-gta-diag.ps1`; sem fechar jogo/limpar logcat.
+[Controle, fonte, hashes e limites](data/devices/SM-S926B/2026-10-01-gta-diag1-04/RESULTS.md).
+As entradas abaixo são snapshots anteriores, não controles ainda pendentes.
+
 ## 0018 (2026-10-01): import FD 32-bit corrigido; GTA continua FAIL
 
 **Série vigente 0001–0018**, Mesa `26.3.0-devel` `e1f3f372`.
@@ -14,7 +34,8 @@ por ICD, AHB 14/14, ABI 9/3/0, P6 35/2/0, P7.2 com os mesmos limites.
 **GTA SA / 0018: TESTED / FAIL com descriptorBuffer=1 e =0.** Segundo
 lançamento confirma que o DXVK leu `DXVK_CONFIG` corretamente e ainda perdeu
 o device 11,407 s após reset. Off sozinho não resolve; o fix nativo não é
-atribuído ao hang. Próximo A/B: manter 0018/off e mudar apenas auto → opaque.
+atribuído ao hang. O A/B auto → opaque proposto nesta rodada falhou depois;
+o resultado e o addon diagnóstico estão na entrada diag1 acima.
 ZIP novo `Downloads/AMD_RADV_Quasar_v0.1.8.zip`; 0.1.7 preservado.
 Repo local `Documents/xclipse` inspecionado: SGPU/timeout estático analisado,
 sem root/flash e sem tratar comentário stale como prova do watchdog instalado.

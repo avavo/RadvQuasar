@@ -26,7 +26,9 @@ Não anunciar correção de gameplay ou compatibilidade geral.
 Para diagnóstico do jogo, a variável é **nome `DXVK_CONFIG`**, valor
 `dxvk.enableDescriptorBuffer = False`. Não criar uma variável chamada
 `dxvk.enableDescriptorBuffer`; verificar `descriptorBuffer : 0` no novo
-lançamento. Desativar sozinho já foi testado e falhou; próximo fator
-isolado é Memory Resource Type `auto` × `opaque`.
+lançamento. Desativar sozinho já foi testado e falhou; Memory Resource
+Type `opaque` com buffers off foi coletado depois e também falhou.
+Agora há [pacote diag1 separado](../0018-diag1/README.md) para registrar
+a primeira falha, mantendo a configuração. Este ZIP 0018 não foi alterado.
 O texto pending do meta reflete o momento de geração do ZIP; os testes
 do usuário ocorreram depois. Não houve reempacotamento após o teste.

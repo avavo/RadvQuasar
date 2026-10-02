@@ -43,8 +43,17 @@ Quasar=1/Samsung=0. O teste posterior off no 0018 também falhou (§0ze).
 **0018 (§0ze): import FD na janela GPU 32-bit PROVEN.** Descriptor matrix
 13 PASS/1 SKIP; 220/220 contra 0017, 210/220 stock, ABI/P6/AHB intactos.
 GTA retestado com 0018: **FAIL com descriptorBuffer=1 e =0 efetivo**.
-Off sozinho não resolve. Próximo controle auto × opaque ainda não coletado.
+Off sozinho não resolve. O controle auto × opaque posterior também falhou.
 As notas §0zc–§0zd são snapshots anteriores a esse teste.
+
+**diag1: opaque/off TESTED / FAIL; observabilidade IMPLEMENTED / NOT PROVEN.**
+Device loss 12,082 s após reset com opaque/descriptorBuffer=0 confirmado.
+Pacote diagnóstico separado, ring 256 eventos, dump da primeira falha
+submit/sync/device loss com retorno bruto/errno/duração, handles/IBs e origem.
+Compilação, ZIP, replay 18+1/105, seis testes parser e logger CPU/coletor no
+S926B PASS. Execução ICD/GTA NOT TESTED. Não é fix nem PASS GPU do
+addon. Produção 0001–0018 e regressão anterior preservadas.
+[Captura, fonte e limites](../../data/devices/SM-S926B/2026-10-01-gta-diag1-04/RESULTS.md).
 
 ## 0. Onde o triângulo morre (medido)
 
@@ -1602,17 +1611,41 @@ Replay 18 patches/100 arquivos, RMILAYOUT e política 0017 preservados.
 loss às 20:05:35.653; segundo lançamento lê `DXVK_CONFIG` e =0, mas loss
 às 20:10:14.435 (11,407 s após reset D3D9). Off sozinho não resolve.
 Retorno breve relatado ao tirar print não demonstra recovery do VkDevice.
-Próximo A/B auto × opaque mantendo 0018/off, ainda não coletado.
+O A/B auto × opaque proposto aqui foi coletado depois e também falhou (§0zf).
 Fonte SGPU em `Documents/xclipse` analisada, não identificada como firmware
 instalado; comentário de timeout stale não é prova de watchdog de 10 s.
 [Fix, matrizes, kernel, pacote e dois testes GTA](../../data/devices/SM-S926B/2026-10-01-gta-import-va32-03/RESULTS.md).
 
+## 0zf. GTA opaque/off FAIL; diag1 registra primeira falha
+
+Quasar 0018, opaque e descriptorBuffer=0 efetivo: loss 12,082 s após
+Device reset. Auto/off e auto/on também falharam. Root cause OPEN.
+Não retestar esses controles como se ainda faltassem.
+
+Addon separado sobre 0001–0018: histórico 256 eventos em RAM, dump na
+primeira falha instrumentada, até oito marcadores por processo. Retorno
+bruto/errno/duração de submit e sync, handles/points, até quatro IBs,
+arquivo/linha de queue/device loss e consulta de reset após submit falhar.
+stderr/logcat ERROR, ligado por padrão. Não muda timeouts/features/PM4;
+não é fix de GTA nem garantia de VM-fault/shader culpado. Pode não despejar
+o ring se a chamada nunca retornar erro ou o processo morrer abruptamente.
+
+Compilação, ZIP, replay 18+1/105, parser 6/6 e verificador do selftest 4/4 PASS.
+Selftest CPU no S926B ligado/desligado exit 0: 256 eventos ordenados,
+errno preservado, oito falhas sintéticas, canais stderr/logcat equivalentes.
+Coletor real PASS; captura atual sem marcadores diag1 do GameNative.
+**ICD/GTA diag1 NOT TESTED**, não herda a regressão GPU do 0018 puro.
+ZIP novo no PC e Download do aparelho, hash conferido, ainda precisa seleção
+manual do ID Quasar-v0.1.8-diag1. Manter opaque/off e coletar ao parar vídeo.
+[Fonte, evidência CPU, hashes, coleta e limites](../../data/devices/SM-S926B/2026-10-01-gta-diag1-04/RESULTS.md).
+
 ## 6. Próximo passo
 
-Atualizado em 2026-10-01, depois de §0ze:
+Atualizado em 2026-10-01, depois de §0zf:
 
-Prioridade de jogo: 0018/off, auto × opaque. O bug nativo de import FD
-32-bit foi corrigido, mas o hang GTA persiste com descriptor buffers off.
+Prioridade de jogo: **primeira falha instrumentada com diag1**, mantendo
+opaque/off. O bug nativo de import FD 32-bit foi corrigido, mas o hang GTA
+persiste. Não mudar outra feature antes de colher essa evidência.
 
 1. **TF/counter/query:** capturar o reproducer stock/Quasar e corrigir a
    fronteira MGFX; o gate gfx_level/GDS é hipótese, não fix pronto.

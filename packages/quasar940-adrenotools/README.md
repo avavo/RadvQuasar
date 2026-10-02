@@ -3,8 +3,16 @@
 Atual: [v0.1.8-0018](0018/README.md), ZIP separado em Downloads, corrigindo
 import FD na janela GPU 32-bit, PROVEN nativamente no S926B. Não substitui
 o 0.1.7/r2. **GTA SA continua FAIL** no 0018 com descriptor buffers ativos
-e desligados; próximo controle auto × opaque, ainda não coletado.
+e desligados; opaque/off posterior também falhou.
 [Fix, regressão e jogo](../../data/devices/SM-S926B/2026-10-01-gta-import-va32-03/RESULTS.md).
+
+Diagnóstico separado: [v0.1.8-diag1](0018-diag1/README.md), logger ligado por
+padrão, ring 256 + primeira falha/errno/duração/sync/IBs/device loss.
+ZIP em Downloads; não substitui produção, não é correção de gameplay.
+Compilação/ZIP/replay/parser e logger CPU/coletor no S926B PASS;
+execução ICD/GTA diagnóstico NOT TESTED.
+Manter opaque/off, selecionar ID novo e coletar sem fechar jogo.
+[Evidência vigente](../../data/devices/SM-S926B/2026-10-01-gta-diag1-04/RESULTS.md).
 
 ## Histórico: Quasar v0.1.7 — pacote adrenotools r2
 

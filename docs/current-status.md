@@ -9,6 +9,22 @@ Workspace canônico `C:/Users/usuario/Documents/Quasar`; o caminho
 foi restaurado como junction para o canônico. Ambos acessam os mesmos
 arquivos/Git, portanto documentos e código ficam alinhados automaticamente.
 
+## diag1: opaque/off FAIL; instrumentação para a primeira falha
+
+Último controle GTA SA / 0018 confirma `opaque` e descriptorBuffer=0:
+**TESTED / FAIL**, device loss 12,082 s após reset. Causa primária OPEN.
+Não repetir esses controles como pendentes. Build diagnóstica separada
+**Quasar-v0.1.8-diag1**, logger ligado por padrão, ring 256 e dump na primeira
+falha; retorno/errno/duração, handles, IBs e origem da perda de queue/device
+em stderr/logcat. Não é fix; timeouts/features e produção 0001–0018 intactos.
+Compilação/ZIP/replay 18+1/105, seis testes parser e sintaxe coletor PASS.
+ADB voltou: logger CPU no S926B e coletor PASS; execução do ICD/GTA diagnóstico
+**NOT TESTED**, sem tratar falhas sintéticas do selftest como faults de GPU.
+Próximo: selecionar o pacote novo, manter opaque/off, coletar sem fechar jogo
+com `quasar/scripts/collect-gta-diag.ps1`. Logs integrais privados ignorados.
+[Relatório vigente](../data/devices/SM-S926B/2026-10-01-gta-diag1-04/RESULTS.md).
+As seções seguintes são snapshots anteriores.
+
 ## 0018: import FD 32-bit PROVEN; GTA SA continua TESTED / FAIL
 
 **Série vigente 0001–0018**, Mesa 26.3-devel `e1f3f372`, sem root.
@@ -18,8 +34,8 @@ e executa em três offsets; matriz 13 PASS/1 SKIP. Replay 18/100 PASS.
 AHB 14/14 e triângulo 10/10 preservados; P7.2 continua OPEN.
 ZIP novo `AMD_RADV_Quasar_v0.1.8.zip` em Downloads, 0.1.7 preservado.
 O usuário testou 0018 no GTA: **device loss com descriptorBuffer=1 e com
-=0 confirmado no log**. Off sozinho não resolve. Próximo: manter 0018/off,
-trocar só auto → opaque. Ainda não coletado; causalidade do fix nativo ao
+=0 confirmado no log**. Off sozinho não resolve. O auto → opaque proposto
+aqui também falhou depois, conforme diag1 acima; causalidade do fix nativo ao
 hang não demonstrada. `Documents/xclipse` forneceu referência SGPU estática,
 não um fault do kernel instalado nem autorização para supor recovery.
 [Evidência vigente](../data/devices/SM-S926B/2026-10-01-gta-import-va32-03/RESULTS.md).

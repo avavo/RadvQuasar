@@ -10,6 +10,11 @@ Mesa `26.3.0-devel`, base obrigatória
 efetivamente desligados. Não atribuir o hang do jogo ao bug nativo corrigido.
 O A/B `auto` → `opaque` do jogo ainda não foi coletado nesta publicação.
 
+**Nota posterior:** o controle opaque/off foi coletado e também FAIL.
+O [relatório diag1](../2026-10-01-gta-diag1-04/RESULTS.md) registra esse
+lançamento e um addon diagnóstico separado, não nova correção de gameplay.
+Esta rodada 03 preserva os resultados do 0018 puro.
+
 ## Reprodutor nativo e correção
 
 `vk-descriptor-buffer-probe.c` usa Vulkan nativo, ACO e BDA. Cria heap

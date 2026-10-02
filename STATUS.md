@@ -1,11 +1,25 @@
 # Quasar — Project Status
 
+> 2026-10-01 (diag1 / SM-S926B): **GTA também FAIL com opaque/off**,
+> device loss 12,082 s após reset. Causa OPEN. Build diagnóstica separada
+> **Quasar-v0.1.8-diag1**: 256 eventos, primeira falha + retorno/errno/duração,
+> sync/IBs/arquivo-linha em stderr/logcat; logger ligado por padrão.
+> Compilação/ZIP/replay 18+1/105, parser 6/6 e sintaxe coletor PASS;
+> ADB voltou: logger CPU no S926B e coletor PASS; execução ICD/GTA diagnóstico
+> **NOT TESTED**. Falhas do selftest são sintéticas, não faults da GPU.
+> Produção 0001–0018 e ZIPs anteriores preservados, sem novo fix de gameplay.
+> Próximo: capturar com o addon mantendo opaque/off; coletor não fecha jogo.
+> [Evidência vigente](data/devices/SM-S926B/2026-10-01-gta-diag1-04/RESULTS.md).
+>
+> As entradas seguintes são snapshots das rodadas anteriores.
+
 > 2026-10-01 (0018 / SM-S926B): **import FD na janela GPU 32-bit PROVEN**.
 > Descriptor heap importado executa em três offsets, wrong=0/guards=0.
 > Série atual 0001–0018; replay 18 patches/100 arquivos. Matriz descriptor
 > 13 PASS/1 SKIP, 220/220 contra 0017, 210/220 stock; ABI/P6/AHB preservados.
 > **GTA SA continua TESTED / FAIL**, com descriptorBuffer=1 e =0 efetivo.
-> Off sozinho não resolve. Próximo: 0018/off, auto × opaque; ainda NOT TESTED.
+> Off sozinho não resolve. O controle auto × opaque proposto aqui foi
+> coletado depois e também falhou; ver entrada diag1 acima.
 > ZIP 0.1.8-0018 em Downloads, 0.1.7 preservado; sem fix de gameplay atribuído.
 > [Evidência atual](data/devices/SM-S926B/2026-10-01-gta-import-va32-03/RESULTS.md).
 >

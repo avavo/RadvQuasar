@@ -1,11 +1,19 @@
 # P7.2 — compatibilidade DX9/DX10/DX11 e DXVK no Xclipse 940
 
+**Última rodada, diag1:** GTA SA / 0018 também FAIL com opaque/off confirmado,
+12,082 s após reset. Causa OPEN. Addon de primeira falha em pacote separado
+Quasar-v0.1.8-diag1: ring 256, raw result/errno/duração, sync/IBs/device loss
+em stderr/logcat, ligado por padrão. Compilação/replay/parser e logger CPU/
+coletor no S926B PASS; execução ICD/GTA **NOT TESTED**, sem fix de gameplay.
+Não muda os resultados/caps de P7.2 nem a série de produção 0001–0018.
+[Instrumentação, coleta e limites](../../data/devices/SM-S926B/2026-10-01-gta-diag1-04/RESULTS.md).
+
 **Atualização 0018, 2026-10-01:** import FD na janela GPU 32-bit corrigido,
 com descriptor heap importado executado no S926B. Matriz nativa de sets e
 descriptor buffers: 13 PASS/1 SKIP (inclui controles Samsung). Regressão
 220/220 contra 0017, 210/220 stock; P7.2 mantém 3/9 padrão e 7/9 wave64.
 **GTA SA continua FAIL** com 0018: descriptorBuffer=1 e =0 confirmado.
-Off sozinho não resolve. Auto × opaque é o próximo controle, não coletado.
+Off sozinho não resolve. Auto × opaque foi coletado depois e também falhou.
 Série atual 0001–0018; a auditoria inicial abaixo usou 0016.
 [Evidência atual](../../data/devices/SM-S926B/2026-10-01-gta-import-va32-03/RESULTS.md).
 

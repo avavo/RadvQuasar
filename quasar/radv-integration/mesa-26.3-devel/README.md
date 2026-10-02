@@ -7,6 +7,13 @@ tag.
 
 ## Patch series (current: 0001–0018, ICD `0018`)
 
+Separate [diag1 addon](gta-diag1-20261001/README.md) / Quasar-v0.1.8-diag1:
+first observed submit/sync/device-loss failure, enabled by default. **Not
+part of this production series**, not a new gameplay fix. Build/replay/parser
+checks and CPU logger/collector pass on the S926B; ICD/GTA diagnostic execution
+NOT TESTED. Opaque/off
+also failed with production 0018. [Current diagnostic evidence](../../../data/devices/SM-S926B/2026-10-01-gta-diag1-04/RESULTS.md).
+
 Apply in this order to a clean checkout of the base commit. Each folder's
 README has the evidence; the "Status" column is the classification recorded
 there, on the device named.

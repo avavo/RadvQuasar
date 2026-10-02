@@ -51,6 +51,8 @@ P7.2 continua 3/9 padrão, 7/9 wave64, sem regressão nem resolução de TF.
 Replay da série: 18 patches/100 arquivos iguais ao build.
 
 **Não é fix de GTA comprovado:** o usuário testou 0018 no GameNative e
-houve device loss com descriptorBuffer=1 e com =0. Auto × opaque ainda
-não coletado. [Evidência completa](../../../../data/devices/SM-S926B/2026-10-01-gta-import-va32-03/RESULTS.md).
+houve device loss com descriptorBuffer=1 e com =0. Auto × opaque foi
+coletado depois: opaque/off também FAIL. [Evidência completa](../../../../data/devices/SM-S926B/2026-10-01-gta-import-va32-03/RESULTS.md).
 [Pacote](../../../../packages/quasar940-adrenotools/0018/README.md).
+O [addon diag1 separado](../gta-diag1-20261001/README.md) registra a primeira
+falha; não altera o 0018 nem seus resultados GPU anteriores.

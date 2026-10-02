@@ -61,13 +61,23 @@ differences documented in the [source review](quasar/docs/p71e-source-review-202
 **GTA SA on SM-S926B: TESTED / FAIL.** After switching to Proton 10 ARM64EC-2
 and DXVK 2.7.1 GPLAsync, 0017/r2 and now 0018 render initially but frames stop
 while audio continues. DXVK info confirms `VK_ERROR_DEVICE_LOST` in two
-0017 launches and two 0018 launches. A captured Samsung control keeps presenting after a D3D9
+0017 launches and three 0018 launches. A captured Samsung control keeps presenting after a D3D9
 reset, without device loss in that window. The XServer Present error occurs
 on both drivers. Descriptor buffers are enabled on Quasar, disabled on Samsung;
 0018 also loses the device with descriptor buffers effectively disabled.
-Disabling alone does not fix the game; auto vs opaque is the next control. Root cause
-remains OPEN. Initial FPS counters do not prove stable gameplay.
+Disabling alone and explicit opaque with buffers disabled both failed.
+Root cause remains OPEN. Initial FPS counters do not prove stable gameplay.
 [A/B diagnosis](data/devices/SM-S926B/2026-10-01-gta-sa-dxvk-info-02/RESULTS.md).
+
+**Diagnostic build ready: Quasar-v0.1.8-diag1**, separate from production.
+It records a 256-event submit/sync history and dumps on the first instrumented
+failure with raw result/errno/duration, sync handles, IB addresses and source
+location of queue/device loss. Enabled by default in this build, stderr/logcat.
+Build/package/replay/parser checks pass; the CPU logger selftest and collector
+pass on SM-S926B. GPU/ICD/GTA diagnostic execution remains **NOT TESTED**.
+Synthetic selftest failures are not GPU faults. No new gameplay fix is claimed.
+[Package and collection](packages/quasar940-adrenotools/0018-diag1/README.md) ·
+[Evidence and limitations](data/devices/SM-S926B/2026-10-01-gta-diag1-04/RESULTS.md).
 
 Open: those execution failures, stable game validation of 0018 on SM-S926B and the items in
 [quasar/docs/graphics-evidence.md](quasar/docs/graphics-evidence.md) §6. Not a

@@ -9,6 +9,12 @@ PROVEN nativamente no S926B. GTA SA retestado: FAIL com descriptor buffers
 ativos e efetivamente desligados; sem ganho de FPS/gameplay atribuído ao fix.
 [Evidência posterior](../../data/devices/SM-S926B/2026-10-01-gta-import-va32-03/RESULTS.md).
 
+**Rodada seguinte:** opaque/off também FAIL no GTA / 0018. Addon diag1
+separado instrumenta submit/sync/device loss, sem modificar esta política.
+Compilação/replay/parser e logger CPU/coletor no S926B PASS; execução ICD/GTA
+diagnóstico NOT TESTED.
+[Resultado e coleta da primeira falha](../../data/devices/SM-S926B/2026-10-01-gta-diag1-04/RESULTS.md).
+
 ## Resultado e atribuição
 
 O ganho de TestD3D x86/DX9 em `auto` é atribuído ao **fix de memória p71e de
