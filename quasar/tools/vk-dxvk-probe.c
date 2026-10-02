@@ -249,6 +249,24 @@ static int robust_test(unsigned mode, bool null_image)
     }
     if(mode==0)for(unsigned i=0;i<4;i++)if(idata[i]!=0x76543210+i)wrong++;
     unsigned guard=guards(&input,G,16)+guards(&output,G,N*4);
+    if(mode==3 && !null_image){
+        Buf readback=buf_new(G+8+G,0);
+        memset(readback.map,0xa5,(size_t)readback.size);
+        VkCommandBuffer copy_cb=cb_begin();
+        barrier(copy_cb,&image,VK_IMAGE_LAYOUT_GENERAL,VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+        VkBufferImageCopy region={.bufferOffset=G,
+            .imageSubresource={VK_IMAGE_ASPECT_COLOR_BIT,0,0,1},.imageExtent={2,1,1}};
+        vkCmdCopyImageToBuffer(copy_cb,image.img,VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,readback.buf,1,&region);
+        mem_barrier(copy_cb);
+        cb_submit(copy_cb);
+        uint32_t *texels=(uint32_t*)(readback.map+G);
+        for(unsigned i=0;i<2;i++){
+            uint32_t want=0x76543211u+i;
+            if(texels[i]!=want)wrong++;
+            printf("IMAGE_STORE texel=%u got=0x%08x expected=0x%08x\n",i,texels[i],want);
+        }
+        guard+=guards(&readback,G,8);
+    }
     printf("RESULT robust mode=%u null_image=%u wrong=%u guard_violations=%u\n",mode,null_image,wrong,guard);
     return wrong||guard?1:0;
 }

@@ -54,6 +54,14 @@ class DiagnosticSummary(unittest.TestCase):
                             "QUASAR_DIAG READY version=diag20 baseline=anything\n")
         self.assertEqual(report["ready_markers"], ["READY version=diag2 baseline=0019 pid=12 capacity=256"])
 
+    def test_current_memsync_versions(self):
+        for version in ("diag3", "diag4-uf0", "diag4-uf1", "diag5-prolog", "diag6-hang", "diag7-split"):
+            report = self.parse(f"QUASAR_DIAG READY version={version} baseline=0022 pid=12 capacity=2048\n")
+            self.assertEqual(report["status"], "READY_ONLY")
+        for version in ("diag30", "diag5-prolog-extra", "diag4-uf2", "diag7-split-extra"):
+            report = self.parse(f"QUASAR_DIAG READY version={version} baseline=0022 pid=12 capacity=2048\n")
+            self.assertEqual(report["status"], "NO_DIAG_MARKERS")
+
 
 if __name__ == "__main__":
     unittest.main()

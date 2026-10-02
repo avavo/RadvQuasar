@@ -11,14 +11,14 @@ spec.loader.exec_module(verifier)
 
 
 class LoggerVerifier(unittest.TestCase):
-    def verify(self, on=None, off=None, android=None):
+    def verify(self, on=None, off=None, android=None, profile="diag1"):
         with tempfile.TemporaryDirectory(prefix="quasar-diag-verifier-test-") as directory:
             paths = []
             for name, value in (("logger-on.log", on), ("logger-off.log", off), ("logger-logcat.log", android)):
                 path = Path(directory) / name
                 path.write_text(value if value is not None else (FIXTURES / name).read_text(encoding="utf-8-sig"), encoding="utf-8")
                 paths.append(path)
-            return verifier.verify(*paths)
+            return verifier.verify(*paths, profile=profile)
 
     def test_native_evidence_passes(self):
         result = self.verify()
@@ -30,8 +30,16 @@ class LoggerVerifier(unittest.TestCase):
         on = "\n".join(line for line in on.splitlines() if " seq=147 " not in line)
         android = (FIXTURES / "logger-logcat.log").read_text(encoding="utf-8-sig")
         android = "\n".join(line for line in android.splitlines() if " seq=147 " not in line)
-        with self.assertRaisesRegex(ValueError, "256-event ring"):
+        with self.assertRaisesRegex(ValueError, "256 ordered events"):
             self.verify(on=on, android=android)
+
+    def test_old_logger_cannot_validate_memsync_profile(self):
+        with self.assertRaisesRegex(ValueError, "capacity disagrees"):
+            self.verify(profile="memsync")
+
+    def test_invalid_profile_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Unknown logger profile"):
+            self.verify(profile="anything")
 
     def test_android_channel_missing_rejected(self):
         with self.assertRaisesRegex(ValueError, "markers differ"):

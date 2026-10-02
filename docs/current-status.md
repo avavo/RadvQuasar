@@ -11,6 +11,95 @@ arquivos/Git, portanto documentos e código ficam alinhados automaticamente.
 
 ## Cuphead: avail e diag4 sem user fence ainda têm TDR
 
+### Atualização vigente — diag6, captura GPU para corrigir o hang
+
+**Cuphead0022 TESTED / FAIL; hang não resolvido.** Fences GFX presas antes de
+DEVICE_LOST, GTO214→215/GPF0, driver correto. Não havia probes junto do jogo.
+Produção0001–0022 preservada, fonte/build restaurados e SO idêntico.
+Diag5 CPU/native agora PASS, game NOT TESTED. **Diag6-hang** separado liga
+trace/report RADV por default: breadcrumbs/mainIB, SPIR-V/NIR/programaACO,
+prolog/descriptors/registradores e address bindings. Serializa submits/aborta
+no hang, podendo mudar timing/FPS ou esconder corrida: não é correção.
+Snapshot positivo não-hang/logger/vertex/dependência finita/220readbacks/AHB/memória
+PASS, GTO215 estável; replay22+3/112,39 testes host PASS.
+Sem avail/UF0/timeout maior; sem wave/PC real ou machine disassembly.
+ZIP **AMD_RADV_Quasar_v0.2.2_diag6.zip** no Download do telefone, hash conferido;
+usuário selecionou o pacote. Configs/cache não alterados por nós.
+**Diag6 TESTED**: usuário passou do ponto de hang no Cuphead e relata GTA SA
+funcionando no Ludashi. STAT mostra progresso161,210s/83,129s, sem FAULT/STALL,
+GTO215/GPF0. GTA GameNative também progrediu220,400s; rodada concluída pelo usuário.
+São janelas de captura, não tempos de gameplay nem prova de estabilidade longa.
+Usuário confirma visual corrompido só no Ludashi; GTA/GameNative sem artefato.
+ENV: Ludashi resourceauto/cache1, GameNative opaque/0; Proton/DXVK também diferem.
+FPS não medido. Diag7-split preparado/replay PASS, não compilado/GPU não testado,
+sem ZIP novo. Próximo: isolar HANG/wait-idle de batch1/mutex,
+chaining e breadcrumbs antes de chamar fix de produção. Hang report real não exercitado.
+Fechamento na main:45 testes focados PASS, syntax11 shell/4 PowerShell PASS,
+evidência nativa/220readbacks revalidada; capturas privadas não publicadas.
+[Resultados e limites](../data/devices/SM-S926B/2026-10-02-gpu-report-12/RESULTS.md).
+[O que o diag6 contornou e como fechar o fix](diag6-hang-recovery.md).
+
+### Snapshot anterior — 0022, estabilidade primeiro
+
+**Cuphead0022 TESTED / FAIL; hang não resolvido.** Driver verificado por maps/hash,
+fence GFX18:15:03.183, DEVICE_LOST18:15:05.242, GTO214→215/GPF0.
+Snapshot depois da perda: ~2,49GB/93BOs populated, processo vivo/sleeping.
+Memória alta/RAM swap não provam OOM/GPU swap como causa. Nenhum probe concorrente.
+GTA0022 NOT TESTED. Produção
+0001–0022: formatos de vertex prolog/GPL por desc_gfx_level, não gfx_level.
+O A/B reproduz frame preto no0021, Samsung PASS, fix parcial dynamic PASS/GPL
+FAIL, ambos corrigidos PASS. Seis casos/1+512 draws, zero erros/guardas.
+220/220=0019, AHB14/14/imports/triângulos/memória preservados, GTO214/GPF0.
+Replay22/104 e rebuild idêntico. ABI/P6 não rerodados nesta rodada.
+14 compute PASS; raw capturado depois de reconectar ADB, counters estáveis.
+
+Diag5-prolog separado registra prolog no ring e reset durante STALL; corrige
+idade lida antes do lock. Sem avail/UF0/timeout maior. Build/replay22+2/112 PASS,
+**CPU/device/GPU/game NOT TESTED**: ADB desconectou antes do envio. Não validar
+addon pela regressão do0022 puro. Fonte/build externos retornaram à produção22;
+instrumentação salva separadamente. Reconectar ADB para controles antes de
+enviar o ZIP diagnóstico. Nenhuma configuração/cache do jogo alterada.
+**Entrega posterior:** ADB reconectado, ZIP0022 completo no Download do telefone,
+hash conferido. Diag5 permanece não enviado/testado; teste gameplay é do0022 puro.
+Alterações sem commit/push; junction mantém os caminhos alinhados.
+[Evidência atual](../data/devices/SM-S926B/2026-10-02-vertex-prolog-11/RESULTS.md).
+
+### Snapshot 0021 — depois do teste Cuphead 0020
+
+**Cuphead 0020 TESTED / FAIL**: corrupção antes do hang, fence GFX sem sinal
+às 16:36:42.145, DEVICE_LOST às 16:36:44.354, GTO 212→213/GPF=0.
+ICD real conferido por maps/hash. Sem recorder no 0020, job culpado OPEN.
+Não recuperar vs. diag3/4 avail não é comparação de uma variável; não culpar
+VOPD por isso. Memória alta não prova leak/OOM; cache BCn=1 não prova cache hit.
+
+**Produção 0001–0021**, ZIP `AMD_RADV_Quasar_v0.2.1.zip` no PC/celular,
+hash conferido. ACO respeita agora `no_delay_alu`; dump 3→0 ocorrências de
+`s_delay_alu`. 14 compute PASS, ABI 9/3/0, P6 35/2/0, 220/220 = 0019.
+Novo probe de layout: 534 readbacks PASS em Samsung/0020/0021, direto e
+Wrapper/BCn; 120 checks AHB PASS. Sem reprodução do bug visual nesses casos.
+**Cuphead0021 TESTED / FAIL**, corrupção não resolvida pelo relato. PID16215,
+hash correto; fences GFX presas às 17:14:28, DEVICE_LOST às 17:14:30.717.
+Header→loss67,902 s (~41 s antes do 0020 neste lançamento), GTO213→214/GPF0.
+~2,49 GB/87 BOs populated após loss; não prova OOM nem regressão causal de
+tempo (gameplay sem controle cronometrado). GTA0021 NOT TESTED. TF continua FAIL.
+Sem addons, avail/UF0 ou mudança de cache/configuração; logger ainda pendente.
+Alterações sem commit/push, junction mantém os dois caminhos alinhados.
+[Evidência vigente](../data/devices/SM-S926B/2026-10-02-visual-delay-10/RESULTS.md).
+
+### Snapshot 0020 — anterior ao teste do Cuphead
+
+**Produção 0001–0020**, ZIP `AMD_RADV_Quasar_v0.2.0.zip` entregue ao PC/celular.
+ACO ignorava `has_vopd=false`; fix no scheduler validado nativamente com
+sete casos compute em padrão e wave64, wrong=0/guardas=0, sem novos TDRs.
+220/220, AHB 14/14, ABI 9/3/0 e P6 35/2/0 preservados.
+Transform feedback segue FAIL. Cuphead/GTA e corrupção visual com 0020
+**NOT TESTED**, não corrigidos por declaração. Produção não contém os addons
+diag3/4, a mudança avail ou UF0; logger underflow continua pendente.
+Alterações desta rodada sem commit/push; os dois caminhos são a mesma junction.
+[Resultados e hashes](../data/devices/SM-S926B/2026-10-02-vopd-fix-09/RESULTS.md).
+
+O restante desta seção é o snapshot **anterior ao 0020**.
+
 Série de produção **0001–0019**. Cuphead com diag3-avail **TESTED / FAIL**: três sessões,
 108 incrementos no GTO global, GPF=0; stalls continuam sem FAULT do guard. Pico GPU temporário
 ~6,15/6,22 GB, depois ~2,60 GB e BOs constantes durante vários TDRs. Menus não comprovam

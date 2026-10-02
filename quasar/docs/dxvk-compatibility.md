@@ -1,5 +1,60 @@
 # P7.2 — compatibilidade DX9/DX10/DX11 e DXVK no Xclipse 940
 
+**Atualização vigente: Cuphead0022 FAIL; hang não resolvido.**
+Diag6-hang separado, validado em controles nativos, captura mainIB/trace GPU,
+SPIR-V/NIR/programaACO/prolog/descriptors/registradores; serializa/aborta ao
+detectar hang. Pode mudar timing/FPS, não é melhoria de compatibilidade provada.
+220/220/AHB/memória preservados, GTO215 estável. Jogos diag6 TESTED:
+Cuphead passou do ponto de hang e GTA SA rodou no Ludashi pelo relato;
+STAT161,210s/83,129s sem FAULT/STALL/GTO novo. GTA GameNative progride220,400s,
+Usuário relata visual apenas no Ludashi, não no GTA/GameNative. RESOURCE_TYPE
+auto/cache1 versus opaque/0 e Proton/DXVK distintos; FPS não medido, causa OPEN.
+Não é fix de produção; efeito HANG não isolado. Diag7-split host replay PASS,
+compile/GPU/game NOT TESTED e sem ZIP enviado.
+ZIPdiag6 no Download do telefone, hash conferido. Produção22 restaurada/idêntica.
+Sem avail/UF0/timeout maior, sem mudanças de configs/cache.
+[Resultados atuais](../../data/devices/SM-S926B/2026-10-02-gpu-report-12/RESULTS.md).
+As atualizações seguintes são snapshots históricos.
+
+**Vigente: produção0001–0022; estabilidade dos jogos continua pendente.**
+0022 usa desc_gfx_level nas duas tabelas de vertex input/prolog. Teste GPL real
+(quatro libraries+link) e dynamic que dão frame preto no0021 agora passam,
+Samsung controle PASS; seis casos com1/512 draws, wrong=0/guardas=0.
+220/220=0019, AHB14/14/imports/memória preservados, GTO214/GPF0.
+Cuphead0021 habilita GPL no log; uso no draw causador do TDR ainda UNKNOWN.
+**Cuphead0022 TESTED / FAIL**: SO conferido, fence GFX presa antes de
+DEVICE_LOST18:15:05.242, GTO214→215/GPF0. **GTA0022 NOT TESTED**.
+Hang do Cuphead não resolvido; não promover o PASS nativo a estabilidade de jogo.
+Diag5-prolog separado tem eventos de prolog/clock corrigido/reset durante stall,
+sem avail/UF0. Build/replay PASS, device/GPU/game NOT TESTED: ADB desconectou.
+[Evidência atual](../../data/devices/SM-S926B/2026-10-02-vertex-prolog-11/RESULTS.md).
+As atualizações seguintes são snapshots históricos.
+
+**Vigente, 2026-10-02: produção 0001–0021.** Cuphead 0020 confirmou
+corrupção visual e DEVICE_LOST: fence GFX travada primeiro, GTO +1/GPF=0.
+0021 corrige o guard `no_delay_alu` no ACO; não é fix de jogo confirmado.
+14 compute PASS, ABI 9/3/0, P6 35/2/0, 220/220 gráficos preservados.
+Samsung/0020/0021: 534 readbacks de layout com/sem Wrapper PASS, 120 checks
+AHB PASS. Esses probes não reproduzem o artefato; cobertura de jogo OPEN.
+Cuphead0021 visual/gameplay **TESTED / FAIL**: SO correto, fences GFX presas,
+DEVICE_LOST, GTO213→214/GPF0; 67,902 s header→loss contra108,859 no 0020.
+Visual não resolvido pelo relato. Não é controle do mesmo tempo de gameplay.
+GTA0021 NOT TESTED; XFB continua FAIL/não repetido.
+ZIP 0.2.1 entregue; sem addons ou mudanças de configuração/cache.
+[Resultados atuais](../../data/devices/SM-S926B/2026-10-02-visual-delay-10/RESULTS.md).
+As atualizações abaixo são snapshots históricos, não o estado vigente.
+
+**Vigente, 2026-10-02: produção 0001–0020.** Corrigido o scheduler ACO que
+ignorava `has_vopd=false`. Os quatro casos imagem/texel antes FAIL padrão
+agora **PASS no padrão**, sem forçar wave64. Os sete casos compute passaram
+em padrão e wave64, com zero erros/guardas e GTO estável; imageStore agora
+também tem readback dos dois texels. XFB continua FAIL e causou timeout nesta
+rodada; XFB resume não foi repetido. Graphics 220/220, AHB 14/14 e matrizes
+ABI/P6 preservadas. **Cuphead/GTA com 0020 NOT TESTED**, corrupção OPEN.
+ZIP 0.2.0 entregue, sem addons; não é declaração de compatibilidade global.
+[Evidência atual](../../data/devices/SM-S926B/2026-10-02-vopd-fix-09/RESULTS.md).
+As matrizes e parágrafos abaixo preservam os snapshots anteriores.
+
 **Vigente: 0019 + diag2.** Cuphead diag1 TESTED / FAIL: primeiro erro
 sync.materialize ETIME ~5,08 s; corrupção constante pelo relato. Pressão de
 memória observada, mas leak/causa do hang OPEN. Native Wrapper + camada BCn

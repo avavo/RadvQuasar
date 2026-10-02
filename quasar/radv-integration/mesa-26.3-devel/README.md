@@ -5,7 +5,60 @@ Base: official Mesa main commit
 2026-09-19. This is an exact development snapshot, not a released Mesa 26.3.0
 tag.
 
-## Patch series (current: 0001–0019, ICD `0019`)
+## Patch series (current: 0001–0022, ICD `0022`)
+
+Cuphead0022 has failed; no game hang fix is proven. Separate
+[diag6-hang](memsync-diag6-20261002/README.md) now captures GPU breadcrumbs,
+decoded main IB and pipeline/SPIR-V/NIR/final ACO program/registers.
+It serializes submissions and aborts on detected hangs: diagnostic, not a fix.
+Native non-hang report controls/220 readbacks/AHB/memory passed, GTO215 stable;
+Games now TESTED: user passed the previous Cuphead hang point and reports GTA SA
+running on Ludashi; scoped captures show progress/no new timeout. GameNative GTA
+also progressed without a hang in the capture; user finished this round. Production fix NOT PROVEN; real-hang report
+path NOT TESTED. HANG also changes batching/chaining/mutex. Replay22+3/112; use
+`--addon diag6-hang --production-count 22`. ZIP delivered separately.
+Current external source/build restored to production22, binary unchanged.
+[diag7-split](submit-batching-20261002/README.md) isolates batch1 without auto HANG:
+host replay PASS only, not compiled/GPU/game tested or delivered. Both game
+launchers use Wrapper; user sees visual corruption on Ludashi, not GameNative GTA.
+Resource policy/cache and Proton/DXVK differ; this is not a causal A/B.
+[Current evidence](../../../data/devices/SM-S926B/2026-10-02-gpu-report-12/RESULTS.md).
+The next paragraphs preserve earlier snapshots.
+
+Latest: [0022, vertex prolog descriptor formats](vertex-prolog-desc-20261002/README.md).
+Both dynamic input and static input consumed by a GPL prolog now use
+desc_gfx_level for the format table. Native causal A/B PASS, 220/220 preserved,
+no new TDR in those controls. Later Cuphead0022 TESTED / FAIL, matching library
+hash, stalled GFX fences, DEVICE_LOST and GTO214→215/GPF0; GTA0022 NOT TESTED.
+The native prolog fix did not fix the Cuphead hang.
+Production tree/build **0001–0022 without addons**, replay22/104, identical rebuild.
+Separate [diag5-prolog](memsync-diag5-20261002/README.md): recorder/age/reset/prolog,
+no avail/UF0; build/replay22+2/112 PASS, device/GPU/game NOT TESTED because ADB
+disconnected before deployment. `--production-count 22 --addon diag5-prolog`
+verifies that diagnostic tree. The normal verifier remains production only.
+
+The following paragraphs preserve earlier snapshots.
+
+Latest: [0021, honor the ACO delay capability](delay-capability-20261002/README.md).
+The existing `no_delay_alu` flag now gates both delay passes. Shader emission
+checked, native compute/ABI/P6/220 graphics preserved. Cuphead 0020 has now
+failed with corruption and DEVICE_LOST; later Cuphead0021 also TESTED / FAIL,
+fences GFX stalled before loss, GTO+1/GPF0; visual unresolved by user report. Six
+layout matrices (534 readbacks) and three AHB matrices (120 checks) pass but
+do not reproduce the game artifact. Production tree is **0001–0021 without
+diagnostic addons**, replay 21 patches/104 files PASS. Historical diagnostic
+defaults remain pinned; `--production-count 21` selects replay input only.
+
+The following paragraph is the pre-game-test 0020 snapshot.
+
+Latest: [0020, honor the ACO VOPD capability](vopd-capability-20261002/README.md).
+Native wave32 image failures corrected, seven compute cases PASS without a
+wave64 workaround; graphics 220/220, ABI/P6/AHB preserved. Games with 0020
+NOT TESTED; transform feedback remains FAIL. The local external source/build
+now contains production **0001–0020, without diagnostic addons**.
+Historical diagnostic verification defaults stay pinned to 0019 (diag1: 0018).
+`--production-count 20` selects replay input only; it does not build a ZIP or
+change the historical diagnostic banner/metadata automatically.
 
 Separate [diag2 addon](gta-diag2-20261001/README.md) / Quasar-v0.1.9-diag2:
 same first-failure recorder as diag1, now on production 0019. **Not part of
@@ -39,6 +92,9 @@ there, on the device named.
 | 0017 | [`p71f-memory-policy-20261001/`](p71f-memory-policy-20261001/README.md) | Reconstruct p71e foreign DMA_BUF / host-visible AHB policy, preserve opaque and 0016/RMILAYOUT | PROVEN API/GPU/regressions on SM-S926B; 32-bit game FPS NOT TESTED |
 | 0018 | [`gta-import-va32-20261001/`](gta-import-va32-20261001/README.md) | Preserve selected 32-bit GPU VA window on FD imports on 940; reject bad high32 before mapping | PROVEN native descriptor heap; regressions preserved. GTA still FAIL with descriptorBuffer=1 and =0 |
 | 0019 | [`descriptor-pool-exhaustion-20261001/`](descriptor-pool-exhaustion-20261001/README.md) | Correct pool exhaustion reporting, failure cleanup and arena size | PROVEN native pool and installed Wrapper/BCn on S926B; 220/220 vs 0018; games pending |
+| 0020 | [`vopd-capability-20261002/`](vopd-capability-20261002/README.md) | Honor `has_vopd` in the ACO scheduler | PROVEN native compute/image on SM-S926B; 220/220 preserved; later Cuphead TESTED / FAIL, GTA NOT TESTED |
+| 0021 | [`delay-capability-20261002/`](delay-capability-20261002/README.md) | Honor `no_delay_alu` in both ACO delay passes | Native emission/regressions PROVEN on SM-S926B; Cuphead TESTED / FAIL, GTA NOT TESTED |
+| 0022 | [`vertex-prolog-desc-20261002/`](vertex-prolog-desc-20261002/README.md) | Vertex-prolog format tables by desc_gfx_level, dynamic and static/GPL paths | Native A/B PROVEN on SM-S926B, 220/220 preserved; Cuphead TESTED / FAIL without diag6 |
 
 `p63-in-progress-20260922/0001-p63-experiments-as-found.patch` is a historical
 record of an uncommitted tree, **not** part of the series: `0002` already
@@ -76,11 +132,13 @@ git apply $D/rmilayout-default-20261001/0016-rmilayout-default-on.patch
 git apply $D/p71f-memory-policy-20261001/0017-p71f-foreign-dmabuf-policy.patch
 git apply $D/gta-import-va32-20261001/0018-import-va32.patch
 git apply $D/descriptor-pool-exhaustion-20261001/0019-descriptor-pool-exhaustion.patch
+git apply $D/vopd-capability-20261002/0020-honor-vopd-capability.patch
+git apply $D/delay-capability-20261002/0021-honor-delay-alu-capability.patch
 ```
 
 Build options: those of `../../scripts/build-jim-radv-reference.ps1`, plus
 `libdrm/expat/zlib:default_library=static` and `b_ndebug=true` (see
-[`quasar/BUILDING.md`](../../BUILDING.md#icd-gráfico-atual--série-00010019)).
+[`quasar/BUILDING.md`](../../BUILDING.md#icd-gráfico-atual--série-00010021)).
 
 ## Verification record (2026-10-01)
 

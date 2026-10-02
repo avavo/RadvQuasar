@@ -85,6 +85,9 @@ static VkPipelineLayout playout;
 static VkPhysicalDeviceMemoryProperties memprops;
 static VkPhysicalDeviceProperties props;
 static VkPhysicalDeviceFeatures feats; /* enabled = supported & wanted */
+static const char *const *probe_device_extensions;
+static uint32_t probe_device_extension_count;
+static void *probe_device_features;
 static const char *spv_dir, *out_dir, *scene_name;
 static int skipped_parts;
 
@@ -570,6 +573,7 @@ typedef struct {
     VkPrimitiveTopology topo; bool restart;
     uint32_t nbind; VkVertexInputBindingDescription bind[4];
     uint32_t nattr; VkVertexInputAttributeDescription attr[8];
+    bool vertex_dynamic, vertex_library;
     VkCullModeFlags cull; VkFrontFace front;
     bool depth_clamp, depth_bias; float bias_const, bias_clamp, bias_slope;
     VkSampleCountFlagBits samples; bool sample_shading; uint32_t sample_mask; bool a2c;
@@ -648,15 +652,44 @@ static VkPipeline pipe_new(const PipeDesc *d)
         .logicOpEnable = d->logic, .logicOp = d->logic_op,
         .attachmentCount = d->ncolor, .pAttachments = d->blend};
     static const VkDynamicState dyn[] = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR,
-        VK_DYNAMIC_STATE_BLEND_CONSTANTS, VK_DYNAMIC_STATE_STENCIL_REFERENCE};
+        VK_DYNAMIC_STATE_BLEND_CONSTANTS, VK_DYNAMIC_STATE_STENCIL_REFERENCE,
+        VK_DYNAMIC_STATE_VERTEX_INPUT_EXT};
     VkPipelineDynamicStateCreateInfo dy = {.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
-        .dynamicStateCount = ARRAY_LEN(dyn), .pDynamicStates = dyn};
+        .dynamicStateCount = ARRAY_LEN(dyn) - !d->vertex_dynamic, .pDynamicStates = dyn};
     VkGraphicsPipelineCreateInfo ci = {.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
         .stageCount = 2, .pStages = st, .pVertexInputState = &vi, .pInputAssemblyState = &ia,
         .pViewportState = &vp, .pRasterizationState = &rs, .pMultisampleState = &ms,
         .pDepthStencilState = &ds, .pColorBlendState = &cb, .pDynamicState = &dy,
         .layout = playout, .renderPass = d->rp, .subpass = 0};
     VkPipeline p;
+    if (d->vertex_library) {
+        const VkGraphicsPipelineLibraryFlagsEXT parts[] = {
+            VK_GRAPHICS_PIPELINE_LIBRARY_VERTEX_INPUT_INTERFACE_BIT_EXT,
+            VK_GRAPHICS_PIPELINE_LIBRARY_PRE_RASTERIZATION_SHADERS_BIT_EXT,
+            VK_GRAPHICS_PIPELINE_LIBRARY_FRAGMENT_SHADER_BIT_EXT,
+            VK_GRAPHICS_PIPELINE_LIBRARY_FRAGMENT_OUTPUT_INTERFACE_BIT_EXT};
+        VkPipeline libraries[4];
+        for (unsigned i = 0; i < ARRAY_LEN(parts); i++) {
+            VkGraphicsPipelineLibraryCreateInfoEXT part = {
+                .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_LIBRARY_CREATE_INFO_EXT,
+                .flags = parts[i]};
+            VkGraphicsPipelineCreateInfo library = ci;
+            library.pNext = &part;
+            library.flags = VK_PIPELINE_CREATE_LIBRARY_BIT_KHR;
+            library.stageCount = i == 1 || i == 2 ? 1 : 0;
+            library.pStages = i == 2 ? &st[1] : st;
+            VKC(vkCreateGraphicsPipelines(dev, VK_NULL_HANDLE, 1, &library, NULL, &libraries[i]));
+        }
+        VkPipelineLibraryCreateInfoKHR link = {.sType = VK_STRUCTURE_TYPE_PIPELINE_LIBRARY_CREATE_INFO_KHR,
+            .libraryCount = ARRAY_LEN(libraries), .pLibraries = libraries};
+        ci.pNext = &link;
+        ci.stageCount = 0;
+        VKC(vkCreateGraphicsPipelines(dev, VK_NULL_HANDLE, 1, &ci, NULL, &p));
+        PFN_vkDestroyPipeline destroy_library = (PFN_vkDestroyPipeline)vkGetDeviceProcAddr(dev, "vkDestroyPipeline");
+        if (!destroy_library) exit(1);
+        for (unsigned i = 0; i < ARRAY_LEN(libraries); i++) destroy_library(dev, libraries[i], NULL);
+        return p;
+    }
     VKC(vkCreateGraphicsPipelines(dev, VK_NULL_HANDLE, 1, &ci, NULL, &p));
     return p;
 }
@@ -2512,9 +2545,11 @@ struct hal_vulkan_device {
 
 static void init_vulkan(const char *driver)
 {
-    const bool system = !strcmp(driver, "system");
+    const bool system = !strcmp(driver, "system") || !strncmp(driver, "loader:", 7);
     const bool hal = !strncmp(driver, "hal:", 4);
-    void *lib = dlopen(system ? "libvulkan.so" : hal ? driver + 4 : driver, RTLD_NOW | RTLD_LOCAL);
+    const char *path = !strncmp(driver, "loader:", 7) ? driver + 7 :
+                       system ? "libvulkan.so" : hal ? driver + 4 : driver;
+    void *lib = dlopen(path, RTLD_NOW | RTLD_LOCAL);
     if (!lib) { printf("FAIL dlopen %s: %s\n", driver, dlerror()); exit(1); }
     if (hal) {
         struct hal_module *hmi = dlsym(lib, "HMI");
@@ -2570,7 +2605,10 @@ static void init_vulkan(const char *driver)
     VkDeviceQueueCreateInfo qi = {.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
                                   .queueFamilyIndex = qfam, .queueCount = 1, .pQueuePriorities = &prio};
     VkDeviceCreateInfo dci = {.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, .queueCreateInfoCount = 1,
-                              .pQueueCreateInfos = &qi, .pEnabledFeatures = &feats};
+                              .pQueueCreateInfos = &qi, .pEnabledFeatures = &feats,
+                              .pNext = probe_device_features,
+                              .enabledExtensionCount = probe_device_extension_count,
+                              .ppEnabledExtensionNames = probe_device_extensions};
     VKC(vkCreateDevice(phys, &dci, NULL, &dev));
 #define LOADD(n) n = (PFN_##n)vkGetDeviceProcAddr(dev, #n); if (!n) { printf("FAIL missing %s\n", #n); exit(1); }
     DEV_FUNCS(LOADD)

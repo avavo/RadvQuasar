@@ -1,5 +1,54 @@
 # JimVulkan/radv-xclipse × Quasar 940 — comparação técnica (2026-10-02)
 
+**Atualização: Cuphead0022 FAIL; diag6-hang captura GPU, não é fix.**
+Não portamos novos encodings/políticas do920/530. Reutilizamos o trace/report
+da própria baseMesa26.3 para preservar command stream/estado de pipeline.
+Native controls/220readbacks/AHB/memória PASS, GTO215 estável. Diag6 game TESTED:
+Cuphead passou do hang anterior e GTA SA rodou no Ludashi pelo relato; capturas
+sem FAULT/STALL/GTO novo. GTA GameNative também progrediu; rodada concluída pelo usuário.
+HANG altera wait-idle, batch1/chaining, mutex e breadcrumbs: efeito causal OPEN.
+Usuário relata visual só no Ludashi, GTA/GameNative sem artefato. Ambos usam
+Wrapper; RESOURCE_TYPE auto/cache1 versus opaque/0 e Proton/DXVK distintos.
+Não atribuir a causa somente ao Wrapper. Diag7-split host replay PASS, sem build/GPU/ZIP.
+Serialização/abort explícitos no diagnóstico; nenhum timeout maior/avail/UF0.
+Produção continua22, source/build restaurados e SO idêntico.
+[Evidência vigente](../data/devices/SM-S926B/2026-10-02-gpu-report-12/RESULTS.md).
+As atualizações seguintes são snapshots anteriores.
+
+**Vigente: 0022 corrige descriptors de vertex prolog/GPL do próprio port940.**
+Não é transplante de encodings/formatos do920/530: reutiliza a distinção
+desc_gfx_level/core GFX11 já validada para o940. A/B nativo Samsung/0021/fix
+parcial/0022 isola as duas tabelas. 220/220 preservados, GTO214/GPF0 estáveis.
+Cuphead0022 TESTED / FAIL: driver conferido, fences GFX presas antes de
+DEVICE_LOST, GTO214→215/GPF0. Fix nativo não resolveu o hang; GTA0022 NOT TESTED.
+Diag5-prolog separado, sem avail/UF0, só build/replay por falta de ADB.
+[Evidência atual](../data/devices/SM-S926B/2026-10-02-vertex-prolog-11/RESULTS.md).
+As atualizações seguintes preservam snapshots anteriores.
+
+**Atualização vigente: 0021 também honra `no_delay_alu`.** JimVulkan
+`a541db3` já faz o guard no ACO; histórico remete ao port inicial `2c1bcb4`.
+RADV Quasar já define a flag para ISA GFX11 Xclipse, mas os passes
+`insert_delay_alu` e `combine_delay_alu` não a verificavam. 0021 corrige
+apenas esses dois guards, sem importar outras políticas de 530/920.
+Dump do shader 3→0 ocorrências, 14 compute/220 graphics/ABI/P6 preservados.
+Não demonstra que a instrução era a causa da corrupção ou timeout do jogo.
+Cuphead 0020 e 0021 testados e FAIL: 0021 também perde device, GTO+1/GPF0,
+fences GFX presas primeiro; visual não resolvido pelo relato. GTA0021 NOT TESTED. Partial-NSA segue
+não portado; avail/UF0 continuam addons experimentais, não produção.
+[Evidência 0021](../data/devices/SM-S926B/2026-10-02-visual-delay-10/RESULTS.md).
+
+O parágrafo seguinte preserva o snapshot **anterior ao 0021**.
+
+**Atualização posterior: 0020 integrado e PROVEN nativamente.** A comparação
+encontrou um guard perdido no porte: o scheduler VOPD do JimVulkan respeita
+`program->dev.has_vopd`; o Quasar só olhava gfx_level/wave_size, embora RADV
+desligasse essa capacidade. O mesmo 0019 passa com só `nosched-vopd`; 0020
+honra a capacidade sem variável, corrige sete casos compute e preserva
+220/220/ABI/P6/AHB. Gameplay NOT TESTED. Não portamos partial-NSA do 920:
+`textureGrad`/offset já passam no 940 antes do fix. `no_delay_alu` continua
+divergência de fonte não alterada. [Evidência](../data/devices/SM-S926B/2026-10-02-vopd-fix-09/RESULTS.md).
+O restante deste documento preserva a comparação **anterior ao 0020**.
+
 Objetivo: separar o que o port do JimVulkan assume sobre hardware, kernel, registradores,
 submissão, shaders e memória, e o que disso o Quasar já usa, diverge ou pode reaproveitar.
 Não é prova de compatibilidade de nenhum modelo.

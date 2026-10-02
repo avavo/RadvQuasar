@@ -17,6 +17,7 @@
 EXTRA_FUNCS(EXTRA_DECL)
 
 static uint64_t total_wrong, total_guards;
+static const char *sample_shader = "tex.frag";
 
 static void snapshot(const char *phase)
 {
@@ -160,7 +161,7 @@ static void image_round(uint32_t w, uint32_t h, uint32_t round, VkSampler sample
     check("padded_transfer", &readback, w, h, round, false);
 
     Target target = target_begin(VK_FORMAT_R8G8B8A8_UNORM, w, h);
-    PipeDesc pd = pipe_defaults(target.rp, "fstri.vert", "tex.frag", 1);
+    PipeDesc pd = pipe_defaults(target.rp, "fstri.vert", sample_shader, 1);
     VkPipeline pipeline = pipe_new(&pd);
     vkCmdBindPipeline(target.cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
     ds_bind(target.cb, ds_new(texture.view, sampler, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL));
@@ -212,7 +213,7 @@ static void bcn_round(VkFormat format, uint32_t round, VkSampler sampler)
     barrier(cb, &texture, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     finish(cb);
     Target target = target_begin(VK_FORMAT_R8G8B8A8_UNORM, w, h);
-    PipeDesc pd = pipe_defaults(target.rp, "fstri.vert", "tex.frag", 1);
+    PipeDesc pd = pipe_defaults(target.rp, "fstri.vert", sample_shader, 1);
     VkPipeline pipeline = pipe_new(&pd);
     vkCmdBindPipeline(target.cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
     ds_bind(target.cb, ds_new(texture.view, sampler, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL));
@@ -235,12 +236,18 @@ static void bcn_round(VkFormat format, uint32_t round, VkSampler sampler)
     drop_buffer(&readback);
 }
 
+#ifndef QUASAR_IMAGE_MEMORY_NO_MAIN
 int main(int argc, char **argv)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
-    if (argc != 5) {
-        printf("usage: vk-image-memory-probe <icd.so|system> <spv_dir> <rounds:1..32> <resident_mib:0..256>\n");
+    if (argc != 5 && argc != 6) {
+        printf("usage: vk-image-memory-probe <icd.so|system> <spv_dir> <rounds:1..32> <resident_mib:0..256> [tex.frag|tex-grad.frag|tex-grad-offset.frag]\n");
         return 2;
+    }
+    if (argc == 6) {
+        if (strcmp(argv[5], "tex.frag") && strcmp(argv[5], "tex-grad.frag") &&
+            strcmp(argv[5], "tex-grad-offset.frag")) return 2;
+        sample_shader = argv[5];
     }
     char *end;
     unsigned long rounds = strtoul(argv[3], &end, 10);
@@ -288,9 +295,10 @@ int main(int argc, char **argv)
     snapshot("resident_released");
     vkDestroyDevice(dev, NULL);
     snapshot("device_destroyed");
-    printf("image_memory_probe=%s rounds=%lu resident_mib=%lu wrong=%llu guard_violations=%llu gpu_tested=1 wrapper_tested=%d bcn_cases=%u\n",
+    printf("image_memory_probe=%s rounds=%lu resident_mib=%lu wrong=%llu guard_violations=%llu gpu_tested=1 wrapper_tested=%d bcn_cases=%u shader=%s\n",
            total_wrong || total_guards ? "FAIL" : "PASS", rounds, resident,
            (unsigned long long)total_wrong, (unsigned long long)total_guards,
-           !strncmp(props.deviceName, "Wrapper(", 8), bcn_cases);
+           !strncmp(props.deviceName, "Wrapper(", 8), bcn_cases, sample_shader);
     return total_wrong || total_guards ? 1 : 0;
 }
+#endif

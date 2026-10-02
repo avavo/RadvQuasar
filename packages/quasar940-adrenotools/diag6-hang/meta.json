@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 diag6 — GPU hang capture",
+  "description": "Diagnostic only: Mesa 26.3.0-devel + 0001-0022, recorder and native RADV GPU breadcrumbs/reports. Serializes submissions and aborts on detected hang. Not a Cuphead fix. No longer timeout, avail or UF0.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.2-diag6",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel / 0022 + diag6-hang",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

@@ -8,6 +8,37 @@ selecionado por `-MesaSource`, `-MesaArchive` e `-MesaBuild`. O NDK padrão é
 `C:\Users\usuario\android-ndk-r29` via `$env:USERPROFILE/android-ndk-r29`.
 Novos outputs e relatórios devem sempre usar nomes inéditos.
 
+## Build diagnóstico atual — diag6-hang, separado da produção22
+
+Cuphead0022 falhou; este pacote é instrumentação, não fix.
+Aplicar diag3 + observerdiag5 + `memsync-diag6-20261002/gpu-submit-report.patch`.
+`verify-diag-addon.py <mesa> <fresh.json> --addon diag6-hang --production-count 22`
+faz replay22+3/112. Default liga HANG/NO_UMR: serializa submits/aborta no hang;
+não comparar FPS/estabilidade como se fosse produção. Fonte/build atuais foram
+restaurados à produção22 e rebuild do SO é byte-identical ao0022 anterior.
+
+`run-gpu-report-device.sh <fresh-dir>` exige SO, logger selftest, vertex/stall,
+vkscenes/image-memory e SPIR-V; recusa Cuphead/GTA por COMM, limita cada caso45s,
+para em erro/novo counter de GPU. Snapshot não-hang positivo usa
+QUASAR_DIAG_SNAPSHOT_CS=1 (não usar no jogo); dependência finita só usa
+QUASAR_DIAG_GPU_TRACE=0 explicitamente naquele controle.
+Os runners vertex/regression agora respeitam QUASAR_DIAG fornecido, default0.
+`verify-gpu-report-controls.py <pulled-dir> <fresh.json>` valida artefatos,
+readbacks/counters, sem inferir hang real ou fix de jogo.
+Logger: `verify-diag-logger.py <on> <off> <logcat> <fresh.json> --profile memsync --record-file <full-recorder>`:
+403 eventos completos/384tail/16faults; defaults históricos256/8 preservados.
+Coletor/parser reconhecem banners diag3/diag4/diag5/diag6/diag7, sem prefix matches.
+
+Native controls/220/AHB/memória PASS, GTO215 estável,39 testes host PASS.
+ZIP **AMD_RADV_Quasar_v0.2.2_diag6.zip** no Download do telefone, hash conferido;
+Cuphead/GTA agora TESTED: progresso sem hang nas capturas e relato favorável
+no Ludashi; GameNative também sem hang na captura, rodada concluída pelo usuário.
+Fix de produção não provado, relatório de hang real não exercitado.
+HANG também altera batch/chaining/mutex. Source proof/restored hash e controle
+split-only host replay (ainda não compilado/GPU testado) registrados nos
+[limites atuais](../data/devices/SM-S926B/2026-10-02-gpu-report-12/RESULTS.md).
+Seções seguintes preservam instruções/resultados históricos.
+
 ## Build diagnóstico diag2 — separado da produção 0019
 
 O coletor também aceita `-Package com.ludashi.benchmark`; nesse caso não
@@ -33,7 +64,65 @@ FAIL com syncobj timeout. Diag2 só muda o banner do addon, além da base 0019;
 compilação/replay/parser/ZIP PASS, **execução GPU diag2 NOT TESTED** nesta entrega.
 23 testes host PASS. Não confundir regressão 0019 puro com prova do addon.
 
-## ICD gráfico atual — série 0001–0019
+## ICD gráfico atual — série 0001–0022
+
+Fonte/build externos **0001–0022 sem addons**, replay22/104 PASS; rebuild
+produz o mesmo SO stripped. Metadata0022 em `../packages/quasar940-adrenotools/0022/`.
+GPL/dynamic vertex input A/B corrigido, 220/220/AHB14/14/imports/memória preservados.
+Cuphead0022 TESTED / FAIL, GTO214→215/GPF0; GTA0022 NOT TESTED. Hang não resolvido.
+Diag5-prolog é separado,
+build/replay22+2/112 PASS, device/GPU/game NOT TESTED por ADB desconectado.
+ADB depois reconectou; ZIP0022 puro no Download do PC e telefone, hash conferido.
+Diag5 só no PC, aguardando controles. Fonte/build permanecem produção22.
+`verify-diag-addon.py <mesa> <fresh.json> --addon diag5-prolog --production-count 22`
+exige essa base; defaults históricos de outros addons preservados.
+
+Probe novo: `scripts/build-vertex-stall-probe.ps1 -Output <fresh>`;
+`run-vertex-stall-device.sh <dir> <ICD|system> <fresh-label>`: static, GPL e dynamic,
+stride32/0 e36/4, 1/512 draws. `verify-vertex-prolog.py <raw/vertex> <fresh.json>`
+verifica esta rodada A/B. `run-vertex-regression-device.sh <fresh-dir>` roda
+triângulos/imports/AHB/memória/220 readbacks com checks de COMM/counters.
+`build-bcn-pattern-probe.ps1 -Output <fresh>` compila o probe exploratório BCn;
+raw/device desse rebuild ainda pendentes, não confundir com a execução anterior.
+[Resultados atuais](../data/devices/SM-S926B/2026-10-02-vertex-prolog-11/RESULTS.md).
+
+O trecho abaixo preserva o snapshot0021 anterior ao novo fix.
+
+Atualização vigente: fonte/build externos contêm **0001–0021 sem addons**,
+replay 21/104 PASS. 0021 honra `no_delay_alu` nos dois passes ACO.
+`scripts/verify-mesa-series.py <mesa> <fresh.json>` verifica produção atual.
+Verificador de addons mantém default histórico 19; `--production-count 21`
+seleciona a base de replay, não cria nova metadata/banner diagnóstico.
+Metadata de produção: `../packages/quasar940-adrenotools/0021/meta.json`;
+ZIP contém apenas `meta.json` e `vulkan.quasar.so` na raiz, ELF64/AArch64/API34.
+Build nesta máquina usa o mesmo Ninja/NDK/PYTHONPATH histórico descrito acima.
+Cuphead 0020 e 0021 FAIL; 0021 nativamente validado mas hang/visual continuam.
+0021 hash real conferido no jogo; GTA0021 NOT TESTED.
+[Hashes/reprodução](../data/devices/SM-S926B/2026-10-02-visual-delay-10/RESULTS.md).
+
+Probe novo: `scripts/build-image-layout-probe.ps1 -Output <fresh>`;
+`scripts/run-image-layout-device.sh <dir> <ICD|system> <fresh-label>` no Android.
+Wrapper: `PREFIX=<imagefs/usr> NATIVE_LIBRARY_DIR=<hooks> sh
+run-wrapper-image-layout-device.sh <app-dir> <ICD-absolute|stock> <fresh-label>`.
+O launcher do probe faz preload do libcrypto **do sistema só nesse processo**,
+evitando conflito OpenSSL3/BoringSSL do harness, sem editar launcher/bibliotecas.
+`scripts/verify-image-layout.py <logs> <fresh.json> [--wrapper]` exige sete
+casos/89 readbacks, zero erros/guardas, counters estáveis e camada ativa quando
+Wrapper. AHB: `run-ahb-layout-device.sh`, quatro tamanhos/t3+t4/3 frames.
+Não executar probes enquanto Cuphead/GTA estiver aberto; runners recusam COMM
+do jogo, limites 30–45 s e param ao mudar contador de erro GPU.
+Não repetir XFB conhecido FAIL. Logs completos/env privados ficam ignorados;
+somente resumo/whitelist/excertos escopados versionados.
+
+Os parágrafos seguintes são snapshots anteriores ao 0021.
+
+Atualização 2026-10-02: a árvore externa e o build agora contêm **produção
+0001–0020 sem addon**, replay 20/103 PASS. 0020 corrige o guard VOPD no ACO,
+sete casos compute padrão/wave64 PASS, regressões preservadas. ZIP 0.2.0
+em Downloads/Download do S926B; jogos NOT TESTED. Os trechos acima e o
+detalhe de 0019 abaixo são históricos. `verify-diag-addon.py` mantém 19 por
+default (diag1 usa 18); `--production-count 20` exige uma árvore com 0020
+e o addon escolhido. [Resultados](../data/devices/SM-S926B/2026-10-02-vopd-fix-09/RESULTS.md).
 
 O ICD atual (`0019`; Nível 2 histórico medido antes do 0017) é o Mesa oficial
 `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35` mais a série de patches de

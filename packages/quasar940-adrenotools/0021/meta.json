@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar-v0.2.1-0021",
+  "description": "Xclipse 940: honor ACO no_delay_alu as well as no-VOPD. Native regression validated; visual corruption and game hangs remain unproven with this build. Mesa e1f3f372 plus patches 0001-0021, without diagnostic addons.",
+  "author": "Avavo, Soula",
+  "packageVersion": "1",
+  "vendor": "Samsung, AMD",
+  "driverVersion": "Mesa 26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

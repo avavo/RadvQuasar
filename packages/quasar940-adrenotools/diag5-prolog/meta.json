@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar-v0.2.2-diag5",
+  "description": "0022 vertex-prolog descriptor fix plus memory/sync progress recorder, corrected age sampling, reset status and prolog bind events. No avail or user-fence experiment; no increased timeout. Build/replay validated; diagnostic GPU/game tests pending.",
+  "author": "Avavo, Soula",
+  "packageVersion": "1",
+  "vendor": "Samsung, AMD",
+  "driverVersion": "Mesa 26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

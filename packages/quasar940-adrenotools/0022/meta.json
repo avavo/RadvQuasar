@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar-v0.2.2-0022",
+  "description": "Xclipse 940: use shader-core descriptor formats for both vertex prolog paths. Native GPL/dynamic input and regression validated; Cuphead hangs and visual corruption are not proven fixed. Mesa e1f3f372 plus patches 0001-0022, without diagnostic addons.",
+  "author": "Avavo, Soula",
+  "packageVersion": "1",
+  "vendor": "Samsung, AMD",
+  "driverVersion": "Mesa 26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

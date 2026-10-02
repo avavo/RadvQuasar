@@ -27,6 +27,9 @@ SERIES = [
     "p71f-memory-policy-20261001/0017-p71f-foreign-dmabuf-policy.patch",
     "gta-import-va32-20261001/0018-import-va32.patch",
     "descriptor-pool-exhaustion-20261001/0019-descriptor-pool-exhaustion.patch",
+    "vopd-capability-20261002/0020-honor-vopd-capability.patch",
+    "delay-capability-20261002/0021-honor-delay-alu-capability.patch",
+    "vertex-prolog-desc-20261002/0022-vertex-prolog-descriptor-formats.patch",
 ]
 
 

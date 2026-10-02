@@ -1,0 +1,243 @@
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wunused-function"
+#define QUASAR_IMAGE_MEMORY_NO_MAIN
+#include "vk-image-memory-probe.c"
+#pragma clang diagnostic ignored "-Wmissing-field-initializers"
+#pragma clang diagnostic ignored "-Wsign-compare"
+#include "util/format/texcompress_bptc_tmp.h"
+#pragma clang diagnostic pop
+
+static uint32_t rng_state;
+
+static uint32_t pattern_rand(void)
+{
+    rng_state ^= rng_state << 13;
+    rng_state ^= rng_state >> 17;
+    rng_state ^= rng_state << 5;
+    return rng_state;
+}
+
+static unsigned block_size(VkFormat format)
+{
+    return format == VK_FORMAT_BC1_RGBA_UNORM_BLOCK || format == VK_FORMAT_BC4_UNORM_BLOCK ? 8 : 16;
+}
+
+static void make_block(uint8_t *block, VkFormat format, unsigned index)
+{
+    unsigned bytes = block_size(format);
+    for (unsigned i = 0; i < bytes; i++) block[i] = pattern_rand() & 255;
+    if (format == VK_FORMAT_BC7_UNORM_BLOCK) {
+        unsigned mode = index & 7;
+        block[0] = (block[0] & ~((1u << (mode + 1)) - 1)) | (1u << mode);
+    }
+    if (format == VK_FORMAT_BC3_UNORM_BLOCK || format == VK_FORMAT_BC4_UNORM_BLOCK ||
+        format == VK_FORMAT_BC5_UNORM_BLOCK) {
+        unsigned channels = format == VK_FORMAT_BC5_UNORM_BLOCK ? 2 : 1;
+        for (unsigned ch = 0; ch < channels; ch++) {
+            uint8_t *alpha = block + ch * 8;
+            alpha[0] = (index & 1) ? 17 : 237;
+            alpha[1] = (index & 1) ? 237 : 17;
+        }
+    }
+}
+
+static void decode_565(uint16_t c, uint8_t *out)
+{
+    unsigned r = c >> 11, g = (c >> 5) & 63, b = c & 31;
+    out[0] = (r << 3) | (r >> 2);
+    out[1] = (g << 2) | (g >> 4);
+    out[2] = (b << 3) | (b >> 2);
+    out[3] = 255;
+}
+
+static void decode_color(const uint8_t *src, bool force_four, uint8_t *out)
+{
+    uint16_t c0, c1;
+    uint32_t selectors;
+    memcpy(&c0, src, 2);
+    memcpy(&c1, src + 2, 2);
+    memcpy(&selectors, src + 4, 4);
+    uint8_t palette[4][4] = {{0}};
+    decode_565(c0, palette[0]);
+    decode_565(c1, palette[1]);
+    if (c0 > c1 || force_four) {
+        for (unsigned ch = 0; ch < 3; ch++) {
+            palette[2][ch] = (2 * palette[0][ch] + palette[1][ch]) / 3;
+            palette[3][ch] = (palette[0][ch] + 2 * palette[1][ch]) / 3;
+        }
+        palette[2][3] = palette[3][3] = 255;
+    } else {
+        for (unsigned ch = 0; ch < 3; ch++)
+            palette[2][ch] = (palette[0][ch] + palette[1][ch]) / 2;
+        palette[2][3] = 255;
+    }
+    for (unsigned p = 0; p < 16; p++) memcpy(out + 4 * p, palette[(selectors >> (2 * p)) & 3], 4);
+}
+
+static void decode_alpha(const uint8_t *src, uint8_t *out, unsigned channel)
+{
+    unsigned palette[8] = {src[0], src[1]};
+    if (src[0] > src[1]) {
+        for (unsigned i = 2; i < 8; i++) palette[i] = ((8 - i) * src[0] + (i - 1) * src[1]) / 7;
+    } else {
+        for (unsigned i = 2; i < 6; i++) palette[i] = ((6 - i) * src[0] + (i - 1) * src[1]) / 5;
+        palette[6] = 0;
+        palette[7] = 255;
+    }
+    uint64_t selectors = 0;
+    for (unsigned i = 0; i < 6; i++) selectors |= (uint64_t)src[i + 2] << (i * 8);
+    for (unsigned p = 0; p < 16; p++) out[4 * p + channel] = palette[(selectors >> (3 * p)) & 7];
+}
+
+static void decode_block(const uint8_t *block, VkFormat format, uint8_t *out)
+{
+    if (format == VK_FORMAT_BC7_UNORM_BLOCK) {
+        decompress_rgba_unorm(4, 4, block, 16, out, 16);
+    } else if (format == VK_FORMAT_BC4_UNORM_BLOCK || format == VK_FORMAT_BC5_UNORM_BLOCK) {
+        for (unsigned p = 0; p < 16; p++) {
+            out[4 * p] = out[4 * p + 1] = out[4 * p + 2] = 0;
+            out[4 * p + 3] = 255;
+        }
+        decode_alpha(block, out, 0);
+        if (format == VK_FORMAT_BC5_UNORM_BLOCK) decode_alpha(block + 8, out, 1);
+    } else {
+        bool bc1 = format == VK_FORMAT_BC1_RGBA_UNORM_BLOCK;
+        decode_color(block + (bc1 ? 0 : 8), !bc1, out);
+        if (format == VK_FORMAT_BC2_UNORM_BLOCK) {
+            for (unsigned p = 0; p < 16; p++) out[4 * p + 3] = ((block[p / 2] >> ((p & 1) * 4)) & 15) * 17;
+        } else if (format == VK_FORMAT_BC3_UNORM_BLOCK) {
+            decode_alpha(block, out, 3);
+        }
+    }
+}
+
+static void pattern_case(VkFormat format, const char *name, const char *variant)
+{
+    bool mipmap = !strcmp(variant, "mip");
+    bool padded = strcmp(variant, "tight") != 0;
+    uint32_t base_w = !strcmp(variant, "tight") ? 128 : mipmap ? 512 : 257;
+    uint32_t base_h = !strcmp(variant, "tight") ? 128 : mipmap ? 256 : 129;
+    unsigned levels = mipmap ? 4 : 1, selected = levels - 1;
+    uint32_t w = base_w >> selected, h = base_h >> selected;
+    size_t pixel_bytes = (size_t)w * h * 4;
+    uint8_t *expected = malloc(pixel_bytes);
+    if (!expected) exit(1);
+    Img texture = img_new(format, base_w, base_h, levels, 1, VK_SAMPLE_COUNT_1_BIT, U_TEX);
+    for (unsigned level = 0; level < levels; level++) {
+        unsigned lw = base_w >> level, lh = base_h >> level;
+        unsigned cols = (lw + 3) / 4, rows = (lh + 3) / 4;
+        unsigned stride = cols + (padded ? 3 : 0), bytes = block_size(format);
+        unsigned offset = padded ? 256 : 0;
+        Buf upload = buf_new(offset + (VkDeviceSize)stride * (rows + 2) * bytes + 256, 0);
+        memset(upload.map, 0xa5, (size_t)upload.size);
+        rng_state = 0x12345678u + level;
+        for (unsigned by = 0; by < rows; by++) {
+            for (unsigned bx = 0; bx < cols; bx++) {
+                uint8_t *block = upload.map + offset + ((size_t)by * stride + bx) * bytes;
+                make_block(block, format, by * cols + bx);
+                if (level == selected) {
+                    uint8_t decoded[64];
+                    decode_block(block, format, decoded);
+                    for (unsigned y = 0; y < 4; y++) {
+                        for (unsigned x = 0; x < 4; x++) {
+                            unsigned px = bx * 4 + x, py = by * 4 + y;
+                            if (px < w && py < h) memcpy(expected + ((size_t)py * w + px) * 4, decoded + (y * 4 + x) * 4, 4);
+                        }
+                    }
+                }
+            }
+        }
+        VkCommandBuffer cb = cb_begin();
+        if (!level) barrier(cb, &texture, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+        VkBufferImageCopy copy = {.bufferOffset = offset, .bufferRowLength = padded ? stride * 4 : 0,
+            .bufferImageHeight = padded ? (rows + 2) * 4 : 0,
+            .imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, level, 0, 1}, .imageExtent = {lw, lh, 1}};
+        vkCmdCopyBufferToImage(cb, upload.buf, texture.img, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
+        finish(cb);
+        drop_buffer(&upload);
+    }
+    VkCommandBuffer cb = cb_begin();
+    barrier(cb, &texture, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    finish(cb);
+    VkSampler sampler = smp_simple(VK_FILTER_NEAREST);
+    Target target = target_begin(VK_FORMAT_R8G8B8A8_UNORM, w, h);
+    PipeDesc pd = pipe_defaults(target.rp, "fstri.vert", "tex.frag", 1);
+    VkPipeline pipeline = pipe_new(&pd);
+    vkCmdBindPipeline(target.cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+    ds_bind(target.cb, ds_new(texture.view, sampler, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL));
+    float pc[16] = {0, 0, 1.0f / w, 1.0f / h, 0, 0, (float)selected, 1};
+    push(target.cb, pc);
+    vkCmdDraw(target.cb, 3, 1, 0, 0);
+    vkCmdEndRenderPass(target.cb);
+    finish(target.cb);
+    Buf readback = buf_new(pixel_bytes + 512, 0);
+    read_image(&target.rt, &readback, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+    unsigned wrong = 0, exact_diff = 0, max_delta = 0, guards = 0, first = 0;
+    uint32_t first_expected = 0, first_actual = 0;
+    for (size_t p = 0; p < (size_t)w * h; p++) {
+        bool bad = false, difference = false;
+        for (unsigned ch = 0; ch < 4; ch++) {
+            int delta = abs((int)readback.map[256 + p * 4 + ch] - expected[p * 4 + ch]);
+            max_delta = delta > (int)max_delta ? (unsigned)delta : max_delta;
+            bad |= delta > 1;
+            difference |= delta != 0;
+        }
+        exact_diff += difference;
+        if (bad) {
+            if (!wrong) {
+                first = p;
+                memcpy(&first_expected, expected + p * 4, 4);
+                memcpy(&first_actual, readback.map + 256 + p * 4, 4);
+            }
+            wrong++;
+        }
+    }
+    for (unsigned i = 0; i < 256; i++) guards += readback.map[i] != 0xa5 || readback.map[256 + pixel_bytes + i] != 0xa5;
+    const char *output_dir = getenv("TMPDIR");
+    if (output_dir) {
+        char path[1024];
+        int length = snprintf(path, sizeof(path), "%s/%s-%s.rgba", output_dir, name, variant);
+        if (length < 0 || (size_t)length >= sizeof(path)) exit(1);
+        FILE *file = fopen(path, "wb");
+        if (!file) exit(1);
+        size_t written = fwrite(readback.map + 256, 1, pixel_bytes, file);
+        int closed = fclose(file);
+        if (written != pixel_bytes || closed) exit(1);
+    }
+    printf("bcn_pattern=%s format=%s variant=%s size=%ux%u wrong=%u exact_diff=%u max_delta=%u tolerance=1 guard_violations=%u first=%u expected=0x%08x actual=0x%08x gpu_tested=1 game_tested=0\n",
+           wrong || guards ? "FAIL" : "PASS", name, variant, w, h, wrong, exact_diff, max_delta, guards, first, first_expected, first_actual);
+    free(expected);
+    total_wrong += wrong;
+    total_guards += guards;
+    VKC(vkResetDescriptorPool(dev, dpool, 0));
+    vkDestroyPipeline(dev, pipeline, NULL);
+    vkDestroyFramebuffer(dev, target.fb, NULL);
+    vkDestroyRenderPass(dev, target.rp, NULL);
+    vkDestroySampler(dev, sampler, NULL);
+    drop_image(&target.rt);
+    drop_image(&texture);
+    drop_buffer(&readback);
+}
+
+int main(int argc, char **argv)
+{
+    const char *names[] = {"bc1", "bc2", "bc3", "bc4", "bc5", "bc7"};
+    const VkFormat formats[] = {VK_FORMAT_BC1_RGBA_UNORM_BLOCK, VK_FORMAT_BC2_UNORM_BLOCK,
+        VK_FORMAT_BC3_UNORM_BLOCK, VK_FORMAT_BC4_UNORM_BLOCK, VK_FORMAT_BC5_UNORM_BLOCK, VK_FORMAT_BC7_UNORM_BLOCK};
+    if (argc != 5 || (strcmp(argv[4], "tight") && strcmp(argv[4], "padded") && strcmp(argv[4], "mip"))) return 2;
+    unsigned format;
+    for (format = 0; format < ARRAY_LEN(names) && strcmp(argv[3], names[format]); format++) {}
+    if (format == ARRAY_LEN(names)) return 2;
+    setvbuf(stdout, NULL, _IONBF, 0);
+    spv_dir = argv[2];
+    init_vulkan(argv[1]);
+#define BCN_LOAD(n) n = (PFN_##n)vkGetDeviceProcAddr(dev, #n); if (!n) return 1;
+    EXTRA_FUNCS(BCN_LOAD)
+    if (!feats.textureCompressionBC || !(fmt_features(formats[format], false) & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT)) {
+        printf("bcn_pattern=SKIP format=%s unsupported=1\n", names[format]);
+        return 3;
+    }
+    pattern_case(formats[format], names[format], argv[4]);
+    vkDestroyDevice(dev, NULL);
+    return total_wrong || total_guards ? 1 : 0;
+}

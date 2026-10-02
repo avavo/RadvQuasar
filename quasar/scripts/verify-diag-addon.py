@@ -7,15 +7,22 @@ from pathlib import Path
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("source", type=Path)
 parser.add_argument("output", type=Path)
-parser.add_argument("--addon", choices=("diag1", "diag2", "diag3", "diag4-uf1", "diag4-uf0"), default="diag1")
+parser.add_argument("--addon", choices=("diag1", "diag2", "diag3", "diag4-uf1", "diag4-uf0", "diag5-prolog", "diag6-hang", "diag7-split"), default="diag1")
+parser.add_argument("--production-count", type=int, choices=(19, 20, 21, 22), default=19)
 args = parser.parse_args()
 spec = importlib.util.spec_from_file_location("production_series", Path(__file__).with_name("verify-mesa-series.py"))
 series = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(series)
 if args.addon == "diag1":
+    if args.production_count != 19:
+        parser.error("diag1 is pinned to production 0001-0018")
     series.SERIES = series.SERIES[:18]
+else:
+    series.SERIES = series.SERIES[:args.production_count]
 production = series.SERIES[:]
-addon = ("memsync-diag3-20261002/diagnostic-trace.patch" if args.addon == "diag3" or args.addon.startswith("diag4-")
+if args.addon in ("diag5-prolog", "diag6-hang", "diag7-split") and args.production_count != 22:
+    parser.error(f"{args.addon} is pinned to production 0001-0022")
+addon = ("memsync-diag3-20261002/diagnostic-trace.patch" if args.addon == "diag3" or args.addon.startswith(("diag4-", "diag5-", "diag6-", "diag7-"))
          else f"gta-{args.addon}-20261001/diagnostic-trace.patch")
 series.SERIES.append(addon)
 deltas = []
@@ -23,6 +30,13 @@ if args.addon.startswith("diag4-"):
     deltas = ["memsync-diag3-20261002/avail-ab.patch", "memsync-diag4-20261002/observe-reset.patch"]
     if args.addon == "diag4-uf0":
         deltas.append("memsync-diag4-20261002/no-gfx-user-fence.patch")
+    series.SERIES.extend(deltas)
+if args.addon in ("diag5-prolog", "diag6-hang", "diag7-split"):
+    deltas = ["memsync-diag5-20261002/progress-observer.patch"]
+    if args.addon == "diag6-hang":
+        deltas.append("memsync-diag6-20261002/gpu-submit-report.patch")
+    if args.addon == "diag7-split":
+        deltas.append("submit-batching-20261002/split-only.patch")
     series.SERIES.extend(deltas)
 result = series.verify(args.source)
 result["production_series"] = production

@@ -1,0 +1,92 @@
+diff --git a/src/util/quasar_diag.c b/src/util/quasar_diag.c
+--- a/src/util/quasar_diag.c
++++ b/src/util/quasar_diag.c
+@@ -14,5 +14,5 @@
+ #endif
+ 
+-#define QUASAR_DIAG_VERSION "diag5-prolog"
++#define QUASAR_DIAG_VERSION "diag6-hang"
+ #define QUASAR_DIAG_BASELINE "0022"
+ 
+diff --git a/src/amd/vulkan/radv_instance.c b/src/amd/vulkan/radv_instance.c
+--- a/src/amd/vulkan/radv_instance.c
++++ b/src/amd/vulkan/radv_instance.c
+@@ -28,4 +28,5 @@
+ #include "util/bitset.h"
+ #include "util/u_debug.h"
++#include "util/quasar_diag.h"
+ #include "vk_instance.h"
+ #include "vk_log.h"
+@@ -290,6 +291,11 @@
+    simple_mtx_init(&instance->shader_dump_mtx, mtx_plain);
+ 
+    parse_debug_bitset(os_get_option("RADV_DEBUG"), radv_debug_options, instance->debug_flags);
++   if (quasar_diag_enabled() && debug_get_bool_option("QUASAR_DIAG_GPU_TRACE", true)) {
++      BITSET_SET(instance->debug_flags, RADV_DEBUG_HANG);
++      BITSET_SET(instance->debug_flags, RADV_DEBUG_NO_UMR);
++      quasar_diag_line(QUASAR_DIAG_WARN, "GPU_TRACE enabled=1 submit_wait_idle=1 auto_abort_on_hang=1 root_required=0");
++   }
+    instance->perftest_flags = parse_debug_string(os_get_option("RADV_PERFTEST"), radv_perftest_options);
+    instance->experimental_flags = parse_debug_string(os_get_option("RADV_EXPERIMENTAL"), radv_experimental_options);
+    instance->trap_excp_flags = parse_debug_string(os_get_option("RADV_TRAP_HANDLER_EXCP"), radv_trap_excp_options);
+diff --git a/src/amd/vulkan/tools/radv_debug_hang.c b/src/amd/vulkan/tools/radv_debug_hang.c
+--- a/src/amd/vulkan/tools/radv_debug_hang.c
++++ b/src/amd/vulkan/tools/radv_debug_hang.c
+@@ -18,6 +18,8 @@
+ #include "spirv/nir_spirv.h"
+ #include "util/mesa-blake3.h"
+ #include "util/os_time.h"
++#include "util/quasar_diag.h"
++#include "util/u_atomic.h"
+ #include "ac_debug.h"
+ #include "ac_descriptors.h"
+ #include "git_sha1.h"
+@@ -331,6 +333,6 @@
+ radv_dump_descriptor_set(const struct radv_device *device, const struct radv_descriptor_set *set, unsigned id, FILE *f)
+ {
+    const struct radv_physical_device *pdev = radv_device_physical(device);
+-   enum amd_gfx_level gfx_level = pdev->info.gfx_level;
++   enum amd_gfx_level gfx_level = pdev->info.desc_gfx_level;
+    enum radeon_family family = pdev->info.family;
+    const struct radv_descriptor_set_layout *layout;
+@@ -1003,14 +1005,19 @@
+    ring = radv_queue_ring(queue);
+ 
+    bool hang_occurred = radv_gpu_hang_occurred(queue, ring);
+-   if (!hang_occurred)
++   static unsigned snapshot_sequence;
++   int snapshot_target = debug_get_num_option("QUASAR_DIAG_SNAPSHOT_CS", 0);
++   bool snapshot = !hang_occurred && snapshot_target > 0 && quasar_diag_enabled() &&
++                   !radv_queue_device(queue)->vk.enabled_features.deviceFaultVendorBinaryEXT &&
++                   p_atomic_inc_return(&snapshot_sequence) == (unsigned)snapshot_target;
++   if (!hang_occurred && !snapshot)
+       return VK_SUCCESS;
+ 
+    struct radv_device *device = radv_queue_device(queue);
+ 
+    radv_dump_printf_data(device, stderr, false);
+ 
+-   fprintf(stderr, "radv: GPU hang detected...\n");
++   fprintf(stderr, hang_occurred ? "radv: GPU hang detected...\n" : "radv: Diagnostic snapshot gpu_hang=0...\n");
+ 
+ #ifndef _WIN32
+    const struct radv_physical_device *pdev = radv_device_physical(device);
+@@ -1113,7 +1120,9 @@
+ 
+    if (save_hang_report) {
+-      fprintf(stderr, "radv: GPU hang report saved successfully!\n");
+-      abort();
++      fprintf(stderr, hang_occurred ? "radv: GPU hang report saved successfully!\n"
++                                  : "radv: Diagnostic snapshot saved successfully gpu_hang=0!\n");
++      if (hang_occurred)
++         abort();
+    } else {
+       char *report;
+ 
+@@ -1134,5 +1143,5 @@
+ 
+ #endif
+-   return VK_ERROR_DEVICE_LOST;
++   return hang_occurred ? VK_ERROR_DEVICE_LOST : VK_SUCCESS;
+ }
+ 

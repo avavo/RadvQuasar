@@ -1,5 +1,86 @@
 # Investigação de memória, VA, lifetime e sync — Xclipse 940 (2026-10-02)
 
+**Vigente: diag6-hang validado para captura, Cuphead0022 FAIL e causa OPEN.**
+Fences GFX/DEVICE_LOST/GTO+1 reais; snapshot de BOs populated não prova OOM.
+Nova instrumentação reutiliza trace/report RADV para conservar mainIB,
+breadcrumbs GPU, SPIR-V/NIR/programaACO/prolog/descriptors/registradores.
+Default wait-idle/abort muda timing: pode mascarar concorrência, nunca chamar fix.
+Logger/native snapshot/dependência finita/220readbacks/AHB/memória PASS, GTO215
+estável. **Diag6 game TESTED**: Cuphead passou do ponto que travava e GTA SA
+rodou no Ludashi pelo relato; STAT161,210s/83,129s sem FAULT/STALL/GTO novo.
+GTA GameNative STAT220,400s de progresso/GTO215/GPF0. Usuário: visual só no Ludashi,
+GTA GameNative sem artefato. RESOURCE_TYPE auto/cache1 versus opaque/0; também
+Proton/DXVK diferentes, não A/B causal. FPS não medido. Diag7-split preparado,
+host replay PASS; compile/GPU/game NOT TESTED, não enviado.
+HANG report real NOT TESTED. HANG também usa batch1/mutex, evita chaining entre
+command buffers e mantém shader info; nenhum efeito foi isolado ainda.
+Wave/PC/UMR/dmesg indisponíveis rootless,
+machine disassembly ausente sem LLVM. Produção22 restaurada, SO idêntico;
+ZIPdiag6 entregue separadamente, sem config/cache edits ou timeout maior.
+[Evidência atual](../data/devices/SM-S926B/2026-10-02-gpu-report-12/RESULTS.md).
+Os parágrafos seguintes são snapshots anteriores à validação diag6.
+
+**Vigente: prioridade é parar o hang; causa física continua OPEN.**
+0022 corrige tabelas de formato de vertex prolog/GPL, reproduzidas nativamente
+como frame preto em0021 e PASS após dois fixes. Nenhum controle novo causou TDR,
+GTO214/GPF0 nos controles. **Cuphead0022 TESTED / FAIL** no teste posterior:
+maps/hash do SO corretos, fence GFX18:15:03.183 e acquireFence.184 presas,
+DEVICE_LOST18:15:05.242, GTO214→215/GPF0. ~2,49GB/93BOs populated após loss;
+RAM VmSwap410804KiB não é GPU swap nem prova OOM. Não atribui job culpado.
+Header→loss73,995s; relato de travar mais rápido, gameplay sem timestamp controlado.
+GTA0022 NOT TESTED. 220/220 preservados nativamente; hang do Cuphead não resolvido.
+Diag5-prolog separado corrige o clock antes do lock, observa reset durante STALL
+e grava binds de prolog no ring. Não inclui avail/UF0 nem altera timeout.
+Build/replay22+2/112 PASS; controles no device/GPU/game NOT TESTED porque ADB
+desconectou antes do envio. Fonte/build externos de volta à produção22.
+[Evidência e limites](../data/devices/SM-S926B/2026-10-02-vertex-prolog-11/RESULTS.md).
+As atualizações seguintes são snapshots anteriores à rodada0022.
+
+**Atualização vigente: Cuphead 0020 e 0021 TESTED / FAIL.**
+0021 PID16215/SO hash correto: fences GFX sem sinal às 17:14:28.469/487,
+acquireFence também; DEVICE_LOST17:14:30.717, GTO213→214, GPF0. Header→loss
+67,902 s contra108,859 s no 0020, sem igualar instante de gameplay. ~2,49 GB,
+87 BOs todos populated após perda, processo vivo/sleeping; não prova OOM.
+Nenhum probe concorrente. Corrupção não resolvida pelo relato do usuário.
+[Logs0021](../data/devices/SM-S926B/2026-10-02-visual-delay-10/capture0021/launch-summary.json).
+Último hang capturado: fence GFX do launcher sem sinal em 3 s às 16:36:42.145,
+DEVICE_LOST às 16:36:44.354; GTO 212→213, GPF=0. Outra fence GFX também
+ficou presa; isso não identifica outro processo como culpado. ~2,60 GB GPU,
+94 BOs todos populated no snapshot posterior; VmSwap é RAM do processo,
+não prova de GPU swap/leak/OOM. Corrupção já presente antes da perda do device.
+0020 sem recorder: não reconstruir CS/import/lifetime inexistentes no log.
+
+0021 honra `no_delay_alu` no ACO (SOURCE), remove emissão no dump (MEASURED),
+preserva regressões. Novo probe de layout/stride: 534 readbacks entre Samsung,
+0020 e 0021, direto e Wrapper/BCn, mais 120 checks AHB; sem erros/TDR novos.
+Não cobre shaders reais, todos os formatos/mips nem lifetime do jogo.
+ENV tem `WRAPPER_USE_BCN_CACHE=1`; binário contém cache em decompressor CPU,
+mas uso no caminho compute/texture ruim **NOT PROVEN**. Nenhum cache apagado.
+Sem prova para desabilitar DCC/tiling/globalmente ou culpar memória.
+0021 Cuphead gameplay/visual **TESTED / FAIL**, GTA0021 NOT TESTED;
+sem addons avail/UF0, guard antigo mantido.
+Recuperação diferente de diag3/4 é comparação confundida, não regressão VOPD provada.
+[Evidência e limites](../data/devices/SM-S926B/2026-10-02-visual-delay-10/RESULTS.md).
+
+O parágrafo seguinte é o snapshot anterior ao teste do Cuphead 0020.
+
+**Atualização posterior às capturas abaixo:** 0020 corrige um defeito real de
+codegen ACO: scheduler VOPD ignorava a capacidade desligada pelo RADV.
+`robust_texel` padrão falhou com VOPD (32 sentinels, timeout observado);
+mesmo 0019 com só `nosched-vopd` passa, assim como 0020 sem variável.
+Sete casos compute em padrão e wave64, incluindo image-store readback, passam
+sem incremento de GTO. Isso dá um candidato concreto para os jogos, **não prova
+que os TDRs/corrupção do Cuphead são causados por ele**. Gameplay 0020 NOT TESTED.
+Memória/leak/sync continuam com os limites descritos nesta investigação.
+[Evidência 0020](../data/devices/SM-S926B/2026-10-02-vopd-fix-09/RESULTS.md).
+
+Também confirmado por fonte: `diag_ring_lines` e `diag_forensic` capturam `now`
+antes do lock; submit posterior pode causar underflow unsigned. O STALL do
+PID11024 às 10:34:01 com `age_ms=18446744073709` é inválido para inferir duração.
+GTO ficou em 43 nessa janela; não eliminar o TDR real dessa sessão às 10:44:20.
+Correção do logger **PENDENTE**, não parte do 0020. Stalls UF0 de 2–5 s com
+progressão e GTO permanecem evidência real.
+
 Escopo: por que Cuphead (DX11/x64) e GTA SA (DX9/x86) perdem o device com o Quasar no
 SM-S926B, sem aplicar fix especulativo. Base: Mesa `26.3.0-devel` `e1f3f372` + série
 **0001–0019**; addons **diag3/diag4** fora da série. Controles iniciais:

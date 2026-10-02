@@ -1,0 +1,12 @@
+diff --git a/src/amd/compiler/aco_scheduler_ilp.cpp b/src/amd/compiler/aco_scheduler_ilp.cpp
+--- a/src/amd/compiler/aco_scheduler_ilp.cpp
++++ b/src/amd/compiler/aco_scheduler_ilp.cpp
+@@ -1035,7 +1035,7 @@
+ void
+ schedule_vopd(Program* program)
+ {
+-   if (program->gfx_level < GFX11 || program->wave_size != 32)
++   if (program->gfx_level < GFX11 || !program->dev.has_vopd || program->wave_size != 32)
+       return;
+ 
+    SchedILPContext ctx = {program};

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar-v0.2.0-0020",
+  "description": "Xclipse 940: ACO now honors the no-VOPD capability. Native wave32 image tests corrected; Cuphead/GTA gameplay fix awaits validation. Mesa e1f3f372 plus patches 0001-0020, without diagnostic addons.",
+  "author": "Avavo, Soula",
+  "packageVersion": "1",
+  "vendor": "Samsung, AMD",
+  "driverVersion": "Mesa 26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}
