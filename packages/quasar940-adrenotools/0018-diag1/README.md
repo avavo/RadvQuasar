@@ -1,5 +1,11 @@
 # Quasar v0.1.8-diag1 — diagnóstico, não correção de gameplay
 
+**Uso no Ludashi:** pacote idêntico, ainda não testado em Cuphead/GTA nesse
+app. Preservar sua baseline auto/BCn=3/Proton 11/DXVK 2.3.x, só trocar ICD.
+Após falhar, coletar com `./quasar/scripts/collect-gta-diag.ps1 -Package com.ludashi.benchmark`.
+O default do coletor continua GameNative; não mistura UIDs entre os dois apps.
+[Teste do 0018 puro e imagens](../../../data/devices/SM-S926B/2026-10-01-winlator-games-05/RESULTS.md).
+
 ID **Quasar-v0.1.8-diag1**, API mínima 34, ARM64. Base Mesa
 26.3.0-devel `e1f3f372` + 0001–0018 + addon diagnóstico separado.
 Autores Avavo/Soula. [Metadados](meta.json); [fonte e uso](../../../quasar/radv-integration/mesa-26.3-devel/gta-diag1-20261001/README.md).

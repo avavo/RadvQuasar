@@ -16,6 +16,9 @@ Read [`current-status.md`](current-status.md) first. The dated
 [`30-current-status-2026-09-07.md`](30-current-status-2026-09-07.md) and earlier
 “not demonstrated” wording are historical and retained as the reasoning trail.
 
+Latest app evidence: [Winlator Ludashi Cuphead/GTA A/B, screenshots and captured logs](../data/devices/SM-S926B/2026-10-01-winlator-games-05/RESULTS.md).
+Two APIs/bitness reach rendering but fail on Quasar 0018; diag1 games remain pending.
+
 Latest GTA diagnostic: [diag1 evidence and collection](../data/devices/SM-S926B/2026-10-01-gta-diag1-04/RESULTS.md).
 Opaque/off also failed on 0018; the separate diagnostic package records
 the first instrumented failure. CPU logger/collector pass on the S926B;

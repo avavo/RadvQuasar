@@ -1,5 +1,17 @@
 # Quasar — Project Status
 
+> 2026-10-01 (Winlator Ludashi / S926B): Cuphead DX11/x64 e GTA DX9/x86
+> iniciam/renderizam com 0018, mas **DEVICE_LOST confirmado nos dois** e
+> screenshots mostram corrupção. Stock sem loss nas janelas, sem artefatos
+> pelo relato; não é "100% aprovado". Bitness/ICD conferidos. Proton 11,
+> DXVK 2.3/2.3.1 GPLAsync, auto/BCn=3; não idênticos ao GameNative anterior.
+> Todos os buffers e logs relevantes salvos antes de desconectar ADB;
+> dados integrais privados, só imagens/resumo/whitelist publicados.
+> Diag1 nos jogos NOT TESTED; próximo teste troca só ICD no Ludashi.
+> Hipótese comum de recursos/imagens/endereços/lifetime/sync, causa OPEN.
+> [Evidência vigente](data/devices/SM-S926B/2026-10-01-winlator-games-05/RESULTS.md).
+>
+
 > 2026-10-01 (diag1 / SM-S926B): **GTA também FAIL com opaque/off**,
 > device loss 12,082 s após reset. Causa OPEN. Build diagnóstica separada
 > **Quasar-v0.1.8-diag1**: 256 eventos, primeira falha + retorno/errno/duração,

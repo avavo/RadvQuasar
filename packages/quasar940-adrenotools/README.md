@@ -1,5 +1,10 @@
 # Pacotes adrenotools Quasar (2026-10-01)
 
+**Ludashi testado depois:** Cuphead DX11/x64 e GTA DX9/x86 com 0018 têm
+corrupção/device loss; stock sem loss nas janelas e sem artefatos pelo relato.
+Diag1 ainda não usado; mesmo ZIP, só coletor/diagnóstico documental ampliado.
+[Teste, imagens e baseline por app](../../data/devices/SM-S926B/2026-10-01-winlator-games-05/RESULTS.md).
+
 Atual: [v0.1.8-0018](0018/README.md), ZIP separado em Downloads, corrigindo
 import FD na janela GPU 32-bit, PROVEN nativamente no S926B. Não substitui
 o 0.1.7/r2. **GTA SA continua FAIL** no 0018 com descriptor buffers ativos

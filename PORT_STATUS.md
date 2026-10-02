@@ -1,5 +1,25 @@
 # Quasar — estado consolidado do port
 
+## Ludashi (2026-10-01): Cuphead DX11/x64 e GTA DX9/x86 — renderizam, mas FAIL
+
+**Dois jogos com Quasar 0018 registram VK_ERROR_DEVICE_LOST**, além da
+corrupção visual mostrada em três screenshots. Stock sem o defeito pelo
+relato e sem device loss nas janelas capturadas. Não é aprovação global/FPS.
+Bitness confirmada por PE; SO instalado tem hash do 0018, não diag1.
+Ludashi: Proton 11 ARM64EC, DXVK 2.3/2.3.1 GPLAsync, auto e BCn=3 nos dois
+backends. Esses runtimes/modos não são idênticos ao GameNative anterior.
+GTA perde o device 55,451 s após reset D3D9; não confirma intervalo universal
+de 10–12 s. Crashes Java/AAudio anteriores são outros PIDs, não causa provada.
+Logs de todos os buffers (~124 MB), dois apps e exit-info salvos localmente
+antes de liberar ADB; integrais privados/ignorados. Screenshots e resumo publicados.
+Prioridade: recursos/imagens/descriptors/endereços/lifetime/sync, **hipóteses**,
+sem assumir defeito exclusivo de 32 bits, TF, BCn ou DCC pela aparência.
+**Diag1 segue NOT TESTED nos jogos.** Próximo teste do usuário: só trocar ICD
+no Ludashi, manter auto/BCn=3 e runtime por jogo. Coletor agora aceita
+`-Package com.ludashi.benchmark`; default GameNative preservado.
+[A/B por PID, imagens, configuração real e hipóteses](data/devices/SM-S926B/2026-10-01-winlator-games-05/RESULTS.md).
+Entradas abaixo preservam as rodadas anteriores.
+
 ## diag1 (2026-10-01): opaque/off também FAIL; primeira falha instrumentada
 
 **GTA SA / 0018: TESTED / FAIL também com opaque + descriptorBuffer=0.**

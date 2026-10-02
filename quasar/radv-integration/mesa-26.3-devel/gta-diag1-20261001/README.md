@@ -66,6 +66,13 @@ Detalhes e hashes no [relatório](../../../../data/devices/SM-S926B/2026-10-01-g
 
 ## Uso / coleta
 
+**Ludashi posterior:** Cuphead/GTA com 0018 também falharam; diag1 ainda não
+testado. Manter baseline desse app (auto/BCn=3, Proton 11, DXVK 2.3.x), só
+trocar ICD. Coletar com `collect-gta-diag.ps1 -Package com.ludashi.benchmark`.
+Não forçar opaque/off do GameNative nesta nova reprodução.
+[Imagens e configuração real](../../../../data/devices/SM-S926B/2026-10-01-winlator-games-05/RESULTS.md).
+As instruções seguintes de opaque/off são **para GameNative**.
+
 Importar `Downloads/AMD_RADV_Quasar_v0.1.8-diag1.zip` e selecionar
 **Quasar-v0.1.8-diag1** no GameNative. Manter `opaque` e `DXVK_CONFIG`
 com valor `dxvk.enableDescriptorBuffer = False`; não adicionar outra variável

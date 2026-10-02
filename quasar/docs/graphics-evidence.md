@@ -12,6 +12,13 @@ Estados: `PROVEN` (medido no aparelho), `IMPLEMENTED` (existe, não provado),
 
 Nada aqui é `PROVEN` sem uma linha de saída do aparelho que o sustente.
 
+**Última rodada (§0zg): Ludashi / 0018 no S926B.** Cuphead DX11/x64 e GTA
+DX9/x86 chegam a renderizar, mas screenshots mostram corrupção e logs dos
+dois têm device loss. Stock sem loss nas janelas, sem corrupção pelo relato.
+ICD/PE/runtimes conferidos; diag1 ainda não usado. Próximo: só trocar ICD,
+preservar auto/BCn=3 e coletar primeira falha. Não é aprovação global/FPS.
+[Evidência e hipótese de recursos/imagens/lifetime](../../data/devices/SM-S926B/2026-10-01-winlator-games-05/RESULTS.md).
+
 **Estado atual: 0001–0016 nos dois aparelhos; 0017/0018 validados no S926B.**
 O caminho gráfico funciona. A bateria `vk-scenes` dá 210/220 resultados idênticos byte a byte
 ao driver Samsung, com as mesmas 10 diferenças no S721B e no S926B (nenhuma é
@@ -1639,13 +1646,38 @@ ZIP novo no PC e Download do aparelho, hash conferido, ainda precisa seleção
 manual do ID Quasar-v0.1.8-diag1. Manter opaque/off e coletar ao parar vídeo.
 [Fonte, evidência CPU, hashes, coleta e limites](../../data/devices/SM-S926B/2026-10-01-gta-diag1-04/RESULTS.md).
 
+## 0zg. Ludashi: duas APIs/bitness, corrupção e device loss
+
+Cuphead DX11/x64 e GTA SA DX9/x86 no S926B, Quasar 0018 identificado pelo
+SO instalado: **TESTED / FAIL**, embora iniciem/alcancem gameplay pelo relato.
+Screenshots preservados, conteúdo periódico corrompido e UI Android legível.
+Cuphead perde o device 74,006 s após Game header; GTA 55,951 s após header,
+55,451 s após reset D3D9. Não é evidência de watchdog universal de 10–12 s.
+Stock sem device loss em janelas 110,057 s / 84,608 s de logs, sem corrupção
+pelo relato. Não declarar FPS, CTS ou estabilidade global por esse controle.
+
+Proton 11.0-2-arm64ec-1, DXVK 2.3/2.3.1 GPLAsync, auto/BCn=3 nos quatro
+lançamentos. Não é o mesmo runtime do GameNative anterior. Shader/runtime
+e recurso efetivo podem diferir entre drivers mesmo com o mesmo menu de configs.
+Priorizar recursos/imagens/descriptors/addressing/layout/lifetime/sync;
+causa primária OPEN, não atribuir só a bitness, BCn, TF, DCC ou FMASK.
+Crashes Java/AAudio de 20:43/20:44 são PIDs anteriores, separados da tabela.
+
+Todos os buffers (~124 MB) e logs disponíveis salvos antes de liberar ADB,
+íntegros privados/ignorados. Publicados resumo whitelist e três screenshots.
+**Diag1 continua NOT TESTED nos jogos**; para Ludashi manter auto/BCn=3 e
+trocar apenas ICD. Coletor aceita `-Package com.ludashi.benchmark`.
+[Quatro sessões por PID, identidades, hashes e hipóteses](../../data/devices/SM-S926B/2026-10-01-winlator-games-05/RESULTS.md).
+
 ## 6. Próximo passo
 
-Atualizado em 2026-10-01, depois de §0zf:
+Atualizado em 2026-10-01, depois de §0zg:
 
 Prioridade de jogo: **primeira falha instrumentada com diag1**, mantendo
 opaque/off. O bug nativo de import FD 32-bit foi corrigido, mas o hang GTA
 persiste. Não mudar outra feature antes de colher essa evidência.
+No **Ludashi**, manter sua baseline observada auto/BCn=3, Proton 11 e DXVK
+2.3.x. Não aplicar à reprodução nova as configurações do outro app.
 
 1. **TF/counter/query:** capturar o reproducer stock/Quasar e corrigir a
    fronteira MGFX; o gate gfx_level/GDS é hipótese, não fix pronto.
@@ -1668,9 +1700,9 @@ p71d testado sem efeito. O fix completo p71e foi depois reconstruído no
 O PR #4 confirmou o ganho de auto/TestD3D x86 com p71e original no S721B
 (§0zb). Depois, GTA SA com 0017/r2 iniciou e mostrou imagem, mas congela
 (§0zc–§0zd); gameplay/FPS estável não provado. O erro antigo de Wine faltante
-foi superado por Proton. Samsung e DXVK info agora capturados; próximo:
-auto × opaque (descriptor buffers off já falhou no 0018),
-com retorno ao baseline entre fatores. [Escopo](p71e-source-review-20261001.md).
+foi superado por Proton. Samsung e DXVK info capturados; auto × opaque/off
+já falhou no 0018. Próximo é diag1 com a baseline de cada app, sem misturar
+inputs/runtimes entre GameNative e Ludashi. [Escopo](p71e-source-review-20261001.md).
 Ver [fix e regressão](../../data/devices/SM-S926B/2026-10-01-p71f-memory-fix-01/RESULTS.md).
 
 Knobs já medidos e sem efeito, para não serem repetidos: `DESCGFX` 10/11,

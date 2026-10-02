@@ -1,5 +1,12 @@
 # P7.2 — compatibilidade DX9/DX10/DX11 e DXVK no Xclipse 940
 
+**Últimos jogos no Ludashi / S926B:** Cuphead DX11/x64 e GTA DX9/x86 com
+0018 iniciam, mas há corrupção e device loss nos dois. Stock sem loss na
+janela e sem corrupção pelo relato. Runtimes Proton 11/DXVK 2.3.x, auto/BCn=3
+confirmados; não idênticos ao GameNative. Causa comum OPEN, não bitness-only.
+Diag1 não testado nos jogos; preservar configurações Ludashi para sua coleta.
+[A/B por PID, screenshots e limites](../../data/devices/SM-S926B/2026-10-01-winlator-games-05/RESULTS.md).
+
 **Última rodada, diag1:** GTA SA / 0018 também FAIL com opaque/off confirmado,
 12,082 s após reset. Causa OPEN. Addon de primeira falha em pacote separado
 Quasar-v0.1.8-diag1: ring 256, raw result/errno/duração, sync/IBs/device loss
@@ -131,6 +138,7 @@ cobertura, não sinônimo de ausência de suporte.
 | Memória nativa host-visible/device-local | todos | SUPPORTED, operações medidas | heaps/tipos coletados; map, submit, queue idle e readback dos probes |
 | External/imported memory | interoperabilidade | ADVERTISED_BUT_UNVERIFIED nesta rodada | histórico AHB separado; sem nova alegação de performance/import neste P7.2 |
 | Política p71e / 0017 para memória x86 em auto | Wrapper GameNative | PROVEN nos escopos registrados | p71e original: TestD3D x86 55–60 fps no S721B; 0017: API/GPU no S926B; GTA SA inicia mas congela, não é PASS de gameplay |
+| Cuphead DX11/x64 e GTA DX9/x86 no Winlator Ludashi | Wrapper / Proton 11 / DXVK 2.3.x | TESTED / FAIL de estabilidade/corrupção no S926B com 0018 | ambos iniciam; device loss nos dois; stock sem loss na janela, sem artefatos pelo relato; diag1 NOT TESTED |
 | WSI Android direto | todos | UNSUPPORTED neste build | surface/swapchain não anunciados; GameNative apresenta por outra camada |
 | BC completo / apresentação no Wrapper | todos | EMULATED / escopo limitado | Nível 2 no S721B; GTA SA no S926B com DXVK GPLAsync 2.7.1 inicia e perde o device; BCn completo não isolado |
 

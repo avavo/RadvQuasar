@@ -1,5 +1,10 @@
 # Quasar v0.1.8 / 0018
 
+Posterior: no Ludashi, este SO identificado por hash também perdeu o device
+em Cuphead DX11/x64 e GTA DX9/x86; screenshots mostram corrupção. Stock sem
+loss na janela, sem artefatos pelo relato. [Evidência](../../../data/devices/SM-S926B/2026-10-01-winlator-games-05/RESULTS.md).
+ZIP/SO não alterados; diag1 continua não testado nesses jogos.
+
 Pacote novo; não substitui 0.1.7/r2. ID **Quasar-v0.1.8-0018**, Mesa
 26.3.0-devel `e1f3f372` + 0001–0018; API mínima 34, autores Avavo/Soula.
 Metadados em [meta.json](meta.json). ZIP/SO são outputs locais ignorados.

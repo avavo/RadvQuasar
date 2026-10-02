@@ -9,6 +9,21 @@ Workspace canônico `C:/Users/usuario/Documents/Quasar`; o caminho
 foi restaurado como junction para o canônico. Ambos acessam os mesmos
 arquivos/Git, portanto documentos e código ficam alinhados automaticamente.
 
+## Winlator Ludashi: Cuphead DX11/x64 e GTA DX9/x86 — device loss nos dois
+
+Quasar 0018 identificado por hash: dois jogos iniciam, mas ambos têm
+`VK_ERROR_DEVICE_LOST`; três screenshots mostram corrupção. Stock sem loss
+nas janelas e sem artefatos pelo relato. Não é PASS global/estável.
+Proton 11 ARM64EC, DXVK 2.3/2.3.1 GPLAsync, auto/BCn=3: não são o runtime
+e o modo do último GameNative. PE confirma x64 e x86; problema não parece
+exclusivo de 32 bits/app. Recursos/imagens/layout/descriptors/lifetime/sync
+são hipóteses; separar artefato visual de causa do loss. Sem novo fix de ICD.
+Logs completos de todos os buffers, dois apps/exit-info e identidades salvos
+antes de liberar ADB; íntegros privados/ignorados. Diag1 jogos NOT TESTED.
+Próximo: trocar só ICD no Ludashi, manter auto/BCn=3/runtime; coletar com
+`quasar/scripts/collect-gta-diag.ps1 -Package com.ludashi.benchmark`.
+[Relatório e imagens](../data/devices/SM-S926B/2026-10-01-winlator-games-05/RESULTS.md).
+
 ## diag1: opaque/off FAIL; instrumentação para a primeira falha
 
 Último controle GTA SA / 0018 confirma `opaque` e descriptorBuffer=0:

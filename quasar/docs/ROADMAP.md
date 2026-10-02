@@ -51,6 +51,13 @@ Atualizado em 2026-10-01. O caminho gráfico (RADV + ACO) está na seção
 
 ## Graphics (estado em 2026-10-01)
 
+**Ludashi:** Cuphead DX11/x64 e GTA DX9/x86 no S926B iniciam com 0018,
+mas corrupção e device loss nos dois. Stock sem loss na janela, sem artefatos
+pelo relato. Próximo teste do usuário: diag1, só trocar ICD mantendo auto,
+BCn=3 e Proton 11/DXVK 2.3.x por jogo. Não repetir configurações do GameNative
+como se os runtimes fossem idênticos. Sem novo fix nem percentual de aprovação.
+[Logs preservados, imagens e investigação priorizada](../../data/devices/SM-S926B/2026-10-01-winlator-games-05/RESULTS.md).
+
 Série vigente **0001–0018**: import FD do descriptor heap GPU 32-bit
 corrigido e PROVEN no S926B, 13 PASS/1 SKIP; 220/220 contra 0017,
 210/220 stock, ABI/P6/AHB intactos. **GTA continua FAIL** no 0018 com

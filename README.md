@@ -5,6 +5,17 @@ Quasar is an evidence-driven, experimental GPU backend for Xclipse 940 / Exynos
 
 ## Current state (2026-10-01)
 
+**Latest SM-S926B game tests:** Winlator Ludashi starts Cuphead DX11/x64 and
+GTA SA DX9/x86 with Quasar 0018, but screenshots show corruption and both
+log `VK_ERROR_DEVICE_LOST`. Samsung controls have no device loss in captured
+windows and no artifacts according to the user. This is not stable-gameplay
+or global compatibility PASS. Proton 11 ARM64EC and DXVK 2.3/2.3.1 GPLAsync
+differ from the earlier GameNative runtime; both Ludashi backends use auto/BCn=3.
+All-buffer logs preserved locally; private raw logs are not published.
+Diag1 remains untested in these games. Next user test changes only the ICD
+and captures the first instrumented failure, with Ludashi settings preserved.
+[A/B evidence, screenshots and hypotheses](data/devices/SM-S926B/2026-10-01-winlator-games-05/RESULTS.md).
+
 **Graphics works.** The Mesa 26.3-devel RADV port with the patch series
 0001–0016 was measured on the SM-S721B (Galaxy S24 FE) and the SM-S926B
 (Galaxy S24 Plus), the same Exynos 2400 / `s5e9945` SoC. Built from this

@@ -10,6 +10,11 @@ Novos outputs e relatórios devem sempre usar nomes inéditos.
 
 ## Build diagnóstico GTA diag1 — separado da produção
 
+O coletor também aceita `-Package com.ludashi.benchmark`; nesse caso não
+tenta o Wine log público do GameNative, salvo `-WineLog <path>` explícito.
+Resumo offline dos jogos: `scripts/summarize-winlator-log.py <logcat> <out.json>`.
+Sem novo build de ICD/ZIP: [Ludashi, imagens e baseline](../data/devices/SM-S926B/2026-10-01-winlator-games-05/RESULTS.md).
+
 Série de produção continua 0001–0018. O [addon diag1](radv-integration/mesa-26.3-devel/gta-diag1-20261001/README.md)
 é aplicado depois, apenas para o ZIP Quasar-v0.1.8-diag1. Replay:
 `scripts/verify-diag-addon.py <mesa> <fresh.json>`, 18+1/105 PASS.
