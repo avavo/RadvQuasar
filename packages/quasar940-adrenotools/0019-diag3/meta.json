@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar-v0.1.9-diag3",
+  "description": "Quasar 0019 plus diag3 memory/VA/lifetime/sync telemetry and first-failure forensics, enabled by default. Diagnostic build, not for FPS.",
+  "author": "Avavo, Soula",
+  "packageVersion": "1",
+  "vendor": "Samsung, AMD",
+  "driverVersion": "Mesa 26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

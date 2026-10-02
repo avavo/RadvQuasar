@@ -1,0 +1,70 @@
+diff --git a/src/amd/common/ac_linux_drm.c b/src/amd/common/ac_linux_drm.c
+index e98cae8..1cfc751 100644
+--- a/src/amd/common/ac_linux_drm.c
++++ b/src/amd/common/ac_linux_drm.c
+@@ -491,9 +491,21 @@ static int
+ ac_drm_syncobj_wait_materialized(ac_drm_device *dev, uint32_t syncobj)
+ {
+    int64_t abs_timeout = (int64_t)os_time_get_absolute_timeout(5ull * 1000 * 1000 * 1000 /* 5s */);
+-   uint64_t start = quasar_diag_begin("sync.materialize.begin", "fd=%d handle=%u timeout_ns=%" PRIi64,
++   uint64_t start = quasar_diag_begin("sync.materialize.begin", "fd=%d handle=%u timeout_ns=%" PRIi64 " mode=available",
+                                      dev->fd, syncobj, abs_timeout);
+-   int ret = dev->p->wait(dev->p, &syncobj, 1, abs_timeout,
++   /* A/B variant (diag3-avail), from JimVulkan/radv-xclipse 56c6729: WAIT_FOR_SUBMIT alone also
++    * waits for the fence to SIGNAL, which made every present wait for the GPU to finish the frame.
++    * WAIT_AVAILABLE returns once the fence exists; only the timeline wait ioctl takes it (point 0 =
++    * the binary payload). Kernels without timeline syncobjs fall back to the full wait. */
++   int ret = -EINVAL;
++   if (dev->p->timeline_wait) {
++      uint64_t point = 0;
++      ret = dev->p->timeline_wait(dev->p, &syncobj, &point, 1, abs_timeout,
++                                  DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT | DRM_SYNCOBJ_WAIT_FLAGS_WAIT_AVAILABLE,
++                                  NULL);
++   }
++   if (ret == -EINVAL || ret == -EOPNOTSUPP)
++      ret = dev->p->wait(dev->p, &syncobj, 1, abs_timeout,
+                          DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
+    int error = errno;
+    quasar_diag_end("sync.materialize.end", start, ret, error);
+diff --git a/src/util/quasar_diag.c b/src/util/quasar_diag.c
+index c1ee6e2..7371dfa 100644
+--- a/src/util/quasar_diag.c
++++ b/src/util/quasar_diag.c
+@@ -13,7 +13,7 @@
+ #include <android/log.h>
+ #endif
+ 
+-#define QUASAR_DIAG_VERSION "diag3"
++#define QUASAR_DIAG_VERSION "diag3-avail"
+ #define QUASAR_DIAG_BASELINE "0019"
+ 
+ enum {
+diff --git a/src/vulkan/runtime/vk_drm_syncobj.c b/src/vulkan/runtime/vk_drm_syncobj.c
+index 9285f18..de1dce1 100644
+--- a/src/vulkan/runtime/vk_drm_syncobj.c
++++ b/src/vulkan/runtime/vk_drm_syncobj.c
+@@ -475,8 +475,22 @@ vk_drm_syncobj_export_sync_file(struct vk_device *device,
+    {
+       uint64_t abs_timeout_ns = os_time_get_absolute_timeout(5ull * 1000 * 1000 * 1000 /* 5s */);
+       const uint64_t diag_start = quasar_diag_now_ns();
+-      int werr = device->sync->wait(device->sync, &sobj->syncobj, 1, abs_timeout_ns,
+-                                    DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
++      /* A/B variant (diag3-avail), from JimVulkan/radv-xclipse 56c6729: wait for the fence to
++       * exist, not to signal. */
++      int werr = -EINVAL;
++      if (device->sync->timeline_wait) {
++         uint64_t point = 0;
++         errno = 0;
++         werr = device->sync->timeline_wait(device->sync, &sobj->syncobj, &point, 1, abs_timeout_ns,
++                                            DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT |
++                                               DRM_SYNCOBJ_WAIT_FLAGS_WAIT_AVAILABLE,
++                                            NULL);
++         if (werr == -EINVAL || werr == -EOPNOTSUPP || errno == EINVAL || errno == EOPNOTSUPP)
++            werr = -EINVAL;
++      }
++      if (werr == -EINVAL)
++         werr = device->sync->wait(device->sync, &sobj->syncobj, 1, abs_timeout_ns,
++                                   DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
+       const int diag_errno = werr ? errno : 0;
+       const uint64_t diag_ns = quasar_diag_now_ns() - diag_start;
+       quasar_diag_count(QUASAR_DIAG_SYNC_EXPORT_FILE, diag_ns);

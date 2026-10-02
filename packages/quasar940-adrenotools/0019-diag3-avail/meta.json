@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar-v0.1.9-diag3-avail",
+  "description": "A/B variant of diag3: identical telemetry plus the WAIT_AVAILABLE materialization guard from JimVulkan/radv-xclipse 56c6729. Experiment, not a fix.",
+  "author": "Avavo, Soula",
+  "packageVersion": "1",
+  "vendor": "Samsung, AMD",
+  "driverVersion": "Mesa 26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

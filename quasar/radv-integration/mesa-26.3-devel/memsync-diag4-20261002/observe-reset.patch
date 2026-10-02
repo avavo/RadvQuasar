@@ -1,0 +1,48 @@
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.c b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.c
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.c
+@@ -599,6 +599,7 @@
+       struct radv_amdgpu_winsys *ws;
+       struct diag_cs cs;
+       uint64_t done, age_ms;
++      uint32_t ctx_handle;
+       int wait_cs;
+    } stall[DIAG_MAX_CTX * DIAG_RINGS_PER_CTX];
+    unsigned stalls = 0;
+@@ -638,6 +639,7 @@
+             stall[stalls].cs = *oldest_pending;
+             stall[stalls].done = done;
+             stall[stalls].age_ms = oldest_ms;
++            stall[stalls].ctx_handle = c->handle;
+             stall[stalls].wait_cs = diag_wait_cs(c, r, oldest_pending->info.seq);
+             stalls++;
+          }
+@@ -675,8 +677,15 @@
+                           (long)getpid(), info->seq, queue ? "queue_handle" : "handle", handle, point, dep,
+                           stall[s].cs.prov[k], current);
+       }
+-      if (alive)
++      if (alive) {
++         uint64_t reset = 0;
++         int reset_ret = ac_drm_cs_query_reset_state2(stall[s].ws->dev, stall[s].ctx_handle, &reset);
++         int reset_errno = reset_ret ? errno : 0;
++         quasar_diag_line(QUASAR_DIAG_ERROR,
++                          "STALL_CTX pid=%ld ctx=%u seq=%" PRIu64 " reset_query=%d errno=%d flags=0x%" PRIx64,
++                          (long)getpid(), stall[s].ctx_handle, info->seq, reset_ret, reset_errno, reset);
+          diag_regs_line(stall[s].ws, "STALL_REGS");
++      }
+       pthread_mutex_unlock(&diag.lock);
+    }
+ }
+diff --git a/src/util/quasar_diag.c b/src/util/quasar_diag.c
+--- a/src/util/quasar_diag.c
++++ b/src/util/quasar_diag.c
+@@ -13,7 +13,7 @@
+ #include <android/log.h>
+ #endif
+ 
+-#define QUASAR_DIAG_VERSION "diag3-avail"
++#define QUASAR_DIAG_VERSION "diag4-uf1"
+ #define QUASAR_DIAG_BASELINE "0019"
+ 
+ enum {

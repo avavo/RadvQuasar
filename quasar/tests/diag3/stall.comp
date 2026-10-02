@@ -1,0 +1,12 @@
+#version 450
+// vk-stall-probe: one wave spinning an LCG for pc.iters steps (no closed form for the compiler).
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) buffer Result { uint data[]; };
+layout(push_constant) uniform Push { uint iters; } pc;
+void main()
+{
+   uint x = gl_GlobalInvocationID.x * 2654435761u + 1u;
+   for (uint i = 0u; i < pc.iters; i++)
+      x = x * 1664525u + 1013904223u;
+   data[gl_GlobalInvocationID.x] = x;
+}

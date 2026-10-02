@@ -1,6 +1,6 @@
 # Quasar — estado atual
 
-Atualizado em 2026-10-01. Este é o índice vigente; documentos com data no nome
+Atualizado em 2026-10-02. Este é o índice vigente; documentos com data no nome
 são snapshots históricos e preservam o estado conhecido quando foram escritos.
 O detalhe por marco está em [`../PORT_STATUS.md`](../PORT_STATUS.md).
 
@@ -9,7 +9,28 @@ Workspace canônico `C:/Users/usuario/Documents/Quasar`; o caminho
 foi restaurado como junction para o canônico. Ambos acessam os mesmos
 arquivos/Git, portanto documentos e código ficam alinhados automaticamente.
 
-## 0019: descriptor pool corrigido; diag2 enviado, jogo ainda pendente
+## Cuphead: avail e diag4 sem user fence ainda têm TDR
+
+Série de produção **0001–0019**. Cuphead com diag3-avail **TESTED / FAIL**: três sessões,
+108 incrementos no GTO global, GPF=0; stalls continuam sem FAULT do guard. Pico GPU temporário
+~6,15/6,22 GB, depois ~2,60 GB e BOs constantes durante vários TDRs. Menus não comprovam
+gameplay estável. Nem fence externo permanentemente perdido, nem leak/GMR, nem contexto
+culpado foram demonstrados. Corrupção visual constante permanece OPEN.
+
+**diag4-uf1/uf0**, experimentais: ambos avail + consulta de reset durante STALL; só UF0 omite
+user fence GFX no 940. Ambos nativamente 220/220 = 0019, triângulo 3/3, AHB 14/14,
+imports/image-memory e compute→GFX PASS, GTO 108→108. ZIPs com hashes conferidos em Download
+do PC e celular. **Cuphead UF0 TESTED / FAIL**, PID23037: GTO +25 (108→133, 134 no arquivo
+posterior), RESET=1 sem GUILTY nas consultas; BOs ~2,6 GB/populated durante stalls.
+Omitir user fence não é fix suficiente. UF1/Samsung equivalente e GTA diag4 NOT TESTED.
+Não atribuir o timeout a outro contexto nem à memória apenas por esses registros.
+[Resultados atuais](../data/devices/SM-S926B/2026-10-02-cuphead-memsync-08/RESULTS.md) ·
+[memória/sync](memory-sync-investigation.md) · [JimVulkan](jimvulkan-xclipse-comparison.md) ·
+[530/920, mapa SOURCE sem prova de hardware](xclipse-530-920-portability-map.md).
+
+As seções seguintes são checkpoints históricos, não o índice vigente.
+
+## 0019 (2026-10-01): descriptor pool corrigido; diag2 enviado
 
 Série atual **0001–0019**, replay 19/102 PASS. Esgotamento devolvia
 FRAGMENTED_POOL; a camada BCn instalada usava set nulo e crashava no probe.

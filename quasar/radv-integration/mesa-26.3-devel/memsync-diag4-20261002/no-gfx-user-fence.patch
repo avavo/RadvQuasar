@@ -1,0 +1,39 @@
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c
+@@ -1832,8 +1832,12 @@
+ }
+ 
+ static bool
+-radv_amdgpu_cs_has_user_fence(struct radv_amdgpu_cs_request *request)
+-{
++radv_amdgpu_cs_has_user_fence(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request *request)
++{
++   if (ctx->ws->info.pci_id == 0x73a0 && ctx->ws->info.xclipse_model == AC_XCLIPSE_940 &&
++       request->ip_type == AMDGPU_HW_IP_GFX)
++      return false;
++
+    return request->ip_type != AMDGPU_HW_IP_UVD && request->ip_type != AMDGPU_HW_IP_VCE &&
+           request->ip_type != AMDGPU_HW_IP_UVD_ENC && request->ip_type != AMDGPU_HW_IP_VCN_DEC &&
+           request->ip_type != AMDGPU_HW_IP_VCN_ENC && request->ip_type != AMDGPU_HW_IP_VCN_JPEG;
+@@ -1852,7 +1856,7 @@
+    void *wait_syncobj = NULL, *signal_syncobj = NULL;
+    int i;
+    VkResult result = VK_SUCCESS;
+-   bool has_user_fence = radv_amdgpu_cs_has_user_fence(request);
++   bool has_user_fence = radv_amdgpu_cs_has_user_fence(ctx, request);
+    uint32_t queue_syncobj = radv_amdgpu_ctx_queue_syncobj(ctx, request->ip_type, request->ring);
+    bool *queue_syncobj_wait = &ctx->queue_syncobj_wait[request->ip_type][request->ring];
+    bool diag_waited = false, diag_signaled = false;
+diff --git a/src/util/quasar_diag.c b/src/util/quasar_diag.c
+--- a/src/util/quasar_diag.c
++++ b/src/util/quasar_diag.c
+@@ -13,7 +13,7 @@
+ #include <android/log.h>
+ #endif
+ 
+-#define QUASAR_DIAG_VERSION "diag4-uf1"
++#define QUASAR_DIAG_VERSION "diag4-uf0"
+ #define QUASAR_DIAG_BASELINE "0019"
+ 
+ enum {

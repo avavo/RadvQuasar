@@ -1,5 +1,62 @@
 # Quasar — estado consolidado do port
 
+## Cuphead / diag4 (2026-10-02): avail e GFX sem user fence ainda travam
+
+**Cuphead diag3-avail TESTED / FAIL:** três sessões capturadas, +43 / +1 / +64 no GTO global;
+total 108, GPF=0. O jogo continua sem FAULT do guard, mas os stalls/TDRs reais permanecem.
+A janela de menu não é controle de gameplay. BOs chegam temporariamente a 6,15/6,22 GB e
+caem para ~2,60 GB; várias janelas de TDR não têm BO create/destroy, e há STALL com
+`waits=0 qwait=0`. Leak/GMR/fence externo/contexto culpado não estão PROVEN.
+
+**diag4-uf1/uf0**, fora da série: mesma base avail + consulta de reset durante STALL; só UF0
+retira o user fence de GFX no 940. Controles nativos ambos **220/220 = 0019**, triângulo 3/3,
+AHB 14/14, imports/image-memory e dependência compute→GFX PASS; GTO **108→108**, sem FAULT.
+ZIPs entregues em Download, hashes conferidos. **Cuphead UF0 TESTED / FAIL**, PID 23037:
+GTO 108→133 no sampler (+25), 134 no arquivo privado posterior; STALL_CTX passa de flags=0
+para **RESET=1, sem GUILTY=4** nas consultas salvas. Primeiro stall seq34879 sem waits/qwait;
+BOs ~2,6 GB, todos populated. Sem user fence não é correção suficiente; não identifica culpado.
+UF1/Samsung no mesmo gameplay e GTA diag4 **NOT TESTED**. Corrupção visual continua OPEN.
+**Produção permanece 0001–0019**; docs/código no canônico e mirror são a mesma junction.
+[Relatório e hashes](data/devices/SM-S926B/2026-10-02-cuphead-memsync-08/RESULTS.md) ·
+[investigação vigente](docs/memory-sync-investigation.md) ·
+[addon](quasar/radv-integration/mesa-26.3-devel/memsync-diag4-20261002/README.md).
+
+**As entradas seguintes preservam snapshots anteriores, não o estado vigente.**
+
+## diag3 (2026-10-02, antes do gameplay): present bloqueia; telemetria e controles prontos
+
+**PROVEN no SM-S926B (controle A/B):** depois de um dispatch de ~800 ms, um present (submit
+vazio com wait) bloqueia **795–799 ms** no Quasar, contra 0,02–0,05 ms no Samsung (6/6 cada).
+O guard de materialização herdado do JimVulkan `b14b877` espera o **sinal** (`WAIT_FOR_SUBMIT`).
+O JimVulkan trocou por `WAIT_AVAILABLE` em `56c6729`; com essa troca (variante `diag3-avail`) a
+chamada leva 0,09–0,20 ms. É o mesmo ponto do ETIME→DEVICE_LOST do Cuphead (**SUPPORTED**).
+Por que o CS não terminou em 5 s continua **OPEN**. Caches de IB herdados são código morto
+(**REJECTED** como reuso antes do fence).
+
+Addon **diag3** (fora da série):
+- contadores por processo (memória Vulkan por tipo, BO/VA, imports, sync), lifetime com IDs e
+  proveniência de syncobj;
+- snapshot do fence de cada dependência no submit;
+- forense no primeiro fault: CS, dependências, reset, page faults do fd, registradores, BPMD;
+- watcher pós-falha de 20 s.
+
+Validação: replay 19+1/110 PASS, build reproduzível, cenas 220/220 = 0019, AHB 14/14, probes
+PASS. Os contadores do driver batem com o `summary` do kernel, e os controles separam "executando"
+de "esperando dependência". ZIPs **Quasar-v0.1.9-diag3** e **-diag3-avail** em `Download/`; o
+amostrador de 1 Hz roda no aparelho (`memsync.py`).
+
+**Naquele checkpoint:** Cuphead/GTA com diag3 e controles Samsung NOT TESTED.
+Capturas posteriores do Cuphead avail e A/B vigente estão na entrada acima.
+
+Track B: JimVulkan agora suporta 920 e 530. Os headers do kernel mostram que **530 (M1) e 940 (M2)
+têm o mesmo layout de registradores de contexto/SH** (só `PA_RATE_CNTL.PRIM_RATE` difere),
+enquanto o 920 segue GFX10.3. A captura do 530 deixa 4 dos 8 registradores CVC/steering sem init.
+[Investigação](docs/memory-sync-investigation.md) ·
+[JimVulkan × Quasar](docs/jimvulkan-xclipse-comparison.md) ·
+[mapa 530/920](docs/xclipse-530-920-portability-map.md) ·
+[evidência](data/devices/SM-S926B/2026-10-02-memsync-diag3-07/RESULTS.md).
+**As entradas abaixo são snapshots anteriores.**
+
 ## 0019 + diag2 (2026-10-01): pool BCn corrigido; Cuphead ainda OPEN
 
 **Série vigente 0001–0019.** Pool esgotado retornava FRAGMENTED_POOL;

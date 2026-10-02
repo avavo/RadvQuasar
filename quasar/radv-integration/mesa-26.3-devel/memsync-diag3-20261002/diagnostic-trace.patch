@@ -1,0 +1,2667 @@
+diff --git a/src/amd/common/ac_linux_drm.c b/src/amd/common/ac_linux_drm.c
+index b12c3f4..e98cae8 100644
+--- a/src/amd/common/ac_linux_drm.c
++++ b/src/amd/common/ac_linux_drm.c
+@@ -8,6 +8,7 @@
+ #include "util/simple_mtx.h"
+ #include "util/os_misc.h"
+ #include "util/os_time.h"
++#include "util/quasar_diag.h"
+ #include "util/u_math.h"
+ #include "util/u_sync_provider.h"
+ #include "ac_gpu_info.h"
+@@ -15,6 +16,7 @@
+ #include "drm-uapi/drm.h"
+ 
+ #include <stdlib.h>
++#include <inttypes.h>
+ #include <time.h>
+ #include <unistd.h>
+ 
+@@ -449,11 +451,18 @@ int ac_drm_cs_query_fence_status(ac_drm_device *dev, uint32_t ctx_id, uint32_t i
+ 
+ int ac_drm_cs_create_syncobj2(ac_drm_device *dev, uint32_t flags, uint32_t *handle)
+ {
+-   return dev->p->create(dev->p, flags, handle);
++   int ret = dev->p->create(dev->p, flags, handle);
++   if (!ret) {
++      quasar_diag_count(QUASAR_DIAG_SYNCOBJ_CREATE, 0);
++      quasar_diag_sync_note(*handle, "winsys.create", flags, ret);
++   }
++   return ret;
+ }
+ 
+ int ac_drm_cs_destroy_syncobj(ac_drm_device *dev, uint32_t handle)
+ {
++   quasar_diag_count(QUASAR_DIAG_SYNCOBJ_DESTROY, 0);
++   quasar_diag_sync_note(handle, "winsys.destroy", 0, 0);
+    return dev->p->destroy(dev->p, handle);
+ }
+ 
+@@ -482,26 +491,52 @@ static int
+ ac_drm_syncobj_wait_materialized(ac_drm_device *dev, uint32_t syncobj)
+ {
+    int64_t abs_timeout = (int64_t)os_time_get_absolute_timeout(5ull * 1000 * 1000 * 1000 /* 5s */);
+-   return dev->p->wait(dev->p, &syncobj, 1, abs_timeout,
+-                       DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
++   uint64_t start = quasar_diag_begin("sync.materialize.begin", "fd=%d handle=%u timeout_ns=%" PRIi64,
++                                     dev->fd, syncobj, abs_timeout);
++   int ret = dev->p->wait(dev->p, &syncobj, 1, abs_timeout,
++                         DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
++   int error = errno;
++   quasar_diag_end("sync.materialize.end", start, ret, error);
++   quasar_diag_count(QUASAR_DIAG_MATERIALIZE, start ? quasar_diag_now_ns() - start : 0);
++   if (ret) {
++      quasar_diag_count(QUASAR_DIAG_MATERIALIZE_TIMEOUT, 0);
++      char provenance[160];
++      quasar_diag_sync_describe(syncobj, provenance, sizeof(provenance));
++      quasar_diag_fault("sync.materialize", ret, error, "fd=%d handle=%u %s", dev->fd, syncobj, provenance);
++   }
++   errno = error;
++   return ret;
+ }
+ 
+ int ac_drm_cs_syncobj_export_sync_file(ac_drm_device *dev, uint32_t syncobj, int *sync_file_fd)
+ {
++   quasar_diag_record("sync.export", "fd=%d handle=%u", dev->fd, syncobj);
+    int ret = ac_drm_syncobj_wait_materialized(dev, syncobj);
+    if (ret)
+       return ret;
+-   return dev->p->export_sync_file(dev->p, syncobj, sync_file_fd);
++   ret = dev->p->export_sync_file(dev->p, syncobj, sync_file_fd);
++   if (ret)
++      quasar_diag_fault("sync.export", ret, errno, "fd=%d handle=%u", dev->fd, syncobj);
++   return ret;
+ }
+ 
+ int ac_drm_cs_syncobj_import_sync_file(ac_drm_device *dev, uint32_t syncobj, int sync_file_fd)
+ {
+-   return dev->p->import_sync_file(dev->p, syncobj, sync_file_fd);
++   uint64_t start = quasar_diag_begin("sync.import.begin", "fd=%d handle=%u sync_fd=%d", dev->fd, syncobj, sync_file_fd);
++   int ret = dev->p->import_sync_file(dev->p, syncobj, sync_file_fd);
++   int error = errno;
++   quasar_diag_end("sync.import.end", start, ret, error);
++   quasar_diag_sync_note(syncobj, "winsys.import_sync_file", 0, ret);
++   if (ret)
++      quasar_diag_fault("sync.import", ret, error, "handle=%u", syncobj);
++   errno = error;
++   return ret;
+ }
+ 
+ int ac_drm_cs_syncobj_export_sync_file2(ac_drm_device *dev, uint32_t syncobj, uint64_t point,
+                                         uint32_t flags, int *sync_file_fd)
+ {
++   quasar_diag_record("sync.export2", "fd=%d handle=%u point=%" PRIu64 " flags=0x%x", dev->fd, syncobj, point, flags);
+    uint32_t binary_handle;
+    int ret;
+ 
+@@ -524,7 +559,16 @@ out:
+ int ac_drm_cs_syncobj_transfer(ac_drm_device *dev, uint32_t dst_handle, uint64_t dst_point,
+                                uint32_t src_handle, uint64_t src_point, uint32_t flags)
+ {
+-   return dev->p->transfer(dev->p, dst_handle, dst_point, src_handle, src_point, flags);
++   uint64_t start = quasar_diag_begin("sync.transfer.begin", "fd=%d dst=%u:%" PRIu64 " src=%u:%" PRIu64 " flags=0x%x",
++                                     dev->fd, dst_handle, dst_point, src_handle, src_point, flags);
++   int ret = dev->p->transfer(dev->p, dst_handle, dst_point, src_handle, src_point, flags);
++   int error = errno;
++   quasar_diag_end("sync.transfer.end", start, ret, error);
++   quasar_diag_sync_note(dst_handle, "winsys.transfer_from", ((uint64_t)src_handle << 32) | (dst_point & 0xffffffffu), ret);
++   if (ret)
++      quasar_diag_fault("sync.transfer", ret, error, "dst=%u src=%u", dst_handle, src_handle);
++   errno = error;
++   return ret;
+ }
+ 
+ int ac_drm_cs_syncobj_timeline_wait(ac_drm_device *dev, uint32_t *handles, uint64_t *points,
+@@ -555,9 +599,25 @@ int ac_drm_cs_submit_raw2(ac_drm_device *dev, uint32_t ctx_id, uint32_t bo_list_
+    cs.in.ctx_id = ctx_id;
+    cs.in.bo_list_handle = bo_list_handle;
+    cs.in.num_chunks = num_chunks;
++   uint64_t start = quasar_diag_begin("ioctl.cs.begin", "fd=%d ctx=%u bo_list=%u chunks=%d", dev->fd, ctx_id,
++                                     bo_list_handle, num_chunks);
++   unsigned diag_ibs = 0;
++   for (int chunk = 0; chunk < num_chunks && diag_ibs < 4; chunk++) {
++      if (chunks[chunk].chunk_id != AMDGPU_CHUNK_ID_IB ||
++          chunks[chunk].length_dw * sizeof(uint32_t) < sizeof(struct drm_amdgpu_cs_chunk_ib))
++         continue;
++      const struct drm_amdgpu_cs_chunk_ib *ib = (const void *)(uintptr_t)chunks[chunk].chunk_data;
++      quasar_diag_record("ioctl.cs.ib", "ctx=%u ip=%u ring=%u va=0x%" PRIx64 " bytes=%u flags=0x%x",
++                         ctx_id, ib->ip_type, ib->ring, (uint64_t)ib->va_start, ib->ib_bytes, ib->flags);
++      diag_ibs++;
++   }
+    r = drm_ioctl_write_read(dev->fd, DRM_AMDGPU_CS, &cs, sizeof(cs));
++   int error = errno;
++   quasar_diag_end("ioctl.cs.end", start, r, error);
+    if (!r && seq_no)
+       *seq_no = cs.out.handle;
++   quasar_diag_record("ioctl.cs.sequence", "ctx=%u sequence=%" PRIu64 " result=%d", ctx_id, (uint64_t)cs.out.handle, r);
++   errno = error;
+    return r;
+ }
+ 
+diff --git a/src/amd/vulkan/meson.build b/src/amd/vulkan/meson.build
+index 4d4d088..10b8865 100644
+--- a/src/amd/vulkan/meson.build
++++ b/src/amd/vulkan/meson.build
+@@ -227,6 +227,8 @@ if not with_platform_windows
+     'winsys/amdgpu/radv_amdgpu_bo.h',
+     'winsys/amdgpu/radv_amdgpu_cs.c',
+     'winsys/amdgpu/radv_amdgpu_cs.h',
++    'winsys/amdgpu/radv_amdgpu_diag.c',
++    'winsys/amdgpu/radv_amdgpu_diag.h',
+     'winsys/amdgpu/radv_amdgpu_winsys.c',
+     'winsys/amdgpu/radv_amdgpu_winsys.h',
+     'winsys/amdgpu/radv_amdgpu_winsys_public.h',
+diff --git a/src/amd/vulkan/radv_device_memory.c b/src/amd/vulkan/radv_device_memory.c
+index 4f71a8c..2811d7f 100644
+--- a/src/amd/vulkan/radv_device_memory.c
++++ b/src/amd/vulkan/radv_device_memory.c
+@@ -16,6 +16,7 @@
+ #include "radv_entrypoints.h"
+ #include "radv_image.h"
+ #include "radv_logcat.h"
++#include "util/quasar_diag.h"
+ 
+ #include "vk_debug_utils.h"
+ #include "vk_log.h"
+@@ -48,6 +49,9 @@ radv_free_memory(struct radv_device *device, const VkAllocationCallbacks *pAlloc
+    if (mem == NULL)
+       return;
+ 
++   if (mem->quasar_diag_counted)
++      quasar_diag_mem_event(mem->quasar_diag_kind, false, mem->quasar_diag_size);
++
+ #if RADV_SUPPORT_ANDROID_HARDWARE_BUFFER
+    if (mem->android_hardware_buffer)
+       AHardwareBuffer_release(mem->android_hardware_buffer);
+@@ -331,6 +335,28 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
+    *pMem = radv_device_memory_to_handle(mem);
+    radv_rmv_log_heap_create(device, *pMem, is_internal, flags_info ? flags_info->flags : 0);
+ 
++   {
++      enum quasar_diag_mem_kind kind = QUASAR_DIAG_MEM_DEVICE;
++      if (wsi_info)
++         kind = QUASAR_DIAG_MEM_WSI;
++      else if (ahb_import_info)
++         kind = QUASAR_DIAG_MEM_IMPORT_AHB;
++      else if (export_info && (export_info->handleTypes & VK_EXTERNAL_MEMORY_HANDLE_TYPE_ANDROID_HARDWARE_BUFFER_BIT_ANDROID))
++         kind = QUASAR_DIAG_MEM_EXPORT_AHB;
++      else if (import_info && import_info->handleType == VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD_BIT)
++         kind = QUASAR_DIAG_MEM_IMPORT_OPAQUE_FD;
++      else if (import_info)
++         kind = QUASAR_DIAG_MEM_IMPORT_DMA_BUF;
++      else if (host_ptr_info)
++         kind = QUASAR_DIAG_MEM_HOST_PTR;
++      else if (export_info && export_info->handleTypes)
++         kind = QUASAR_DIAG_MEM_EXPORTABLE;
++      mem->quasar_diag_kind = kind;
++      mem->quasar_diag_size = mem->bo ? mem->bo->size : 0;
++      mem->quasar_diag_counted = true;
++      quasar_diag_mem_event(kind, true, mem->quasar_diag_size);
++   }
++
+    radv_device_memory_emit_report(device, mem, /* is_alloc */ true, result);
+ 
+    return VK_SUCCESS;
+diff --git a/src/amd/vulkan/radv_device_memory.h b/src/amd/vulkan/radv_device_memory.h
+index 018a264..ed780f6 100644
+--- a/src/amd/vulkan/radv_device_memory.h
++++ b/src/amd/vulkan/radv_device_memory.h
+@@ -36,6 +36,11 @@ struct radv_device_memory {
+ #if RADV_SUPPORT_ANDROID_HARDWARE_BUFFER
+    struct AHardwareBuffer *android_hardware_buffer;
+ #endif
++
++   /* Quasar diag3 accounting: allocation kind and size counted at allocation time. */
++   uint8_t quasar_diag_kind;
++   bool quasar_diag_counted;
++   uint64_t quasar_diag_size;
+ };
+ 
+ VK_DEFINE_NONDISP_HANDLE_CASTS(radv_device_memory, base, VkDeviceMemory, VK_OBJECT_TYPE_DEVICE_MEMORY)
+diff --git a/src/amd/vulkan/radv_queue.c b/src/amd/vulkan/radv_queue.c
+index 0b8f651..381c14a 100644
+--- a/src/amd/vulkan/radv_queue.c
++++ b/src/amd/vulkan/radv_queue.c
+@@ -21,6 +21,7 @@
+ #include "vk_common_entrypoints.h"
+ #include "vk_semaphore.h"
+ #include "vk_sync.h"
++#include "util/quasar_diag.h"
+ 
+ #include "ac_cmdbuf.h"
+ #include "ac_debug.h"
+@@ -2041,6 +2042,9 @@ radv_queue_submit(struct vk_queue *vqueue, struct vk_queue_submit *submission)
+ {
+    struct radv_queue *queue = (struct radv_queue *)vqueue;
+    struct radv_device *device = radv_queue_device(queue);
++   uint64_t start = quasar_diag_begin("radv.submit.begin", "queue=%p family=%u index=%u command_buffers=%u waits=%u signals=%u",
++                                     (void *)queue, queue->vk.queue_family_index, queue->vk.index_in_family,
++                                     submission->command_buffer_count, submission->wait_count, submission->signal_count);
+ 
+    VkResult result = radv_queue_submit_bind_sparse_memory(device, submission);
+    if (result != VK_SUCCESS)
+@@ -2064,7 +2068,12 @@ fail:
+        * VK_ERROR_DEVICE_LOST to ensure the clients do not attempt
+        * to submit the same job again to this device.
+        */
++      quasar_diag_end("radv.submit.end", start, result, errno);
++      quasar_diag_fault("radv.submit", result, errno, "command_buffers=%u waits=%u signals=%u",
++                        submission->command_buffer_count, submission->wait_count, submission->signal_count);
+       result = radv_queue_set_lost(queue, "vkQueueSubmit() failed");
++   } else {
++      quasar_diag_end("radv.submit.end", start, result, errno);
+    }
+    return result;
+ }
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
+index be7cfc6..2ee3848 100644
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
+@@ -14,6 +14,7 @@
+ 
+ #include "tools/radv_debug.h"
+ #include "radv_amdgpu_bo.h"
++#include "radv_amdgpu_diag.h"
+ #include "ac_cmdbuf.h"
+ #include "radv_logcat.h"
+ #include <android/log.h>
+@@ -708,6 +709,7 @@ radv_amdgpu_winsys_bo_destroy(struct radeon_winsys *_ws, struct radeon_winsys_bo
+    if (radv_xclipse_ibcache_park(ws, bo, bo->xclipse_alignment))
+       return;
+ 
++   radv_amdgpu_diag_bo_destroy(ws, bo);
+    radv_amdgpu_log_bo(ws, bo, true);
+    /* Only un-count what was counted: imports never passed through the allocate path. */
+    if (bo->churn_counted)
+@@ -844,6 +846,7 @@ radv_amdgpu_winsys_virtual_bo_create(struct radeon_winsys *_ws, uint64_t size, u
+    }
+ 
+    radv_amdgpu_log_bo(ws, bo, false);
++   radv_amdgpu_diag_bo_create(ws, bo, RADV_AMDGPU_DIAG_BO_VIRTUAL);
+ 
+    *out_bo = (struct radeon_winsys_bo *)bo;
+    return VK_SUCCESS;
+@@ -1065,6 +1068,7 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned
+    if (ws->debug_all_bos)
+       radv_amdgpu_global_bo_list_add(ws, bo);
+    radv_amdgpu_log_bo(ws, bo, false);
++   radv_amdgpu_diag_bo_create(ws, bo, RADV_AMDGPU_DIAG_BO_ALLOC);
+ 
+    *out_bo = (struct radeon_winsys_bo *)bo;
+    return VK_SUCCESS;
+@@ -1234,6 +1238,7 @@ radv_amdgpu_winsys_bo_from_ptr(struct radeon_winsys *_ws, void *pointer, uint64_
+    if (ws->debug_all_bos)
+       radv_amdgpu_global_bo_list_add(ws, bo);
+    radv_amdgpu_log_bo(ws, bo, false);
++   radv_amdgpu_diag_bo_create(ws, bo, RADV_AMDGPU_DIAG_BO_USERPTR);
+ 
+    *out_bo = (struct radeon_winsys_bo *)bo;
+    return VK_SUCCESS;
+@@ -1351,6 +1356,7 @@ radv_amdgpu_winsys_bo_from_fd(struct radeon_winsys *_ws, int fd, unsigned priori
+    if (ws->debug_all_bos)
+       radv_amdgpu_global_bo_list_add(ws, bo);
+    radv_amdgpu_log_bo(ws, bo, false);
++   radv_amdgpu_diag_bo_create(ws, bo, RADV_AMDGPU_DIAG_BO_IMPORT);
+ 
+    *out_bo = (struct radeon_winsys_bo *)bo;
+    return VK_SUCCESS;
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c
+index ddaebe8..172ed0a 100644
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c
+@@ -16,6 +16,8 @@
+ #include "tools/radv_debug.h"
+ #include "util/detect_os.h"
+ #include "util/os_time.h"
++#include "util/quasar_diag.h"
++#include "radv_amdgpu_diag.h"
+ #include "util/u_memory.h"
+ #include "ac_cmdbuf_cp.h"
+ #include "ac_debug.h"
+@@ -142,6 +144,11 @@ struct radv_amdgpu_cs_request {
+     * The returned sequence number for the command submission
+     */
+    uint64_t seq_no;
++
++   /* Quasar diag3: global BO-list size and the explicit (per-CS) BO handles of this request. */
++   uint32_t diag_global;
++   uint32_t diag_local_count;
++   uint32_t diag_local[RADV_AMDGPU_DIAG_LOCAL_BOS];
+ };
+ 
+ static VkResult radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request *request,
+@@ -1069,6 +1076,25 @@ radv_amdgpu_count_submitted_ibs(struct ac_cmdbuf **cs_array, unsigned cs_count,
+    return MAX2(initial_preamble_count, continue_preamble_count) + num_ibs + postamble_count;
+ }
+ 
++static void
++radv_amdgpu_diag_add_local(struct radv_amdgpu_cs_request *request, struct ac_cmdbuf **array, unsigned count)
++{
++   for (unsigned i = 0; i < count; i++) {
++      const struct radv_amdgpu_cs *cs = radv_amdgpu_cs(array[i]);
++      for (unsigned j = 0; j < cs->num_buffers; j++) {
++         const uint32_t handle = cs->handles[j].bo_handle;
++         bool duplicate = false;
++         for (unsigned k = 0; k < request->diag_local_count && k < RADV_AMDGPU_DIAG_LOCAL_BOS; k++)
++            duplicate |= request->diag_local[k] == handle;
++         if (duplicate)
++            continue;
++         if (request->diag_local_count < RADV_AMDGPU_DIAG_LOCAL_BOS)
++            request->diag_local[request->diag_local_count] = handle;
++         request->diag_local_count++;
++      }
++   }
++}
++
+ static VkResult
+ radv_amdgpu_winsys_cs_submit_internal(struct radv_amdgpu_ctx *ctx, int queue_idx, struct radv_winsys_sem_info *sem_info,
+                                       struct ac_cmdbuf **cs_array, unsigned cs_count,
+@@ -1111,6 +1137,13 @@ radv_amdgpu_winsys_cs_submit_internal(struct radv_amdgpu_ctx *ctx, int queue_idx
+       .ibs = ibs,
+       .number_of_ibs = 0, /* set below */
+    };
++   if (quasar_diag_enabled()) {
++      request.diag_global = ws->global_bo_list.count;
++      radv_amdgpu_diag_add_local(&request, initial_preamble_cs, initial_preamble_count);
++      radv_amdgpu_diag_add_local(&request, continue_preamble_cs, continue_preamble_count);
++      radv_amdgpu_diag_add_local(&request, cs_array, cs_count);
++      radv_amdgpu_diag_add_local(&request, postamble_cs, postamble_count);
++   }
+ 
+    for (unsigned cs_idx = 0, cs_ib_idx = 0; cs_idx < cs_count;) {
+       struct ac_cmdbuf **preambles = cs_idx ? continue_preamble_cs : initial_preamble_cs;
+@@ -1385,7 +1418,9 @@ radv_amdgpu_winsys_cs_submit(struct radeon_winsys_ctx *_ctx, const struct radv_w
+    };
+ 
+    if (!submit->cs_count) {
++      const uint64_t zero_start = quasar_diag_now_ns();
+       result = radv_amdgpu_cs_submit_zero(ctx, submit->ip_type, submit->queue_index, &sem_info);
++      quasar_diag_count(QUASAR_DIAG_ZERO_SUBMIT, quasar_diag_now_ns() - zero_start);
+    } else {
+       result = radv_amdgpu_winsys_cs_submit_internal(
+          ctx, submit->queue_index, &sem_info, submit->cs_array, submit->cs_count, submit->initial_preamble_cs,
+@@ -1620,6 +1655,7 @@ radv_amdgpu_ctx_create(struct radeon_winsys *_ws, enum radeon_ctx_priority prior
+    }
+ 
+    *rctx = (struct radeon_winsys_ctx *)ctx;
++   radv_amdgpu_diag_ctx_create(ctx);
+    return VK_SUCCESS;
+ 
+ fail_alloc:
+@@ -1634,6 +1670,7 @@ radv_amdgpu_ctx_destroy(struct radeon_winsys_ctx *rwctx)
+ {
+    struct radv_amdgpu_ctx *ctx = (struct radv_amdgpu_ctx *)rwctx;
+ 
++   radv_amdgpu_diag_ctx_destroy(ctx);
+    for (unsigned ip = 0; ip <= AMDGPU_HW_IP_NUM; ++ip) {
+       for (unsigned ring = 0; ring < MAX_RINGS_PER_TYPE; ++ring) {
+          if (ctx->queue_syncobj[ip][ring])
+@@ -1782,6 +1819,18 @@ radv_amdgpu_cs_alloc_timeline_syncobj_chunk(struct radv_winsys_sem_counts *count
+    return syncobj;
+ }
+ 
++static void
++radv_amdgpu_diag_fill_sems(const struct radv_winsys_sem_counts *counts, uint32_t *handles, uint64_t *points,
++                           uint32_t *count)
++{
++   const unsigned total = counts->syncobj_count + counts->timeline_syncobj_count;
++   *count = total;
++   for (unsigned i = 0; i < total && i < RADV_AMDGPU_DIAG_SEMS; i++) {
++      handles[i] = counts->syncobj[i];
++      points[i] = i < counts->syncobj_count ? 0 : counts->points[i - counts->syncobj_count];
++   }
++}
++
+ static bool
+ radv_amdgpu_cs_has_user_fence(struct radv_amdgpu_cs_request *request)
+ {
+@@ -1806,6 +1855,8 @@ radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request
+    bool has_user_fence = radv_amdgpu_cs_has_user_fence(request);
+    uint32_t queue_syncobj = radv_amdgpu_ctx_queue_syncobj(ctx, request->ip_type, request->ring);
+    bool *queue_syncobj_wait = &ctx->queue_syncobj_wait[request->ip_type][request->ring];
++   bool diag_waited = false, diag_signaled = false;
++   uint32_t diag_queue_wait = 0;
+ 
+    if (!queue_syncobj)
+       return VK_ERROR_OUT_OF_HOST_MEMORY;
+@@ -1865,6 +1916,8 @@ radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request
+    if (sem_info->cs_emit_wait &&
+        (sem_info->wait.timeline_syncobj_count || sem_info->wait.syncobj_count || *queue_syncobj_wait)) {
+       uint32_t queue_wait_syncobj = *queue_syncobj_wait ? queue_syncobj : 0;
++      diag_waited = true;
++      diag_queue_wait = queue_wait_syncobj;
+ 
+       if (ctx->ws->info.has_timeline_syncobj) {
+          wait_syncobj = radv_amdgpu_cs_alloc_timeline_syncobj_chunk(
+@@ -1884,6 +1937,7 @@ radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request
+    }
+ 
+    if (sem_info->cs_emit_signal) {
++      diag_signaled = true;
+       if (ctx->ws->info.has_timeline_syncobj) {
+          signal_syncobj = radv_amdgpu_cs_alloc_timeline_syncobj_chunk(
+             &sem_info->signal, queue_syncobj, &chunks[num_chunks], AMDGPU_CHUNK_ID_SYNCOBJ_TIMELINE_SIGNAL);
+@@ -1931,6 +1985,33 @@ radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request
+    if (xperf)
+       vk_xclipse_perf_submit(os_time_get_nano() - xperf_t0);
+ 
++   if (!r && quasar_diag_enabled()) {
++      struct radv_amdgpu_diag_cs_info diag_info = {0};
++      diag_info.ip = request->ip_type;
++      diag_info.ring = request->ring;
++      diag_info.num_ibs = request->number_of_ibs;
++      diag_info.chunks = num_chunks;
++      diag_info.seq = request->seq_no;
++      diag_info.ib_va[0] = request->ibs[0].ib_mc_address;
++      diag_info.ib_bytes[0] = request->ibs[0].size * 4;
++      diag_info.ib_va[1] = request->ibs[request->number_of_ibs - 1].ib_mc_address;
++      diag_info.ib_bytes[1] = request->ibs[request->number_of_ibs - 1].size * 4;
++      if (diag_waited)
++         radv_amdgpu_diag_fill_sems(&sem_info->wait, diag_info.wait_handle, diag_info.wait_point,
++                                    &diag_info.wait_count);
++      diag_info.queue_wait = diag_queue_wait;
++      if (diag_signaled) {
++         radv_amdgpu_diag_fill_sems(&sem_info->signal, diag_info.signal_handle, diag_info.signal_point,
++                                    &diag_info.signal_count);
++         diag_info.queue_signal = queue_syncobj;
++      }
++      diag_info.bo_total = request->num_handles;
++      diag_info.bo_global = request->diag_global;
++      diag_info.bo_local = request->diag_local_count;
++      memcpy(diag_info.local_handle, request->diag_local, sizeof(diag_info.local_handle));
++      radv_amdgpu_diag_cs(ctx, &diag_info);
++   }
++
+    if (r) {
+       if (r == -ENOMEM) {
+          fprintf(stderr, "radv/amdgpu: Not enough memory for command submission.\n");
+@@ -1954,6 +2035,13 @@ radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request
+                  r);
+          result = VK_ERROR_UNKNOWN;
+       }
++      int submit_errno = errno;
++      uint64_t reset_flags = 0;
++      int reset_result = ac_drm_cs_query_reset_state2(ctx->ws->dev, ctx->ctx_handle, &reset_flags);
++      quasar_diag_record("ctx.reset.query", "ctx=%u result=%d flags=0x%" PRIx64,
++                         ctx->ctx_handle, reset_result, reset_flags);
++      quasar_diag_fault("winsys.cs.submit", r, submit_errno, "ctx=%u result_vk=%d", ctx->ctx_handle, result);
++      errno = submit_errno;
+    }
+ 
+ error_out:
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.c b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.c
+new file mode 100644
+index 0000000..521bebe
+--- /dev/null
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.c
+@@ -0,0 +1,1322 @@
++/* Quasar diag3: memory/VA/lifetime/sync telemetry for the amdgpu winsys on Samsung sgpu.
++ *
++ * Diagnostic addon only. Every probe here is read-only: zero-timeout WAIT_CS and syncobj waits,
++ * context reset state, the sgpu per-fd page-fault record, allowlisted status registers and, after a
++ * fault (QUASAR_DIAG_BPMD=0 disables it), the sgpu BPMD register snapshot the kernel itself takes on
++ * a job timeout, reduced to register values. Nothing exports a sync file, changes a timeout, or
++ * alters a submit result. */
++
++#include "radv_amdgpu_diag.h"
++
++#include <errno.h>
++#include <inttypes.h>
++#include <pthread.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/ioctl.h>
++#include <time.h>
++#include <unistd.h>
++#include <xf86drm.h>
++
++#include "drm-uapi/amdgpu_drm.h"
++#include "drm-uapi/drm.h"
++#include "util/hash_table.h"
++#include "util/quasar_diag.h"
++#include "ac_linux_drm.h"
++#include "radv_amdgpu_bo.h"
++#include "radv_amdgpu_cs.h"
++#include "radv_amdgpu_winsys.h"
++
++#define DIAG_MAX_WS 4
++#define DIAG_MAX_CTX 8
++#define DIAG_RINGS_PER_CTX 4
++#define DIAG_CS_HISTORY 64
++#define DIAG_FREED 8192
++#define DIAG_FORENSIC_CS 16
++#define DIAG_REPORTS 32
++
++/* sgpu UAPI additions (include/uapi/drm/sgpu_drm.h in the SM-S926B kernel). */
++#define DIAG_SGPU_INFO_GPU_PAGE_FAULTS 0x101
++#define DIAG_SGPU_INFO_BPMD 0x103
++struct diag_sgpu_page_faults {
++   uint32_t num_faults;
++   uint64_t fault_addr[4];
++};
++
++/* Allowlisted by nv_allowed_read_registers[] in the sgpu kernel; dword indexes as recorded by the
++ * P6.8 BPMD register snapshot. GRBM/CP state is shared with every GPU client on the system. */
++static const struct {
++   const char *name;
++   uint32_t index;
++} diag_regs[] = {
++   {"GRBM_STATUS", 8196},     {"GRBM_STATUS2", 8194},      {"GRBM_STATUS_SE0", 8197},
++   {"CP_STAT", 8608},         {"CP_STALLED_STAT1", 8605},  {"CP_STALLED_STAT2", 8606},
++   {"CP_STALLED_STAT3", 8604}, {"CP_CPF_STATUS", 8327},    {"CP_CPF_BUSY_STAT", 8328},
++   {"CP_CPF_STALLED_STAT1", 8329}, {"CP_CPC_STATUS", 8324}, {"CP_CPC_BUSY_STAT", 8325},
++};
++
++/* Binary semaphores are reset by the runtime right after the submit, so the wait handle no longer
++ * holds the fence the kernel captured. At submit time each wait's fence is copied (syncobj
++ * transfer, never a sync_file export) into a private snapshot syncobj owned by the history slot,
++ * together with the handle's provenance at that instant. Index RADV_AMDGPU_DIAG_SEMS is the queue
++ * syncobj wait. */
++#define DIAG_SNAPS (RADV_AMDGPU_DIAG_SEMS + 1)
++struct diag_cs {
++   struct radv_amdgpu_diag_cs_info info;
++   uint64_t id, submit_ns;
++   uint32_t snap[DIAG_SNAPS];
++   int snap_ret[DIAG_SNAPS];
++   char prov[DIAG_SNAPS][96];
++};
++
++struct diag_ring {
++   bool used;
++   uint32_t ip, ring;
++   uint64_t submits;
++   unsigned head, count;
++   struct diag_cs hist[DIAG_CS_HISTORY];
++   uint64_t stall_reported_seq;
++   bool fence_seen;
++};
++
++struct diag_ctx {
++   struct radv_amdgpu_ctx *ctx;
++   struct radv_amdgpu_winsys *ws;
++   uint32_t handle;
++   volatile uint64_t *fence_map;
++   uint64_t create_ns;
++   struct diag_ring rings[DIAG_RINGS_PER_CTX];
++};
++
++struct diag_bo {
++   uint64_t id, va, size, create_ns;
++   uint32_t kms, flags, kind, domain;
++};
++
++struct diag_freed {
++   uint64_t id, va, size, create_ns, destroy_ns;
++   uint32_t kms, kind;
++   uint8_t npend, pend_ctx[2], pend_ring[2];
++   uint64_t pend_seq[2];
++};
++
++static const char *const bo_kind_names[RADV_AMDGPU_DIAG_BO_KINDS] = {"alloc", "import", "userptr", "virtual"};
++
++static struct {
++   pthread_mutex_t lock;
++   struct radv_amdgpu_winsys *ws[DIAG_MAX_WS];
++   struct diag_ctx ctx[DIAG_MAX_CTX];
++   unsigned ctx_untracked;
++   struct hash_table *bos;
++   struct diag_freed freed[DIAG_FREED];
++   uint64_t freed_count;
++   uint64_t next_bo_id, next_cs_id;
++   uint64_t kind_create[RADV_AMDGPU_DIAG_BO_KINDS], kind_create_bytes[RADV_AMDGPU_DIAG_BO_KINDS];
++   uint64_t kind_destroy[RADV_AMDGPU_DIAG_BO_KINDS], kind_destroy_bytes[RADV_AMDGPU_DIAG_BO_KINDS];
++   uint64_t va_live, va_high, va32_live, va32_high, va_max_end;
++   uint64_t destroy_with_pending, destroy_referenced_pending, va_reuse_pending;
++   unsigned reports_ref, reports_reuse, reports_stall;
++   uint64_t cs_count;
++   bool thread_started, postmortem_started;
++   uint64_t start_ns;
++   unsigned stat_ms, stall_ms, postmortem_ms;
++   uint64_t selftest_after_cs;
++   bool bpmd;
++   char gpu_info_last[256];
++} diag = {.lock = PTHREAD_MUTEX_INITIALIZER};
++
++static unsigned
++diag_env_ms(const char *name, unsigned fallback)
++{
++   const char *value = getenv(name);
++   if (!value || !value[0])
++      return fallback;
++   char *end = NULL;
++   unsigned long parsed = strtoul(value, &end, 10);
++   return end && *end == 0 && parsed <= 600000 ? (unsigned)parsed : fallback;
++}
++
++static void
++diag_sleep_ms(unsigned ms)
++{
++   struct timespec request = {.tv_sec = ms / 1000, .tv_nsec = (long)(ms % 1000) * 1000000l};
++   while (nanosleep(&request, &request) && errno == EINTR)
++      ;
++}
++
++static size_t
++diag_read_file(const char *path, char *buffer, size_t size)
++{
++   FILE *f = fopen(path, "re");
++   if (!f) {
++      buffer[0] = 0;
++      return 0;
++   }
++   size_t n = fread(buffer, 1, size - 1, f);
++   fclose(f);
++   buffer[n] = 0;
++   return n;
++}
++
++static long long
++diag_kv(const char *text, const char *key)
++{
++   const char *p = strstr(text, key);
++   if (!p)
++      return -1;
++   p += strlen(key);
++   while (*p == ' ' || *p == '\t' || *p == ':')
++      p++;
++   return strtoll(p, NULL, 10);
++}
++
++/* ---------- ring / CS helpers (caller holds diag.lock) ---------- */
++
++static struct diag_ctx *
++diag_find_ctx(const struct radv_amdgpu_ctx *ctx)
++{
++   for (unsigned i = 0; i < DIAG_MAX_CTX; i++) {
++      if (diag.ctx[i].ctx == ctx)
++         return &diag.ctx[i];
++   }
++   return NULL;
++}
++
++static struct diag_ring *
++diag_find_ring(struct diag_ctx *c, uint32_t ip, uint32_t ring, bool create)
++{
++   for (unsigned i = 0; i < DIAG_RINGS_PER_CTX; i++) {
++      if (c->rings[i].used && c->rings[i].ip == ip && c->rings[i].ring == ring)
++         return &c->rings[i];
++   }
++   if (!create)
++      return NULL;
++   for (unsigned i = 0; i < DIAG_RINGS_PER_CTX; i++) {
++      if (!c->rings[i].used) {
++         memset(&c->rings[i], 0, sizeof(c->rings[i]));
++         c->rings[i].used = true;
++         c->rings[i].ip = ip;
++         c->rings[i].ring = ring;
++         return &c->rings[i];
++      }
++   }
++   return NULL;
++}
++
++static struct diag_cs *
++diag_ring_entry(struct diag_ring *r, unsigned age)
++{
++   /* age 0 = newest */
++   if (age >= r->count)
++      return NULL;
++   return &r->hist[(r->head + DIAG_CS_HISTORY - 1 - age) % DIAG_CS_HISTORY];
++}
++
++/* GPU-written user fence (QWORD[0] of the ring's slot in the context fence BO). */
++static uint64_t
++diag_user_fence(struct diag_ctx *c, struct diag_ring *r)
++{
++   if (!c->fence_map)
++      return 0;
++   uint64_t value = c->fence_map[(r->ip * MAX_RINGS_PER_TYPE + r->ring) * 4];
++   if (value)
++      r->fence_seen = true;
++   return value;
++}
++
++static int
++diag_wait_cs(struct diag_ctx *c, struct diag_ring *r, uint64_t seq)
++{
++   uint32_t expired = 0;
++   int ret = ac_drm_cs_query_fence_status(c->ws->dev, c->handle, r->ip, 0, r->ring, seq, 0, 0, &expired);
++   if (ret)
++      return ret < 0 ? ret : -ret;
++   return expired ? 1 : 0;
++}
++
++static const char *
++diag_wait_cs_name(int status)
++{
++   return status == 1 ? "done" : status == 0 ? "busy" : "error";
++}
++
++/* Completed-up-to seq for a ring: user fence when the GPU writes it, else WAIT_CS on the history. */
++static uint64_t
++diag_completed(struct diag_ctx *c, struct diag_ring *r, bool *exact)
++{
++   uint64_t fence = diag_user_fence(c, r);
++   if (r->fence_seen) {
++      *exact = true;
++      return fence;
++   }
++   *exact = false;
++   uint64_t done = 0;
++   for (unsigned age = r->count; age-- > 0;) {
++      struct diag_cs *e = diag_ring_entry(r, age);
++      if (diag_wait_cs(c, r, e->info.seq) == 1)
++         done = e->info.seq;
++      else
++         break;
++   }
++   return done;
++}
++
++static void
++diag_sync_state(struct radv_amdgpu_winsys *ws, uint32_t handle, uint64_t point, char *out, size_t size)
++{
++   uint32_t h = handle;
++   uint64_t p = point;
++   int signaled = ac_drm_cs_syncobj_timeline_wait(ws->dev, &h, &p, 1, 0, DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
++   int signaled_errno = errno;
++   if (!signaled) {
++      snprintf(out, size, "signaled");
++      return;
++   }
++   int available = ac_drm_cs_syncobj_timeline_wait(
++      ws->dev, &h, &p, 1, 0, DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT | DRM_SYNCOBJ_WAIT_FLAGS_WAIT_AVAILABLE, NULL);
++   int available_errno = errno;
++   snprintf(out, size, "%s(signal_ret=%d/%d avail_ret=%d/%d)", !available ? "pending" : "unmaterialized", signaled,
++            signaled_errno, available, available_errno);
++}
++
++/* State of a captured dependency fence: signaled, pending (fence present, not signaled) or none. */
++static void
++diag_snap_state(struct radv_amdgpu_winsys *ws, const struct diag_cs *e, unsigned k, char *out, size_t size)
++{
++   if (!e->snap[k]) {
++      snprintf(out, size, "no_snapshot");
++      return;
++   }
++   if (e->snap_ret[k]) {
++      snprintf(out, size, "none(transfer_ret=%d)", e->snap_ret[k]);
++      return;
++   }
++   uint32_t h = e->snap[k];
++   uint64_t p = 0;
++   int signaled = drmSyncobjTimelineWait(ws->fd, &h, &p, 1, 0, DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
++   if (!signaled) {
++      snprintf(out, size, "signaled");
++      return;
++   }
++   int available = drmSyncobjTimelineWait(ws->fd, &h, &p, 1, 0,
++                                          DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT | DRM_SYNCOBJ_WAIT_FLAGS_WAIT_AVAILABLE, NULL);
++   snprintf(out, size, "%s(ret=%d/%d)", !available ? "pending" : "none", signaled, available);
++}
++
++static void
++diag_free_snaps(struct diag_ctx *c)
++{
++   for (unsigned j = 0; j < DIAG_RINGS_PER_CTX; j++) {
++      for (unsigned i = 0; i < DIAG_CS_HISTORY; i++) {
++         for (unsigned k = 0; k < DIAG_SNAPS; k++) {
++            if (c->rings[j].hist[i].snap[k])
++               drmSyncobjDestroy(c->ws->fd, c->rings[j].hist[i].snap[k]);
++            c->rings[j].hist[i].snap[k] = 0;
++         }
++      }
++   }
++}
++
++static int
++diag_page_faults(struct radv_amdgpu_winsys *ws, struct diag_sgpu_page_faults *out)
++{
++   memset(out, 0, sizeof(*out));
++   return ac_drm_query_info(ws->dev, DIAG_SGPU_INFO_GPU_PAGE_FAULTS, sizeof(*out), out);
++}
++
++static void
++diag_lookup_va(uint64_t addr, char *out, size_t size)
++{
++   size_t used = 0;
++   unsigned hits = 0;
++   if (diag.bos) {
++      hash_table_foreach (diag.bos, entry) {
++         const struct diag_bo *b = entry->data;
++         if (addr >= b->va && addr < b->va + b->size && used < size) {
++            used += snprintf(out + used, size - used, " live:id=%" PRIu64 ",kind=%s,va=0x%" PRIx64 ",size=%" PRIu64
++                             ",off=0x%" PRIx64, b->id, bo_kind_names[b->kind], b->va, b->size, addr - b->va);
++            hits++;
++         }
++      }
++   }
++   uint64_t count = diag.freed_count < DIAG_FREED ? diag.freed_count : DIAG_FREED;
++   for (uint64_t i = 0; i < count && hits < 4 && used < size; i++) {
++      const struct diag_freed *f = &diag.freed[(diag.freed_count - 1 - i) % DIAG_FREED];
++      if (addr >= f->va && addr < f->va + f->size) {
++         used += snprintf(out + used, size - used,
++                          " freed:id=%" PRIu64 ",kind=%s,va=0x%" PRIx64 ",size=%" PRIu64 ",freed_ms_ago=%" PRIu64,
++                          f->id, bo_kind_names[f->kind], f->va, f->size,
++                          (quasar_diag_now_ns() - f->destroy_ns) / UINT64_C(1000000));
++         hits++;
++      }
++   }
++   if (!hits && size)
++      snprintf(out, size, " no_tracked_bo");
++}
++
++static void
++diag_regs_line(struct radv_amdgpu_winsys *ws, const char *tag)
++{
++   char line[900];
++   size_t used = (size_t)snprintf(line, sizeof(line), "%s pid=%ld", tag, (long)getpid());
++   for (unsigned i = 0; i < sizeof(diag_regs) / sizeof(diag_regs[0]) && used < sizeof(line); i++) {
++      uint32_t value = 0;
++      int ret = ac_drm_read_mm_registers(ws->dev, diag_regs[i].index, 1, 0xffffffff, 0, &value);
++      if (ret)
++         used += snprintf(line + used, sizeof(line) - used, " %s=err%d", diag_regs[i].name, ret);
++      else
++         used += snprintf(line + used, sizeof(line) - used, " %s=0x%08x", diag_regs[i].name, value);
++   }
++   quasar_diag_line(QUASAR_DIAG_WARN, "%s", line);
++}
++
++/* ---------- BPMD (opt-in) ---------- */
++
++static void
++diag_bpmd(struct radv_amdgpu_winsys *ws, const char *tag)
++{
++   struct {
++      uint32_t bpmd_size;
++   } result = {0};
++   struct drm_amdgpu_info request;
++   memset(&request, 0, sizeof(request));
++   request.return_pointer = (uintptr_t)&result;
++   request.return_size = sizeof(result);
++   request.query = DIAG_SGPU_INFO_BPMD;
++   /* union dump_bpmd { u64 buffer; u32 buffer_size; } starts where every union member starts. */
++   uint8_t *u = (uint8_t *)&request.read_mmr_reg;
++   int ret = ioctl(ws->fd, DRM_IOCTL_AMDGPU_INFO, &request);
++   if (ret || !result.bpmd_size || result.bpmd_size > (64u << 20)) {
++      quasar_diag_line(QUASAR_DIAG_WARN, "BPMD tag=%s size_query=%d errno=%d size=%u", tag, ret, ret ? errno : 0,
++                       result.bpmd_size);
++      return;
++   }
++   uint32_t size = result.bpmd_size;
++   uint8_t *data = malloc(size);
++   if (!data)
++      return;
++   uint64_t pointer = (uintptr_t)data;
++   memcpy(u, &pointer, sizeof(pointer));
++   memcpy(u + 8, &size, sizeof(size));
++   result.bpmd_size = 0;
++   ret = ioctl(ws->fd, DRM_IOCTL_AMDGPU_INFO, &request);
++   uint32_t got = result.bpmd_size;
++   if (ret || got < 8 || got > size || memcmp(data, "\x0d\x15\xea\x5e", 4)) {
++      quasar_diag_line(QUASAR_DIAG_WARN, "BPMD tag=%s dump=%d errno=%d got=%u", tag, ret, ret ? errno : 0, got);
++      free(data);
++      return;
++   }
++   uint16_t major, minor;
++   memcpy(&major, data + 4, 2);
++   memcpy(&minor, data + 6, 2);
++   quasar_diag_line(QUASAR_DIAG_WARN, "BPMD tag=%s bytes=%u version=%u.%u (only register values and ring headers kept)",
++                    tag, got, major, minor);
++   uint32_t offset = 8, first_reg_id = 0;
++   bool first_reg_done = false;
++   while (offset + 12 <= got) {
++      uint32_t kind, id, length;
++      memcpy(&kind, data + offset, 4);
++      memcpy(&id, data + offset + 4, 4);
++      memcpy(&length, data + offset + 8, 4);
++      uint32_t start = offset + 12;
++      if (length > got - start)
++         break;
++      if (kind == 0 && !first_reg_done && length >= 12) {
++         uint32_t num;
++         memcpy(&num, data + start + 4, 4);
++         first_reg_id = id;
++         char line[1000];
++         size_t used = 0;
++         unsigned part = 0;
++         for (uint32_t i = 0; i < num && 12 + (i + 1) * 8 <= length; i++) {
++            uint32_t index, value;
++            memcpy(&index, data + start + 12 + i * 8, 4);
++            memcpy(&value, data + start + 12 + i * 8 + 4, 4);
++            if (!used)
++               used = (size_t)snprintf(line, sizeof(line), "BPMD_REG tag=%s part=%u", tag, part++);
++            used += snprintf(line + used, sizeof(line) - used, " %u=0x%x", index, value);
++            if (used > 880) {
++               quasar_diag_line(QUASAR_DIAG_WARN, "%s", line);
++               used = 0;
++            }
++         }
++         if (used)
++            quasar_diag_line(QUASAR_DIAG_WARN, "%s", line);
++         first_reg_done = true;
++      } else if (kind == 1 && length >= 84) {
++         uint32_t type, me, pipe, queue, sync_seq, last_seq, hw_rq, num_jobs;
++         uint64_t rptr, wptr, job_ids;
++         const uint8_t *p = data + start;
++         memcpy(&type, p, 4);
++         memcpy(&me, p + 4, 4);
++         memcpy(&pipe, p + 8, 4);
++         memcpy(&queue, p + 12, 4);
++         memcpy(&rptr, p + 16, 8);
++         memcpy(&wptr, p + 24, 8);
++         memcpy(&sync_seq, p + 40, 4);
++         memcpy(&last_seq, p + 44, 4);
++         memcpy(&hw_rq, p + 56, 4);
++         memcpy(&job_ids, p + 60, 8);
++         memcpy(&num_jobs, p + 68, 4);
++         quasar_diag_line(QUASAR_DIAG_WARN,
++                          "BPMD_RING tag=%s type=%s me=%u pipe=%u queue=%u rptr=%" PRIu64 " wptr=%" PRIu64
++                          " sync_seq=%u last_seq=%u hw_rq_count=%u job_id_count=%" PRIu64 " num_jobs=%u",
++                          tag, type == 0 ? "gfx" : "compute", me, pipe, queue, rptr, wptr, sync_seq, last_seq, hw_rq,
++                          job_ids, num_jobs);
++      } else if (kind == 5) {
++         break;
++      }
++      offset = (start + length + 3) & ~3u;
++   }
++   (void)first_reg_id;
++   free(data);
++}
++
++/* ---------- counters ---------- */
++
++static void
++diag_stat_lines(const char *tag)
++{
++   struct quasar_diag_mem_kind_counters mem[QUASAR_DIAG_MEM_KINDS];
++   uint64_t count[QUASAR_DIAG_COUNTERS], max_ns[QUASAR_DIAG_COUNTERS], total_ns[QUASAR_DIAG_COUNTERS];
++   quasar_diag_mem_snapshot(mem);
++   quasar_diag_counter_snapshot(count, max_ns, total_ns);
++   char line[1000];
++   size_t used;
++   uint64_t now = quasar_diag_now_ns();
++   struct timespec real;
++   clock_gettime(CLOCK_REALTIME, &real);
++
++   /* Vulkan device memory, per allocation kind. */
++   uint64_t vk_live = 0;
++   used = (size_t)snprintf(line, sizeof(line), "%s_VK pid=%ld mono_ns=%" PRIu64 " real_ms=%lld", tag, (long)getpid(), now,
++                           (long long)real.tv_sec * 1000ll + real.tv_nsec / 1000000);
++   for (unsigned i = 0; i < QUASAR_DIAG_MEM_KINDS; i++) {
++      if (!mem[i].alloc_count)
++         continue;
++      vk_live += mem[i].alloc_bytes - mem[i].free_bytes;
++      used += snprintf(line + used, sizeof(line) - used, " %s=%" PRIu64 "/%" PRIu64 "-%" PRIu64 "/%" PRIu64,
++                       quasar_diag_mem_kind_name(i), mem[i].alloc_count, mem[i].alloc_bytes, mem[i].free_count,
++                       mem[i].free_bytes);
++   }
++   snprintf(line + used, sizeof(line) - used, " live_bytes=%" PRIu64, vk_live);
++   quasar_diag_line(QUASAR_DIAG_INFO, "%s", line);
++
++   /* Winsys BOs and VA, then sync counters. */
++   pthread_mutex_lock(&diag.lock);
++   uint64_t bo_live = 0, bo_bytes = 0;
++   used = (size_t)snprintf(line, sizeof(line), "%s_BO pid=%ld mono_ns=%" PRIu64, tag, (long)getpid(), now);
++   for (unsigned k = 0; k < RADV_AMDGPU_DIAG_BO_KINDS; k++) {
++      bo_live += diag.kind_create[k] - diag.kind_destroy[k];
++      bo_bytes += diag.kind_create_bytes[k] - diag.kind_destroy_bytes[k];
++      used += snprintf(line + used, sizeof(line) - used, " %s=%" PRIu64 "/%" PRIu64 "-%" PRIu64 "/%" PRIu64,
++                       bo_kind_names[k], diag.kind_create[k], diag.kind_create_bytes[k], diag.kind_destroy[k],
++                       diag.kind_destroy_bytes[k]);
++   }
++   snprintf(line + used, sizeof(line) - used,
++            " live=%" PRIu64 " live_bytes=%" PRIu64 " va_live=%" PRIu64 " va_high=%" PRIu64 " va32_live=%" PRIu64
++            " va32_high=%" PRIu64 " va_max_end=0x%" PRIx64 " destroy_pending=%" PRIu64 " destroy_ref_pending=%" PRIu64
++            " va_reuse_pending=%" PRIu64 " cs=%" PRIu64,
++            bo_live, bo_bytes, diag.va_live, diag.va_high, diag.va32_live, diag.va32_high, diag.va_max_end,
++            diag.destroy_with_pending, diag.destroy_referenced_pending, diag.va_reuse_pending, diag.cs_count);
++   pthread_mutex_unlock(&diag.lock);
++   quasar_diag_line(QUASAR_DIAG_INFO, "%s", line);
++
++   used = (size_t)snprintf(line, sizeof(line), "%s_SYNC pid=%ld mono_ns=%" PRIu64 " syncobj_live=%" PRId64, tag,
++                           (long)getpid(), now,
++                           (int64_t)(count[QUASAR_DIAG_SYNCOBJ_CREATE] - count[QUASAR_DIAG_SYNCOBJ_DESTROY]));
++   for (unsigned i = 0; i < QUASAR_DIAG_COUNTERS; i++) {
++      used += snprintf(line + used, sizeof(line) - used, " %s=%" PRIu64 "/max_us=%" PRIu64 "/total_ms=%" PRIu64,
++                       quasar_diag_counter_name(i), count[i], max_ns[i] / UINT64_C(1000), total_ns[i] / UINT64_C(1000000));
++   }
++   quasar_diag_line(QUASAR_DIAG_INFO, "%s", line);
++}
++
++static void
++diag_system_line(const char *tag)
++{
++   char text[4096], path[96], line[1000];
++   long long rss = -1, vmsize = -1, vmswap = -1, threads = -1, avail = -1, swapfree = -1, swaptotal = -1;
++   if (diag_read_file("/proc/self/status", text, sizeof(text))) {
++      rss = diag_kv(text, "VmRSS");
++      vmsize = diag_kv(text, "VmSize");
++      vmswap = diag_kv(text, "VmSwap");
++      threads = diag_kv(text, "Threads");
++   }
++   if (diag_read_file("/proc/meminfo", text, sizeof(text))) {
++      avail = diag_kv(text, "MemAvailable");
++      swapfree = diag_kv(text, "SwapFree");
++      swaptotal = diag_kv(text, "SwapTotal");
++   }
++   int contexts = -1, buffers = -1;
++   unsigned long long gpu_bytes = 0, gpu_populated = 0;
++   snprintf(path, sizeof(path), "/sys/kernel/gpu/proc/%ld/summary", (long)getpid());
++   if (diag_read_file(path, text, sizeof(text)))
++      sscanf(text, "TOTAL %d contexts, %d buffers, %llu bytes, %llu bytes populated", &contexts, &buffers, &gpu_bytes,
++             &gpu_populated);
++   char psi[128] = "";
++   if (diag_read_file("/proc/pressure/memory", text, sizeof(text))) {
++      char *nl = strchr(text, '\n');
++      if (nl)
++         *nl = 0;
++      snprintf(psi, sizeof(psi), "%s", text);
++   }
++   char gpu_info[256] = "";
++   if (diag_read_file("/sys/kernel/gpu/gpu_info", gpu_info, sizeof(gpu_info))) {
++      char *nl = strchr(gpu_info, '\n');
++      if (nl)
++         *nl = 0;
++   }
++   snprintf(line, sizeof(line),
++            "%s_SYS pid=%ld mono_ns=%" PRIu64 " rss_kb=%lld vmsize_kb=%lld vmswap_kb=%lld threads=%lld memavail_kb=%lld"
++            " swapfree_kb=%lld swaptotal_kb=%lld sgpu_ctx=%d sgpu_bufs=%d sgpu_bytes=%llu sgpu_populated=%llu"
++            " psi_mem=[%s] gpu_info=[%s]",
++            tag, (long)getpid(), quasar_diag_now_ns(), rss, vmsize, vmswap, threads, avail, swapfree, swaptotal,
++            contexts, buffers, gpu_bytes, gpu_populated, psi, gpu_info);
++   quasar_diag_line(QUASAR_DIAG_INFO, "%s", line);
++
++   pthread_mutex_lock(&diag.lock);
++   bool changed = diag.gpu_info_last[0] && strcmp(diag.gpu_info_last, gpu_info);
++   char previous[256];
++   snprintf(previous, sizeof(previous), "%s", diag.gpu_info_last);
++   snprintf(diag.gpu_info_last, sizeof(diag.gpu_info_last), "%s", gpu_info);
++   pthread_mutex_unlock(&diag.lock);
++   if (changed)
++      quasar_diag_line(QUASAR_DIAG_ERROR, "KERNEL_GPU_INFO_CHANGED pid=%ld before=[%s] after=[%s]", (long)getpid(),
++                       previous, gpu_info);
++}
++
++/* Per-ring progress; also reports a stall once per CS when the oldest pending CS is older than
++ * stall_ms. Caller does not hold the lock. */
++static void
++diag_ring_lines(const char *tag, bool check_stall)
++{
++   char line[1000];
++   uint64_t now = quasar_diag_now_ns();
++   struct {
++      bool report;
++      struct radv_amdgpu_winsys *ws;
++      struct diag_cs cs;
++      uint64_t done, age_ms;
++      int wait_cs;
++   } stall[DIAG_MAX_CTX * DIAG_RINGS_PER_CTX];
++   unsigned stalls = 0;
++
++   pthread_mutex_lock(&diag.lock);
++   for (unsigned i = 0; i < DIAG_MAX_CTX; i++) {
++      struct diag_ctx *c = &diag.ctx[i];
++      if (!c->ctx)
++         continue;
++      for (unsigned j = 0; j < DIAG_RINGS_PER_CTX; j++) {
++         struct diag_ring *r = &c->rings[j];
++         if (!r->used || !r->count)
++            continue;
++         bool exact;
++         uint64_t done = diag_completed(c, r, &exact);
++         struct diag_cs *newest = diag_ring_entry(r, 0), *oldest_pending = NULL;
++         unsigned pending = 0;
++         for (unsigned age = 0; age < r->count; age++) {
++            struct diag_cs *e = diag_ring_entry(r, age);
++            if (e->info.seq > done) {
++               pending++;
++               oldest_pending = e;
++            }
++         }
++         uint64_t oldest_ms = oldest_pending ? (now - oldest_pending->submit_ns) / UINT64_C(1000000) : 0;
++         snprintf(line, sizeof(line),
++                  "%s_RING pid=%ld ctx=%u ip=%u ring=%u submits=%" PRIu64 " last_seq=%" PRIu64 " done=%" PRIu64
++                  " done_source=%s inflight=%u oldest_pending_ms=%" PRIu64,
++                  tag, (long)getpid(), c->handle, r->ip, r->ring, r->submits, newest->info.seq, done,
++                  exact ? "user_fence" : "wait_cs", pending, oldest_ms);
++         quasar_diag_line(QUASAR_DIAG_INFO, "%s", line);
++         if (check_stall && oldest_pending && oldest_ms >= diag.stall_ms &&
++             r->stall_reported_seq != oldest_pending->info.seq && stalls < DIAG_MAX_CTX * DIAG_RINGS_PER_CTX) {
++            r->stall_reported_seq = oldest_pending->info.seq;
++            stall[stalls].report = diag.reports_stall++ < DIAG_REPORTS;
++            stall[stalls].ws = c->ws;
++            stall[stalls].cs = *oldest_pending;
++            stall[stalls].done = done;
++            stall[stalls].age_ms = oldest_ms;
++            stall[stalls].wait_cs = diag_wait_cs(c, r, oldest_pending->info.seq);
++            stalls++;
++         }
++      }
++   }
++   pthread_mutex_unlock(&diag.lock);
++
++   for (unsigned s = 0; s < stalls; s++) {
++      if (!stall[s].report)
++         continue;
++      const struct radv_amdgpu_diag_cs_info *info = &stall[s].cs.info;
++      quasar_diag_line(QUASAR_DIAG_ERROR,
++                       "STALL pid=%ld ip=%u ring=%u seq=%" PRIu64 " age_ms=%" PRIu64 " done=%" PRIu64
++                       " wait_cs=%s waits=%u qwait=%u ibs=%u bo_local=%u bo_global=%u",
++                       (long)getpid(), info->ip, info->ring, info->seq, stall[s].age_ms, stall[s].done,
++                       diag_wait_cs_name(stall[s].wait_cs), info->wait_count, info->queue_wait, info->num_ibs,
++                       info->bo_local, info->bo_global);
++      quasar_diag_record("stall", "ip=%u ring=%u seq=%" PRIu64 " age_ms=%" PRIu64, info->ip, info->ring, info->seq,
++                         stall[s].age_ms);
++      pthread_mutex_lock(&diag.lock);
++      bool alive = false;
++      for (unsigned w = 0; w < DIAG_MAX_WS; w++)
++         alive |= diag.ws[w] == stall[s].ws;
++      for (unsigned k = 0; alive && k < DIAG_SNAPS; k++) {
++         const bool queue = k == RADV_AMDGPU_DIAG_SEMS;
++         if (queue ? !info->queue_wait : k >= info->wait_count)
++            continue;
++         const uint32_t handle = queue ? info->queue_wait : info->wait_handle[k];
++         const uint64_t point = queue ? 0 : info->wait_point[k];
++         char dep[96], current[128];
++         diag_snap_state(stall[s].ws, &stall[s].cs, k, dep, sizeof(dep));
++         diag_sync_state(stall[s].ws, handle, point, current, sizeof(current));
++         quasar_diag_line(QUASAR_DIAG_ERROR,
++                          "STALL_WAIT pid=%ld seq=%" PRIu64 " %s=%u point=%" PRIu64 " dep_fence=%s at_submit=[%s] handle_now=%s",
++                          (long)getpid(), info->seq, queue ? "queue_handle" : "handle", handle, point, dep,
++                          stall[s].cs.prov[k], current);
++      }
++      if (alive)
++         diag_regs_line(stall[s].ws, "STALL_REGS");
++      pthread_mutex_unlock(&diag.lock);
++   }
++}
++
++static void
++diag_poll_page_faults(const char *tag)
++{
++   static bool reported;
++   char found[4][400];
++   unsigned count = 0;
++   int first_ret = 1, first_errno = 0;
++   pthread_mutex_lock(&diag.lock);
++   for (unsigned w = 0; w < DIAG_MAX_WS; w++) {
++      if (!diag.ws[w])
++         continue;
++      struct diag_sgpu_page_faults pf;
++      int ret = diag_page_faults(diag.ws[w], &pf);
++      if (first_ret == 1) {
++         first_ret = ret;
++         first_errno = ret ? errno : 0;
++      }
++      if (ret || !pf.num_faults)
++         continue;
++      for (unsigned i = 0; i < pf.num_faults && i < 4 && count < 4; i++, count++) {
++         char where[320];
++         diag_lookup_va(pf.fault_addr[i], where, sizeof(where));
++         snprintf(found[count], sizeof(found[count]), "addr=0x%" PRIx64 "%s", pf.fault_addr[i], where);
++      }
++   }
++   bool report_query = !reported || !strcmp(tag, "forensic");
++   reported = true;
++   pthread_mutex_unlock(&diag.lock);
++   if (report_query && first_ret != 1)
++      quasar_diag_line(QUASAR_DIAG_INFO, "PAGE_FAULT_QUERY pid=%ld tag=%s ret=%d errno=%d faults=%u", (long)getpid(), tag,
++                       first_ret, first_errno, count);
++   for (unsigned i = 0; i < count; i++) {
++      quasar_diag_line(QUASAR_DIAG_ERROR, "GPU_PAGE_FAULT pid=%ld tag=%s %s", (long)getpid(), tag, found[i]);
++      quasar_diag_fault("gpu.page_fault", -EFAULT, EFAULT, "%s", found[i]);
++   }
++}
++
++/* ---------- post-mortem watcher ---------- */
++
++struct diag_pm_target {
++   struct radv_amdgpu_ctx *ctx;
++   uint32_t ip, ring;
++   struct diag_cs cs;
++};
++
++static void *
++diag_postmortem(void *arg)
++{
++   struct diag_pm_target *targets = arg;
++   unsigned ntargets = 0;
++   while (ntargets < DIAG_MAX_CTX * DIAG_RINGS_PER_CTX && targets[ntargets].ctx)
++      ntargets++;
++   uint64_t start = quasar_diag_now_ns();
++   int last_status[DIAG_MAX_CTX * DIAG_RINGS_PER_CTX];
++   uint64_t last_reset[DIAG_MAX_CTX * DIAG_RINGS_PER_CTX];
++   char last_wait[DIAG_MAX_CTX * DIAG_RINGS_PER_CTX][RADV_AMDGPU_DIAG_SEMS + 1][128];
++   int64_t completed_ms[DIAG_MAX_CTX * DIAG_RINGS_PER_CTX];
++   for (unsigned t = 0; t < ntargets; t++) {
++      last_status[t] = 0;
++      last_reset[t] = ~0ull;
++      completed_ms[t] = -1;
++      memset(last_wait[t], 0, sizeof(last_wait[t]));
++   }
++   bool regs_done[3] = {false, false, false};
++   bool bpmd_done[2] = {false, false};
++   static const unsigned regs_at[3] = {100, 2000, 8000};
++   static const unsigned bpmd_at[2] = {500, 8000};
++   quasar_diag_line(QUASAR_DIAG_ERROR, "POSTMORTEM_BEGIN pid=%ld targets=%u duration_ms=%u bpmd=%d", (long)getpid(),
++                    ntargets, diag.postmortem_ms, diag.bpmd);
++
++   for (;;) {
++      unsigned elapsed = (unsigned)((quasar_diag_now_ns() - start) / UINT64_C(1000000));
++      pthread_mutex_lock(&diag.lock);
++      for (unsigned t = 0; t < ntargets; t++) {
++         struct diag_ctx *c = diag_find_ctx(targets[t].ctx);
++         if (!c)
++            continue;
++         struct diag_ring *r = diag_find_ring(c, targets[t].ip, targets[t].ring, false);
++         if (!r)
++            continue;
++         const struct radv_amdgpu_diag_cs_info *info = &targets[t].cs.info;
++         int status = diag_wait_cs(c, r, info->seq);
++         uint64_t fence = diag_user_fence(c, r);
++         if (status != last_status[t]) {
++            quasar_diag_line(QUASAR_DIAG_ERROR,
++                             "POSTMORTEM_CS pid=%ld t_ms=%u ip=%u ring=%u seq=%" PRIu64 " wait_cs=%s user_fence=%" PRIu64,
++                             (long)getpid(), elapsed, info->ip, info->ring, info->seq, diag_wait_cs_name(status), fence);
++            last_status[t] = status;
++            if (status == 1 && completed_ms[t] < 0)
++               completed_ms[t] = elapsed;
++         }
++         uint64_t reset = 0;
++         int reset_ret = ac_drm_cs_query_reset_state2(c->ws->dev, c->handle, &reset);
++         if (!reset_ret && reset != last_reset[t]) {
++            quasar_diag_line(QUASAR_DIAG_ERROR, "POSTMORTEM_RESET pid=%ld t_ms=%u ctx=%u flags=0x%" PRIx64 "%s%s%s",
++                             (long)getpid(), elapsed, c->handle, reset, (reset & 1) ? " RESET" : "",
++                             (reset & 2) ? " VRAMLOST" : "", (reset & 4) ? " GUILTY" : "");
++            last_reset[t] = reset;
++         }
++         for (unsigned k = 0; k < DIAG_SNAPS; k++) {
++            const bool queue = k == RADV_AMDGPU_DIAG_SEMS;
++            if (queue ? !info->queue_wait : k >= info->wait_count)
++               continue;
++            const uint32_t handle = queue ? info->queue_wait : info->wait_handle[k];
++            char state[128];
++            diag_snap_state(c->ws, &targets[t].cs, k, state, sizeof(state));
++            if (strcmp(state, last_wait[t][k])) {
++               quasar_diag_line(QUASAR_DIAG_ERROR,
++                                "POSTMORTEM_WAIT pid=%ld t_ms=%u seq=%" PRIu64 " %s=%u dep_fence=%s at_submit=[%s]",
++                                (long)getpid(), elapsed, info->seq, queue ? "queue_handle" : "handle", handle, state,
++                                targets[t].cs.prov[k]);
++               snprintf(last_wait[t][k], sizeof(last_wait[t][k]), "%s", state);
++            }
++         }
++      }
++      struct radv_amdgpu_winsys *ws = diag.ws[0];
++      for (unsigned i = 0; ws && i < 3; i++) {
++         if (!regs_done[i] && elapsed >= regs_at[i]) {
++            char tag[32];
++            snprintf(tag, sizeof(tag), "POSTMORTEM_REGS_%ums", regs_at[i]);
++            diag_regs_line(ws, tag);
++            regs_done[i] = true;
++         }
++      }
++      for (unsigned i = 0; ws && diag.bpmd && i < 2; i++) {
++         if (!bpmd_done[i] && elapsed >= bpmd_at[i]) {
++            char tag[32];
++            snprintf(tag, sizeof(tag), "postmortem_%ums", bpmd_at[i]);
++            diag_bpmd(ws, tag);
++            bpmd_done[i] = true;
++         }
++      }
++      pthread_mutex_unlock(&diag.lock);
++      diag_poll_page_faults("postmortem");
++      if (elapsed % 2000 < 250)
++         diag_system_line("POSTMORTEM");
++      if (elapsed >= diag.postmortem_ms)
++         break;
++      diag_sleep_ms(250);
++   }
++   for (unsigned t = 0; t < ntargets; t++) {
++      quasar_diag_line(QUASAR_DIAG_ERROR,
++                       "POSTMORTEM_END pid=%ld ip=%u ring=%u seq=%" PRIu64 " completed_after_ms=%" PRId64
++                       " last_wait_cs=%s reset_flags=0x%" PRIx64,
++                       (long)getpid(), targets[t].cs.info.ip, targets[t].cs.info.ring, targets[t].cs.info.seq,
++                       completed_ms[t], diag_wait_cs_name(last_status[t]), last_reset[t]);
++   }
++   diag_stat_lines("POSTMORTEM");
++   quasar_diag_line(QUASAR_DIAG_ERROR, "POSTMORTEM_DONE pid=%ld targets=%u", (long)getpid(), ntargets);
++   free(targets);
++   return NULL;
++}
++
++/* ---------- forensic dump on the first fault ---------- */
++
++static void
++diag_forensic(const char *event, int result, int error)
++{
++   quasar_diag_line(QUASAR_DIAG_ERROR, "FORENSIC_BEGIN pid=%ld event=%s result=%d errno=%d", (long)getpid(), event,
++                    result, error);
++   struct diag_pm_target *targets = calloc(DIAG_MAX_CTX * DIAG_RINGS_PER_CTX + 1, sizeof(*targets));
++   unsigned ntargets = 0;
++   uint64_t now = quasar_diag_now_ns();
++
++   pthread_mutex_lock(&diag.lock);
++   for (unsigned i = 0; i < DIAG_MAX_CTX; i++) {
++      struct diag_ctx *c = &diag.ctx[i];
++      if (!c->ctx)
++         continue;
++      uint64_t reset = 0;
++      int reset_ret = ac_drm_cs_query_reset_state2(c->ws->dev, c->handle, &reset);
++      quasar_diag_line(QUASAR_DIAG_ERROR, "FORENSIC_CTX pid=%ld ctx=%u reset_query=%d flags=0x%" PRIx64, (long)getpid(),
++                       c->handle, reset_ret, reset);
++      for (unsigned j = 0; j < DIAG_RINGS_PER_CTX; j++) {
++         struct diag_ring *r = &c->rings[j];
++         if (!r->used || !r->count)
++            continue;
++         uint64_t fence = diag_user_fence(c, r);
++         uint32_t queue_syncobj = c->ctx->queue_syncobj[r->ip][r->ring];
++         char prov[160];
++         quasar_diag_sync_describe(queue_syncobj, prov, sizeof(prov));
++         quasar_diag_line(QUASAR_DIAG_ERROR,
++                          "FORENSIC_RING pid=%ld ctx=%u ip=%u ring=%u submits=%" PRIu64 " user_fence=%" PRIu64
++                          " fence_seen=%d queue_syncobj=%u %s",
++                          (long)getpid(), c->handle, r->ip, r->ring, r->submits, fence, r->fence_seen, queue_syncobj,
++                          prov);
++         struct diag_cs *first_busy = NULL;
++         unsigned shown = r->count < DIAG_FORENSIC_CS ? r->count : DIAG_FORENSIC_CS;
++         for (unsigned age = shown; age-- > 0;) {
++            struct diag_cs *e = diag_ring_entry(r, age);
++            const struct radv_amdgpu_diag_cs_info *info = &e->info;
++            int status = diag_wait_cs(c, r, info->seq);
++            if (status != 1 && !first_busy)
++               first_busy = e;
++            char waits[200] = "", signals[200] = "";
++            size_t wu = 0, su = 0;
++            for (unsigned k = 0; k < info->wait_count && k < RADV_AMDGPU_DIAG_SEMS; k++)
++               wu += snprintf(waits + wu, sizeof(waits) - wu, "%s%u:%" PRIu64, k ? "," : "", info->wait_handle[k],
++                              info->wait_point[k]);
++            for (unsigned k = 0; k < info->signal_count && k < RADV_AMDGPU_DIAG_SEMS; k++)
++               su += snprintf(signals + su, sizeof(signals) - su, "%s%u:%" PRIu64, k ? "," : "",
++                              info->signal_handle[k], info->signal_point[k]);
++            quasar_diag_line(QUASAR_DIAG_ERROR,
++                             "FORENSIC_CS pid=%ld id=%" PRIu64 " seq=%" PRIu64 " ip=%u ring=%u age_ms=%" PRIu64
++                             " wait_cs=%s(%d) ibs=%u ib0=0x%" PRIx64 "/%u ib1=0x%" PRIx64 "/%u chunks=%u waits=[%s]"
++                             " qwait=%u signals=[%s] qsignal=%u bo_total=%u bo_global=%u bo_local=%u",
++                             (long)getpid(), e->id, info->seq, info->ip, info->ring, (now - e->submit_ns) / UINT64_C(1000000),
++                             diag_wait_cs_name(status), status, info->num_ibs, info->ib_va[0], info->ib_bytes[0],
++                             info->ib_va[1], info->ib_bytes[1], info->chunks, waits, info->queue_wait, signals,
++                             info->queue_signal, info->bo_total, info->bo_global, info->bo_local);
++         }
++         if (first_busy) {
++            const struct radv_amdgpu_diag_cs_info *info = &first_busy->info;
++            for (unsigned k = 0; k < DIAG_SNAPS; k++) {
++               const bool queue = k == RADV_AMDGPU_DIAG_SEMS;
++               if (queue ? !info->queue_wait : k >= info->wait_count)
++                  continue;
++               const uint32_t handle = queue ? info->queue_wait : info->wait_handle[k];
++               const uint64_t point = queue ? 0 : info->wait_point[k];
++               char dep[96], current[128];
++               diag_snap_state(c->ws, first_busy, k, dep, sizeof(dep));
++               diag_sync_state(c->ws, handle, point, current, sizeof(current));
++               quasar_diag_sync_describe(handle, prov, sizeof(prov));
++               quasar_diag_line(QUASAR_DIAG_ERROR,
++                                "FORENSIC_WAIT pid=%ld seq=%" PRIu64 " %s=%u point=%" PRIu64
++                                " dep_fence=%s at_submit=[%s] handle_now=%s now=[%s]",
++                                (long)getpid(), info->seq, queue ? "queue_handle" : "handle", handle, point, dep,
++                                first_busy->prov[k], current, prov);
++            }
++            char locals[400] = "";
++            size_t lu = 0;
++            for (unsigned k = 0; k < info->bo_local && k < RADV_AMDGPU_DIAG_LOCAL_BOS && lu < sizeof(locals); k++)
++               lu += snprintf(locals + lu, sizeof(locals) - lu, "%s%u", k ? "," : "", info->local_handle[k]);
++            quasar_diag_line(QUASAR_DIAG_ERROR, "FORENSIC_FIRST_BUSY pid=%ld seq=%" PRIu64 " local_kms=[%s]",
++                             (long)getpid(), info->seq, locals);
++            if (ntargets < DIAG_MAX_CTX * DIAG_RINGS_PER_CTX && targets) {
++               targets[ntargets].ctx = c->ctx;
++               targets[ntargets].ip = r->ip;
++               targets[ntargets].ring = r->ring;
++               targets[ntargets].cs = *first_busy;
++               ntargets++;
++            }
++         }
++      }
++   }
++   if (diag.ws[0])
++      diag_regs_line(diag.ws[0], "FORENSIC_REGS");
++   pthread_mutex_unlock(&diag.lock);
++
++   diag_poll_page_faults("forensic");
++   diag_stat_lines("FORENSIC");
++   diag_system_line("FORENSIC");
++
++   pthread_mutex_lock(&diag.lock);
++   bool start_pm = !diag.postmortem_started && diag.postmortem_ms && targets;
++   diag.postmortem_started |= start_pm;
++   pthread_mutex_unlock(&diag.lock);
++   if (start_pm) {
++      pthread_t thread;
++      pthread_attr_t attr;
++      pthread_attr_init(&attr);
++      pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
++      if (pthread_create(&thread, &attr, diag_postmortem, targets) == 0)
++         targets = NULL;
++      pthread_attr_destroy(&attr);
++   }
++   free(targets);
++   quasar_diag_line(QUASAR_DIAG_ERROR, "FORENSIC_END pid=%ld postmortem=%d", (long)getpid(), start_pm);
++}
++
++/* ---------- periodic telemetry ---------- */
++
++static void *
++diag_stat_thread(void *arg)
++{
++   (void)arg;
++#ifdef __ANDROID__
++   pthread_setname_np(pthread_self(), "quasar-diag3");
++#endif
++   unsigned tick = 0;
++   for (;;) {
++      diag_sleep_ms(diag.stat_ms);
++      diag_stat_lines("STAT");
++      diag_ring_lines("STAT", true);
++      diag_system_line("STAT");
++      diag_poll_page_faults("stat");
++      tick++;
++   }
++   return NULL;
++}
++
++/* ---------- registration hooks ---------- */
++
++void
++radv_amdgpu_diag_winsys_init(struct radv_amdgpu_winsys *ws)
++{
++   if (!quasar_diag_enabled())
++      return;
++   pthread_mutex_lock(&diag.lock);
++   for (unsigned i = 0; i < DIAG_MAX_WS; i++) {
++      if (!diag.ws[i]) {
++         diag.ws[i] = ws;
++         break;
++      }
++   }
++   if (!diag.bos)
++      diag.bos = _mesa_pointer_hash_table_create(NULL);
++   bool start = !diag.thread_started;
++   if (start) {
++      diag.thread_started = true;
++      diag.start_ns = quasar_diag_now_ns();
++      diag.stat_ms = diag_env_ms("QUASAR_DIAG_STAT_MS", 1000);
++      diag.stall_ms = diag_env_ms("QUASAR_DIAG_STALL_MS", 2000);
++      diag.postmortem_ms = diag_env_ms("QUASAR_DIAG_POSTMORTEM_MS", 20000);
++      const char *bpmd = getenv("QUASAR_DIAG_BPMD");
++      diag.bpmd = !bpmd || strcmp(bpmd, "0");
++      /* Validation only: raise a synthetic fault after N CS so the forensic/post-mortem path can
++       * be exercised without a GPU hang. Unset in normal use. */
++      diag.selftest_after_cs = diag_env_ms("QUASAR_DIAG_SELFTEST_AFTER_CS", 0);
++   }
++   pthread_mutex_unlock(&diag.lock);
++   if (start) {
++      quasar_diag_set_fault_hook(diag_forensic);
++      quasar_diag_line(QUASAR_DIAG_ERROR, "WINSYS pid=%ld fd=%d stat_ms=%u stall_ms=%u postmortem_ms=%u bpmd=%d",
++                       (long)getpid(), ws->fd, diag.stat_ms, diag.stall_ms, diag.postmortem_ms, diag.bpmd);
++      diag_system_line("START");
++      if (diag.stat_ms) {
++         pthread_t thread;
++         pthread_attr_t attr;
++         pthread_attr_init(&attr);
++         pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
++         pthread_create(&thread, &attr, diag_stat_thread, NULL);
++         pthread_attr_destroy(&attr);
++      }
++   }
++}
++
++void
++radv_amdgpu_diag_winsys_fini(struct radv_amdgpu_winsys *ws)
++{
++   if (!quasar_diag_enabled())
++      return;
++   diag_stat_lines("WINSYS_FINI");
++   pthread_mutex_lock(&diag.lock);
++   for (unsigned i = 0; i < DIAG_MAX_WS; i++) {
++      if (diag.ws[i] == ws)
++         diag.ws[i] = NULL;
++   }
++   for (unsigned i = 0; i < DIAG_MAX_CTX; i++) {
++      if (diag.ctx[i].ws == ws) {
++         diag_free_snaps(&diag.ctx[i]);
++         memset(&diag.ctx[i], 0, sizeof(diag.ctx[i]));
++      }
++   }
++   pthread_mutex_unlock(&diag.lock);
++}
++
++void
++radv_amdgpu_diag_ctx_create(struct radv_amdgpu_ctx *ctx)
++{
++   if (!quasar_diag_enabled())
++      return;
++   void *map = ctx->ws->base.buffer_map(&ctx->ws->base, ctx->fence_bo, false, NULL);
++   pthread_mutex_lock(&diag.lock);
++   struct diag_ctx *slot = diag_find_ctx(NULL);
++   if (slot) {
++      memset(slot, 0, sizeof(*slot));
++      slot->ctx = ctx;
++      slot->ws = ctx->ws;
++      slot->handle = ctx->ctx_handle;
++      slot->fence_map = map;
++      slot->create_ns = quasar_diag_now_ns();
++   } else {
++      diag.ctx_untracked++;
++   }
++   pthread_mutex_unlock(&diag.lock);
++   quasar_diag_record("ctx.create", "ctx=%u fence_map=%d tracked=%d", ctx->ctx_handle, map != NULL, slot != NULL);
++}
++
++void
++radv_amdgpu_diag_ctx_destroy(struct radv_amdgpu_ctx *ctx)
++{
++   if (!quasar_diag_enabled())
++      return;
++   pthread_mutex_lock(&diag.lock);
++   struct diag_ctx *slot = diag_find_ctx(ctx);
++   if (slot) {
++      diag_free_snaps(slot);
++      memset(slot, 0, sizeof(*slot));
++   }
++   pthread_mutex_unlock(&diag.lock);
++   quasar_diag_record("ctx.destroy", "ctx=%u", ctx->ctx_handle);
++}
++
++/* Pending CS per ring at this instant (caller holds the lock). */
++static unsigned
++diag_pending_snapshot(uint8_t ctx_index[2], uint8_t ring_index[2], uint64_t seq[2])
++{
++   unsigned n = 0;
++   for (unsigned i = 0; i < DIAG_MAX_CTX; i++) {
++      struct diag_ctx *c = &diag.ctx[i];
++      if (!c->ctx)
++         continue;
++      for (unsigned j = 0; j < DIAG_RINGS_PER_CTX; j++) {
++         struct diag_ring *r = &c->rings[j];
++         if (!r->used || !r->count)
++            continue;
++         uint64_t last = diag_ring_entry(r, 0)->info.seq;
++         uint64_t fence = diag_user_fence(c, r);
++         if (r->fence_seen && fence >= last)
++            continue;
++         if (n < 2) {
++            ctx_index[n] = (uint8_t)i;
++            ring_index[n] = (uint8_t)j;
++            seq[n] = last;
++         }
++         n++;
++      }
++   }
++   return n;
++}
++
++static bool
++diag_still_pending(uint8_t ctx_index, uint8_t ring_index, uint64_t seq)
++{
++   struct diag_ctx *c = &diag.ctx[ctx_index];
++   if (!c->ctx)
++      return false;
++   struct diag_ring *r = &c->rings[ring_index];
++   if (!r->used)
++      return false;
++   uint64_t fence = diag_user_fence(c, r);
++   if (r->fence_seen)
++      return fence < seq;
++   return diag_wait_cs(c, r, seq) == 0;
++}
++
++void
++radv_amdgpu_diag_bo_create(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsys_bo *bo,
++                           enum radv_amdgpu_diag_bo_kind kind)
++{
++   if (!quasar_diag_enabled())
++      return;
++   struct diag_bo *b = calloc(1, sizeof(*b));
++   if (!b)
++      return;
++   b->va = bo->base.va;
++   b->size = bo->base.size;
++   b->kms = bo->bo_handle;
++   b->flags = bo->flags;
++   b->kind = kind;
++   b->domain = bo->base.initial_domain;
++   b->create_ns = quasar_diag_now_ns();
++   unsigned reuse_report = 0;
++   uint64_t reuse_id = 0, reuse_va = 0, reuse_size = 0;
++
++   pthread_mutex_lock(&diag.lock);
++   b->id = ++diag.next_bo_id;
++   if (diag.bos)
++      _mesa_hash_table_insert(diag.bos, bo, b);
++   diag.kind_create[kind]++;
++   diag.kind_create_bytes[kind] += b->size;
++   diag.va_live += b->size;
++   if (diag.va_live > diag.va_high)
++      diag.va_high = diag.va_live;
++   if (b->flags & RADEON_FLAG_32BIT) {
++      diag.va32_live += b->size;
++      if (diag.va32_live > diag.va32_high)
++         diag.va32_high = diag.va32_live;
++   }
++   if (b->va + b->size > diag.va_max_end)
++      diag.va_max_end = b->va + b->size;
++   /* VA handed out again while work submitted before the previous owner's destroy is pending. */
++   uint64_t count = diag.freed_count < DIAG_FREED ? diag.freed_count : DIAG_FREED;
++   for (uint64_t i = 0; i < count; i++) {
++      struct diag_freed *f = &diag.freed[(diag.freed_count - 1 - i) % DIAG_FREED];
++      if (!f->npend || f->va >= b->va + b->size || b->va >= f->va + f->size)
++         continue;
++      bool pending = false;
++      for (unsigned p = 0; p < f->npend && p < 2; p++)
++         pending |= diag_still_pending(f->pend_ctx[p], f->pend_ring[p], f->pend_seq[p]);
++      if (pending) {
++         diag.va_reuse_pending++;
++         if (diag.reports_reuse++ < DIAG_REPORTS) {
++            reuse_report = 1;
++            reuse_id = f->id;
++            reuse_va = f->va;
++            reuse_size = f->size;
++         }
++      }
++      break;
++   }
++   pthread_mutex_unlock(&diag.lock);
++
++   quasar_diag_lifetime("bo.create id=%" PRIu64 " kind=%s kms=%u va=0x%" PRIx64 " size=%" PRIu64 " flags=0x%x dom=0x%x",
++                        b->id, bo_kind_names[kind], b->kms, b->va, b->size, b->flags, b->domain);
++   if (reuse_report)
++      quasar_diag_line(QUASAR_DIAG_WARN,
++                       "VA_REUSE_WHILE_PRIOR_WORK_PENDING pid=%ld new_id=%" PRIu64 " va=0x%" PRIx64 " size=%" PRIu64
++                       " old_id=%" PRIu64 " old_va=0x%" PRIx64 " old_size=%" PRIu64,
++                       (long)getpid(), b->id, b->va, b->size, reuse_id, reuse_va, reuse_size);
++}
++
++void
++radv_amdgpu_diag_bo_destroy(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsys_bo *bo)
++{
++   if (!quasar_diag_enabled())
++      return;
++   uint64_t now = quasar_diag_now_ns();
++   bool report = false;
++   uint64_t ref_seq = 0;
++   struct diag_bo copy = {0};
++   bool known = false;
++   unsigned pending = 0;
++
++   pthread_mutex_lock(&diag.lock);
++   struct hash_entry *entry = diag.bos ? _mesa_hash_table_search(diag.bos, bo) : NULL;
++   if (entry) {
++      struct diag_bo *b = entry->data;
++      copy = *b;
++      known = true;
++      _mesa_hash_table_remove(diag.bos, entry);
++      free(b);
++      diag.kind_destroy[copy.kind]++;
++      diag.kind_destroy_bytes[copy.kind] += copy.size;
++      diag.va_live -= copy.size;
++      if (copy.flags & RADEON_FLAG_32BIT)
++         diag.va32_live -= copy.size;
++
++      struct diag_freed *f = &diag.freed[diag.freed_count++ % DIAG_FREED];
++      memset(f, 0, sizeof(*f));
++      f->id = copy.id;
++      f->va = copy.va;
++      f->size = copy.size;
++      f->kms = copy.kms;
++      f->kind = copy.kind;
++      f->create_ns = copy.create_ns;
++      f->destroy_ns = now;
++      pending = diag_pending_snapshot(f->pend_ctx, f->pend_ring, f->pend_seq);
++      f->npend = (uint8_t)(pending < 2 ? pending : 2);
++      if (pending)
++         diag.destroy_with_pending++;
++
++      /* Referenced by a still-pending CS through the explicit (non-global) BO list? */
++      for (unsigned i = 0; pending && copy.kms && copy.kind != RADV_AMDGPU_DIAG_BO_IMPORT && i < DIAG_MAX_CTX && !ref_seq;
++           i++) {
++         struct diag_ctx *c = &diag.ctx[i];
++         if (!c->ctx)
++            continue;
++         for (unsigned j = 0; j < DIAG_RINGS_PER_CTX && !ref_seq; j++) {
++            struct diag_ring *r = &c->rings[j];
++            if (!r->used)
++               continue;
++            bool exact;
++            uint64_t done = diag_completed(c, r, &exact);
++            for (unsigned age = 0; age < r->count && !ref_seq; age++) {
++               struct diag_cs *e = diag_ring_entry(r, age);
++               if (e->info.seq <= done || e->submit_ns < copy.create_ns)
++                  continue;
++               for (unsigned k = 0; k < e->info.bo_local && k < RADV_AMDGPU_DIAG_LOCAL_BOS; k++) {
++                  if (e->info.local_handle[k] == copy.kms) {
++                     ref_seq = e->info.seq;
++                     break;
++                  }
++               }
++            }
++         }
++      }
++      if (ref_seq) {
++         diag.destroy_referenced_pending++;
++         report = diag.reports_ref++ < DIAG_REPORTS;
++      }
++   }
++   pthread_mutex_unlock(&diag.lock);
++
++   if (!known)
++      return;
++   quasar_diag_lifetime("bo.destroy id=%" PRIu64 " kind=%s kms=%u va=0x%" PRIx64 " size=%" PRIu64 " age_ms=%" PRIu64
++                        " pending_rings=%u ref_seq=%" PRIu64,
++                        copy.id, bo_kind_names[copy.kind], copy.kms, copy.va, copy.size,
++                        (now - copy.create_ns) / UINT64_C(1000000), pending, ref_seq);
++   if (report)
++      quasar_diag_line(QUASAR_DIAG_ERROR,
++                       "BO_DESTROY_REFERENCED_BY_PENDING_CS pid=%ld id=%" PRIu64 " kind=%s kms=%u va=0x%" PRIx64
++                       " size=%" PRIu64 " flags=0x%x pending_seq=%" PRIu64,
++                       (long)getpid(), copy.id, bo_kind_names[copy.kind], copy.kms, copy.va, copy.size, copy.flags,
++                       ref_seq);
++   (void)ws;
++}
++
++void
++radv_amdgpu_diag_cs(struct radv_amdgpu_ctx *ctx, const struct radv_amdgpu_diag_cs_info *info)
++{
++   if (!quasar_diag_enabled())
++      return;
++   pthread_mutex_lock(&diag.lock);
++   diag.cs_count++;
++   const bool selftest = diag.selftest_after_cs && diag.cs_count == diag.selftest_after_cs;
++   struct diag_ctx *c = diag_find_ctx(ctx);
++   struct diag_ring *r = c ? diag_find_ring(c, info->ip, info->ring, true) : NULL;
++   if (r) {
++      struct diag_cs *e = &r->hist[r->head];
++      e->info = *info;
++      e->id = ++diag.next_cs_id;
++      e->submit_ns = quasar_diag_now_ns();
++      for (unsigned k = 0; k < DIAG_SNAPS; k++) {
++         const bool queue = k == RADV_AMDGPU_DIAG_SEMS;
++         const uint32_t handle = queue ? info->queue_wait : (k < info->wait_count ? info->wait_handle[k] : 0);
++         e->prov[k][0] = 0;
++         e->snap_ret[k] = 0;
++         if (!handle)
++            continue;
++         if (!e->snap[k] && drmSyncobjCreate(c->ws->fd, 0, &e->snap[k]))
++            e->snap[k] = 0;
++         if (e->snap[k]) {
++            drmSyncobjReset(c->ws->fd, &e->snap[k], 1);
++            e->snap_ret[k] = drmSyncobjTransfer(c->ws->fd, e->snap[k], 0, handle, queue ? 0 : info->wait_point[k], 0);
++         }
++         quasar_diag_sync_describe(handle, e->prov[k], sizeof(e->prov[k]));
++      }
++      r->head = (r->head + 1) % DIAG_CS_HISTORY;
++      if (r->count < DIAG_CS_HISTORY)
++         r->count++;
++      r->submits++;
++   }
++   pthread_mutex_unlock(&diag.lock);
++   for (unsigned k = 0; k < info->signal_count && k < RADV_AMDGPU_DIAG_SEMS; k++)
++      quasar_diag_sync_note(info->signal_handle[k], "cs.signal", info->seq, 0);
++   if (info->queue_signal)
++      quasar_diag_sync_note(info->queue_signal, "cs.signal.queue", info->seq, 0);
++   quasar_diag_record("cs.sem", "seq=%" PRIu64 " waits=%u w0=%u:%" PRIu64 " qwait=%u signals=%u s0=%u:%" PRIu64
++                      " bo_total=%u bo_global=%u bo_local=%u",
++                      info->seq, info->wait_count, info->wait_count ? info->wait_handle[0] : 0,
++                      info->wait_count ? info->wait_point[0] : 0, info->queue_wait, info->signal_count,
++                      info->signal_count ? info->signal_handle[0] : 0, info->signal_count ? info->signal_point[0] : 0,
++                      info->bo_total, info->bo_global, info->bo_local);
++   if (selftest)
++      quasar_diag_fault("selftest.synthetic", 0, 0, "after_cs=%" PRIu64 " seq=%" PRIu64, diag.selftest_after_cs, info->seq);
++}
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.h b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.h
+new file mode 100644
+index 0000000..fabc443
+--- /dev/null
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.h
+@@ -0,0 +1,46 @@
++/* Quasar diag3: memory/VA/lifetime/sync telemetry for the amdgpu winsys on Samsung sgpu.
++ * Diagnostic addon only; it never changes submission results, timeouts or features. */
++#ifndef RADV_AMDGPU_DIAG_H
++#define RADV_AMDGPU_DIAG_H
++
++#include <stdbool.h>
++#include <stdint.h>
++
++struct radv_amdgpu_winsys;
++struct radv_amdgpu_winsys_bo;
++struct radv_amdgpu_ctx;
++
++enum radv_amdgpu_diag_bo_kind {
++   RADV_AMDGPU_DIAG_BO_ALLOC,
++   RADV_AMDGPU_DIAG_BO_IMPORT,
++   RADV_AMDGPU_DIAG_BO_USERPTR,
++   RADV_AMDGPU_DIAG_BO_VIRTUAL,
++   RADV_AMDGPU_DIAG_BO_KINDS
++};
++
++enum { RADV_AMDGPU_DIAG_LOCAL_BOS = 32, RADV_AMDGPU_DIAG_SEMS = 4 };
++
++/* What one CS ioctl carried, as seen by the winsys right after it succeeded. */
++struct radv_amdgpu_diag_cs_info {
++   uint32_t ip, ring, num_ibs, chunks;
++   uint64_t seq;
++   uint64_t ib_va[2];
++   uint32_t ib_bytes[2];
++   uint32_t wait_count, signal_count;
++   uint32_t wait_handle[RADV_AMDGPU_DIAG_SEMS], signal_handle[RADV_AMDGPU_DIAG_SEMS];
++   uint64_t wait_point[RADV_AMDGPU_DIAG_SEMS], signal_point[RADV_AMDGPU_DIAG_SEMS];
++   uint32_t queue_wait, queue_signal;
++   uint32_t bo_total, bo_global, bo_local;
++   uint32_t local_handle[RADV_AMDGPU_DIAG_LOCAL_BOS];
++};
++
++void radv_amdgpu_diag_winsys_init(struct radv_amdgpu_winsys *ws);
++void radv_amdgpu_diag_winsys_fini(struct radv_amdgpu_winsys *ws);
++void radv_amdgpu_diag_ctx_create(struct radv_amdgpu_ctx *ctx);
++void radv_amdgpu_diag_ctx_destroy(struct radv_amdgpu_ctx *ctx);
++void radv_amdgpu_diag_bo_create(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsys_bo *bo,
++                                enum radv_amdgpu_diag_bo_kind kind);
++void radv_amdgpu_diag_bo_destroy(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsys_bo *bo);
++void radv_amdgpu_diag_cs(struct radv_amdgpu_ctx *ctx, const struct radv_amdgpu_diag_cs_info *info);
++
++#endif
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c
+index 4a4dcd9..a87f1de 100644
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c
+@@ -19,6 +19,7 @@
+ #include "ac_surface.h"
+ #include "radv_amdgpu_bo.h"
+ #include "radv_amdgpu_cs.h"
++#include "radv_amdgpu_diag.h"
+ #include "radv_amdgpu_winsys_public.h"
+ #include "vk_drm_syncobj.h"
+ 
+@@ -165,6 +166,8 @@ radv_amdgpu_winsys_destroy(struct radeon_winsys *rws)
+ {
+    struct radv_amdgpu_winsys *ws = (struct radv_amdgpu_winsys *)rws;
+ 
++   radv_amdgpu_diag_winsys_fini(ws);
++
+    /* Nothing freed below may park in the IB cache, and what this winsys parked goes now
+     * (radv_xclipse_ibcache_purge_ws()). */
+    radv_xclipse_ibcache_winsys_begin_destroy(ws);
+@@ -304,6 +307,7 @@ radv_amdgpu_winsys_create(int fd, const struct radeon_info *info, const BITSET_W
+    simple_mtx_init(&ws->ib_cache.lock, mtx_plain);
+ 
+    *winsys = &ws->base;
++   radv_amdgpu_diag_winsys_init(ws);
+ 
+    return result;
+ 
+diff --git a/src/util/meson.build b/src/util/meson.build
+index 744866f..5147b44 100644
+--- a/src/util/meson.build
++++ b/src/util/meson.build
+@@ -65,6 +65,8 @@ files_mesa_util = files(
+   'u_idalloc.h',
+   'list.h',
+   'log.c',
++  'quasar_diag.c',
++  'quasar_diag.h',
+   'lut.c',
+   'macros.h',
+   'memstream.c',
+diff --git a/src/util/quasar_diag.c b/src/util/quasar_diag.c
+new file mode 100644
+index 0000000..c1ee6e2
+--- /dev/null
++++ b/src/util/quasar_diag.c
+@@ -0,0 +1,461 @@
++#include "quasar_diag.h"
++#include <errno.h>
++#include <inttypes.h>
++#include <pthread.h>
++#include <stdarg.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/syscall.h>
++#include <time.h>
++#include <unistd.h>
++#ifdef __ANDROID__
++#include <android/log.h>
++#endif
++
++#define QUASAR_DIAG_VERSION "diag3"
++#define QUASAR_DIAG_BASELINE "0019"
++
++enum {
++   QUASAR_DIAG_EVENTS = 2048,
++   QUASAR_DIAG_TEXT = 224,
++   QUASAR_DIAG_LIFE_EVENTS = 4096,
++   QUASAR_DIAG_LIFE_TEXT = 176,
++   QUASAR_DIAG_LOGCAT_HISTORY = 384,
++   QUASAR_DIAG_LOGCAT_LIFE = 64,
++   QUASAR_DIAG_SYNC_CHUNK = 1024,
++   QUASAR_DIAG_SYNC_CHUNKS = 64,
++};
++
++struct quasar_diag_entry {
++   uint64_t sequence;
++   uint64_t time_ns;
++   long thread;
++   char text[QUASAR_DIAG_TEXT];
++};
++struct quasar_diag_life_entry {
++   uint64_t sequence;
++   uint64_t time_ns;
++   char text[QUASAR_DIAG_LIFE_TEXT];
++};
++struct quasar_diag_sync_entry {
++   char op[24];
++   uint64_t value;
++   uint64_t time_ns;
++   int32_t result;
++   uint32_t count;
++};
++
++static struct quasar_diag_entry history[QUASAR_DIAG_EVENTS];
++static struct quasar_diag_life_entry life[QUASAR_DIAG_LIFE_EVENTS];
++static struct quasar_diag_sync_entry *sync_chunks[QUASAR_DIAG_SYNC_CHUNKS];
++static pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
++static pthread_mutex_t life_mutex = PTHREAD_MUTEX_INITIALIZER;
++static pthread_mutex_t sync_mutex = PTHREAD_MUTEX_INITIALIZER;
++static pthread_mutex_t output_mutex = PTHREAD_MUTEX_INITIALIZER;
++static pthread_once_t once = PTHREAD_ONCE_INIT;
++static uint64_t sequence;
++static uint64_t life_sequence;
++static unsigned faults;
++static bool enabled;
++static FILE *file;
++static char file_path[256];
++static quasar_diag_fault_hook fault_hook;
++
++static struct quasar_diag_mem_kind_counters mem_counters[QUASAR_DIAG_MEM_KINDS];
++static uint64_t counter_count[QUASAR_DIAG_COUNTERS];
++static uint64_t counter_max[QUASAR_DIAG_COUNTERS];
++static uint64_t counter_total[QUASAR_DIAG_COUNTERS];
++
++static void
++quasar_diag_write(enum quasar_diag_prio prio, bool to_stderr, const char *line)
++{
++   if (to_stderr)
++      fprintf(stderr, "QUASAR_DIAG %s\n", line);
++#ifdef __ANDROID__
++   static const int android_prio[] = {ANDROID_LOG_INFO, ANDROID_LOG_WARN, ANDROID_LOG_ERROR};
++   __android_log_write(android_prio[prio], "QUASAR_DIAG", line);
++#endif
++   if (file) {
++      pthread_mutex_lock(&output_mutex);
++      fprintf(file, "QUASAR_DIAG %s\n", line);
++      fflush(file);
++      pthread_mutex_unlock(&output_mutex);
++   }
++}
++
++static void
++quasar_diag_init(void)
++{
++   const char *option = getenv("QUASAR_DIAG");
++   enabled = !option || strcmp(option, "0");
++   if (!enabled)
++      return;
++   const char *dir = getenv("QUASAR_DIAG_DIR");
++   if (!dir || !dir[0])
++      dir = getenv("TMPDIR");
++   if (!dir || !dir[0])
++      dir = getenv("HOME");
++   if (dir && dir[0] && (size_t)snprintf(file_path, sizeof(file_path), "%s/quasar-%s-%ld.log", dir,
++                                          QUASAR_DIAG_VERSION, (long)getpid()) < sizeof(file_path)) {
++      file = fopen(file_path, "a");
++      if (!file) {
++         int error = errno;
++         char attempted[256];
++         snprintf(attempted, sizeof(attempted), "%s", file_path);
++         snprintf(file_path, sizeof(file_path), "open-failed-errno-%d:%s", error, attempted);
++      }
++   } else {
++      snprintf(file_path, sizeof(file_path), "none");
++   }
++   char line[512];
++   struct timespec real;
++   clock_gettime(CLOCK_REALTIME, &real);
++   snprintf(line, sizeof(line),
++            "READY version=%s baseline=%s pid=%ld capacity=%u life_capacity=%u realtime_s=%lld mono_ns=%" PRIu64
++            " file=%s",
++            QUASAR_DIAG_VERSION, QUASAR_DIAG_BASELINE, (long)getpid(), QUASAR_DIAG_EVENTS, QUASAR_DIAG_LIFE_EVENTS,
++            (long long)real.tv_sec, quasar_diag_now_ns(), file_path);
++   quasar_diag_write(QUASAR_DIAG_ERROR, true, line);
++}
++
++bool
++quasar_diag_enabled(void)
++{
++   int saved_errno = errno;
++   pthread_once(&once, quasar_diag_init);
++   errno = saved_errno;
++   return enabled;
++}
++
++uint64_t
++quasar_diag_now_ns(void)
++{
++   int saved_errno = errno;
++   struct timespec time;
++   int result = clock_gettime(CLOCK_MONOTONIC, &time);
++   errno = saved_errno;
++   return result ? 0 : (uint64_t)time.tv_sec * 1000000000ull + time.tv_nsec;
++}
++
++static void
++quasar_diag_record_v(const char *event, const char *format, va_list args)
++{
++   int saved_errno = errno;
++   if (!quasar_diag_enabled())
++      return;
++   char text[QUASAR_DIAG_TEXT] = {0};
++   size_t prefix = (size_t)snprintf(text, sizeof(text), "%s ", event);
++   if (prefix < sizeof(text))
++      vsnprintf(text + prefix, sizeof(text) - prefix, format, args);
++   pthread_mutex_lock(&mutex);
++   struct quasar_diag_entry *entry = &history[sequence % QUASAR_DIAG_EVENTS];
++   entry->sequence = ++sequence;
++   entry->time_ns = quasar_diag_now_ns();
++   entry->thread = syscall(SYS_gettid);
++   memcpy(entry->text, text, sizeof(text));
++   entry->text[sizeof(entry->text) - 1] = 0;
++   pthread_mutex_unlock(&mutex);
++   errno = saved_errno;
++}
++
++void
++quasar_diag_record(const char *event, const char *format, ...)
++{
++   va_list args;
++   va_start(args, format);
++   quasar_diag_record_v(event, format, args);
++   va_end(args);
++}
++
++uint64_t
++quasar_diag_begin(const char *event, const char *format, ...)
++{
++   if (!quasar_diag_enabled())
++      return 0;
++   uint64_t start = quasar_diag_now_ns();
++   va_list args;
++   va_start(args, format);
++   quasar_diag_record_v(event, format, args);
++   va_end(args);
++   return start;
++}
++
++void
++quasar_diag_end(const char *event, uint64_t start, int result, int error)
++{
++   if (start)
++      quasar_diag_record(event, "result=%d errno=%d elapsed_ns=%" PRIu64, result, result ? error : 0,
++                         quasar_diag_now_ns() - start);
++}
++
++void
++quasar_diag_line(enum quasar_diag_prio prio, const char *format, ...)
++{
++   int saved_errno = errno;
++   if (!quasar_diag_enabled())
++      return;
++   char line[1024];
++   va_list args;
++   va_start(args, format);
++   vsnprintf(line, sizeof(line), format, args);
++   va_end(args);
++   quasar_diag_write(prio, false, line);
++   errno = saved_errno;
++}
++
++void
++quasar_diag_lifetime(const char *format, ...)
++{
++   int saved_errno = errno;
++   if (!quasar_diag_enabled())
++      return;
++   char text[QUASAR_DIAG_LIFE_TEXT];
++   va_list args;
++   va_start(args, format);
++   vsnprintf(text, sizeof(text), format, args);
++   va_end(args);
++   pthread_mutex_lock(&life_mutex);
++   struct quasar_diag_life_entry *entry = &life[life_sequence % QUASAR_DIAG_LIFE_EVENTS];
++   entry->sequence = ++life_sequence;
++   entry->time_ns = quasar_diag_now_ns();
++   memcpy(entry->text, text, sizeof(text));
++   pthread_mutex_unlock(&life_mutex);
++   errno = saved_errno;
++}
++
++void
++quasar_diag_set_fault_hook(quasar_diag_fault_hook hook)
++{
++   pthread_mutex_lock(&mutex);
++   fault_hook = hook;
++   pthread_mutex_unlock(&mutex);
++}
++
++unsigned
++quasar_diag_fault_count(void)
++{
++   pthread_mutex_lock(&mutex);
++   unsigned count = faults;
++   pthread_mutex_unlock(&mutex);
++   return count;
++}
++
++static void
++quasar_diag_dump_history(void)
++{
++   static struct quasar_diag_entry snapshot[QUASAR_DIAG_EVENTS];
++   static struct quasar_diag_life_entry life_snapshot[QUASAR_DIAG_LIFE_EVENTS];
++   unsigned count, life_count;
++   uint64_t last, life_last;
++   char line[512];
++
++   pthread_mutex_lock(&mutex);
++   last = sequence;
++   count = sequence < QUASAR_DIAG_EVENTS ? (unsigned)sequence : QUASAR_DIAG_EVENTS;
++   for (unsigned i = 0; i < count; i++)
++      snapshot[i] = history[(sequence - count + i) % QUASAR_DIAG_EVENTS];
++   pthread_mutex_unlock(&mutex);
++   pthread_mutex_lock(&life_mutex);
++   life_last = life_sequence;
++   life_count = life_sequence < QUASAR_DIAG_LIFE_EVENTS ? (unsigned)life_sequence : QUASAR_DIAG_LIFE_EVENTS;
++   for (unsigned i = 0; i < life_count; i++)
++      life_snapshot[i] = life[(life_sequence - life_count + i) % QUASAR_DIAG_LIFE_EVENTS];
++   pthread_mutex_unlock(&life_mutex);
++
++   /* logcat gets the tail (bursts beyond a few hundred lines get pruned); the file gets all. */
++   unsigned first_logcat = count > QUASAR_DIAG_LOGCAT_HISTORY ? count - QUASAR_DIAG_LOGCAT_HISTORY : 0;
++   snprintf(line, sizeof(line), "HISTORY_BEGIN pid=%ld count=%u logcat_count=%u last_sequence=%" PRIu64,
++            (long)getpid(), count, count - first_logcat, last);
++   quasar_diag_write(QUASAR_DIAG_ERROR, true, line);
++   for (unsigned i = 0; i < count; i++) {
++      snprintf(line, sizeof(line), "EVENT pid=%ld seq=%" PRIu64 " mono_ns=%" PRIu64 " tid=%ld %s", (long)getpid(),
++               snapshot[i].sequence, snapshot[i].time_ns, snapshot[i].thread, snapshot[i].text);
++      if (i >= first_logcat) {
++         quasar_diag_write(QUASAR_DIAG_ERROR, true, line);
++      } else if (file) {
++         pthread_mutex_lock(&output_mutex);
++         fprintf(file, "QUASAR_DIAG %s\n", line);
++         pthread_mutex_unlock(&output_mutex);
++      }
++   }
++   snprintf(line, sizeof(line), "HISTORY_END pid=%ld", (long)getpid());
++   quasar_diag_write(QUASAR_DIAG_ERROR, true, line);
++
++   unsigned first_life = life_count > QUASAR_DIAG_LOGCAT_LIFE ? life_count - QUASAR_DIAG_LOGCAT_LIFE : 0;
++   snprintf(line, sizeof(line), "LIFETIME_BEGIN pid=%ld count=%u logcat_count=%u last_sequence=%" PRIu64,
++            (long)getpid(), life_count, life_count - first_life, life_last);
++   quasar_diag_write(QUASAR_DIAG_ERROR, false, line);
++   for (unsigned i = 0; i < life_count; i++) {
++      snprintf(line, sizeof(line), "LIFE pid=%ld seq=%" PRIu64 " mono_ns=%" PRIu64 " %s", (long)getpid(),
++               life_snapshot[i].sequence, life_snapshot[i].time_ns, life_snapshot[i].text);
++      if (i >= first_life) {
++         quasar_diag_write(QUASAR_DIAG_ERROR, false, line);
++      } else if (file) {
++         pthread_mutex_lock(&output_mutex);
++         fprintf(file, "QUASAR_DIAG %s\n", line);
++         pthread_mutex_unlock(&output_mutex);
++      }
++   }
++   snprintf(line, sizeof(line), "LIFETIME_END pid=%ld", (long)getpid());
++   quasar_diag_write(QUASAR_DIAG_ERROR, false, line);
++   if (file) {
++      pthread_mutex_lock(&output_mutex);
++      fflush(file);
++      pthread_mutex_unlock(&output_mutex);
++   }
++}
++
++void
++quasar_diag_fault(const char *event, int result, int error, const char *format, ...)
++{
++   int saved_errno = errno;
++   if (!quasar_diag_enabled())
++      return;
++   char reason[QUASAR_DIAG_TEXT];
++   va_list args;
++   va_start(args, format);
++   vsnprintf(reason, sizeof(reason), format, args);
++   va_end(args);
++   quasar_diag_record("fault", "event=%s result=%d errno=%d %s", event, result, error, reason);
++   pthread_mutex_lock(&mutex);
++   unsigned number = ++faults;
++   quasar_diag_fault_hook hook = fault_hook;
++   pthread_mutex_unlock(&mutex);
++   if (number <= 16) {
++      char line[512];
++      snprintf(line, sizeof(line), "FAULT number=%u pid=%ld mono_ns=%" PRIu64 " event=%s result=%d errno=%d reason=%s",
++               number, (long)getpid(), quasar_diag_now_ns(), event, result, error, reason);
++      quasar_diag_write(QUASAR_DIAG_ERROR, true, line);
++      if (number == 1) {
++         quasar_diag_dump_history();
++         if (hook)
++            hook(event, result, error);
++      }
++   }
++   errno = saved_errno;
++}
++
++static struct quasar_diag_sync_entry *
++quasar_diag_sync_slot(uint32_t handle, bool create)
++{
++   unsigned chunk = handle / QUASAR_DIAG_SYNC_CHUNK;
++   if (chunk >= QUASAR_DIAG_SYNC_CHUNKS)
++      return NULL;
++   if (!sync_chunks[chunk]) {
++      if (!create)
++         return NULL;
++      sync_chunks[chunk] = calloc(QUASAR_DIAG_SYNC_CHUNK, sizeof(struct quasar_diag_sync_entry));
++      if (!sync_chunks[chunk])
++         return NULL;
++   }
++   return &sync_chunks[chunk][handle % QUASAR_DIAG_SYNC_CHUNK];
++}
++
++void
++quasar_diag_sync_note(uint32_t handle, const char *op, uint64_t value, int result)
++{
++   int saved_errno = errno;
++   if (!quasar_diag_enabled() || !handle)
++      return;
++   pthread_mutex_lock(&sync_mutex);
++   struct quasar_diag_sync_entry *entry = quasar_diag_sync_slot(handle, true);
++   if (entry) {
++      snprintf(entry->op, sizeof(entry->op), "%s", op);
++      entry->value = value;
++      entry->time_ns = quasar_diag_now_ns();
++      entry->result = result;
++      entry->count++;
++   }
++   pthread_mutex_unlock(&sync_mutex);
++   errno = saved_errno;
++}
++
++int
++quasar_diag_sync_describe(uint32_t handle, char *buffer, size_t size)
++{
++   int written;
++   pthread_mutex_lock(&sync_mutex);
++   struct quasar_diag_sync_entry *entry = quasar_diag_sync_slot(handle, false);
++   if (entry && entry->count) {
++      uint64_t now = quasar_diag_now_ns();
++      written = snprintf(buffer, size, "last=%s value=%" PRIu64 " result=%d age_ms=%" PRIu64 " ops=%u", entry->op,
++                         entry->value, entry->result, (uint64_t)((now - entry->time_ns) / 1000000u), entry->count);
++   } else {
++      written = snprintf(buffer, size, "last=unknown");
++   }
++   pthread_mutex_unlock(&sync_mutex);
++   return written;
++}
++
++static const char *const mem_kind_names[QUASAR_DIAG_MEM_KINDS] = {
++   "device", "exportable", "import_opaque", "import_dmabuf", "import_ahb", "export_ahb", "host_ptr", "wsi",
++};
++
++const char *
++quasar_diag_mem_kind_name(enum quasar_diag_mem_kind kind)
++{
++   return kind < QUASAR_DIAG_MEM_KINDS ? mem_kind_names[kind] : "unknown";
++}
++
++void
++quasar_diag_mem_event(enum quasar_diag_mem_kind kind, bool alloc, uint64_t size)
++{
++   if (kind >= QUASAR_DIAG_MEM_KINDS || !quasar_diag_enabled())
++      return;
++   struct quasar_diag_mem_kind_counters *c = &mem_counters[kind];
++   if (alloc) {
++      __atomic_add_fetch(&c->alloc_count, 1, __ATOMIC_RELAXED);
++      __atomic_add_fetch(&c->alloc_bytes, size, __ATOMIC_RELAXED);
++   } else {
++      __atomic_add_fetch(&c->free_count, 1, __ATOMIC_RELAXED);
++      __atomic_add_fetch(&c->free_bytes, size, __ATOMIC_RELAXED);
++   }
++}
++
++void
++quasar_diag_mem_snapshot(struct quasar_diag_mem_kind_counters out[QUASAR_DIAG_MEM_KINDS])
++{
++   for (unsigned i = 0; i < QUASAR_DIAG_MEM_KINDS; i++) {
++      out[i].alloc_count = __atomic_load_n(&mem_counters[i].alloc_count, __ATOMIC_RELAXED);
++      out[i].alloc_bytes = __atomic_load_n(&mem_counters[i].alloc_bytes, __ATOMIC_RELAXED);
++      out[i].free_count = __atomic_load_n(&mem_counters[i].free_count, __ATOMIC_RELAXED);
++      out[i].free_bytes = __atomic_load_n(&mem_counters[i].free_bytes, __ATOMIC_RELAXED);
++   }
++}
++
++static const char *const counter_names[QUASAR_DIAG_COUNTERS] = {
++   "syncobj_create", "syncobj_destroy", "sync_import_file", "sync_import_wait_timeout", "sync_export_file",
++   "sync_export_refused", "materialize", "materialize_timeout", "zero_submit",
++};
++
++const char *
++quasar_diag_counter_name(enum quasar_diag_counter counter)
++{
++   return counter < QUASAR_DIAG_COUNTERS ? counter_names[counter] : "unknown";
++}
++
++void
++quasar_diag_count(enum quasar_diag_counter counter, uint64_t elapsed_ns)
++{
++   if (counter >= QUASAR_DIAG_COUNTERS || !quasar_diag_enabled())
++      return;
++   __atomic_add_fetch(&counter_count[counter], 1, __ATOMIC_RELAXED);
++   __atomic_add_fetch(&counter_total[counter], elapsed_ns, __ATOMIC_RELAXED);
++   uint64_t max = __atomic_load_n(&counter_max[counter], __ATOMIC_RELAXED);
++   while (elapsed_ns > max &&
++          !__atomic_compare_exchange_n(&counter_max[counter], &max, elapsed_ns, false, __ATOMIC_RELAXED,
++                                       __ATOMIC_RELAXED))
++      ;
++}
++
++void
++quasar_diag_counter_snapshot(uint64_t count[QUASAR_DIAG_COUNTERS], uint64_t max_ns[QUASAR_DIAG_COUNTERS],
++                             uint64_t total_ns[QUASAR_DIAG_COUNTERS])
++{
++   for (unsigned i = 0; i < QUASAR_DIAG_COUNTERS; i++) {
++      count[i] = __atomic_load_n(&counter_count[i], __ATOMIC_RELAXED);
++      max_ns[i] = __atomic_load_n(&counter_max[i], __ATOMIC_RELAXED);
++      total_ns[i] = __atomic_load_n(&counter_total[i], __ATOMIC_RELAXED);
++   }
++}
+diff --git a/src/util/quasar_diag.h b/src/util/quasar_diag.h
+new file mode 100644
+index 0000000..f2efa5b
+--- /dev/null
++++ b/src/util/quasar_diag.h
+@@ -0,0 +1,72 @@
++#ifndef QUASAR_DIAG_H
++#define QUASAR_DIAG_H
++#include <stdbool.h>
++#include <stddef.h>
++#include <stdint.h>
++
++/* Quasar diagnostic recorder (diag3 addon, not part of the production series).
++ *
++ * Generic part: a RAM ring of recent events dumped on the first fault, a fault hook for
++ * driver-specific forensics, syncobj provenance and Vulkan memory counters. Output goes to
++ * logcat (tag QUASAR_DIAG), stderr for faults, and a per-process file when a directory is
++ * known (QUASAR_DIAG_DIR, else TMPDIR, else HOME). QUASAR_DIAG=0 disables everything. */
++
++bool quasar_diag_enabled(void);
++uint64_t quasar_diag_now_ns(void);
++uint64_t quasar_diag_begin(const char *event, const char *format, ...) __attribute__((format(printf, 2, 3)));
++void quasar_diag_record(const char *event, const char *format, ...) __attribute__((format(printf, 2, 3)));
++void quasar_diag_end(const char *event, uint64_t start, int result, int error);
++void quasar_diag_fault(const char *event, int result, int error, const char *format, ...) __attribute__((format(printf, 4, 5)));
++
++/* Direct line output (logcat + file; never into the ring). */
++enum quasar_diag_prio { QUASAR_DIAG_INFO, QUASAR_DIAG_WARN, QUASAR_DIAG_ERROR };
++void quasar_diag_line(enum quasar_diag_prio prio, const char *format, ...) __attribute__((format(printf, 2, 3)));
++/* Lifetime ring: high-volume BO/VA events kept apart from the submit/sync ring. */
++void quasar_diag_lifetime(const char *format, ...) __attribute__((format(printf, 1, 2)));
++
++/* Called once, after the first fault's history dump, from the faulting thread. */
++typedef void (*quasar_diag_fault_hook)(const char *event, int result, int error);
++void quasar_diag_set_fault_hook(quasar_diag_fault_hook hook);
++unsigned quasar_diag_fault_count(void);
++
++/* Syncobj provenance: last operation seen on each DRM syncobj handle of this process. */
++void quasar_diag_sync_note(uint32_t handle, const char *op, uint64_t value, int result);
++int quasar_diag_sync_describe(uint32_t handle, char *buffer, size_t size);
++
++/* Vulkan device-memory accounting (vkAllocateMemory/vkFreeMemory level). */
++enum quasar_diag_mem_kind {
++   QUASAR_DIAG_MEM_DEVICE,
++   QUASAR_DIAG_MEM_EXPORTABLE,
++   QUASAR_DIAG_MEM_IMPORT_OPAQUE_FD,
++   QUASAR_DIAG_MEM_IMPORT_DMA_BUF,
++   QUASAR_DIAG_MEM_IMPORT_AHB,
++   QUASAR_DIAG_MEM_EXPORT_AHB,
++   QUASAR_DIAG_MEM_HOST_PTR,
++   QUASAR_DIAG_MEM_WSI,
++   QUASAR_DIAG_MEM_KINDS
++};
++struct quasar_diag_mem_kind_counters {
++   uint64_t alloc_count, alloc_bytes, free_count, free_bytes;
++};
++void quasar_diag_mem_event(enum quasar_diag_mem_kind kind, bool alloc, uint64_t size);
++void quasar_diag_mem_snapshot(struct quasar_diag_mem_kind_counters out[QUASAR_DIAG_MEM_KINDS]);
++const char *quasar_diag_mem_kind_name(enum quasar_diag_mem_kind kind);
++
++/* Sync counters bumped by the runtime and the winsys. */
++enum quasar_diag_counter {
++   QUASAR_DIAG_SYNCOBJ_CREATE,
++   QUASAR_DIAG_SYNCOBJ_DESTROY,
++   QUASAR_DIAG_SYNC_IMPORT_FILE,
++   QUASAR_DIAG_SYNC_IMPORT_WAIT_TIMEOUT,
++   QUASAR_DIAG_SYNC_EXPORT_FILE,
++   QUASAR_DIAG_SYNC_EXPORT_REFUSED,
++   QUASAR_DIAG_MATERIALIZE,
++   QUASAR_DIAG_MATERIALIZE_TIMEOUT,
++   QUASAR_DIAG_ZERO_SUBMIT,
++   QUASAR_DIAG_COUNTERS
++};
++void quasar_diag_count(enum quasar_diag_counter counter, uint64_t elapsed_ns);
++void quasar_diag_counter_snapshot(uint64_t count[QUASAR_DIAG_COUNTERS], uint64_t max_ns[QUASAR_DIAG_COUNTERS],
++                                  uint64_t total_ns[QUASAR_DIAG_COUNTERS]);
++const char *quasar_diag_counter_name(enum quasar_diag_counter counter);
++#endif
+diff --git a/src/vulkan/runtime/vk_device.c b/src/vulkan/runtime/vk_device.c
+index 2d471bf..8e14680 100644
+--- a/src/vulkan/runtime/vk_device.c
++++ b/src/vulkan/runtime/vk_device.c
+@@ -37,6 +37,7 @@
+ #include "util/compiler.h"
+ #include "util/detect_os.h"
+ #include "util/u_debug.h"
++#include "util/quasar_diag.h"
+ #include "util/hash_table.h"
+ #include "util/perf/cpu_trace.h"
+ #include "util/ralloc.h"
+@@ -438,6 +439,13 @@ _vk_device_set_lost(struct vk_device *device,
+ 
+    va_list ap;
+    va_start(ap, msg);
++   va_list diagnostic_args;
++   va_copy(diagnostic_args, ap);
++   char diagnostic_message[256];
++   vsnprintf(diagnostic_message, sizeof(diagnostic_message), msg, diagnostic_args);
++   va_end(diagnostic_args);
++   quasar_diag_fault("vk.device.lost", VK_ERROR_DEVICE_LOST, errno, "file=%s line=%d message=%s", file, line,
++                     diagnostic_message);
+    __vk_errorv(device, VK_ERROR_DEVICE_LOST, file, line, msg, ap);
+    va_end(ap);
+ 
+diff --git a/src/vulkan/runtime/vk_drm_syncobj.c b/src/vulkan/runtime/vk_drm_syncobj.c
+index 823aaff..9285f18 100644
+--- a/src/vulkan/runtime/vk_drm_syncobj.c
++++ b/src/vulkan/runtime/vk_drm_syncobj.c
+@@ -24,12 +24,14 @@
+ #include "vk_drm_syncobj.h"
+ 
+ #include <sched.h>
++#include <inttypes.h>
+ #include <xf86drm.h>
+ 
+ #include "drm-uapi/drm.h"
+ 
+ #include "util/libsync.h"
+ #include "util/os_time.h"
++#include "util/quasar_diag.h"
+ #include "util/u_sync_provider.h"
+ 
+ #include "vk_device.h"
+@@ -60,6 +62,9 @@ vk_drm_syncobj_init(struct vk_device *device,
+       return vk_errorf(device, VK_ERROR_OUT_OF_HOST_MEMORY,
+                        "DRM_IOCTL_SYNCOBJ_CREATE failed: %m");
+    }
++   quasar_diag_count(QUASAR_DIAG_SYNCOBJ_CREATE, 0);
++   quasar_diag_sync_note(sobj->syncobj, (sync->flags & VK_SYNC_IS_TIMELINE) ? "vk.create.timeline" : "vk.create.binary",
++                         initial_value, 0);
+ 
+    if ((sync->flags & VK_SYNC_IS_TIMELINE) && initial_value) {
+       err = device->sync->timeline_signal(device->sync, &sobj->syncobj,
+@@ -80,6 +85,8 @@ vk_drm_syncobj_finish(struct vk_device *device,
+ {
+    struct vk_drm_syncobj *sobj = to_drm_syncobj(sync);
+ 
++   quasar_diag_count(QUASAR_DIAG_SYNCOBJ_DESTROY, 0);
++   quasar_diag_sync_note(sobj->syncobj, "vk.destroy", 0, 0);
+    ASSERTED int err = device->sync->destroy(device->sync, sobj->syncobj);
+    assert(err == 0);
+ }
+@@ -96,6 +103,7 @@ vk_drm_syncobj_signal(struct vk_device *device,
+       err = device->sync->timeline_signal(device->sync, &sobj->syncobj, &value, 1);
+    else
+       err = device->sync->signal(device->sync, &sobj->syncobj, 1);
++   quasar_diag_sync_note(sobj->syncobj, "vk.cpu_signal", value, err);
+    if (err) {
+       return vk_errorf(device, VK_ERROR_UNKNOWN,
+                        "DRM_IOCTL_SYNCOBJ_SIGNAL failed: %m");
+@@ -139,6 +147,10 @@ vk_drm_syncobj_signal_many(struct vk_device *device,
+       err |= device->sync->signal(device->sync, binary_handles,
+                                   binary_count);
+    }
++   for (uint32_t i = 0; i < timeline_count; i++)
++      quasar_diag_sync_note(timeline_handles[i], "vk.cpu_signal", timeline_values[i], err);
++   for (uint32_t i = 0; i < binary_count; i++)
++      quasar_diag_sync_note(binary_handles[i], "vk.cpu_signal", 1, err);
+ 
+    STACK_ARRAY_FINISH(timeline_handles);
+    STACK_ARRAY_FINISH(binary_handles);
+@@ -175,6 +187,7 @@ vk_drm_syncobj_reset(struct vk_device *device,
+    struct vk_drm_syncobj *sobj = to_drm_syncobj(sync);
+ 
+    int err = device->sync->reset(device->sync, &sobj->syncobj, 1);
++   quasar_diag_sync_note(sobj->syncobj, "vk.reset", 0, err);
+    if (err) {
+       return vk_errorf(device, VK_ERROR_UNKNOWN,
+                        "DRM_IOCTL_SYNCOBJ_RESET failed: %m");
+@@ -197,6 +210,8 @@ vk_drm_syncobj_reset_many(struct vk_device *device,
+       handles[i] = to_drm_syncobj(syncs[i])->syncobj;
+ 
+    int err = device->sync->reset(device->sync, handles, sync_count);
++   for (uint32_t i = 0; i < sync_count; i++)
++      quasar_diag_sync_note(handles[i], "vk.reset", 0, err);
+ 
+    STACK_ARRAY_FINISH(handles);
+ 
+@@ -326,6 +341,11 @@ vk_drm_syncobj_wait_many(struct vk_device *device,
+       syncobj_wait_flags |= DRM_SYNCOBJ_WAIT_FLAGS_WAIT_ALL;
+ 
+    int err;
++   uint64_t start = quasar_diag_begin("sync.wait.begin", "count=%u timeline=%u flags=0x%x timeout_ns=%" PRIu64,
++                                     wait_count, has_timeline, syncobj_wait_flags, abs_timeout_ns);
++   for (uint32_t i = 0; i < MIN2(wait_count, 4u); i++)
++      quasar_diag_record("sync.wait.handle", "handle=%u point=%" PRIu64 " pending=%u",
++                         handles[i], wait_values[i], !!(wait_flags & VK_SYNC_WAIT_PENDING));
+    if (wait_count == 0) {
+       err = 0;
+    } else if (wait_flags & VK_SYNC_WAIT_PENDING) {
+@@ -350,6 +370,11 @@ vk_drm_syncobj_wait_many(struct vk_device *device,
+                                NULL /* first_signaled */);
+    }
+ 
++   int wait_errno = errno;
++   quasar_diag_end("sync.wait.end", start, err, wait_errno);
++   if (err && wait_errno != ETIME)
++      quasar_diag_fault("sync.wait", err, wait_errno, "count=%u timeline=%u", wait_count, has_timeline);
++   errno = wait_errno;
+    STACK_ARRAY_FINISH(handles);
+    STACK_ARRAY_FINISH(wait_values);
+ 
+@@ -380,6 +405,8 @@ vk_drm_syncobj_import_opaque_fd(struct vk_device *device,
+    err = device->sync->destroy(device->sync, sobj->syncobj);
+    assert(!err);
+ 
++   quasar_diag_record("vk.import_opaque_fd", "old=%u new=%u", sobj->syncobj, new_handle);
++   quasar_diag_sync_note(new_handle, "vk.import_opaque_fd", sobj->syncobj, 0);
+    sobj->syncobj = new_handle;
+ 
+    return VK_SUCCESS;
+@@ -411,10 +438,22 @@ vk_drm_syncobj_import_sync_file(struct vk_device *device,
+    /* Xclipse 920 (Samsung sgpu): foreign dma_fences imported as submit dependencies can lock up the
+     * kernel at first present. CPU-wait the sync_file before importing (up to 3 s); on timeout
+     * import anyway. */
+-   if (sync_file >= 0)
+-      sync_wait(sync_file, 3000 /* ms */);
++   const uint64_t diag_start = quasar_diag_now_ns();
++   int diag_wait = 0, diag_wait_errno = 0;
++   if (sync_file >= 0) {
++      diag_wait = sync_wait(sync_file, 3000 /* ms */);
++      diag_wait_errno = diag_wait ? errno : 0;
++   }
++   const uint64_t diag_wait_ns = quasar_diag_now_ns() - diag_start;
+ 
+    int err = device->sync->import_sync_file(device->sync, sobj->syncobj, sync_file);
++   quasar_diag_count(QUASAR_DIAG_SYNC_IMPORT_FILE, diag_wait_ns);
++   if (diag_wait)
++      quasar_diag_count(QUASAR_DIAG_SYNC_IMPORT_WAIT_TIMEOUT, diag_wait_ns);
++   quasar_diag_record("vk.import_sync_file", "handle=%u fd=%d cpu_wait_ret=%d errno=%d cpu_wait_ns=%" PRIu64 " import_ret=%d",
++                      sobj->syncobj, sync_file, diag_wait, diag_wait_errno, diag_wait_ns, err);
++   quasar_diag_sync_note(sobj->syncobj, diag_wait ? "vk.import_sync_file.waited_out" : "vk.import_sync_file",
++                         diag_wait_ns / 1000000ull, err);
+    if (err) {
+       return vk_errorf(device, VK_ERROR_UNKNOWN,
+                        "DRM_IOCTL_SYNCOBJ_FD_TO_HANDLE failed: %m");
+@@ -435,9 +474,20 @@ vk_drm_syncobj_export_sync_file(struct vk_device *device,
+     * timeout fail the export instead of exporting anyway. */
+    {
+       uint64_t abs_timeout_ns = os_time_get_absolute_timeout(5ull * 1000 * 1000 * 1000 /* 5s */);
++      const uint64_t diag_start = quasar_diag_now_ns();
+       int werr = device->sync->wait(device->sync, &sobj->syncobj, 1, abs_timeout_ns,
+                                     DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
++      const int diag_errno = werr ? errno : 0;
++      const uint64_t diag_ns = quasar_diag_now_ns() - diag_start;
++      quasar_diag_count(QUASAR_DIAG_SYNC_EXPORT_FILE, diag_ns);
++      quasar_diag_record("vk.export_sync_file", "handle=%u wait_ret=%d errno=%d wait_ns=%" PRIu64, sobj->syncobj, werr,
++                         diag_errno, diag_ns);
+       if (werr) {
++         quasar_diag_count(QUASAR_DIAG_SYNC_EXPORT_REFUSED, diag_ns);
++         char provenance[160];
++         quasar_diag_sync_describe(sobj->syncobj, provenance, sizeof(provenance));
++         quasar_diag_fault("vk.export_sync_file", werr, diag_errno, "handle=%u refused after %" PRIu64 " ns %s",
++                           sobj->syncobj, diag_ns, provenance);
+          return vk_errorf(device, VK_ERROR_UNKNOWN,
+                           "sync_file export refused: fence not materialized after 5s "
+                           "(exporting would hard-lock the sgpu kernel)");
+@@ -469,6 +519,7 @@ vk_drm_syncobj_move(struct vk_device *device,
+          return result;
+ 
+       SWAP(dst_sobj->syncobj, src_sobj->syncobj);
++      quasar_diag_record("vk.move", "dst_now=%u src_now=%u", dst_sobj->syncobj, src_sobj->syncobj);
+ 
+       return VK_SUCCESS;
+    } else {
+diff --git a/src/vulkan/runtime/vk_queue.c b/src/vulkan/runtime/vk_queue.c
+index 78439db..ef9c3ad 100644
+--- a/src/vulkan/runtime/vk_queue.c
++++ b/src/vulkan/runtime/vk_queue.c
+@@ -25,6 +25,7 @@
+ 
+ #include "util/perf/cpu_trace.h"
+ #include "util/u_debug.h"
++#include "util/quasar_diag.h"
+ #include <inttypes.h>
+ 
+ #include "vk_alloc.h"
+@@ -130,6 +131,8 @@ _vk_queue_set_lost(struct vk_queue *queue,
+    va_start(ap, msg);
+    vsnprintf(queue->_lost.error_msg, sizeof(queue->_lost.error_msg), msg, ap);
+    va_end(ap);
++   quasar_diag_fault("vk.queue.lost", VK_ERROR_DEVICE_LOST, errno, "file=%s line=%d message=%s", file, line,
++                     queue->_lost.error_msg);
+ 
+    p_atomic_inc(&queue->base.device->_lost.lost);
+ 

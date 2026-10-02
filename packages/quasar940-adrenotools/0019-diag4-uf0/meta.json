@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar-v0.1.9-diag4-uf0",
+  "description": "Experimental A/B: same as diag4-uf1, without the GFX user-fence chunk on Xclipse 940 only. Compute unchanged. Not a confirmed game fix.",
+  "author": "Avavo, Soula",
+  "packageVersion": "1",
+  "vendor": "Samsung, AMD",
+  "driverVersion": "Mesa 26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}
