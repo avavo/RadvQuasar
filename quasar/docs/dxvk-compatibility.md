@@ -1,6 +1,7 @@
 # Compatibilidade DXVK — matriz de continuidade
 
-Atualizado em 2026-10-03. Série consolidada 0001–0022. Narrativas e matrizes
+Atualizado em 2026-10-03. Série consolidada 0001–0022; pacote atual v0.2.3/visual5
+(0022 + 0023 + 0024 propostos). Narrativas e matrizes
 datadas da auditoria P7.2 permanecem no
 [histórico](../../archive/documentation/module/dxvk-compatibility-through-2026-10-02.md).
 Não interpretá-las como estado posterior aos fixes0020/0022.
@@ -22,28 +23,32 @@ execução correta de todos os shaders ou estabilidade do jogo.
 | Transform feedback | FAIL de execução; controle stock passa, não revalidado como corrigido |
 | GS/tessellation/geometry streams | Não comprovados integralmente nos controles citados |
 | WSI Android nativo/BCn completo | Sem aprovação geral; caminhos Wrapper são distintos |
+| BCn sob o Wrapper do Winlator (DXVK 2.x) | BC1–BC3 nativos e idênticos ao stock com o 0024 (ID Samsung sob o Wrapper); BC4–BC7 seguem emulados pela camada do launcher, com o mesmo defeito de copy2 do stock |
 | synchronization2/timeline/BDA/atomics gerais | Não promovidos a PASS por testes que não os exercitam |
 | Estabilidade/FPS/CTS globais | OPEN |
 
-## Cuphead 0.2.3
+## Cuphead 0.2.3 — resolvido
 
-Somente o Cuphead está no trabalho ativo. A sessão recente relatou Quasar
-visual correto com DXVK1.10.3, e stock correto versus Quasar corrompido no
-mesmo DXVK2.3. Stock não inicializou o 2.7.1 naquele controle por maintenance5;
-isso não era um A/B positivo na mesma versão.
+A camada BCn (`VK_LAYER_BCN_BCnLayer`) e o Wrapper dos launchers Winlator escolhem a
+emulação BCn só pelo driverID. Com o ID do RADV, emulavam BC1–BC3, e a camada distribuída
+pelo Ludashi não intercepta `vkCmdCopyBufferToImage2`, que é o upload do DXVK 2.x: blocos
+BC3 crus apareciam como RGBA8. O DXVK 1.10.3 escapava por usar o upload antigo, e o stock
+pela exceção do ID Samsung. O 0024 faz o 940 reportar o ID Samsung sob o Wrapper.
 
-Sem descriptor buffer, GPL desligado, DCC desligado e ACO conservador não
-resolveram nos testes reportados. Igualar as opções do Wrapper também não
-resolveu pelo usuário. Essas observações não provam que toda uma categoria
-do driver esteja correta. Não culpar apenas configurações.
+Com o ID Samsung, o DXVK aplica as heurísticas do stock: sem lifetime tracking especial em
+32 bits nem depth-stencil copy, descriptor buffer desligado por padrão no 2.7 e float
+emulation não strict no D3D9. O VKD3D liga os workarounds de tiler e deixa de assumir
+readback sincronizado/robustez de RADV. Nenhum deles é correção de bug do RADV.
+`RADV_XCLIPSE_DRIVER_ID=radv` volta ao ID anterior.
 
-[Detalhe, evidência e hipóteses](../../docs/investigations/cuphead-0.2.3/README.md).
-visual1 pronto como diagnóstico, sem bisseção/causa/correção registradas.
+[Investigação](../../docs/investigations/cuphead-0.2.3/README.md) ·
+[resultados](../../data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md) ·
+[0024](../radv-integration/mesa-26.3-devel/wrapper-driver-id-20261003/README.md).
 
 ## Hang separado
 
 Diag6 permitiu progresso em janelas registradas, mas muda sincronização/timing.
-0023 recebido é workaround validado pelo colaborador em GTA SA/S721B;
-Cuphead/S926B NOT TESTED. Não transformar isso em compatibilidade universal
-ou conclusão da milestone visual.
+0023 é workaround validado pelo colaborador em GTA SA/S721B e no Cuphead/S926B com o
+visual5 (6 min sem DEVICE_LOST, sem diag6). Custo de FPS ainda não medido; não
+transformar isso em compatibilidade universal.
 [Evidência0023](../../data/devices/SM-S721B/2026-10-03-gtasa-hang/RESULTS.md).

@@ -1,5 +1,7 @@
 # Quasar-v0.2.3-visual1 — diagnóstico do Cuphead
 
+> **Substituído (2026-10-03).** Diagnóstico da bisseção do Cuphead, já concluída. A correção está no [visual5](../visual5/README.md). Mantido como registro do instrumento.
+
 **Não é correção nem release final 0.2.3.** Base 0001–0022 + diag6 +
 instrumentação visual1; não contém a proposta 0023 de hang.
 [Metadados](meta.json) e [addon reproduzível](../../../quasar/radv-integration/mesa-26.3-devel/cuphead-visual1-20261003/README.md).

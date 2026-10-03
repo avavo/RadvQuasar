@@ -8,13 +8,34 @@ selecionado por `-MesaSource`, `-MesaArchive` e `-MesaBuild`. O NDK padrão é
 `C:\Users\usuario\android-ndk-r29` via `$env:USERPROFILE/android-ndk-r29`.
 Novos outputs e relatórios devem sempre usar nomes inéditos.
 
-## Build diagnóstico atual — diag6-hang, separado da produção22
+## Build atual — v0.2.3 / visual5 (0022 + 0023 + 0024)
 
-> Atualização de continuidade em 2026-10-03: o pacote visual corrente é
-> [visual1, exclusivo do Cuphead](radv-integration/mesa-26.3-devel/cuphead-visual1-20261003/README.md),
-> sobre 0022 + diag6, com banner `diag6-visual1`. ZIP compilado/empacotado na
-> sessão anterior, teste no jogo sem registro. O bloco diag6 abaixo é sua base,
-> não uma instrução para substituir o addon visual1 ou aplicar 0023 proposto.
+Pacote atual: [visual5](../packages/quasar940-adrenotools/visual5/README.md).
+
+1. Worktree limpo no commit base `e1f3f372`, com `core.autocrlf=false`.
+2. Aplicar a série `0001–0022` na ordem de `scripts/verify-mesa-series.py`
+   (`--recount` no 0014; copiar `radv_xclipse_ctxinit_940.h` depois do 0002).
+3. Aplicar em seguida
+   [`fix-hang-940-20261003/0023-xclipse940-hang-wa.patch`](radv-integration/mesa-26.3-devel/fix-hang-940-20261003/README.md)
+   e
+   [`wrapper-driver-id-20261003/0024-xclipse-wrapper-samsung-driver-id.patch`](radv-integration/mesa-26.3-devel/wrapper-driver-id-20261003/README.md).
+4. Conferir com o verificador estendido (`SERIES` + 0023 + 0024): o replay deve dar
+   24 patches PASS. O manifest da entrega está em
+   [`replay-visual5.json`](../data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/replay-visual5.json).
+5. Usar as mesmas opções `meson setup` da produção ([build-manifest](../data/devices/SM-S926B/2026-10-01-p71b-confirm-01/raw/build-info/build-manifest.txt)), copiar
+   `subprojects/packagecache` para não baixar de novo, e rodar
+   `ninja src/amd/vulkan/libvulkan_radeon.so`.
+6. Gerar o SO de entrega com `llvm-strip --strip-unneeded`. O ZIP leva `meta.json` e
+   `vulkan.quasar.so` na raiz.
+
+O SO entregue tem sha256 `2e6548e0…5b4ea0c`. O log do driver confirma
+`radv: Xclipse 940 driverID=samsung (Wrapper loaded…)` sob o Wrapper e `driverID=radv`
+nos testes diretos; também imprime `hang workaround mode=1`.
+
+## Build diagnóstico histórico — diag6-hang, separado da produção22
+
+> Base dos pacotes de diagnóstico visual1–visual4 (bisseção do Cuphead, concluída). Para
+> uso, ver o visual5 acima.
 
 Cuphead0022 falhou; este pacote é instrumentação, não fix.
 Aplicar diag3 + observerdiag5 + `memsync-diag6-20261002/gpu-submit-report.patch`.

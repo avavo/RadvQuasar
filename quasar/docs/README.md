@@ -9,7 +9,7 @@ Referência de implementação; relatos ficam em `data/devices/` e
 | Graphics/compatibilidade | [Evidência](graphics-evidence.md), [DXVK](dxvk-compatibility.md), [register layout](register-layout-audit-20260927.md) |
 | Identidade | [Evidência resumida](EVIDENCE.md), [nomes Xclipse](xclipse-naming.md) |
 | Fonte recebida | [p71e](p71e-source-review-20261001.md), [hang do colaborador](gpu-hang-hipotesis-20261003.md) |
-| Cuphead atual | [0.2.3](../../docs/investigations/cuphead-0.2.3/README.md) |
+| Cuphead 0.2.3 (resolvido) | [Investigação](../../docs/investigations/cuphead-0.2.3/README.md), [0024](../radv-integration/mesa-26.3-devel/wrapper-driver-id-20261003/README.md) |
 | Level 2 histórico | [Sessão 2026-09-29](level2-20260929/README.md) |
 | Bring-up antigo | [Arquivo do módulo](../../archive/documentation/module/) |
 

@@ -1,5 +1,7 @@
 # Cuphead visual3
 
+> **Substituído (2026-10-03).** Diagnóstico da bisseção do Cuphead, já concluída. A correção está no [visual5](../visual5/README.md). Mantido como registro do instrumento.
+
 Pacote diagnóstico: `AMD_RADV_Quasar_v0.2.3_visual3.zip`, com somente
 `meta.json` e `vulkan.quasar.so` na raiz. Produção0001–0022 + diag6 + visual3.
 Carregamento confirmado no Cuphead/S926B. Não é uma correção visual.

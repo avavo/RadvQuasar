@@ -1,8 +1,13 @@
 # `packages/` — on-device test packages
 
 - [`quasar940-adrenotools/`](quasar940-adrenotools/README.md) — active metadata
-  and delivery index: production0022, diag6 and Cuphead visual1. Older r2/
+  and delivery index: production 0022, **v0.2.3 / visual5** (0022 + 0023 hang +
+  0024 BCn driverID; the current package), diag6 and the visual1–4 Cuphead
+  diagnostics. Older r2/
   0017–0019 entries are historical; a ZIP in Downloads is not proof of loading.
+- [`bcn-layer/`](bcn-layer/README.md) — notes and an alternative patch for the
+  launchers' BCn layer (leegao/bcn_layer). The driver fix (0024) makes it
+  unnecessary; kept as a reference.
 - `radv_xclipse_s24_package/` — ADB test package (`bin/`, `etc/`, `hw/`,
   `scripts/`, `meta.json`). See its `README.md` and `scripts/verify.sh`.
 - `radv-xclipse940-eden-fixed/` — Eden/loader test fixture

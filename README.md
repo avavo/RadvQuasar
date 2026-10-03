@@ -13,17 +13,21 @@ evidência no hardware. Não é um ICD de produção nem um driver certificado C
   **210/220 contra Samsung stock**, com diferenças classificadas nos relatórios.
 - Diag6 permitiu progresso de gameplay nas janelas registradas no S926B,
   mas altera sincronização/timing e não é uma correção isolada de produção.
-- O merge mais recente trouxe **0023 proposto**, workaround de hang validado
-  pelo colaborador em GTA SA/SM-S721B. Cuphead/SM-S926B não foi validado nele.
-- **Milestone 0.2.3: somente o glitch visual do Cuphead. OPEN.** A/B recentes
-  documentados; `visual1` compilado/empacotado, sem teste de isolamento registrado.
+- **Milestone 0.2.3 (glitch visual do Cuphead): resolvida no driver.** A causa
+  estava na camada BCn e no Wrapper dos launchers Winlator, que emulam BC1–BC3 em
+  todo driver que não é o Samsung e quebram o upload do DXVK 2.x. O **0024**
+  (proposto) faz o 940 reportar o driverID Samsung sob o Wrapper; BC1–BC3 ficam
+  nativos, como no stock. O pacote **v0.2.3 / visual5** (0022 + 0023 + 0024)
+  corrige o Cuphead no Ludashi de fábrica, sem editar o launcher.
+- **0023** (proposto, workaround de hang do 940): validado em GTA SA/SM-S721B e,
+  no visual5, em 6 min de Cuphead/SM-S926B sem DEVICE_LOST, sem precisar do diag6.
 
 ## Comece por aqui
 
 | Preciso de… | Documento |
 | --- | --- |
 | Resumo vigente | [Estado atual](docs/current-status.md) |
-| Trabalho recente do Cuphead | [Investigação 0.2.3](docs/investigations/cuphead-0.2.3/README.md) |
+| Cuphead 0.2.3 (resolvido) | [Investigação](docs/investigations/cuphead-0.2.3/README.md) e [resultados](data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md) |
 | Marcos e cronologia preservada | [PORT_STATUS](PORT_STATUS.md) |
 | Compilar / reproduzir | [Build guide](quasar/BUILDING.md) e [série Mesa](quasar/radv-integration/mesa-26.3-devel/README.md) |
 | Código e ferramentas | [Módulo ativo](quasar/README.md) |

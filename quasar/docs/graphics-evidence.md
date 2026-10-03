@@ -34,12 +34,15 @@ WSI, shader ou combinação de features.
 Cuphead0022 puro falhou com DEVICE_LOST e corrupção. Diag6 contornou o ponto
 de travamento na janela registrada, com timing/serialização alterados:
 [evidência](../../data/devices/SM-S926B/2026-10-02-gpu-report-12/RESULTS.md).
-O workaround0023 recebido foi validado em outro cenário pelo colaborador;
-Cuphead/S926B permanecem NOT TESTED nele.
+O workaround 0023 foi validado pelo colaborador em GTA SA/S721B e, no pacote visual5,
+em 6 min de Cuphead/S926B sem DEVICE_LOST, sem precisar do diag6.
 
-**0.2.3 visual do Cuphead OPEN.** Controles reportados sem descriptor buffer,
-sem GPL/DCC e ACO conservador não resolveram. Nenhuma causa causal ou patch
-visual validado. [Investigação ativa](../../docs/investigations/cuphead-0.2.3/README.md).
+**0.2.3 visual do Cuphead: resolvido no driver.** A corrupção não vinha da renderização
+do RADV. A camada BCn e o Wrapper dos launchers emulavam BC1–BC3 por causa do driverID, e
+a camada antiga ignorava o upload `vkCmdCopyBufferToImage2` do DXVK 2.x. Com o 0024 (ID
+Samsung sob o Wrapper), BC1–BC3 seguem nativos e o readback é bit a bit idêntico ao stock.
+[Investigação](../../docs/investigations/cuphead-0.2.3/README.md) ·
+[resultados](../../data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md).
 
 ## Limites conhecidos
 

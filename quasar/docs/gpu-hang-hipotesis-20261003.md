@@ -417,3 +417,11 @@ Validación propuesta (en orden):
 
 No se propone como arreglo: espera idle por CPU (C), subir el guard de 5 s ni ocultar el reset del
 kernel. Eso solo convierte el DEVICE_LOST en congelaciones de 5–10 s con frames perdidos.
+
+## Actualización 2026-10-03 — Cuphead en SM-S926B
+
+Paso 1 de la validación, en parte: el paquete visual5 (producción 0022 + 0023 + 0024, sin
+diag6 ni variables, modo 1 por defecto) jugó unos 6 min de Cuphead en el SM-S926B sin
+DEVICE_LOST. `gpu_info` GTO_S siguió en 0 y GHG_S/GPF_S sin cambios. FPS y % de GPU no
+medidos. Pasos 2 y 3 (modo 0 como contraprueba y modo 2 por rendimiento) siguen pendientes
+en el Cuphead. [Resultados](../../data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md).

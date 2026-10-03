@@ -1,5 +1,7 @@
 # visual2 — Cuphead, captura de estado
 
+> **Substituído (2026-10-03).** Diagnóstico da bisseção do Cuphead, já concluída. A correção está no [visual5](../visual5/README.md). Mantido como registro do instrumento.
+
 Instrumentação, **não fix**. Produção0022 + diag6 + visual1 +
 [delta visual2](../../../quasar/radv-integration/mesa-26.3-devel/cuphead-visual2-20261003/README.md).
 Não aplica a proposta0023 nem investiga outros jogos.

@@ -6,7 +6,7 @@ em `archive/documentation/`, separados da leitura do dia a dia.
 | Procurando | Entrada |
 | --- | --- |
 | Estado vigente | [current-status](current-status.md) |
-| Cuphead, trabalho ativo | [0.2.3 visual](investigations/cuphead-0.2.3/README.md) |
+| Cuphead 0.2.3 (resolvido) | [Investigação](investigations/cuphead-0.2.3/README.md), [resultados](../data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md) |
 | Investigações | [Índice](investigations/README.md) |
 | Organização e caminhos | [Mapa](repository-layout.md) |
 | Contratos do módulo | [Docs técnicas](../quasar/docs/README.md) |

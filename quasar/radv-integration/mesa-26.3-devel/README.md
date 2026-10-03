@@ -6,17 +6,19 @@ Base exata: `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`, Mesa
 ## Série consolidada: 0001–0022
 
 Produção e addons são separados. 0020/0021 corrigem capacidades ACO;
-0022 corrige as tabelas de formato do vertex prolog. Provas nativas não
-resolveram sozinhas o hang/glitch do Cuphead.
+0022 corrige as tabelas de formato do vertex prolog. O hang e o glitch do Cuphead
+foram resolvidos depois pelos propostos 0023 e 0024, entregues juntos no
+[visual5](../../../packages/quasar940-adrenotools/visual5/README.md).
 
 - [0023 proposto](fix-hang-940-20261003/README.md): workaround recebido no
-  merge, validado pelo colaborador em GTA SA/S721B; Cuphead/S926B NOT TESTED.
-  Não está no verificador padrão nem em visual1.
+  merge, validado pelo colaborador em GTA SA/S721B e no Cuphead/S926B com o visual5
+  (6 min sem DEVICE_LOST). Não está no verificador padrão; o replay do visual5 o inclui.
 - [0024 proposto](wrapper-driver-id-20261003/README.md): driverID Samsung no 940 sob o
   Wrapper do Winlator, para a camada BCn e o Wrapper manterem BC1–BC3 nativos. Corrige o
   glitch do Cuphead com DXVK 2.x; validado no jogo com o visual5 (0022+0023+0024).
-- [visual1](cuphead-visual1-20261003/README.md): trabalho ativo exclusivamente
-  Cuphead, sobre22+diag6; ZIP existente, isolamento no jogo sem registro.
+- [visual1](cuphead-visual1-20261003/README.md)–[visual4](cuphead-visual4-20261003/README.md):
+  diagnósticos da bisseção do Cuphead sobre 22+diag6, já concluída; substituídos pelo
+  visual5.
 - [diag6](memsync-diag6-20261002/README.md): base diagnóstica, não fix isolado.
 - diag7/8: controles históricos de hang, fora da milestone Cuphead visual.
 
