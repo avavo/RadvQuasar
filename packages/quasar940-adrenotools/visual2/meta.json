@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 visual2 — Cuphead state capture",
+  "description": "Cuphead-only diagnostic: production 0001-0022 + diag6 + visual1 + bound-state and shader-binary snapshots. Retains draw isolation. No visual fix or production workaround.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.3-visual2",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel / 0022 + diag6 + visual2",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

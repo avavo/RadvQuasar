@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 visual3 — Cuphead uniform capture",
+  "description": "Cuphead diagnostic: 0001-0022 + diag6 + visual2 + bounded snapshots of mapped uniform buffers. No visual fix yet.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.3-visual3",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel / 0022 + diag6 + visual3",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

@@ -1,10 +1,37 @@
 # 0.2.3 — glitch visual do Cuphead
 
-Atualizado em 2026-10-03. Estado: **OPEN; nenhuma correção visual comprovada**.
+Atualizado em 2026-10-03. Estado: **causa PROVEN; corrigido no driver** (visual5 = 0022 +
+0023 + 0024) e validado no Cuphead com o Ludashi de fábrica.
+[Causa, evidência e correção](../../../data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md).
 Esta milestone é exclusiva do Cuphead. Não inclui diag7, outros jogos nem uma
 nova investigação geral de DEVICE_LOST. A numeração da milestone **0.2.3** não
 significa que a proposta de patch **0023** de hang já foi integrada ou testada
 no Cuphead.
+
+## Resultado (2026-10-03)
+
+A `VK_LAYER_BCN_BCnLayer` instalada no Ludashi (build equivalente a
+leegao/bcn_layer `9236231`) emula BC1–BC3 em todo driver que não seja o Samsung
+proprietário, mas só intercepta o `vkCmdCopyBufferToImage` antigo. O DXVK 2.x
+envia texturas com `vkCmdCopyBufferToImage2`, que passa direto: os blocos BC3
+crus caem na imagem RGBA8 substituta. O resultado são listras coloridas e a
+imagem lavada. O DXVK 1.10.3 usa a função antiga, e o stock mantém BC3 nativo;
+por isso os dois controles abriam corretos.
+
+O A/B nativo com o controle `9236231` e com o fix upstream `20a3411`, mesmo
+toolchain, isola o commit: o upload `core` vai de 16384/16384 pixels errados a
+0. A camada `20a3411` foi instalada no Ludashi, com backup do original, e o
+Cuphead ficou correto no menu, no loading e no gameplay. O driver Quasar não
+mudou. Aliases `KHR` e outros jogos ficam registrados para 0.2.4.
+
+Trocar a camada não persiste: recriar o container reextrai a camada antiga. A correção
+distribuível está no driver. A camada e o Wrapper decidem BCn só pelo driverID, então o
+[0024](../../../quasar/radv-integration/mesa-26.3-devel/wrapper-driver-id-20261003/README.md)
+faz o 940 reportar o ID Samsung sob o Wrapper. Com isso, BC1–BC3 seguem nativos e
+idênticos ao stock bit a bit, sem editar o launcher. Cuphead correto com o visual5 no
+container recriado.
+
+O histórico abaixo é preservado como foi escrito durante a investigação.
 
 ## Fontes e limites deste registro
 
@@ -84,10 +111,10 @@ não identificação de shader, textura ou draw. Não limitar a investigação a
 | Desligar DCC basta para resolver | REFUTED | A/B `nodcc` relatado sem melhora; não valida todos os layouts/compressões |
 | Uso de imagem A8 causa esse lançamento | REFUTED no inventário reportado | Nenhuma A8 entre as imagens listadas; testes básicos não cobrem todo uso possível |
 | ACO conservador resolve | REFUTED no teste reportado | Sem melhora; não descarta toda tradução/ISA, nem identifica qual flag foi efetiva |
-| Camada fullscreen de filme/granulado | LIKELY | Aparência e composição sugerem; draw/recurso ainda não identificado |
+| Camada fullscreen de filme/granulado | REFUTED como causa | O granulado é do jogo; a textura corrompida era BC3 crua lida como RGBA8 |
 | R8/scanout é layout errado | OPEN | Contagem de imagens não prova relação causal |
-| Draw, shader, sampler, descriptor ou estágio culpado | OPEN | Nenhuma bisseção visual1 registrada |
-| Glitch eliminado por patch | OPEN | Não existe patch visual validado |
+| Draw, shader, sampler, descriptor ou estágio culpado | RESOLVIDO | Upload BCn via `vkCmdCopyBufferToImage2` sem interceptação na camada BCn; ver resultado acima |
+| Glitch eliminado por correção | PROVEN | Camada `20a3411` no Ludashi; A/B nativo 9236231 × 20a3411 e validação no jogo |
 
 **PROVEN** fica reservado a evidência causal verificável no cenário delimitado.
 **SUPPORTED** significa observações consistentes; **LIKELY**, hipótese plausível;
@@ -124,6 +151,23 @@ do controle e restaurar somente as alterações feitas para o experimento.
 foi alterada durante esta atualização documental.**
 
 ## Próximo trabalho autorizado pela milestone, ainda não executado aqui
+
+### Retomada ao vivo em 2026-10-03
+
+O visual1 foi efetivamente confirmado no processo e o glitch reproduzido.
+Sete grupos ativos foram omitidos individualmente, com confirmação no logger
+e dumps de42 arquivos. O corte `20ff…` congela a imagem: duas capturas
+separadas por três segundos foram idênticas na região do jogo analisada.
+Portanto, seu glitch persistente **não** refuta esse passe. Omissões restantes
+também podem quebrar intermediários; nenhum draw foi declarado culpado.
+
+Foi compilado e enviado **visual2**, que adiciona estado CPU/descriptors e
+binário shader sem alterar a renderização. Aguarda reabertura do usuário para
+captura. O controle foi neutralizado; configurações de launcher/DXVK intactas.
+[Evidência e limites](../../../data/devices/SM-S926B/2026-10-03-cuphead-visual-13/RESULTS.md).
+
+Os itens abaixo eram o plano antes dessa retomada; bisseção operacional agora
+realizada, causa e correção continuam **OPEN**.
 
 1. Validar logger/controle visual1 sem omissão, mantendo o Cuphead reproduzível.
 2. Isolar grupos de shaders/draws com o menor A/B; registrar mudança visual e

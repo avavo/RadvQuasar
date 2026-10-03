@@ -12,6 +12,9 @@ resolveram sozinhas o hang/glitch do Cuphead.
 - [0023 proposto](fix-hang-940-20261003/README.md): workaround recebido no
   merge, validado pelo colaborador em GTA SA/S721B; Cuphead/S926B NOT TESTED.
   Não está no verificador padrão nem em visual1.
+- [0024 proposto](wrapper-driver-id-20261003/README.md): driverID Samsung no 940 sob o
+  Wrapper do Winlator, para a camada BCn e o Wrapper manterem BC1–BC3 nativos. Corrige o
+  glitch do Cuphead com DXVK 2.x; validado no jogo com o visual5 (0022+0023+0024).
 - [visual1](cuphead-visual1-20261003/README.md): trabalho ativo exclusivamente
   Cuphead, sobre22+diag6; ZIP existente, isolamento no jogo sem registro.
 - [diag6](memsync-diag6-20261002/README.md): base diagnóstica, não fix isolado.

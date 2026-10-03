@@ -1,0 +1,89 @@
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -61,6 +61,7 @@
+ #include <sys/system_properties.h>
+ #include <android/log.h>
+ #include <dlfcn.h>
++#include <link.h>
+ #endif
+ 
+ /* Xclipse flags: env var, or `setprop debug.<prop> 1` for GUI emulators that cannot set our
+@@ -85,6 +86,68 @@
+    return false;
+ }
+ 
++#if DETECT_OS_ANDROID
++static int
++radv_xclipse_is_wrapper(struct dl_phdr_info *info, size_t size, void *data)
++{
++   static const char wrapper[] = "libvulkan_wrapper.so";
++   const size_t len = sizeof(wrapper) - 1;
++   const size_t n = info->dlpi_name ? strlen(info->dlpi_name) : 0;
++   (void)size;
++   (void)data;
++   return n >= len && !strcmp(info->dlpi_name + n - len, wrapper) &&
++          (n == len || info->dlpi_name[n - len - 1] == '/');
++}
++#endif
++
++/* Xclipse 940 under the Winlator-family Vulkan Wrapper (libvulkan_wrapper.so, the ICD that loads
++ * this driver through adrenotools): the Wrapper and the BCn layer shipped with it
++ * (VK_LAYER_BCN_BCnLayer) choose BCn emulation by driverID alone. Only
++ * VK_DRIVER_ID_SAMSUNG_PROPRIETARY keeps BC1-BC3 native; for any other driver both emulate them,
++ * and both emulations break DXVK 2.x uploads (the layer misses vkCmdCopyBufferToImage2 in the
++ * builds launchers ship, the Wrapper's CPU path fails copy2/padded/mip uploads): Cuphead drew raw
++ * BC3 blocks as RGBA8. This texture unit decodes BC1-BC3 exactly like the vendor driver
++ * (bit-identical readback on SM-S926B), so under the Wrapper report the Samsung ID and get the
++ * vendor driver's treatment; BC4-BC7 stay emulated as for the vendor driver. Elsewhere the RADV
++ * ID is kept. RADV_XCLIPSE_DRIVER_ID / debug.radv_xclipse_driver_id = "radv" or "samsung" forces
++ * either. */
++static VkDriverId
++radv_xclipse_driver_id(const struct radv_physical_device *pdev)
++{
++   if (pdev->info.xclipse_model != AC_XCLIPSE_940)
++      return VK_DRIVER_ID_MESA_RADV;
++
++   const char *e = getenv("RADV_XCLIPSE_DRIVER_ID");
++   char val[92] = {0};
++   if (e && e[0])
++      snprintf(val, sizeof(val), "%s", e);
++#if DETECT_OS_ANDROID
++   else
++      __system_property_get("debug.radv_xclipse_driver_id", val);
++#endif
++
++   bool samsung;
++   const char *why;
++   if (!strcmp(val, "radv")) {
++      samsung = false;
++      why = "forced";
++   } else if (!strcmp(val, "samsung")) {
++      samsung = true;
++      why = "forced";
++   } else {
++#if DETECT_OS_ANDROID
++      samsung = dl_iterate_phdr(radv_xclipse_is_wrapper, NULL) != 0;
++#else
++      samsung = false;
++#endif
++      why = samsung ? "Wrapper loaded" : "no Wrapper";
++   }
++
++   fprintf(stderr, "radv: Xclipse 940 driverID=%s (%s, RADV_XCLIPSE_DRIVER_ID)\n", samsung ? "samsung" : "radv",
++           why);
++   return samsung ? VK_DRIVER_ID_SAMSUNG_PROPRIETARY : VK_DRIVER_ID_MESA_RADV;
++}
++
+ /* Allocatable system memory from /proc/meminfo MemAvailable; 0 if unavailable (callers must treat
+  * 0 as "don't clamp"). Queried per frame, possibly from a thread the GPU waits on: raw
+  * open/read/close, no stdio or malloc, cached ~500ms. */
+@@ -2731,6 +2794,8 @@
+    memcpy(p->driverUUID, pdev->driver_uuid, VK_UUID_SIZE);
+    memset(p->deviceLUID, 0, VK_LUID_SIZE);
+ 
++   /* Xclipse 940 under the Winlator Wrapper reports the Samsung ID; see radv_xclipse_driver_id(). */
++   p->driverID = radv_xclipse_driver_id(pdev);
+    snprintf(p->driverName, VK_MAX_DRIVER_NAME_SIZE, "radv");
+    snprintf(p->driverInfo, VK_MAX_DRIVER_INFO_SIZE, "Mesa " PACKAGE_VERSION MESA_GIT_SHA1 "%s",
+             radv_get_compiler_string(pdev));

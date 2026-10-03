@@ -62,6 +62,16 @@ class DiagnosticSummary(unittest.TestCase):
             report = self.parse(f"QUASAR_DIAG READY version={version} baseline=0022 pid=12 capacity=2048\n")
             self.assertEqual(report["status"], "NO_DIAG_MARKERS")
 
+    def test_cuphead_visual_versions(self):
+        for version in ("diag6-visual1", "diag6-visual2", "diag6-visual3"):
+            report = self.parse(f"QUASAR_DIAG READY version={version} baseline=0022 pid=12 capacity=2048\n")
+            self.assertEqual(report["status"], "READY_ONLY")
+
+    def test_cuphead_visual_versions_are_exact(self):
+        for version in ("diag6-visual20", "diag6-visual1-extra", "diag6-visual30", "diag6-visual4"):
+            report = self.parse(f"QUASAR_DIAG READY version={version} baseline=0022 pid=12 capacity=2048\n")
+            self.assertEqual(report["status"], "NO_DIAG_MARKERS")
+
 
 if __name__ == "__main__":
     unittest.main()

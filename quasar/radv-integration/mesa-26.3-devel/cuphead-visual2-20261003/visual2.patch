@@ -1,0 +1,178 @@
+diff --git a/src/amd/vulkan/radv_quasar_visual.c b/src/amd/vulkan/radv_quasar_visual.c
+--- a/src/amd/vulkan/radv_quasar_visual.c
++++ b/src/amd/vulkan/radv_quasar_visual.c
+@@ -31,6 +31,8 @@
+ #include "util/simple_mtx.h"
+ 
+ #include "radv_cmd_buffer.h"
++#include "radv_descriptor_set.h"
++#include "radv_image_view.h"
+ #include "radv_pipeline_graphics.h"
+ #include "radv_shader.h"
+ 
+@@ -63,6 +65,10 @@
+    unsigned skip_count;
+    uint64_t dump[64];
+    unsigned dump_count;
++   uint64_t state[64];
++   unsigned state_count;
++   uint64_t state_done;
++   uint64_t state_sequence;
+    bool invert;
+    unsigned entry_count;
+    struct qv_entry table[QV_TABLE_SIZE];
+@@ -126,7 +132,7 @@
+    if (qv.log) {
+       qv.start_ns = os_time_get_nano();
+       qv.window_start_ns = qv.start_ns;
+-      fprintf(qv.log, "QV_READY version=visual1 pid=%ld ctl=%s\n", (long)getpid(), qv.ctl_path);
++      fprintf(qv.log, "QV_READY version=visual2 pid=%ld ctl=%s\n", (long)getpid(), qv.ctl_path);
+       fflush(qv.log);
+       radv_quasar_visual_active = true;
+       quasar_diag_line(QUASAR_DIAG_WARN, "VISUAL enabled=1 log=%s ctl=%s", path, qv.ctl_path);
+@@ -164,6 +170,8 @@
+ 
+    qv.skip_count = 0;
+    qv.dump_count = 0;
++   qv.state_count = 0;
++   qv.state_done = 0;
+    qv.invert = false;
+    FILE *f = mtime < 0 ? NULL : fopen(qv.ctl_path, "r");
+    if (f) {
+@@ -173,6 +181,8 @@
+             qv_parse_ids(line + 4, qv.skip, &qv.skip_count, QV_MAX_LIST);
+          else if (!strncmp(line, "dump", 4))
+             qv_parse_ids(line + 4, qv.dump, &qv.dump_count, ARRAY_SIZE(qv.dump));
++         else if (!strncmp(line, "state", 5))
++            qv_parse_ids(line + 5, qv.state, &qv.state_count, ARRAY_SIZE(qv.state));
+          else if (!strncmp(line, "invert", 6))
+             qv.invert = atoi(line + 6) != 0;
+       }
+@@ -180,8 +190,9 @@
+    }
+    qsort(qv.skip, qv.skip_count, sizeof(qv.skip[0]), qv_cmp_u64);
+    qsort(qv.dump, qv.dump_count, sizeof(qv.dump[0]), qv_cmp_u64);
+-   fprintf(qv.log, "QV_CTL t_ms=%.1f present=%d skip=%u invert=%d dump=%u\n", qv_ms(now), mtime >= 0, qv.skip_count,
+-           qv.invert, qv.dump_count);
++   qsort(qv.state, qv.state_count, sizeof(qv.state[0]), qv_cmp_u64);
++   fprintf(qv.log, "QV_CTL t_ms=%.1f present=%d skip=%u invert=%d dump=%u state=%u\n", qv_ms(now), mtime >= 0,
++           qv.skip_count, qv.invert, qv.dump_count, qv.state_count);
+    for (unsigned i = 0; i < qv.skip_count; i++)
+       fprintf(qv.log, "QV_CTL_SKIP ps=%016" PRIx64 "\n", qv.skip[i]);
+    fflush(qv.log);
+@@ -232,6 +243,8 @@
+       if (!shader)
+          continue;
+       char name[96];
++      snprintf(name, sizeof(name), "qv-%016" PRIx64 "-%s.bin", id, stage_names[s]);
++      qv_write_blob(name, shader->code, shader->code_size);
+       snprintf(name, sizeof(name), "qv-%016" PRIx64 "-%s.spv", id, stage_names[s]);
+       qv_write_blob(name, shader->dbg.spirv, shader->dbg.spirv_size);
+       snprintf(name, sizeof(name), "qv-%016" PRIx64 "-%s.nir", id, stage_names[s]);
+@@ -247,6 +260,86 @@
+    fflush(qv.log);
+ }
+ 
++static void
++qv_dump_state(struct radv_cmd_buffer *cmd_buffer, uint64_t id, int64_t now)
++{
++   const uint64_t *request = qv.state_count ? bsearch(&id, qv.state, qv.state_count, sizeof(id), qv_cmp_u64) : NULL;
++   if (!request)
++      return;
++   const uint64_t bit = 1ull << (request - qv.state);
++   if (qv.state_done & bit)
++      return;
++   char path[640];
++   snprintf(path, sizeof(path), "%s/qv-state-%016" PRIx64 "-%06" PRIu64 ".txt", qv.dir, id, ++qv.state_sequence);
++   FILE *f = fopen(path, "w");
++   if (!f)
++      return;
++   qv.state_done |= bit;
++   const struct radv_rendering_state *render = &cmd_buffer->state.render;
++   const struct radv_graphics_pipeline *pipeline = cmd_buffer->state.graphics_pipeline;
++   const struct radv_dynamic_state *dynamic = &cmd_buffer->state.dynamic;
++   fprintf(f, "QV_STATE ps=%016" PRIx64 " t_ms=%.1f pipeline=%016" PRIx64 " area=%ux%u+%d+%d rts=%u\n",
++           id, qv_ms(now), pipeline ? pipeline->base.pipeline_hash : 0, render->area.extent.width,
++           render->area.extent.height, render->area.offset.x, render->area.offset.y, render->color_att_count);
++   fprintf(f, "QV_COLOR col_format=%08x shader_mask=%08x write_mask=%08x blend_enable=%x blend0=%08x opt0=%08x\n",
++           cmd_buffer->state.spi_shader_col_format, cmd_buffer->state.cb_shader_mask, dynamic->color_write_mask,
++           dynamic->color_blend_enable, dynamic->blend_eq.att[0].cb_blend_control, dynamic->blend_eq.att[0].sx_mrt_blend_opt);
++   fprintf(f, "QV_VIEWPORT xy=%.9g,%.9g wh=%.9g,%.9g scissor=%d,%d %ux%u\n", dynamic->vk.vp.viewports[0].x,
++           dynamic->vk.vp.viewports[0].y, dynamic->vk.vp.viewports[0].width, dynamic->vk.vp.viewports[0].height,
++           dynamic->vk.vp.scissors[0].offset.x, dynamic->vk.vp.scissors[0].offset.y,
++           dynamic->vk.vp.scissors[0].extent.width, dynamic->vk.vp.scissors[0].extent.height);
++   for (unsigned s = 0; s <= MESA_SHADER_FRAGMENT; s++) {
++      const struct radv_shader *shader = cmd_buffer->state.shaders[s];
++      if (shader)
++         fprintf(f, "QV_SHADER stage=%u id=%016" PRIx64 " va=%016" PRIx64 " code=%u wave=%u vgprs=%u sgprs=%u\n",
++                 s, qv_shader_id(shader), shader->va, shader->code_size, shader->info.wave_size,
++                 shader->config.num_vgprs, shader->config.num_sgprs);
++   }
++   for (unsigned i = 0; i < render->color_att_count; i++) {
++      const struct radv_image_view *view = render->color_att[i].iview;
++      if (!view)
++         continue;
++      const struct radv_image *image = view->image;
++      fprintf(f, "QV_TARGET rt=%u format=%d image_format=%d view=%ux%ux%u image=%ux%ux%u tiling=%d mip=%u va=%016"
++                 PRIx64 " size=%" PRIu64 "\n", i, (int)render->color_att[i].format, (int)image->vk.format,
++              view->extent.width, view->extent.height, view->extent.depth, image->vk.extent.width,
++              image->vk.extent.height, image->vk.extent.depth, (int)image->vk.tiling, image->vk.mip_levels,
++              image->bindings[0].addr, (uint64_t)image->size);
++   }
++   const struct radv_descriptor_state *descriptors = radv_get_descriptors_state(cmd_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS);
++   fprintf(f, "QV_BIND valid=%08x heaps=%x dynamic_count=%u\n", descriptors->valid,
++           descriptors->valid_heaps, descriptors->dynamic_offset_count);
++   for (unsigned i = 0; i < MAX_SETS; i++) {
++      if (!(descriptors->valid & (1u << i)) || !descriptors->sets[i])
++         continue;
++      const struct radv_descriptor_set_header *header = &descriptors->sets[i]->header;
++      const struct radv_descriptor_set_layout *layout = header->layout;
++      fprintf(f, "QV_SET set=%u va=%016" PRIx64 " size=%u mapped=%d bindings=%u\n", i, header->va,
++              header->size, header->mapped_ptr != NULL, layout ? layout->binding_count : 0);
++      if (!layout || !header->mapped_ptr)
++         continue;
++      for (unsigned b = 0; b < MIN2(layout->binding_count, 128); b++) {
++         const struct radv_descriptor_set_binding_layout *binding = &layout->binding[b];
++         for (unsigned a = 0; a < MIN2(binding->array_size, 8); a++) {
++            const uint64_t offset = (uint64_t)binding->offset + (uint64_t)a * binding->size;
++            const unsigned bytes = MIN2(binding->size, 128);
++            if (offset % 4 || bytes % 4 || offset + bytes > header->size)
++               continue;
++            const uint32_t *words = header->mapped_ptr + offset / 4;
++            fprintf(f, "QV_DESC set=%u binding=%u element=%u type=%d offset=%" PRIu64 " size=%u words=",
++                    i, b, a, (int)binding->type, offset, binding->size);
++            for (unsigned w = 0; w < bytes / 4; w++)
++               fprintf(f, "%s%08x", w ? "," : "", words[w]);
++            fprintf(f, "\n");
++         }
++      }
++   }
++   fprintf(f, "QV_LIMIT cpu_state_only=1 gpu_buffer_contents=0 max_bindings=128 max_array=8 max_descriptor_bytes=128\n");
++   fclose(f);
++   fprintf(qv.log, "QV_STATE t_ms=%.1f ps=%016" PRIx64 " path=%s\n", qv_ms(now), id, path);
++   fflush(qv.log);
++}
++
+ static int
+ qv_cmp_draws(const void *a, const void *b)
+ {
+@@ -288,6 +381,7 @@
+ 
+    simple_mtx_lock(&qv.mtx);
+    qv_maybe_reload(now);
++   qv_dump_state(cmd_buffer, id, now);
+ 
+    bool created;
+    struct qv_entry *e = qv_entry(id, &created);
+diff --git a/src/util/quasar_diag.c b/src/util/quasar_diag.c
+--- a/src/util/quasar_diag.c
++++ b/src/util/quasar_diag.c
+@@ -13,7 +13,7 @@
+ #include <android/log.h>
+ #endif
+ 
+-#define QUASAR_DIAG_VERSION "diag6-visual1"
++#define QUASAR_DIAG_VERSION "diag6-visual2"
+ #define QUASAR_DIAG_BASELINE "0022"
+ 
+ enum {

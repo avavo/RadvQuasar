@@ -8,6 +8,8 @@
 #pragma clang diagnostic pop
 
 static uint32_t rng_state;
+static PFN_vkCmdCopyBufferToImage2 copy_buffer_to_image2;
+static const char *upload_api = "legacy";
 
 static uint32_t pattern_rand(void)
 {
@@ -152,7 +154,19 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
         VkBufferImageCopy copy = {.bufferOffset = offset, .bufferRowLength = padded ? stride * 4 : 0,
             .bufferImageHeight = padded ? (rows + 2) * 4 : 0,
             .imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, level, 0, 1}, .imageExtent = {lw, lh, 1}};
-        vkCmdCopyBufferToImage(cb, upload.buf, texture.img, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
+        if (copy_buffer_to_image2) {
+            VkBufferImageCopy2 region = {.sType = VK_STRUCTURE_TYPE_BUFFER_IMAGE_COPY_2,
+                .bufferOffset = copy.bufferOffset, .bufferRowLength = copy.bufferRowLength,
+                .bufferImageHeight = copy.bufferImageHeight, .imageSubresource = copy.imageSubresource,
+                .imageOffset = copy.imageOffset, .imageExtent = copy.imageExtent};
+            VkCopyBufferToImageInfo2 info = {.sType = VK_STRUCTURE_TYPE_COPY_BUFFER_TO_IMAGE_INFO_2,
+                .srcBuffer = upload.buf, .dstImage = texture.img,
+                .dstImageLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                .regionCount = 1, .pRegions = &region};
+            copy_buffer_to_image2(cb, &info);
+        } else {
+            vkCmdCopyBufferToImage(cb, upload.buf, texture.img, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
+        }
         finish(cb);
         drop_buffer(&upload);
     }
@@ -224,13 +238,29 @@ int main(int argc, char **argv)
     const char *names[] = {"bc1", "bc2", "bc3", "bc4", "bc5", "bc7"};
     const VkFormat formats[] = {VK_FORMAT_BC1_RGBA_UNORM_BLOCK, VK_FORMAT_BC2_UNORM_BLOCK,
         VK_FORMAT_BC3_UNORM_BLOCK, VK_FORMAT_BC4_UNORM_BLOCK, VK_FORMAT_BC5_UNORM_BLOCK, VK_FORMAT_BC7_UNORM_BLOCK};
-    if (argc != 5 || (strcmp(argv[4], "tight") && strcmp(argv[4], "padded") && strcmp(argv[4], "mip"))) return 2;
+    if ((argc != 5 && argc != 6) || (strcmp(argv[4], "tight") && strcmp(argv[4], "padded") && strcmp(argv[4], "mip"))) return 2;
+    if (argc == 6) {
+        upload_api = argv[5];
+        if (strcmp(upload_api, "legacy") && strcmp(upload_api, "core") && strcmp(upload_api, "khr")) return 2;
+        if (!strcmp(upload_api, "core")) probe_api_version = VK_API_VERSION_1_3;
+        if (!strcmp(upload_api, "khr")) {
+            static const char *extensions[] = {VK_KHR_COPY_COMMANDS_2_EXTENSION_NAME};
+            probe_device_extensions = extensions;
+            probe_device_extension_count = ARRAY_LEN(extensions);
+        }
+    }
     unsigned format;
     for (format = 0; format < ARRAY_LEN(names) && strcmp(argv[3], names[format]); format++) {}
     if (format == ARRAY_LEN(names)) return 2;
     setvbuf(stdout, NULL, _IONBF, 0);
     spv_dir = argv[2];
     init_vulkan(argv[1]);
+    if (strcmp(upload_api, "legacy")) {
+        copy_buffer_to_image2 = (PFN_vkCmdCopyBufferToImage2)vkGetDeviceProcAddr(dev,
+            !strcmp(upload_api, "core") ? "vkCmdCopyBufferToImage2" : "vkCmdCopyBufferToImage2KHR");
+        if (!copy_buffer_to_image2) { printf("bcn_upload=SKIP api=%s missing_entrypoint=1\n", upload_api); return 3; }
+    }
+    printf("bcn_upload api=%s instance_api=%u\n", upload_api, probe_api_version);
 #define BCN_LOAD(n) n = (PFN_##n)vkGetDeviceProcAddr(dev, #n); if (!n) return 1;
     EXTRA_FUNCS(BCN_LOAD)
     if (!feats.textureCompressionBC || !(fmt_features(formats[format], false) & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT)) {
