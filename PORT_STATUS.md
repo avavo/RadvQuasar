@@ -1,5 +1,38 @@
 # Quasar — estado consolidado do port
 
+## 0023 proposto (2026-10-03): hang de GPU isolado e contornado — GTA SA 9 min no SM-S721B
+
+**PROVEN no SM-S721B com GTA SA; Cuphead/SM-S926B NOT TESTED.** Proposta do colaborador para
+revisar e numerar: [`fix-hang-940-20261003/`](quasar/radv-integration/mesa-26.3-devel/fix-hang-940-20261003/README.md).
+
+Isolamento, com GTA SA x86/DX9 no GameNative e uma variável por execução:
+
+- **Batching:** diag7-split com single-CS ainda trava (~31 s). **Descartado.**
+- **O que evita o hang:** `RADV_DEBUG=hang` e `RADV_DEBUG=syncshaders` passam, mas a espera
+  ociosa por submit não basta (o timeout + reset do kernel libera cada travamento).
+- **Captura do diag8:**
+  - o ME fica parado no `WAIT_REG_MEM` sobre o fence do command buffer;
+  - o `RELEASE_MEM CACHE_FLUSH_AND_INV_TS` do flush (barrier ou fim de CB) nunca escreve;
+  - o pipe 3D está ocioso, sem DMA nem page fault.
+
+**0023:** partial flush VS+PS depois de cada draw e CS depois de cada dispatch, só no 940
+(`RADV_XCLIPSE_HANG_WA`, padrão 1).
+
+| Modo | Resultado em GTA SA |
+| --- | --- |
+| 1 (padrão) | **9 min a 26 fps, sem DEVICE_LOST** |
+| `=0` | DEVICE_LOST aos 34 s |
+| `=2` (só antes do flush com TS) | Também falha |
+
+Regressão: 220/220 contra 0022, 210/220 contra stock, ABI 9/3/0, P6 35/2/0, AHB 22/3.
+Também confirma a série 0022 no SM-S721B (p71e vs 0022: 220/220).
+
+Custo de desempenho em jogos limitados por GPU ainda não medido. Workaround, não causa raiz
+isolada.
+[Evidência](data/devices/SM-S721B/2026-10-03-gtasa-hang/RESULTS.md) ·
+[análise](quasar/docs/gpu-hang-hipotesis-20261003.md) ·
+[diag8](quasar/radv-integration/mesa-26.3-devel/memsync-diag8-20261003/README.md).
+
 ## Diag6: Cuphead e GTA passam do hang anterior; isolamento pendente (2026-10-02)
 
 **Fix de produção ainda NOT PROVEN.** O teste sem diagnóstico confirmou SO0022,
