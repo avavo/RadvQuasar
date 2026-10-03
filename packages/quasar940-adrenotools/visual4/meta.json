@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 visual4 — Cuphead texture capture",
+  "description": "Cuphead diagnostic: 0001-0022 + diag6 + visual3 + bounded raw capture of the second texture in pass 20ff. No visual fix yet.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.3-visual4",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel / 0022 + diag6 + visual4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

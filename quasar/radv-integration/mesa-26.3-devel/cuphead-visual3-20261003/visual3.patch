@@ -1,0 +1,136 @@
+diff --git a/src/amd/vulkan/radv_quasar_visual.c b/src/amd/vulkan/radv_quasar_visual.c
+--- a/src/amd/vulkan/radv_quasar_visual.c
++++ b/src/amd/vulkan/radv_quasar_visual.c
+@@ -32,9 +32,12 @@
+ 
+ #include "radv_cmd_buffer.h"
+ #include "radv_descriptor_set.h"
++#include "radv_device.h"
+ #include "radv_image_view.h"
+ #include "radv_pipeline_graphics.h"
+ #include "radv_shader.h"
++#include "winsys/amdgpu/radv_amdgpu_bo.h"
++#include "winsys/amdgpu/radv_amdgpu_diag.h"
+ 
+ bool radv_quasar_visual_active;
+ 
+@@ -132,7 +135,7 @@
+    if (qv.log) {
+       qv.start_ns = os_time_get_nano();
+       qv.window_start_ns = qv.start_ns;
+-      fprintf(qv.log, "QV_READY version=visual2 pid=%ld ctl=%s\n", (long)getpid(), qv.ctl_path);
++      fprintf(qv.log, "QV_READY version=visual3 pid=%ld ctl=%s\n", (long)getpid(), qv.ctl_path);
+       fflush(qv.log);
+       radv_quasar_visual_active = true;
+       quasar_diag_line(QUASAR_DIAG_WARN, "VISUAL enabled=1 log=%s ctl=%s", path, qv.ctl_path);
+@@ -258,6 +261,21 @@
+               shader->dbg.nir_string != NULL, shader->dbg.disasm_string != NULL);
+    }
+    fflush(qv.log);
++}
++
++static void
++qv_dump_uniform(struct radv_cmd_buffer *cmd_buffer, FILE *f, const uint32_t *words)
++{
++   struct radv_amdgpu_winsys *ws = radv_amdgpu_winsys(radv_cmd_buffer_device(cmd_buffer)->ws);
++   const uint64_t va = words[0] | ((uint64_t)(words[1] & 0xffff) << 32);
++   const unsigned size = MIN2(words[2], 4096);
++   uint32_t values[1024];
++   const bool copied = radv_amdgpu_diag_read_mapped(ws, va, size, values);
++   fprintf(f, "QV_UBO va=%012" PRIx64 " size=%u copied=%d words=", va, size, copied);
++   if (copied)
++      for (unsigned w = 0; w < size / 4; w++)
++         fprintf(f, "%s%08x", w ? "," : "", values[w]);
++   fprintf(f, "\n");
+ }
+ 
+ static void
+@@ -331,10 +349,12 @@
+             for (unsigned w = 0; w < bytes / 4; w++)
+                fprintf(f, "%s%08x", w ? "," : "", words[w]);
+             fprintf(f, "\n");
++            if (binding->type == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER && bytes >= 16)
++               qv_dump_uniform(cmd_buffer, f, words);
+          }
+       }
+    }
+-   fprintf(f, "QV_LIMIT cpu_state_only=1 gpu_buffer_contents=0 max_bindings=128 max_array=8 max_descriptor_bytes=128\n");
++   fprintf(f, "QV_LIMIT cpu_state_only=1 mapped_uniform_contents=1 snapshot_before_submit=1 max_ubo_bytes=4096 max_bindings=128 max_array=8 max_descriptor_bytes=128\n");
+    fclose(f);
+    fprintf(qv.log, "QV_STATE t_ms=%.1f ps=%016" PRIx64 " path=%s\n", qv_ms(now), id, path);
+    fflush(qv.log);
+diff --git a/src/util/quasar_diag.c b/src/util/quasar_diag.c
+--- a/src/util/quasar_diag.c
++++ b/src/util/quasar_diag.c
+@@ -13,7 +13,7 @@
+ #include <android/log.h>
+ #endif
+ 
+-#define QUASAR_DIAG_VERSION "diag6-visual2"
++#define QUASAR_DIAG_VERSION "diag6-visual3"
+ #define QUASAR_DIAG_BASELINE "0022"
+ 
+ enum {
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.c b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.c
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.c
+@@ -90,6 +90,7 @@
+ };
+ 
+ struct diag_bo {
++   struct radv_amdgpu_winsys *ws;
+    uint64_t id, va, size, create_ns;
+    uint32_t kms, flags, kind, domain;
+ };
+@@ -1136,6 +1137,7 @@
+    struct diag_bo *b = calloc(1, sizeof(*b));
+    if (!b)
+       return;
++   b->ws = ws;
+    b->va = bo->base.va;
+    b->size = bo->base.size;
+    b->kms = bo->bo_handle;
+@@ -1191,6 +1193,32 @@
+                        "VA_REUSE_WHILE_PRIOR_WORK_PENDING pid=%ld new_id=%" PRIu64 " va=0x%" PRIx64 " size=%" PRIu64
+                        " old_id=%" PRIu64 " old_va=0x%" PRIx64 " old_size=%" PRIu64,
+                        (long)getpid(), b->id, b->va, b->size, reuse_id, reuse_va, reuse_size);
++}
++
++bool
++radv_amdgpu_diag_read_mapped(struct radv_amdgpu_winsys *ws, uint64_t va, unsigned size, void *out)
++{
++   if (!quasar_diag_enabled() || !size || size > 4096)
++      return false;
++   const uint64_t mask = (1ull << 48) - 1;
++   va &= mask;
++   bool copied = false;
++   pthread_mutex_lock(&diag.lock);
++   if (diag.bos) {
++      hash_table_foreach(diag.bos, entry) {
++         const struct diag_bo *b = entry->data;
++         const struct radv_amdgpu_winsys_bo *bo = entry->key;
++         const uint64_t base = b->va & mask;
++         if (b->ws != ws || b->kind == RADV_AMDGPU_DIAG_BO_VIRTUAL || !bo->cpu_map ||
++             va < base || size > b->size || va - base > b->size - size)
++            continue;
++         memcpy(out, (const char *)bo->cpu_map + va - base, size);
++         copied = true;
++         break;
++      }
++   }
++   pthread_mutex_unlock(&diag.lock);
++   return copied;
+ }
+ 
+ void
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.h b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.h
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.h
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.h
+@@ -41,6 +41,7 @@
+ void radv_amdgpu_diag_bo_create(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsys_bo *bo,
+                                 enum radv_amdgpu_diag_bo_kind kind);
+ void radv_amdgpu_diag_bo_destroy(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsys_bo *bo);
++bool radv_amdgpu_diag_read_mapped(struct radv_amdgpu_winsys *ws, uint64_t va, unsigned size, void *out);
+ void radv_amdgpu_diag_cs(struct radv_amdgpu_ctx *ctx, const struct radv_amdgpu_diag_cs_info *info);
+ 
+ #endif

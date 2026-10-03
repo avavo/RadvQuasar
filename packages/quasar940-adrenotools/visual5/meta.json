@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 visual5 — hang 0023 + BCn via driverID",
+  "description": "0001-0022 + 0023 (hang workaround do 940) + 0024 (sob o Wrapper do Winlator reporta o driverID Samsung: BC1-BC3 nativos, corrige o Cuphead com DXVK 2.x sem editar o launcher). Sem instrumentação de diagnóstico.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.3-visual5",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel / 0022 + 0023 + 0024",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

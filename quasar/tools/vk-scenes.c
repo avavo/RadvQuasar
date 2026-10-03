@@ -88,6 +88,8 @@ static VkPhysicalDeviceFeatures feats; /* enabled = supported & wanted */
 static const char *const *probe_device_extensions;
 static uint32_t probe_device_extension_count;
 static void *probe_device_features;
+static uint32_t probe_api_version = VK_API_VERSION_1_1;
+static bool probe_clip_cull;
 static const char *spv_dir, *out_dir, *scene_name;
 static int skipped_parts;
 
@@ -2566,7 +2568,7 @@ static void init_vulkan(const char *driver)
     if (!gipa) { printf("FAIL no entry point\n"); exit(1); }
     p_vkCreateInstance = (PFN_vkCreateInstance)gipa(NULL, "vkCreateInstance");
     VkApplicationInfo app = {.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
-                             .pApplicationName = "quasar-scenes", .apiVersion = VK_API_VERSION_1_1};
+                             .pApplicationName = "quasar-scenes", .apiVersion = probe_api_version};
     VkInstanceCreateInfo ici = {.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, .pApplicationInfo = &app};
     VKC(p_vkCreateInstance(&ici, NULL, &inst));
 #define LOADI(n) n = (PFN_##n)gipa(inst, #n); if (!n) { printf("FAIL missing %s\n", #n); exit(1); }
@@ -2593,6 +2595,9 @@ static void init_vulkan(const char *driver)
     WANT(dualSrcBlend) WANT(independentBlend) WANT(sampleRateShading) WANT(logicOp)
     WANT(multiDrawIndirect) WANT(drawIndirectFirstInstance) WANT(depthClamp)
     WANT(depthBiasClamp) WANT(samplerAnisotropy) WANT(textureCompressionBC)
+    if (probe_clip_cull) {
+        WANT(shaderClipDistance) WANT(shaderCullDistance)
+    }
 #undef WANT
     printf("CAP features dualSrcBlend=%d independentBlend=%d sampleRateShading=%d logicOp=%d "
            "multiDrawIndirect=%d drawIndirectFirstInstance=%d depthClamp=%d depthBiasClamp=%d "

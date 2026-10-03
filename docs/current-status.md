@@ -22,7 +22,14 @@ não eliminaram, individualmente, o hang ou o artefato do Cuphead.
 
 ## Trabalho ativo: 0.2.3 Cuphead visual
 
-**OPEN.** Somente Cuphead; nenhum outro jogo será investigado nessa milestone.
+**Causa PROVEN; corrigido no driver.** A camada BCn e o Wrapper do Winlator emulam
+BC1–BC3 em todo driver que não é o Samsung, e essa emulação quebra o upload do DXVK 2.x.
+O visual5 (0022 + 0023 hang + 0024) faz o 940 reportar o driverID Samsung sob o Wrapper:
+BC1–BC3 nativos como no stock, Cuphead correto no Ludashi de fábrica. A regressão continua
+220/220. Cerca de 6 min de Cuphead sem DEVICE_LOST com o 0023, sem o diag6. 0023 e 0024
+seguem como propostos até serem numerados na série.
+[Resultados](../data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md).
+O histórico da investigação segue abaixo.
 
 O usuário reportou que igualar opções do Wrapper não resolveu. O controle
 stock × Quasar com DXVK 2.3 reproduziu o glitch sem descriptor buffer. Controles
@@ -31,10 +38,12 @@ hipóteses específicas de suficiência/necessidade; não absolve componentes in
 O probe A8 básico passou na sessão relatada; não houve imagem A8 no inventário
 reportado do jogo. As capturas recentes ainda não estão publicadas como raw.
 
-**visual1**: instrumento de omissão/dump por fragment shader, compilado e
-empacotado em `AMD_RADV_Quasar_v0.2.3_visual1.zip`; existência/layout conferidos
-no PC, seleção/teste no aparelho e bisseção não registrados. Não é um fix.
-Nenhum shader, draw ou recurso culpado foi identificado.
+**visual1 TESTED** na retomada de2026-10-03: glitch reproduzido, sete grupos
+omitidos e42 dumps. Omissão `20ff…` congela o frame, portanto não refuta esse
+passe. Nenhum shader/recurso culpado nem correção foram comprovados.
+**visual2** compilado, replay22+5/114 PASS e ZIP enviado ao telefone para
+captura de estado CPU/descriptors/binário. Nova abertura no jogo pendente.
+[Resultados desta rodada](../data/devices/SM-S926B/2026-10-03-cuphead-visual-13/RESULTS.md).
 
 [Sessão completa, hipóteses e pendências](investigations/cuphead-0.2.3/README.md).
 
@@ -64,5 +73,6 @@ ambos compartilham código/docs/Git. Não criar sincronização por cópia.
 [Mapa do repositório](repository-layout.md), [índice](README.md),
 [auditoria/reorganização](maintenance/2026-10-03-repository-audit.md) e
 [histórico anterior](../archive/documentation/status/current-status-through-2026-10-02.md).
-Esta rodada é documental/estrutural: não muda configs do telefone, não testa
-GPU, não integra automaticamente 0023 nem anuncia correção visual.
+A rodada de manutenção anterior foi documental/estrutural. A retomada Cuphead
+posterior usa ADB/visual1 e prepara visual2; não muda configs do launcher,
+não integra automaticamente0023 nem anuncia correção visual.
