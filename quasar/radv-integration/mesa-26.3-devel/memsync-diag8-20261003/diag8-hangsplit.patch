@@ -1,0 +1,377 @@
+diff --git a/src/amd/vulkan/radv_device.c b/src/amd/vulkan/radv_device.c
+index b234bdb..4da571b 100644
+--- a/src/amd/vulkan/radv_device.c
++++ b/src/amd/vulkan/radv_device.c
+@@ -651,8 +651,15 @@ radv_device_init_device_fault_detection(struct radv_device *device)
+ 
+    /* Wait for idle after every draw/dispatch to identify the
+     * first bad call.
++    *
++    * Quasar diag8: QUASAR_DIAG_HANG_NOSYNC=1 keeps the trace BO/breadcrumbs of RADV_DEBUG=hang but
++    * not these per-draw/per-dispatch partial flushes, so both effects can be tested separately.
++    * An explicit RADV_DEBUG=...,syncshaders from the user is never cleared.
+     */
+-   BITSET_SET(instance->debug_flags, RADV_DEBUG_SYNC_SHADERS);
++   if (!debug_get_bool_option("QUASAR_DIAG_HANG_NOSYNC", false))
++      BITSET_SET(instance->debug_flags, RADV_DEBUG_SYNC_SHADERS);
++   else
++      fprintf(stderr, "radv: diag8 QUASAR_DIAG_HANG_NOSYNC=1 -> RADV_DEBUG=hang without implicit syncshaders\n");
+ 
+    radv_dump_enabled_options(device, stderr);
+ 
+diff --git a/src/amd/vulkan/radv_queue.c b/src/amd/vulkan/radv_queue.c
+index 2e72a46..f71346f 100644
+--- a/src/amd/vulkan/radv_queue.c
++++ b/src/amd/vulkan/radv_queue.c
+@@ -1764,6 +1764,49 @@ radv_get_shader_upload_sync_wait(struct radv_device *device, uint64_t shader_upl
+    };
+ }
+ 
++/* Quasar diag8 (pci 0x73a0 + QUASAR_DIAG only; diagnostic, never production): split the effects
++ * of RADV_DEBUG=hang so each one can be tested alone on the phone.
++ *   QUASAR_DIAG_HANG_NOWAIT=1         with RADV_DEBUG=hang: skip the per-submit CPU wait-idle/hang
++ *                                     check (trace BO, breadcrumbs, syncshaders stay).
++ *   QUASAR_DIAG_WAIT_IDLE=1           without RADV_DEBUG=hang: only the per-submit CPU wait-idle
++ *                                     (1 s, result ignored) under trace_mtx, as hang does. No trace,
++ *                                     no syncshaders, no abort.
++ *   QUASAR_DIAG_FULL_FLUSH_PREAMBLE=1 every CS starts with the full-flush preamble (CS/VS/PS partial
++ *                                     flush + I$/K$/V$/L2 invalidation), as if it waited on a
++ *                                     semaphore. Keeps the GPU asynchronous.
++ * Read once per process. */
++enum {
++   QUASAR_DIAG8_HANG_NOWAIT = 1u << 0,
++   QUASAR_DIAG8_WAIT_IDLE = 1u << 1,
++   QUASAR_DIAG8_FULL_FLUSH_PREAMBLE = 1u << 2,
++};
++
++static unsigned
++radv_quasar_diag8_flags(const struct radv_device *device)
++{
++   static int cached = -1;
++
++   if (cached < 0) {
++      unsigned flags = 0;
++
++      if (radv_device_physical(device)->info.pci_id == 0x73a0 && quasar_diag_enabled()) {
++         if (debug_get_bool_option("QUASAR_DIAG_HANG_NOWAIT", false))
++            flags |= QUASAR_DIAG8_HANG_NOWAIT;
++         if (debug_get_bool_option("QUASAR_DIAG_WAIT_IDLE", false))
++            flags |= QUASAR_DIAG8_WAIT_IDLE;
++         if (debug_get_bool_option("QUASAR_DIAG_FULL_FLUSH_PREAMBLE", false))
++            flags |= QUASAR_DIAG8_FULL_FLUSH_PREAMBLE;
++
++         quasar_diag_line(QUASAR_DIAG_WARN,
++                          "DIAG8_CONTROL hang=%d hang_nowait=%u wait_idle=%u full_flush_preamble=%u",
++                          radv_device_fault_detection_enabled(device), !!(flags & QUASAR_DIAG8_HANG_NOWAIT),
++                          !!(flags & QUASAR_DIAG8_WAIT_IDLE), !!(flags & QUASAR_DIAG8_FULL_FLUSH_PREAMBLE));
++      }
++      cached = (int)flags;
++   }
++   return (unsigned)cached;
++}
++
+ static VkResult
+ radv_queue_submit_normal(struct radv_queue *queue, struct vk_queue_submit *submission)
+ {
+@@ -1794,11 +1837,18 @@ radv_queue_submit_normal(struct radv_queue *queue, struct vk_queue_submit *submi
+       radv_device_fault_detection_enabled(device) || single_cs ? 1 : cmd_buffer_count;
+    const unsigned cs_array_size = (use_ace ? 2 : 1) * MIN2(max_cs_submission, cmd_buffer_count);
+ 
++   /* Quasar diag8: see radv_quasar_diag8_flags(). */
++   const unsigned diag8 = radv_quasar_diag8_flags(device);
++   const bool hang_wait = radv_device_fault_detection_enabled(device) && !(diag8 & QUASAR_DIAG8_HANG_NOWAIT);
++   const bool diag8_wait_idle = !radv_device_fault_detection_enabled(device) && (diag8 & QUASAR_DIAG8_WAIT_IDLE);
++   const bool diag8_full_flush_preamble = (diag8 & QUASAR_DIAG8_FULL_FLUSH_PREAMBLE) != 0;
++   const bool lock_submit = radv_device_fault_detection_enabled(device) || diag8_wait_idle;
++
+    struct ac_cmdbuf **cs_array = malloc(sizeof(struct ac_cmdbuf *) * cs_array_size);
+    if (!cs_array)
+       return VK_ERROR_OUT_OF_HOST_MEMORY;
+ 
+-   if (radv_device_fault_detection_enabled(device))
++   if (lock_submit)
+       simple_mtx_lock(&device->trace_mtx);
+ 
+    for (uint32_t j = 0; j < submission->command_buffer_count; j++) {
+@@ -1824,7 +1874,7 @@ radv_queue_submit_normal(struct radv_queue *queue, struct vk_queue_submit *submi
+    /* For fences on the same queue/vm amdgpu doesn't wait till all processing is finished
+     * before starting the next cmdbuffer, so we need to do it here.
+     */
+-   const bool need_wait = wait_count > 0;
++   const bool need_wait = wait_count > 0 || diag8_full_flush_preamble;
+    unsigned num_initial_preambles = 0;
+    unsigned num_continue_preambles = 0;
+    unsigned num_postambles = 0;
+@@ -1953,15 +2003,25 @@ radv_queue_submit_normal(struct radv_queue *queue, struct vk_queue_submit *submi
+       if (result != VK_SUCCESS)
+          goto fail;
+ 
+-      if (radv_device_fault_detection_enabled(device)) {
++      if (hang_wait) {
+          result = radv_check_gpu_hangs(queue, &submit);
++      } else if (diag8_wait_idle) {
++         /* diag8: only the CPU wait of RADV_DEBUG=hang. The result is never changed here: a stuck CS
++          * is reported by the recorder (STALL/FAULT), exactly as without this knob. */
++         const uint64_t wait_t0 = quasar_diag_now_ns();
++         if (!device->ws->ctx_wait_idle(ctx, radv_queue_ring(queue), queue->vk.index_in_family))
++            quasar_diag_record("diag8.wait_idle", "idle=0 elapsed_ns=%llu",
++                               (unsigned long long)(quasar_diag_now_ns() - wait_t0));
+       }
+ 
+       if (device->tma_bo) {
+          radv_check_trap_handler(queue);
+       }
+ 
+-      initial_preambles[0] = queue->state.initial_preamble_cs ? queue->state.initial_preamble_cs->b : NULL;
++      if (diag8_full_flush_preamble && queue->state.initial_full_flush_preamble_cs)
++         initial_preambles[0] = queue->state.initial_full_flush_preamble_cs->b;
++      else
++         initial_preambles[0] = queue->state.initial_preamble_cs ? queue->state.initial_preamble_cs->b : NULL;
+       initial_preambles[1] = !use_ace ? NULL : queue->follower_state->initial_preamble_cs->b;
+    }
+ 
+@@ -1973,7 +2033,7 @@ fail:
+    free(cs_array);
+    if (waits != submission->waits)
+       free(waits);
+-   if (radv_device_fault_detection_enabled(device))
++   if (lock_submit)
+       simple_mtx_unlock(&device->trace_mtx);
+ 
+    return result;
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.c b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.c
+index 6e63914..66ac084 100644
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_diag.c
+@@ -35,6 +35,8 @@
+ #define DIAG_FREED 8192
+ #define DIAG_FORENSIC_CS 16
+ #define DIAG_REPORTS 32
++#define DIAG_IB_DUMPS 6        /* diag8: IB dumps per process (each STALL/FORENSIC dumps ib0+ib1) */
++#define DIAG_IB_DUMP_MAX_DW 8192
+ 
+ /* sgpu UAPI additions (include/uapi/drm/sgpu_drm.h in the SM-S926B kernel). */
+ #define DIAG_SGPU_INFO_GPU_PAGE_FAULTS 0x101
+@@ -117,6 +119,7 @@ static struct {
+    uint64_t va_live, va_high, va32_live, va32_high, va_max_end;
+    uint64_t destroy_with_pending, destroy_referenced_pending, va_reuse_pending;
+    unsigned reports_ref, reports_reuse, reports_stall;
++   unsigned ib_dumps; /* diag8: IB/fence dumps done (STALL + FORENSIC), capped by DIAG_IB_DUMPS */
+    uint64_t cs_count;
+    bool thread_started, postmortem_started;
+    uint64_t start_ns;
+@@ -355,6 +358,177 @@ diag_lookup_va(uint64_t addr, char *out, size_t size)
+       snprintf(out, size, " no_tracked_bo");
+ }
+ 
++/* ---------- diag8: IB and fence-memory dump of a stuck CS ---------- */
++
++/* CPU view of [va, va + bytes) when a live tracked BO covers it and is CPU-mapped. Caller holds
++ * diag.lock: radv_amdgpu_diag_bo_destroy() takes the same lock before the winsys munmaps, so a BO
++ * still in the table is still mapped. Read-only. */
++static const volatile uint32_t *
++diag_cpu_view(uint64_t va, uint64_t bytes, uint64_t *bo_id)
++{
++   *bo_id = 0;
++   if (!diag.bos || (va & 3) || !bytes)
++      return NULL;
++   hash_table_foreach (diag.bos, entry) {
++      const struct diag_bo *b = entry->data;
++      if (va < b->va || va - b->va + bytes > b->size)
++         continue;
++      const struct radv_amdgpu_winsys_bo *bo = entry->key;
++      *bo_id = b->id;
++      if (b->kind == RADV_AMDGPU_DIAG_BO_VIRTUAL || !bo->cpu_map)
++         return NULL;
++      return (const volatile uint32_t *)((const uint8_t *)bo->cpu_map + (va - b->va));
++   }
++   return NULL;
++}
++
++static void
++diag_mem_now(uint64_t va, char *out, size_t size)
++{
++   uint64_t id;
++   const volatile uint32_t *p = diag_cpu_view(va, 4, &id);
++   if (p)
++      snprintf(out, size, "now=0x%08x bo=%" PRIu64, p[0], id);
++   else
++      snprintf(out, size, "now=unmapped bo=%" PRIu64, id);
++}
++
++/* Dumps one IB of a stuck CS: raw dwords (offline PM4 decode), the opcode sequence, and every
++ * packet that makes the CP wait on or write memory, with the value the CPU sees at that address
++ * right now. A WAIT_REG_MEM whose reference already matches "now" while the ME stays busy points
++ * to visibility/coherence; one whose producer (RELEASE_MEM/WRITE_DATA) never landed points to a
++ * lost event. Caller holds diag.lock. Never writes GPU memory. */
++static void
++diag_dump_ib(const char *tag, uint64_t seq, const char *which, uint64_t va, uint32_t bytes)
++{
++   if (!va || bytes < 4)
++      return;
++   uint32_t ndw = bytes / 4;
++   uint64_t id;
++   const volatile uint32_t *src = diag_cpu_view(va, (uint64_t)ndw * 4, &id);
++   quasar_diag_line(QUASAR_DIAG_ERROR, "%s_IB pid=%ld seq=%" PRIu64 " %s va=0x%" PRIx64 " dw=%u bo=%" PRIu64 " mapped=%d",
++                    tag, (long)getpid(), seq, which, va, ndw, id, src != NULL);
++   if (!src)
++      return;
++   if (ndw > DIAG_IB_DUMP_MAX_DW)
++      ndw = DIAG_IB_DUMP_MAX_DW;
++   uint32_t *dw = malloc((size_t)ndw * 4);
++   if (!dw)
++      return;
++   for (uint32_t i = 0; i < ndw; i++)
++      dw[i] = src[i];
++
++   char line[1000];
++   for (uint32_t i = 0; i < ndw; i += 32) {
++      size_t used = (size_t)snprintf(line, sizeof(line), "%s_IB_DW pid=%ld seq=%" PRIu64 " %s off=%u:", tag,
++                                     (long)getpid(), seq, which, i);
++      for (uint32_t k = i; k < ndw && k < i + 32 && used < sizeof(line); k++)
++         used += (size_t)snprintf(line + used, sizeof(line) - used, " %08x", dw[k]);
++      quasar_diag_line(QUASAR_DIAG_ERROR, "%s", line);
++   }
++
++   char ops[1000];
++   size_t ops_used = 0;
++   ops[0] = 0;
++   for (uint32_t i = 0; i < ndw;) {
++      const uint32_t h = dw[i];
++      const uint32_t type = h >> 30;
++      uint32_t len;
++
++      if (type == 2) {
++         len = 1;
++      } else if (type == 0) {
++         len = ((h >> 16) & 0x3fff) + 2;
++      } else if (type == 3) {
++         const uint32_t op = (h >> 8) & 0xff;
++         len = ((h >> 16) & 0x3fff) + 2;
++         if (i + len > ndw) {
++            quasar_diag_line(QUASAR_DIAG_ERROR, "%s_PKT pid=%ld seq=%" PRIu64 " %s dw=%u op=0x%02x len=%u truncated", tag,
++                             (long)getpid(), seq, which, i, op, len);
++            break;
++         }
++         if (ops_used > 900) {
++            quasar_diag_line(QUASAR_DIAG_ERROR, "%s_OPS pid=%ld seq=%" PRIu64 " %s%s", tag, (long)getpid(), seq, which,
++                             ops);
++            ops_used = 0;
++            ops[0] = 0;
++         }
++         ops_used += (size_t)snprintf(ops + ops_used, sizeof(ops) - ops_used, " %u:%02x", i, op);
++
++         const uint32_t *p = dw + i;
++         char now[64] = "";
++         if (op == 0x3c && len >= 7) { /* WAIT_REG_MEM */
++            const unsigned mem_space = (p[1] >> 4) & 3;
++            const uint64_t addr = (uint64_t)(p[2] & ~3u) | ((uint64_t)p[3] << 32);
++            if (mem_space == 1)
++               diag_mem_now(addr, now, sizeof(now));
++            quasar_diag_line(QUASAR_DIAG_ERROR,
++                             "%s_PKT pid=%ld seq=%" PRIu64 " %s dw=%u WAIT_REG_MEM func=%u mem=%u op=%u engine=%u"
++                             " addr=0x%" PRIx64 " ref=0x%08x mask=0x%08x poll=%u %s",
++                             tag, (long)getpid(), seq, which, i, p[1] & 7, mem_space, (p[1] >> 6) & 3, (p[1] >> 8) & 3,
++                             addr, p[4], p[5], p[6], now);
++         } else if (op == 0x49 && len >= 8) { /* RELEASE_MEM, GFX9+ layout */
++            const uint64_t addr = (uint64_t)p[3] | ((uint64_t)p[4] << 32);
++            const unsigned data_sel = p[2] >> 29;
++            if (data_sel == 1 || data_sel == 2)
++               diag_mem_now(addr, now, sizeof(now));
++            quasar_diag_line(QUASAR_DIAG_ERROR,
++                             "%s_PKT pid=%ld seq=%" PRIu64 " %s dw=%u RELEASE_MEM event=0x%02x cntl=0x%08x dst_sel=%u"
++                             " int_sel=%u data_sel=%u addr=0x%" PRIx64 " data=0x%08x %s",
++                             tag, (long)getpid(), seq, which, i, p[1] & 0x3f, p[1], (p[2] >> 16) & 3, (p[2] >> 24) & 7,
++                             data_sel, addr, p[5], now);
++         } else if (op == 0x37 && len >= 5) { /* WRITE_DATA */
++            const unsigned dst_sel = (p[1] >> 8) & 0xf;
++            const uint64_t addr = (uint64_t)p[2] | ((uint64_t)p[3] << 32);
++            if (dst_sel == 2 || dst_sel == 5)
++               diag_mem_now(addr, now, sizeof(now));
++            quasar_diag_line(QUASAR_DIAG_ERROR,
++                             "%s_PKT pid=%ld seq=%" PRIu64 " %s dw=%u WRITE_DATA dst_sel=%u engine=%u wr_confirm=%u"
++                             " addr=0x%" PRIx64 " count=%u first=0x%08x %s",
++                             tag, (long)getpid(), seq, which, i, dst_sel, p[1] >> 30, (p[1] >> 20) & 1, addr, len - 4,
++                             p[4], now);
++         } else if (op == 0x46 && len >= 2) { /* EVENT_WRITE */
++            quasar_diag_line(QUASAR_DIAG_ERROR, "%s_PKT pid=%ld seq=%" PRIu64 " %s dw=%u EVENT_WRITE event=0x%02x index=%u",
++                             tag, (long)getpid(), seq, which, i, p[1] & 0x3f, (p[1] >> 8) & 0xf);
++         } else if (op == 0x58 && len >= 8) { /* ACQUIRE_MEM, GFX10 layout */
++            quasar_diag_line(QUASAR_DIAG_ERROR,
++                             "%s_PKT pid=%ld seq=%" PRIu64 " %s dw=%u ACQUIRE_MEM coher=0x%08x size=0x%08x%08x"
++                             " base=0x%08x%08x poll=%u gcr=0x%08x",
++                             tag, (long)getpid(), seq, which, i, p[1], p[3], p[2], p[5], p[4], p[6], p[7]);
++         } else if (op == 0x50 && len >= 7) { /* DMA_DATA */
++            quasar_diag_line(QUASAR_DIAG_ERROR,
++                             "%s_PKT pid=%ld seq=%" PRIu64 " %s dw=%u DMA_DATA hdr=0x%08x src=0x%08x%08x dst=0x%08x%08x"
++                             " cmd=0x%08x",
++                             tag, (long)getpid(), seq, which, i, p[1], p[3], p[2], p[5], p[4], p[6]);
++         } else if ((op == 0x3f || op == 0x33) && len >= 4) { /* INDIRECT_BUFFER(_CONST) */
++            quasar_diag_line(QUASAR_DIAG_ERROR,
++                             "%s_PKT pid=%ld seq=%" PRIu64 " %s dw=%u INDIRECT_BUFFER op=0x%02x va=0x%08x%08x ctl=0x%08x",
++                             tag, (long)getpid(), seq, which, i, op, p[2], p[1] & ~3u, p[3]);
++         }
++      } else {
++         quasar_diag_line(QUASAR_DIAG_ERROR, "%s_PKT pid=%ld seq=%" PRIu64 " %s dw=%u bad_header=0x%08x", tag,
++                          (long)getpid(), seq, which, i, h);
++         break;
++      }
++      i += len;
++   }
++   if (ops_used)
++      quasar_diag_line(QUASAR_DIAG_ERROR, "%s_OPS pid=%ld seq=%" PRIu64 " %s%s", tag, (long)getpid(), seq, which, ops);
++   free(dw);
++}
++
++/* One dump of both IBs (preamble + command buffer) of a stuck CS. Caller holds diag.lock. */
++static void
++diag_dump_cs_ibs(const char *tag, const struct radv_amdgpu_diag_cs_info *info)
++{
++   if (!diag_env_ms("QUASAR_DIAG_IB_DUMP", 1) || diag.ib_dumps >= DIAG_IB_DUMPS)
++      return;
++   diag.ib_dumps++;
++   diag_dump_ib(tag, info->seq, "ib0", info->ib_va[0], info->ib_bytes[0]);
++   if (info->num_ibs > 1)
++      diag_dump_ib(tag, info->seq, "ib1", info->ib_va[1], info->ib_bytes[1]);
++}
++
+ static void
+ diag_regs_line(struct radv_amdgpu_winsys *ws, const char *tag)
+ {
+@@ -685,6 +859,14 @@ diag_ring_lines(const char *tag, bool check_stall)
+                           "STALL_CTX pid=%ld ctx=%u seq=%" PRIu64 " reset_query=%d errno=%d flags=0x%" PRIx64,
+                           (long)getpid(), stall[s].ctx_handle, info->seq, reset_ret, reset_errno, reset);
+          diag_regs_line(stall[s].ws, "STALL_REGS");
++         /* diag8: while the GPU is still frozen (before the 5 s kernel timeout), keep what the stuck
++          * CS asks the CP to wait for, and the kernel's own register/ring snapshot (CP_RB0_RPTR/
++          * WPTR, CP_BUSY_STAT, CP_CSF_STAT, GCR/UTCL1/GCVM status). QUASAR_DIAG_IB_DUMP=0 and
++          * QUASAR_DIAG_BPMD_STALL=0 disable each part. */
++         const bool first_dump = diag.ib_dumps == 0;
++         diag_dump_cs_ibs("STALL", info);
++         if (first_dump && diag.bpmd && diag_env_ms("QUASAR_DIAG_BPMD_STALL", 1))
++            diag_bpmd(stall[s].ws, "stall");
+       }
+       pthread_mutex_unlock(&diag.lock);
+    }
+@@ -925,6 +1107,8 @@ diag_forensic(const char *event, int result, int error)
+                lu += snprintf(locals + lu, sizeof(locals) - lu, "%s%u", k ? "," : "", info->local_handle[k]);
+             quasar_diag_line(QUASAR_DIAG_ERROR, "FORENSIC_FIRST_BUSY pid=%ld seq=%" PRIu64 " local_kms=[%s]",
+                              (long)getpid(), info->seq, locals);
++            /* diag8: same dump as at STALL time; at FORENSIC the kernel timeout may already run. */
++            diag_dump_cs_ibs("FORENSIC", info);
+             if (ntargets < DIAG_MAX_CTX * DIAG_RINGS_PER_CTX && targets) {
+                targets[ntargets].ctx = c->ctx;
+                targets[ntargets].ip = r->ip;
+diff --git a/src/util/quasar_diag.c b/src/util/quasar_diag.c
+index 46b2a52..618850a 100644
+--- a/src/util/quasar_diag.c
++++ b/src/util/quasar_diag.c
+@@ -13,7 +13,7 @@
+ #include <android/log.h>
+ #endif
+ 
+-#define QUASAR_DIAG_VERSION "diag7-split"
++#define QUASAR_DIAG_VERSION "diag8-hangsplit"
+ #define QUASAR_DIAG_BASELINE "0022"
+ 
+ enum {

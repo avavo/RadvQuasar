@@ -1,0 +1,127 @@
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+index 721d48b..8f6ccf8 100644
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -2113,6 +2113,51 @@ radv_emit_thread_trace_marker(const struct radv_device *device, struct radv_cmd_
+    radeon_end();
+ }
+ 
++/* Xclipse 940 GPU-hang workaround (GTA SA / Cuphead DEVICE_LOST after 30-110 s, 2026-10-03/04).
++ *
++ * Captured (diag8): the ME waits forever on the WAIT_REG_MEM that follows a RELEASE_MEM
++ * CACHE_FLUSH_AND_INV_TS of a cache flush (barrier / end of command buffer); the fence value never
++ * becomes visible to the CP, the 3D pipe is idle, and only the kernel's 5 s job timeout + GPU reset
++ * releases it. RADV_DEBUG=syncshaders (VS+PS partial flush after every draw, CS partial flush after
++ * every dispatch) ran 4.5 min / 38k CS without a single stall; a CPU wait-idle per submit did not
++ * prevent it (14 kernel timeouts in 3.5 min).
++ *
++ *   RADV_XCLIPSE_HANG_WA=1 (default on the 940): the validated syncshaders behaviour, 940 only.
++ *   RADV_XCLIPSE_HANG_WA=2: only drain VS/PS/CS right before each CB/DB timestamp flush. Much
++ *                           cheaper; NOT validated yet, kept to test as the optimisation.
++ *   RADV_XCLIPSE_HANG_WA=3: both.  RADV_XCLIPSE_HANG_WA=0: off (control, reproduces the hang).
++ * The Android property debug.radv_xclipse_hang_wa is read when the env var is unset. */
++enum {
++   RADV_XCLIPSE_HANG_WA_DRAW = 1u << 0,
++   RADV_XCLIPSE_HANG_WA_TS = 1u << 1,
++};
++
++static unsigned
++radv_xclipse_hang_wa(const struct radv_physical_device *pdev)
++{
++   static int cached = -1;
++
++   if (pdev->info.xclipse_model != AC_XCLIPSE_940)
++      return 0;
++
++   if (cached < 0) {
++      const char *e = getenv("RADV_XCLIPSE_HANG_WA");
++      int v = (e && e[0]) ? atoi(e) : -1;
++#ifdef __ANDROID__
++      if (v < 0) {
++         char p[PROP_VALUE_MAX] = {0};
++         if (__system_property_get("debug.radv_xclipse_hang_wa", p) > 0 && p[0])
++            v = atoi(p);
++      }
++#endif
++      if (v < 0 || v > 3)
++         v = RADV_XCLIPSE_HANG_WA_DRAW;
++      fprintf(stderr, "radv: Xclipse 940 hang workaround mode=%d (RADV_XCLIPSE_HANG_WA)\n", v);
++      cached = v;
++   }
++   return (unsigned)cached;
++}
++
+ static void
+ radv_cmd_buffer_after_draw(struct radv_cmd_buffer *cmd_buffer, enum radv_cmd_flush_bits flags)
+ {
+@@ -2121,7 +2166,8 @@ radv_cmd_buffer_after_draw(struct radv_cmd_buffer *cmd_buffer, enum radv_cmd_flu
+    const struct radv_instance *instance = radv_physical_device_instance(pdev);
+    struct radv_cmd_stream *cs = radv_get_pm4_cs(cmd_buffer);
+ 
+-   if (RADV_DEBUG(instance, SYNC_SHADERS) || RADV_DEBUG(instance, FULL_SYNC)) {
++   if (RADV_DEBUG(instance, SYNC_SHADERS) || RADV_DEBUG(instance, FULL_SYNC) ||
++       (radv_xclipse_hang_wa(pdev) & RADV_XCLIPSE_HANG_WA_DRAW)) {
+       enum ac_rgp_flush_bits rgp_flush_bits = 0;
+ 
+       if (RADV_DEBUG(instance, FULL_SYNC)) {
+@@ -16683,8 +16729,15 @@ radv_emit_cache_flush(struct radv_cmd_buffer *cmd_buffer, bool pws_defer_allowed
+    if (pws_acquire_point == RADV_PWS_ACQUIRE_POINT_PRE_DEPTH && !pws_defer_allowed)
+       pws_acquire_point = RADV_PWS_ACQUIRE_POINT_ME;
+ 
++   enum radv_cmd_flush_bits flush_bits = cmd_buffer->state.flush_bits;
++
++   /* Xclipse 940: see radv_xclipse_hang_wa(). */
++   if ((radv_xclipse_hang_wa(pdev) & RADV_XCLIPSE_HANG_WA_TS) &&
++       (flush_bits & (RADV_CMD_FLAG_FLUSH_AND_INV_CB | RADV_CMD_FLAG_FLUSH_AND_INV_DB)))
++      flush_bits |= RADV_CMD_FLAG_XCLIPSE_DRAIN_BEFORE_TS;
++
+    radv_cs_emit_cache_flush(device->ws, cs, pdev->info.gfx_level, &cmd_buffer->gfx9_fence_idx,
+-                            cmd_buffer->gfx9_fence_va, cmd_buffer->state.flush_bits, &cmd_buffer->state.rgp_flush_bits,
++                            cmd_buffer->gfx9_fence_va, flush_bits, &cmd_buffer->state.rgp_flush_bits,
+                             pws_acquire_point, cmd_buffer->gfx9_eop_bug_va);
+ 
+    if (radv_device_fault_detection_enabled(device))
+diff --git a/src/amd/vulkan/radv_cmd_buffer.h b/src/amd/vulkan/radv_cmd_buffer.h
+index a659281..bf70011 100644
+--- a/src/amd/vulkan/radv_cmd_buffer.h
++++ b/src/amd/vulkan/radv_cmd_buffer.h
+@@ -163,6 +163,10 @@ enum radv_cmd_flush_bits {
+    RADV_CMD_FLAG_STOP_PIPELINE_STATS = 1 << 15,
+    RADV_CMD_FLAG_VGT_STREAMOUT_SYNC = 1 << 16,
+    RADV_CMD_FLAG_PFP_SYNC_ME = 1 << 17,
++   /* Xclipse 940 hang workaround (RADV_XCLIPSE_HANG_WA=2/3): drain VS/PS/CS waves right before a
++    * CB/DB timestamp flush (RELEASE_MEM CACHE_FLUSH_AND_INV_TS + WAIT_REG_MEM). Only consumed by
++    * gfx10_cs_emit_cache_flush(); set by radv_emit_cache_flush(). */
++   RADV_CMD_FLAG_XCLIPSE_DRAIN_BEFORE_TS = 1 << 18,
+ 
+    RADV_CMD_FLUSH_AND_INV_FRAMEBUFFER = (RADV_CMD_FLAG_FLUSH_AND_INV_CB | RADV_CMD_FLAG_FLUSH_AND_INV_CB_META |
+                                          RADV_CMD_FLAG_FLUSH_AND_INV_DB | RADV_CMD_FLAG_FLUSH_AND_INV_DB_META),
+diff --git a/src/amd/vulkan/radv_cs.c b/src/amd/vulkan/radv_cs.c
+index 9cc851a..d8796e0 100644
+--- a/src/amd/vulkan/radv_cs.c
++++ b/src/amd/vulkan/radv_cs.c
+@@ -217,6 +217,24 @@ gfx10_cs_emit_cache_flush(struct radv_cmd_stream *cs, enum amd_gfx_level gfx_lev
+          gcr_cntl &=
+             C_587_GLM_WB & C_587_GLM_INV & C_587_GLV_INV & C_587_GL1_INV & C_587_GL2_INV & C_587_GL2_WB; /* keep SEQ */
+ 
++         /* Xclipse 940 (RADV_XCLIPSE_HANG_WA=2/3): drain the shader engines before the timestamp
++          * event. Upstream relies on the TS event to wait for PS/CS; on the 940 the fence write
++          * of this RELEASE_MEM was observed to never reach the WAIT_REG_MEM below (diag8,
++          * 2026-10-03/04). The TS + WAIT already wait for the whole pipeline, so this only moves
++          * the wait a few packets earlier. */
++         if (flush_bits & RADV_CMD_FLAG_XCLIPSE_DRAIN_BEFORE_TS) {
++            radeon_begin(cs);
++            if (!is_mec) {
++               radeon_event_write(V_028A90_VS_PARTIAL_FLUSH);
++               radeon_event_write(V_028A90_PS_PARTIAL_FLUSH);
++            }
++            radeon_event_write(V_028A90_CS_PARTIAL_FLUSH);
++            radeon_end();
++
++            *rgp_flush_bits |=
++               AC_RGP_FLUSH_VS_PARTIAL_FLUSH | AC_RGP_FLUSH_PS_PARTIAL_FLUSH | AC_RGP_FLUSH_CS_PARTIAL_FLUSH;
++         }
++
+          assert(flush_cnt);
+          (*flush_cnt)++;
+ 
