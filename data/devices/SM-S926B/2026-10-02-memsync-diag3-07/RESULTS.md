@@ -7,9 +7,9 @@ NOT TESTED abaixo descreve somente aquele checkpoint, não o estado atual do Cup
 Data: 2026-10-02. SM-S926B / Xclipse 940, Android 16 (`S926BXXSHDZH3`), ADB uid 2000, sem root
 (`su` ausente, `dmesg` negado). Mesa `26.3.0-devel` `e1f3f372` + **0001–0019**. Addon **diag3**
 fora da série de produção. Documentos:
-[memória/sync](../../../../docs/memory-sync-investigation.md) ·
-[JimVulkan × Quasar](../../../../docs/jimvulkan-xclipse-comparison.md) ·
-[portabilidade 530/920](../../../../docs/xclipse-530-920-portability-map.md).
+[memória/sync](../../../../archive/documentation/investigations/memory-sync-investigation.md) ·
+[JimVulkan × Quasar](../../../../docs/references/jimvulkan-xclipse-comparison.md) ·
+[portabilidade 530/920](../../../../docs/references/xclipse-530-920-portability-map.md).
 
 ## Resultado e classificação
 
@@ -105,5 +105,5 @@ alterados aqui.
 
 ## 7. Próximo passo
 
-Ver §8 do [documento de investigação](../../../../docs/memory-sync-investigation.md#8-próximo-experimento-só-pela-evidência).
+Ver §8 do [documento de investigação](../../../../archive/documentation/investigations/memory-sync-investigation.md#8-próximo-experimento-só-pela-evidência).
 Primeiro, Cuphead e GTA com diag3 e o mesmo jogo com o driver Samsung. Só depois o A/B diag3-avail.

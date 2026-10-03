@@ -7,11 +7,16 @@ original names and hashes outside this active source directory.
 See the [repository overview](../README.md), [current status](../PORT_STATUS.md)
 and [build guide](BUILDING.md).
 
+Active work is [Cuphead 0.2.3 visual](../docs/investigations/cuphead-0.2.3/README.md).
+Use the [technical index](docs/README.md), [scripts](scripts/README.md),
+[probes](tools/README.md) and [tests](tests/README.md). Old bring-up narratives
+have moved to [archive/documentation](../archive/documentation/README.md).
+
 ## Graphics driver (RADV + ACO)
 
 The working graphics ICD is Mesa `e1f3f372` (26.3.0-devel) plus the patch
 series in [`radv-integration/mesa-26.3-devel/`](radv-integration/mesa-26.3-devel/README.md)
-(0001–0016). It does not use the Quasar compiler: shaders go through ACO.
+(0001–0022; 0023 is a separate proposal). It does not use the Quasar compiler: shaders go through ACO.
 Evidence and the per-milestone account are in
 [`docs/graphics-evidence.md`](docs/graphics-evidence.md); the 940's register
 layout, field by field, is in

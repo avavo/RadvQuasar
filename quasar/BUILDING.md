@@ -10,6 +10,12 @@ Novos outputs e relatórios devem sempre usar nomes inéditos.
 
 ## Build diagnóstico atual — diag6-hang, separado da produção22
 
+> Atualização de continuidade em 2026-10-03: o pacote visual corrente é
+> [visual1, exclusivo do Cuphead](radv-integration/mesa-26.3-devel/cuphead-visual1-20261003/README.md),
+> sobre 0022 + diag6, com banner `diag6-visual1`. ZIP compilado/empacotado na
+> sessão anterior, teste no jogo sem registro. O bloco diag6 abaixo é sua base,
+> não uma instrução para substituir o addon visual1 ou aplicar 0023 proposto.
+
 Cuphead0022 falhou; este pacote é instrumentação, não fix.
 Aplicar diag3 + observerdiag5 + `memsync-diag6-20261002/gpu-submit-report.patch`.
 `verify-diag-addon.py <mesa> <fresh.json> --addon diag6-hang --production-count 22`

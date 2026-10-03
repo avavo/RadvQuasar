@@ -115,7 +115,7 @@ mostra `rsrc1=0x002c0001` (`MEM_ORDERED=0`) e continua correto.
 `add1_64.spv` tem o mesmo hash da rodada anterior: o shader não mudou; o que
 mudou é a base Mesa, o patch e o ICD. Fonte Mesa: snapshot oficial
 26.3.0-devel `e1f3f372` (a tag 26.3.0 ainda não existe no upstream — ver
-[radv-integration/mesa-26.3-devel/README.md](../../../quasar/radv-integration/mesa-26.3-devel/README.md)),
+[radv-integration/mesa-26.3-devel/README.md](../../../../quasar/radv-integration/mesa-26.3-devel/README.md)),
 NDK r29, `aarch64-linux-android34`, glslang 16.6.0
 (`82BF434E69B9BB4829DE7E2B4BC2C5E7A7861E53D66CF75E5CC70F5F694A8D9B`).
 
@@ -148,4 +148,3 @@ satisfeito em `requiresDeviceValidation`/`gpuTested`.
 - wave32.
 - UBOs, offsets dinâmicos, arrays de descriptors, LDS, scratch, barriers,
   atomics, controle de fluxo, imagens, graphics, WSI, CTS.
-

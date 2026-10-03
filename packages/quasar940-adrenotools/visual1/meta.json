@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 visual1 — draw isolation",
+  "description": "Diagnostic only for the Cuphead visual investigation (0.2.3): Mesa 26.3.0-devel + 0001-0022 + diag6 recorder/GPU reports + visual1 draw isolation (skip/dump draws by fragment shader id from a control file). Serializes submissions like diag6. Not a fix.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.3-visual1",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel / 0022 + diag6 + visual1",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

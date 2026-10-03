@@ -1,8 +1,8 @@
 # `packages/` — on-device test packages
 
-- [`quasar940-adrenotools/`](quasar940-adrenotools/README.md) — current v0.1.7
-  packaging r2 metadata, unique ID `Quasar-v0.1.7-0017-r2`; validated 0017 SO
-  unchanged. ZIP updated in Downloads with a recoverable backup.
+- [`quasar940-adrenotools/`](quasar940-adrenotools/README.md) — active metadata
+  and delivery index: production0022, diag6 and Cuphead visual1. Older r2/
+  0017–0019 entries are historical; a ZIP in Downloads is not proof of loading.
 - `radv_xclipse_s24_package/` — ADB test package (`bin/`, `etc/`, `hw/`,
   `scripts/`, `meta.json`). See its `README.md` and `scripts/verify.sh`.
 - `radv-xclipse940-eden-fixed/` — Eden/loader test fixture

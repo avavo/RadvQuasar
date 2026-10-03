@@ -1,7 +1,12 @@
 # `archive/` — non-canonical history (kept for provenance)
 
 Do not link to these files as current evidence. Canonical docs live in
-`/docs`, `/reports`, `/source-analysis`, and `/radv-xclipse940/docs`.
+`/docs`, `/quasar/docs` and `/data/devices`. The current summary is
+[docs/current-status.md](../docs/current-status.md).
+
+- [documentation/](documentation/README.md) — archived architecture chapters,
+  status/roadmaps, old module bring-up and investigation narratives, moved in
+  2026-10-03 to keep active documentation focused. Data evidence is not deleted.
 
 - `legacy-notes/` — flat `00_*`–`53_*` note files previously in the repo root.
   Superseded by `docs/` chapters and `PORT_STATUS.md`.

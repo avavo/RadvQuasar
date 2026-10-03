@@ -1,0 +1,53 @@
+{
+  "date": "2026-10-03",
+  "scope": "documentation_and_repository_structure",
+  "input_head": "87530a30d7a1b03b82326d25691537f301ec6aaf",
+  "inventory_tracked_paths": 133034,
+  "physically_relocated_original_files": 48,
+  "navigation": {
+    "documents": 33,
+    "local_links_checked": 265,
+    "broken": 0
+  },
+  "owned_working_documents": {
+    "documents": 300,
+    "local_links_checked": 1365,
+    "broken": 0
+  },
+  "host_tests": {
+    "status": "PASS",
+    "tests": 51,
+    "full_legacy_suite_claimed_pass": false
+  },
+  "python_syntax": {
+    "status": "PASS",
+    "files": 3
+  },
+  "migration_targets": {
+    "status": "PASS",
+    "aliases": 76
+  },
+  "visual1_replay": {
+    "status": "PASS",
+    "production_patches": 22,
+    "diagnostic_patches": 4,
+    "compared_source_paths": 114,
+    "external_source_modified": false
+  },
+  "historical_txt_report_normalized_bytes": "UNCHANGED",
+  "raw_readbacks_logs_manifests_modified": false,
+  "driver_source_modified": false,
+  "mirror": "junction_to_canonical_workspace",
+  "gpu_tested_this_round": false,
+  "game_tested_this_round": false,
+  "visual_fix_proven": false,
+  "milestone_0_2_3": "OPEN",
+  "new_commit_or_push_during_documentation_round": false,
+  "limitations": [
+    "Local Markdown targets only; remote URLs and headings are not validated.",
+    "Historical prose was archived with notices and rebased links, not asserted as current state.",
+    "Two historical RESULTS documents had navigation-only changes.",
+    "Host/replay success is not GPU or Cuphead validation.",
+    "Legacy build fixtures and third-party source paths were preserved."
+  ]
+}

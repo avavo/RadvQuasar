@@ -232,7 +232,7 @@ Um resultado só entra como execução real quando existe contexto, ação obser
 
 ## Referências locais
 
-- `docs/00-project-scope.md` — escopo e terminologia.
+- `archive/documentation/architecture/00-project-scope.md` — escopo e terminologia históricos.
 - `source-analysis/selected-paths.md` — caminhos Samsung já mapeados.
 - `source-analysis/new-results-paths.md` — caminhos do novo pacote.
 - `ROADMAP.md` — fases e critérios de saída.
