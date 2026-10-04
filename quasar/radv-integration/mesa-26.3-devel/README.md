@@ -6,8 +6,8 @@ Base exata: `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`, Mesa
 ## Série consolidada: 0001–0022
 
 Produção e addons são separados. 0020/0021 corrigem capacidades ACO;
-0022 corrige as tabelas de formato do vertex prolog. O hang e o glitch do Cuphead
-foram resolvidos depois pelos propostos 0023 e 0024, entregues juntos no
+0022 corrige as tabelas de formato do vertex prolog. O hang foi contornado e o glitch do Cuphead
+corrigido pelos propostos 0023 e 0024, entregues juntos no
 [visual5](../../../packages/quasar940-adrenotools/visual5/README.md).
 
 - [0023 proposto](fix-hang-940-20261003/README.md): workaround recebido no
@@ -17,9 +17,9 @@ foram resolvidos depois pelos propostos 0023 e 0024, entregues juntos no
   Wrapper do Winlator, para a camada BCn e o Wrapper manterem BC1–BC3 nativos. Corrige o
   glitch do Cuphead com DXVK 2.x; validado no jogo com o visual5 (0022+0023+0024).
 - [0025 proposto](geometry-ngg-only-20261004/README.md): geometria NGG/streamout,
-  rings HS/GS, queries e wave32 do 940. Pacote geom1 = visual5 + 0025;
-  DXVK 9/9, geometria 8/10, 220/220 Quasar 0019, jogos NOT TESTED.
-  Dois streams e tess+GS grande OPEN; wave64 não é fallback seguro.
+  rings HS/GS, queries, wave32 e alinhamento LDS do 940. Pacote geom2 = visual5 + 0025 revisado;
+  DXVK 9/9, geometria 10/10, 220/220 Quasar 0019, jogos locais NOT TESTED nesta rodada.
+  Dois streams e tess+GS grande corrigidos; wave64 não é fallback seguro.
 - [visual1](cuphead-visual1-20261003/README.md)–[visual4](cuphead-visual4-20261003/README.md):
   diagnósticos da bisseção do Cuphead sobre 22+diag6, já concluída; substituídos pelo
   visual5.
@@ -110,9 +110,9 @@ Build options: those of `../../scripts/build-jim-radv-reference.ps1`, plus
 árvore externa, sem compilar/executar GPU. Não omitir patches apenas porque
 um pacote anterior funcionou em outro aparelho.
 
-O replay estendido de geom1 acrescenta 0023, 0024 e 0025, nessa ordem:
-**25 patches/108 arquivos PASS**, comparado com `mesa263-visual5-src`.
-[Manifest](../../../data/devices/SM-S926B/2026-10-04-geometry-0025-15/replay-geom1.json).
+O replay estendido de geom2 (`--through 25`) acrescenta 0023, 0024 e 0025, nessa ordem:
+**25 patches/109 arquivos PASS**, comparado com `mesa263-visual5-src`.
+[Manifest](../../../data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/replay-geom2.json).
 Propostas não são acrescentadas automaticamente à lista padrão ao fazer commit.
 
 [0022 e controles](../../../data/devices/SM-S926B/2026-10-02-vertex-prolog-11/RESULTS.md),
@@ -123,8 +123,8 @@ Propostas não são acrescentadas automaticamente à lista padrão ao fazer comm
 - 0007 tinha bit-position incorreto; 0016 estabelece o layout940 correto.
 - `RADV_XCLIPSE_RSRC4GS=11` continua controle opcional, não fix demostrado.
 - Não inferir estado atual de source/build externo de um relatório antigo:
-  `mesa263-visual5-src` contém geom1 na conferência de 2026-10-04;
-  `mesa263-p71b-src` ainda contém diagnósticos, não produção22/geom1 puros.
+  `mesa263-visual5-src` contém geom2 na conferência de 2026-10-04;
+  `mesa263-p71b-src` ainda contém diagnósticos, não produção22/geom2 puros.
 - 220/220 é comparação Quasar; 210/220 é contra stock.
 - Estabilidade/CTS/compatibilidade geral continuam abertas.
 

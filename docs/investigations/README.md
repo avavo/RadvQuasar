@@ -14,8 +14,11 @@ logs e resultados permanecem por dispositivo/sessão.
 ## Ativa
 
 - **0.2.5 — geometria/compatibilidade:** [0025](../../quasar/radv-integration/mesa-26.3-devel/geometry-ngg-only-20261004/README.md),
-  [sondas e limites](../../data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md).
-  9/9 DXVK, 8/10 geometria, 220/220 Quasar; jogos ainda não testados com geom1.
+  [sondas e limites](../../data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md).
+  Geom2: 9/9 DXVK, 10/10 geometria, 220/220 Quasar; jogos locais não testados nesta rodada.
+- [RDR2 / Vulkan — auditoria estática](rdr2-vulkan/README.md): FAIL externo
+  relatado em geom1 e geom2, causa OPEN. Caminho GFX e bugs anteriores cruzados;
+  sem execução local, sem patch especulativo, teste local posterior.
 - 0.2.4: o [roadmap](../../ROADMAP.md) registra relato positivo dos jogos
   previstos com o ID Samsung. BC4–BC7 e o alias KHR da camada BCn antiga
   continuam limites técnicos, não foram corrigidos pelo 0025.

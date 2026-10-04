@@ -13,16 +13,21 @@ não se amplia por resultados recebidos de outros jogos.
 | 0023 hang | Proposto; GTA SA/S721B e Cuphead/S926B validados | Numerar na série; medir o custo de FPS |
 | **0.2.3 Cuphead visual** | **Resolvido no driver (0024, visual5)** | Numerar 0024 na série |
 | 0.2.4 problemas compartilhados | Coberto pela 0.2.3 (relato do usuário: os jogos previstos funcionaram com o ID Samsung) | BC4–BC7 e alias KHR seguem como defeitos da camada BCn dos launchers |
-| **0.2.5 compatibilidade ampliada** | **Primeira etapa: geom1 / 0025 proposto** | Sondas DXVK 9/9, geometria 8/10, 220/220 Quasar 0019. Jogos NOT TESTED; `gs_streams` em wave32 (dados/query0) e tess + GS instanciado grande OPEN. [Resultados](data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md) |
+| **0.2.5 compatibilidade ampliada** | **Geometria: geom2 / 0025 revisado** | Sondas DXVK 9/9, geometria 10/10, 220/220 Quasar 0019. Dois casos pendentes corrigidos com alinhamento LDS; jogos locais NOT TESTED nesta rodada. Vulkan 1.4 medido, 227 extensões OPEN (223/209). [Resultados](data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md) |
 | CTS e estabilidade geral | Em aberto | Validação por recursos/cenários, não inferida de screenshots |
 
 ## 0.2.5 — próximos critérios
 
-1. Validar geom1 em jogos, incluindo rechecagem de Cuphead/GTA e DXVK 1.10.x;
+1. Validar geom2 em jogos, incluindo rechecagem de Cuphead/GTA e DXVK 1.10.x;
    registrar cenário e desempenho, sem transferir o PASS do visual5.
-2. Fechar os dois limites de geometria com sondas e controle stock.
+2. Dois limites de geometria fechados com sondas e controle stock. Resolver
+   o contrato de 227 extensões com lista nominal e compatibilidade do Wrapper,
+   sem anunciar suporte fictício ou inferir CTS da API reportada.
 3. Manter a regressão 220/220 Quasar; ampliar a matriz conforme novos caminhos
    forem exercitados. Não inferir DX12/Vulkan geral, mesh/task ou CTS destes testes.
+4. RDR2/Vulkan: FAIL relatado externamente em geom1/geom2, causa OPEN.
+   [Auditoria estática](docs/investigations/rdr2-vulkan/README.md) concluída;
+   capturar o primeiro erro no teste local quando o jogo estiver instalado.
 
 `RADV_XCLIPSE_GE_WAVE64=1` é A/B, não recomendação de uso: pode restaurar o hang
 de GS comum. A milestone não está concluída.

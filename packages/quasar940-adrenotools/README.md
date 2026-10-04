@@ -8,7 +8,8 @@ o driver são ações distintas da sua existência em Downloads.
 | --- | --- | --- |
 | 0022 / v0.2.2 | Série consolidada; Cuphead puro falhou | [Evidência](../../data/devices/SM-S926B/2026-10-02-vertex-prolog-11/RESULTS.md) |
 | diag6-hang | Diagnóstico; progresso de gameplay registrado, não fix isolado | [Metadados](diag6-hang/meta.json) / [resultados](../../data/devices/SM-S926B/2026-10-02-gpu-report-12/RESULTS.md) |
-| **geom1 / v0.2.5** | **Pacote de teste mais recente.** visual5 + 0025: 9/9 DXVK, 8/10 geometria, 220/220 Quasar 0019; **jogos NOT TESTED** | [Guia](geom1/README.md) / [resultados](../../data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md) |
+| **geom2 / v0.2.5** | **Pacote de teste mais recente.** visual5 + 0025 revisado: 9/9 DXVK, 10/10 geometria, 220/220 Quasar 0019; **jogos locais NOT TESTED nesta rodada**. RDR2 externo FAIL/OPEN. Vulkan 1.4 medido; 227 extensões OPEN (223/209) | [Guia](geom2/README.md) / [fechamento](../../data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md) |
+| geom1 / v0.2.5 | Histórico anterior ao fix LDS: 8/10 geometria | [Guia](geom1/README.md) / [resultados](../../data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md) |
 | **visual5 / v0.2.3** | **Validado no Cuphead.** 0022 + 0023 (hang) + 0024 (driverID Samsung sob o Wrapper): correto e sem DEVICE_LOST na janela registrada; regressão 220/220 | [Guia](visual5/README.md) / [resultados](../../data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md) |
 | visual1–visual4 | Diagnósticos da bisseção do Cuphead (omissão/dump, estado/descriptors, constantes, textura); substituídos pelo visual5 | [visual1](visual1/README.md), [visual2](visual2/README.md), [visual3](visual3/README.md), [visual4](visual4/README.md) |
 | 0023 proposto | Workaround de hang; entra no visual5 | [Patch e validação](../../quasar/radv-integration/mesa-26.3-devel/fix-hang-940-20261003/README.md) |

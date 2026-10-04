@@ -8,9 +8,11 @@ See the [repository overview](../README.md), [current status](../PORT_STATUS.md)
 and [build guide](BUILDING.md).
 
 Milestone [0.2.3 (Cuphead visual)](../docs/investigations/cuphead-0.2.3/README.md) is fixed in the driver (0024, package visual5).
-Current work is **0.2.5 geometry**, test package geom1 = visual5 + proposed 0025:
-[9/9 DXVK probes, 8/10 geometry, 220/220 Quasar regression](../data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md).
-No game validation with geom1; multi-stream GS and large instanced tess+GS remain OPEN.
+Current work is **0.2.5 geometry**, test package geom2 = visual5 + revised 0025:
+[9/9 DXVK probes, 10/10 geometry, 220/220 Quasar regression](../data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md).
+Multi-stream GS and large instanced tess+GS fixed by 8-byte LDS alignment.
+No local game validation with geom2 this session; external RDR2 FAIL, cause OPEN.
+Vulkan 1.4 measured; 227-extension contract OPEN (223 ICD / 209 Wrapper).
 Use the [technical index](docs/README.md), [scripts](scripts/README.md),
 [probes](tools/README.md) and [tests](tests/README.md). Old bring-up narratives
 have moved to [archive/documentation](../archive/documentation/README.md).

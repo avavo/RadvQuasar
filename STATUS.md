@@ -13,8 +13,11 @@ Atualizado em 2026-10-04. A autoridade de navegação vigente é
 | Patch 0023 | Proposto; GTA SA/S721B e Cuphead/S926B validados |
 | 0.2.3 Cuphead visual | **Resolvido no driver**: 0024 (proposto), driverID Samsung sob o Wrapper; Cuphead correto no Ludashi de fábrica |
 | Pacote validado no Cuphead | v0.2.3 / visual5 = 0022 + 0023 + 0024; regressão 220/220, AHB 14/14 |
-| **0.2.5 / pacote de teste geom1** | **visual5 + 0025 proposto**; DXVK 9/9, geometria 8/10, 220/220 contra Quasar 0019; jogos NOT TESTED |
-| Limites do 0025 | Dois streams em wave32 (dados/query0), tess+GS instanciado grande; mesh/task não validados |
+| **0.2.5 / pacote de teste geom2** | **visual5 + 0025 revisado**; DXVK 9/9, geometria 10/10, 220/220 contra Quasar 0019; jogos locais NOT TESTED nesta rodada |
+| Fechamento do 0025 | Dois streams e tess+GS grande corrigidos: alinhamento LDS de 8 bytes; 20/20 repetições por caso, sem erros novos GPU |
+| API / extensões | Vulkan 1.4.363 no ICD e Wrapper; 227 OPEN: ICD 223, Wrapper Ludashi 209 |
+| RDR2 Vulkan | FAIL externo em geom1/geom2; causa OPEN. [Revisão estática](docs/investigations/rdr2-vulkan/README.md); sem execução local |
+| Limites restantes | Jogos/FPS, mesh/task, combinações não exercitadas e CTS não validados |
 | visual1–4 | Instrumentos de diagnóstico da bisseção; substituídos pelo visual5 |
 | CTS / estabilidade geral | Não concluídos |
 
@@ -24,8 +27,8 @@ do Samsung, emulam BC1–BC3 de um jeito que quebra o upload do DXVK 2.x. Penden
 KHR dela causa page fault no stock. [Resultados](data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md).
 
 [Investigação e limites](docs/investigations/cuphead-0.2.3/README.md) ·
-[0025 e evidência](data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md) ·
+[0025 e evidência](data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md) ·
 [histórico deste arquivo](archive/documentation/status/STATUS-through-2026-10-02.md).
 
-Wave32 de geometria é o default do geom1. `RADV_XCLIPSE_GE_WAVE64=1` serve
+Wave32 de geometria é o default do geom2. `RADV_XCLIPSE_GE_WAVE64=1` serve
 para A/B: pode restaurar o hang de GS comum e não é fallback seguro para jogos.

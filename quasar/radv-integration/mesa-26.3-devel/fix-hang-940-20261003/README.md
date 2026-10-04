@@ -1,6 +1,6 @@
 # 0023 (PROPOSTO) — workaround do hang de GPU do Xclipse 940 em jogos
 
-**PROVEN no SM-S721B com GTA San Andreas. Cuphead/SM-S926B ainda NÃO TESTADO.**
+**PROVEN nas janelas registradas: GTA San Andreas/SM-S721B e Cuphead/SM-S926B.**
 Proposta do colaborador (Soula), para o mantenedor revisar e numerar.
 
 Aplicar depois de 0001–0022, sobre Mesa `e1f3f372`:
@@ -45,12 +45,18 @@ O driver imprime `radv: Xclipse 940 hang workaround mode=N` uma vez por processo
 [Evidência](../../../../data/devices/SM-S721B/2026-10-03-gtasa-hang/RESULTS.md) ·
 [Análise completa](../../../docs/gpu-hang-hipotesis-20261003.md)
 
+Validação posterior no SM-S926B: cerca de seis minutos de Cuphead com o
+visual5 (0022 + 0023 + 0024), sem DEVICE_LOST e sem diag6.
+[Resultado de 2026-10-03](../../../../data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md).
+Não comprova estabilidade ilimitada nem valida o geom2/RDR2.
+
 ## Limites
 
 - **Custo:** o modo 1 serializa cada draw e cada dispatch. Em GTA SA não se nota, porque o jogo é
   limitado a 26 fps, mas em jogos pesados e limitados por GPU pode custar vários ms por frame.
   Não foi medido.
-- **Validação:** só foi validado com GTA SA no SM-S721B. Falta Cuphead e o SM-S926B.
+- **Validação:** janelas de GTA SA/S721B e Cuphead/S926B; outros cenários,
+  jogos e estabilidade prolongada continuam abertos.
 - **Natureza do fix:** é um workaround. Ainda não está isolado *qual* draw ou estado anterior faz o
   `RELEASE_MEM` se perder. O modo 2, mais barato, não basta: os command buffers sem draw que
   travaram no teste C (só a sequência de fim de CB) indicam que o problema depende de trabalho

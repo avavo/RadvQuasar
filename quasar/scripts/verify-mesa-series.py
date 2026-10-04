@@ -31,6 +31,11 @@ SERIES = [
     "delay-capability-20261002/0021-honor-delay-alu-capability.patch",
     "vertex-prolog-desc-20261002/0022-vertex-prolog-descriptor-formats.patch",
 ]
+PROPOSED = [
+    "fix-hang-940-20261003/0023-xclipse940-hang-wa.patch",
+    "wrapper-driver-id-20261003/0024-xclipse-wrapper-samsung-driver-id.patch",
+    "geometry-ngg-only-20261004/0025-xclipse940-ngg-only-geometry.patch",
+]
 
 
 def verify(source):
@@ -95,7 +100,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--through", type=int, choices=(22, 23, 24, 25), default=22,
+                        help="Include proposed patches through this number (default: consolidated 22)")
     args = parser.parse_args()
+    SERIES.extend(PROPOSED[:args.through - 22])
     result = verify(args.source)
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(f"mesa_series=PASS patches={len(SERIES)} files={len(result['files_lf_sha256'])}")

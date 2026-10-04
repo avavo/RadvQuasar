@@ -351,6 +351,15 @@ diff --git a/src/amd/vulkan/radv_shader.h b/src/amd/vulkan/radv_shader.h
     } hw;
  
     /* Misc values included as part of the cache key */
+diff --git a/src/amd/vulkan/radv_shader_info.c b/src/amd/vulkan/radv_shader_info.c
+--- a/src/amd/vulkan/radv_shader_info.c
++++ b/src/amd/vulkan/radv_shader_info.c
+@@ -1332,4 +1332,4 @@ gfx10_get_ngg_info(const struct radv_compiler_info *compiler_info, struct radv_shader_info *es_info,
+    out->max_vert_out_per_gs_instance = info.max_vert_out_per_gs_instance;
+    out->ngg_emit_size = info.ngg_out_lds_size;
+-   out->esgs_ring_size = info.esgs_lds_size * 4;
++   out->esgs_ring_size = align(info.esgs_lds_size * 4, compiler_info->hw.gfx11_ge ? 8 : 4);
+    out->prim_amp_factor = gs_info ? gs_info->gs.vertices_out : 1;
 diff --git a/src/amd/vulkan/radv_shader_args.c b/src/amd/vulkan/radv_shader_args.c
 --- a/src/amd/vulkan/radv_shader_args.c
 +++ b/src/amd/vulkan/radv_shader_args.c

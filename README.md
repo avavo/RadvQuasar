@@ -21,11 +21,12 @@ evidência no hardware. Não é um ICD de produção nem um driver certificado C
   corrige o Cuphead no Ludashi de fábrica, sem editar o launcher.
 - **0023** (proposto, workaround de hang do 940): validado em GTA SA/SM-S721B e,
   no visual5, em 6 min de Cuphead/SM-S926B sem DEVICE_LOST, sem precisar do diag6.
-- **Trabalho ativo: 0.2.5 / geom1 = visual5 + 0025 proposto.** Geometria NGG,
+- **Trabalho ativo: 0.2.5 / geom2 = visual5 + 0025 revisado.** Geometria NGG,
   streamout, rings HS/GS e queries corrigidos no subconjunto das sondas:
-  DXVK 9/9, geometria 8/10, regressão 220/220 contra Quasar 0019. **Sem teste
-  em jogos.** Dois streams em wave32 e tess+GS instanciado grande continuam
-  OPEN; mesh/task e CTS não validados. Wave64 é controle diagnóstico que
+  DXVK 9/9, geometria 10/10, regressão 220/220 contra Quasar 0019. **Sem teste
+  local em jogos nesta rodada.** Dois streams e tess+GS grande corrigidos por alinhamento LDS.
+  Vulkan 1.4.363 medido no ICD/Wrapper; 227 extensões OPEN (223/209 medidos).
+  Mesh/task e CTS não validados. Wave64 é controle diagnóstico que
   pode reintroduzir hang, não fallback geral.
 
 ## Comece por aqui
@@ -33,8 +34,9 @@ evidência no hardware. Não é um ICD de produção nem um driver certificado C
 | Preciso de… | Documento |
 | --- | --- |
 | Resumo vigente | [Estado atual](docs/current-status.md) |
-| 0.2.5 geometria (em teste) | [Patch 0025](quasar/radv-integration/mesa-26.3-devel/geometry-ngg-only-20261004/README.md) e [resultados](data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md) |
+| 0.2.5 geometria (em teste) | [Patch 0025](quasar/radv-integration/mesa-26.3-devel/geometry-ngg-only-20261004/README.md) e [fechamento geom2](data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md) |
 | Cuphead 0.2.3 (resolvido) | [Investigação](docs/investigations/cuphead-0.2.3/README.md) e [resultados](data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md) |
+| RDR2 Vulkan (FAIL externo, causa OPEN) | [Revisão do caminho GFX](docs/investigations/rdr2-vulkan/README.md); teste local posterior |
 | Marcos e cronologia preservada | [PORT_STATUS](PORT_STATUS.md) |
 | Compilar / reproduzir | [Build guide](quasar/BUILDING.md) e [série Mesa](quasar/radv-integration/mesa-26.3-devel/README.md) |
 | Código e ferramentas | [Módulo ativo](quasar/README.md) |

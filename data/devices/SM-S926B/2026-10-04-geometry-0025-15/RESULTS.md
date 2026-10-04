@@ -1,5 +1,9 @@
 # 0.2.5 — geometria do 940 (0025), SM-S926B, 2026-10-04
 
+**Snapshot geom1:** os dois FAIL abaixo foram corrigidos depois no
+[fechamento geom2](../2026-10-04-geometry-0025-closure-16/RESULTS.md).
+Números e logs desta rodada preservados sem reclassificação retroativa.
+
 Alvo da 0.2.5: compatibilidade ampliada (DXVK ≤ 2.0, DX11, DX12, Vulkan). Esta rodada
 cobre o que o D3D10/11 usa além do VS/PS: stream output, geometry shaders, tessellation,
 DrawAuto e queries. Patch: [0025](../../../../quasar/radv-integration/mesa-26.3-devel/geometry-ngg-only-20261004/README.md).

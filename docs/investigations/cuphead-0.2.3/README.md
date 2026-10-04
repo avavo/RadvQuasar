@@ -8,8 +8,8 @@ Esta milestone é exclusiva do Cuphead. Não inclui diag7, outros jogos nem uma
 nova investigação geral de DEVICE_LOST. A proposta de patch **0023** de hang
 é diferente da milestone **0.2.3**: foi testada no Cuphead dentro do visual5,
 mas permanece fora da lista consolidada 0001–0022. A etapa atual é
-[0.2.5 / geom1](../../../data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md),
-ainda sem teste em jogos; não transferir automaticamente a validação do visual5.
+[0.2.5 / geom2](../../../data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md),
+ainda sem teste local em jogos nesta rodada; não transferir automaticamente a validação do visual5.
 
 ## Resultado (2026-10-03)
 
@@ -181,4 +181,4 @@ da 0.2.3. A causa e a correção foram estabelecidas no resultado de fechamento.
    background e partículas, mais regressões fundamentais do caminho alterado.
 
 O estado OPEN descrito na retomada foi superado pelo fechamento do visual5.
-Não se transfere esse resultado para todos os jogos nem para o geom1.
+Não se transfere esse resultado para todos os jogos nem para geom1/geom2.

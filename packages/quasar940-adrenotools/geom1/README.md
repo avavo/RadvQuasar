@@ -1,5 +1,8 @@
 # v0.2.5-geom1 — pacote de teste de geometria
 
+**Histórico:** substituído pelo [geom2](../geom2/README.md), que corrige os
+dois casos restantes por alinhamento LDS. Os números abaixo pertencem ao geom1.
+
 `AMD_RADV_Quasar_v0.2.5_geom1.zip`: `meta.json` + `vulkan.quasar.so` na raiz.
 **Jogos NOT TESTED** nesta build. Não substitui a evidência do visual5 no Cuphead.
 

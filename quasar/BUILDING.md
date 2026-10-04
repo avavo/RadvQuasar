@@ -8,24 +8,32 @@ selecionado por `-MesaSource`, `-MesaArchive` e `-MesaBuild`. O NDK padrão é
 `C:\Users\usuario\android-ndk-r29` via `$env:USERPROFILE/android-ndk-r29`.
 Novos outputs e relatórios devem sempre usar nomes inéditos.
 
-## Build de teste mais recente — v0.2.5-geom1
+## Build de teste mais recente — v0.2.5-geom2
 
-Atualizado em 2026-10-04. [Pacote geom1](../packages/quasar940-adrenotools/geom1/README.md)
+Atualizado em 2026-10-04. [Pacote geom2](../packages/quasar940-adrenotools/geom2/README.md)
 = visual5 abaixo + [0025](radv-integration/mesa-26.3-devel/geometry-ngg-only-20261004/README.md).
 Aplicar o 0025 **depois** de 0023/0024, sem diag6/visual1–4; compilar com as
-mesmas opções e empacotar com o `meta.json` do geom1.
+mesmas opções e empacotar com o `meta.json` do geom2. O 0025 revisado acrescenta
+alinhamento de 8 bytes ao ring ESGS no 940; não reaplicar o patch inteiro sobre geom1.
 
 O replay estendido da lista `SERIES` de `scripts/verify-mesa-series.py` com
-0023, 0024 e 0025, nessa ordem, deu **25 patches/108 arquivos PASS**:
-[manifest](../data/devices/SM-S926B/2026-10-04-geometry-0025-15/replay-geom1.json).
+0023, 0024 e 0025, nessa ordem, deu **25 patches/109 arquivos PASS**:
+[manifest](../data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/replay-geom2.json).
 O comando padrão continua verificando somente os 22 consolidados; não deve
-ser usado sem extensão para aprovar uma fonte que contém 0025.
+ser usado sem extensão para aprovar uma fonte que contém 0025:
+
+```powershell
+python quasar/scripts/verify-mesa-series.py <mesa-source> <output.json> --through 25
+```
+
+Comando a partir da raiz do repositório; não exige alteração manual de `SERIES`.
 Fonte conferida nesta máquina: `Temp/quasar-external-refs/mesa263-visual5-src`;
 build associado: `build-mesa263-visual5`. O cache `mesa263-p71b-src` ainda
-contém diagnósticos, não representa o geom1.
+contém diagnósticos, não representa o geom2.
 
-Sondas DXVK 9/9, geometria 8/10; 220/220 contra Quasar 0019. Jogos/FPS
-**NOT TESTED**. Dois streams e tess+GS grande continuam OPEN.
+Sondas DXVK 9/9, geometria 10/10; 220/220 contra Quasar 0019. Jogos/FPS locais
+**NOT TESTED nesta rodada**; RDR2 externo FAIL/OPEN. Dois streams e tess+GS grande passam em wave32.
+Vulkan 1.4.363 medido; 227 extensões OPEN: 223 ICD / 209 Wrapper Ludashi.
 `RADV_XCLIPSE_GE_WAVE64=1` é A/B e pode restaurar hang, não fallback seguro.
 
 ## Build validado no Cuphead — v0.2.3 / visual5 (0022 + 0023 + 0024)
@@ -39,7 +47,7 @@ Pacote: [visual5](../packages/quasar940-adrenotools/visual5/README.md).
    [`fix-hang-940-20261003/0023-xclipse940-hang-wa.patch`](radv-integration/mesa-26.3-devel/fix-hang-940-20261003/README.md)
    e
    [`wrapper-driver-id-20261003/0024-xclipse-wrapper-samsung-driver-id.patch`](radv-integration/mesa-26.3-devel/wrapper-driver-id-20261003/README.md).
-4. Conferir com o verificador estendido (`SERIES` + 0023 + 0024): o replay deve dar
+4. Conferir com o verificador estendido (`--through 24`): o replay deve dar
    24 patches PASS. O manifest da entrega está em
    [`replay-visual5.json`](../data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/replay-visual5.json).
 5. Usar as mesmas opções `meson setup` da produção ([build-manifest](../data/devices/SM-S926B/2026-10-01-p71b-confirm-01/raw/build-info/build-manifest.txt)), copiar

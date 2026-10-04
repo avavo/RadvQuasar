@@ -6,7 +6,8 @@ em `archive/documentation/`, separados da leitura do dia a dia.
 | Procurando | Entrada |
 | --- | --- |
 | Estado vigente | [current-status](current-status.md) |
-| 0.2.5 / geom1 (sondas; jogos não testados) | [0025](../quasar/radv-integration/mesa-26.3-devel/geometry-ngg-only-20261004/README.md), [resultados](../data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md) |
+| 0.2.5 / geom2 (sondas; jogos locais não testados) | [0025](../quasar/radv-integration/mesa-26.3-devel/geometry-ngg-only-20261004/README.md), [fechamento](../data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md) |
+| RDR2 / ERR_GFX_STATE (causa OPEN) | [Revisão estática do caminho Vulkan/GFX](investigations/rdr2-vulkan/README.md) |
 | Cuphead 0.2.3 (resolvido) | [Investigação](investigations/cuphead-0.2.3/README.md), [resultados](../data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md) |
 | Investigações | [Índice](investigations/README.md) |
 | Organização e caminhos | [Mapa](repository-layout.md) |

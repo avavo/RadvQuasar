@@ -1,7 +1,7 @@
 # Compatibilidade DXVK — matriz de continuidade
 
 Atualizado em 2026-10-04. Série consolidada 0001–0022; pacote atual v0.2.3/visual5
-(0022 + 0023 + 0024 propostos); pacote de teste v0.2.5-geom1 = visual5 + 0025. Narrativas e matrizes
+(0022 + 0023 + 0024 propostos); pacote de teste v0.2.5-geom2 = visual5 + 0025 revisado. Narrativas e matrizes
 datadas da auditoria P7.2 permanecem no
 [histórico](../../archive/documentation/module/dxvk-compatibility-through-2026-10-02.md).
 Não interpretá-las como estado posterior aos fixes0020/0022.
@@ -21,24 +21,32 @@ execução correta de todos os shaders ou estabilidade do jogo.
 | Vertex prolog/GPL/dynamic input | Casos nativos específicos corrigidos por [0022](../../data/devices/SM-S926B/2026-10-02-vertex-prolog-11/RESULTS.md); não valida todo GPL/EDS |
 | Descriptor buffers/imports | Cobertura do [probe0018](../../data/devices/SM-S926B/2026-10-01-gta-import-va32-03/RESULTS.md), não prova completa de descriptor indexing/update-after-bind |
 | Transform feedback, DrawAuto, queries de XFB/estatística/primitives generated | Com o [0025](../radv-integration/mesa-26.3-devel/geometry-ngg-only-20261004/README.md): xfb, xfb_resume, gs_xfb, draw_auto, pipestats e primgen PASS; antes FAIL (VGT legado inexistente, BO de GDS falhava no submit) |
-| GS/tessellation/geometry streams | Com o 0025: gs_render, tess_render, tess_xfb e tess_gs_small idênticos ao stock; antes hang. OPEN: dois streams em wave32 e tess + GS instanciado > 256 vértices. [Resultados](../../data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md) |
+| GS/tessellation/geometry streams | Com o geom2: dez sondas PASS; dois streams em wave32 e tess + GS instanciado grande corrigidos por alinhamento LDS. [Resultados](../../data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md) |
 | WSI Android nativo/BCn completo | Sem aprovação geral; caminhos Wrapper são distintos |
 | BCn sob o Wrapper do Winlator (DXVK 2.x) | BC1–BC3 nativos e idênticos ao stock com o 0024 (ID Samsung sob o Wrapper); BC4–BC7 seguem emulados pela camada do launcher, com o mesmo defeito de copy2 do stock |
 | synchronization2/timeline/BDA/atomics gerais | Não promovidos a PASS por testes que não os exercitam |
 | Estabilidade/FPS/CTS globais | OPEN |
 
-## 0.2.5 / geom1 — alcance da validação
+## 0.2.5 / geom2 — alcance da validação
 
-Sondas DXVK **9/9**, geometria **8/10**, regressão **220/220 contra Quasar
+Sondas DXVK **9/9**, geometria **10/10**, regressão **220/220 contra Quasar
 0019**. `primgen` usa gabarito nativo (Samsung SKIP); não são dez controles
-stock positivos. Dois streams em wave32 falham nos dados e na query0
-(`4/8` contra `8/8`). Tess+GS instanciado grande também falha nos dados.
+stock positivos. Dois streams e tess+GS grande passam em wave32, com 20/20
+repetições cada; corrigido o alinhamento da leitura de contagens em LDS.
 
 Wave32 de geometria muda o caminho compartilhado dos desenhos; a ausência
 de diferenças nas 220 imagens é evidência delimitada, não garantia para
-DXVK 2.x ou outros jogos. **Jogos e FPS do geom1 NOT TESTED.** Mesh/task,
+DXVK 2.x ou outros jogos. **Jogos e FPS no S926B NOT TESTED nesta sessão.** Mesh/task,
 DX12 e Vulkan gerais não foram validados. `RADV_XCLIPSE_GE_WAVE64=1` é
 diagnóstico: pode restaurar o hang do GS comum, não é fallback recomendado.
+
+Vulkan 1.4.363 medido no ICD e Wrapper. Contrato de 227 extensões OPEN:
+223 no ICD, 209 no Wrapper Ludashi; versão anunciada não prova conformidade CTS.
+RDR2/geom1 e geom2: relato externo em outro aparelho, `ERR_GFX_STATE` em
+Vulkan nativo. Geom2 rodou por mais tempo, mas também falhou: **FAIL relatado,
+causa OPEN**, sem log causal. Não é um teste positivo de DX12/Vulkan.
+[Revisão estática do caminho GFX](../../docs/investigations/rdr2-vulkan/README.md),
+sem dependência de logs externos; teste local posterior.
 
 ## Cuphead 0.2.3 — resolvido
 

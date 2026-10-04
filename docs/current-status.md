@@ -13,13 +13,13 @@ compute restrito, opt-in e fail-closed: [matriz](../quasar/docs/compute-matrix.m
 | --- | --- |
 | Série consolidada | 0001–0022, alvo do verificador padrão |
 | v0.2.3 / visual5 | Série + propostas 0023 (hang) e 0024 (BCn/driverID); Cuphead validado no S926B |
-| **v0.2.5-geom1** | **visual5 + proposta 0025**; sondas no S926B, **jogos NOT TESTED** |
+| **v0.2.5-geom2** | **visual5 + 0025 revisado**; sondas no S926B, **jogos locais NOT TESTED**; RDR2 externo FAIL |
 
 Proposta fora da lista padrão não significa ausência do patch no ZIP.
 [Build](../quasar/BUILDING.md) · [série](../quasar/radv-integration/mesa-26.3-devel/README.md) ·
 [pacotes](../packages/quasar940-adrenotools/README.md).
 
-## Trabalho ativo: 0.2.5, primeira etapa de geometria
+## Trabalho ativo: 0.2.5, fechamento das sondas de geometria
 
 O 940 permanece classificado como GFX10_3 no port, mas os caminhos exercitados
 do geometry engine exigem tratamento GFX11: NGG, streamout, contadores em
@@ -28,22 +28,26 @@ nos estágios de geometria; não converte todo o dispositivo em GFX11.
 
 - **PROVEN nas sondas:** XFB/resume, GS simples, tessellation simples/com XFB,
   tess+GS pequeno, DrawAuto e queries exercitadas. DXVK/P7.2: **9/9 PASS**.
-- Geometria: **8/10 PASS**, sem mudança nos contadores GPU monitorados; visual5
+- Geometria: **10/10 PASS**, sem mudança nos contadores GPU completos; visual5
   tinha 0/10, com mudança de contadores em oito casos. Stock pula `primgen`
   por ausência da extensão; nesse caso o controle é o gabarito, não o stock.
 - Regressão: **220/220 iguais à referência Quasar 0019**, além dos controles
   de triângulo/imports/AHB/memória registrados. Não significa 220/220 Samsung:
   a comparação histórica contra Samsung é 210/220.
-- **OPEN:** GS com dois streams em wave32 (dados e query0 incorretos) e
-  tess+GS instanciado com `invocations × max_vertices > 256` (dados incorretos).
-- **NOT TESTED:** jogos/FPS com geom1, mesh/task, DX12 e Vulkan em geral, CTS.
+- **PROVEN nas sondas:** dois streams em wave32 e tess+GS instanciado grande
+  corrigidos com base LDS alinhada a 8 bytes. Cada caso e `gs_render` passaram
+  em 20 repetições, preservando wave32.
+- Vulkan **1.4.363** medido no ICD direto e no Wrapper com/sem camada BCn.
+  **227 extensões OPEN:** ICD 223, Wrapper Ludashi 209; listas diferentes,
+  sem promessa de capabilities uniformes em wrappers de terceiros.
+- **NOT TESTED nesta sessão:** jogos/FPS no S926B, mesh/task, DX12 e Vulkan em geral, CTS.
 
 `RADV_XCLIPSE_GE_WAVE64=1` é **controle diagnóstico, não fallback seguro**:
-ajuda no caso de dois streams, mas GS com rasterização pode voltar a travar.
+não é necessário nos dois streams corrigidos; GS com rasterização pode voltar a travar.
 Não recomendar como configuração geral de jogos.
 
 [Causas, arquivos e limites do 0025](../quasar/radv-integration/mesa-26.3-devel/geometry-ngg-only-20261004/README.md) ·
-[evidência e logs](../data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md).
+[evidência e logs](../data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md).
 
 ## Resultados anteriores preservados
 
@@ -56,7 +60,7 @@ BC1–BC3 nativos, como no stock. O jogo ficou correto no Ludashi de fábrica;
 **Hang:** 0023 é workaround de partial flush, não causa física isolada.
 Há nove minutos de GTA SA/S721B no relato do colaborador e cerca de seis
 minutos de Cuphead/S926B com visual5, sem DEVICE_LOST e sem diag6.
-Essas janelas não comprovam estabilidade ilimitada nem validam o geom1 em jogos.
+Essas janelas não comprovam estabilidade ilimitada nem validam o geom2 em jogos.
 Diag6 e visual1–4 são instrumentos históricos da investigação.
 
 **0.2.4:** o roadmap registra relato do usuário de que os jogos previstos
@@ -70,7 +74,15 @@ Canônico: `C:/Users/usuario/Documents/Quasar`. O mirror
 `C:/Users/usuario/Documents/ChatGPT/quasar` é junction para o mesmo checkout;
 código, docs e Git são os mesmos. Não criar sincronização por cópia.
 
-Esta atualização revisa código/evidências existentes e documentação; não
-executa novos testes GPU nem altera configurações do telefone.
+Esta rodada corrigiu o alinhamento LDS e executou sondas/regressões nativas.
+Não alterou configurações de launcher; o geom2 foi entregue sem instalação automática.
+
+**Relato externo repassado pelo usuário:** RDR2 retorna `ERR_GFX_STATE` no
+geom1 e no geom2, em Vulkan, **em outro aparelho**, não no S926B conectado.
+Geom2 rodou por mais tempo, mas ainda falhou: **FAIL relatado, causa OPEN**.
+Modelo, duração exata e log causal não fornecidos. Maior duração não prova
+correção ou relação causal com o alinhamento LDS. Logs externos indisponíveis.
+[Revisão estática do caminho Vulkan/GFX](investigations/rdr2-vulkan/README.md)
+concluída; teste local quando o usuário instalar o jogo. Não é investigação DXVK.
 [Mapa](repository-layout.md) · [índice](README.md) ·
 [histórico](../archive/documentation/status/current-status-through-2026-10-02.md).

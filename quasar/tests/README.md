@@ -7,7 +7,7 @@
 | test_*verifier.py / test_*summary.py | Parsers/verificadores de matrizes |
 | test_repository_audit.py | Links/inventário |
 | graphics/ | Shaders das cenas/probes Vulkan |
-| graphics/geom/ | Shaders próprios dos dez casos 0025; inclui dois FAIL conhecidos, não teste de jogos |
+| graphics/geom/ | Shaders próprios dos dez casos 0025; geom2 10/10, não teste de jogos |
 | nir/, fixtures/, freestanding/ | Inputs/gabaritos e ambiente host |
 
 Execução focada da pasta `quasar/tests`:
@@ -22,6 +22,6 @@ gabaritos para escondê-las. Fixtures/hashes preservados na reorganização.
 [Política](../../docs/validation-and-evidence.md), [scripts](../scripts/README.md).
 
 Matriz de geometria e comparação visual5/0025/stock:
-[RESULTS](../../data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md).
-O runner exploratório não para automaticamente após erro GPU: não repetir
+[Fechamento geom2](../../data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md).
+O runner agora para após timeout/mudança dos contadores completos: não repetir
 os casos de hang do visual5 como regressão rotineira.
