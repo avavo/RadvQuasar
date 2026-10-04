@@ -1,11 +1,24 @@
 # Quasar — estado e marcos do port
 
-Atualizado em 2026-10-03. Este arquivo é a entrada dos marcos, não outra
+Atualizado em 2026-10-04. Este arquivo é a entrada dos marcos, não outra
 pilha de relatos “atuais”. Resumo vigente em [docs/current-status](docs/current-status.md).
 Todas as entradas acumuladas foram preservadas na
 [cronologia integral arquivada](archive/documentation/timeline/PORT_STATUS-through-2026-10-03.md).
 
 ## Trabalho vigente
+
+**0.2.5 / geom1: primeira etapa de geometria, jogos NOT TESTED.** O 0025
+proposto soma ao visual5 NGG/streamout e queries compatíveis com o geometry
+engine do 940, ponteiros HS/GS corretos e wave32. Sondas DXVK 9/9; geometria
+8/10, sem novos erros nos contadores monitorados; regressão 220/220 contra
+Quasar 0019. Permanecem OPEN dois streams em wave32 (incluindo query0) e
+tess+GS instanciado grande. Mesh/task, FPS e jogos não validados.
+`RADV_XCLIPSE_GE_WAVE64=1` é diagnóstico e pode reintroduzir hang de GS.
+[0025](quasar/radv-integration/mesa-26.3-devel/geometry-ngg-only-20261004/README.md) ·
+[resultados](data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md) ·
+[pacote](packages/quasar940-adrenotools/geom1/README.md).
+
+## Milestone anterior concluída
 
 **0.2.3 (Cuphead visual): causa PROVEN e corrigido no driver.** A camada BCn e o Wrapper
 dos launchers Winlator escolhem a emulação BCn só pelo driverID. Para todo driver que não é
@@ -33,10 +46,14 @@ série. [Resultados](data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESUL
 | Diag6 / S926B | [Progresso de jogo nas janelas, não fix isolado](data/devices/SM-S926B/2026-10-02-gpu-report-12/RESULTS.md) |
 | 0023 recebido / S721B | [Proposta/workaround](quasar/radv-integration/mesa-26.3-devel/fix-hang-940-20261003/README.md); Cuphead/S926B: 6 min sem DEVICE_LOST no visual5 |
 | 0024 / driverID sob o Wrapper | [Proposta](quasar/radv-integration/mesa-26.3-devel/wrapper-driver-id-20261003/README.md); [Cuphead correto no Ludashi de fábrica](data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md) |
+| 0025 / geometria NGG do 940 | [Proposta e sondas](data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md); 9/9 DXVK, 8/10 geometria, 220/220 Quasar; jogos NOT TESTED |
 
 A série consolidada permanece **0001–0022**. 0023 (hang) e 0024 (driverID) são propostos
-e vão juntos no pacote visual5; numerá-los na série é decisão do mantenedor.
+e vão juntos no pacote visual5. O geom1 acrescenta o proposto 0025, sem mudar
+a lista padrão do verificador; integrar essas propostas na série é decisão
+separada de registrar o código no Git.
 
 [Reorganização da árvore](docs/repository-layout.md) ·
 [auditoria](docs/maintenance/2026-10-03-repository-audit.md).
-Nesta rodada não houve jogo/probe GPU ou mudança de configurações no telefone.
+Nesta atualização documental não houve novo jogo/probe GPU nem mudança de
+configurações no telefone; os testes 0025 acima pertencem à rodada registrada.

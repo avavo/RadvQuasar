@@ -1,7 +1,7 @@
 # Mesa 26.3-devel — série Quasar/Xclipse 940
 
 Base exata: `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`, Mesa
-`26.3.0-devel`, não uma tag de release. Atualizado em 2026-10-03.
+`26.3.0-devel`, não uma tag de release. Atualizado em 2026-10-04.
 
 ## Série consolidada: 0001–0022
 
@@ -16,6 +16,10 @@ foram resolvidos depois pelos propostos 0023 e 0024, entregues juntos no
 - [0024 proposto](wrapper-driver-id-20261003/README.md): driverID Samsung no 940 sob o
   Wrapper do Winlator, para a camada BCn e o Wrapper manterem BC1–BC3 nativos. Corrige o
   glitch do Cuphead com DXVK 2.x; validado no jogo com o visual5 (0022+0023+0024).
+- [0025 proposto](geometry-ngg-only-20261004/README.md): geometria NGG/streamout,
+  rings HS/GS, queries e wave32 do 940. Pacote geom1 = visual5 + 0025;
+  DXVK 9/9, geometria 8/10, 220/220 Quasar 0019, jogos NOT TESTED.
+  Dois streams e tess+GS grande OPEN; wave64 não é fallback seguro.
 - [visual1](cuphead-visual1-20261003/README.md)–[visual4](cuphead-visual4-20261003/README.md):
   diagnósticos da bisseção do Cuphead sobre 22+diag6, já concluída; substituídos pelo
   visual5.
@@ -106,6 +110,11 @@ Build options: those of `../../scripts/build-jim-radv-reference.ps1`, plus
 árvore externa, sem compilar/executar GPU. Não omitir patches apenas porque
 um pacote anterior funcionou em outro aparelho.
 
+O replay estendido de geom1 acrescenta 0023, 0024 e 0025, nessa ordem:
+**25 patches/108 arquivos PASS**, comparado com `mesa263-visual5-src`.
+[Manifest](../../../data/devices/SM-S926B/2026-10-04-geometry-0025-15/replay-geom1.json).
+Propostas não são acrescentadas automaticamente à lista padrão ao fazer commit.
+
 [0022 e controles](../../../data/devices/SM-S926B/2026-10-02-vertex-prolog-11/RESULTS.md),
 [diag6](../../../data/devices/SM-S926B/2026-10-02-gpu-report-12/RESULTS.md),
 [0023 recebido](../../../data/devices/SM-S721B/2026-10-03-gtasa-hang/RESULTS.md).
@@ -114,7 +123,8 @@ um pacote anterior funcionou em outro aparelho.
 - 0007 tinha bit-position incorreto; 0016 estabelece o layout940 correto.
 - `RADV_XCLIPSE_RSRC4GS=11` continua controle opcional, não fix demostrado.
 - Não inferir estado atual de source/build externo de um relatório antigo:
-  a árvore local da sessão Cuphead contém visual1, não produção22 pura.
+  `mesa263-visual5-src` contém geom1 na conferência de 2026-10-04;
+  `mesa263-p71b-src` ainda contém diagnósticos, não produção22/geom1 puros.
 - 220/220 é comparação Quasar; 210/220 é contra stock.
 - Estabilidade/CTS/compatibilidade geral continuam abertas.
 

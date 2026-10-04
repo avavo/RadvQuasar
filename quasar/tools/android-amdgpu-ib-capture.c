@@ -33,6 +33,8 @@
 #define MAX_TRACKED_FD_MAPS 8192
 
 struct tracked_bo {
+   /* GEM handles are per DRM fd; an ICD may open the device more than once. */
+   int drm_fd;
    uint32_t handle;
    uint64_t size;
    uint64_t gpu_va;
@@ -79,12 +81,12 @@ resolve_symbols(void)
 }
 
 static struct tracked_bo *
-find_bo(uint32_t handle, bool allocate)
+find_bo(int drm_fd, uint32_t handle, bool allocate)
 {
    struct tracked_bo *free_slot = NULL;
 
    for (unsigned i = 0; i < MAX_TRACKED_BOS; i++) {
-      if (bos[i].live && bos[i].handle == handle)
+      if (bos[i].live && bos[i].drm_fd == drm_fd && bos[i].handle == handle)
          return &bos[i];
       if (!bos[i].live && !free_slot)
          free_slot = &bos[i];
@@ -92,6 +94,7 @@ find_bo(uint32_t handle, bool allocate)
 
    if (allocate && free_slot) {
       memset(free_slot, 0, sizeof(*free_slot));
+      free_slot->drm_fd = drm_fd;
       free_slot->handle = handle;
       free_slot->live = true;
    }
@@ -99,21 +102,21 @@ find_bo(uint32_t handle, bool allocate)
 }
 
 static struct tracked_bo *
-find_bo_by_mmap_offset(uint64_t offset)
+find_bo_by_mmap_offset(int drm_fd, uint64_t offset)
 {
    for (unsigned i = 0; i < MAX_TRACKED_BOS; i++) {
-      if (bos[i].live && bos[i].mmap_offset == offset)
+      if (bos[i].live && bos[i].drm_fd == drm_fd && bos[i].mmap_offset == offset)
          return &bos[i];
    }
    return NULL;
 }
 
 static struct tracked_bo *
-find_bo_by_gpu_va(uint64_t va, uint64_t bytes)
+find_bo_by_gpu_va(int drm_fd, uint64_t va, uint64_t bytes)
 {
    for (unsigned i = 0; i < MAX_TRACKED_BOS; i++) {
       const struct tracked_bo *bo = &bos[i];
-      if (!bo->live || !bo->cpu || !bo->gpu_size)
+      if (!bo->live || bo->drm_fd != drm_fd || !bo->cpu || !bo->gpu_size)
          continue;
       if (va >= bo->gpu_va && bytes <= bo->gpu_size &&
           va - bo->gpu_va <= bo->gpu_size - bytes)
@@ -163,14 +166,14 @@ trace_event(const char *format, ...)
 }
 
 static void
-capture_ib(const struct drm_amdgpu_cs_chunk_ib *ib)
+capture_ib(int drm_fd, const struct drm_amdgpu_cs_chunk_ib *ib)
 {
    const char *prefix = getenv("QUASAR_IB_CAPTURE_PREFIX");
    if (!prefix || !prefix[0])
       return;
 
    const uint64_t bytes = ib->ib_bytes;
-   struct tracked_bo *bo = find_bo_by_gpu_va(ib->va_start, bytes);
+   struct tracked_bo *bo = find_bo_by_gpu_va(drm_fd, ib->va_start, bytes);
    const unsigned sequence = __sync_fetch_and_add(&capture_sequence, 1);
    char path[512];
    snprintf(path, sizeof(path), "%s-%04u.txt", prefix, sequence);
@@ -188,7 +191,7 @@ capture_ib(const struct drm_amdgpu_cs_chunk_ib *ib)
    if (!bo) {
       dprintf(fd, "# unresolved=1\n");
       for (unsigned i = 0, emitted = 0; i < MAX_TRACKED_BOS && emitted < 128; i++) {
-         if (!bos[i].live || (!bos[i].gpu_size && !bos[i].cpu))
+         if (!bos[i].live || bos[i].drm_fd != drm_fd || (!bos[i].gpu_size && !bos[i].cpu))
             continue;
          dprintf(fd,
                  "# bo handle=%u size=0x%llx gpu=0x%llx+0x%llx bo_off=0x%llx "
@@ -227,7 +230,7 @@ capture_ib(const struct drm_amdgpu_cs_chunk_ib *ib)
 }
 
 static void
-capture_mapped_bos(void)
+capture_mapped_bos(int drm_fd)
 {
    const char *prefix = getenv("QUASAR_IB_CAPTURE_PREFIX");
    const char *enabled = getenv("QUASAR_IB_CAPTURE_BOS");
@@ -236,7 +239,7 @@ capture_mapped_bos(void)
 
    for (unsigned i = 0; i < MAX_TRACKED_BOS; i++) {
       const struct tracked_bo *bo = &bos[i];
-      if (!bo->live || !bo->cpu || !bo->cpu_size || !bo->gpu_size)
+      if (!bo->live || bo->drm_fd != drm_fd || !bo->cpu || !bo->cpu_size || !bo->gpu_size)
          continue;
 
       uint64_t bytes = bo->size ? bo->size : bo->cpu_size;
@@ -281,18 +284,20 @@ ioctl(int fd, int request, ...)
    const unsigned int urequest = (unsigned int)request;
 
    uint32_t saved_handle = 0;
-   uint64_t saved_size = 0;
+   uint64_t saved_size = 0, saved_domains = 0, saved_domain_flags = 0;
    if (is_amdgpu_ioctl(urequest, DRM_AMDGPU_GEM_MMAP)) {
       saved_handle = ((union drm_amdgpu_gem_mmap *)arg)->in.handle;
    } else if (is_amdgpu_ioctl(urequest, DRM_AMDGPU_GEM_CREATE)) {
       saved_size = ((union drm_amdgpu_gem_create *)arg)->in.bo_size;
+      saved_domains = ((union drm_amdgpu_gem_create *)arg)->in.domains;
+      saved_domain_flags = ((union drm_amdgpu_gem_create *)arg)->in.domain_flags;
    } else if (is_amdgpu_ioctl(urequest, DRM_AMDGPU_CS)) {
       union drm_amdgpu_cs *cs = arg;
       const uint64_t *chunk_ptrs = (const uint64_t *)(uintptr_t)cs->in.chunks;
       trace_event("cs_submit ctx=%u bo_list=%u chunks=%u flags=0x%x ib_sequence_start=%u\n",
                   cs->in.ctx_id, cs->in.bo_list_handle, cs->in.num_chunks,
                   cs->in.flags, capture_sequence);
-      capture_mapped_bos();
+      capture_mapped_bos(fd);
       for (uint32_t i = 0; i < cs->in.num_chunks; i++) {
          const struct drm_amdgpu_cs_chunk *chunk =
             (const struct drm_amdgpu_cs_chunk *)(uintptr_t)chunk_ptrs[i];
@@ -308,7 +313,7 @@ ioctl(int fd, int request, ...)
          }
          if (chunk && chunk->chunk_id == AMDGPU_CHUNK_ID_IB &&
              chunk->length_dw * 4 >= sizeof(struct drm_amdgpu_cs_chunk_ib)) {
-            capture_ib((const struct drm_amdgpu_cs_chunk_ib *)(uintptr_t)chunk->chunk_data);
+            capture_ib(fd, (const struct drm_amdgpu_cs_chunk_ib *)(uintptr_t)chunk->chunk_data);
          }
       }
    }
@@ -322,14 +327,15 @@ ioctl(int fd, int request, ...)
 
    if (is_amdgpu_ioctl(urequest, DRM_AMDGPU_GEM_CREATE)) {
       union drm_amdgpu_gem_create *create = arg;
-      struct tracked_bo *bo = find_bo(create->out.handle, true);
+      struct tracked_bo *bo = find_bo(fd, create->out.handle, true);
       if (bo)
          bo->size = saved_size;
-      trace_event("create handle=%u size=0x%llx\n", create->out.handle,
-                  (unsigned long long)saved_size);
+      trace_event("create handle=%u size=0x%llx domains=0x%llx flags=0x%llx\n", create->out.handle,
+                  (unsigned long long)saved_size, (unsigned long long)saved_domains,
+                  (unsigned long long)saved_domain_flags);
    } else if (is_amdgpu_ioctl(urequest, DRM_AMDGPU_GEM_USERPTR)) {
       struct drm_amdgpu_gem_userptr *userptr = arg;
-      struct tracked_bo *bo = find_bo(userptr->handle, true);
+      struct tracked_bo *bo = find_bo(fd, userptr->handle, true);
       if (bo) {
          bo->size = userptr->size;
          bo->cpu = (uint8_t *)(uintptr_t)userptr->addr;
@@ -337,14 +343,22 @@ ioctl(int fd, int request, ...)
       }
    } else if (is_amdgpu_ioctl(urequest, DRM_AMDGPU_GEM_MMAP)) {
       union drm_amdgpu_gem_mmap *map = arg;
-      struct tracked_bo *bo = find_bo(saved_handle, true);
-      if (bo)
+      struct tracked_bo *bo = find_bo(fd, saved_handle, true);
+      if (bo) {
+         /* GEM_CLOSE is not tracked, so a closed BO keeps its fake offset, which the kernel hands
+          * to the next BO it maps. The newest owner wins. */
+         for (unsigned i = 0; i < MAX_TRACKED_BOS; i++) {
+            if (&bos[i] != bo && bos[i].live && bos[i].drm_fd == fd &&
+                bos[i].mmap_offset == map->out.addr_ptr)
+               bos[i].live = false;
+         }
          bo->mmap_offset = map->out.addr_ptr;
+      }
       trace_event("gem_mmap handle=%u offset=0x%llx\n", saved_handle,
                   (unsigned long long)map->out.addr_ptr);
    } else if (is_amdgpu_ioctl(urequest, DRM_AMDGPU_GEM_VA)) {
       struct drm_amdgpu_gem_va *va = arg;
-      struct tracked_bo *bo = find_bo(va->handle, true);
+      struct tracked_bo *bo = find_bo(fd, va->handle, true);
       if (bo && va->operation == AMDGPU_VA_OP_MAP) {
          bo->gpu_va = va->va_address;
          bo->gpu_size = va->map_size;
@@ -363,7 +377,7 @@ ioctl(int fd, int request, ...)
       }
    } else if (urequest == DRM_IOCTL_PRIME_FD_TO_HANDLE) {
       struct drm_prime_handle *prime = arg;
-      struct tracked_bo *bo = find_bo(prime->handle, true);
+      struct tracked_bo *bo = find_bo(fd, prime->handle, true);
       struct tracked_fd_map *fd_map = find_fd_map(prime->fd, false);
       if (bo) {
          bo->import_fd = prime->fd;
@@ -396,7 +410,7 @@ mmap(void *addr, size_t length, int prot, int flags, int fd, off_t offset)
          fd_map->size = length;
       }
 
-      struct tracked_bo *bo = find_bo_by_mmap_offset((uint64_t)offset);
+      struct tracked_bo *bo = find_bo_by_mmap_offset(fd, (uint64_t)offset);
       if (bo) {
          bo->cpu = result;
          bo->cpu_size = length;

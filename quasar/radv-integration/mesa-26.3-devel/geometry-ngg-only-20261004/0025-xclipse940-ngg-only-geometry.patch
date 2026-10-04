@@ -1,0 +1,411 @@
+diff --git a/src/amd/vulkan/nir/radv_nir_lower_abi.c b/src/amd/vulkan/nir/radv_nir_lower_abi.c
+--- a/src/amd/vulkan/nir/radv_nir_lower_abi.c
++++ b/src/amd/vulkan/nir/radv_nir_lower_abi.c
+@@ -352,7 +352,8 @@ lower_abi_instr(nir_builder *b, nir_intrinsic_instr *intrin, void *state)
+          }
+       }
+ 
+-      if (s->gfx_level >= GFX11) {
++      /* The Xclipse 940 has no GDS memory and declares the GFX11 query buffer SGPR (0025). */
++      if (s->gfx_level >= GFX11 || s->args->ngg_query_buf_va.used) {
+          nir_def *va = nir_pack_64_2x32_split(b, ac_nir_load_arg(b, &s->args->ac, s->args->ngg_query_buf_va),
+                                               nir_imm_int(b, s->address32_hi));
+ 
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -3679,8 +3679,12 @@ radv_emit_hw_ngg(struct radv_cmd_buffer *cmd_buffer, const struct radv_shader *e
+     * GS block (GS_EN=1), so the same hazard plausibly applies here too on
+     * this hardware. Device-measured gap, not documented AMD behaviour - see
+     * quasar/docs/graphics-evidence.md P6.3 notes. */
+-   if (pdev->info.xclipse_model == AC_XCLIPSE_940)
+-      radeon_set_context_reg(R_028B38_VGT_GS_MAX_VERT_OUT, ngg_state->max_out_verts);
++   /* 0025: a real geometry shader sets its own VGT_GS_MAX_VERT_OUT in radv_emit_geometry_shader(), and
++    * that write is tracked: an untracked write here left the tracker stale, so after any non-GS draw
++    * the GS value was skipped and the GS ran with max_out_verts (252). */
++   if (pdev->info.xclipse_model == AC_XCLIPSE_940 && shader->info.stage != MESA_SHADER_GEOMETRY)
++      radeon_opt_set_context_reg(R_028B38_VGT_GS_MAX_VERT_OUT, AC_TRACKED_VGT_GS_MAX_VERT_OUT,
++                                 ngg_state->max_out_verts);
+ 
+    uint32_t ge_cntl = shader->regs.ngg.ge_cntl;
+    if (pdev->info.gfx_level >= GFX11) {
+@@ -7720,7 +7724,7 @@ radv_flush_streamout_descriptors(struct radv_cmd_buffer *cmd_buffer)
+           */
+          size = 0xffffffff;
+ 
+-         if (pdev->info.gfx_level >= GFX11) {
++         if (pdev->info.gfx_level >= GFX11 || pdev->gfx11_ge) {
+             /* With NGG streamout, the buffer size is used to determine the max emit per buffer
+              * and also acts as a disable bit when it's 0.
+              */
+@@ -17303,7 +17307,7 @@ radv_set_streamout_enable(struct radv_cmd_buffer *cmd_buffer, bool enable)
+    so->hw_enabled_mask =
+       so->enabled_mask | (so->enabled_mask << 4) | (so->enabled_mask << 8) | (so->enabled_mask << 12);
+ 
+-   if (pdev->info.gfx_level >= GFX11) {
++   if (pdev->info.gfx_level >= GFX11 || pdev->gfx11_ge) {
+       /* Re-emit streamout desciptors because with NGG streamout, a buffer size of 0 acts like a
+        * disable bit and this is needed when streamout needs to be ignored in shaders.
+        */
+@@ -17429,7 +17433,8 @@ radv_CmdBeginTransformFeedback2EXT(VkCommandBuffer commandBuffer, uint32_t first
+          cmd_buffer->state.flush_bits |= RADV_CMD_FLAG_INV_L2;
+          radv_emit_cache_flush(cmd_buffer, false);
+       }
+-   } else if (pdev->info.gfx_level < GFX11) {
++   } else if (pdev->info.gfx_level < GFX11 && !pdev->gfx11_ge) {
++      /* The 940 has no CP_STRMOUT_CNTL/VGT streamout to flush (0025). */
+       radv_flush_vgt_streamout(cmd_buffer);
+    }
+ 
+@@ -17449,7 +17454,8 @@ radv_CmdBeginTransformFeedback2EXT(VkCommandBuffer commandBuffer, uint32_t first
+             ac_emit_cp_copy_data(cs->b, COPY_DATA_SRC_MEM, COPY_DATA_DST_MEM, va, so->state_va + i * 8 + 4,
+                                  AC_CP_COPY_DATA_WR_CONFIRM, false);
+          }
+-      } else if (pdev->info.gfx_level >= GFX11) {
++      } else if (pdev->info.gfx_level >= GFX11 || pdev->gfx11_ge) {
++         /* On the 940 these are SPI_STRMOUT_DWORDS_WRITTEN_*, same offsets (0025). */
+          if (append) {
+             ac_emit_cp_copy_data(cs->b, COPY_DATA_SRC_MEM, COPY_DATA_REG, va,
+                                  (R_031088_GDS_STRMOUT_DWORDS_WRITTEN_0 >> 2) + i, AC_CP_COPY_DATA_WR_CONFIRM, false);
+@@ -17498,7 +17504,7 @@ radv_CmdBeginTransformFeedback2EXT(VkCommandBuffer commandBuffer, uint32_t first
+ 
+    radv_set_streamout_enable(cmd_buffer, true);
+ 
+-   if (pdev->info.gfx_level < GFX11)
++   if (pdev->info.gfx_level < GFX11 && !pdev->gfx11_ge)
+       cmd_buffer->state.dirty |= RADV_CMD_DIRTY_STREAMOUT_ENABLE;
+ }
+ 
+@@ -17549,7 +17555,7 @@ radv_CmdEndTransformFeedback2EXT(VkCommandBuffer commandBuffer, uint32_t firstCo
+ 
+    assert(firstCounterRange + counterRangeCount <= MAX_SO_BUFFERS);
+ 
+-   if (pdev->info.gfx_level >= GFX11) {
++   if (pdev->info.gfx_level >= GFX11 || pdev->gfx11_ge) {
+       /* Wait for streamout to finish before copying back the number of bytes
+        * written.
+        */
+@@ -17580,7 +17586,7 @@ radv_CmdEndTransformFeedback2EXT(VkCommandBuffer commandBuffer, uint32_t firstCo
+             ac_emit_cp_copy_data(cs->b, COPY_DATA_SRC_MEM, COPY_DATA_DST_MEM, so->state_va + i * 8 + 4, va,
+                                  AC_CP_COPY_DATA_WR_CONFIRM, false);
+          }
+-      } else if (pdev->info.gfx_level >= GFX11) {
++      } else if (pdev->info.gfx_level >= GFX11 || pdev->gfx11_ge) {
+          if (append) {
+             ac_emit_cp_copy_data(cs->b, COPY_DATA_REG, COPY_DATA_DST_MEM,
+                                  (R_031088_GDS_STRMOUT_DWORDS_WRITTEN_0 >> 2) + i, va, AC_CP_COPY_DATA_WR_CONFIRM,
+diff --git a/src/amd/vulkan/radv_device.c b/src/amd/vulkan/radv_device.c
+--- a/src/amd/vulkan/radv_device.c
++++ b/src/amd/vulkan/radv_device.c
+@@ -1235,6 +1235,7 @@ radv_device_init_compiler_info(struct radv_device *device)
+             .rbplus_allowed = pdev->info.rbplus_allowed,
+             .gfx11_isa = gfx11_isa,
+             .xclipse940 = pdev->info.xclipse_model == AC_XCLIPSE_940,
++            .gfx11_ge = pdev->gfx11_ge,
+          },
+       /* Misc values included as part of the cache key */
+       .key =
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -3268,6 +3268,15 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
+                     !(RADV_DEBUG(instance, NO_NGG))) ||
+                    pdev->info.gfx_level >= GFX11;
+ 
++   /* 0025: the 940's register map (gc_10_4_0_*_m2.h) has no hardware VS stage, no VGT_GS_MODE or
++    * ESGS/GSVS rings and no VGT_STRMOUT_* registers; it has the GFX11 streamout counters (named
++    * SPI_STRMOUT_* at the GDS_STRMOUT_* offsets). sgpu also skips the GDS/GWS/OA setup on
++    * VANGOGH_LITE, so there is no GDS memory. The vendor driver keeps NGG with transform feedback
++    * and uses ds_ordered_count + ds_add_gs_reg_rtn like GFX11. So every legacy VS/GS path is dead
++    * here: always use NGG, GFX11 streamout, and memory instead of GDS for the shader query counters.
++    */
++   pdev->gfx11_ge = pdev->use_ngg && pdev->info.xclipse_model == AC_XCLIPSE_940;
++
+    /* TODO: Investigate if NGG culling helps on GFX11. */
+    /* P7.0: NGG culling is off on the Xclipse 940 (a GFX11 shader core behind a GFX10_3 front
+     * end, like GFX11 itself where RADV already leaves it off). With it, any draw needing more than
+@@ -3305,6 +3314,15 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
+       if (instance->perftest_flags & RADV_PERFTEST_GE_WAVE_32)
+          pdev->ge_wave_size = 32;
+ 
++      /* 0025: the Xclipse 940 runs its NGG geometry stages in wave32, as the vendor driver does (its
++       * NGG GS and HS shaders are wave32). A wave64 NGG geometry shader draws nothing and hangs the
++       * GPU there (vk-geom-probe gs_render). RADV_XCLIPSE_GE_WAVE64=1 keeps wave64 for A/B. */
++      if (pdev->gfx11_ge) {
++         const char *e = getenv("RADV_XCLIPSE_GE_WAVE64");
++         if (!(e && e[0] == '1'))
++            pdev->ge_wave_size = 32;
++      }
++
+       /* Default to 32 on RDNA as that gives better perf due to less issues with divergence.
+        * On GFX12+, wave32 will also be required for a future dynamic VGPR allocation implementation.
+        */
+diff --git a/src/amd/vulkan/radv_physical_device.h b/src/amd/vulkan/radv_physical_device.h
+--- a/src/amd/vulkan/radv_physical_device.h
++++ b/src/amd/vulkan/radv_physical_device.h
+@@ -111,6 +111,10 @@ struct radv_physical_device {
+    /* Whether to enable NGG. */
+    bool use_ngg;
+ 
++   /* Xclipse 940: GFX11-style geometry engine behind the GFX10_3 CP. NGG-only, GFX11 streamout and
++    * no GDS memory; see where it is set in radv_physical_device.c. */
++   bool gfx11_ge;
++
+    /* Whether to enable NGG culling. */
+    bool use_ngg_culling;
+ 
+diff --git a/src/amd/vulkan/radv_pipeline_graphics.c b/src/amd/vulkan/radv_pipeline_graphics.c
+--- a/src/amd/vulkan/radv_pipeline_graphics.c
++++ b/src/amd/vulkan/radv_pipeline_graphics.c
+@@ -1943,7 +1943,8 @@ radv_fill_shader_info_ngg(const struct radv_compiler_info *compiler_info, struct
+       stages[MESA_SHADER_MESH].info.is_ngg = true;
+    }
+ 
+-   if (compiler_info->ac->gfx_level >= GFX11) {
++   /* The Xclipse 940 has no legacy VS/GS hardware stages (0025): NGG always, as on GFX11. */
++   if (compiler_info->ac->gfx_level >= GFX11 || compiler_info->hw.gfx11_ge) {
+       if (stages[MESA_SHADER_GEOMETRY].nir)
+          stages[MESA_SHADER_GEOMETRY].info.is_ngg = true;
+    } else {
+diff --git a/src/amd/vulkan/radv_query.c b/src/amd/vulkan/radv_query.c
+--- a/src/amd/vulkan/radv_query.c
++++ b/src/amd/vulkan/radv_query.c
+@@ -36,6 +36,16 @@ static void radv_query_shader(struct radv_cmd_buffer *cmd_buffer, VkQueryType qu
+                               uint32_t src_stride, uint32_t dst_stride, uint32_t count, uint32_t flags,
+                               uint32_t pipeline_stats_mask, uint32_t avail_offset, bool uses_emulated_queries);
+ 
++/* Primitives generated and transform feedback queries counted by the NGG shader into the shader
++ * query buffer. GFX11+, and the Xclipse 940 whose NGG-only geometry engine has no legacy streamout
++ * counters and no GDS (0025).
++ */
++static bool
++radv_gfx11_shader_queries(const struct radv_physical_device *pdev)
++{
++   return pdev->info.gfx_level >= GFX11 || pdev->gfx11_ge;
++}
++
+ static void
+ gfx10_copy_shader_query(struct radv_cmd_stream *cs, uint32_t src_sel, uint64_t src_va, uint64_t dst_va)
+ {
+@@ -634,7 +644,7 @@ radv_begin_pipeline_stat_query(struct radv_cmd_buffer *cmd_buffer, struct radv_q
+          const unsigned pipelinestat_block_size = radv_get_pipelinestat_query_size(device);
+          const uint64_t prim_va = va + pipelinestat_block_size * 2;
+ 
+-         gfx10_copy_shader_query_gfx(cmd_buffer, true, RADV_SHADER_QUERY_GS_PRIM_EMIT_OFFSET, prim_va);
++         gfx10_copy_shader_query_gfx(cmd_buffer, !pdev->gfx11_ge, RADV_SHADER_QUERY_GS_PRIM_EMIT_OFFSET, prim_va);
+       }
+ 
+       if (pool->vk.pipeline_statistics & VK_QUERY_PIPELINE_STATISTIC_MESH_SHADER_INVOCATIONS_BIT_EXT) {
+@@ -644,8 +654,9 @@ radv_begin_pipeline_stat_query(struct radv_cmd_buffer *cmd_buffer, struct radv_q
+          gfx10_copy_shader_query_gfx(cmd_buffer, true, RADV_SHADER_QUERY_MS_INVOCATION_OFFSET, va + mesh_invoc_offset);
+       }
+ 
+-      /* Record that the command buffer needs GDS. */
+-      cmd_buffer->queue_state.gds_needed = true;
++      /* Record that the command buffer needs GDS (none on the 940, 0025). */
++      if (!pdev->gfx11_ge)
++         cmd_buffer->queue_state.gds_needed = true;
+ 
+       if (!cmd_buffer->state.active_emulated_pipeline_queries)
+          cmd_buffer->state.dirty |= RADV_CMD_DIRTY_SHADER_QUERY;
+@@ -711,7 +722,7 @@ radv_end_pipeline_stat_query(struct radv_cmd_buffer *cmd_buffer, struct radv_que
+       if (pool->vk.pipeline_statistics & VK_QUERY_PIPELINE_STATISTIC_GEOMETRY_SHADER_PRIMITIVES_BIT) {
+          const uint64_t prim_va = va + pipelinestat_block_size + 8;
+ 
+-         gfx10_copy_shader_query_gfx(cmd_buffer, true, RADV_SHADER_QUERY_GS_PRIM_EMIT_OFFSET, prim_va);
++         gfx10_copy_shader_query_gfx(cmd_buffer, !pdev->gfx11_ge, RADV_SHADER_QUERY_GS_PRIM_EMIT_OFFSET, prim_va);
+       }
+ 
+       if (pool->vk.pipeline_statistics & VK_QUERY_PIPELINE_STATISTIC_MESH_SHADER_INVOCATIONS_BIT_EXT) {
+@@ -943,7 +954,7 @@ radv_alloc_shader_query_buf(struct radv_cmd_buffer *cmd_buffer)
+    unsigned offset;
+    void *ptr;
+ 
+-   assert(pdev->info.gfx_level >= GFX11);
++   assert(radv_gfx11_shader_queries(pdev));
+ 
+    if (cmd_buffer->state.shader_query_buf_va)
+       return;
+@@ -964,7 +975,7 @@ radv_begin_tfb_query(struct radv_cmd_buffer *cmd_buffer, uint64_t va, uint32_t i
+    const struct radv_physical_device *pdev = radv_device_physical(device);
+    struct radv_cmd_stream *cs = cmd_buffer->cs;
+ 
+-   if (pdev->info.gfx_level >= GFX11) {
++   if (radv_gfx11_shader_queries(pdev)) {
+       /* generated prim counter */
+       gfx10_copy_shader_query_gfx(cmd_buffer, false, RADV_SHADER_QUERY_PRIM_GEN_OFFSET(index), va);
+       ac_emit_cp_write_data_imm(cs->b, V_371_MICRO_ENGINE, va + 4, 0x80000000);
+@@ -993,7 +1004,7 @@ radv_end_tfb_query(struct radv_cmd_buffer *cmd_buffer, uint64_t va, uint32_t ind
+    const struct radv_physical_device *pdev = radv_device_physical(device);
+    struct radv_cmd_stream *cs = cmd_buffer->cs;
+ 
+-   if (pdev->info.gfx_level >= GFX11) {
++   if (radv_gfx11_shader_queries(pdev)) {
+       /* generated prim counter */
+       gfx10_copy_shader_query_gfx(cmd_buffer, false, RADV_SHADER_QUERY_PRIM_GEN_OFFSET(index), va + 16);
+       ac_emit_cp_write_data_imm(cs->b, V_371_MICRO_ENGINE, va + 20, 0x80000000);
+@@ -1333,7 +1344,7 @@ radv_begin_pg_query(struct radv_cmd_buffer *cmd_buffer, struct radv_query_pool *
+    const struct radv_physical_device *pdev = radv_device_physical(device);
+    struct radv_cmd_stream *cs = cmd_buffer->cs;
+ 
+-   if (pdev->info.gfx_level >= GFX11) {
++   if (radv_gfx11_shader_queries(pdev)) {
+       /* On GFX11+, primitives generated query are always emulated. */
+       gfx10_copy_shader_query_gfx(cmd_buffer, false, RADV_SHADER_QUERY_PRIM_GEN_OFFSET(index), va);
+       ac_emit_cp_write_data_imm(cs->b, V_371_MICRO_ENGINE, va + 4, 0x80000000);
+@@ -1382,7 +1393,7 @@ radv_end_pg_query(struct radv_cmd_buffer *cmd_buffer, struct radv_query_pool *po
+    const struct radv_physical_device *pdev = radv_device_physical(device);
+    struct radv_cmd_stream *cs = cmd_buffer->cs;
+ 
+-   if (pdev->info.gfx_level >= GFX11) {
++   if (radv_gfx11_shader_queries(pdev)) {
+       /* On GFX11+, primitives generated query are always emulated. */
+       gfx10_copy_shader_query_gfx(cmd_buffer, false, RADV_SHADER_QUERY_PRIM_GEN_OFFSET(index), va + 16);
+       ac_emit_cp_write_data_imm(cs->b, V_371_MICRO_ENGINE, va + 20, 0x80000000);
+@@ -1431,7 +1442,7 @@ radv_copy_pg_query_result(struct radv_cmd_buffer *cmd_buffer, struct radv_query_
+    uint64_t va = radv_buffer_get_va(pool->bo);
+ 
+    if (flags & VK_QUERY_RESULT_WAIT_BIT) {
+-      const bool uses_emulated_queries = pool->uses_emulated_queries && pdev->info.gfx_level < GFX11;
++      const bool uses_emulated_queries = pool->uses_emulated_queries && !radv_gfx11_shader_queries(pdev);
+ 
+       for (unsigned i = 0; i < query_count; i++) {
+          unsigned query = first_query + i;
+@@ -1452,7 +1463,7 @@ radv_copy_pg_query_result(struct radv_cmd_buffer *cmd_buffer, struct radv_query_
+ 
+    radv_query_shader(cmd_buffer, VK_QUERY_TYPE_PRIMITIVES_GENERATED_EXT, pool->bo, first_query * pool->stride, dst_va,
+                      pool->stride, stride, query_count, flags, 0, 0,
+-                     pool->uses_emulated_queries && pdev->info.gfx_level < GFX11);
++                     pool->uses_emulated_queries && !radv_gfx11_shader_queries(pdev));
+ }
+ 
+ /**
+@@ -1915,8 +1926,9 @@ radv_create_query_pool(struct radv_device *device, const VkQueryPoolCreateInfo *
+    pool->uses_ace = (pool->vk.pipeline_statistics & VK_QUERY_PIPELINE_STATISTIC_TASK_SHADER_INVOCATIONS_BIT_EXT);
+ 
+    pool->uses_shader_query_buf =
+-      pdev->info.gfx_level >= GFX11 && (pool->vk.query_type == VK_QUERY_TYPE_PRIMITIVES_GENERATED_EXT ||
+-                                        pool->vk.query_type == VK_QUERY_TYPE_TRANSFORM_FEEDBACK_STREAM_EXT);
++      (radv_gfx11_shader_queries(pdev) && (pool->vk.query_type == VK_QUERY_TYPE_PRIMITIVES_GENERATED_EXT ||
++                                           pool->vk.query_type == VK_QUERY_TYPE_TRANSFORM_FEEDBACK_STREAM_EXT)) ||
++      (pdev->gfx11_ge && pool->uses_emulated_queries && pool->vk.query_type == VK_QUERY_TYPE_PIPELINE_STATISTICS);
+ 
+    switch (pCreateInfo->queryType) {
+    case VK_QUERY_TYPE_OCCLUSION:
+@@ -1942,7 +1954,7 @@ radv_create_query_pool(struct radv_device *device, const VkQueryPoolCreateInfo *
+       pool->stride = 32;
+       break;
+    case VK_QUERY_TYPE_PRIMITIVES_GENERATED_EXT:
+-      if (pool->uses_emulated_queries && pdev->info.gfx_level < GFX11) {
++      if (pool->uses_emulated_queries && !radv_gfx11_shader_queries(pdev)) {
+          /* When the hardware can use both the legacy and the NGG paths in the same begin/end pair,
+           * allocate 2x64-bit values for the emulated counters.
+           */
+@@ -2279,7 +2291,7 @@ radv_GetQueryPoolResults(VkDevice _device, VkQueryPool queryPool, uint32_t first
+          break;
+       }
+       case VK_QUERY_TYPE_PRIMITIVES_GENERATED_EXT: {
+-         const bool uses_emulated_queries = pool->uses_emulated_queries && pdev->info.gfx_level < GFX11;
++         const bool uses_emulated_queries = pool->uses_emulated_queries && !radv_gfx11_shader_queries(pdev);
+          p_atomic_uint64_t const *src64 = (p_atomic_uint64_t const *)src;
+          uint64_t primitive_storage_needed;
+ 
+diff --git a/src/amd/vulkan/radv_queue.c b/src/amd/vulkan/radv_queue.c
+--- a/src/amd/vulkan/radv_queue.c
++++ b/src/amd/vulkan/radv_queue.c
+@@ -577,7 +577,11 @@ radv_emit_graphics_shader_pointers(struct radv_device *device, struct radv_cmd_s
+       for (int i = 0; i < ARRAY_SIZE(regs); ++i) {
+          radeon_emit_64bit_pointer(regs[i], va);
+       }
+-   } else if (pdev->info.gfx_level >= GFX11) {
++   } else if (pdev->info.gfx_level >= GFX11 || pdev->gfx11_ge) {
++      /* 0025: on the Xclipse 940 the merged HS/GS stages take s[0:1] from SPI_SHADER_PGM_LO/HI_HS
++       * and _GS as on GFX11 (their program addresses already live in PGM_LO_LS/ES). The GFX10
++       * USER_DATA_ADDR registers left the ring table pointer unset: tessellation read its ring
++       * descriptors from garbage and hung. The vendor HS never reads the hardware s[0:1]. */
+       uint32_t regs[] = {R_00B030_SPI_SHADER_USER_DATA_PS_0, R_00B420_SPI_SHADER_PGM_LO_HS,
+                          R_00B220_SPI_SHADER_PGM_LO_GS};
+ 
+diff --git a/src/amd/vulkan/radv_shader.c b/src/amd/vulkan/radv_shader.c
+--- a/src/amd/vulkan/radv_shader.c
++++ b/src/amd/vulkan/radv_shader.c
+@@ -1071,7 +1071,7 @@ radv_lower_ngg(const struct radv_compiler_info *compiler_info, struct radv_shade
+    options.vs_output_param_offset = info->outinfo.vs_output_param_offset;
+    options.has_param_exports = info->outinfo.param_exports || info->outinfo.prim_param_exports;
+    options.can_cull = info->has_ngg_culling;
+-   options.disable_streamout = compiler_info->ac->gfx_level < GFX11;
++   options.disable_streamout = compiler_info->ac->gfx_level < GFX11 && !compiler_info->hw.gfx11_ge;
+    options.has_xfb_prim_query = info->has_xfb_query;
+    options.has_gs_primitives_query = compiler_info->ac->gfx_level < GFX11;
+    options.force_vrs = info->force_vrs_per_vertex;
+diff --git a/src/amd/vulkan/radv_shader.h b/src/amd/vulkan/radv_shader.h
+--- a/src/amd/vulkan/radv_shader.h
++++ b/src/amd/vulkan/radv_shader.h
+@@ -551,7 +551,8 @@ struct radv_compiler_info {
+       uint32_t address_prt_wa_control_bit : 8;
+       uint32_t gfx11_isa : 1;
+       uint32_t xclipse940 : 1; /* P6.9e: colour exports as 32_ABGR, see radv_pipeline_graphics.c */
+-      uint32_t padding : 13;
++      uint32_t gfx11_ge : 1;   /* 0025: see radv_physical_device::gfx11_ge */
++      uint32_t padding : 12;
+    } hw;
+ 
+    /* Misc values included as part of the cache key */
+diff --git a/src/amd/vulkan/radv_shader_args.c b/src/amd/vulkan/radv_shader_args.c
+--- a/src/amd/vulkan/radv_shader_args.c
++++ b/src/amd/vulkan/radv_shader_args.c
+@@ -488,7 +488,8 @@ declare_unmerged_vs_tcs_args(struct radv_shader_args_state *state, const enum am
+ 
+ static void
+ declare_unmerged_vs_tes_gs_args(struct radv_shader_args_state *state, const enum amd_gfx_level gfx_level,
+-                                const struct radv_shader_info *info, const struct user_sgpr_info *user_sgpr_info)
++                                bool ngg_query_buf, const struct radv_shader_info *info,
++                                const struct user_sgpr_info *user_sgpr_info)
+ {
+    /* SGPRs */
+    RADV_ADD_UD_ARG(state, 2, AC_ARG_VALUE, prolog_inputs, AC_UD_VS_PROLOG_INPUTS);
+@@ -504,7 +505,7 @@ declare_unmerged_vs_tes_gs_args(struct radv_shader_args_state *state, const enum
+ 
+    if (info->is_ngg) {
+       RADV_ADD_UD_ARG(state, 1, AC_ARG_VALUE, ngg_state, AC_UD_NGG_STATE);
+-      if (gfx_level >= GFX11)
++      if (ngg_query_buf)
+          RADV_ADD_UD_ARG(state, 1, AC_ARG_VALUE, ngg_query_buf_va, AC_UD_NGG_QUERY_BUF_VA);
+    }
+    RADV_ADD_UD_ARG(state, 1, AC_ARG_VALUE, vgt_esgs_ring_itemsize, AC_UD_VGT_ESGS_RING_ITEMSIZE);
+@@ -551,7 +552,7 @@ declare_unmerged_vs_tes_gs_args(struct radv_shader_args_state *state, const enum
+    ac_add_preserved(&state->args->ac, &state->args->ac.tcs_offchip_layout);
+    if (info->is_ngg) {
+       ac_add_preserved(&state->args->ac, &state->args->ngg_state);
+-      if (gfx_level >= GFX11)
++      if (ngg_query_buf)
+          ac_add_preserved(&state->args->ac, &state->args->ngg_query_buf_va);
+    }
+    ac_add_preserved(&state->args->ac, &state->args->vgt_esgs_ring_itemsize);
+@@ -574,6 +575,8 @@ declare_shader_args(const struct radv_compiler_info *compiler_info, struct radv_
+                     mesa_shader_stage stage, mesa_shader_stage previous_stage, struct user_sgpr_info *user_sgpr_info)
+ {
+    const enum amd_gfx_level gfx_level = compiler_info->ac->gfx_level;
++   /* NGG shader query counters live in memory on GFX11+ and on the Xclipse 940 (no GDS, 0025). */
++   const bool ngg_query_buf = gfx_level >= GFX11 || compiler_info->hw.gfx11_ge;
+    bool has_shader_query = info->has_prim_query || info->has_xfb_query ||
+                            (stage == MESA_SHADER_GEOMETRY && info->gs.has_pipeline_stat_query) ||
+                            (stage == MESA_SHADER_MESH && info->ms.has_query) ||
+@@ -819,7 +822,7 @@ declare_shader_args(const struct radv_compiler_info *compiler_info, struct radv_
+          RADV_ADD_NULL_ARG(state, AC_ARG_SGPR, 1, AC_ARG_VALUE);
+ 
+          if (info->merged_shader_compiled_separately) {
+-            declare_unmerged_vs_tes_gs_args(state, gfx_level, info, user_sgpr_info);
++            declare_unmerged_vs_tes_gs_args(state, gfx_level, ngg_query_buf, info, user_sgpr_info);
+          } else {
+             if (previous_stage == MESA_SHADER_VERTEX) {
+                declare_vs_specific_input_sgprs(state, info);
+@@ -848,7 +851,7 @@ declare_shader_args(const struct radv_compiler_info *compiler_info, struct radv_
+ 
+                declare_ngg_sgprs(state, info, ngg_needs_state_sgpr);
+ 
+-               if (gfx_level >= GFX11 && has_shader_query)
++               if (ngg_query_buf && has_shader_query)
+                   RADV_ADD_UD_ARG(state, 1, AC_ARG_VALUE, ngg_query_buf_va, AC_UD_NGG_QUERY_BUF_VA);
+             }
+ 

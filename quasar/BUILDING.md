@@ -8,9 +8,29 @@ selecionado por `-MesaSource`, `-MesaArchive` e `-MesaBuild`. O NDK padrão é
 `C:\Users\usuario\android-ndk-r29` via `$env:USERPROFILE/android-ndk-r29`.
 Novos outputs e relatórios devem sempre usar nomes inéditos.
 
-## Build atual — v0.2.3 / visual5 (0022 + 0023 + 0024)
+## Build de teste mais recente — v0.2.5-geom1
 
-Pacote atual: [visual5](../packages/quasar940-adrenotools/visual5/README.md).
+Atualizado em 2026-10-04. [Pacote geom1](../packages/quasar940-adrenotools/geom1/README.md)
+= visual5 abaixo + [0025](radv-integration/mesa-26.3-devel/geometry-ngg-only-20261004/README.md).
+Aplicar o 0025 **depois** de 0023/0024, sem diag6/visual1–4; compilar com as
+mesmas opções e empacotar com o `meta.json` do geom1.
+
+O replay estendido da lista `SERIES` de `scripts/verify-mesa-series.py` com
+0023, 0024 e 0025, nessa ordem, deu **25 patches/108 arquivos PASS**:
+[manifest](../data/devices/SM-S926B/2026-10-04-geometry-0025-15/replay-geom1.json).
+O comando padrão continua verificando somente os 22 consolidados; não deve
+ser usado sem extensão para aprovar uma fonte que contém 0025.
+Fonte conferida nesta máquina: `Temp/quasar-external-refs/mesa263-visual5-src`;
+build associado: `build-mesa263-visual5`. O cache `mesa263-p71b-src` ainda
+contém diagnósticos, não representa o geom1.
+
+Sondas DXVK 9/9, geometria 8/10; 220/220 contra Quasar 0019. Jogos/FPS
+**NOT TESTED**. Dois streams e tess+GS grande continuam OPEN.
+`RADV_XCLIPSE_GE_WAVE64=1` é A/B e pode restaurar hang, não fallback seguro.
+
+## Build validado no Cuphead — v0.2.3 / visual5 (0022 + 0023 + 0024)
+
+Pacote: [visual5](../packages/quasar940-adrenotools/visual5/README.md).
 
 1. Worktree limpo no commit base `e1f3f372`, com `core.autocrlf=false`.
 2. Aplicar a série `0001–0022` na ordem de `scripts/verify-mesa-series.py`
@@ -91,7 +111,7 @@ FAIL com syncobj timeout. Diag2 só muda o banner do addon, além da base 0019;
 compilação/replay/parser/ZIP PASS, **execução GPU diag2 NOT TESTED** nesta entrega.
 23 testes host PASS. Não confundir regressão 0019 puro com prova do addon.
 
-## ICD gráfico atual — série 0001–0022
+## Snapshot histórico — série 0001–0022
 
 Fonte/build externos **0001–0022 sem addons**, replay22/104 PASS; rebuild
 produz o mesmo SO stripped. Metadata0022 em `../packages/quasar940-adrenotools/0022/`.
@@ -138,7 +158,9 @@ casos/89 readbacks, zero erros/guardas, counters estáveis e camada ativa quando
 Wrapper. AHB: `run-ahb-layout-device.sh`, quatro tamanhos/t3+t4/3 frames.
 Não executar probes enquanto Cuphead/GTA estiver aberto; runners recusam COMM
 do jogo, limites 30–45 s e param ao mudar contador de erro GPU.
-Não repetir XFB conhecido FAIL. Logs completos/env privados ficam ignorados;
+Não repetir indiscriminadamente casos conhecidos por travar daquelas builds.
+XFB foi corrigido no subconjunto do 0025; esta seção descreve o estado anterior.
+Logs completos/env privados ficam ignorados;
 somente resumo/whitelist/excertos escopados versionados.
 
 Os parágrafos seguintes são snapshots anteriores ao 0021.

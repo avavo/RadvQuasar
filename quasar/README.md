@@ -7,7 +7,10 @@ original names and hashes outside this active source directory.
 See the [repository overview](../README.md), [current status](../PORT_STATUS.md)
 and [build guide](BUILDING.md).
 
-Milestone [0.2.3 (Cuphead visual)](../docs/investigations/cuphead-0.2.3/README.md) is fixed in the driver (0024, package visual5); 0.2.4 covers the shared classes it recorded.
+Milestone [0.2.3 (Cuphead visual)](../docs/investigations/cuphead-0.2.3/README.md) is fixed in the driver (0024, package visual5).
+Current work is **0.2.5 geometry**, test package geom1 = visual5 + proposed 0025:
+[9/9 DXVK probes, 8/10 geometry, 220/220 Quasar regression](../data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md).
+No game validation with geom1; multi-stream GS and large instanced tess+GS remain OPEN.
 Use the [technical index](docs/README.md), [scripts](scripts/README.md),
 [probes](tools/README.md) and [tests](tests/README.md). Old bring-up narratives
 have moved to [archive/documentation](../archive/documentation/README.md).
@@ -28,10 +31,14 @@ Graphics tools in this module:
   Samsung's driver and the ICD; `scripts/compare-scenes.py` diffs the results
   byte for byte. Shaders: `tests/graphics/scenes/`.
 - `tools/vk-triangle-offscreen.c` — guarded-readback triangle harness.
+- `tools/vk-geom-probe.c` — ten GS/XFB/tessellation/DrawAuto/query cases;
+  shaders in `tests/graphics/geom/`, limits in the 0025 report.
 - `tools/vk-triangle-context-matrix.c` — per-iteration `VkDevice` lifetime.
 - `tools/android-amdgpu-ib-capture.c` — rootless DRM interposer for IBs/BOs;
   `scripts/pm4-dump.py`, `scripts/pm4-state-diff.py` and
   `scripts/mgfx-names.py` decode captures with the 940's physical names.
+  BO tracking now distinguishes DRM file descriptors and reused mmap offsets;
+  `scripts/gfx11-disasm.py` is a partial exploratory decoder, not an ISA oracle.
 - `docs/level2-20260929/tools/` — AHardwareBuffer/dma-buf probes used for the
   GameNative/Winlator Wrapper path.
 

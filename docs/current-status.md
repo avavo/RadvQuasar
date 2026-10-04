@@ -1,78 +1,76 @@
 # Estado vigente do Quasar
 
-Atualizado em 2026-10-03. Este arquivo é um resumo de continuidade, não uma
-segunda cronologia. Detalhe dos marcos em [PORT_STATUS](../PORT_STATUS.md);
-resultados datados permanecem snapshots de sua própria execução.
+Atualizado em 2026-10-04. Resumo de continuidade; marcos em
+[PORT_STATUS](../PORT_STATUS.md). Resultados datados são snapshots de suas execuções.
 
-## Base e caminho real
+## Base e pacotes
 
-Mesa `26.3.0-devel` / `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`,
-overlay consolidado **0001–0022**. Graphics é RADV/NIR/ACO; o backend próprio
-NIR/XIR/Quasar possui um subconjunto compute opt-in e fail-closed.
-Build e limitações: [guia](../quasar/BUILDING.md),
-[matriz compute](../quasar/docs/compute-matrix.md),
-[aceitação NIR](../quasar/docs/nir-acceptance.md),
-[evidência gráfica](../quasar/docs/graphics-evidence.md).
+Mesa `26.3.0-devel` / `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`.
+Graphics usa **RADV → NIR → ACO**. O backend próprio NIR/XIR/Quasar continua
+compute restrito, opt-in e fail-closed: [matriz](../quasar/docs/compute-matrix.md).
 
-Regressão registrada: 220/220 entre ICDs Quasar; 210/220 contra Samsung,
-ABI 9/3/0, P6 35/2/0. Não converter esses números em aprovação de jogos ou CTS.
-0020 respeita VOPD; 0021 respeita `no_delay_alu`; 0022 corrige formatos de
-vertex prolog/dynamic/GPL por descriptor gfx level. Fixes nativos comprovados
-não eliminaram, individualmente, o hang ou o artefato do Cuphead.
+| Entrega | Composição e limite |
+| --- | --- |
+| Série consolidada | 0001–0022, alvo do verificador padrão |
+| v0.2.3 / visual5 | Série + propostas 0023 (hang) e 0024 (BCn/driverID); Cuphead validado no S926B |
+| **v0.2.5-geom1** | **visual5 + proposta 0025**; sondas no S926B, **jogos NOT TESTED** |
 
-## Trabalho ativo: 0.2.3 Cuphead visual
+Proposta fora da lista padrão não significa ausência do patch no ZIP.
+[Build](../quasar/BUILDING.md) · [série](../quasar/radv-integration/mesa-26.3-devel/README.md) ·
+[pacotes](../packages/quasar940-adrenotools/README.md).
 
-**Causa PROVEN; corrigido no driver.** A camada BCn e o Wrapper do Winlator emulam
-BC1–BC3 em todo driver que não é o Samsung, e essa emulação quebra o upload do DXVK 2.x.
-O visual5 (0022 + 0023 hang + 0024) faz o 940 reportar o driverID Samsung sob o Wrapper:
-BC1–BC3 nativos como no stock, Cuphead correto no Ludashi de fábrica. A regressão continua
-220/220. Cerca de 6 min de Cuphead sem DEVICE_LOST com o 0023, sem o diag6. 0023 e 0024
-seguem como propostos até serem numerados na série.
-[Resultados](../data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md).
-O histórico da investigação segue abaixo.
+## Trabalho ativo: 0.2.5, primeira etapa de geometria
 
-O usuário reportou que igualar opções do Wrapper não resolveu. O controle
-stock × Quasar com DXVK 2.3 reproduziu o glitch sem descriptor buffer. Controles
-sem GPL, sem DCC e com ACO conservador também não resolveram. Isso refuta
-hipóteses específicas de suficiência/necessidade; não absolve componentes inteiros.
-O probe A8 básico passou na sessão relatada; não houve imagem A8 no inventário
-reportado do jogo. As capturas recentes ainda não estão publicadas como raw.
+O 940 permanece classificado como GFX10_3 no port, mas os caminhos exercitados
+do geometry engine exigem tratamento GFX11: NGG, streamout, contadores em
+memória e ponteiros de rings HS/GS. O 0025 seleciona esses caminhos e wave32
+nos estágios de geometria; não converte todo o dispositivo em GFX11.
 
-**visual1 TESTED** na retomada de2026-10-03: glitch reproduzido, sete grupos
-omitidos e42 dumps. Omissão `20ff…` congela o frame, portanto não refuta esse
-passe. Nenhum shader/recurso culpado nem correção foram comprovados.
-**visual2** compilado, replay22+5/114 PASS e ZIP enviado ao telefone para
-captura de estado CPU/descriptors/binário. Nova abertura no jogo pendente.
-[Resultados desta rodada](../data/devices/SM-S926B/2026-10-03-cuphead-visual-13/RESULTS.md).
+- **PROVEN nas sondas:** XFB/resume, GS simples, tessellation simples/com XFB,
+  tess+GS pequeno, DrawAuto e queries exercitadas. DXVK/P7.2: **9/9 PASS**.
+- Geometria: **8/10 PASS**, sem mudança nos contadores GPU monitorados; visual5
+  tinha 0/10, com mudança de contadores em oito casos. Stock pula `primgen`
+  por ausência da extensão; nesse caso o controle é o gabarito, não o stock.
+- Regressão: **220/220 iguais à referência Quasar 0019**, além dos controles
+  de triângulo/imports/AHB/memória registrados. Não significa 220/220 Samsung:
+  a comparação histórica contra Samsung é 210/220.
+- **OPEN:** GS com dois streams em wave32 (dados e query0 incorretos) e
+  tess+GS instanciado com `invocations × max_vertices > 256` (dados incorretos).
+- **NOT TESTED:** jogos/FPS com geom1, mesh/task, DX12 e Vulkan em geral, CTS.
 
-[Sessão completa, hipóteses e pendências](investigations/cuphead-0.2.3/README.md).
+`RADV_XCLIPSE_GE_WAVE64=1` é **controle diagnóstico, não fallback seguro**:
+ajuda no caso de dois streams, mas GS com rasterização pode voltar a travar.
+Não recomendar como configuração geral de jogos.
 
-## Hang: progresso preservado, separado do visual
+[Causas, arquivos e limites do 0025](../quasar/radv-integration/mesa-26.3-devel/geometry-ngg-only-20261004/README.md) ·
+[evidência e logs](../data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md).
 
-Cuphead0022 puro perdeu o device. Diag6 contornou o ponto de travamento na
-janela registrada: progresso sem novas falhas instrumentadas, GTO215/GPF0.
-Não prova causa raiz ou estabilidade ilimitada: HANG altera batching,
-serialização, waits e breadcrumbs.
-[Evidência](../data/devices/SM-S926B/2026-10-02-gpu-report-12/RESULTS.md) e
-[explicação](../archive/documentation/investigations/diag6-hang-recovery.md).
+## Resultados anteriores preservados
 
-O merge `87530a30d` importou a proposta **0023**: partial flush após draws/
-dispatches, controlado por `RADV_XCLIPSE_HANG_WA`. O colaborador registrou
-GTA SA/SM-S721B correto por nove minutos no modo 1 e falha no controle desligado.
-**Cuphead e SM-S926B NOT TESTED nessa proposta.** É workaround, não causa raiz
-isolada. Diag7/8 permanecem fora do escopo ativo da 0.2.3 Cuphead.
-[Proposta](../quasar/radv-integration/mesa-26.3-devel/fix-hang-940-20261003/README.md) ·
-[evidência recebida](../data/devices/SM-S721B/2026-10-03-gtasa-hang/RESULTS.md).
+**0.2.3 Cuphead visual: causa PROVEN, resolvido no pacote visual5.** A camada
+BCn antiga troca BC3 por RGBA8, mas deixa o upload `CopyBufferToImage2` passar
+sem descompressão. O 0024 reporta driverID Samsung sob o Wrapper para manter
+BC1–BC3 nativos, como no stock. O jogo ficou correto no Ludashi de fábrica;
+220/220 preservados. [Resultado](../data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md).
+
+**Hang:** 0023 é workaround de partial flush, não causa física isolada.
+Há nove minutos de GTA SA/S721B no relato do colaborador e cerca de seis
+minutos de Cuphead/S926B com visual5, sem DEVICE_LOST e sem diag6.
+Essas janelas não comprovam estabilidade ilimitada nem validam o geom1 em jogos.
+Diag6 e visual1–4 são instrumentos históricos da investigação.
+
+**0.2.4:** o roadmap registra relato do usuário de que os jogos previstos
+funcionaram com o ID Samsung. Isso não é cobertura nativa completa: BC4–BC7
+e o alias KHR da camada antiga continuam limites separados.
+[Investigação Cuphead](investigations/cuphead-0.2.3/README.md) · [roadmap](../ROADMAP.md).
 
 ## Continuidade e manutenção
 
 Canônico: `C:/Users/usuario/Documents/Quasar`. O mirror
-`C:/Users/usuario/Documents/ChatGPT/quasar` é junction para o canônico;
-ambos compartilham código/docs/Git. Não criar sincronização por cópia.
+`C:/Users/usuario/Documents/ChatGPT/quasar` é junction para o mesmo checkout;
+código, docs e Git são os mesmos. Não criar sincronização por cópia.
 
-[Mapa do repositório](repository-layout.md), [índice](README.md),
-[auditoria/reorganização](maintenance/2026-10-03-repository-audit.md) e
-[histórico anterior](../archive/documentation/status/current-status-through-2026-10-02.md).
-A rodada de manutenção anterior foi documental/estrutural. A retomada Cuphead
-posterior usa ADB/visual1 e prepara visual2; não muda configs do launcher,
-não integra automaticamente0023 nem anuncia correção visual.
+Esta atualização revisa código/evidências existentes e documentação; não
+executa novos testes GPU nem altera configurações do telefone.
+[Mapa](repository-layout.md) · [índice](README.md) ·
+[histórico](../archive/documentation/status/current-status-through-2026-10-02.md).

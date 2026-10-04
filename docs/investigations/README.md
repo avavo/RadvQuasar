@@ -11,10 +11,14 @@ logs e resultados permanecem por dispositivo/sessão.
   pelo driverID; a correção é o 0024 com o pacote visual5.
   [Resultados](../../data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md).
 
-## Próxima
+## Ativa
 
-- 0.2.4: classes compartilhadas registradas na 0.2.3. BC4–BC7 e o alias KHR na camada
-  BCn dos launchers; validar o ID Samsung sob o Wrapper em outros jogos.
+- **0.2.5 — geometria/compatibilidade:** [0025](../../quasar/radv-integration/mesa-26.3-devel/geometry-ngg-only-20261004/README.md),
+  [sondas e limites](../../data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md).
+  9/9 DXVK, 8/10 geometria, 220/220 Quasar; jogos ainda não testados com geom1.
+- 0.2.4: o [roadmap](../../ROADMAP.md) registra relato positivo dos jogos
+  previstos com o ID Samsung. BC4–BC7 e o alias KHR da camada BCn antiga
+  continuam limites técnicos, não foram corrigidos pelo 0025.
 
 ## Contexto anterior / referências
 

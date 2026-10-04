@@ -9,10 +9,17 @@ Código dos programas; resultados ficam em `data/devices/`. Compilar não prova 
 | radv-icd-probe.c | Carregamento/propriedades do ICD |
 | android-amdgpu-ib-capture.c / sgpu-capture-ioctl.c | Captura/interposição, potencialmente privada |
 | *.py | Análise offline |
+| vk-geom-probe.c | Dez casos XFB/GS/tessellation/DrawAuto/queries do 0025; resultados 8/10, jogos não testados |
 
 Cuphead: [probe A8](vk-a8-probe.c), [shader](../tests/graphics/scenes/a8pat.frag),
 [addon visual1](../radv-integration/mesa-26.3-devel/cuphead-visual1-20261003/README.md).
-Código da sessão preservado, sem correção nova do oracle R8 ou teste GPU aqui.
+Código da investigação preservado; resolução no
+[visual5/0024](../../data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md).
+
+Geometria: [resultados 0025](../../data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md),
+[shaders](../tests/graphics/geom/). A captura AMDGPU agora indexa BO por
+`(fd, handle)` e resolve reutilização de mmap; não é um rastreador completo
+de lifetime. O disassembler `gfx11-disasm.py` é exploratório/parcial.
 
 Caminhos C mantidos porque probes incluem uns aos outros e manifests/scripts
 referenciam os nomes. [Scripts](../scripts/README.md), [estado](../../docs/current-status.md).

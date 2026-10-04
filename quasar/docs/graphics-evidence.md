@@ -1,6 +1,6 @@
 # Graphics — resumo das provas e limites
 
-Atualizado em 2026-10-03. Este é o índice de continuidade gráfica.
+Atualizado em 2026-10-04. Este é o índice de continuidade gráfica.
 As 1.926 linhas de rodadas anteriores estão preservadas no
 [histórico integral](../../archive/documentation/module/graphics-evidence-through-2026-10-02.md).
 Estado vigente do projeto em [current-status](../../docs/current-status.md).
@@ -23,6 +23,7 @@ que os jogos usam o encoder XIR por renderizarem nesse ICD.
 | Compute image/texel wave32 | Fix VOPD0020: [casos nativos padrão e wave64](../../data/devices/SM-S926B/2026-10-02-vopd-fix-09/RESULTS.md) |
 | ACO delay capability | [0021](../../data/devices/SM-S926B/2026-10-02-visual-delay-10/RESULTS.md), sem alegação de fix do Cuphead |
 | Vertex input/prolog/GPL | [0022 causal A/B](../../data/devices/SM-S926B/2026-10-02-vertex-prolog-11/RESULTS.md), seis casos 1/512 draws |
+| NGG/XFB/GS/tessellation/DrawAuto/queries | [0025 proposto](../../data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md): DXVK 9/9, geometria 8/10, 220/220 contra Quasar 0019; jogos NOT TESTED |
 | Regressão recente | 220/220 entre ICDs Quasar; ABI9/3/0, P6 35/2/0, AHB/memória preservados nos respectivos controles |
 
 220/220 **não** significa igualdade com Samsung; a comparação contra stock
@@ -46,13 +47,17 @@ Samsung sob o Wrapper), BC1–BC3 seguem nativos e o readback é bit a bit idên
 
 ## Limites conhecidos
 
-- Transform feedback: execução FAIL; não promovida pelos fixes posteriores.
-- GS/tessellation/streams e várias extensões: anúncio não é prova de execução.
+- Transform feedback antes FAIL no visual5; XFB/resume e GS/TES com um
+  stream agora PASS nos casos do 0025, não suporte irrestrito.
+- GS com dois streams em wave32: dados e query0 incorretos. Tess+GS
+  instanciado grande: dados incorretos. Demais combinações/mesh/task sem
+  aprovação. Wave64 é A/B que pode reintroduzir hang de GS, não fallback seguro.
 - Constantes/encoder próprios de compute têm matriz e gate específicos;
   suas provas não transferem automaticamente para shaders gráficos gerais.
 - Probes nativos simples de layout/AHB passaram sem reproduzir o artefato;
   isso não valida o conteúdo/recurso usado pelo Cuphead.
 - Estabilidade geral, desempenho de produção e CTS não concluídos.
+- Cuphead/GTA no visual5 não validam o geom1: jogos do 0025 ainda NOT TESTED.
 
 [Compatibilidade](dxvk-compatibility.md), [build](../BUILDING.md),
 [registro físico do 940](register-layout-audit-20260927.md).

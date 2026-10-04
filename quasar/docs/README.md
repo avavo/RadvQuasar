@@ -7,6 +7,7 @@ Referência de implementação; relatos ficam em `data/devices/` e
 | --- | --- |
 | Compute/limites | [Matriz](compute-matrix.md), [NIR](nir-acceptance.md), [ABI](radv-quasar-abi.md), [design](DESIGN.md) |
 | Graphics/compatibilidade | [Evidência](graphics-evidence.md), [DXVK](dxvk-compatibility.md), [register layout](register-layout-audit-20260927.md) |
+| 0.2.5 geometria (em teste) | [0025](../radv-integration/mesa-26.3-devel/geometry-ngg-only-20261004/README.md), [resultados](../../data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md) |
 | Identidade | [Evidência resumida](EVIDENCE.md), [nomes Xclipse](xclipse-naming.md) |
 | Fonte recebida | [p71e](p71e-source-review-20261001.md), [hang do colaborador](gpu-hang-hipotesis-20261003.md) |
 | Cuphead 0.2.3 (resolvido) | [Investigação](../../docs/investigations/cuphead-0.2.3/README.md), [0024](../radv-integration/mesa-26.3-devel/wrapper-driver-id-20261003/README.md) |

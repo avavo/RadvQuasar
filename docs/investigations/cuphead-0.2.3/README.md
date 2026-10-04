@@ -1,12 +1,15 @@
 # 0.2.3 — glitch visual do Cuphead
 
-Atualizado em 2026-10-03. Estado: **causa PROVEN; corrigido no driver** (visual5 = 0022 +
+Atualizado em 2026-10-04; conclusão da investigação em 2026-10-03.
+Estado: **causa PROVEN; corrigido no driver** (visual5 = 0022 +
 0023 + 0024) e validado no Cuphead com o Ludashi de fábrica.
 [Causa, evidência e correção](../../../data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md).
 Esta milestone é exclusiva do Cuphead. Não inclui diag7, outros jogos nem uma
-nova investigação geral de DEVICE_LOST. A numeração da milestone **0.2.3** não
-significa que a proposta de patch **0023** de hang já foi integrada ou testada
-no Cuphead.
+nova investigação geral de DEVICE_LOST. A proposta de patch **0023** de hang
+é diferente da milestone **0.2.3**: foi testada no Cuphead dentro do visual5,
+mas permanece fora da lista consolidada 0001–0022. A etapa atual é
+[0.2.5 / geom1](../../../data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md),
+ainda sem teste em jogos; não transferir automaticamente a validação do visual5.
 
 ## Resultado (2026-10-03)
 
@@ -141,16 +144,15 @@ mtime/tamanho atualizado e `QV_CTL` confirmado. A instrumentação mantém
 SPIR-V/NIR/ACO quando disponível; `.asm` não garante disassembly do binário.
 Dados extraídos do jogo permanecem privados até revisão.
 
-## Estado a restaurar/conferir antes do próximo A/B
+## Histórico: estado intermediário antes do fechamento
 
-A última sessão deixou `dxvk.conf` com GPL desabilitado e alterou propriedades
-de debug/compilação; o estado final exato dessas flags não foi confirmado
-nesta rodada. Não comparar execuções futuras sem registrar as opções efetivas
-do controle e restaurar somente as alterações feitas para o experimento.
-**Nenhuma configuração, cache, seleção de driver ou propriedade do aparelho
-foi alterada durante esta atualização documental.**
+Durante a bisseção, houve `dxvk.conf` com GPL desabilitado e propriedades de
+debug/compilação. Esse era o estado intermediário, não uma instrução atual
+para repetir o A/B. O fechamento posterior registrou Cuphead correto com
+visual5 e container recriado; conferir as seções de resultado acima.
+Esta atualização documental não altera configurações do aparelho.
 
-## Próximo trabalho autorizado pela milestone, ainda não executado aqui
+## Histórico: plano executado durante a retomada
 
 ### Retomada ao vivo em 2026-10-03
 
@@ -162,12 +164,13 @@ Portanto, seu glitch persistente **não** refuta esse passe. Omissões restantes
 também podem quebrar intermediários; nenhum draw foi declarado culpado.
 
 Foi compilado e enviado **visual2**, que adiciona estado CPU/descriptors e
-binário shader sem alterar a renderização. Aguarda reabertura do usuário para
-captura. O controle foi neutralizado; configurações de launcher/DXVK intactas.
+binário shader sem alterar a renderização. À época aguardava reabertura;
+depois visual2/3/4 capturaram estado, constantes e a textura BC3 corrompida.
+O controle de omissão foi neutralizado.
 [Evidência e limites](../../../data/devices/SM-S926B/2026-10-03-cuphead-visual-13/RESULTS.md).
 
-Os itens abaixo eram o plano antes dessa retomada; bisseção operacional agora
-realizada, causa e correção continuam **OPEN**.
+Os itens abaixo eram o plano antes dessa retomada; não são pendências atuais
+da 0.2.3. A causa e a correção foram estabelecidas no resultado de fechamento.
 
 1. Validar logger/controle visual1 sem omissão, mantendo o Cuphead reproduzível.
 2. Isolar grupos de shaders/draws com o menor A/B; registrar mudança visual e
@@ -177,5 +180,5 @@ realizada, causa e correção continuam **OPEN**.
 4. Validar menu, loading, gameplay, transições, efeitos, HUD, personagens,
    background e partículas, mais regressões fundamentais do caminho alterado.
 
-Até lá: **0.2.3 OPEN**. Nenhuma conclusão de hang transferida de outro jogo,
-nenhum novo teste GPU executado nesta rodada, nenhum fix visual anunciado.
+O estado OPEN descrito na retomada foi superado pelo fechamento do visual5.
+Não se transfere esse resultado para todos os jogos nem para o geom1.

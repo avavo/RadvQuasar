@@ -6,10 +6,14 @@ The current integration target is the official Mesa main snapshot
 not the marketing version alone, is therefore part of the reproducibility
 contract.
 
-The current ICD is the patch series **0001–0016** in
+The consolidated series is **0001–0022** in
 [`mesa-26.3-devel/`](mesa-26.3-devel/README.md), which has the ordered table,
 the exact apply commands, a from-scratch verification record and the known
-issues (0014 needs `git apply --recount`). That ICD renders: 210/220 graphics
+issues (0014 needs `git apply --recount`). The visual5 package adds proposed
+0023/0024 (Cuphead validated); the newest test package **v0.2.5-geom1** adds
+[0025](mesa-26.3-devel/geometry-ngg-only-20261004/README.md): DXVK probes 9/9,
+geometry 8/10, 220/220 against Quasar 0019; games NOT TESTED.
+The earlier 0016 build rendered 210/220 graphics
 scene results identical to the Samsung driver on both the SM-S721B and the
 SM-S926B (same Exynos 2400 / `s5e9945` SoC), and DX9–DX12, Vulkan and OpenGL
 (Zink) tests on screen in GameNative (SM-S721B). On 2026-10-01 the series was
