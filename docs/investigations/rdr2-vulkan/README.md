@@ -138,9 +138,9 @@ violação causal suficiente para aplicar outro patch de driver.
 
 ## Quando o jogo estiver instalado
 
-Revisão adicional pedida pelo usuário: [BC1–BC3, 2026-10-04](../../../data/devices/SM-S926B/2026-10-04-bcn-native-review-17/RESULTS.md).
-72 pares nativos idênticos ao Samsung no subconjunto testado; controle
-ampliado com camada original ainda OPEN. Não estabelece a textura/formato
+Revisão adicional pedida pelo usuário: [BC1–BC3, controle concluído](../../../data/devices/SM-S926B/2026-10-04-bcn-native-closure-18/RESULTS.md).
+120 pares nativos idênticos ao Samsung, com camada original, no subconjunto
+testado. Não estabelece a textura/formato
 que o RDR2 usa no ponto de falha, não elimina outras combinações BC e não
 constitui correção do `ERR_GFX_STATE`.
 

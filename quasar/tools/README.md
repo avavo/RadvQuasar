@@ -23,7 +23,7 @@ Geometria: [fechamento 0025 e capacidades](../../data/devices/SM-S926B/2026-10-0
 `(fd, handle)` e resolve reutilização de mmap; não é um rastreador completo
 de lifetime. O disassembler `gfx11-disasm.py` é exploratório/parcial.
 
-BC1–BC3: [72 pares exatos e limites](../../data/devices/SM-S926B/2026-10-04-bcn-native-review-17/RESULTS.md).
+BC1–BC3: [120 pares exatos com camada original e limites](../../data/devices/SM-S926B/2026-10-04-bcn-native-closure-18/RESULTS.md).
 O helper `vk-bcn-state.inc`/`bcn-state.comp` testa preservação de estado na
 camada experimental; não valida jogos nem o restante do descriptor ABI.
 

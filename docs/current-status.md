@@ -70,13 +70,13 @@ e o alias KHR da camada antiga continuam limites separados.
 
 ## Continuidade e manutenção
 
-**Revisão prioritária BC1–BC3 (2026-10-04):** 72/72 pares UNORM/sRGB,
-tight/padded/mip/offset e uploads legacy/core/KHR idênticos ao Samsung,
-com a camada experimental em passthrough nativo. O 0024 é preservado;
-não surgiu evidência para alterar o decode nativo. Controle ampliado com
-layer original: Quasar coletou 120 casos, Samsung interrompido com retirada
-do ADB; comparação final **OPEN**. Sem alteração do launcher/ZIP/driver.
-[Evidência e limites](../data/devices/SM-S926B/2026-10-04-bcn-native-review-17/RESULTS.md).
+**Revisão prioritária BC1–BC3 (2026-10-04):** **120/120 pares exatos contra
+Samsung com a camada original do Ludashi**, após retorno do ADB. BC1 RGB/RGBA,
+BC2/BC3 UNORM/sRGB; tight/padded/mip/offset/tiny; uploads legacy/core/KHR.
+Guards intactos, contadores GPU completos sem incremento. 0024 preservado;
+não surgiu evidência para alterar o decode nativo. Sem alteração do launcher/
+ZIP/driver. Não significa CTS, cobertura de todo BCn ou correção do RDR2.
+[Fechamento e limites](../data/devices/SM-S926B/2026-10-04-bcn-native-closure-18/RESULTS.md).
 O [hardening extra da camada](../packages/bcn-layer/EXPERIMENTAL.md)
 fica **experimental, não promovido**, sem mudar os limites de produção BC4–BC7.
 

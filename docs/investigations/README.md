@@ -11,12 +11,12 @@ logs e resultados permanecem por dispositivo/sessão.
   pelo driverID; a correção é o 0024 com o pacote visual5.
   [Resultados](../../data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md).
 
-## Ativa
+- **BC1–BC3, subconjunto nativo revisado:** [120 pares exatos contra Samsung](../../data/devices/SM-S926B/2026-10-04-bcn-native-closure-18/RESULTS.md)
+  com camada original do Ludashi; controle concluído sem novo patch nativo.
+  Não é CTS, prova do RDR2 ou validação de todos os caminhos BCn.
+  [Hardening extra da camada](../../packages/bcn-layer/EXPERIMENTAL.md) não promovido.
 
-- **BC1–BC3:** [revisão prioritária](../../data/devices/SM-S926B/2026-10-04-bcn-native-review-17/RESULTS.md),
-  72 pares exatos em passthrough nativo; controle ampliado com layer original
-  interrompido após retirada do ADB. Não há fix nativo novo ou prova para RDR2.
-  [Hardening da camada](../../packages/bcn-layer/EXPERIMENTAL.md) não promovido.
+## Ativa
 
 - **0.2.5 — geometria/compatibilidade:** [0025](../../quasar/radv-integration/mesa-26.3-devel/geometry-ngg-only-20261004/README.md),
   [sondas e limites](../../data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md).

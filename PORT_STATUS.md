@@ -20,12 +20,12 @@ Mesh/task, FPS e jogos não validados.
 [resultados](data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md) ·
 [pacote](packages/quasar940-adrenotools/geom2/README.md).
 
-**BC1–BC3, prioridade da revisão:** 72/72 pares nativos exatos contra Samsung
-(UNORM/sRGB, 4 variantes, 3 APIs) sob passthrough da camada experimental.
-Nova matriz com camada original: coleta Quasar 120 casos, controle Samsung
-interrompido com retirada do ADB, comparação **OPEN**. Produção e 0024
+**BC1–BC3, prioridade da revisão:** **120/120 pares nativos exatos contra
+Samsung com a camada original do Ludashi**, após retomada do ADB.
+BC1 RGB/RGBA, BC2/BC3 UNORM/sRGB, 5 variantes, 3 APIs; guards intactos,
+sem incremento nos contadores GPU completos. Produção e 0024
 preservados, nenhum patch BC1–BC3 especulativo; candidato de hardening da
-camada separado e não instalado. [Resultados/limites](data/devices/SM-S926B/2026-10-04-bcn-native-review-17/RESULTS.md) ·
+camada separado e não instalado. [Resultados/limites](data/devices/SM-S926B/2026-10-04-bcn-native-closure-18/RESULTS.md) ·
 [candidato experimental](packages/bcn-layer/EXPERIMENTAL.md).
 
 ## Milestone anterior concluída

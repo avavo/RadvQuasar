@@ -5,6 +5,11 @@ da camada BCn foi amplo demais; permanece separado e **experimental**.
 Não houve troca da camada instalada, configuração de container ou pacote de produção.
 O usuário retirou o aparelho: **ADB encerrado, continuação offline**.
 
+**Continuação posterior:** [retomada 18](../2026-10-04-bcn-native-closure-18/RESULTS.md)
+fechou 120/120 pares com a camada original. O restante deste arquivo
+preserva o estado desta execução interrompida, inclusive a comparação OPEN
+naquele momento; os 72 pares aqui continuam pertencendo à camada experimental.
+
 ## Resultado comprovado e limite
 
 **PROVEN neste subconjunto:** 72/72 readbacks BC1–BC3 do geom2 idênticos,

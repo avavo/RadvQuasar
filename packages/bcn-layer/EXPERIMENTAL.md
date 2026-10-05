@@ -4,6 +4,8 @@
 O pedido principal é BC1–BC3; o caminho de produção continua nativo com 0024.
 Este candidato preserva o trabalho extra da revisão ampla, sem promovê-lo.
 [Revisão prioritária e limites](../../data/devices/SM-S926B/2026-10-04-bcn-native-review-17/RESULTS.md).
+O [controle posterior 120/120 com camada original](../../data/devices/SM-S926B/2026-10-04-bcn-native-closure-18/RESULTS.md)
+concluiu a revisão nativa, **sem executar/promover este candidato**.
 
 ## Base e implementação
 

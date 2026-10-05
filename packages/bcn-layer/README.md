@@ -7,9 +7,9 @@ faz parte do driver Quasar. A causa do glitch do Cuphead e a evidência estão e
 
 **Estado atual:** com visual5/geom2 e 0024, não é necessário substituir essa
 camada para BC1–BC3: ficam nativos com Wrapper modo 3 e auto, como no stock.
-[Revisão 2026-10-04](../../data/devices/SM-S926B/2026-10-04-bcn-native-review-17/RESULTS.md):
-72/72 pares nativos exatos em passthrough; controle ampliado com camada original
-incompleto após retirada do ADB. Não há patch nativo BC1–BC3 novo.
+[Controle 2026-10-04 concluído](../../data/devices/SM-S926B/2026-10-04-bcn-native-closure-18/RESULTS.md):
+120/120 pares BC1 RGB/RGBA, BC2/BC3 UNORM/sRGB exatos contra Samsung com
+a camada original. Não há patch nativo BC1–BC3 novo ou troca da camada instalada.
 
 O [0002](EXPERIMENTAL.md) é **experimental, opt-in, não instalado/não incluído
 no geom2**. Não transferir seus resultados para a camada original do launcher.
