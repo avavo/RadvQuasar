@@ -3,7 +3,7 @@
 Backend Vulkan experimental para Xclipse 940 / Exynos 2400, desenvolvido com
 evidência no hardware. Não é um ICD de produção nem um driver certificado CTS.
 
-## Estado atual — 2026-10-04
+## Estado atual — 2026-10-05
 
 - Série consolidada: **0001–0022**, sobre Mesa `26.3.0-devel`, commit
   `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`.
@@ -21,13 +21,19 @@ evidência no hardware. Não é um ICD de produção nem um driver certificado C
   corrige o Cuphead no Ludashi de fábrica, sem editar o launcher.
 - **0023** (proposto, workaround de hang do 940): validado em GTA SA/SM-S721B e,
   no visual5, em 6 min de Cuphead/SM-S926B sem DEVICE_LOST, sem precisar do diag6.
-- **Trabalho ativo: 0.2.5 / geom2 = visual5 + 0025 revisado.** Geometria NGG,
-  streamout, rings HS/GS e queries corrigidos no subconjunto das sondas:
-  DXVK 9/9, geometria 10/10, regressão 220/220 contra Quasar 0019. **Sem teste
-  local em jogos nesta rodada.** Dois streams e tess+GS grande corrigidos por alinhamento LDS.
-  Vulkan 1.4.363 medido no ICD/Wrapper; 227 extensões OPEN (223/209 medidos).
-  Mesh/task e CTS não validados. Wave64 é controle diagnóstico que
-  pode reintroduzir hang, não fallback geral.
+- **Trabalho ativo: geom8 = geom7 + 0030/0031.** Geom4–7 preservam os fixes de
+  scratch, PWS, lifetime e prefetch; RDR2 rodou 18 min sem erro GPU no
+  diagnóstico equivalente ao geom7. Não significa estabilidade ilimitada.
+  BC4–BC7 internos agora default no 940: **540/540 casos** (276 emulados,
+  264 nativos exatos Samsung), geometria 10/10. Regressão: 219/220 arquivos
+  antigos iguais; só a prancha BC muda pelos seis formatos recém-suportados,
+  com células nativas preservadas. Jogos NOT TESTED no geom8.
+  [BCn](data/devices/SM-S926B/2026-10-05-bcn-0030-28/RESULTS.md).
+- **FPS:** decoder BC4/BC5 otimizado com ganho na sonda; BC7 sem ganho claro.
+  Esperas por draw são custo medido; candidato **perf1**, separado e
+  experimental, reduz esse custo. Não há ganho de FPS/estabilidade comprovado
+  no RDR2. Geom8 mantém o workaround seguro. [Medições](data/devices/SM-S926B/2026-10-05-performance-0031-29/RESULTS.md).
+  Vulkan 1.4 permanece; contrato de 227 extensões, mesh/task e CTS abertos.
 - **Geom3 experimental criado:** ICD geom2 idêntico + camada BCn adicional
   opt-in. Estado compute 1260/1260, CPU staging 7/7; matriz final interrompida
   pela desconexão ADB, BC4–BC7 finais NOT PROVEN e jogos NOT TESTED.
@@ -38,9 +44,9 @@ evidência no hardware. Não é um ICD de produção nem um driver certificado C
 | Preciso de… | Documento |
 | --- | --- |
 | Resumo vigente | [Estado atual](docs/current-status.md) |
-| 0.2.5 geometria (em teste) | [Patch 0025](quasar/radv-integration/mesa-26.3-devel/geometry-ngg-only-20261004/README.md) e [fechamento geom2](data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md) |
+| 0.2.5 atual: BCn / FPS | [Geom8](packages/quasar940-adrenotools/geom8/README.md), [perf1 experimental](packages/quasar940-adrenotools/perf1/README.md), [patches 0030/0031](quasar/radv-integration/mesa-26.3-devel/bcn-decode-20261005/README.md) |
 | Cuphead 0.2.3 (resolvido) | [Investigação](docs/investigations/cuphead-0.2.3/README.md) e [resultados](data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md) |
-| RDR2 Vulkan (FAIL externo, causa OPEN) | [Revisão do caminho GFX](docs/investigations/rdr2-vulkan/README.md); teste local posterior |
+| RDR2 Vulkan (hang mitigado; visual/FPS em validação) | [Investigação](docs/investigations/rdr2-vulkan/README.md), [0029 / janela de estabilidade](data/devices/SM-S926B/2026-10-05-rdr2-dispatch-26/RESULTS.md) |
 | Marcos e cronologia preservada | [PORT_STATUS](PORT_STATUS.md) |
 | Compilar / reproduzir | [Build guide](quasar/BUILDING.md) e [série Mesa](quasar/radv-integration/mesa-26.3-devel/README.md) |
 | Código e ferramentas | [Módulo ativo](quasar/README.md) |

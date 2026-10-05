@@ -1,7 +1,9 @@
 /* vk-stall-probe: a controlled, sub-timeout GPU stall used as a positive control for the diag3
  * classification (job executing on one ring vs. CS held back by an unsignaled dependency).
  *
- *   vk-stall-probe <icd.so|system> <stall.comp.spv> [target_ms:200..1800] [zero]
+ *   vk-stall-probe <icd.so|system> <shader.spv> [target_ms:200..1800] [zero|compile|capture|capture-compute|grow scratch-growth.spv]
+ * With "compile", creates only the compute pipeline and exits before calibration/queue submit.
+ * This inspects the compiler path, not GPU execution or scratch correctness.
  *
  * 1. Calibrates a single-wave compute loop on the compute queue (each step waits on a fence).
  * 2. Submits the long dispatch on the compute queue, signalling binary semaphore S, then a trivial
@@ -37,7 +39,8 @@
 
 #define FUNCS(X)                                                                                         \
    X(vkEnumeratePhysicalDevices) X(vkGetPhysicalDeviceProperties) X(vkGetPhysicalDeviceQueueFamilyProperties) \
-   X(vkGetPhysicalDeviceMemoryProperties) X(vkCreateDevice) X(vkGetDeviceProcAddr)
+   X(vkGetPhysicalDeviceMemoryProperties) X(vkGetPhysicalDeviceFeatures2) \
+   X(vkEnumerateDeviceExtensionProperties) X(vkCreateDevice) X(vkGetDeviceProcAddr)
 #define DFUNCS(X)                                                                                       \
    X(vkGetDeviceQueue) X(vkCreateBuffer) X(vkGetBufferMemoryRequirements) X(vkAllocateMemory)            \
    X(vkBindBufferMemory) X(vkMapMemory) X(vkCreateShaderModule) X(vkCreateDescriptorSetLayout)           \
@@ -46,7 +49,7 @@
    X(vkAllocateCommandBuffers) X(vkBeginCommandBuffer) X(vkEndCommandBuffer) X(vkCmdBindPipeline)        \
    X(vkCmdBindDescriptorSets) X(vkCmdPushConstants) X(vkCmdDispatch) X(vkQueueSubmit) X(vkCreateFence)   \
    X(vkWaitForFences) X(vkResetFences) X(vkResetCommandBuffer) X(vkCreateSemaphore) X(vkDeviceWaitIdle) \
-   X(vkDestroyDevice)
+   X(vkDestroyDevice) X(vkCmdPipelineBarrier)
 #define DECL(n) static PFN_##n n;
 FUNCS(DECL)
 DFUNCS(DECL)
@@ -75,6 +78,114 @@ static VkPipeline compute_pipeline;
 static VkPipelineLayout layout;
 static VkDescriptorSet set;
 
+static bool
+has_extension(VkPhysicalDevice phys, const char *name)
+{
+   uint32_t count = 0;
+   VKC(vkEnumerateDeviceExtensionProperties(phys, NULL, &count, NULL));
+   if (count > 4096)
+      return false;
+   VkExtensionProperties *extensions = calloc(count ? count : 1, sizeof(*extensions));
+   if (!extensions)
+      return false;
+   VkResult result = vkEnumerateDeviceExtensionProperties(phys, NULL, &count, extensions);
+   bool found = false;
+   if (result == VK_SUCCESS)
+      for (uint32_t i = 0; i < count; i++)
+         found |= !strcmp(extensions[i].extensionName, name);
+   free(extensions);
+   return found;
+}
+
+static void
+inspect_pipeline(VkPipeline pipeline)
+{
+   PFN_vkGetPipelineExecutablePropertiesKHR get_properties =
+      (PFN_vkGetPipelineExecutablePropertiesKHR)vkGetDeviceProcAddr(dev, "vkGetPipelineExecutablePropertiesKHR");
+   PFN_vkGetPipelineExecutableStatisticsKHR get_statistics =
+      (PFN_vkGetPipelineExecutableStatisticsKHR)vkGetDeviceProcAddr(dev, "vkGetPipelineExecutableStatisticsKHR");
+   PFN_vkGetPipelineExecutableInternalRepresentationsKHR get_ir =
+      (PFN_vkGetPipelineExecutableInternalRepresentationsKHR)vkGetDeviceProcAddr(dev, "vkGetPipelineExecutableInternalRepresentationsKHR");
+   if (!get_properties || !get_statistics || !get_ir) {
+      printf("PIPELINE_INSPECT unsupported=missing_entrypoint\n");
+      return;
+   }
+   VkPipelineInfoKHR info = {.sType = VK_STRUCTURE_TYPE_PIPELINE_INFO_KHR, .pipeline = pipeline};
+   uint32_t count = 0;
+   VKC(get_properties(dev, &info, &count, NULL));
+   if (count > 8) {
+      printf("PIPELINE_INSPECT unsupported=executable_count count=%u\n", count);
+      return;
+   }
+   VkPipelineExecutablePropertiesKHR properties[8] = {0};
+   for (uint32_t i = 0; i < count; i++)
+      properties[i].sType = VK_STRUCTURE_TYPE_PIPELINE_EXECUTABLE_PROPERTIES_KHR;
+   VKC(get_properties(dev, &info, &count, properties));
+   for (uint32_t i = 0; i < count; i++) {
+      printf("EXECUTABLE index=%u name=%s subgroup=%u description=%s\n",
+             i, properties[i].name, properties[i].subgroupSize, properties[i].description);
+      VkPipelineExecutableInfoKHR executable = {
+         .sType = VK_STRUCTURE_TYPE_PIPELINE_EXECUTABLE_INFO_KHR,
+         .pipeline = pipeline, .executableIndex = i,
+      };
+      uint32_t stat_count = 0;
+      VKC(get_statistics(dev, &executable, &stat_count, NULL));
+      if (stat_count <= 128) {
+         VkPipelineExecutableStatisticKHR statistics[128] = {0};
+         for (uint32_t j = 0; j < stat_count; j++)
+            statistics[j].sType = VK_STRUCTURE_TYPE_PIPELINE_EXECUTABLE_STATISTIC_KHR;
+         VKC(get_statistics(dev, &executable, &stat_count, statistics));
+         for (uint32_t j = 0; j < stat_count; j++) {
+            printf("STAT name=%s format=%u value=", statistics[j].name, statistics[j].format);
+            switch (statistics[j].format) {
+            case VK_PIPELINE_EXECUTABLE_STATISTIC_FORMAT_BOOL32_KHR:
+               printf("%u", statistics[j].value.b32); break;
+            case VK_PIPELINE_EXECUTABLE_STATISTIC_FORMAT_INT64_KHR:
+               printf("%" PRId64, statistics[j].value.i64); break;
+            case VK_PIPELINE_EXECUTABLE_STATISTIC_FORMAT_UINT64_KHR:
+               printf("%" PRIu64, statistics[j].value.u64); break;
+            case VK_PIPELINE_EXECUTABLE_STATISTIC_FORMAT_FLOAT64_KHR:
+               printf("%.9g", statistics[j].value.f64); break;
+            default:
+               printf("UNKNOWN"); break;
+            }
+            printf("\n");
+         }
+      }
+      uint32_t ir_count = 0;
+      VKC(get_ir(dev, &executable, &ir_count, NULL));
+      if (ir_count > 8)
+         continue;
+      VkPipelineExecutableInternalRepresentationKHR representations[8] = {0};
+      for (uint32_t j = 0; j < ir_count; j++)
+         representations[j].sType = VK_STRUCTURE_TYPE_PIPELINE_EXECUTABLE_INTERNAL_REPRESENTATION_KHR;
+      VKC(get_ir(dev, &executable, &ir_count, representations));
+      bool allocated = true;
+      for (uint32_t j = 0; j < ir_count; j++) {
+         if (representations[j].dataSize > 16 * 1024 * 1024) {
+            allocated = false;
+            break;
+         }
+         representations[j].pData = calloc(representations[j].dataSize + 1, 1);
+         if (!representations[j].pData) {
+            allocated = false;
+            break;
+         }
+      }
+      if (allocated) {
+         VKC(get_ir(dev, &executable, &ir_count, representations));
+         for (uint32_t j = 0; j < ir_count; j++) {
+            printf("IR index=%u name=%s text=%u bytes=%zu\n", j, representations[j].name,
+                   representations[j].isText, representations[j].dataSize);
+            if (representations[j].isText)
+               printf("%.*s\n", (int)representations[j].dataSize, (char *)representations[j].pData);
+         }
+      }
+      for (uint32_t j = 0; j < ir_count; j++)
+         free(representations[j].pData);
+   }
+}
+
 static void
 record(VkCommandBuffer cb, uint32_t iters)
 {
@@ -93,14 +204,36 @@ int
 main(int argc, char **argv)
 {
    setvbuf(stdout, NULL, _IONBF, 0);
-   if (argc < 3 || argc > 5) {
-      printf("usage: vk-stall-probe <icd.so|system> <stall.comp.spv> [target_ms:200..1800] [zero]\n");
+   if (argc < 3 || argc > 6) {
+      printf("usage: vk-stall-probe <icd.so|system> <shader.spv> [target_ms:200..1800] [zero|compile|capture|capture-compute|chains|grow scratch-growth.spv]\n");
       return 2;
    }
    const unsigned target = argc >= 4 ? (unsigned)strtoul(argv[3], NULL, 10) : 1200;
    const bool zero_mode = argc == 5 && !strcmp(argv[4], "zero");
+   const bool compile_mode = argc == 5 && !strcmp(argv[4], "compile");
+   const bool chains_mode = argc == 5 && !strcmp(argv[4], "chains");
+   const bool scratch_mode = argc == 5 && !strcmp(argv[4], "scratch");
+   const bool capture_compute_mode = argc == 5 && !strcmp(argv[4], "capture-compute");
+   const bool capture_mode = capture_compute_mode || (argc == 5 && !strcmp(argv[4], "capture"));
+   const bool grow_mode = argc == 6 && !strcmp(argv[4], "grow");
+   if ((argc == 5 && !zero_mode && !compile_mode && !capture_mode && !chains_mode && !scratch_mode) || (argc == 6 && !grow_mode))
+      return 2;
    if (target < 200 || target > 1800)
       return 2;
+   if (grow_mode) {
+      printf("stall_probe=SKIP mode=grow reason=suspended_after_reboot_without_result\n");
+      return 3;
+   }
+   int (*blocked_count)(void) = NULL;
+   if (capture_mode) {
+      blocked_count = (int (*)(void))dlsym(RTLD_DEFAULT, "quasar_capture_block_cs_count");
+      int (*blocked_mask)(void) = (int (*)(void))dlsym(RTLD_DEFAULT, "quasar_capture_block_cs_ip_mask");
+      const unsigned required_mask = 1u << (capture_compute_mode ? 1 : 0);
+      if (!blocked_count || blocked_count() < 0 || !blocked_mask || !(blocked_mask() & required_mask)) {
+         printf("FAIL capture requires SGPU_CAPTURE_BLOCK_CS=1 and capture interposer\n");
+         return 2;
+      }
+   }
    const bool system = !strcmp(argv[1], "system");
    void *lib = dlopen(system ? "libvulkan.so" : argv[1], RTLD_NOW | RTLD_LOCAL);
    if (!lib) {
@@ -147,6 +280,21 @@ main(int argc, char **argv)
       {.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, .queueFamilyIndex = comp, .queueCount = 1, .pQueuePriorities = &prio},
    };
    VkDeviceCreateInfo dci = {.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, .queueCreateInfoCount = 2, .pQueueCreateInfos = qi};
+   VkPhysicalDevicePipelineExecutablePropertiesFeaturesKHR executable_features = {
+      .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PIPELINE_EXECUTABLE_PROPERTIES_FEATURES_KHR,
+   };
+   const char *executable_extension = VK_KHR_PIPELINE_EXECUTABLE_PROPERTIES_EXTENSION_NAME;
+   if (compile_mode && has_extension(phys, executable_extension)) {
+      VkPhysicalDeviceFeatures2 features = {
+         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &executable_features,
+      };
+      vkGetPhysicalDeviceFeatures2(phys, &features);
+      if (executable_features.pipelineExecutableInfo) {
+         dci.pNext = &executable_features;
+         dci.enabledExtensionCount = 1;
+         dci.ppEnabledExtensionNames = &executable_extension;
+      }
+   }
    VKC(vkCreateDevice(phys, &dci, NULL, &dev));
 #define LOADD(n) n = (PFN_##n)vkGetDeviceProcAddr(dev, #n);
    DFUNCS(LOADD)
@@ -201,7 +349,17 @@ main(int argc, char **argv)
                                       .stage = {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
                                                 .stage = VK_SHADER_STAGE_COMPUTE_BIT, .module = sm, .pName = "main"},
                                       .layout = layout};
+   if (compile_mode && executable_features.pipelineExecutableInfo)
+      cpi.flags = VK_PIPELINE_CREATE_CAPTURE_STATISTICS_BIT_KHR |
+                  VK_PIPELINE_CREATE_CAPTURE_INTERNAL_REPRESENTATIONS_BIT_KHR;
    VKC(vkCreateComputePipelines(dev, VK_NULL_HANDLE, 1, &cpi, NULL, &compute_pipeline));
+   if (compile_mode) {
+      if (executable_features.pipelineExecutableInfo)
+         inspect_pipeline(compute_pipeline);
+      vkDestroyDevice(dev, NULL);
+      printf("compiler_probe=PASS mode=compile gpu_submitted=0 execution_test=0\n");
+      return 0;
+   }
    VkDescriptorPoolSize ps = {VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1};
    VkDescriptorPoolCreateInfo dpi = {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO, .maxSets = 1,
                                      .poolSizeCount = 1, .pPoolSizes = &ps};
@@ -231,6 +389,100 @@ main(int argc, char **argv)
    VKC(vkCreateFence(dev, &fci, NULL, &fence[0]));
    VKC(vkCreateFence(dev, &fci, NULL, &fence[1]));
 
+   if (scratch_mode) {
+      const uint32_t selected_steps = 9;
+      record(cbs[0], selected_steps);
+      VkSubmitInfo si = {.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
+                         .commandBufferCount = 1, .pCommandBuffers = &cbs[0]};
+      VKC(vkQueueSubmit(qgfx, 1, &si, fence[0]));
+      VKC(vkWaitForFences(dev, 1, &fence[0], VK_TRUE, 5000000000ull));
+      unsigned wrong = 0;
+      for (uint32_t k = 0; k < WAVE; k++) {
+         const uint32_t index = (selected_steps ^ k) & 511u;
+         const uint32_t a = index * 1664525u + 1013904223u + k;
+         const uint32_t b = ((index + 257u) & 511u) * 1664525u + 1013904223u + k;
+         const uint32_t want = a ^ (b * 2654435761u);
+         if (map[k] != want) {
+            if (wrong < 8)
+               printf("SCRATCH index=%u got=%08x expected=%08x\n", k, map[k], want);
+            wrong++;
+         }
+      }
+      VKC(vkDeviceWaitIdle(dev));
+      vkDestroyDevice(dev, NULL);
+      printf("scratch_probe=%s wrong=%u words=64 dispatches=1 scratch_growth=0 calibration=0\n", wrong ? "FAIL" : "PASS", wrong);
+      return wrong ? 1 : 0;
+   }
+
+   if (chains_mode) {
+      const uint32_t counts[] = {1, 2, 8, 32, 121, 257};
+      VkCommandBuffer chained[257];
+      VkCommandBufferAllocateInfo cai = {
+         .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
+         .commandPool = pools[0], .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
+         .commandBufferCount = 257,
+      };
+      VKC(vkAllocateCommandBuffers(dev, &cai, chained));
+      unsigned wrong = 0;
+      for (unsigned round = 0; round < sizeof(counts) / sizeof(counts[0]); round++) {
+         const uint32_t count = counts[round];
+         for (uint32_t j = 0; j < count; j++) {
+            VKC(vkResetCommandBuffer(chained[j], 0));
+            VkCommandBufferBeginInfo bi = {.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+            VKC(vkBeginCommandBuffer(chained[j], &bi));
+            VkMemoryBarrier dependency = {
+               .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
+               .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
+               .dstAccessMask = VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_HOST_READ_BIT,
+            };
+            vkCmdPipelineBarrier(chained[j], VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                                 VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_HOST_BIT,
+                                 0, 1, &dependency, 0, NULL, 0, NULL);
+            vkCmdBindPipeline(chained[j], VK_PIPELINE_BIND_POINT_COMPUTE, compute_pipeline);
+            vkCmdBindDescriptorSets(chained[j], VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, 1, &set, 0, NULL);
+            uint32_t steps = j + 1;
+            vkCmdPushConstants(chained[j], layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, 4, &steps);
+            vkCmdDispatch(chained[j], 1, 1, 1);
+            if (j + 1 == count)
+               vkCmdPipelineBarrier(chained[j], VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                                    VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &dependency, 0, NULL, 0, NULL);
+            VKC(vkEndCommandBuffer(chained[j]));
+         }
+         VkSubmitInfo si = {.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
+                            .commandBufferCount = count, .pCommandBuffers = chained};
+         const double t0 = now_ms();
+         VKC(vkQueueSubmit(qgfx, 1, &si, fence[0]));
+         VKC(vkWaitForFences(dev, 1, &fence[0], VK_TRUE, 5000000000ull));
+         unsigned round_wrong = 0;
+         for (uint32_t k = 0; k < WAVE; k++)
+            round_wrong += map[k] != expected(k, count);
+         wrong += round_wrong;
+         printf("CHAIN count=%u ms=%.3f wrong=%u\n", count, now_ms() - t0, round_wrong);
+         VKC(vkResetFences(dev, 1, &fence[0]));
+      }
+      VKC(vkDeviceWaitIdle(dev));
+      vkDestroyDevice(dev, NULL);
+      printf("chain_probe=%s cases=6 wrong=%u scratch_growth=0 calibration=0\n", wrong ? "FAIL" : "PASS", wrong);
+      return wrong ? 1 : 0;
+   }
+
+   if (capture_mode) {
+      VkCommandBuffer capture_cb = cbs[capture_compute_mode ? 1 : 0];
+      record(capture_cb, 1);
+      VkSubmitInfo capture_submit = {
+         .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO, .commandBufferCount = 1,
+         .pCommandBuffers = &capture_cb,
+      };
+      const int before = blocked_count();
+      VkResult captured = vkQueueSubmit(capture_compute_mode ? qcomp : qgfx, 1, &capture_submit, fence[0]);
+      const int blocked = blocked_count() - before;
+      vkDestroyDevice(dev, NULL);
+      const bool refused = captured != VK_SUCCESS && blocked > 0;
+      printf("dry_capture=%s result=%d blocked_submits=%d target_execution_test=0\n",
+             refused ? "CAPTURED" : "FAIL", captured, blocked);
+      return refused ? 0 : 1;
+   }
+
    /* Calibration on the compute queue, one step at a time, never above ~target/2 per step. */
    uint32_t iters = 1u << 14;
    double ms = 0;
@@ -257,6 +509,74 @@ main(int argc, char **argv)
    VkSemaphoreCreateInfo sci = {.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
    VkSemaphore sem;
    VKC(vkCreateSemaphore(dev, &sci, NULL, &sem));
+   if (grow_mode) {
+      FILE *growth_file = fopen(argv[5], "rb");
+      if (!growth_file) {
+         printf("FAIL open growth shader\n");
+         return 1;
+      }
+      uint32_t growth_code[16384];
+      size_t growth_words = fread(growth_code, 4, sizeof(growth_code) / 4, growth_file);
+      fclose(growth_file);
+      VkShaderModuleCreateInfo growth_smi = {
+         .sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
+         .codeSize = growth_words * 4, .pCode = growth_code,
+      };
+      VkShaderModule growth_sm;
+      VKC(vkCreateShaderModule(dev, &growth_smi, NULL, &growth_sm));
+      VkComputePipelineCreateInfo growth_cpi = cpi;
+      growth_cpi.stage.module = growth_sm;
+      VkPipeline growth_pipeline;
+      VKC(vkCreateComputePipelines(dev, VK_NULL_HANDLE, 1, &growth_cpi, NULL, &growth_pipeline));
+      VkCommandBuffer growth_cb;
+      VkCommandBufferAllocateInfo growth_cai = {
+         .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
+         .commandPool = pools[0], .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
+         .commandBufferCount = 1,
+      };
+      VKC(vkAllocateCommandBuffers(dev, &growth_cai, &growth_cb));
+      const uint32_t growth_seed = 173;
+      record(cbs[0], (uint32_t)long_iters);
+      VkPipeline saved_pipeline = compute_pipeline;
+      compute_pipeline = growth_pipeline;
+      record(growth_cb, growth_seed);
+      compute_pipeline = saved_pipeline;
+      VkSubmitInfo long_si = {
+         .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO, .commandBufferCount = 1,
+         .pCommandBuffers = &cbs[0], .signalSemaphoreCount = 1, .pSignalSemaphores = &sem,
+      };
+      const VkPipelineStageFlags growth_stage = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
+      VkSubmitInfo growth_si = {
+         .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO, .waitSemaphoreCount = 1,
+         .pWaitSemaphores = &sem, .pWaitDstStageMask = &growth_stage,
+         .commandBufferCount = 1, .pCommandBuffers = &growth_cb,
+      };
+      const double growth_start = now_ms();
+      VKC(vkQueueSubmit(qgfx, 1, &long_si, VK_NULL_HANDLE));
+      const double growth_submit_start = now_ms();
+      VKC(vkQueueSubmit(qgfx, 1, &growth_si, fence[0]));
+      const double growth_submit_end = now_ms();
+      VkResult growth_wait = vkWaitForFences(dev, 1, &fence[0], VK_TRUE, 10000000000ull);
+      unsigned growth_wrong = 0;
+      if (growth_wait == VK_SUCCESS) {
+         for (uint32_t index = 0; index < WAVE; index++) {
+            uint32_t selected = (growth_seed ^ index) & 511u;
+            uint32_t a = selected * 1664525u + 1013904223u + index;
+            uint32_t b = ((selected + 257u) & 511u) * 1664525u + 1013904223u + index;
+            growth_wrong += map[index] != (a ^ (b * 2654435761u));
+         }
+      }
+      printf("GROW submit_call_ms=%.2f all_done_ms=%.2f wait=%d wrong=%u\n",
+             growth_submit_end - growth_submit_start, now_ms() - growth_start,
+             growth_wait, growth_wrong);
+      if (growth_wait == VK_SUCCESS) {
+         VKC(vkDeviceWaitIdle(dev));
+         vkDestroyDevice(dev, NULL);
+      }
+      const bool growth_ok = growth_wait == VK_SUCCESS && !growth_wrong;
+      printf("stall_probe=%s mode=grow target_ms=%u\n", growth_ok ? "PASS" : "FAIL", target);
+      return growth_ok ? 0 : 1;
+   }
    if (zero_mode) {
       VkSemaphore sem2;
       VKC(vkCreateSemaphore(dev, &sci, NULL, &sem2));

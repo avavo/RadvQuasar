@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5-geom5",
+  "description": "Geom4 + 0027: CB/DB flush barriers wait like the Samsung driver (PWS), no fence polling",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-geom5",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

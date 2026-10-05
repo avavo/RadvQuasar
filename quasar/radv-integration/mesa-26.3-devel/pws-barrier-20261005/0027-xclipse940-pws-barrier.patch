@@ -1,0 +1,105 @@
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+index 803e39d..e4746c5 100644
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -2158,6 +2158,33 @@ radv_xclipse_hang_wa(const struct radv_physical_device *pdev)
+    return (unsigned)cached;
+ }
+ 
++/* Xclipse 940 (0027): wait for CB/DB flushes with the PWS handshake of the Samsung driver instead of
++ * a fence in memory + WAIT_REG_MEM, see gfx10_cs_emit_cache_flush(). RADV_XCLIPSE_PWS=0 (or the
++ * Android property debug.radv_xclipse_pws=0) restores the GFX10 sequence for A/B runs. */
++static bool
++radv_xclipse_pws(const struct radv_physical_device *pdev)
++{
++   static int cached = -1;
++
++   if (pdev->info.xclipse_model != AC_XCLIPSE_940)
++      return false;
++
++   if (cached < 0) {
++      const char *e = getenv("RADV_XCLIPSE_PWS");
++      int v = (e && e[0]) ? atoi(e) : -1;
++#ifdef __ANDROID__
++      if (v < 0) {
++         char p[PROP_VALUE_MAX] = {0};
++         if (__system_property_get("debug.radv_xclipse_pws", p) > 0 && p[0])
++            v = atoi(p);
++      }
++#endif
++      cached = v != 0;
++      fprintf(stderr, "radv: Xclipse 940 PWS flush=%d (RADV_XCLIPSE_PWS)\n", cached);
++   }
++   return cached != 0;
++}
++
+ static void
+ radv_cmd_buffer_after_draw(struct radv_cmd_buffer *cmd_buffer, enum radv_cmd_flush_bits flags)
+ {
+@@ -2177,6 +2204,9 @@ radv_cmd_buffer_after_draw(struct radv_cmd_buffer *cmd_buffer, enum radv_cmd_flu
+             flags |= RADV_CMD_FLUSH_AND_INV_FRAMEBUFFER | RADV_CMD_FLAG_INV_L2_METADATA;
+       }
+ 
++      if (radv_xclipse_pws(pdev))
++         flags |= RADV_CMD_FLAG_XCLIPSE_PWS;
++
+       assert((flags & (RADV_CMD_FLAG_VS_PARTIAL_FLUSH | RADV_CMD_FLAG_PS_PARTIAL_FLUSH)) ==
+                 (RADV_CMD_FLAG_VS_PARTIAL_FLUSH | RADV_CMD_FLAG_PS_PARTIAL_FLUSH) ||
+              flags & RADV_CMD_FLAG_CS_PARTIAL_FLUSH);
+@@ -16740,6 +16770,10 @@ radv_emit_cache_flush(struct radv_cmd_buffer *cmd_buffer, bool pws_defer_allowed
+        (flush_bits & (RADV_CMD_FLAG_FLUSH_AND_INV_CB | RADV_CMD_FLAG_FLUSH_AND_INV_DB)))
+       flush_bits |= RADV_CMD_FLAG_XCLIPSE_DRAIN_BEFORE_TS;
+ 
++   /* Xclipse 940: see radv_xclipse_pws(). */
++   if (radv_xclipse_pws(pdev))
++      flush_bits |= RADV_CMD_FLAG_XCLIPSE_PWS;
++
+    radv_cs_emit_cache_flush(device->ws, cs, pdev->info.gfx_level, &cmd_buffer->gfx9_fence_idx,
+                             cmd_buffer->gfx9_fence_va, flush_bits, &cmd_buffer->state.rgp_flush_bits,
+                             pws_acquire_point, cmd_buffer->gfx9_eop_bug_va);
+diff --git a/src/amd/vulkan/radv_cmd_buffer.h b/src/amd/vulkan/radv_cmd_buffer.h
+index bf70011..ea33975 100644
+--- a/src/amd/vulkan/radv_cmd_buffer.h
++++ b/src/amd/vulkan/radv_cmd_buffer.h
+@@ -167,6 +167,9 @@ enum radv_cmd_flush_bits {
+     * CB/DB timestamp flush (RELEASE_MEM CACHE_FLUSH_AND_INV_TS + WAIT_REG_MEM). Only consumed by
+     * gfx10_cs_emit_cache_flush(); set by radv_emit_cache_flush(). */
+    RADV_CMD_FLAG_XCLIPSE_DRAIN_BEFORE_TS = 1 << 18,
++   /* Xclipse 940 (0027): wait for CB/DB timestamp flushes with the PWS handshake instead of a fence
++    * in memory + WAIT_REG_MEM. Only consumed by gfx10_cs_emit_cache_flush(). */
++   RADV_CMD_FLAG_XCLIPSE_PWS = 1 << 19,
+ 
+    RADV_CMD_FLUSH_AND_INV_FRAMEBUFFER = (RADV_CMD_FLAG_FLUSH_AND_INV_CB | RADV_CMD_FLAG_FLUSH_AND_INV_CB_META |
+                                          RADV_CMD_FLAG_FLUSH_AND_INV_DB | RADV_CMD_FLAG_FLUSH_AND_INV_DB_META),
+diff --git a/src/amd/vulkan/radv_cs.c b/src/amd/vulkan/radv_cs.c
+index d8796e0..d1ca3da 100644
+--- a/src/amd/vulkan/radv_cs.c
++++ b/src/amd/vulkan/radv_cs.c
+@@ -193,6 +193,27 @@ gfx10_cs_emit_cache_flush(struct radv_cmd_stream *cs, enum amd_gfx_level gfx_lev
+           */
+          if (pws_stage == V_581B_CP_PFP)
+             flush_bits &= ~RADV_CMD_FLAG_PFP_SYNC_ME;
++      } else if (flush_bits & RADV_CMD_FLAG_XCLIPSE_PWS) {
++         /* Xclipse 940 (0027): wait for the CB/DB flush the way the Samsung driver does, with the
++          * GFX11 PWS handshake: RELEASE_MEM with PWS_ENABLE and no data write, then ACQUIRE_MEM
++          * waiting at the ME for that timestamp event. The GFX10 sequence below (RELEASE_MEM with
++          * cache actions writing a fence to memory, then WAIT_REG_MEM) left the ME waiting forever
++          * with the 3D pipe idle (GTA SA/Cuphead diag8, RDR2 diag3). The dwords match the stock IB;
++          * the cache operations stay in gcr_cntl for the GFX10 ACQUIRE_MEM at the end.
++          */
++         ac_emit_cp_release_mem(cs->b, gfx_level, cs->hw_ip, cb_db_event, S_491_PWS_ENABLE(1), EOP_DST_SEL_TC_L2,
++                                EOP_INT_SEL_NONE, EOP_DATA_SEL_DISCARD, 0, 0, 0);
++
++         radeon_begin(cs);
++         radeon_emit(PKT3(PKT3_ACQUIRE_MEM, 6, 0));
++         radeon_emit(S_581B_PWS_STAGE_SEL(V_581B_CP_ME) | S_581B_PWS_COUNTER_SEL(V_581B_TS_SELECT));
++         radeon_emit(0xffffffff); /* GCR_SIZE */
++         radeon_emit(0xff);       /* GCR_SIZE_HI */
++         radeon_emit(0);          /* GCR_BASE_LO */
++         radeon_emit(0);          /* GCR_BASE_HI */
++         radeon_emit(S_586B_PWS_ENA(1));
++         radeon_emit(0); /* GCR_CNTL */
++         radeon_end();
+       } else {
+          /* CB/DB flush and invalidate (or possibly just a wait for a
+           * meta flush) via RELEASE_MEM.

@@ -1,0 +1,5 @@
+#version 450
+// dispatch_chain (vk-geom-probe): first of two compute pipelines alternated per command buffer.
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) buffer B { uint d[]; };
+void main() { d[gl_GlobalInvocationID.y * 2560u + gl_GlobalInvocationID.x] += 1u; }

@@ -1,0 +1,13 @@
+#version 450
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) buffer Result { uint data[]; };
+layout(push_constant) uniform Push { uint iters; } pc;
+void main()
+{
+   uint index = gl_GlobalInvocationID.x;
+   uint values[512];
+   for (uint i = 0u; i < 512u; i++)
+      values[i] = i * 1664525u + 1013904223u + index;
+   uint selected = (pc.iters ^ index) & 511u;
+   data[index] = values[selected] ^ (values[(selected + 257u) & 511u] * 2654435761u);
+}

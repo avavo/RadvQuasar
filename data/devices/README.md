@@ -2,10 +2,10 @@
 
 | Dispositivo | Evidência recente |
 | --- | --- |
-| SM-S926B | [0025/geom2 10/10, jogos locais NOT TESTED nesta rodada](SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md), [visual5/Cuphead corrigido](SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md) |
+| SM-S926B | [BCn geom8: 540/540](SM-S926B/2026-10-05-bcn-0030-28/RESULTS.md), [desempenho/perf1](SM-S926B/2026-10-05-performance-0031-29/RESULTS.md), [RDR2/0029](SM-S926B/2026-10-05-rdr2-dispatch-26/RESULTS.md) |
 | SM-S721B | [0023 recebido](SM-S721B/2026-10-03-gtasa-hang/RESULTS.md) |
 
-Mais recente: [geom3 experimental](SM-S926B/2026-10-04-geom3-bcn-19/RESULTS.md),
+Snapshot anterior: [geom3 experimental](SM-S926B/2026-10-04-geom3-bcn-19/RESULTS.md),
 estado compute 1260/1260; matriz final INCOMPLETE pela desconexão ADB. BC4–BC7
 finais NOT PROVEN, jogos NOT TESTED; não altera a camada instalada.
 

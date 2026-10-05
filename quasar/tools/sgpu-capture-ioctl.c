@@ -1,6 +1,8 @@
 /* In-process capture of our own controlled workload, never a replay tool.
  * Interposes SGPU ioctls, uses direct syscalls for read-only BO snapshots.
- * Keep raw driver return/errno intact. Run only with the reference executable. */
+ * Keep raw driver return/errno intact unless SGPU_CAPTURE_BLOCK_CS=1 explicitly
+ * selects a dry capture: every captured CS is refused before its kernel ioctl.
+ * Run only with the reference executable, never inject into a game. */
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
@@ -11,14 +13,33 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
 #include <sys/syscall.h>
 #include <unistd.h>
 struct mapping {int fd; struct drm_amdgpu_gem_va va;};
 static struct mapping maps[4096];
-static unsigned used, sequence;
+static unsigned used, sequence, blocked_submits;
 static pthread_mutex_t lock=PTHREAD_MUTEX_INITIALIZER;
+int quasar_capture_block_cs_count(void)
+{
+    const char *mode=getenv("SGPU_CAPTURE_BLOCK_CS");
+    if(!mode || strcmp(mode,"1")) return -1;
+    pthread_mutex_lock(&lock);
+    int count=(int)blocked_submits;
+    pthread_mutex_unlock(&lock);
+    return count;
+}
+int quasar_capture_block_cs_ip_mask(void)
+{
+    const char *mode=getenv("SGPU_CAPTURE_BLOCK_CS");
+    if(!mode || strcmp(mode,"1")) return 0;
+    const char *ip=getenv("SGPU_CAPTURE_BLOCK_IP");
+    if(!ip || !ip[0]) return 0x7fffffff;
+    if(!strcmp(ip,"compute")) return 1 << AMDGPU_HW_IP_COMPUTE;
+    return 0;
+}
 static void dump(int fd,unsigned seq,unsigned slot,const struct drm_amdgpu_gem_va *v)
 {
     const char *dir=getenv("SGPU_CAPTURE_DIR");
@@ -44,7 +65,7 @@ int ioctl(int fd,int request,...)
     if(_IOC_TYPE(req)!='d') return (int)syscall(SYS_ioctl,fd,req,arg);
     pthread_mutex_lock(&lock);
     struct drm_amdgpu_gem_va va={0};
-    bool is_va=_IOC_NR(req)==_IOC_NR(DRM_IOCTL_AMDGPU_GEM_VA) && _IOC_SIZE(req)==sizeof(va);
+    bool is_va=_IOC_NR(req)==_IOC_NR(DRM_IOCTL_AMDGPU_GEM_VA) && _IOC_SIZE(req)>=sizeof(va);
     if(is_va) va=*(struct drm_amdgpu_gem_va*)arg;
     unsigned seq=0;
     if(req==DRM_IOCTL_AMDGPU_CS) {
@@ -73,6 +94,29 @@ int ioctl(int fd,int request,...)
             fprintf(stderr,"map=%u handle=%u va=%" PRIx64 " size=%" PRIu64 " bo_offset=%" PRIu64 " flags=%x\n",i,m->handle,(uint64_t)m->va_address,(uint64_t)m->map_size,(uint64_t)m->offset_in_bo,m->flags);
             if(m->map_size<=16*1024*1024 && total+m->map_size<=64*1024*1024) {dump(fd,seq,i,m);total+=m->map_size;}
         }
+    }
+    const char *block_mode=getenv("SGPU_CAPTURE_BLOCK_CS");
+    bool block_cs=req==DRM_IOCTL_AMDGPU_CS && block_mode && !strcmp(block_mode,"1");
+    const char *block_ip=getenv("SGPU_CAPTURE_BLOCK_IP");
+    if(block_cs && block_ip && !strcmp(block_ip,"compute")) {
+        union drm_amdgpu_cs *cs=arg;
+        bool known=false, compute=false;
+        if(cs->in.num_chunks<=64) for(unsigned i=0;i<cs->in.num_chunks;i++) {
+            struct drm_amdgpu_cs_chunk *c=(void*)(uintptr_t)((uint64_t*)(uintptr_t)cs->in.chunks)[i];
+            if(c->chunk_id==AMDGPU_CHUNK_ID_IB && c->length_dw>=8) {
+                struct drm_amdgpu_cs_chunk_ib *ib=(void*)(uintptr_t)c->chunk_data;
+                known=true;
+                compute|=ib->ip_type==AMDGPU_HW_IP_COMPUTE;
+            }
+        }
+        block_cs=!known || compute;
+    }
+    if(block_cs) {
+        blocked_submits++;
+        fprintf(stderr,"capture_blocked_cs=%u kernel_cs_ioctl=0 errno=%d\n",blocked_submits,ECANCELED);
+        pthread_mutex_unlock(&lock);
+        errno=ECANCELED;
+        return -1;
     }
     errno=0;int raw=(int)syscall(SYS_ioctl,fd,req,arg),error=errno;
     fprintf(stderr,"drm_ioctl fd=%d request=%lx raw=%d errno=%d cs=%u\n",fd,req,raw,error,seq);

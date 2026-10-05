@@ -9,9 +9,11 @@ Código dos programas; resultados ficam em `data/devices/`. Compilar não prova 
 | radv-icd-probe.c | Carregamento/propriedades do ICD |
 | android-amdgpu-ib-capture.c / sgpu-capture-ioctl.c | Captura/interposição, potencialmente privada |
 | *.py | Análise offline |
-| vk-geom-probe.c | Dez casos XFB/GS/tessellation/DrawAuto/queries do 0025; geom2 10/10, jogos locais não testados nesta rodada |
+| vk-geom-probe.c | Dez casos XFB/GS/tessellation/DrawAuto/queries do 0025 (geom2 10/10); `fs_scratch`/`scratch_waves` do 0026; `copy_barrier` do 0027 (cópia CP DMA + barreira + draw por N s) |
 | vk-capabilities-probe.c | Consulta API/UUID/lista de extensões no ICD ou loader; contrato de 227, sem submit GPU |
-| vk-bcn-pattern-probe.c | Blocos BC, RGB/RGBA/sRGB, padding/mips/offset/tiny e uploads legacy/core/KHR; gabarito CPU não é oracle exato do BC1–BC3 Samsung |
+| vk-stall-probe.c | Controles de fence; `compile` inspeciona pipeline sem submit. `capture`/`capture-compute` exigem bloqueador de CS; `grow` suspenso após reboot sem resultado |
+| vk-bcn-pattern-probe.c | BCn, offsets/mips, image/block copies, arrays/3D/swizzle, float HDR/SNORM e estado; uploads legacy/core/KHR. BC1–BC3 exigem referência Samsung exata; CPU é oracle dos emulados |
+| vk-bcn-bench.inc | Timestamps GPU: 64 uploads aquecidos ou 256 draws em tiles; mede CPU record/wait separadamente, verifica pixels/guards, não extrapola FPS |
 
 Cuphead: [probe A8](vk-a8-probe.c), [shader](../tests/graphics/scenes/a8pat.frag),
 [addon visual1](../radv-integration/mesa-26.3-devel/cuphead-visual1-20261003/README.md).
@@ -29,3 +31,8 @@ camada experimental; não valida jogos nem o restante do descriptor ABI.
 
 Caminhos C mantidos porque probes incluem uns aos outros e manifests/scripts
 referenciam os nomes. [Scripts](../scripts/README.md), [estado](../../docs/current-status.md).
+
+`SGPU_CAPTURE_BLOCK_CS=1` no `sgpu-capture-ioctl.c` recusa CS antes do ioctl
+do kernel. Apenas para o probe controlado, nunca injetar no jogo: a recusa
+é deliberada e não um VkResult real do RDR2. Sem a variável, preserva o
+retorno/errno original. [Evidência e limites](../../data/devices/SM-S926B/2026-10-05-rdr2-sync-ab-21/kernel-lifetime-review.md).

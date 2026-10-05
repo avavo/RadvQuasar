@@ -8,10 +8,15 @@ Novos builds usam `quasar/build-*`, ignorados; não sobrescrever sessão antiga.
 | build-*.ps1 | Compilar probes/backend; [guia](../BUILDING.md) |
 | run-*-device.sh / test-*-device.* | Matrizes no aparelho; não executar com jogo aberto |
 | collect-* / capture-* / memsync-* | Coleta; outputs integrais podem ser privados |
+| memsync.py | Suporta recorder rdr2-diag3 e blobs privados limitados de IB/BPMD; rejeita paths fora do app e arquivos incompletos |
 | analyze-* / summarize-* | Interpretação offline; não são testes GPU |
 | verify-* / compare-* | Revalidação/comparação de evidência |
 | repository-audit.py | Inventário e links, sem aparelho |
 | run-geometry-device.sh | Dez casos do 0025; recusa jogos e para em timeout/mudança dos contadores GPU completos |
+| run-bcn-emulated-device.sh | ICD direto, uploads legacy/core/KHR, controle de seis contadores, timeout, recusa jogos; falhas de pixels retornam erro |
+| compare-bcn-capability-regression.py | Classifica somente a expansão de seis formatos da prancha tex_bc; exige CAP antes/depois e preserva células nativas, sem substituir o gabarito |
+| run-barrier-ab-device.sh | 0027: `vk-geom-probe copy_barrier` por driver (stock, `icd_<x>.so`, `<x>-nopws`), com contadores GPU; não para em hang (o "antes" esperado) |
+| run-rdr2-sync-ab-device.sh | Nove controles de submit vazio/dependência; recusa jogos e para em falha/timeout/mudança dos contadores GPU completos |
 | gfx11-disasm.py | Leitura parcial de dumps via tabela ACO GFX11; não oracle de ISA |
 | run-bcn-layer-ab.sh / run-bcn-hardening-matrix.sh | Testes privados via run-as, isolam layer e param em mudança dos contadores GPU completos |
 | compare-bcn-hardening.py | Compara readbacks stock/Quasar; nativos exigem pixels idênticos, não tolerância ampliada do gabarito CPU |
@@ -22,6 +27,7 @@ Novos builds usam `quasar/build-*`, ignorados; não sobrescrever sessão antiga.
 python quasar/scripts/repository-audit.py --check-navigation --output quasar/build-repository-audit/audit.json
 python quasar/scripts/verify-diag-addon.py <mesa-source> <output.json> --addon visual1 --production-count 22
 python quasar/scripts/verify-mesa-series.py <mesa-source> <output.json> --through 25
+python quasar/scripts/verify-diag-addon.py <mesa-source> <output.json> --addon rdr2-diag2 --production-count 25
 ```
 
 O verificador padrão permanece na série 0001–0022; visual5 acrescenta as

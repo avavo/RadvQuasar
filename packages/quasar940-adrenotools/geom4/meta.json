@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5-geom4",
+  "description": "Geom2 + 0026 scratch base: shaders using scratch no longer fault or hang",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-geom4",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

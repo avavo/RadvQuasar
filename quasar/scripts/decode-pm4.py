@@ -86,8 +86,18 @@ def decode(
     regs_path: Path,
     registers_only: bool,
     draw_state: int | None,
+    kernel_offsets: Path | None = None,
 ) -> None:
     opcodes, registers = load_names(sid_path, regs_path)
+    if kernel_offsets is not None:
+        source = kernel_offsets.read_text(encoding="utf-8")
+        segments = {0: 0x1260, 1: 0xA000}
+        indexes = {name: int(value) for name, value in re.findall(
+            r"^#define\s+mm(\w+)_BASE_IDX\s+(\d+)\s*$", source, re.M)}
+        for name, value in re.findall(r"^#define\s+mm(\w+)\s+(0x[0-9a-fA-F]+)\s*$", source, re.M):
+            segment = indexes.get(name)
+            if segment in segments:
+                registers[(segments[segment] + int(value, 16)) * 4] = name
     dwords: list[int] = []
     for path in paths:
         dwords.extend(load_dwords(path))
@@ -177,13 +187,15 @@ def main() -> None:
         help="Mesa generated amdgfxregs.h (defaults to --sid for older trees)",
     )
     parser.add_argument("--registers-only", action="store_true")
+    parser.add_argument("--kernel-offsets", type=Path,
+                        help="override register names with an SGPU GC offset header (segments 0/1)")
     parser.add_argument(
         "--draw-state",
         type=int,
         help="print the accumulated register state at this 1-based draw (-1 is last)",
     )
     args = parser.parse_args()
-    decode(args.capture, args.sid, args.regs or args.sid, args.registers_only, args.draw_state)
+    decode(args.capture, args.sid, args.regs or args.sid, args.registers_only, args.draw_state, args.kernel_offsets)
 
 
 if __name__ == "__main__":

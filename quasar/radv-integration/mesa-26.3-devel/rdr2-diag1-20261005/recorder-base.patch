@@ -1,0 +1,12 @@
+diff --git a/src/util/quasar_diag.c b/src/util/quasar_diag.c
+--- a/src/util/quasar_diag.c
++++ b/src/util/quasar_diag.c
+@@ -14,7 +14,7 @@
+ #endif
+ 
+ #define QUASAR_DIAG_VERSION "diag3"
+-#define QUASAR_DIAG_BASELINE "0019"
++#define QUASAR_DIAG_BASELINE "0025"
+ 
+ enum {
+    QUASAR_DIAG_EVENTS = 2048,

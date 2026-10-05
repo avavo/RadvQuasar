@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5-rdr2-pws1",
+  "description": "Diagnostic: geom5 + recorder that records where the GPU command processor stops on a hang",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-rdr2-pws1",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

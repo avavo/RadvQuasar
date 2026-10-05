@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5-rdr2-diag2",
+  "description": "Geom2 recorder plus winsys fence-availability A/B; diagnostic, not a proven RDR2 fix; no diag6 serialization",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-rdr2-diag2",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5-rdr2-lt2",
+  "description": "Diagnostic: geom6 + 0029 (no CP DMA shader prefetch) + recorder with per-packet dispatch markers",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-rdr2-lt2",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

@@ -1,8 +1,104 @@
-# RDR2 / Vulkan — revisão estática antes do teste local
+# RDR2 / Vulkan — investigação do ERR_GFX_STATE
 
-2026-10-04. Escopo: revisar o caminho esperado e cruzá-lo com os defeitos GFX
-já comprovados no port. **Não houve execução local do RDR2 nem correção
-específica para ele. Causa do `ERR_GFX_STATE`: OPEN.**
+Atualizado em 2026-10-05. O usuário reproduziu localmente no S926B/geom2,
+na entrada do gameplay após as cutscenes do primeiro save. A captura de
+2026-10-04 foi salva sem alterar o jogo. O erro é um sintoma genérico; a
+sequência abaixo documenta os bugs isolados e seus limites, não um diagnóstico
+pelo nome da janela.
+
+**Estado mais recente:** geom7 incorpora 0026–0029; o diagnóstico equivalente
+passou 18 min sem erro GPU. Geom8 acrescenta BCn interno corrigido (540 casos
+nativos PASS) e otimização do decoder. Artefatos restantes/FPS no RDR2 ainda
+precisam de teste do jogo. Perf1 separa redução de esperas, com estabilidade
+de jogo NOT PROVEN. [BCn](../../../data/devices/SM-S926B/2026-10-05-bcn-0030-28/RESULTS.md) ·
+[desempenho](../../../data/devices/SM-S926B/2026-10-05-performance-0031-29/RESULTS.md).
+
+**FPS lt2 > geom7 (relato):** [comparação dos caminhos](geom7-vs-lt2.md).
+Lt2 também muda materialização para WAIT_AVAILABLE; não é só um recorder.
+Causa da diferença de FPS OPEN. Benchmark geom8/perf1 anunciado, resultados
+PENDING; não alterar builds/configurações ou executar sondas junto do jogo.
+
+**Candidato 0026 (2026-10-05):** no geom2, todo shader com scratch (spill,
+array com índice dinâmico) acessa memória errada porque o 940 executa ISA GFX11
+e a base de scratch GFX11 não era programada: page fault + hang em compute e
+fragment, o mesmo padrão dos timeouts do jogo. Com o 0026 as sondas ficam
+idênticas ao stock. [Evidência](../../../data/devices/SM-S926B/2026-10-05-scratch-0026-23/RESULTS.md).
+Com o geom4 o RDR2 trava no mesmo ponto (269 s após carregar o driver; diag3: 234 s),
+um timeout e DEVICE_LOST: o 0026 não é a causa desse hang.
+
+**Candidato 0027 (2026-10-05):** os registradores lidos no STALL do diag3, antes do reset,
+são idênticos campo a campo aos do hang do GTA SA: pipeline 3D vazio, ME esperando o fence
+de um flush CB/DB (`RELEASE_MEM` + `WAIT_REG_MEM`) que nunca chega. O driver da Samsung não
+usa essa sequência: espera com PWS (`RELEASE_MEM`/`ACQUIRE_MEM` do GFX11), sem nenhum
+`WAIT_REG_MEM`. O 0027 faz igual no 940. Sonda de barreira e regressões sem erro, mas a
+sequência antiga também não trava fora do jogo: prova só no RDR2. Pacote geom5 no Download do
+aparelho. [Evidência](../../../data/devices/SM-S926B/2026-10-05-rdr2-pws-0027-24/RESULTS.md).
+
+**Candidato 0028 (2026-10-05):** o geom5 também travou (313 s). O diagnóstico `rdr2-pws1`
+(marcadores do ME lidos no STALL) mostrou a ordem: scratch novo de 1,6 MB, preâmbulos recriados,
+os antigos destruídos com CS pendentes, page fault no início de um preâmbulo antigo e o primeiro
+hang. O kernel sgpu não segura o BO até os CS terminarem. O 0028 espera a fila antes de liberar.
+Pacote geom6 no Download do aparelho.
+[Evidência](../../../data/devices/SM-S926B/2026-10-05-rdr2-preamble-0028-25/RESULTS.md).
+
+**0029 (2026-10-05): o RDR2 roda.** Os marcadores do `rdr2-lt1` mostraram o primeiro hang logo
+após um dispatch de compute seguido do prefetch de shader via CP DMA (o stock nunca emite esse
+prefetch). Com o prefetch desligado (`rdr2-lt2`) o jogo passou 18 min sem nenhum erro de GPU.
+Pacote de produção geom7 enviado. Abertos: vegetação com triângulos errados, FPS e áudio.
+[Evidência](../../../data/devices/SM-S926B/2026-10-05-rdr2-dispatch-26/RESULTS.md).
+
+## Reprodução local e captura disponível
+
+Captura integral privada: `quasar/build-rdr2-capture-20261004-01/`, incluindo
+Wine/launcher, logcat completo (exit=0), screenshot, maps/environ, memória e
+contadores. O logcat filtrado extra foi interrompido, mas o dump integral
+terminou. Maps confirmam o ICD geom2 e não mostram a camada BCn extra.
+
+- Screenshot confirma `ERR_GFX_STATE`; RDR2.exe PID 10910 ainda vivo.
+- Memória GPU: 4320 BOs, 4.340.289.536 bytes, todos populados no snapshot.
+- Contadores cumulativos pós-erro: GHG=2, GPF=1, GTO=1, GCF=0, GRH=0, GRF=0.
+  Na última captura anterior havia GHG=1/GTO=0, mas **não existe baseline
+  imediatamente antes dessa sessão**. Não atribuir automaticamente todo delta
+  ao jogo. GPF=1 é histórico, não um page fault novo provado no RDR2.
+- Wine termina com waits de critical section; não há primeiro VkResult/submit
+  causal registrado. Memória elevada não prova OOM; nome GFX não prova GE.
+- Variável capturada `WRAPPER_VK_VERSION=1.3.363`; API exposta pelo ICD e versão
+  solicitada/limitada pelo Wrapper são fronteiras distintas. Não alterar isso
+  durante a reprodução de uma variável.
+
+[RDR2 diag1](../../../packages/quasar940-adrenotools/rdr2-diag1/README.md)
+acrescenta o recorder diag3 e marcador de base 0025, sem HANG/serialização do
+diag6 e sem companion BCn do geom3. Replay 25+2/117; controles de geometria
+10/10, sem incremento dos contadores GPU. ZIP foi enviado ao Download do
+telefone, sem instalação automática. Custo CPU/I/O pode afetar timing;
+passar com diagnóstico não prova correção.
+
+A tentativa com recorder começou em 2026-10-05; `READY version=diag3
+baseline=0025`. PID 16432 e PID 8165 são sessões distintas. No PID 8165,
+ERR_GFX_STATE foi capturado com CS 9037 pendente, GTO=1→2, reset do contexto,
+timeout do guard de materialização e `VK_ERROR_DEVICE_LOST`. Sem page fault
+novo registrado; pressão de memória não prova OOM. **Hang observado,
+causa física OPEN**, não "fence externo que nunca sinaliza".
+[Evidência local](../../../data/devices/SM-S926B/2026-10-05-rdr2-diag1-20/RESULTS.md).
+
+O [diag2](../../../packages/quasar940-adrenotools/rdr2-diag2/README.md) é
+um A/B de uma variável: esperar existência do fence no guard do winsys,
+não sua conclusão. Controles nativos confirmam a mudança, mas **não resolveu
+o hang**: timeouts repetidos, 1–0 FPS relatado e novo page fault nessa
+tentativa, ainda sem a janela ERR_GFX_STATE segundo o usuário.
+[Resultado/indício de lifetime](../../../data/devices/SM-S926B/2026-10-05-rdr2-sync-ab-21/RESULTS.md).
+O endereço do fault posterior coincide, nos 48 bits baixos, com o BO de
+preâmbulo destruído com trabalho pendente. Isso vem após os primeiros
+timeouts; não atribuir a ele a causa inicial sem reproducer.
+A tentativa nativa de crescimento ficou sem resultado e foi seguida de
+reboot confirmado. Está suspensa, não será repetida como regressão.
+[Revisão do contrato SGPU e inspeção sem dispatch](../../../data/devices/SM-S926B/2026-10-05-rdr2-sync-ab-21/kernel-lifetime-review.md):
+submit do kernel disponível não anexa fence aos BOs; scratch compilado existe,
+mas a comparação do preâmbulo Samsung ainda não alcançou o dispatch.
+São pistas separadas; **timeout/1–0 FPS não corrigidos**.
+Não confundir o outro erro referido pelo usuário como "vpi", ainda sem
+mensagem exata, com essa captura do ERR_GFX_STATE.
+O restante deste documento preserva a auditoria arquitetural anterior.
 
 ## O que sabemos
 
@@ -12,8 +108,8 @@ específica para ele. Causa do `ERR_GFX_STATE`: OPEN.**
   Não atribuir esse relato ao S926B conectado nem aos seus contadores.
 - Maior duração não prova que o alinhamento LDS resolveu parte desse erro:
   não há repetição controlada nem registro dos shaders usados pelo jogo.
-- O usuário pretende baixar o jogo para um teste local posterior. Esta
-  revisão não depende de conseguir logs do colaborador.
+- O jogo foi instalado e reproduzido localmente posteriormente; ver a captura
+  acima. O relato externo continua separado, sem logs do colaborador.
 
 `ERR_GFX_STATE` é a mensagem da aplicação, não um código `VkResult`, um
 registrador AMD ou uma indicação do `gfx_level` correto. O nome coloca
@@ -136,7 +232,7 @@ Ler um branch `gfx_level >= GFX11` remanescente não prova um bug: há blocos
 que devem continuar GFX10_3. Nesta revisão não identificamos uma nova
 violação causal suficiente para aplicar outro patch de driver.
 
-## Quando o jogo estiver instalado
+## Método da rodada local
 
 Revisão adicional pedida pelo usuário: [BC1–BC3, controle concluído](../../../data/devices/SM-S926B/2026-10-04-bcn-native-closure-18/RESULTS.md).
 120 pares nativos idênticos ao Samsung, com camada original, no subconjunto
@@ -156,5 +252,15 @@ constitui correção do `ERR_GFX_STATE`.
 5. Comparar stock quando ele conseguir executar a mesma API/cenário;
    depois validar a correção e as regressões do caminho alterado.
 
-**Saída desta revisão:** caminhos e riscos priorizados/documentados;
-nenhuma causa inventada. RDR2 continua **FAIL relatado / causa OPEN**.
+**Snapshot geom2–diag3 (histórico):** FAIL local com hang/reset/DEVICE_LOST capturado. Primeiro erro
+observável identificado; shader/draw/causa física OPEN. Diag2 corrigiu o bloqueio
+indevido no controle nativo, mas falhou em resolver os timeouts/1–0 FPS.
+O reproducer de crescimento/lifetime está suspenso: reboot confirmado sem
+resultado recuperável, causalidade OPEN. Não repetir para obter mais logs.
+O teste seguinte naquela etapa foi o [diag3](../../../packages/quasar940-adrenotools/rdr2-diag3/README.md)
+contra o pacote exato 920 old do usuário, mantendo o cenário/configuração.
+Diag3 salvou primeiro GTO e 65 blobs no jogo; primeiro CS pendente 12707,
+dependências copiadas sinalizadas, sem queue wait. O hang permanece.
+O 920 old abortou antes do gameplay por opção SC waterfall desconhecida;
+desligar a injeção via `WRAPPER_SC_OPTIONS=0` é controle pendente, não fix
+do Quasar. [Captura e limite da comparação](../../../data/devices/SM-S926B/2026-10-05-rdr2-diag3-capture-22/RESULTS.md).

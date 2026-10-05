@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5-perf1 EXPERIMENTAL",
+  "description": "Geom8 + mode2 wait default: reduced shader drains for isolated FPS/stability A/B. Native tests only; game stability NOT PROVEN. Revert to geom8 on stalls.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-perf1",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

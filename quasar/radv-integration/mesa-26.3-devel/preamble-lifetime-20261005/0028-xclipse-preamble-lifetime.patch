@@ -1,0 +1,74 @@
+diff --git a/src/amd/vulkan/radv_queue.c b/src/amd/vulkan/radv_queue.c
+index da249f3..85e5224 100644
+--- a/src/amd/vulkan/radv_queue.c
++++ b/src/amd/vulkan/radv_queue.c
+@@ -1004,7 +1004,8 @@ radv_init_graphics_state(struct radv_cmd_stream *cs, struct radv_device *device)
+ 
+ static VkResult
+ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *device,
+-                        const struct radv_queue_ring_info *needs, bool secure)
++                        const struct radv_queue_ring_info *needs, bool secure, struct radeon_winsys_ctx *idle_ctx,
++                        int idle_ring)
+ {
+    const struct radv_physical_device *pdev = radv_device_physical(device);
+    struct radeon_winsys *ws = device->ws;
+@@ -1262,6 +1263,22 @@ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *devi
+          goto fail;
+    }
+ 
++   /* Xclipse (0028): the sgpu kernel does not keep a destroyed BO alive until the submissions that
++    * reference it complete (the submit path attaches no fence to the BOs), unlike amdgpu. Freeing
++    * the old preambles, scratch and rings below while earlier submissions of this queue are still
++    * queued is a GPU use-after-free: RDR2 (rdr2-pws1) faulted on the old preamble IB right after
++    * its first scratch growth and then hung. Wait for the queue to go idle first; this only runs
++    * when the rings grow. The wait gives up after ~10 s (a hung context is reset by the kernel). */
++   if (pdev->info.xclipse_model != AC_XCLIPSE_NONE && idle_ctx && queue->initial_preamble_cs) {
++      const enum amd_ip_type ip = radv_queue_family_to_ring(pdev, queue->qf);
++      unsigned tries = 0;
++      while (tries < 10 && !ws->ctx_wait_idle(idle_ctx, ip, idle_ring))
++         tries++;
++      if (tries)
++         fprintf(stderr, "radv: Xclipse preamble update waited %u s for the queue to go idle%s\n", tries,
++                 tries == 10 ? " (gave up)" : "");
++   }
++
+    if (queue->initial_full_flush_preamble_cs)
+       radv_destroy_cmd_stream(device, queue->initial_full_flush_preamble_cs);
+ 
+@@ -1356,7 +1373,7 @@ fail:
+ static VkResult
+ radv_update_preambles(struct radv_queue_state *queue, struct radv_device *device,
+                       struct vk_command_buffer *const *cmd_buffers, uint32_t cmd_buffer_count, bool *use_perf_counters,
+-                      bool *has_follower, bool secure)
++                      bool *has_follower, bool secure, struct radeon_winsys_ctx *idle_ctx, int idle_ring)
+ {
+    const struct radv_physical_device *pdev = radv_device_physical(device);
+ 
+@@ -1432,7 +1449,7 @@ radv_update_preambles(struct radv_queue_state *queue, struct radv_device *device
+        queue->ring_info.sample_positions == needs.sample_positions)
+       return VK_SUCCESS;
+ 
+-   return radv_update_preamble_cs(queue, device, &needs, secure);
++   return radv_update_preamble_cs(queue, device, &needs, secure, idle_ctx, idle_ring);
+ }
+ 
+ /**
+@@ -1692,7 +1709,7 @@ radv_update_gang_preambles(struct radv_queue *queue, bool secure)
+    needs.compute_scratch_waves = queue->state.ring_info.scratch_waves;
+    needs.task_rings = queue->state.ring_info.task_rings;
+ 
+-   r = radv_update_preamble_cs(queue->follower_state, device, &needs, secure);
++   r = radv_update_preamble_cs(queue->follower_state, device, &needs, secure, NULL, 0);
+    if (r != VK_SUCCESS)
+       return r;
+ 
+@@ -1788,7 +1805,8 @@ radv_queue_submit_normal(struct radv_queue *queue, struct vk_queue_submit *submi
+    struct vk_sync_wait *waits = submission->waits;
+ 
+    result = radv_update_preambles(&queue->state, device, submission->command_buffers, submission->command_buffer_count,
+-                                  &use_perf_counters, &use_ace, submission->is_protected);
++                                  &use_perf_counters, &use_ace, submission->is_protected, queue->hw_ctx,
++                                  queue->vk.index_in_family);
+    if (result != VK_SUCCESS)
+       return result;
+ 

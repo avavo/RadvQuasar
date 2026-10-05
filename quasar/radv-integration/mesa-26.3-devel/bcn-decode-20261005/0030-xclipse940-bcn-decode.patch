@@ -1,0 +1,101 @@
+diff --git a/src/amd/vulkan/meta/radv_meta_copy.c b/src/amd/vulkan/meta/radv_meta_copy.c
+index 614a4a1..840d0ce 100644
+--- a/src/amd/vulkan/meta/radv_meta_copy.c
++++ b/src/amd/vulkan/meta/radv_meta_copy.c
+@@ -390,6 +390,11 @@ radv_CmdCopyBufferToImage2(VkCommandBuffer commandBuffer, const VkCopyBufferToIm
+                                   &pCopyBufferToImageInfo->pRegions[r].imageSubresource,
+                                   pCopyBufferToImageInfo->pRegions[r].imageOffset,
+                                   pCopyBufferToImageInfo->pRegions[r].imageExtent);
++         } else if (radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED) {
++            radv_meta_decode_bc(cmd_buffer, dst_image, pCopyBufferToImageInfo->dstImageLayout,
++                                &pCopyBufferToImageInfo->pRegions[r].imageSubresource,
++                                pCopyBufferToImageInfo->pRegions[r].imageOffset,
++                                pCopyBufferToImageInfo->pRegions[r].imageExtent);
+          } else {
+             radv_meta_decode_etc(cmd_buffer, dst_image, pCopyBufferToImageInfo->dstImageLayout,
+                                  &pCopyBufferToImageInfo->pRegions[r].imageSubresource,
+@@ -397,6 +402,9 @@ radv_CmdCopyBufferToImage2(VkCommandBuffer commandBuffer, const VkCopyBufferToIm
+                                  pCopyBufferToImageInfo->pRegions[r].imageExtent);
+          }
+       }
++
++      if (radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED)
++         radv_meta_decode_bc_flush(cmd_buffer, dst_image, pCopyBufferToImageInfo->regionCount);
+    }
+ 
+    radv_meta_end(cmd_buffer);
+@@ -923,7 +931,7 @@ radv_CmdCopyImage2(VkCommandBuffer commandBuffer, const VkCopyImageInfo2 *pCopyI
+             if (radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED)
+                radv_meta_decode_bc(cmd_buffer, dst_image, pCopyImageInfo->dstImageLayout,
+                                    &pCopyImageInfo->pRegions[r].dstSubresource,
+-                                   pCopyImageInfo->pRegions[r].dstOffset, pCopyImageInfo->pRegions[r].extent);
++                                   pCopyImageInfo->pRegions[r].dstOffset, dst_extent);
+             else
+             radv_meta_decode_etc(cmd_buffer, dst_image, pCopyImageInfo->dstImageLayout,
+                                  &pCopyImageInfo->pRegions[r].dstSubresource, pCopyImageInfo->pRegions[r].dstOffset,
+diff --git a/src/amd/vulkan/radv_formats.c b/src/amd/vulkan/radv_formats.c
+index 3c0af29..894801c 100644
+--- a/src/amd/vulkan/radv_formats.c
++++ b/src/amd/vulkan/radv_formats.c
+@@ -301,23 +301,12 @@ VkFormat
+ radv_bc_emulation_format(VkFormat format)
+ {
+    switch (format) {
+-   /* BC4/BC5 SNORM decode into channel-exact R8/RG8 planes (same sampling semantics, far less
+-    * memory than RGBA8).
+-    * BC4_UNORM is transcoded to BC3 (its alpha half is a BC4 block) and decoded by the texture unit;
+-    * the view swizzles R <- A. Up to 2 LSB error. */
+    case VK_FORMAT_BC4_UNORM_BLOCK:
+-      return VK_FORMAT_BC3_UNORM_BLOCK;
+-   /* BC5_UNORM is re-encoded to EAC_R11G11 (both 16 bytes, two channels, 3-bit per-texel indices)
+-    * and decoded by the texture unit; within 2 LSB for spread <= 32. Same
+-    * (r,g,0,1) semantics, no swizzle. BC5_SNORM stays on the exact decode path. */
++      return VK_FORMAT_R8_UNORM;
+    case VK_FORMAT_BC5_UNORM_BLOCK:
+-      return VK_FORMAT_EAC_R11G11_UNORM_BLOCK;
+-   /* BC7_UNORM is decoded and re-encoded into BC3 instead of an RGBA8 plane (64 bytes per block):
+-    * 85.9% of texels within 10 LSB on the RE7 corpus, for ~10% more work than the RGBA8 decode.
+-    * ETC2 (82.8%) and ASTC 4x4 (79.4%, ~13x the encode cost) carriers were measured and dropped.
+-    * See bc_decoder.glsl. */
++      return VK_FORMAT_R8G8_UNORM;
+    case VK_FORMAT_BC7_UNORM_BLOCK:
+-      return VK_FORMAT_BC3_UNORM_BLOCK;
++      return VK_FORMAT_R8G8B8A8_UNORM;
+    case VK_FORMAT_BC4_SNORM_BLOCK:
+       return VK_FORMAT_R8_SNORM;
+    case VK_FORMAT_BC5_SNORM_BLOCK:
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index 65dc29b..46191af 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -3199,14 +3199,8 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
+    pdev->emulate_astc = pdev->drirc.features.require_astc;
+ #endif
+ 
+-   /* Xclipse: the texture unit decodes only BC1-BC3; BC4-BC7 need the GPU decoder in
+-    * radv_meta_bc_decode.c, which is not validated on the 940 yet and stays off by default.
+-    * Without it BC4-BC7 have no features, so textureCompressionBC must not be advertised: DXVK
+-    * then relies on the Wrapper's BCn emulation, as with the vendor driver (NieR:Automata drew
+-    * BC5/BC7 textures as garbage). RADV_XCLIPSE_BC_EMULATION=1 or
+-    * debug.radv_xclipse_bc_emulation=1 turns the decoder on. */
+    if (pdev->info.gfx11_shader_core) {
+-      int bc = 0;
++      int bc = pdev->info.xclipse_model == AC_XCLIPSE_940;
+       const char *e = getenv("RADV_XCLIPSE_BC_EMULATION");
+       if (e) {
+          bc = atoi(e);
+diff --git a/src/compiler/glsl/bc_decoder.glsl b/src/compiler/glsl/bc_decoder.glsl
+index 76044ae..764ee4d 100644
+--- a/src/compiler/glsl/bc_decoder.glsl
++++ b/src/compiler/glsl/bc_decoder.glsl
+@@ -801,9 +801,7 @@ void main()
+    vec4 texels[16];
+    float red[16], green[16];
+    switch (pc.format) {
+-/* RGTC reaches this switch only as BC_OUT_SNORM8 (BC4/BC5_UNORM go to U32X4/EAC). Guarded out of
+- * the f16/unorm8 variants to cut compile time. */
+-#if defined(BC_OUT_SNORM8)
++#if defined(BC_OUT_SNORM8) || defined(BC_OUT_UNORM8)
+    case BC_FMT_BC4_UNORM:
+       bc_rgtc_block(blk, 0, false, red);
+       for (int t = 0; t < 16; t++) texels[t] = vec4(red[t], 0.0, 0.0, 1.0);

@@ -17,6 +17,7 @@ collect stops the sampler, pulls its output, dumps logcat (all buffers) since st
 summarize parses an existing capture directory again.
 """
 import argparse
+import hashlib
 import json
 import re
 import shlex
@@ -30,6 +31,25 @@ ADB = r"C:\Users\usuario\Downloads\platform-tools\adb.exe"
 SERIAL = "RQCWC05E23D"
 REPO = Path(__file__).resolve().parents[2]
 DEVICE_SCRIPT = "/data/local/tmp/memsync-sampler-device.sh"
+DIAG_VERSION = r"(?:diag3(?:-(?:avail|queueavail))?|rdr2-diag3|diag4-uf[01])"
+
+
+def diagnostic_paths(text, package):
+    prefixes = (f"/data/user/0/{package}/", f"/data/data/{package}/")
+
+    def allowed(path, suffix):
+        return (path.startswith(prefixes) and ".." not in Path(path).parts and
+                bool(re.fullmatch(r"/[A-Za-z0-9_./-]+/" + suffix, path)))
+
+    logs = sorted(set(re.findall(r"READY version=" + DIAG_VERSION + r" .*? file=(/\S+\.log)", text)))
+    logs = [p for p in logs if allowed(p, r"quasar-" + DIAG_VERSION + r"-\d+\.log")]
+    blobs = {}
+    for size, expected, error, path in re.findall(
+            r"BLOB pid=\d+ tag=[A-Za-z0-9_-]+ bytes=(\d+) expected=(\d+) errno=(\d+) file=(/\S+\.bin)", text):
+        if error == "0" and size == expected and 0 < int(size) <= 64 << 20 and allowed(
+                path, r"quasar-rdr2-diag3-\d+-\d+-[A-Za-z0-9_-]+\.bin"):
+            blobs[path] = int(size)
+    return logs, blobs
 
 
 def adb(*args, check=True, text=True, binary=False):
@@ -87,18 +107,12 @@ def cmd_collect(args):
     logcat_texts = [logcat_bytes.decode("utf-8", errors="replace")]
     logcat_texts.extend(f.read_text(encoding="utf-8", errors="replace")
                        for f in sorted((out / "device").glob("logcat-*.txt*")))
-    files = sorted(set(re.findall(r"READY version=(?:diag3(?:-avail)?|diag4-uf[01]) .*? file=(/\S+\.log)",
-                                 "\n".join(logcat_texts))))
+    files, _ = diagnostic_paths("\n".join(logcat_texts), args.package)
     pulled = []
     missing = []
     for path in files:
-        if not path.startswith((f"/data/user/0/{args.package}/", f"/data/data/{args.package}/")):
-            continue
-        if not re.fullmatch(r"/[A-Za-z0-9_./-]+/quasar-(?:diag3(?:-avail)?|diag4-uf[01])-\d+\.log", path):
-            missing.append({"path": path, "reason": "unexpected path"})
-            continue
         result = subprocess.run([ADB, "-s", SERIAL, "exec-out", "run-as", args.package, "cat", path],
-                                capture_output=True)
+                                capture_output=True, timeout=45)
         if result.returncode:
             result = subprocess.run([ADB, "-s", SERIAL, "exec-out", "cat", path], capture_output=True)
         data = result.stdout if result.returncode == 0 else b""
@@ -107,11 +121,28 @@ def cmd_collect(args):
             target.parent.mkdir(exist_ok=True)
             target.write_bytes(data)
             pulled.append(str(target.name))
+            logcat_texts.append(data.decode("utf-8", errors="replace"))
         else:
             missing.append({"path": path, "reason": "unavailable; not a diagnostic log"})
+    _, blob_paths = diagnostic_paths("\n".join(logcat_texts), args.package)
+    blobs, missing_blobs = [], []
+    for path, expected in sorted(blob_paths.items()):
+        result = subprocess.run([ADB, "-s", SERIAL, "exec-out", "run-as", args.package, "cat", path],
+                                capture_output=True, timeout=45)
+        if result.returncode == 0 and len(result.stdout) == expected:
+            target = out / "diag-blobs" / Path(path).name
+            target.parent.mkdir(exist_ok=True)
+            target.write_bytes(result.stdout)
+            blobs.append({"name": target.name, "bytes": expected,
+                          "sha256": hashlib.sha256(result.stdout).hexdigest()})
+        else:
+            missing_blobs.append({"path": path, "expected": expected, "received": len(result.stdout),
+                                  "returncode": result.returncode})
     meta["collected_host"] = time.strftime("%Y-%m-%d %H:%M:%S")
     meta["diag_files"] = pulled
     meta["diag_files_unavailable"] = missing
+    meta["diag_blobs"] = blobs
+    meta["diag_blobs_unavailable"] = missing_blobs
     (out / "capture-meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     summary = summarize(out)
     print(json.dumps(summary["report"], indent=2))

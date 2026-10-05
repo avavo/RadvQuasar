@@ -105,6 +105,13 @@ Build options: those of `../../scripts/build-jim-radv-reference.ps1`, plus
 
 ## Verificação e limites
 
+Geom8: `verify-mesa-series.py <source> <manifest> --through 31` aplica
+0001–0031 e confere **109 arquivos**, incluindo os fixes 0026–0029 e
+[0030/0031 BCn](bcn-decode-20261005/README.md). O default continua sendo a
+série consolidada22; propostas exigem seleção explícita.
+O addon `bcn-decode-20261005/perf1-default-mode2.patch` é **experimental**,
+fora da lista de produção, e muda somente o default do modo de espera.
+
 `../../scripts/verify-mesa-series.py` verifica produção22. O replay do
 `visual1` adiciona quatro deltas diagnósticos e compara114 caminhos com a
 árvore externa, sem compilar/executar GPU. Não omitir patches apenas porque

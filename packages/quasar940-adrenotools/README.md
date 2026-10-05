@@ -1,15 +1,25 @@
 # Pacotes Quasar adrenotools
 
-Atualizado em 2026-10-04. Cada pasta versiona metadados/instruções; ZIP/SO
+Atualizado em 2026-10-05. Cada pasta versiona metadados/instruções; ZIP/SO
 de build não devem entrar automaticamente no Git. Importar um ZIP e selecionar
 o driver são ações distintas da sua existência em Downloads.
 
 | Variante | Papel / estado | Referência |
 | --- | --- | --- |
+| **geom8 / v0.2.5** | **Geom7 + 0030/0031:** BCn internos corrigidos e otimizados, 540/540; geometria 10/10. Prancha BC ampliada altera um dos 220 arquivos, controles antigos intactos. Esperas seguras mantidas; jogos NOT TESTED | [Guia](geom8/README.md) / [BCn](../../data/devices/SM-S926B/2026-10-05-bcn-0030-28/RESULTS.md) |
+| **perf1 EXPERIMENTAL** | Geom8, só default de espera modo 2. Custo menor na sonda; estabilidade/FPS do jogo NOT PROVEN. Não substitui o default seguro | [A/B](perf1/README.md) / [medições](../../data/devices/SM-S926B/2026-10-05-performance-0031-29/RESULTS.md) |
+| geom7 / 0029 | Sem CP DMA shader prefetch; RDR2 18 min sem erro GPU no diagnóstico equivalente, visual/FPS abertos | [Guia](geom7/README.md) / [resultado](../../data/devices/SM-S926B/2026-10-05-rdr2-dispatch-26/RESULTS.md) |
+| rdr2-lt2 / histórico de FPS maior | Base geom7 + recorder/marcadores e guard WAIT_AVAILABLE; não é só logging, nem benchmark pareado | [Guia](rdr2-lt2/README.md) / [comparação](../../docs/investigations/rdr2-vulkan/geom7-vs-lt2.md) |
+| geom6 / 0028 | Espera antes de liberar preâmbulos substituídos; hang do jogo persistiu | [Guia](geom6/README.md) / [resultado](../../data/devices/SM-S926B/2026-10-05-rdr2-preamble-0028-25/RESULTS.md) |
+| geom5 / 0027 | Handshake PWS de flush; hang do jogo persistiu | [Guia](geom5/README.md) / [resultado](../../data/devices/SM-S926B/2026-10-05-rdr2-pws-0027-24/RESULTS.md) |
+| geom4 / 0026 | Base scratch GFX11 corrigida; hang do jogo persistiu | [Guia](geom4/README.md) / [resultado](../../data/devices/SM-S926B/2026-10-05-scratch-0026-23/RESULTS.md) |
 | 0022 / v0.2.2 | Série consolidada; Cuphead puro falhou | [Evidência](../../data/devices/SM-S926B/2026-10-02-vertex-prolog-11/RESULTS.md) |
 | diag6-hang | Diagnóstico; progresso de gameplay registrado, não fix isolado | [Metadados](diag6-hang/meta.json) / [resultados](../../data/devices/SM-S926B/2026-10-02-gpu-report-12/RESULTS.md) |
 | **geom3 / v0.2.5 experimental** | **Pacote novo, opt-in:** ICD geom2 idêntico + companion BCn 0002; seleção do ZIP não ativa a camada. Estado compute 1260/1260; matriz final INCOMPLETE pela queda do ADB, jogos NOT TESTED. Downloads PC pronto, telefone pendente | [Ativação/limites](geom3/README.md) / [evidência](../../data/devices/SM-S926B/2026-10-04-geom3-bcn-19/RESULTS.md) |
-| **geom2 / v0.2.5** | **Último ICD com regressão completa, sem camada BCn experimental.** visual5 + 0025 revisado: 9/9 DXVK, 10/10 geometria, 220/220 Quasar 0019; **jogos locais NOT TESTED nesta rodada**. RDR2 externo FAIL/OPEN. Vulkan 1.4 medido; 227 extensões OPEN (223/209) | [Guia](geom2/README.md) / [fechamento](../../data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md) |
+| geom2 / v0.2.5 histórico | visual5 + 0025 revisado: 9/9 DXVK, 10/10 geometria, 220/220 Quasar 0019; RDR2 local FAIL naquela build. Vulkan 1.4 medido; 227 extensões OPEN (223/209) | [Guia](geom2/README.md) / [fechamento](../../data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md) |
+| rdr2-diag1 | Recorder sobre geom2; ERR_GFX_STATE com hang/reset capturado, não fix | [Guia](rdr2-diag1/README.md) / [captura](../../data/devices/SM-S926B/2026-10-05-rdr2-diag1-20/RESULTS.md) |
+| rdr2-diag2 | A/B do guard: controles nativos PASS, mas jogo continua com timeouts/1–0 FPS; não fix do hang | [Guia](rdr2-diag2/README.md) / [resultado](../../data/devices/SM-S926B/2026-10-05-rdr2-sync-ab-21/RESULTS.md) |
+| rdr2-diag3 | Primeiro GTO e 65 blobs capturados; hang permanece. Controle 920 old aborta por opção SC desconhecida antes do gameplay; comparação INCOMPLETE | [Guia](rdr2-diag3/README.md) / [captura e entrega](../../data/devices/SM-S926B/2026-10-05-rdr2-diag3-capture-22/RESULTS.md) |
 | geom1 / v0.2.5 | Histórico anterior ao fix LDS: 8/10 geometria | [Guia](geom1/README.md) / [resultados](../../data/devices/SM-S926B/2026-10-04-geometry-0025-15/RESULTS.md) |
 | **visual5 / v0.2.3** | **Validado no Cuphead.** 0022 + 0023 (hang) + 0024 (driverID Samsung sob o Wrapper): correto e sem DEVICE_LOST na janela registrada; regressão 220/220 | [Guia](visual5/README.md) / [resultados](../../data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md) |
 | visual1–visual4 | Diagnósticos da bisseção do Cuphead (omissão/dump, estado/descriptors, constantes, textura); substituídos pelo visual5 | [visual1](visual1/README.md), [visual2](visual2/README.md), [visual3](visual3/README.md), [visual4](visual4/README.md) |
@@ -18,6 +28,8 @@ o driver são ações distintas da sua existência em Downloads.
 | 0017–0019 e diag1–diag5 | Histórico; não selecionar como “último” por este índice | [Histórico de pacotes](../../archive/documentation/packages/adrenotools-through-2026-10-01.md) |
 
 Layout adrenotools: `meta.json` + `vulkan.quasar.so` na raiz do ZIP.
+Geom8 e perf1 entregues no Download do telefone e Downloads do PC; identidade
+dos artifacts verificada no [manifest](../../data/devices/SM-S926B/2026-10-05-performance-0031-29/package-manifest.json).
 API mínima e identidade são definidas pelos metadados da variante. Conferir
 evidência do cenário, não interpretar versão do nome como compatibilidade.
 

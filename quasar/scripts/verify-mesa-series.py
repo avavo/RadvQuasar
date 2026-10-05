@@ -35,6 +35,12 @@ PROPOSED = [
     "fix-hang-940-20261003/0023-xclipse940-hang-wa.patch",
     "wrapper-driver-id-20261003/0024-xclipse-wrapper-samsung-driver-id.patch",
     "geometry-ngg-only-20261004/0025-xclipse940-ngg-only-geometry.patch",
+    "scratch-base-20261005/0026-xclipse940-scratch-base.patch",
+    "pws-barrier-20261005/0027-xclipse940-pws-barrier.patch",
+    "preamble-lifetime-20261005/0028-xclipse-preamble-lifetime.patch",
+    "prefetch-20261005/0029-xclipse940-no-cp-dma-prefetch.patch",
+    "bcn-decode-20261005/0030-xclipse940-bcn-decode.patch",
+    "bcn-decode-20261005/0031-bcn-decoder-specialization.patch",
 ]
 
 
@@ -100,7 +106,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--through", type=int, choices=(22, 23, 24, 25), default=22,
+    parser.add_argument("--through", type=int, choices=tuple(range(22, 32)), default=22,
                         help="Include proposed patches through this number (default: consolidated 22)")
     args = parser.parse_args()
     SERIES.extend(PROPOSED[:args.through - 22])

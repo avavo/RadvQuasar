@@ -1,0 +1,12 @@
+diff --git a/src/util/quasar_diag.c b/src/util/quasar_diag.c
+--- a/src/util/quasar_diag.c
++++ b/src/util/quasar_diag.c
+@@ -13,7 +13,7 @@
+ #include <android/log.h>
+ #endif
+ 
+-#define QUASAR_DIAG_VERSION "rdr2-diag3"
++#define QUASAR_DIAG_VERSION "rdr2-scratch1"
+ #define QUASAR_DIAG_BASELINE "0025"
+ 
+ enum {

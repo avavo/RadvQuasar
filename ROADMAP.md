@@ -1,11 +1,13 @@
 # Roadmap Quasar
 
-Atualizado em 2026-10-04. Estado vigente em
+Atualizado em 2026-10-05. Estado vigente em
 [docs/current-status.md](docs/current-status.md). Escopo de cada milestone
 não se amplia por resultados recebidos de outros jogos.
 
 | Marco | Estado | Limite / próximo critério |
 | --- | --- | --- |
+| **geom8 / 0030+0031** | **BC4–BC7 internos corrigidos/otimizados, default no 940** | 540/540 casos; geometria 10/10; prancha BC expandida é a única diferença em 220 arquivos antigos. Jogos NOT TESTED. [Resultados](data/devices/SM-S926B/2026-10-05-bcn-0030-28/RESULTS.md) |
+| **perf1 / FPS** | **Candidato separado, modo 2 de esperas** | Sonda 256 draws ~65% menos tempo; geometria/BCn sem erros novos. Estabilidade e ganho no RDR2 OPEN. Default geom8 continua modo 1. [Medições](data/devices/SM-S926B/2026-10-05-performance-0031-29/RESULTS.md) |
 | P5 / P5.2 compute | Fechado no subconjunto | Limites e fail-closed na matriz compute |
 | P6 primeiro triângulo | Comprovado no 940 | História de contexto/register layout preservada |
 | P7 base gráfica e aplicações | Funcional no subconjunto | Jogos/CTS não recebem PASS global |
@@ -13,11 +15,27 @@ não se amplia por resultados recebidos de outros jogos.
 | 0023 hang | Proposto; GTA SA/S721B e Cuphead/S926B validados | Numerar na série; medir o custo de FPS |
 | **0.2.3 Cuphead visual** | **Resolvido no driver (0024, visual5)** | Numerar 0024 na série |
 | 0.2.4 problemas compartilhados | Coberto pela 0.2.3 (relato do usuário: os jogos previstos funcionaram com o ID Samsung) | BC4–BC7 e alias KHR seguem como defeitos da camada BCn dos launchers |
-| **0.2.5 compatibilidade ampliada** | **Geometria: geom2 / 0025 revisado** | Sondas DXVK 9/9, geometria 10/10, 220/220 Quasar 0019. Dois casos pendentes corrigidos com alinhamento LDS; jogos locais NOT TESTED nesta rodada. Vulkan 1.4 medido, 227 extensões OPEN (223/209). [Resultados](data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md) |
+| **0.2.5 compatibilidade ampliada** | **Geometria: geom2 / 0025 revisado** | Sondas DXVK 9/9, geometria 10/10, 220/220 Quasar 0019. Dois casos corrigidos com alinhamento LDS; RDR2 local FAIL, demais jogos não revalidados. Vulkan 1.4 medido, 227 extensões OPEN (223/209). [Resultados](data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md) |
+| geom4 / 0026 scratch | Proposto; RDR2 ainda trava (mesmo ponto, 1 timeout → DEVICE_LOST) | Shaders com scratch davam page fault + hang no geom2; com 0026 idênticos ao stock (até 524.288 threads). Geometria 10/10, P7.2 9/9, 220/220. [Resultados](data/devices/SM-S926B/2026-10-05-scratch-0026-23/RESULTS.md) |
+| **geom5 / 0027 barreiras PWS** | **Proposto; RDR2 ainda trava (313 s, 1 timeout); diagnóstico rdr2-pws1 enviado** | Hang do RDR2 com a mesma assinatura do GTA (ME esperando fence de flush CB/DB); o stock usa PWS e nunca `WAIT_REG_MEM`. 0027 copia o stock. Sonda de barreira sem erro, geometria 10/10, P7.2 9/9, 220/220. [Resultados](data/devices/SM-S926B/2026-10-05-rdr2-pws-0027-24/RESULTS.md) |
+| **geom6 / 0028 lifetime dos preâmbulos** | **Proposto; RDR2 ainda trava (268 s, sem page fault); diagnóstico rdr2-lt1 enviado** | Diagnóstico rdr2-pws1: na entrada do gameplay o RADV libera os preâmbulos antigos com CS pendentes; page fault exatamente no preâmbulo liberado, depois hangs. 0028 espera a fila antes de liberar. Geometria 10/10, scratch exato, P7.2 9/9, 220/220. [Resultados](data/devices/SM-S926B/2026-10-05-rdr2-preamble-0028-25/RESULTS.md) |
+| **geom7 / 0029 sem prefetch CP DMA** | **RDR2 funciona no diagnóstico equivalente (18 min, 0 erro de GPU); geom7 de produção enviado** | O primeiro hang era o ME parado após um dispatch seguido do prefetch de shader via CP DMA, que o stock nunca usa. Geometria 10/10, scratch exato, P7.2 9/9, 220/220. Abertos: vegetação com triângulos errados, FPS/áudio. [Resultados](data/devices/SM-S926B/2026-10-05-rdr2-dispatch-26/RESULTS.md) |
 | geom3 / BCn extra | Experimental opt-in, sem promoção | ICD geom2 + companion 0002; estado compute 1260/1260, CPU staging 7/7; matriz final interrompida pelo ADB. [Ativação/limites](packages/quasar940-adrenotools/geom3/README.md) |
 | CTS e estabilidade geral | Em aberto | Validação por recursos/cenários, não inferida de screenshots |
 
 ## 0.2.5 — próximos critérios
+
+**Prioridade vigente:** testar geom8 no mesmo trecho do RDR2 (BCn correto,
+modo seguro), depois perf1 como A/B de uma variável. Medir frametimes/FPS e
+contadores GPU; não promover modo 2 só por microbenchmark. Investigar pressão
+de memória/CPU se o ganho for insuficiente; não retornar a planos BC com perda.
+Os passos geom2–6 abaixo são histórico da investigação, já continuada até
+0029/geom7. Grow-test segue suspenso. Contrato de extensões e CTS continuam
+abertos, sem anuncio fictício de suporte.
+
+**Lt2 > geom7 em FPS (relato):** priorizar a diferença de guard de materialização
+no próximo isolamento, sem misturar com o A/B geom8/perf1 já anunciado.
+[Evidência e limites](docs/investigations/rdr2-vulkan/geom7-vs-lt2.md).
 
 1. Validar geom2 em jogos, incluindo rechecagem de Cuphead/GTA e DXVK 1.10.x;
    registrar cenário e desempenho, sem transferir o PASS do visual5.
@@ -26,9 +44,17 @@ não se amplia por resultados recebidos de outros jogos.
    sem anunciar suporte fictício ou inferir CTS da API reportada.
 3. Manter a regressão 220/220 Quasar; ampliar a matriz conforme novos caminhos
    forem exercitados. Não inferir DX12/Vulkan geral, mesh/task ou CTS destes testes.
-4. RDR2/Vulkan: FAIL relatado externamente em geom1/geom2, causa OPEN.
-   [Auditoria estática](docs/investigations/rdr2-vulkan/README.md) concluída;
-   capturar o primeiro erro no teste local quando o jogo estiver instalado.
+4. RDR2/Vulkan: FAIL externo e local; diag1 capturou hang/reset/DEVICE_LOST,
+   CS 9037. [Evidência](data/devices/SM-S926B/2026-10-05-rdr2-diag1-20/RESULTS.md).
+   Diag2 corrigiu o guard nos controles, mas os timeouts/1–0 FPS persistiram
+   no jogo. Analisar lifetime/scratch e o primeiro hang; tentativa nativa
+   de crescimento suspensa após reboot sem resultado. Preferir inspeção sem
+   dispatch antes de novos workloads; não promover o guard como fix do jogo.
+   Scratch: no geom2 todo shader com scratch dá page fault + hang; o 0026
+   corrige nas sondas, mas o RDR2 com o geom4 trava no mesmo ponto. O STALL
+   do diag3 tem a assinatura do hang do GTA (fence de flush CB/DB que nunca
+   chega); o 0027 troca essa espera pelo PWS do stock. Próximo: o mesmo
+   trecho do RDR2 com o geom5.
 5. BC1–BC3: [120 pares nativos exatos](data/devices/SM-S926B/2026-10-04-bcn-native-closure-18/RESULTS.md)
    com camada original; controle concluído, sem patch novo. Filtering/arrays/
    streaming e demais caminhos não recebem PASS destes testes.

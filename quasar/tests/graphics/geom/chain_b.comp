@@ -1,0 +1,5 @@
+#version 450
+// dispatch_chain (vk-geom-probe): second pipeline; different code so it is a different shader binary.
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) buffer B { uint d[]; };
+void main() { uint i = gl_GlobalInvocationID.y * 2560u + gl_GlobalInvocationID.x; d[i] = d[i] * 1u + 2u; }

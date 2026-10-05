@@ -48,6 +48,18 @@ class ProgressTests(unittest.TestCase):
     def test_unknown_banner_not_pass(self):
         self.assertEqual(self.report(version="diag6-hang-secret")["status"], "INSUFFICIENT_CAPTURE")
 
+    def test_queue_available_banner_is_not_fix_proof(self):
+        result = self.report(version="diag3-queueavail")
+        self.assertEqual(result["status"], "PROGRESS_OBSERVED_NO_RECORDED_FAILURE")
+        self.assertEqual(result["hang_fix_proven"], 0)
+        self.assertEqual(result["stability_pass"], 0)
+
+    def test_first_timeout_is_failure_even_without_api_fault(self):
+        result = self.report("QUASAR_DIAG FIRST_TIMEOUT pid=123 before=215 after=216 globally_shared=1\n",
+                             version="rdr2-diag3")
+        self.assertEqual(result["status"], "FAILURE_OBSERVED")
+        self.assertEqual(result["hang_fix_proven"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

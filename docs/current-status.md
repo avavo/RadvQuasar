@@ -1,6 +1,6 @@
 # Estado vigente do Quasar
 
-Atualizado em 2026-10-04. Resumo de continuidade; marcos em
+Atualizado em 2026-10-05. Resumo de continuidade; marcos em
 [PORT_STATUS](../PORT_STATUS.md). Resultados datados são snapshots de suas execuções.
 
 ## Base e pacotes
@@ -12,15 +12,47 @@ compute restrito, opt-in e fail-closed: [matriz](../quasar/docs/compute-matrix.m
 | Entrega | Composição e limite |
 | --- | --- |
 | Série consolidada | 0001–0022, alvo do verificador padrão |
+| **v0.2.5-geom8** | **geom7 + 0030/0031**; BC4–BC7 corrigidos/otimizados internamente, default no 940, sem layer extra; modos seguros de espera preservados. Jogos NOT TESTED |
+| **v0.2.5-perf1 experimental** | Mesmo geom8, só default de espera modo 2. Menor custo nas sondas; ganho/estabilidade no RDR2 OPEN, não promover como produção |
+| v0.2.5-geom7 | 0026 scratch + 0027 PWS + 0028 lifetime + 0029 sem CP DMA prefetch; RDR2 18 min sem erro GPU no diagnóstico equivalente, visual/FPS ainda abertos |
 | v0.2.3 / visual5 | Série + propostas 0023 (hang) e 0024 (BCn/driverID); Cuphead validado no S926B |
-| **v0.2.5-geom2** | **visual5 + 0025 revisado**; sondas no S926B, **jogos locais NOT TESTED**; RDR2 externo FAIL |
+| **v0.2.5-geom2** | **visual5 + 0025 revisado**; sondas PASS; RDR2 local FAIL / ERR_GFX_STATE, causa OPEN |
 | **v0.2.5-geom3 experimental** | **Mesmo ICD geom2 + camada BCn opt-in**; ZIP não ativa a camada sozinho. Estado compute 1260/1260; matriz final INCOMPLETE / jogos NOT TESTED |
+| rdr2-diag1 / diag2 | Diag1 capturou hang/reset. Diag2 corrigiu o bloqueio do guard nos controles, mas no jogo os timeouts e 1–0 FPS persistiram; não fix do hang |
+| rdr2-diag3 | Primeiro timeout e 65 blobs salvos; Quasar continua com hang. Controle 920 old aborta na abertura por opção SC desconhecida; comparação de gameplay INCOMPLETE |
 
 Proposta fora da lista padrão não significa ausência do patch no ZIP.
 [Build](../quasar/BUILDING.md) · [série](../quasar/radv-integration/mesa-26.3-devel/README.md) ·
 [pacotes](../packages/quasar940-adrenotools/README.md).
 
-## Trabalho ativo: 0.2.5, fechamento das sondas de geometria
+## Trabalho ativo: BCn corrigido e desempenho
+
+[0030/0031](../quasar/radv-integration/mesa-26.3-devel/bcn-decode-20261005/README.md):
+upload BCn chamava decoder ETC2; carriers BC4/5/7 eram incorretos/com perda;
+cópia de blocos usava extent errado. Correções isoladas passaram no S926B:
+**540/540 casos** (276 emulados CPU, 264 nativos byte-exatos Samsung),
+geometria 10/10, contadores GPU sem mudança. Mais memória em BC5/BC7 é custo
+da decodificação exata; não ocultar com carriers lossy.
+
+Regressão histórica: 219/220 arquivos idênticos; a prancha `tex_bc` agora
+preenche seis formatos antes sem suporte. Oito células nativas intactas;
+opt-out recupera o arquivo antigo exato. Gabarito antigo não foi alterado.
+[Evidência](../data/devices/SM-S926B/2026-10-05-bcn-0030-28/RESULTS.md).
+
+[Revisão de FPS](../data/devices/SM-S926B/2026-10-05-performance-0031-29/RESULTS.md):
+logs mostram pressão de memória, não perfil suficiente para atribuir 20 FPS.
+0031 reduz tempo do decoder BC4/BC5 na sonda; BC7 sem ganho claro. Esperas
+por draw têm custo medido; modo 2 experimental corta ~65% em uma sonda de
+256 draws. **Não extrapolar para FPS.** Geom8 continua modo 1; perf1 é A/B
+separado, estabilidade de jogo NOT PROVEN. Grow-test suspenso continua suspenso.
+
+**Benchmark anunciado pelo usuário:** duas execuções RDR2, geom8 e perf1;
+resultados PENDING. **Lt2 teve mais FPS que geom7** no relato anterior:
+[revisão](investigations/rdr2-vulkan/geom7-vs-lt2.md) encontrou guard de
+materialização diferente. Causa do diferencial de FPS ainda OPEN; não mudar
+os dois artifacts/configurações no meio do A/B nem executar sondas em paralelo.
+
+## Geometria e capabilities preservadas (0025)
 
 O 940 permanece classificado como GFX10_3 no port, mas os caminhos exercitados
 do geometry engine exigem tratamento GFX11: NGG, streamout, contadores em
@@ -41,7 +73,8 @@ nos estágios de geometria; não converte todo o dispositivo em GFX11.
 - Vulkan **1.4.363** medido no ICD direto e no Wrapper com/sem camada BCn.
   **227 extensões OPEN:** ICD 223, Wrapper Ludashi 209; listas diferentes,
   sem promessa de capabilities uniformes em wrappers de terceiros.
-- **NOT TESTED nesta sessão:** jogos/FPS no S926B, mesh/task, DX12 e Vulkan em geral, CTS.
+- **NOT TESTED:** demais jogos/FPS nesta rodada, mesh/task, DX12 e Vulkan em geral, CTS.
+  RDR2/Vulkan foi testado localmente e falhou; não recebe PASS das sondas.
 
 `RADV_XCLIPSE_GE_WAVE64=1` é **controle diagnóstico, não fallback seguro**:
 não é necessário nos dois streams corrigidos; GS com rasterização pode voltar a travar.
@@ -102,6 +135,18 @@ Geom2 rodou por mais tempo, mas ainda falhou: **FAIL relatado, causa OPEN**.
 Modelo, duração exata e log causal não fornecidos. Maior duração não prova
 correção ou relação causal com o alinhamento LDS. Logs externos indisponíveis.
 [Revisão estática do caminho Vulkan/GFX](investigations/rdr2-vulkan/README.md)
-concluída; teste local quando o usuário instalar o jogo. Não é investigação DXVK.
+preservada. **Reprodução local posterior:** geom2/S926B falhou após as
+cutscenes do primeiro save; diag1 capturou CS 9037 pendente, GTO=1→2,
+reset do contexto e DEVICE_LOST. Não houve page fault novo registrado.
+O diag2 é A/B estreito do guard do winsys; timeouts e 1–0 FPS persistiram,
+mesmo sem a janela GFX relatada. Há um page fault posterior coincidente com
+VA de preâmbulo destruído enquanto referenciado; lifetime SUPPORTED,
+causa inicial OPEN. Reproducer de crescimento de scratch suspenso:
+tentativa INCOMPLETE, seguida de reboot confirmado, sem logs que provem
+execução ou causa. Inspeção posterior sem dispatch preservou contadores
+zerados; [lifetime e ABI de scratch](../data/devices/SM-S926B/2026-10-05-rdr2-sync-ab-21/kernel-lifetime-review.md)
+continuam hipóteses, não fixes do jogo.
+[Captura causal e limites](../data/devices/SM-S926B/2026-10-05-rdr2-diag1-20/RESULTS.md).
+Não é investigação DXVK.
 [Mapa](repository-layout.md) · [índice](README.md) ·
 [histórico](../archive/documentation/status/current-status-through-2026-10-02.md).

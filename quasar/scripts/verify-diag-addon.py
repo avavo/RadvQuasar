@@ -7,12 +7,18 @@ from pathlib import Path
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("source", type=Path)
 parser.add_argument("output", type=Path)
-parser.add_argument("--addon", choices=("diag1", "diag2", "diag3", "diag4-uf1", "diag4-uf0", "diag5-prolog", "diag6-hang", "diag7-split", "visual1", "visual2", "visual3", "visual4"), default="diag1")
-parser.add_argument("--production-count", type=int, choices=(19, 20, 21, 22), default=19)
+parser.add_argument("--addon", choices=("diag1", "diag2", "diag3", "rdr2-diag1", "rdr2-diag2", "rdr2-diag3", "rdr2-scratch1", "diag4-uf1", "diag4-uf0", "diag5-prolog", "diag6-hang", "diag7-split", "visual1", "visual2", "visual3", "visual4"), default="diag1")
+parser.add_argument("--production-count", type=int, choices=(19, 20, 21, 22, 25), default=19)
 args = parser.parse_args()
 spec = importlib.util.spec_from_file_location("production_series", Path(__file__).with_name("verify-mesa-series.py"))
 series = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(series)
+if args.production_count == 25:
+    if args.addon not in ("diag3", "rdr2-diag1", "rdr2-diag2", "rdr2-diag3", "rdr2-scratch1"):
+        parser.error("production 25 is supported only for diag3/rdr2 diagnostic addons")
+    series.SERIES.extend(series.PROPOSED[:args.production_count - 22])
+if args.addon in ("rdr2-diag1", "rdr2-diag2", "rdr2-diag3", "rdr2-scratch1") and args.production_count != 25:
+    parser.error(f"{args.addon} is pinned to production 0001-0025")
 if args.addon == "diag1":
     if args.production_count != 19:
         parser.error("diag1 is pinned to production 0001-0018")
@@ -22,10 +28,20 @@ else:
 production = series.SERIES[:]
 if args.addon in ("diag5-prolog", "diag6-hang", "diag7-split", "visual1", "visual2", "visual3", "visual4") and args.production_count != 22:
     parser.error(f"{args.addon} is pinned to production 0001-0022")
-addon = ("memsync-diag3-20261002/diagnostic-trace.patch" if args.addon == "diag3" or args.addon.startswith(("diag4-", "diag5-", "diag6-", "diag7-", "visual"))
+addon = ("memsync-diag3-20261002/diagnostic-trace.patch" if args.addon in ("diag3", "rdr2-diag1", "rdr2-diag2", "rdr2-diag3", "rdr2-scratch1") or args.addon.startswith(("diag4-", "diag5-", "diag6-", "diag7-", "visual"))
          else f"gta-{args.addon}-20261001/diagnostic-trace.patch")
 series.SERIES.append(addon)
 deltas = []
+if args.addon in ("rdr2-diag1", "rdr2-diag2", "rdr2-diag3", "rdr2-scratch1"):
+    deltas = ["rdr2-diag1-20261005/recorder-base.patch"]
+    if args.addon in ("rdr2-diag2", "rdr2-diag3", "rdr2-scratch1"):
+        deltas.append("rdr2-diag1-20261005/winsys-available-ab.patch")
+    if args.addon in ("rdr2-diag3", "rdr2-scratch1"):
+        deltas.append("rdr2-diag1-20261005/first-timeout-capture.patch")
+    if args.addon == "rdr2-scratch1":
+        deltas.extend(["scratch-base-20261005/0026-xclipse940-scratch-base.patch",
+                       "scratch-base-20261005/recorder-identity.patch"])
+    series.SERIES.extend(deltas)
 if args.addon.startswith("diag4-"):
     deltas = ["memsync-diag3-20261002/avail-ab.patch", "memsync-diag4-20261002/observe-reset.patch"]
     if args.addon == "diag4-uf0":

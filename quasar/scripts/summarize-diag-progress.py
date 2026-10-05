@@ -8,9 +8,9 @@ import json
 import re
 from pathlib import Path
 
-VERSIONS = {"diag3", "diag4-uf0", "diag4-uf1", "diag5-prolog", "diag6-hang", "diag7-split"}
+VERSIONS = {"diag3", "diag3-queueavail", "rdr2-diag3", "diag4-uf0", "diag4-uf1", "diag5-prolog", "diag6-hang", "diag7-split"}
 FIELD = re.compile(r"\b([a-z][a-z0-9_]*)=(\d+)\b")
-MARKER = re.compile(r"QUASAR_DIAG(?::|\s)\s*(READY|STAT_RING|STAT_SYS|FAULT|STALL)\s+(.*)$")
+MARKER = re.compile(r"QUASAR_DIAG(?::|\s)\s*(READY|STAT_RING|STAT_SYS|FAULT|STALL|FIRST_TIMEOUT)\s+(.*)$")
 
 
 def summarize(paths, pid):
@@ -44,7 +44,7 @@ def summarize(paths, pid):
             elif kind == "STAT_RING" and all(k in fields for k in ("mono_ns", "ctx", "ip", "ring", "submits", "done")):
                 key = (fields["ctx"], fields["ip"], fields["ring"])
                 rings.setdefault(key, {})[fields["mono_ns"]] = fields
-            elif kind in ("FAULT", "STALL"):
+            elif kind in ("FAULT", "STALL", "FIRST_TIMEOUT"):
                 failures.add((kind, payload))
     # STAT_RING currently has no mono_ns: derive neither timestamps nor rates from it.
     # Its samples are collected separately, in file order, for completion counts only.

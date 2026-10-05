@@ -1,24 +1,73 @@
 # Quasar — estado e marcos do port
 
-Atualizado em 2026-10-04. Este arquivo é a entrada dos marcos, não outra
+Atualizado em 2026-10-05. Este arquivo é a entrada dos marcos, não outra
 pilha de relatos “atuais”. Resumo vigente em [docs/current-status](docs/current-status.md).
 Todas as entradas acumuladas foram preservadas na
 [cronologia integral arquivada](archive/documentation/timeline/PORT_STATUS-through-2026-10-03.md).
 
 ## Trabalho vigente
 
-**0.2.5 / geom2: sondas de geometria fechadas, jogos locais NOT TESTED nesta rodada.** O 0025
+**Documentação e benchmark / 2026-10-05:** resultados recentes consolidados
+para commit/push; o usuário fará dois benchmarks RDR2, geom8/perf1 (PENDING).
+Lt2 teve mais FPS que geom7 no relato. Revisão identificou guard WAIT_AVAILABLE
+só no lt2 e marcadores GPU extras, não uma diferença de build O2 identificada.
+Causa exata do FPS OPEN; [comparação](docs/investigations/rdr2-vulkan/geom7-vs-lt2.md).
+
+**Geom8 / 0030+0031:** BC4–BC7 internos corrigidos e default no 940, sem
+Wrapper/layer extra. Upload errado (ETC2), carriers e extent de cópia corrigidos
+por A/B. Matriz final 540/540; geometria 10/10; contadores sem mudança.
+Regressão 219/220 arquivos antigos iguais: diferença somente nos seis formatos
+BC recém-desenhados; células nativas intactas, oracle antigo preservado.
+[Resultados BCn](data/devices/SM-S926B/2026-10-05-bcn-0030-28/RESULTS.md).
+
+**FPS:** análise dos logs e timestamps de GPU. 0031 melhora BC4/BC5 na sonda;
+BC7 sem ganho claro. Esperas após cada draw custam ~1,486 ms/256 draws contra
+~0,519 ms no modo 2. Geom8 mantém modo seguro 1; **perf1 é experimento separado**,
+sem PASS de FPS/estabilidade no jogo. Memória/swap também pressionados nos logs.
+[Medições](data/devices/SM-S926B/2026-10-05-performance-0031-29/RESULTS.md).
+
+**RDR2:** 0026–0029 preservados; o diagnóstico equivalente ao geom7 passou
+18 min sem erro GPU. Falhas de geom2–6 abaixo são históricas, não resumo da
+build atual. Visual/FPS e estabilidade ilimitada ainda abertos.
+
+## Marcos intermediários preservados (geom2–diag3)
+
+**0.2.5 / geom2: sondas de geometria fechadas, RDR2 local FAIL / causa OPEN.** O 0025
 proposto soma ao visual5 NGG/streamout e queries compatíveis com o geometry
 engine do 940, ponteiros HS/GS corretos e wave32. Sondas DXVK 9/9; geometria
 10/10, sem novos erros nos contadores completos; regressão 220/220 contra
 Quasar 0019. Dois streams e tess+GS grande corrigidos por alinhamento LDS
 de 8 bytes, preservando wave32; 20 repetições de cada caso passaram.
 Vulkan 1.4.363 no ICD e Wrapper; 227 extensões OPEN (223/209 medidos).
-Mesh/task, FPS e jogos não validados.
+Mesh/task, FPS e demais jogos não revalidados.
 `RADV_XCLIPSE_GE_WAVE64=1` é diagnóstico e pode reintroduzir hang de GS.
 [0025](quasar/radv-integration/mesa-26.3-devel/geometry-ngg-only-20261004/README.md) ·
 [resultados](data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md) ·
 [pacote](packages/quasar940-adrenotools/geom2/README.md).
+
+**RDR2 / 2026-10-05:** diag1 sobre geom2 capturou CS 9037 pendente,
+GTO=1→2, reset e DEVICE_LOST. Sem page fault novo registrado; memória
+elevada não prova OOM. Primeira falha observável no guard de materialização
+do winsys. Diag2 altera apenas espera de existência vs conclusão do fence,
+com fallback conservador. Corrigiu o bloqueio do guard nas sondas, mas
+**não resolveu o hang**: timeouts/1–0 FPS persistiram no jogo. Um page fault
+posterior coincide com VA de preâmbulo destruído ainda referenciado;
+investigação de lifetime em andamento, não causa inicial comprovada.
+Tentativa nativa de crescimento INCOMPLETE, seguida de reboot confirmado,
+sem prova de causa; teste suspenso. Inspeção sem dispatch encontrou uma
+fronteira de ABI de scratch e ausência de fences de BO no submit da fonte
+SGPU disponível; **nenhum novo fix do timeout**.
+[Evidência](data/devices/SM-S926B/2026-10-05-rdr2-diag1-20/RESULTS.md) ·
+[A/B negativo no jogo](data/devices/SM-S926B/2026-10-05-rdr2-sync-ab-21/RESULTS.md).
+
+**RDR2 diag3 entregue:** captura no primeiro aumento de GTO mesmo sem erro
+de API, histórico de sync/BO/VA e cópias limitadas de IBs recentes. Build/replay
+PASS; controle de gravação sem GPU PASS. BPMD é consulta ao vivo, não snapshot
+pré-reset garantido. ZIP e `XclipseOld920.zip` enviados por pedido explícito
+para A/B. Execução posterior salvou primeiro GTO e 65 blobs; hang persiste.
+Controle 920 old não chegou ao gameplay: opção SC waterfall desconhecida
+abortou a abertura. Comparação de estabilidade INCOMPLETE, não fix.
+[Controle e entrega](data/devices/SM-S926B/2026-10-05-rdr2-diag3-capture-22/RESULTS.md).
 
 **BC1–BC3, prioridade da revisão:** **120/120 pares nativos exatos contra
 Samsung com a camada original do Ludashi**, após retomada do ADB.
@@ -65,7 +114,7 @@ série. [Resultados](data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESUL
 | 0023 recebido / S721B | [Proposta/workaround](quasar/radv-integration/mesa-26.3-devel/fix-hang-940-20261003/README.md); Cuphead/S926B: 6 min sem DEVICE_LOST no visual5 |
 | 0024 / driverID sob o Wrapper | [Proposta](quasar/radv-integration/mesa-26.3-devel/wrapper-driver-id-20261003/README.md); [Cuphead correto no Ludashi de fábrica](data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md) |
 | 0025 / geometria NGG do 940 | [Fechamento geom2](data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md); 9/9 DXVK, 10/10 geometria, 220/220 Quasar; jogos locais NOT TESTED nesta rodada |
-| RDR2 / Vulkan | `ERR_GFX_STATE` externo em geom1/geom2, FAIL relatado / causa OPEN. [Caminho esperado e revisão GFX](docs/investigations/rdr2-vulkan/README.md); teste local posterior |
+| RDR2 / Vulkan | FAIL local geom2/diag1, hang/reset capturado; causa física OPEN. [Investigação](docs/investigations/rdr2-vulkan/README.md); diag2 candidato isolado |
 
 A série consolidada permanece **0001–0022**. 0023 (hang) e 0024 (driverID) são propostos
 e vão juntos no pacote visual5. O geom2 acrescenta o proposto 0025 revisado, sem mudar
@@ -74,5 +123,6 @@ separada de registrar o código no Git.
 
 [Reorganização da árvore](docs/repository-layout.md) ·
 [auditoria](docs/maintenance/2026-10-03-repository-audit.md).
-A rodada geom2 executou sondas e regressões nativas. Nenhum jogo nem
-configuração de launcher foi alterado; geom2 foi apenas entregue no Download.
+A rodada original geom2 executou sondas e regressões nativas. A reprodução
+RDR2 posterior foi operada pelo usuário; o diagnóstico não alterou configs
+do launcher, caches ou saves. Mirror e canônico continuam no mesmo checkout.

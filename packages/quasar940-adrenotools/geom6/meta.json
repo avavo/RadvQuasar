@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5-geom6",
+  "description": "Geom5 + 0028: old preambles/scratch are freed only after the GPU is done with them (RDR2 page fault/hang)",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-geom6",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

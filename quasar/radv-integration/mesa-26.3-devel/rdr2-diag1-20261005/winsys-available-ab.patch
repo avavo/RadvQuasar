@@ -1,0 +1,40 @@
+diff --git a/src/amd/common/ac_linux_drm.c b/src/amd/common/ac_linux_drm.c
+--- a/src/amd/common/ac_linux_drm.c
++++ b/src/amd/common/ac_linux_drm.c
+@@ -493,8 +493,21 @@ ac_drm_syncobj_wait_materialized(ac_drm_device *dev, uint32_t syncobj)
+    int64_t abs_timeout = (int64_t)os_time_get_absolute_timeout(5ull * 1000 * 1000 * 1000 /* 5s */);
+-   uint64_t start = quasar_diag_begin("sync.materialize.begin", "fd=%d handle=%u timeout_ns=%" PRIi64,
++   uint64_t start = quasar_diag_begin("sync.materialize.begin", "fd=%d handle=%u timeout_ns=%" PRIi64 " mode=queue_available",
+                                      dev->fd, syncobj, abs_timeout);
+-   int ret = dev->p->wait(dev->p, &syncobj, 1, abs_timeout,
+-                         DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
++   int ret = -EINVAL;
++   if (dev->p->timeline_wait) {
++      uint64_t point = 0;
++      errno = 0;
++      ret = dev->p->timeline_wait(dev->p, &syncobj, &point, 1, abs_timeout,
++                                  DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT | DRM_SYNCOBJ_WAIT_FLAGS_WAIT_AVAILABLE,
++                                  NULL);
++      if (ret && (ret == -EINVAL || ret == -EOPNOTSUPP || errno == EINVAL || errno == EOPNOTSUPP))
++         ret = -EINVAL;
++   }
++   if (ret == -EINVAL) {
++      errno = 0;
++      ret = dev->p->wait(dev->p, &syncobj, 1, abs_timeout,
++                          DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
++   }
+    int error = errno;
+    quasar_diag_end("sync.materialize.end", start, ret, error);
+    quasar_diag_count(QUASAR_DIAG_MATERIALIZE, start ? quasar_diag_now_ns() - start : 0);
+diff --git a/src/util/quasar_diag.c b/src/util/quasar_diag.c
+--- a/src/util/quasar_diag.c
++++ b/src/util/quasar_diag.c
+@@ -13,7 +13,7 @@
+ #include <android/log.h>
+ #endif
+ 
+-#define QUASAR_DIAG_VERSION "diag3"
++#define QUASAR_DIAG_VERSION "diag3-queueavail"
+ #define QUASAR_DIAG_BASELINE "0025"
+ 
+ enum {

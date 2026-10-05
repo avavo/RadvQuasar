@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5-geom8 BCn",
+  "description": "Geom7 + 0030/0031: validated and optimized internal BC4-BC7 decoding on Xclipse 940; native BC1-BC3 preserved. Safe draw waits retained. Game validation pending.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-geom8",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

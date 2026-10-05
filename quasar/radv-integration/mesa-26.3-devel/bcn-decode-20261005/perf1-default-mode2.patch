@@ -1,0 +1,12 @@
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -2151,7 +2151,7 @@ radv_xclipse_hang_wa(const struct radv_physical_device *pdev)
+       }
+ #endif
+       if (v < 0 || v > 3)
+-         v = RADV_XCLIPSE_HANG_WA_DRAW;
++         v = RADV_XCLIPSE_HANG_WA_TS;
+       fprintf(stderr, "radv: Xclipse 940 hang workaround mode=%d (RADV_XCLIPSE_HANG_WA)\n", v);
+       cached = v;
+    }
