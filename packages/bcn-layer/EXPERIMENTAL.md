@@ -1,11 +1,15 @@
 # 0002 — hardening experimental da camada BCn
 
-**Não instalado, não incluído no ZIP geom2, não recomendado para jogos.**
+**Não substitui a camada instalada; incluído como companion opt-in no geom3,
+não incluído no geom2 e não recomendado como camada geral de jogos.**
 O pedido principal é BC1–BC3; o caminho de produção continua nativo com 0024.
 Este candidato preserva o trabalho extra da revisão ampla, sem promovê-lo.
 [Revisão prioritária e limites](../../data/devices/SM-S926B/2026-10-04-bcn-native-review-17/RESULTS.md).
 O [controle posterior 120/120 com camada original](../../data/devices/SM-S926B/2026-10-04-bcn-native-closure-18/RESULTS.md)
 concluiu a revisão nativa, **sem executar/promover este candidato**.
+[Geom3 e instruções de ativação](../quasar940-adrenotools/geom3/README.md):
+o ZIP só seleciona o ICD geom2; a biblioteca externa precisa ser ativada
+separadamente. Cópia privada no Ludashi, sem troca da original nem config global.
 
 ## Base e implementação
 
@@ -42,13 +46,17 @@ BC1–BC3 em auto continuam passthrough nativo, preservando 0001/0024.
   com dois sets, offsets dinâmicos e pushes parciais. Na revisão offline,
   o fixture recebeu barreiras entre writes repetidos, limpeza/mudança de
   valor entre resets, wait finito e destruição explícita dos objetos.
-  **Fixture revisado NOT TESTED na GPU**: a coleta anterior não basta para
-  certificar os resets e o contrato de sincronização da implementação atual.
+  A coleta antiga não basta para certificar resets/sincronização. Na
+  [rodada geom3](../../data/devices/SM-S926B/2026-10-04-geom3-bcn-19/RESULTS.md),
+  o fixture revisado passou **1260/1260** no candidato final replay 03,
+  com `wrong=0`, guards intactos e legacy/core/KHR. Prova restrita ao fixture.
 - Staging: sete testes de falha/requisitos compilados com warnings como
-  erros; execução Android CPU anterior PASS, **gpu_tested=0**.
+  erros; execução Android CPU anterior e replay 03 **7/7 PASS**, **gpu_tested=0**.
 - Patch final inclui mudanças posteriores de mutable/image format list e
   hooks adicionais: replay/build offline, **essa revisão final não tem
-  revalidação GPU completa**. Não transferir o PASS da build 07.
+  revalidação GPU completa**. A matriz geom3 foi interrompida por desconexão
+  ADB depois de 36 casos nativos; BC4–BC7 finais NOT PROVEN. Não transferir
+  o PASS da build 07 nem do controle anterior com a camada original.
 - Jogos, descriptor buffer, shader objects, push descriptors, arrays/3D,
   secondary CB, submits concorrentes e desempenho: **NOT PROVEN/NOT TESTED**.
 - A regressão 220/220 não foi repetida com esta camada.

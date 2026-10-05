@@ -14,6 +14,7 @@ compute restrito, opt-in e fail-closed: [matriz](../quasar/docs/compute-matrix.m
 | Série consolidada | 0001–0022, alvo do verificador padrão |
 | v0.2.3 / visual5 | Série + propostas 0023 (hang) e 0024 (BCn/driverID); Cuphead validado no S926B |
 | **v0.2.5-geom2** | **visual5 + 0025 revisado**; sondas no S926B, **jogos locais NOT TESTED**; RDR2 externo FAIL |
+| **v0.2.5-geom3 experimental** | **Mesmo ICD geom2 + camada BCn opt-in**; ZIP não ativa a camada sozinho. Estado compute 1260/1260; matriz final INCOMPLETE / jogos NOT TESTED |
 
 Proposta fora da lista padrão não significa ausência do patch no ZIP.
 [Build](../quasar/BUILDING.md) · [série](../quasar/radv-integration/mesa-26.3-devel/README.md) ·
@@ -79,6 +80,14 @@ ZIP/driver. Não significa CTS, cobertura de todo BCn ou correção do RDR2.
 [Fechamento e limites](../data/devices/SM-S926B/2026-10-04-bcn-native-closure-18/RESULTS.md).
 O [hardening extra da camada](../packages/bcn-layer/EXPERIMENTAL.md)
 fica **experimental, não promovido**, sem mudar os limites de produção BC4–BC7.
+Por pedido do usuário, o [geom3](../packages/quasar940-adrenotools/geom3/README.md)
+inclui o candidato num companion separado; uma cópia privada foi preparada no
+Ludashi, sem trocar a original nem alterar configs globais. **1260/1260** no
+fixture final de estado compute e **7/7 CPU staging**. Matriz final interrompida
+pela desconexão ADB após 36 casos nativos: **BC4–BC7 finais NOT PROVEN**, sem
+controle Samsung pareado nesta revisão. Jogos/220 com a camada NOT TESTED.
+ZIP em Downloads no PC; envio ao telefone pendente da reconexão.
+[Evidência geom3](../data/devices/SM-S926B/2026-10-04-geom3-bcn-19/RESULTS.md).
 
 Canônico: `C:/Users/usuario/Documents/Quasar`. O mirror
 `C:/Users/usuario/Documents/ChatGPT/quasar` é junction para o mesmo checkout;

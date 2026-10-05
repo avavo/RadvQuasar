@@ -16,6 +16,7 @@ Novos builds usam `quasar/build-*`, ignorados; não sobrescrever sessão antiga.
 | run-bcn-layer-ab.sh / run-bcn-hardening-matrix.sh | Testes privados via run-as, isolam layer e param em mudança dos contadores GPU completos |
 | compare-bcn-hardening.py | Compara readbacks stock/Quasar; nativos exigem pixels idênticos, não tolerância ampliada do gabarito CPU |
 | prepare-bcn-layer.ps1 | Replay pinado 20a3411 + 0001; 0002 só com `-ExperimentalHardening`, sem instalar |
+| build-geom3-package.ps1 | ICD geom2 + companion BCn opt-in; recusa sobrescrever saída e verifica bytes do ZIP, não é teste GPU nem ativação automática |
 
 ```powershell
 python quasar/scripts/repository-audit.py --check-navigation --output quasar/build-repository-audit/audit.json

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5-geom3 (BCn experimental)",
+  "description": "Geom2 ICD plus opt-in experimental BC4-BC7 companion layer; read activation instructions",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-geom3",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

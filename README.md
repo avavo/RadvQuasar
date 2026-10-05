@@ -28,6 +28,10 @@ evidência no hardware. Não é um ICD de produção nem um driver certificado C
   Vulkan 1.4.363 medido no ICD/Wrapper; 227 extensões OPEN (223/209 medidos).
   Mesh/task e CTS não validados. Wave64 é controle diagnóstico que
   pode reintroduzir hang, não fallback geral.
+- **Geom3 experimental criado:** ICD geom2 idêntico + camada BCn adicional
+  opt-in. Estado compute 1260/1260, CPU staging 7/7; matriz final interrompida
+  pela desconexão ADB, BC4–BC7 finais NOT PROVEN e jogos NOT TESTED.
+  Selecionar o ZIP não ativa a camada: [guia](packages/quasar940-adrenotools/geom3/README.md).
 
 ## Comece por aqui
 

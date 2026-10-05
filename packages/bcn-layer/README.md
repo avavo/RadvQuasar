@@ -11,8 +11,12 @@ camada para BC1–BC3: ficam nativos com Wrapper modo 3 e auto, como no stock.
 120/120 pares BC1 RGB/RGBA, BC2/BC3 UNORM/sRGB exatos contra Samsung com
 a camada original. Não há patch nativo BC1–BC3 novo ou troca da camada instalada.
 
-O [0002](EXPERIMENTAL.md) é **experimental, opt-in, não instalado/não incluído
-no geom2**. Não transferir seus resultados para a camada original do launcher.
+O [0002](EXPERIMENTAL.md) é **experimental, opt-in, sem substituir a camada
+original e não incluído no geom2**. O [geom3](../quasar940-adrenotools/geom3/README.md)
+inclui essa biblioteca adicional; seleção do ZIP não a ativa automaticamente.
+Estado compute final 1260/1260; matriz final interrompida por queda do ADB,
+BC4–BC7 finais NOT PROVEN e jogos NOT TESTED. Não transferir seus resultados
+para a camada original do launcher.
 O restante deste README descreve o 0001 e o problema histórico anterior ao 0024.
 
 | Build | Origem | O que muda no Quasar |

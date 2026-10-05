@@ -6,6 +6,7 @@
 | test_*_evidence.py | Auditorias de evidência histórica, hashes e caminhos |
 | test_*verifier.py / test_*summary.py | Parsers/verificadores de matrizes |
 | test_repository_audit.py | Links/inventário |
+| test_geom3_package.py | Metadados/ativação e recusa de sobrescrita, ELF inválido e ICD não revisado; sem teste GPU |
 | graphics/ | Shaders das cenas/probes Vulkan |
 | graphics/geom/ | Shaders próprios dos dez casos 0025; geom2 10/10, não teste de jogos |
 | nir/, fixtures/, freestanding/ | Inputs/gabaritos e ambiente host |

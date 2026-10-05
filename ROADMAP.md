@@ -14,6 +14,7 @@ não se amplia por resultados recebidos de outros jogos.
 | **0.2.3 Cuphead visual** | **Resolvido no driver (0024, visual5)** | Numerar 0024 na série |
 | 0.2.4 problemas compartilhados | Coberto pela 0.2.3 (relato do usuário: os jogos previstos funcionaram com o ID Samsung) | BC4–BC7 e alias KHR seguem como defeitos da camada BCn dos launchers |
 | **0.2.5 compatibilidade ampliada** | **Geometria: geom2 / 0025 revisado** | Sondas DXVK 9/9, geometria 10/10, 220/220 Quasar 0019. Dois casos pendentes corrigidos com alinhamento LDS; jogos locais NOT TESTED nesta rodada. Vulkan 1.4 medido, 227 extensões OPEN (223/209). [Resultados](data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md) |
+| geom3 / BCn extra | Experimental opt-in, sem promoção | ICD geom2 + companion 0002; estado compute 1260/1260, CPU staging 7/7; matriz final interrompida pelo ADB. [Ativação/limites](packages/quasar940-adrenotools/geom3/README.md) |
 | CTS e estabilidade geral | Em aberto | Validação por recursos/cenários, não inferida de screenshots |
 
 ## 0.2.5 — próximos critérios
@@ -32,6 +33,10 @@ não se amplia por resultados recebidos de outros jogos.
    com camada original; controle concluído, sem patch novo. Filtering/arrays/
    streaming e demais caminhos não recebem PASS destes testes.
    O hardening BCn amplo é candidato separado, não altera a produção.
+6. Geom3: reconectar o ADB, recuperar capturas e executar matriz final nova
+   com Samsung pareado antes de testar jogos. Transfer-src/readback comprimido
+   continua fail-closed; não remover restrições para fingir compatibilidade.
+   Seleção do ZIP não ativa a camada automaticamente; manter a original intacta.
 
 `RADV_XCLIPSE_GE_WAVE64=1` é A/B, não recomendação de uso: pode restaurar o hang
 de GS comum. A milestone não está concluída.

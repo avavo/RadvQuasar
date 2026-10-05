@@ -14,6 +14,7 @@ Atualizado em 2026-10-04. A autoridade de navegação vigente é
 | 0.2.3 Cuphead visual | **Resolvido no driver**: 0024 (proposto), driverID Samsung sob o Wrapper; Cuphead correto no Ludashi de fábrica |
 | Pacote validado no Cuphead | v0.2.3 / visual5 = 0022 + 0023 + 0024; regressão 220/220, AHB 14/14 |
 | **0.2.5 / pacote de teste geom2** | **visual5 + 0025 revisado**; DXVK 9/9, geometria 10/10, 220/220 contra Quasar 0019; jogos locais NOT TESTED nesta rodada |
+| geom3 experimental | Mesmo ICD geom2 + companion BCn opt-in; estado compute 1260/1260, matriz final INCOMPLETE pela queda do ADB, jogos NOT TESTED. [Ativação](packages/quasar940-adrenotools/geom3/README.md) |
 | Fechamento do 0025 | Dois streams e tess+GS grande corrigidos: alinhamento LDS de 8 bytes; 20/20 repetições por caso, sem erros novos GPU |
 | API / extensões | Vulkan 1.4.363 no ICD e Wrapper; 227 OPEN: ICD 223, Wrapper Ludashi 209 |
 | RDR2 Vulkan | FAIL externo em geom1/geom2; causa OPEN. [Revisão estática](docs/investigations/rdr2-vulkan/README.md); sem execução local |

@@ -28,6 +28,14 @@ preservados, nenhum patch BC1–BC3 especulativo; candidato de hardening da
 camada separado e não instalado. [Resultados/limites](data/devices/SM-S926B/2026-10-04-bcn-native-closure-18/RESULTS.md) ·
 [candidato experimental](packages/bcn-layer/EXPERIMENTAL.md).
 
+**Geom3 criado, experimental opt-in:** mesmo ICD geom2, companion BCn com o
+0002 extra BC4–BC7. Não troca a camada original; importar o ZIP não basta para
+ativá-lo. Fixture revisado de estado compute **1260/1260**, CPU staging **7/7**.
+Matriz final INCOMPLETE pela queda do ADB: BC4–BC7 finais NOT PROVEN, jogos/
+220 com a camada NOT TESTED. ZIP no Downloads PC, transferência ao telefone
+pendente. [Guia](packages/quasar940-adrenotools/geom3/README.md) ·
+[provas/limites](data/devices/SM-S926B/2026-10-04-geom3-bcn-19/RESULTS.md).
+
 ## Milestone anterior concluída
 
 **0.2.3 (Cuphead visual): causa PROVEN e corrigido no driver.** A camada BCn e o Wrapper
