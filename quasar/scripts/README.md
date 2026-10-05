@@ -13,6 +13,9 @@ Novos builds usam `quasar/build-*`, ignorados; não sobrescrever sessão antiga.
 | repository-audit.py | Inventário e links, sem aparelho |
 | run-geometry-device.sh | Dez casos do 0025; recusa jogos e para em timeout/mudança dos contadores GPU completos |
 | gfx11-disasm.py | Leitura parcial de dumps via tabela ACO GFX11; não oracle de ISA |
+| run-bcn-layer-ab.sh / run-bcn-hardening-matrix.sh | Testes privados via run-as, isolam layer e param em mudança dos contadores GPU completos |
+| compare-bcn-hardening.py | Compara readbacks stock/Quasar; nativos exigem pixels idênticos, não tolerância ampliada do gabarito CPU |
+| prepare-bcn-layer.ps1 | Replay pinado 20a3411 + 0001; 0002 só com `-ExperimentalHardening`, sem instalar |
 
 ```powershell
 python quasar/scripts/repository-audit.py --check-navigation --output quasar/build-repository-audit/audit.json

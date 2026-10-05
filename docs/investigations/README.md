@@ -13,6 +13,11 @@ logs e resultados permanecem por dispositivo/sessão.
 
 ## Ativa
 
+- **BC1–BC3:** [revisão prioritária](../../data/devices/SM-S926B/2026-10-04-bcn-native-review-17/RESULTS.md),
+  72 pares exatos em passthrough nativo; controle ampliado com layer original
+  interrompido após retirada do ADB. Não há fix nativo novo ou prova para RDR2.
+  [Hardening da camada](../../packages/bcn-layer/EXPERIMENTAL.md) não promovido.
+
 - **0.2.5 — geometria/compatibilidade:** [0025](../../quasar/radv-integration/mesa-26.3-devel/geometry-ngg-only-20261004/README.md),
   [sondas e limites](../../data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md).
   Geom2: 9/9 DXVK, 10/10 geometria, 220/220 Quasar; jogos locais não testados nesta rodada.

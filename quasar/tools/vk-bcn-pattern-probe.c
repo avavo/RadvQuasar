@@ -19,13 +19,30 @@ static uint32_t pattern_rand(void)
     return rng_state;
 }
 
+static VkFormat pattern_base(VkFormat f) {
+    switch (f) {
+    case VK_FORMAT_BC1_RGB_UNORM_BLOCK: case VK_FORMAT_BC1_RGB_SRGB_BLOCK: return VK_FORMAT_BC1_RGBA_UNORM_BLOCK;
+    case VK_FORMAT_BC1_RGBA_SRGB_BLOCK: return VK_FORMAT_BC1_RGBA_UNORM_BLOCK;
+    case VK_FORMAT_BC2_SRGB_BLOCK: return VK_FORMAT_BC2_UNORM_BLOCK;
+    case VK_FORMAT_BC3_SRGB_BLOCK: return VK_FORMAT_BC3_UNORM_BLOCK;
+    case VK_FORMAT_BC4_SNORM_BLOCK: return VK_FORMAT_BC4_UNORM_BLOCK;
+    case VK_FORMAT_BC5_SNORM_BLOCK: return VK_FORMAT_BC5_UNORM_BLOCK;
+    case VK_FORMAT_BC7_SRGB_BLOCK: return VK_FORMAT_BC7_UNORM_BLOCK;
+    default: return f;
+    }
+}
+static bool pattern_srgb(VkFormat f) { return f == VK_FORMAT_BC1_RGB_SRGB_BLOCK || f == VK_FORMAT_BC1_RGBA_SRGB_BLOCK || f == VK_FORMAT_BC2_SRGB_BLOCK ||
+    f == VK_FORMAT_BC3_SRGB_BLOCK || f == VK_FORMAT_BC7_SRGB_BLOCK; }
+static bool pattern_signed(VkFormat f) { return f == VK_FORMAT_BC4_SNORM_BLOCK || f == VK_FORMAT_BC5_SNORM_BLOCK; }
 static unsigned block_size(VkFormat format)
 {
+    format = pattern_base(format);
     return format == VK_FORMAT_BC1_RGBA_UNORM_BLOCK || format == VK_FORMAT_BC4_UNORM_BLOCK ? 8 : 16;
 }
 
 static void make_block(uint8_t *block, VkFormat format, unsigned index)
 {
+    format = pattern_base(format);
     unsigned bytes = block_size(format);
     for (unsigned i = 0; i < bytes; i++) block[i] = pattern_rand() & 255;
     if (format == VK_FORMAT_BC7_UNORM_BLOCK) {
@@ -93,6 +110,39 @@ static void decode_alpha(const uint8_t *src, uint8_t *out, unsigned channel)
 
 static void decode_block(const uint8_t *block, VkFormat format, uint8_t *out)
 {
+    VkFormat original = format;
+    format = pattern_base(format);
+    if (original == VK_FORMAT_BC6H_UFLOAT_BLOCK || original == VK_FORMAT_BC6H_SFLOAT_BLOCK) {
+        float decoded[64];
+        decompress_rgb_float(4, 4, block, 16, decoded, 64, original == VK_FORMAT_BC6H_SFLOAT_BLOCK);
+        for (unsigned p=0; p<16; p++)
+            for (unsigned ch=0; ch<4; ch++) {
+                float value = ch == 3 ? 1 : decoded[p*4+ch];
+                out[p*4+ch] = (uint8_t)lroundf(fminf(1, fmaxf(0, value))*255);
+            }
+        return;
+    }
+    if (pattern_signed(original)) {
+        for (unsigned p=0; p<16; p++) {
+            out[p*4] = out[p*4+1] = out[p*4+2] = 0; out[p*4+3] = 255;
+        }
+        for (unsigned ch=0; ch<(original == VK_FORMAT_BC5_SNORM_BLOCK ? 2u : 1u); ch++) {
+            const uint8_t *src=block+ch*8;
+            float e0=fmaxf(-1, (int8_t)src[0]/127.0f), e1=fmaxf(-1,(int8_t)src[1]/127.0f);
+            float palette[8]={e0,e1};
+            if (e0>e1) for (unsigned i=2;i<8;i++) palette[i]=((8-i)*e0+(i-1)*e1)/7;
+            else {
+                for (unsigned i=2;i<6;i++) palette[i]=((6-i)*e0+(i-1)*e1)/5;
+                palette[6]=-1; palette[7]=1;
+            }
+            uint64_t bits=0; for(unsigned i=0;i<6;i++) bits|=(uint64_t)src[2+i]<<(8*i);
+            for (unsigned p=0;p<16;p++) {
+                float value=roundf(palette[(bits>>(3*p))&7]*127)/127;
+                out[p*4+ch]=(uint8_t)lroundf(fmaxf(0,value)*255);
+            }
+        }
+        return;
+    }
     if (format == VK_FORMAT_BC7_UNORM_BLOCK) {
         decompress_rgba_unorm(4, 4, block, 16, out, 16);
     } else if (format == VK_FORMAT_BC4_UNORM_BLOCK || format == VK_FORMAT_BC5_UNORM_BLOCK) {
@@ -111,14 +161,22 @@ static void decode_block(const uint8_t *block, VkFormat format, uint8_t *out)
             decode_alpha(block, out, 3);
         }
     }
+    if (original == VK_FORMAT_BC1_RGB_UNORM_BLOCK || original == VK_FORMAT_BC1_RGB_SRGB_BLOCK)
+        for (unsigned p=0; p<16; p++) out[p*4+3]=255;
+    if (pattern_srgb(original))
+        for (unsigned p=0; p<16; p++) for(unsigned ch=0; ch<3; ch++) {
+            float value=out[p*4+ch]/255.0f;
+            value=value<=0.04045f ? value/12.92f : powf((value+0.055f)/1.055f,2.4f);
+            out[p*4+ch]=(uint8_t)lroundf(value*255);
+        }
 }
 
 static void pattern_case(VkFormat format, const char *name, const char *variant)
 {
     bool mipmap = !strcmp(variant, "mip");
     bool padded = strcmp(variant, "tight") != 0;
-    uint32_t base_w = !strcmp(variant, "tight") ? 128 : mipmap ? 512 : 257;
-    uint32_t base_h = !strcmp(variant, "tight") ? 128 : mipmap ? 256 : 129;
+    uint32_t base_w = !strcmp(variant, "tiny") ? 1 : !strcmp(variant, "tight") ? 128 : mipmap ? 512 : 257;
+    uint32_t base_h = !strcmp(variant, "tiny") ? 1 : !strcmp(variant, "tight") ? 128 : mipmap ? 256 : 129;
     unsigned levels = mipmap ? 4 : 1, selected = levels - 1;
     uint32_t w = base_w >> selected, h = base_h >> selected;
     size_t pixel_bytes = (size_t)w * h * 4;
@@ -129,7 +187,7 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
         unsigned lw = base_w >> level, lh = base_h >> level;
         unsigned cols = (lw + 3) / 4, rows = (lh + 3) / 4;
         unsigned stride = cols + (padded ? 3 : 0), bytes = block_size(format);
-        unsigned offset = padded ? 256 : 0;
+        unsigned offset = !strcmp(variant, "unaligned") ? block_size(format) : padded ? 256 : 0;
         Buf upload = buf_new(offset + (VkDeviceSize)stride * (rows + 2) * bytes + 256, 0);
         memset(upload.map, 0xa5, (size_t)upload.size);
         rng_state = 0x12345678u + level;
@@ -233,18 +291,23 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
     drop_buffer(&readback);
 }
 
+#include "vk-bcn-state.inc"
+
 int main(int argc, char **argv)
 {
-    const char *names[] = {"bc1", "bc2", "bc3", "bc4", "bc5", "bc7"};
+    const char *names[] = {"bc1","bc2","bc3","bc4","bc5","bc7","bc1s","bc2s","bc3s","bc4sn","bc5sn","bc6u","bc6s","bc7s","bc1rgb","bc1rgbs"};
     const VkFormat formats[] = {VK_FORMAT_BC1_RGBA_UNORM_BLOCK, VK_FORMAT_BC2_UNORM_BLOCK,
-        VK_FORMAT_BC3_UNORM_BLOCK, VK_FORMAT_BC4_UNORM_BLOCK, VK_FORMAT_BC5_UNORM_BLOCK, VK_FORMAT_BC7_UNORM_BLOCK};
-    if ((argc != 5 && argc != 6) || (strcmp(argv[4], "tight") && strcmp(argv[4], "padded") && strcmp(argv[4], "mip"))) return 2;
+        VK_FORMAT_BC3_UNORM_BLOCK, VK_FORMAT_BC4_UNORM_BLOCK, VK_FORMAT_BC5_UNORM_BLOCK, VK_FORMAT_BC7_UNORM_BLOCK,
+        VK_FORMAT_BC1_RGBA_SRGB_BLOCK, VK_FORMAT_BC2_SRGB_BLOCK, VK_FORMAT_BC3_SRGB_BLOCK,
+        VK_FORMAT_BC4_SNORM_BLOCK, VK_FORMAT_BC5_SNORM_BLOCK, VK_FORMAT_BC6H_UFLOAT_BLOCK,
+        VK_FORMAT_BC6H_SFLOAT_BLOCK, VK_FORMAT_BC7_SRGB_BLOCK, VK_FORMAT_BC1_RGB_UNORM_BLOCK, VK_FORMAT_BC1_RGB_SRGB_BLOCK};
+    if ((argc != 5 && argc != 6) || (strcmp(argv[4], "tight") && strcmp(argv[4], "padded") && strcmp(argv[4], "mip") && strcmp(argv[4], "state") && strcmp(argv[4], "unaligned") && strcmp(argv[4], "tiny"))) return 2;
     if (argc == 6) {
         upload_api = argv[5];
         if (strcmp(upload_api, "legacy") && strcmp(upload_api, "core") && strcmp(upload_api, "khr")) return 2;
         if (!strcmp(upload_api, "core")) probe_api_version = VK_API_VERSION_1_3;
         if (!strcmp(upload_api, "khr")) {
-            static const char *extensions[] = {VK_KHR_COPY_COMMANDS_2_EXTENSION_NAME};
+            static const char *extensions[] = {VK_KHR_COPY_COMMANDS_2_EXTENSION_NAME, VK_KHR_BIND_MEMORY_2_EXTENSION_NAME};
             probe_device_extensions = extensions;
             probe_device_extension_count = ARRAY_LEN(extensions);
         }
@@ -261,13 +324,28 @@ int main(int argc, char **argv)
         if (!copy_buffer_to_image2) { printf("bcn_upload=SKIP api=%s missing_entrypoint=1\n", upload_api); return 3; }
     }
     printf("bcn_upload api=%s instance_api=%u\n", upload_api, probe_api_version);
+    PFN_vkGetPhysicalDeviceFormatProperties2 query2 = (PFN_vkGetPhysicalDeviceFormatProperties2)gipa(inst, "vkGetPhysicalDeviceFormatProperties2");
+    VkFormatProperties legacy; vkGetPhysicalDeviceFormatProperties(phys, formats[format], &legacy);
+    VkFormatProperties3 modern3 = {.sType=VK_STRUCTURE_TYPE_FORMAT_PROPERTIES_3};
+    VkFormatProperties2 modern = {.sType=VK_STRUCTURE_TYPE_FORMAT_PROPERTIES_2, .pNext=&modern3};
+    if (!query2) return 1;
+    query2(phys, formats[format], &modern);
+    bool queries_equal = !memcmp(&legacy,&modern.formatProperties,sizeof(legacy)) &&
+        (modern3.optimalTilingFeatures & 0x7fffffffull) == legacy.optimalTilingFeatures &&
+        (modern3.linearTilingFeatures & 0x7fffffffull) == legacy.linearTilingFeatures &&
+        (modern3.bufferFeatures & 0x7fffffffull) == legacy.bufferFeatures;
+    printf("bcn_queries=%s format=%s properties2=1 properties3=1 legacy_opt=0x%x modern_opt=0x%x modern3_opt=0x%llx\n",
+        queries_equal?"PASS":"FAIL",names[format],legacy.optimalTilingFeatures,modern.formatProperties.optimalTilingFeatures,
+        (unsigned long long)modern3.optimalTilingFeatures);
+    if (!queries_equal) return 1;
 #define BCN_LOAD(n) n = (PFN_##n)vkGetDeviceProcAddr(dev, #n); if (!n) return 1;
     EXTRA_FUNCS(BCN_LOAD)
     if (!feats.textureCompressionBC || !(fmt_features(formats[format], false) & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT)) {
         printf("bcn_pattern=SKIP format=%s unsupported=1\n", names[format]);
         return 3;
     }
-    pattern_case(formats[format], names[format], argv[4]);
+    if (!strcmp(argv[4], "state")) state_case(formats[format]);
+    else pattern_case(formats[format], names[format], argv[4]);
     vkDestroyDevice(dev, NULL);
     return total_wrong || total_guards ? 1 : 0;
 }

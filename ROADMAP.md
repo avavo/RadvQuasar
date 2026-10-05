@@ -28,6 +28,9 @@ não se amplia por resultados recebidos de outros jogos.
 4. RDR2/Vulkan: FAIL relatado externamente em geom1/geom2, causa OPEN.
    [Auditoria estática](docs/investigations/rdr2-vulkan/README.md) concluída;
    capturar o primeiro erro no teste local quando o jogo estiver instalado.
+5. BC1–BC3: [72 pares nativos exatos](data/devices/SM-S926B/2026-10-04-bcn-native-review-17/RESULTS.md);
+   completar controle 120 casos com camada original quando ADB voltar.
+   O hardening BCn amplo é candidato separado, não altera a produção.
 
 `RADV_XCLIPSE_GE_WAVE64=1` é A/B, não recomendação de uso: pode restaurar o hang
 de GS comum. A milestone não está concluída.

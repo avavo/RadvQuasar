@@ -5,9 +5,19 @@ Ludashi vem de [leegao/bcn_layer](https://github.com/leegao/bcn_layer) (MIT). N�
 faz parte do driver Quasar. A causa do glitch do Cuphead e a evidência estão em
 [RESULTS](../../data/devices/SM-S926B/2026-10-03-cuphead-bcn-layer-14/RESULTS.md).
 
+**Estado atual:** com visual5/geom2 e 0024, não é necessário substituir essa
+camada para BC1–BC3: ficam nativos com Wrapper modo 3 e auto, como no stock.
+[Revisão 2026-10-04](../../data/devices/SM-S926B/2026-10-04-bcn-native-review-17/RESULTS.md):
+72/72 pares nativos exatos em passthrough; controle ampliado com camada original
+incompleto após retirada do ADB. Não há patch nativo BC1–BC3 novo.
+
+O [0002](EXPERIMENTAL.md) é **experimental, opt-in, não instalado/não incluído
+no geom2**. Não transferir seus resultados para a camada original do launcher.
+O restante deste README descreve o 0001 e o problema histórico anterior ao 0024.
+
 | Build | Origem | O que muda no Quasar |
 | --- | --- | --- |
-| instalada pelo Ludashi | equivalente a `9236231` | BC1–BC7 emulados; ignora `vkCmdCopyBufferToImage2`, o upload do DXVK 2.x → glitch |
+| instalada pelo Ludashi, antes do 0024/ID RADV | equivalente a `9236231` | BC1–BC7 emulados; ignora `vkCmdCopyBufferToImage2`, o upload do DXVK 2.x → glitch |
 | `20a3411` | upstream sem mudanças | corrige o copy2; BC1–BC7 continuam emulados pela camada |
 | `20a3411` + [`0001-native-s3tc-radv.patch`](0001-native-s3tc-radv.patch) | este repositório | igual ao stock: BC1–BC3 nativos no decodificador do Xclipse, BC4–BC7 pela camada |
 
@@ -28,7 +38,7 @@ própria emulação e mandaria BC1–BC3 para o caminho de CPU dele. Esse caminh
 falhou no probe com upload copy2, com padding e com mips, e derrubou o processo
 uma vez. Outros drivers (Samsung, Adreno, Turnip, Mali) não mudam.
 
-## Build e instalação
+## Build e instalação histórica do 0001
 
 ```bash
 bash quasar/scripts/build-bcn-layer.sh <checkout bcn_layer em 20a3411 + patch> <saída>
@@ -38,13 +48,17 @@ Instalação: copiar `libbcn_layer.so` para `files/imagefs/usr/lib/` do Ludashi 
 `run-as com.ludashi.benchmark`, guardando o original. Para o modo igual ao stock,
 adicionar `WRAPPER_EMULATE_BCN=0` às variáveis de ambiente do container. Uma
 atualização ou reinstalação do imagefs pelo Ludashi pode restaurar a camada antiga.
+Esse procedimento não é necessário para os BC1–BC3 do pacote atual com 0024.
+Não aplicar ao candidato 0002; seus testes devem ficar em diretório isolado.
 
 ## Limites
 
-- Aliases `…KHR` não são interceptados, nem no upstream. No stock, o probe khr
+- Na base `20a3411`/0001, aliases `…KHR` não são interceptados. No stock, o probe khr
   com BC4 gerou page fault e hang de GPU (`GPF_S`/`GHG_S` 0→1): os blocos crus
   são copiados para a imagem RGBA8 substituta, maior que o buffer. O DXVK 2.3 usa
   só os nomes core. Registrado para 0.2.4.
+  Isso afeta a emulação; não invalida os BC1–BC3 nativos validados. O 0002
+  implementa hooks KHR, mas ainda não é substituição de produção.
 - `WRAPPER_EMULATE_BCN=0` desliga toda a emulação BCn do Wrapper. Se a camada
   for desativada (`bcnEmulationType` diferente de compute), BC4–BC7 ficam sem
   suporte no Quasar.

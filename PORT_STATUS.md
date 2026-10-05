@@ -20,6 +20,14 @@ Mesh/task, FPS e jogos não validados.
 [resultados](data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md) ·
 [pacote](packages/quasar940-adrenotools/geom2/README.md).
 
+**BC1–BC3, prioridade da revisão:** 72/72 pares nativos exatos contra Samsung
+(UNORM/sRGB, 4 variantes, 3 APIs) sob passthrough da camada experimental.
+Nova matriz com camada original: coleta Quasar 120 casos, controle Samsung
+interrompido com retirada do ADB, comparação **OPEN**. Produção e 0024
+preservados, nenhum patch BC1–BC3 especulativo; candidato de hardening da
+camada separado e não instalado. [Resultados/limites](data/devices/SM-S926B/2026-10-04-bcn-native-review-17/RESULTS.md) ·
+[candidato experimental](packages/bcn-layer/EXPERIMENTAL.md).
+
 ## Milestone anterior concluída
 
 **0.2.3 (Cuphead visual): causa PROVEN e corrigido no driver.** A camada BCn e o Wrapper
@@ -58,5 +66,5 @@ separada de registrar o código no Git.
 
 [Reorganização da árvore](docs/repository-layout.md) ·
 [auditoria](docs/maintenance/2026-10-03-repository-audit.md).
-Esta rodada executou sondas e regressões nativas. Nenhum jogo nem
+A rodada geom2 executou sondas e regressões nativas. Nenhum jogo nem
 configuração de launcher foi alterado; geom2 foi apenas entregue no Download.

@@ -70,11 +70,21 @@ e o alias KHR da camada antiga continuam limites separados.
 
 ## Continuidade e manutenção
 
+**Revisão prioritária BC1–BC3 (2026-10-04):** 72/72 pares UNORM/sRGB,
+tight/padded/mip/offset e uploads legacy/core/KHR idênticos ao Samsung,
+com a camada experimental em passthrough nativo. O 0024 é preservado;
+não surgiu evidência para alterar o decode nativo. Controle ampliado com
+layer original: Quasar coletou 120 casos, Samsung interrompido com retirada
+do ADB; comparação final **OPEN**. Sem alteração do launcher/ZIP/driver.
+[Evidência e limites](../data/devices/SM-S926B/2026-10-04-bcn-native-review-17/RESULTS.md).
+O [hardening extra da camada](../packages/bcn-layer/EXPERIMENTAL.md)
+fica **experimental, não promovido**, sem mudar os limites de produção BC4–BC7.
+
 Canônico: `C:/Users/usuario/Documents/Quasar`. O mirror
 `C:/Users/usuario/Documents/ChatGPT/quasar` é junction para o mesmo checkout;
 código, docs e Git são os mesmos. Não criar sincronização por cópia.
 
-Esta rodada corrigiu o alinhamento LDS e executou sondas/regressões nativas.
+A rodada de geometria corrigiu o alinhamento LDS e executou sondas/regressões nativas.
 Não alterou configurações de launcher; o geom2 foi entregue sem instalação automática.
 
 **Relato externo repassado pelo usuário:** RDR2 retorna `ERR_GFX_STATE` no

@@ -12,10 +12,10 @@ format=${5:-bc3}
 variant=${6:-tight}
 if ps -A | grep -i '[C]uphead.exe' >/dev/null; then echo 'STOP game still present'; exit 2; fi
 mkdir "$label"
-prefix=/data/user/0/com.ludashi.benchmark/files/imagefs/usr
-hooks=/data/app/~~PMZsHiFNJoUD2mvq5iZMQg==/com.ludashi.benchmark-DFdTHanPUvAQ4EnqePnGNQ==/lib/arm64
+prefix=${PREFIX:?installed imagefs usr directory required}
+hooks=${NATIVE_LIBRARY_DIR:?installed app native library directory required}
 [ "$layer" = installed ] && layer="$prefix/share/vulkan/implicit_layer.d"
-export LD_LIBRARY_PATH="$prefix/lib:$hooks" LD_PRELOAD=/system/lib64/libcrypto.so
+export LD_LIBRARY_PATH="$layer:$prefix/lib:$hooks" LD_PRELOAD=/system/lib64/libcrypto.so
 export VK_ICD_FILENAMES="$prefix/share/vulkan/icd.d/wrapper_icd.aarch64.json"
 # only the chosen copy of the layer: explicit path, no implicit search
 export VK_LAYER_PATH="$layer" VK_IMPLICIT_LAYER_PATH="$PWD/empty-implicit"
@@ -38,7 +38,7 @@ for api in legacy core khr; do
     result=$?
     set -e
     lib=$(grep -o 'Loading layer library [^ ]*' "$label/$api/probe.log" | sort -u | tr '\n' ' ')
-    echo "$label $api exit=$result layer=[$lib] $(grep -E '^bcn_pattern' "$label/$api/probe.log")"
+    echo "$label $api exit=$result layer=[$lib] $(grep -E '^bcn_pattern|^bcn_state' "$label/$api/probe.log")"
     cat /sys/kernel/gpu/gpu_info > "$label/$api/gpu-after.txt"
     cmp -s "$label/$api/gpu-before.txt" "$label/$api/gpu-after.txt" || { echo 'STOP GPU counters changed'; exit 1; }
     [ "$result" -eq 0 ] || [ "$result" -eq 1 ] || [ "$result" -eq 3 ] || exit 1

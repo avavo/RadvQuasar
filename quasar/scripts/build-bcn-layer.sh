@@ -14,6 +14,7 @@ glslang=${GLSLANG:-/c/Users/usuario/tools/glslang-16.6.0/bin/glslangValidator.ex
 py=${PYTHON:-python}
 cxx="$ndk/toolchains/llvm/prebuilt/windows-x86_64/bin/clang++.exe"
 
+[ ! -e "$out" ] || { echo "Refusing to overwrite a build: $out" >&2; exit 2; }
 mkdir -p "$out/gen"
 for comp in "$src"/src/*.comp; do
     name=$(basename "$comp" .comp)
@@ -36,4 +37,9 @@ for s in bcn_layer image buffer bcn command_buffer queue fence logger; do source
 "$cxx" --target=aarch64-linux-android26 -std=c++17 -fPIC -shared -static-libstdc++ \
     -I"$out/gen" -I"$src/src" "${sources[@]}" -o "$out/libbcn_layer.so"
 cp "$src/libbcn_layer.json" "$out/libbcn_layer.json"
+if grep -q restore_state "$src/src/command_buffer.hpp"; then
+    script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+    "$cxx" --target=aarch64-linux-android26 -std=c++17 -Wall -Wextra -Werror -static-libstdc++ \
+        -I"$src/src" "$script_dir/../tests/test_bcn_staging.cpp" "$src/src/buffer.cpp" -o "$out/test-bcn-staging"
+fi
 echo "$out/libbcn_layer.so"

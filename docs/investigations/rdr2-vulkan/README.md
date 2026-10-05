@@ -138,6 +138,12 @@ violação causal suficiente para aplicar outro patch de driver.
 
 ## Quando o jogo estiver instalado
 
+Revisão adicional pedida pelo usuário: [BC1–BC3, 2026-10-04](../../../data/devices/SM-S926B/2026-10-04-bcn-native-review-17/RESULTS.md).
+72 pares nativos idênticos ao Samsung no subconjunto testado; controle
+ampliado com camada original ainda OPEN. Não estabelece a textura/formato
+que o RDR2 usa no ponto de falha, não elimina outras combinações BC e não
+constitui correção do `ERR_GFX_STATE`.
+
 1. Reproduzir localmente com geom2 e Vulkan, preservando as configurações.
    Registrar se falha ao criar dispositivo/pipeline, carregar ou em gameplay.
 2. Guardar o primeiro erro Wine/Vulkan/RADV, os contadores GPU antes/depois

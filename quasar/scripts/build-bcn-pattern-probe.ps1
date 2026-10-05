@@ -16,11 +16,13 @@ $flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror',
 $source=Join-Path $repo 'quasar\tools\vk-bcn-pattern-probe.c'
 & $compiler @flags $source -ldl -lm -o (Join-Path $Output 'vk-bcn-pattern-probe')
 if ($LASTEXITCODE) { throw 'BCn pattern probe compilation failed' }
-foreach ($shader in @('fstri.vert','tex.frag')) {
+foreach ($shader in @('fstri.vert','tex.frag','bcn-state.comp')) {
     & $Glslang '--target-env' 'vulkan1.1' '-V' (Join-Path $repo "quasar\tests\graphics\scenes\$shader") '-o' (Join-Path $Output "$shader.spv")
     if ($LASTEXITCODE) { throw 'Shader compilation failed' }
 }
 $inputs=@($PSCommandPath,$source,(Join-Path $repo 'quasar\tools\vk-scenes.c'),
+    (Join-Path $repo 'quasar\tools\vk-bcn-state.inc'),
+    (Join-Path $repo 'quasar\tests\graphics\scenes\bcn-state.comp'),
     (Join-Path $repo 'quasar\tools\vk-image-memory-probe.c'),
     (Join-Path $repo 'quasar\tests\graphics\scenes\fstri.vert'),
     (Join-Path $repo 'quasar\tests\graphics\scenes\tex.frag'),
@@ -31,6 +33,6 @@ $inputs=@($PSCommandPath,$source,(Join-Path $repo 'quasar\tools\vk-scenes.c'),
     target='aarch64-linux-android34'; flags=$flags
     compiler=(& $compiler --version | Out-String).Trim()
     inputs=@($inputs | ForEach-Object {[ordered]@{path=$_; sha256=(Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant()}})
-    outputs=@('vk-bcn-pattern-probe','fstri.vert.spv','tex.frag.spv' | ForEach-Object {[ordered]@{name=$_; sha256=(Get-FileHash -LiteralPath (Join-Path $Output $_) -Algorithm SHA256).Hash.ToLowerInvariant()}})
+    outputs=@('vk-bcn-pattern-probe','fstri.vert.spv','tex.frag.spv','bcn-state.comp.spv' | ForEach-Object {[ordered]@{name=$_; sha256=(Get-FileHash -LiteralPath (Join-Path $Output $_) -Algorithm SHA256).Hash.ToLowerInvariant()}})
 } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $Output 'build-manifest.json') -Encoding utf8
 Write-Output "bcn_pattern_build=PASS output=$Output"
