@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5-perf3 experimental",
+  "description": "astc1 (geom8 + opt-in ASTC) plus 0033 ADPF hints and 0034 CPU-path fixes (present no longer waits for the GPU to finish; no per-draw log argument evaluation). The driver reports the frame budget and the game's busiest threads to Android ADPF so CPU clocks and big-core placement follow the game. RADV_XCLIPSE_ADPF=0 disables, RADV_XCLIPSE_ADPF_FPS sets the budget (default 30). Built, not device-tested.",
+  "author": "Quasar contributors; ASTC source Lee Gao",
+  "packageVersion": "Quasar-v0.2.5-perf3",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

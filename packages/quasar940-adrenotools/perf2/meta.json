@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5-perf2 experimental",
+  "description": "astc1 (geom8 + opt-in ASTC) plus 0033: the driver reports the frame budget and the game's busiest threads to Android ADPF so CPU clocks and big-core placement follow the game. RADV_XCLIPSE_ADPF=0 disables, RADV_XCLIPSE_ADPF_FPS sets the budget (default 30). Built, not device-tested.",
+  "author": "Quasar contributors; ASTC source Lee Gao",
+  "packageVersion": "Quasar-v0.2.5-perf2",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

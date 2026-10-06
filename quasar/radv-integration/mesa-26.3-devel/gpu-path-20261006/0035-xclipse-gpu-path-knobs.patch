@@ -1,0 +1,92 @@
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+index 04a2445..b72d0de 100644
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -14896,13 +14896,43 @@ radv_before_taskmesh_draw(struct radv_cmd_buffer *cmd_buffer, const struct radv_
+    return true;
+ }
+ 
+-ALWAYS_INLINE static bool
+-xclipse_cbflush_skip_test(void)
++/* 0035: when the 940 flushes + invalidates the colour caches (CB_META + CB_PIXEL_DATA) after a draw.
++ * The bring-up put it after *every* draw; the Samsung stream it was copied from does it after its
++ * clear draw only. Every-draw flushing writes the CB caches back to L2 between consecutive draws of
++ * a pass, so blending/overdraw on the same target refetch from L2 and DCC metadata is flushed draw
++ * by draw. Default unchanged until a game run validates `meta`.
++ *   RADV_XCLIPSE_CBFLUSH / debug.radv_xclipse_cbflush:
++ *     all  (default) after every draw, as before
++ *     meta           only after RADV's internal draws (clears, blits, resolves), as the Samsung stream
++ *     off            never (same as the older RADV_XCLIPSE_CBFLUSH_SKIP=1, still honoured)
++ */
++enum { XCLIPSE_CBFLUSH_OFF = 0, XCLIPSE_CBFLUSH_META = 1, XCLIPSE_CBFLUSH_ALL = 2 };
++
++static int
++xclipse_cbflush_policy(void)
+ {
+    static int cached = -1;
+-   if (cached < 0)
+-      cached = getenv("RADV_XCLIPSE_CBFLUSH_SKIP") != NULL;
+-   return cached != 0;
++   if (cached < 0) {
++      int v = XCLIPSE_CBFLUSH_ALL;
++      const char *e = getenv("RADV_XCLIPSE_CBFLUSH");
++#ifdef __ANDROID__
++      char p[PROP_VALUE_MAX] = {0};
++      if (!(e && e[0]) && __system_property_get("debug.radv_xclipse_cbflush", p) > 0 && p[0])
++         e = p;
++#endif
++      if (e && e[0]) {
++         if (!strcmp(e, "meta") || !strcmp(e, "1"))
++            v = XCLIPSE_CBFLUSH_META;
++         else if (!strcmp(e, "off") || !strcmp(e, "0"))
++            v = XCLIPSE_CBFLUSH_OFF;
++      }
++      if (getenv("RADV_XCLIPSE_CBFLUSH_SKIP") != NULL)
++         v = XCLIPSE_CBFLUSH_OFF;
++      fprintf(stderr, "radv: Xclipse 940 CB flush after draw=%s (RADV_XCLIPSE_CBFLUSH)\n",
++              v == XCLIPSE_CBFLUSH_ALL ? "all" : v == XCLIPSE_CBFLUSH_META ? "meta" : "off");
++      cached = v;
++   }
++   return cached;
+ }
+ 
+ static bool
+@@ -14963,7 +14993,9 @@ radv_after_draw(struct radv_cmd_buffer *cmd_buffer)
+    /* The Samsung M2 stream flushes CB metadata and pixel data after its clear
+     * draw before programming the application draw.  Keep the bring-up path
+     * conservative until the exact meta-draw boundary is modeled. */
+-   if (gpu_info->xclipse_model == AC_XCLIPSE_940 && !xclipse_cbflush_skip_test()) {
++   if (gpu_info->xclipse_model == AC_XCLIPSE_940 &&
++       (xclipse_cbflush_policy() == XCLIPSE_CBFLUSH_ALL ||
++        (xclipse_cbflush_policy() == XCLIPSE_CBFLUSH_META && cmd_buffer->state.meta.inside_meta_op))) {
+       radeon_begin(cmd_buffer->cs);
+       radeon_event_write(V_028A90_FLUSH_AND_INV_CB_META);
+       radeon_event_write(V_028A90_FLUSH_AND_INV_CB_PIXEL_DATA);
+diff --git a/src/amd/vulkan/radv_cs.c b/src/amd/vulkan/radv_cs.c
+index d1ca3da..84862b0 100644
+--- a/src/amd/vulkan/radv_cs.c
++++ b/src/amd/vulkan/radv_cs.c
+@@ -194,6 +194,23 @@ gfx10_cs_emit_cache_flush(struct radv_cmd_stream *cs, enum amd_gfx_level gfx_lev
+          if (pws_stage == V_581B_CP_PFP)
+             flush_bits &= ~RADV_CMD_FLAG_PFP_SYNC_ME;
+       } else if (flush_bits & RADV_CMD_FLAG_XCLIPSE_PWS) {
++         /* 0035: RADV_XCLIPSE_HANG_WA=2/3 asks for a VS/PS/CS drain before each CB/DB timestamp
++          * flush (radv_xclipse_hang_wa). Only the WAIT_REG_MEM branch below honoured it, so with PWS
++          * on (the default since 0027) mode 2 emitted no drain at all: perf1 ran with neither the
++          * per-draw drain nor this one. Emit it here too, before the PWS release. */
++         if (flush_bits & RADV_CMD_FLAG_XCLIPSE_DRAIN_BEFORE_TS) {
++            radeon_begin(cs);
++            if (!is_mec) {
++               radeon_event_write(V_028A90_VS_PARTIAL_FLUSH);
++               radeon_event_write(V_028A90_PS_PARTIAL_FLUSH);
++            }
++            radeon_event_write(V_028A90_CS_PARTIAL_FLUSH);
++            radeon_end();
++
++            *rgp_flush_bits |=
++               AC_RGP_FLUSH_VS_PARTIAL_FLUSH | AC_RGP_FLUSH_PS_PARTIAL_FLUSH | AC_RGP_FLUSH_CS_PARTIAL_FLUSH;
++         }
++
+          /* Xclipse 940 (0027): wait for the CB/DB flush the way the Samsung driver does, with the
+           * GFX11 PWS handshake: RELEASE_MEM with PWS_ENABLE and no data write, then ACQUIRE_MEM
+           * waiting at the ME for that timestamp event. The GFX10 sequence below (RELEASE_MEM with

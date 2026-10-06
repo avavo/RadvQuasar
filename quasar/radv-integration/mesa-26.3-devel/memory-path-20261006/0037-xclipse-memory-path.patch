@@ -1,0 +1,75 @@
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index d021a4f..312ad61 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -8,7 +8,9 @@
+  * SPDX-License-Identifier: MIT
+  */
+ 
++#include <errno.h>
+ #include <fcntl.h>
++#include <sys/stat.h>
+ #include <strings.h>
+ #include "ac_xclipse_log.h"
+ #include <unistd.h>
+@@ -548,11 +550,26 @@ radv_xclipse_android_disk_cache(const struct radv_physical_device *pdev)
+ 
+    char dir[512] = {0};
+    const char *how = "no writable app-private dir, cache stays off";
++
++   /* 0037: persistent locations first. Winlator recreates $TMPDIR (imagefs/usr/tmp) at every
++    * container start (.X11-unix/.sound/.sysvshm and the cache all dated from the launch), so a cache
++    * there was lost on each launch and every pipeline/builtin shader recompiled. $XDG_CACHE_HOME, then
++    * $HOME/.cache (imagefs/home/<user>/.cache, where DXVK keeps its state cache), then $TMPDIR. */
++   const char *xdg = getenv("XDG_CACHE_HOME");
++   const char *home = getenv("HOME");
+    const char *t = getenv("TMPDIR");
+-   if (t && !strncmp(t, "/data/", 6) && access(t, W_OK) == 0) {
++   if (xdg && !strncmp(xdg, "/data/", 6) && access(xdg, W_OK) == 0) {
++      snprintf(dir, sizeof(dir), "%s", xdg);
++      how = "XDG_CACHE_HOME (persistent)";
++   } else if (home && !strncmp(home, "/data/", 6) && access(home, W_OK) == 0 &&
++              (unsigned)snprintf(dir, sizeof(dir), "%s/.cache", home) < sizeof(dir) &&
++              (mkdir(dir, 0700) == 0 || errno == EEXIST) && access(dir, W_OK) == 0) {
++      how = "HOME/.cache (persistent)";
++   } else if (t && !strncmp(t, "/data/", 6) && access(t, W_OK) == 0) {
+       snprintf(dir, sizeof(dir), "%s", t);
+-      how = "TMPDIR";
++      how = "TMPDIR (may be wiped by the launcher)";
+    } else {
++      dir[0] = '\0';
+       Dl_info info;
+       if (dladdr(radv_xclipse_android_disk_cache, &info) && info.dli_fname &&
+           !strncmp(info.dli_fname, "/data/", 6)) {
+@@ -569,6 +586,7 @@ radv_xclipse_android_disk_cache(const struct radv_physical_device *pdev)
+ 
+    disk_cache_set_default_dir(dir[0] ? dir : NULL);
+    AC_XCLIPSE_LOGP(ANDROID_LOG_INFO, "RADV_ARM", "[ARM] diskcache dir=%s (%s)", dir[0] ? dir : "NONE", how);
++   fprintf(stderr, "radv: Xclipse shader cache dir=%s (%s)\n", dir[0] ? dir : "NONE", how);
+ }
+ #endif
+ 
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
+index be7cfc6..afc2ef2 100644
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
+@@ -154,8 +154,17 @@ xclipse_memguard_reject(struct radv_amdgpu_winsys *ws, uint64_t size)
+       used = p_atomic_read(&ws->alloc_tracker->allocated_gtt);
+ 
+    if (used + size > XCLIPSE_MEMGUARD_LIMIT) {
+-      radv_log_msg("[MEMGUARD] REJECT alloc %" PRIu64 "MB: gtt_used=%" PRIu64 "MB limit=%" PRIu64 "MB (src=%s)",
+-                   size >> 20, used >> 20, XCLIPSE_MEMGUARD_LIMIT >> 20, sysfs_ok == 1 ? "sysfs" : "local");
++      /* 0037: always visible. The refusal reaches the game as VK_ERROR_OUT_OF_DEVICE_MEMORY with no
++       * GPU fault/hang counter moving (RDR2 reports it as ERR_GFX_STATE); at log level 2 only, it was
++       * indistinguishable from a GPU problem. First 8 refusals, then every 64th. */
++      static uint32_t refused;
++      const uint32_t n = p_atomic_inc_return(&refused);
++      if (n <= 8 || !(n & 0x3f))
++         fprintf(stderr,
++                 "radv: Xclipse MEMGUARD refused %" PRIu64 " MB allocation #%u: GPU memory in use %" PRIu64
++                 " MB system-wide, limit %" PRIu64 " MB (%s)\n",
++                 size >> 20, n, used >> 20, (uint64_t)(XCLIPSE_MEMGUARD_LIMIT >> 20),
++                 sysfs_ok == 1 ? "sysfs" : "process-local");
+       return true;
+    }
+    return false;

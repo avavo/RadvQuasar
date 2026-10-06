@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5-perf6 experimental",
+  "description": "perf5 (astc1 + 0033 ADPF + 0034 CPU + 0035 GPU knobs + 0036 compiler) + 0037 memory: shader cache in a persistent directory ($HOME/.cache, no longer wiped with the launcher's tmp at every start), MEMGUARD allocation refusals logged. Built, not device-tested.",
+  "author": "Quasar contributors; ASTC source Lee Gao",
+  "packageVersion": "Quasar-v0.2.5-perf6",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

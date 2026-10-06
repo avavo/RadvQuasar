@@ -1,0 +1,127 @@
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index 4de2dee..d021a4f 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -483,6 +483,16 @@ radv_xclipse_knob_is_diagnostic(const char *entry)
+       "RADV_XCLIPSE_LOG",     "debug.radv_xclipse_log",
+       "RADV_XCLIPSE_PERF",    "debug.radv_xclipse_perf",
+       "RADV_XCLIPSE_PERF_MS", "debug.radv_xclipse_perf_ms",
++      /* 0036: knobs read only while recording or submitting command buffers. They change no shader
++       * binary or cached pipeline state, so they must not invalidate the shader cache (an A/B
++       * toggle would otherwise recompile every RDR2 pipeline on the next launch). */
++      "RADV_XCLIPSE_ADPF",          "debug.radv_xclipse_adpf",
++      "RADV_XCLIPSE_ADPF_FPS",      "debug.radv_xclipse_adpf_fps",
++      "RADV_XCLIPSE_CBFLUSH",       "debug.radv_xclipse_cbflush",
++      "RADV_XCLIPSE_CBFLUSH_SKIP",
++      "RADV_XCLIPSE_HANG_WA",       "debug.radv_xclipse_hang_wa",
++      "RADV_XCLIPSE_PWS",           "debug.radv_xclipse_pws",
++      "RADV_XCLIPSE_PREFETCH",      "debug.radv_xclipse_prefetch",
+    };
+    const size_t len = strcspn(entry, "=");
+    for (unsigned i = 0; i < ARRAY_SIZE(diag); i++) {
+@@ -2165,6 +2175,8 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
+ 
+    bool accel_dot = pdev->info.compiler_info.has_accelerated_dot_product;
+    bool gfx11plus = pdev->info.gfx_level >= GFX11;
++   /* 0036: dot-product properties follow the shader ISA (GFX11 on Xclipse), see get_nir_options_for_stage. */
++   bool gfx11_dot = gfx11plus || pdev->info.gfx11_shader_core;
+ 
+    VkExtent2D vrs_texel_extent = radv_vrs_attachment_enabled(pdev) ? (VkExtent2D){8, 8} : (VkExtent2D){0, 0};
+    const int32_t max_viewport_size = pdev->info.gfx_level >= GFX12 ? 32768 : 16384;
+@@ -2404,12 +2416,12 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
+       .maxInlineUniformTotalSize = UINT16_MAX,
+       .integerDotProduct8BitUnsignedAccelerated = accel_dot,
+       .integerDotProduct8BitSignedAccelerated = accel_dot,
+-      .integerDotProduct8BitMixedSignednessAccelerated = accel_dot && gfx11plus,
++      .integerDotProduct8BitMixedSignednessAccelerated = accel_dot && gfx11_dot,
+       .integerDotProduct4x8BitPackedUnsignedAccelerated = accel_dot,
+       .integerDotProduct4x8BitPackedSignedAccelerated = accel_dot,
+-      .integerDotProduct4x8BitPackedMixedSignednessAccelerated = accel_dot && gfx11plus,
+-      .integerDotProduct16BitUnsignedAccelerated = accel_dot && !gfx11plus,
+-      .integerDotProduct16BitSignedAccelerated = accel_dot && !gfx11plus,
++      .integerDotProduct4x8BitPackedMixedSignednessAccelerated = accel_dot && gfx11_dot,
++      .integerDotProduct16BitUnsignedAccelerated = accel_dot && !gfx11_dot,
++      .integerDotProduct16BitSignedAccelerated = accel_dot && !gfx11_dot,
+       .integerDotProduct16BitMixedSignednessAccelerated = false,
+       .integerDotProduct32BitUnsignedAccelerated = false,
+       .integerDotProduct32BitSignedAccelerated = false,
+@@ -2419,12 +2431,12 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
+       .integerDotProduct64BitMixedSignednessAccelerated = false,
+       .integerDotProductAccumulatingSaturating8BitUnsignedAccelerated = accel_dot,
+       .integerDotProductAccumulatingSaturating8BitSignedAccelerated = accel_dot,
+-      .integerDotProductAccumulatingSaturating8BitMixedSignednessAccelerated = accel_dot && gfx11plus,
++      .integerDotProductAccumulatingSaturating8BitMixedSignednessAccelerated = accel_dot && gfx11_dot,
+       .integerDotProductAccumulatingSaturating4x8BitPackedUnsignedAccelerated = accel_dot,
+       .integerDotProductAccumulatingSaturating4x8BitPackedSignedAccelerated = accel_dot,
+-      .integerDotProductAccumulatingSaturating4x8BitPackedMixedSignednessAccelerated = accel_dot && gfx11plus,
+-      .integerDotProductAccumulatingSaturating16BitUnsignedAccelerated = accel_dot && !gfx11plus,
+-      .integerDotProductAccumulatingSaturating16BitSignedAccelerated = accel_dot && !gfx11plus,
++      .integerDotProductAccumulatingSaturating4x8BitPackedMixedSignednessAccelerated = accel_dot && gfx11_dot,
++      .integerDotProductAccumulatingSaturating16BitUnsignedAccelerated = accel_dot && !gfx11_dot,
++      .integerDotProductAccumulatingSaturating16BitSignedAccelerated = accel_dot && !gfx11_dot,
+       .integerDotProductAccumulatingSaturating16BitMixedSignednessAccelerated = false,
+       .integerDotProductAccumulatingSaturating32BitUnsignedAccelerated = false,
+       .integerDotProductAccumulatingSaturating32BitSignedAccelerated = false,
+diff --git a/src/amd/vulkan/radv_shader.c b/src/amd/vulkan/radv_shader.c
+index e64bc47..b22b4ff 100644
+--- a/src/amd/vulkan/radv_shader.c
++++ b/src/amd/vulkan/radv_shader.c
+@@ -71,6 +71,18 @@ get_nir_options_for_stage(struct radv_compiler_info *compiler_info, mesa_shader_
+ 
+    ac_nir_set_options(compiler_info->ac, compiler_info->key.use_llvm, options);
+ 
++   /* 0036: Xclipse runs a GFX11 shader core behind a GFX10.3 command processor, and ACO emits GFX11
++    * ISA for it, but ac_nir_set_options() picks the ALU ops from gfx_level (GFX10_3). GFX11 dropped
++    * v_dot2_i32_i16/v_dot2_u32_u16 (no GFX11 encoding in aco_opcodes.py), so keeping has_dot_2x16
++    * let 16-bit integer dot products (SPV_KHR_integer_dot_product) reach the assembler as an
++    * opcode the 940 does not have; and GFX11's mixed-signedness v_dot4_i32_iu8 was never used. */
++   if (compiler_info->hw.gfx11_isa) {
++      const bool dot = compiler_info->ac->has_accelerated_dot_product;
++      options->has_dot_2x16 = false;
++      options->has_sudot_4x8 = dot;
++      options->has_sudot_4x8_sat = dot;
++   }
++
+    if (split_fma) {
+       if (options->float_mul_add16 & nir_float_muladd_support_has_ffma)
+          options->float_mul_add16 |= nir_float_muladd_support_prefers_split;
+@@ -3584,6 +3596,30 @@ radv_fill_llvm_compiler_options(struct radv_llvm_compiler_options *options,
+ 
+ int radv_xclipse_color32_mode(void); /* radv_pipeline_graphics.c */
+ 
++/* 0036: s_delay_alu on the Xclipse GFX11 ISA. 0021 turned it off as a source-contract import from the
++ * 920 port, with no failure attributed to it on the 940 (both variants passed the same probes). It is a
++ * scheduling hint, so the A/B is about performance. Part of the shader cache key through the
++ * RADV_XCLIPSE_* knob hash. RADV_XCLIPSE_DELAY_ALU=1 / debug.radv_xclipse_delay_alu=1 emits it. */
++static bool
++radv_xclipse_delay_alu(void)
++{
++   static int cached = -1;
++   if (cached < 0) {
++      const char *e = getenv("RADV_XCLIPSE_DELAY_ALU");
++      int v = (e && e[0]) ? atoi(e) : -1;
++#if DETECT_OS_ANDROID
++      if (v < 0) {
++         char p[PROP_VALUE_MAX] = {0};
++         if (__system_property_get("debug.radv_xclipse_delay_alu", p) > 0 && p[0])
++            v = atoi(p);
++      }
++#endif
++      cached = v > 0;
++      fprintf(stderr, "radv: Xclipse s_delay_alu=%d (RADV_XCLIPSE_DELAY_ALU)\n", cached);
++   }
++   return cached != 0;
++}
++
+ static inline void
+ radv_aco_fill_compiler_options(struct aco_compiler_options *aco_info, const struct radv_compiler_info *compiler_info,
+                                const struct radv_shader_stage_key *stage_key,
+@@ -3609,7 +3645,7 @@ radv_aco_fill_compiler_options(struct aco_compiler_options *aco_info, const stru
+    if (compiler_info->hw.gfx11_isa)
+       aco_info->gfx_level = GFX11;
+    aco_info->has_vopd = aco_info->gfx_level >= GFX11 && !compiler_info->hw.gfx11_isa;
+-   aco_info->no_delay_alu = compiler_info->hw.gfx11_isa;
++   aco_info->no_delay_alu = compiler_info->hw.gfx11_isa && !radv_xclipse_delay_alu();
+    /* P7.0, see radv_xclipse_color32_mode() in radv_pipeline_graphics.c. */
+    aco_info->xclipse_fp16_unpacked_export = compiler_info->hw.xclipse940 && radv_xclipse_color32_mode() == 3;
+ }

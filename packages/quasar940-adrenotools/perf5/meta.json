@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5-perf5 experimental",
+  "description": "astc1 + 0033 ADPF hints + 0034 CPU-path fixes + 0035 GPU knobs + 0036 compiler: NIR ALU options follow the GFX11 ISA (no 16-bit int dot opcodes the 940 lacks; mixed-sign int8 dot enabled), s_delay_alu A/B knob. Built, not device-tested.",
+  "author": "Quasar contributors; ASTC source Lee Gao",
+  "packageVersion": "Quasar-v0.2.5-perf5",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

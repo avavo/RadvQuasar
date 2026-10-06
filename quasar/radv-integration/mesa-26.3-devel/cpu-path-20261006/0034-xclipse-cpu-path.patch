@@ -1,0 +1,101 @@
+diff --git a/src/amd/common/ac_linux_drm.c b/src/amd/common/ac_linux_drm.c
+index b12c3f4..92b44e9 100644
+--- a/src/amd/common/ac_linux_drm.c
++++ b/src/amd/common/ac_linux_drm.c
+@@ -8,6 +8,8 @@
+ #include "util/simple_mtx.h"
+ #include "util/os_misc.h"
+ #include "util/os_time.h"
++#include "util/u_atomic.h"
++#include <errno.h>
+ #include "util/u_math.h"
+ #include "util/u_sync_provider.h"
+ #include "ac_gpu_info.h"
+@@ -478,10 +480,34 @@ int ac_drm_cs_import_syncobj(ac_drm_device *dev, int shared_fd, uint32_t *handle
+  * not yet materialized hard-locks the kernel. These wrappers are the other export route (winsys
+  * empty submits, semaphore conversion): wait for materialization, refuse the export on timeout.
+  * See vk_drm_syncobj.c. */
++/*
++ * 0034: wait for the fence to *exist* (WAIT_AVAILABLE), not to *signal*. The export only needs a
++ * materialized fence; waiting for it to signal made every present of a layered WSI (the Winlator
++ * Wrapper's empty submit, radv_amdgpu_cs_submit_zero) block the presenting thread until the GPU
++ * had finished the frame, so the CPU could not overlap the next one. Native A/B (2026-10-05):
++ * ~790 ms -> 0.2-0.3 ms per guarded submit; rdr2-lt2 ran 18 min of RDR2 with this guard, 42k
++ * guarded exports, 0 timeouts. WAIT_AVAILABLE only exists on the timeline wait ioctl, so the binary
++ * syncobj is waited as timeline point 0. Kernels without it fall back to the old wait, once.
++ */
+ static int
+ ac_drm_syncobj_wait_materialized(ac_drm_device *dev, uint32_t syncobj)
+ {
++   static int available_unsupported;
+    int64_t abs_timeout = (int64_t)os_time_get_absolute_timeout(5ull * 1000 * 1000 * 1000 /* 5s */);
++
++   if (dev->p->timeline_wait && !p_atomic_read(&available_unsupported)) {
++      uint64_t point = 0;
++      errno = 0;
++      int ret = dev->p->timeline_wait(dev->p, &syncobj, &point, 1, abs_timeout,
++                                      DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT |
++                                         DRM_SYNCOBJ_WAIT_FLAGS_WAIT_AVAILABLE,
++                                      NULL);
++      if (!ret)
++         return 0;
++      if (ret != -EINVAL && ret != -EOPNOTSUPP && errno != EINVAL && errno != EOPNOTSUPP)
++         return ret; /* a real timeout/error: refuse the export, as before */
++      p_atomic_set(&available_unsupported, 1);
++   }
+    return dev->p->wait(dev->p, &syncobj, 1, abs_timeout,
+                        DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
+ }
+diff --git a/src/amd/common/ac_titan_regmap.h b/src/amd/common/ac_titan_regmap.h
+index c54d2fd..94b0895 100644
+--- a/src/amd/common/ac_titan_regmap.h
++++ b/src/amd/common/ac_titan_regmap.h
+@@ -411,8 +411,8 @@ ac_titan_remap_dw(uint32_t base, uint32_t dw)
+    else if (base == CIK_UCONFIG_REG_OFFSET && ac_titan_kmap_level() >= 3)
+       out = ac_titan_kmap_ucfg(dw);
+ 
+-   if (out != dw)
+-      ac_titan_regmap_hits++;
++   /* 0034: no hit counter here. Nothing read it, and the write from every recording thread on every
++    * remapped register bounced the cache line holding ac_titan_regmap_active/level between cores. */
+    return out;
+ }
+ 
+diff --git a/src/amd/common/radv_log_helper.c b/src/amd/common/radv_log_helper.c
+index 985a215..c4449e8 100644
+--- a/src/amd/common/radv_log_helper.c
++++ b/src/amd/common/radv_log_helper.c
+@@ -17,7 +17,8 @@ ac_xclipse_log_level(void)
+ {
+    static int env_level = -2; /* -2 = not read yet, -1 = env unset */
+    static int prop_level;
+-   static unsigned poll;
++   /* 0034: per thread. A shared counter here was written by every thread on every log check. */
++   static __thread unsigned poll;
+ 
+    if (env_level == -2) {
+       const char *e = getenv("RADV_XCLIPSE_LOG");
+diff --git a/src/amd/common/radv_logcat.h b/src/amd/common/radv_logcat.h
+index fa09b87..9e82089 100644
+--- a/src/amd/common/radv_logcat.h
++++ b/src/amd/common/radv_logcat.h
+@@ -20,9 +20,15 @@ void radv_log_msg(const char *fmt, ...);
+ }
+ #endif
+ 
+-#define RADV_LOGI(fmt, ...) radv_log_msg(fmt, ##__VA_ARGS__)
+-#define RADV_LOGE(fmt, ...) radv_log_msg(fmt, ##__VA_ARGS__)
+-#define RADV_LOGW(fmt, ...) radv_log_msg(fmt, ##__VA_ARGS__)
+-#define RADV_LOGD(fmt, ...) radv_log_msg(fmt, ##__VA_ARGS__)
++#include "ac_xclipse_log.h"
++
++/* 0034: the level is checked before the arguments are evaluated. As plain calls, [DRAW] alone
++ * evaluated ~30 arguments (float promotions, pointer chases) and made a variadic call on every draw
++ * of the render thread with logging off. */
++#define RADV_LOG_AT2_(fmt, ...)                                                                       do {                                                                                                  if (__builtin_expect(ac_xclipse_log_level() >= 2, 0))                                                 radv_log_msg(fmt, ##__VA_ARGS__);                                                            } while (0)
++#define RADV_LOGI(fmt, ...) RADV_LOG_AT2_(fmt, ##__VA_ARGS__)
++#define RADV_LOGE(fmt, ...) RADV_LOG_AT2_(fmt, ##__VA_ARGS__)
++#define RADV_LOGW(fmt, ...) RADV_LOG_AT2_(fmt, ##__VA_ARGS__)
++#define RADV_LOGD(fmt, ...) RADV_LOG_AT2_(fmt, ##__VA_ARGS__)
+ 
+ #endif /* RADV_LOGCAT_H */
