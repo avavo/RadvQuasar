@@ -9,6 +9,7 @@
 | test_geom3_package.py | Metadados/ativação e recusa de sobrescrita, ELF inválido e ICD não revisado; sem teste GPU |
 | test_rdr2_diag_package.py | Metadados/pinning da base 0025 e escopo do A/B de materialização; não teste de estabilidade do jogo |
 | test_bcn_0030.py / test_bcn_0031.py | Roteamento/extent/planos, default 940, chave de especialização, estatísticas e LUT opcional; checks host, não prova GPU |
+| test_bcn_0032.py / astc_pack_host.cpp / astc_policy_host.c | Opt-in/carriers, funções reais de rota/swizzle e packer compartilhado com oráculo Arm independente; qualidade reportada separadamente, não teste GPU |
 | test_bcn_capability_regression.py | Recusa de diferenças em células antigas, CAP inesperada ou readback truncado; não flexibiliza o oracle dos formatos novos |
 | test_geom8_perf1_package.py | Metadados/escopo e addon de uma linha; estabilidade de jogo continua não comprovada |
 | test_capture_block.c | Três controles do interposer com fd=-1; verifica recusa de CS opt-in e passthrough padrão, sem GPU |

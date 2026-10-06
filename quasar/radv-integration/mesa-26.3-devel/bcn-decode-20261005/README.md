@@ -52,6 +52,11 @@ Custos aproximados, antes de alinhamento/mips: BC5 passa de 2 para 3 bytes/texel
 somando original+plano; BC7 de 2 para 5. BC4 continua aproximadamente 1,5;
 BC6H continua aproximadamente 9. Não há medição de FPS desta mudança.
 
-**Jogos NOT TESTED com geom8.** Isto corrige os formatos nas sondas, não prova
+**Atualização:** usuário testou RDR2/geom8 e relata mesmo visual/FPS do lt2;
+perf1 voltou ao erro gfx. [Logs e limites](../../../../data/devices/SM-S926B/2026-10-05-rdr2-benchmark-geom8-perf1-30/RESULTS.md).
+Isto corrige os formatos nas sondas, não prova
 que todos os artefatos do RDR2 vêm deles. Xclipse 920/530, CTS e formatos/casos
 fora da matriz não recebem PASS por extrapolação.
+
+[0032 ASTC](../bcn-astc-20261005/README.md) é candidato separado e opt-in,
+sem transferência dos PASS daqui, sem achatar BC6H/SNORM nem promover modo 2.

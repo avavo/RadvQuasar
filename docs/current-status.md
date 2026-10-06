@@ -12,8 +12,9 @@ compute restrito, opt-in e fail-closed: [matriz](../quasar/docs/compute-matrix.m
 | Entrega | Composição e limite |
 | --- | --- |
 | Série consolidada | 0001–0022, alvo do verificador padrão |
-| **v0.2.5-geom8** | **geom7 + 0030/0031**; BC4–BC7 corrigidos/otimizados internamente, default no 940, sem layer extra; modos seguros de espera preservados. Jogos NOT TESTED |
-| **v0.2.5-perf1 experimental** | Mesmo geom8, só default de espera modo 2. Menor custo nas sondas; ganho/estabilidade no RDR2 OPEN, não promover como produção |
+| **v0.2.5-geom8** | **geom7 + 0030/0031**; sondas BCn PASS; RDR2, no relato, sem diferença de visual/FPS frente ao lt2; esperas seguras preservadas |
+| **v0.2.5-perf1 experimental** | Mesmo geom8, espera modo 2: RDR2 TESTED / FAIL (ERR_GFX_STATE relatado). Causa OPEN; não promover |
+| **v0.2.5-astc1 experimental** | Geom8 + 0032, ASTC desligado por padrão. Port BC4/5 UNORM + BC7 2D; BC6H/SNORM em fallback. Compilado/replay/Arm host PASS; GPU/FPS NOT TESTED, qualidade não aprovada |
 | v0.2.5-geom7 | 0026 scratch + 0027 PWS + 0028 lifetime + 0029 sem CP DMA prefetch; RDR2 18 min sem erro GPU no diagnóstico equivalente, visual/FPS ainda abertos |
 | v0.2.3 / visual5 | Série + propostas 0023 (hang) e 0024 (BCn/driverID); Cuphead validado no S926B |
 | **v0.2.5-geom2** | **visual5 + 0025 revisado**; sondas PASS; RDR2 local FAIL / ERR_GFX_STATE, causa OPEN |
@@ -44,13 +45,22 @@ logs mostram pressão de memória, não perfil suficiente para atribuir 20 FPS.
 0031 reduz tempo do decoder BC4/BC5 na sonda; BC7 sem ganho claro. Esperas
 por draw têm custo medido; modo 2 experimental corta ~65% em uma sonda de
 256 draws. **Não extrapolar para FPS.** Geom8 continua modo 1; perf1 é A/B
-separado, estabilidade de jogo NOT PROVEN. Grow-test suspenso continua suspenso.
+separado, agora TESTED / FAIL no relato do RDR2. Grow-test suspenso continua suspenso.
 
-**Benchmark anunciado pelo usuário:** duas execuções RDR2, geom8 e perf1;
-resultados PENDING. **Lt2 teve mais FPS que geom7** no relato anterior:
+**Resultado do usuário:** geom8≈lt2 em FPS/visual; perf1 reproduziu o erro gfx.
+[Logs salvos e limites](../data/devices/SM-S926B/2026-10-05-rdr2-benchmark-geom8-perf1-30/RESULTS.md).
+**Lt2 teve mais FPS que geom7** no relato anterior:
 [revisão](investigations/rdr2-vulkan/geom7-vs-lt2.md) encontrou guard de
 materialização diferente. Causa do diferencial de FPS ainda OPEN; não mudar
-os dois artifacts/configurações no meio do A/B nem executar sondas em paralelo.
+os artifacts/configurações no meio de um A/B nem executar sondas em paralelo.
+
+**ASTC atual:** [0032](../quasar/radv-integration/mesa-26.3-devel/bcn-astc-20261005/README.md)
+adapta código de Lee Gao, sem substituir o Wrapper. Decode+encode fundidos,
+planos coerentes, swizzles RG e alfa independentes. Oráculo Arm passa, mas o
+corpus adversarial mostra perda grande em BC7; default não foi promovido.
+Descriptor nativo 133/161 vem do 920, não recebe PROVEN no 940. Port integral
+BC4–BC7 ASTC continua parcial: HDR/SNORM corretos não são achatados para RGBA8.
+[Pesquisa](references/bcn-astc-transcode.md) · [evidência](../data/devices/SM-S926B/2026-10-05-astc-port-31/RESULTS.md).
 
 ## Geometria e capabilities preservadas (0025)
 

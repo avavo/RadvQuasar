@@ -6,8 +6,9 @@ o driver são ações distintas da sua existência em Downloads.
 
 | Variante | Papel / estado | Referência |
 | --- | --- | --- |
-| **geom8 / v0.2.5** | **Geom7 + 0030/0031:** BCn internos corrigidos e otimizados, 540/540; geometria 10/10. Prancha BC ampliada altera um dos 220 arquivos, controles antigos intactos. Esperas seguras mantidas; jogos NOT TESTED | [Guia](geom8/README.md) / [BCn](../../data/devices/SM-S926B/2026-10-05-bcn-0030-28/RESULTS.md) |
-| **perf1 EXPERIMENTAL** | Geom8, só default de espera modo 2. Custo menor na sonda; estabilidade/FPS do jogo NOT PROVEN. Não substitui o default seguro | [A/B](perf1/README.md) / [medições](../../data/devices/SM-S926B/2026-10-05-performance-0031-29/RESULTS.md) |
+| **geom8 / v0.2.5** | **Geom7 + 0030/0031:** sondas BCn 540/540; geometria 10/10. Usuário testou RDR2: visual/FPS igual a lt2; não PASS geral de jogo. Esperas seguras mantidas | [Guia](geom8/README.md) / [BCn](../../data/devices/SM-S926B/2026-10-05-bcn-0030-28/RESULTS.md) |
+| **perf1 EXPERIMENTAL** | Geom8, espera modo 2. RDR2 TESTED / FAIL, ERR_GFX_STATE relatado; não promover | [A/B](perf1/README.md) / [logs](../../data/devices/SM-S926B/2026-10-05-rdr2-benchmark-geom8-perf1-30/RESULTS.md) |
+| **astc1 EXPERIMENTAL** | Geom8 + 0032, ASTC opt-in BC4/5 UNORM + BC7 2D. Host PASS, GPU/FPS/qualidade NOT PROVEN; BC6H/SNORM fallback | [Guia](astc1/README.md) |
 | geom7 / 0029 | Sem CP DMA shader prefetch; RDR2 18 min sem erro GPU no diagnóstico equivalente, visual/FPS abertos | [Guia](geom7/README.md) / [resultado](../../data/devices/SM-S926B/2026-10-05-rdr2-dispatch-26/RESULTS.md) |
 | rdr2-lt2 / histórico de FPS maior | Base geom7 + recorder/marcadores e guard WAIT_AVAILABLE; não é só logging, nem benchmark pareado | [Guia](rdr2-lt2/README.md) / [comparação](../../docs/investigations/rdr2-vulkan/geom7-vs-lt2.md) |
 | geom6 / 0028 | Espera antes de liberar preâmbulos substituídos; hang do jogo persistiu | [Guia](geom6/README.md) / [resultado](../../data/devices/SM-S926B/2026-10-05-rdr2-preamble-0028-25/RESULTS.md) |

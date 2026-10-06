@@ -2545,6 +2545,8 @@ struct hal_vulkan_device {
     PFN_vkGetInstanceProcAddr GetInstanceProcAddr;
 };
 
+static bool probe_astc_ldr;
+
 static void init_vulkan(const char *driver)
 {
     const bool system = !strcmp(driver, "system") || !strncmp(driver, "loader:", 7);
@@ -2595,6 +2597,7 @@ static void init_vulkan(const char *driver)
     WANT(dualSrcBlend) WANT(independentBlend) WANT(sampleRateShading) WANT(logicOp)
     WANT(multiDrawIndirect) WANT(drawIndirectFirstInstance) WANT(depthClamp)
     WANT(depthBiasClamp) WANT(samplerAnisotropy) WANT(textureCompressionBC)
+    if (probe_astc_ldr) { WANT(textureCompressionASTC_LDR) }
     if (probe_clip_cull) {
         WANT(shaderClipDistance) WANT(shaderCullDistance)
     }

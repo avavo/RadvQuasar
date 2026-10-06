@@ -27,13 +27,19 @@ evidência no hardware. Não é um ICD de produção nem um driver certificado C
   BC4–BC7 internos agora default no 940: **540/540 casos** (276 emulados,
   264 nativos exatos Samsung), geometria 10/10. Regressão: 219/220 arquivos
   antigos iguais; só a prancha BC muda pelos seis formatos recém-suportados,
-  com células nativas preservadas. Jogos NOT TESTED no geom8.
+  com células nativas preservadas. RDR2 no geom8, segundo o usuário, continua
+  com o mesmo visual/FPS do lt2; sondas não foram transferidas como PASS do jogo.
   [BCn](data/devices/SM-S926B/2026-10-05-bcn-0030-28/RESULTS.md).
 - **FPS:** decoder BC4/BC5 otimizado com ganho na sonda; BC7 sem ganho claro.
   Esperas por draw são custo medido; candidato **perf1**, separado e
-  experimental, reduz esse custo. Não há ganho de FPS/estabilidade comprovado
-  no RDR2. Geom8 mantém o workaround seguro. [Medições](data/devices/SM-S926B/2026-10-05-performance-0031-29/RESULTS.md).
+  experimental, reduz esse custo nas sondas, mas o RDR2 reproduziu ERR_GFX_STATE:
+  **perf1 TESTED / FAIL, causa OPEN**. Geom8 mantém o workaround seguro.
+  [Medições](data/devices/SM-S926B/2026-10-05-performance-0031-29/RESULTS.md).
   Vulkan 1.4 permanece; contrato de 227 extensões, mesh/task e CTS abertos.
+- **ASTC interno experimental (0032/astc1):** portado de fonte Lee Gao, compilado
+  e conferido com Arm no host. BC4/5 UNORM + BC7 2D opt-in; BC6H/SNORM em
+  fallback correto. Qualidade lossy e sampling no 940 ainda não aprovados.
+  [Escopo e validação](quasar/radv-integration/mesa-26.3-devel/bcn-astc-20261005/README.md).
 - **Geom3 experimental criado:** ICD geom2 idêntico + camada BCn adicional
   opt-in. Estado compute 1260/1260, CPU staging 7/7; matriz final interrompida
   pela desconexão ADB, BC4–BC7 finais NOT PROVEN e jogos NOT TESTED.

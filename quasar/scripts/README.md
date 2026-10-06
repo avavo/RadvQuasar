@@ -12,6 +12,9 @@ Novos builds usam `quasar/build-*`, ignorados; não sobrescrever sessão antiga.
 | analyze-* / summarize-* | Interpretação offline; não são testes GPU |
 | verify-* / compare-* | Revalidação/comparação de evidência |
 | repository-audit.py | Inventário e links, sem aparelho |
+| test-astc-pack.py / test-astc-policy.py | Encoder/packer GLSL compartilhado em C++ + decoder oficial Arm; compila funções reais de rota/swizzle em C. Não prova GPU |
+| build-astc-probe.ps1 / run-astc-device.sh | Controle ASTC nativo para o 940; execução futura recusa jogo e para na primeira falha/timeout/mudança SGPU |
+| build-astc-package.ps1 | ZIP astc1 com replay 32 e licença; sem bibliotecas de Wrapper/layer externa, ASTC opt-in |
 | run-geometry-device.sh | Dez casos do 0025; recusa jogos e para em timeout/mudança dos contadores GPU completos |
 | run-bcn-emulated-device.sh | ICD direto, uploads legacy/core/KHR, controle de seis contadores, timeout, recusa jogos; falhas de pixels retornam erro |
 | compare-bcn-capability-regression.py | Classifica somente a expansão de seis formatos da prancha tex_bc; exige CAP antes/depois e preserva células nativas, sem substituir o gabarito |

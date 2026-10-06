@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5-astc1 experimental",
+  "description": "Geom8 plus opt-in internal BC4/BC5 UNORM and BC7 ASTC 4x4 transcode. BC6H/SNORM keep exact fallback. Host-tested only; native ASTC, game quality and FPS not proven. Safe mode1 waits retained.",
+  "author": "Quasar contributors; ASTC source Lee Gao",
+  "packageVersion": "Quasar-v0.2.5-astc1",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

@@ -13,6 +13,7 @@ Código dos programas; resultados ficam em `data/devices/`. Compilar não prova 
 | vk-capabilities-probe.c | Consulta API/UUID/lista de extensões no ICD ou loader; contrato de 227, sem submit GPU |
 | vk-stall-probe.c | Controles de fence; `compile` inspeciona pipeline sem submit. `capture`/`capture-compute` exigem bloqueador de CS; `grow` suspenso após reboot sem resultado |
 | vk-bcn-pattern-probe.c | BCn, offsets/mips, image/block copies, arrays/3D/swizzle, float HDR/SNORM e estado; uploads legacy/core/KHR. BC1–BC3 exigem referência Samsung exata; CPU é oracle dos emulados |
+| vk-astc-probe.c | Sampling ASTC 4×4 UNORM de 512 blocos contra readback Arm; compilado, ainda não executado no 940 |
 | vk-bcn-bench.inc | Timestamps GPU: 64 uploads aquecidos ou 256 draws em tiles; mede CPU record/wait separadamente, verifica pixels/guards, não extrapola FPS |
 
 Cuphead: [probe A8](vk-a8-probe.c), [shader](../tests/graphics/scenes/a8pat.frag),

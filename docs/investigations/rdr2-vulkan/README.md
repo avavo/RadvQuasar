@@ -9,14 +9,19 @@ pelo nome da janela.
 **Estado mais recente:** geom7 incorpora 0026–0029; o diagnóstico equivalente
 passou 18 min sem erro GPU. Geom8 acrescenta BCn interno corrigido (540 casos
 nativos PASS) e otimização do decoder. Artefatos restantes/FPS no RDR2 ainda
-precisam de teste do jogo. Perf1 separa redução de esperas, com estabilidade
-de jogo NOT PROVEN. [BCn](../../../data/devices/SM-S926B/2026-10-05-bcn-0030-28/RESULTS.md) ·
+permanecem abertos após relato geom8≈lt2. Perf1 separa redução de esperas e
+reproduziu ERR_GFX_STATE (TESTED / FAIL). [BCn](../../../data/devices/SM-S926B/2026-10-05-bcn-0030-28/RESULTS.md) ·
 [desempenho](../../../data/devices/SM-S926B/2026-10-05-performance-0031-29/RESULTS.md).
 
 **FPS lt2 > geom7 (relato):** [comparação dos caminhos](geom7-vs-lt2.md).
 Lt2 também muda materialização para WAIT_AVAILABLE; não é só um recorder.
-Causa da diferença de FPS OPEN. Benchmark geom8/perf1 anunciado, resultados
-PENDING; não alterar builds/configurações ou executar sondas junto do jogo.
+Causa da diferença de FPS OPEN. [Logs geom8/perf1](../../../data/devices/SM-S926B/2026-10-05-rdr2-benchmark-geom8-perf1-30/RESULTS.md)
+salvos antes de retirar ADB; janela do erro parcialmente perdida por rotação.
+Não alterar builds/configurações ou executar sondas junto do jogo.
+
+[0032 ASTC](../../../quasar/radv-integration/mesa-26.3-devel/bcn-astc-20261005/README.md)
+é experimento host opt-in, não fix de jogo ou de FPS. BC6H/SNORM em fallback;
+qualidade e descriptor nativo 940 ainda não aprovados.
 
 **Candidato 0026 (2026-10-05):** no geom2, todo shader com scratch (spill,
 array com índice dinâmico) acessa memória errada porque o 940 executa ISA GFX11

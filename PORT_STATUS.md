@@ -7,8 +7,20 @@ Todas as entradas acumuladas foram preservadas na
 
 ## Trabalho vigente
 
+**ASTC / 0032, 2026-10-05:** fonte Lee Gao adaptada dentro do RADV, sem Wrapper
+externo. BC4/5 UNORM + BC7 2D em ASTC 4×4, opt-in; BC6H/SNORM permanecem
+corretos em fallback. Build Android, replay 32/110, política 292/292 e Arm host
+2048 blocos PASS. Corpus de qualidade separado tem perda grande em BC7;
+descriptor nativo 940, qualidade em jogo e FPS NOT TESTED. Pacote astc1 não
+promovido. [Resultados](data/devices/SM-S926B/2026-10-05-astc-port-31/RESULTS.md).
+
+**Benchmark recebido:** geom8≈lt2 em visual/FPS, segundo o usuário; perf1 deu
+ERR_GFX_STATE (TESTED / FAIL). Logs integrais preservados antes de retirar ADB;
+janela contemporânea foi parcialmente perdida por rotação. Causa do erro OPEN,
+modo 2 não promovido. [Análise](data/devices/SM-S926B/2026-10-05-rdr2-benchmark-geom8-perf1-30/RESULTS.md).
+
 **Documentação e benchmark / 2026-10-05:** resultados recentes consolidados
-para commit/push; o usuário fará dois benchmarks RDR2, geom8/perf1 (PENDING).
+para commit/push; os resultados iniciais dos benchmarks constam acima.
 Lt2 teve mais FPS que geom7 no relato. Revisão identificou guard WAIT_AVAILABLE
 só no lt2 e marcadores GPU extras, não uma diferença de build O2 identificada.
 Causa exata do FPS OPEN; [comparação](docs/investigations/rdr2-vulkan/geom7-vs-lt2.md).

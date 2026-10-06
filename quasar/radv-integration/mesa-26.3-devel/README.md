@@ -3,6 +3,11 @@
 Base exata: `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`, Mesa
 `26.3.0-devel`, não uma tag de release. Atualizado em 2026-10-04.
 
+Atualização 2026-10-05: [0032 ASTC experimental](bcn-astc-20261005/README.md)
+aplica depois de 0031. Replay 32/110 e compilação host/Android PASS; sampling
+nativo 940 e qualidade de jogo NOT TESTED. Default seguro não muda; BC6H/SNORM
+mantêm fallback. Não inclui perf1, que reproduziu erro gfx no RDR2.
+
 ## Série consolidada: 0001–0022
 
 Produção e addons são separados. 0020/0021 corrigem capacidades ACO;

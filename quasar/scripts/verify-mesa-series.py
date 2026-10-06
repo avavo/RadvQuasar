@@ -41,10 +41,11 @@ PROPOSED = [
     "prefetch-20261005/0029-xclipse940-no-cp-dma-prefetch.patch",
     "bcn-decode-20261005/0030-xclipse940-bcn-decode.patch",
     "bcn-decode-20261005/0031-bcn-decoder-specialization.patch",
+    "bcn-astc-20261005/0032-xclipse940-bcn-astc.patch",
 ]
 
 
-def verify(source):
+def verify(source, delta_output=None, extra_paths=()):
     source = source.resolve()
     patches = Path(__file__).parents[1] / "radv-integration" / "mesa-26.3-devel"
     paths = set()
@@ -91,6 +92,23 @@ def verify(source):
             subprocess.run(command + [patch], cwd=root, check=True)
             if index == 2:
                 (root / header).write_bytes((patches / "p63-in-progress-20260922/radv_xclipse_ctxinit_940.h").read_bytes())
+        if delta_output:
+            subprocess.run(["git", "add", "--", *sorted(paths)], cwd=root, check=True)
+            for path in extra_paths:
+                if Path(path).is_absolute() or ".." in Path(path).parts:
+                    raise ValueError(f"Unsafe extra path: {path}")
+            for path in sorted(paths | set(extra_paths)):
+                target = root / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes((source / path).read_bytes().replace(b"\r\n", b"\n"))
+            if extra_paths:
+                subprocess.run(["git", "add", "-N", "--", *extra_paths], cwd=root, check=True)
+            delta = subprocess.check_output(["git", "diff", "--no-ext-diff", "--",
+                                             *sorted(paths | set(extra_paths))], cwd=root)
+            delta_output.parent.mkdir(parents=True, exist_ok=True)
+            delta_output.write_bytes(delta)
+            return {"base": BASE, "series": SERIES, "status": "GENERATED",
+                    "delta_sha256": hashlib.sha256(delta).hexdigest()}
         files = {}
         for path in sorted(paths):
             expected = (root / path).read_bytes().replace(b"\r\n", b"\n")
@@ -106,10 +124,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--through", type=int, choices=tuple(range(22, 32)), default=22,
+    parser.add_argument("--through", type=int, choices=tuple(range(22, 33)), default=22,
                         help="Include proposed patches through this number (default: consolidated 22)")
+    parser.add_argument("--emit-delta", type=Path, help="Generate a mechanical patch against this replay instead of verifying")
+    parser.add_argument("--extra-path", action="append", default=[], help="Explicit new source file to include in the delta")
     args = parser.parse_args()
+    if args.extra_path and not args.emit_delta:
+        parser.error("--extra-path requires --emit-delta")
+    if args.emit_delta and args.emit_delta.resolve() == args.output.resolve():
+        parser.error("Delta patch and JSON output must be different paths")
     SERIES.extend(PROPOSED[:args.through - 22])
-    result = verify(args.source)
+    result = verify(args.source, args.emit_delta, args.extra_path)
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-    print(f"mesa_series=PASS patches={len(SERIES)} files={len(result['files_lf_sha256'])}")
+    print(f"mesa_series={result['status']} patches={len(SERIES)} files={len(result.get('files_lf_sha256', {}))}")

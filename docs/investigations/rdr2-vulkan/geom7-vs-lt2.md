@@ -4,6 +4,11 @@ Atualizado em 2026-10-05. O usuário confirmou **lt2 mais rápido que geom7**.
 Registrar a observação, sem inventar uma causa ou descartar o relato porque
 lt2 é diagnóstico. Não alterar os drivers durante o benchmark geom8/perf1.
 
+**Atualização:** usuário relata geom8≈lt2 em FPS e visual; perf1 reproduziu
+ERR_GFX_STATE. O benchmark não trouxe relatório numérico nem perfil contemporâneo
+completo. Isso não prova ou refuta sozinho a causalidade do guard.
+[Logs e limites](../../../data/devices/SM-S926B/2026-10-05-rdr2-benchmark-geom8-perf1-30/RESULTS.md).
+
 ## Diferenças confirmadas no código
 
 | Caminho | Geom7 | rdr2-lt2 |

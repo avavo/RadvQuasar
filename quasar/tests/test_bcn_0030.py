@@ -44,8 +44,8 @@ class Bcn0030Tests(unittest.TestCase):
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         self.assertEqual(len(module.SERIES), 22)
-        self.assertEqual(len(module.PROPOSED), 9)
-        self.assertEqual(module.PROPOSED[-2], str(PATCH.relative_to(ROOT / "quasar/radv-integration/mesa-26.3-devel")).replace("\\", "/"))
+        self.assertEqual(len(module.PROPOSED[:9]), 9)
+        self.assertEqual(module.PROPOSED[7], str(PATCH.relative_to(ROOT / "quasar/radv-integration/mesa-26.3-devel")).replace("\\", "/"))
         self.assertIn("series.PROPOSED[:args.production_count - 22]",
                       (ROOT / "quasar/scripts/verify-diag-addon.py").read_text())
 

@@ -13,9 +13,10 @@ Atualizado em 2026-10-05. A autoridade de navegação vigente é
 | Patch 0023 | Proposto; GTA SA/S721B e Cuphead/S926B validados |
 | 0.2.3 Cuphead visual | **Resolvido no driver**: 0024 (proposto), driverID Samsung sob o Wrapper; Cuphead correto no Ludashi de fábrica |
 | Pacote validado no Cuphead | v0.2.3 / visual5 = 0022 + 0023 + 0024; regressão 220/220, AHB 14/14 |
-| **0.2.5 / geom8** | **geom7 + 0030/0031**; BCn 540/540, geometria 10/10; jogos NOT TESTED. Regressão antiga 219/220: única diferença é a prancha de formatos BC ampliados; controles nativos preservados |
-| **FPS / perf1 experimental** | Decoder BC4/BC5 mais rápido na sonda, BC7 sem ganho claro. Modo 2 de esperas: ~65% menos tempo em 256 draws; ganho/estabilidade de jogo OPEN, default geom8 permanece modo 1 |
-| Lt2 vs geom7 / benchmark atual | Usuário relata lt2 mais rápido; guard WAIT_AVAILABLE e marcadores só no diagnóstico. Causa do FPS OPEN. Duas execuções geom8/perf1 anunciadas, resultados PENDING |
+| **0.2.5 / geom8** | **geom7 + 0030/0031**; BCn 540/540, geometria 10/10. RDR2 testado pelo usuário: mesmo visual/FPS do lt2. Regressão antiga 219/220: única diferença é a prancha BC ampliada |
+| **FPS / perf1 experimental** | Usuário reproduziu ERR_GFX_STATE: TESTED / FAIL. Causa OPEN; não promover modo 2. Default geom8 permanece modo 1 |
+| **ASTC / 0032 experimental** | Port interno BC4/5 UNORM + BC7 2D compilado; Arm host 2048 blocos e políticas 292/292. Qualidade lossy, descriptor 940/GPU/FPS NOT TESTED. BC6H/SNORM mantêm fallback correto |
+| Lt2 vs geom7 / benchmark atual | Relatos: lt2 > geom7, geom8≈lt2; logs salvos. Perfil contemporâneo/FPS final indisponível; causa OPEN |
 | geom3 experimental | Mesmo ICD geom2 + companion BCn opt-in; estado compute 1260/1260, matriz final INCOMPLETE pela queda do ADB, jogos NOT TESTED. [Ativação](packages/quasar940-adrenotools/geom3/README.md) |
 | Fechamento do 0025 | Dois streams e tess+GS grande corrigidos: alinhamento LDS de 8 bytes; 20/20 repetições por caso, sem erros novos GPU |
 | API / extensões | Vulkan 1.4.363 no ICD e Wrapper; 227 OPEN: ICD 223, Wrapper Ludashi 209 |
@@ -31,7 +32,8 @@ do Samsung, emulam BC1–BC3 de um jeito que quebra o upload do DXVK 2.x. Penden
 KHR dela causava page fault no stock. O geom8 corrige a emulação interna,
 sem depender dessa camada; validação de jogo ainda pendente.
 [BCn atual](data/devices/SM-S926B/2026-10-05-bcn-0030-28/RESULTS.md) ·
-[desempenho](data/devices/SM-S926B/2026-10-05-performance-0031-29/RESULTS.md).
+[desempenho](data/devices/SM-S926B/2026-10-05-performance-0031-29/RESULTS.md) ·
+[ASTC e limites](data/devices/SM-S926B/2026-10-05-astc-port-31/RESULTS.md).
 
 [Investigação e limites](docs/investigations/cuphead-0.2.3/README.md) ·
 [0025 e evidência](data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md) ·

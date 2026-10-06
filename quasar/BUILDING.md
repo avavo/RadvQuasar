@@ -523,7 +523,24 @@ novo ao emitter/API existentes. Há builds Windows compile-only e Android com
 submit opt-in. Use diretórios novos. Dependências, hashes, comandos exatos e
 resultados no S926B estão no [relatório NIR](../data/devices/SM-S926B/2026-09-08-nir-gpu-01/RESULTS.md).
 
-## Meson em Linux/Android
+## ASTC experimental, validação host
+
+O [0032](radv-integration/mesa-26.3-devel/bcn-astc-20261005/README.md) é aplicado
+depois de 0031 e acrescenta `BC_OUT_ASTC` ao build de shaders. Compile o mesmo
+alvo `src/amd/vulkan/libvulkan_radeon.so`, sem o addon perf1. O replay estendido:
+`python quasar/scripts/verify-mesa-series.py <mesa-source> <output.json> --through 32`.
+
+`test-astc-pack.py --source <mesa> --zig <zig.exe> --astcenc <astcenc.exe> --output <build-dir>`
+compila o packer exato e usa Arm 5.7.0 como decoder independente; registra perda
+de qualidade separadamente. `test-astc-policy.py` aceita `--source`, `--zig`,
+`--output` e executa as funções reais de formato/swizzle. [Resultados](../data/devices/SM-S926B/2026-10-05-astc-port-31/RESULTS.md).
+
+`build-astc-probe.ps1 -MesaSource <mesa> -Output <new-dir>` compila o controle
+nativo para API34; não executa GPU nem configura launcher. `build-astc-package.ps1`
+recebe `-DriverSo`, `-Replay`, `-Output`, recusa saída existente e gera ZIP
+com licença. Não interpretar compilação como validação do 940.
+
+## Meson genérico em Linux/Android
 
 O build básico de descoberta e perfil permanece disponível:
 

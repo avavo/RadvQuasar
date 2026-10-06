@@ -1,5 +1,9 @@
 # perf1 — A/B experimental de FPS, não novo default de produção
 
+**Atualização 2026-10-05: RDR2 TESTED / FAIL.** O usuário reproduziu
+ERR_GFX_STATE. A chamada Vulkan/causa não consta dos logs disponíveis;
+não promover modo 2. [Captura e limites](../../../data/devices/SM-S926B/2026-10-05-rdr2-benchmark-geom8-perf1-30/RESULTS.md).
+
 `AMD_RADV_Quasar_v0.2.5_perf1.zip`: apenas `meta.json` e `vulkan.quasar.so`.
 Mesmo geom8/0030/0031, mais [addon de uma linha](../../../quasar/radv-integration/mesa-26.3-devel/bcn-decode-20261005/perf1-default-mode2.patch).
 Seleciona modo 2 em vez de 1 quando não há override de ambiente/propriedade.

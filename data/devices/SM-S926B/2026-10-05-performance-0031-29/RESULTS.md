@@ -3,6 +3,10 @@
 Pedido: investigar ~20 FPS a partir dos logs existentes e otimizar, mantendo
 as correções de estabilidade. Não há teste novo de FPS de jogo nesta rodada.
 
+**Atualização posterior:** usuário testou geom8≈lt2 em visual/FPS e perf1
+reproduziu ERR_GFX_STATE. Estes microbenchmarks não mudam para PASS de jogo.
+[Captura e limites](../2026-10-05-rdr2-benchmark-geom8-perf1-30/RESULTS.md).
+
 ## Logs existentes
 
 No final da captura `rdr2-lt2` (diagnóstico equivalente ao geom7):

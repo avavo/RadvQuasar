@@ -14,7 +14,8 @@ BC1–BC3 continuam nativos. Não precisa instalar a camada experimental do geom
 10/10. Regressão: 219/220 arquivos antigos idênticos; o único diferente é a
 prancha BC, pois agora desenha os seis formatos antes indisponíveis. Oito
 células nativas continuam idênticas; não se sobrescreve o gabarito antigo.
-Jogos ainda NOT TESTED neste pacote.
+RDR2 testado depois: usuário relata mesmo visual/FPS do lt2, sem melhora.
+Não recebe PASS de jogo da matriz nativa. [Logs](../../../data/devices/SM-S926B/2026-10-05-rdr2-benchmark-geom8-perf1-30/RESULTS.md).
 Não há promessa de eliminar todo artefato do RDR2 ou melhorar FPS. O plano
 RGBA8 de BC7 ocupa mais memória que a recodificação BC3 anterior, agora retirada.
 

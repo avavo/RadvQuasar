@@ -6,8 +6,9 @@ não se amplia por resultados recebidos de outros jogos.
 
 | Marco | Estado | Limite / próximo critério |
 | --- | --- | --- |
-| **geom8 / 0030+0031** | **BC4–BC7 internos corrigidos/otimizados, default no 940** | 540/540 casos; geometria 10/10; prancha BC expandida é a única diferença em 220 arquivos antigos. Jogos NOT TESTED. [Resultados](data/devices/SM-S926B/2026-10-05-bcn-0030-28/RESULTS.md) |
-| **perf1 / FPS** | **Candidato separado, modo 2 de esperas** | Sonda 256 draws ~65% menos tempo; geometria/BCn sem erros novos. Estabilidade e ganho no RDR2 OPEN. Default geom8 continua modo 1. [Medições](data/devices/SM-S926B/2026-10-05-performance-0031-29/RESULTS.md) |
+| **geom8 / 0030+0031** | **Sondas BCn PASS, visual/FPS do RDR2 sem melhora relatada frente a lt2** | 540/540 casos nativos; não equivalem a validação de jogo. [Resultados](data/devices/SM-S926B/2026-10-05-bcn-0030-28/RESULTS.md) |
+| **perf1 / FPS** | **TESTED / FAIL no RDR2; ERR_GFX_STATE relatado** | Causa OPEN; modo 2 não promovido. Default geom8 continua modo 1. [Logs](data/devices/SM-S926B/2026-10-05-rdr2-benchmark-geom8-perf1-30/RESULTS.md) |
+| **0032 / ASTC** | **Adaptado no host, experimental opt-in** | BC4/5 UNORM + BC7 2D; BC6H/SNORM fallback. Build/replay/Arm PASS; GPU/FPS NOT TESTED, qualidade adversarial não aprovada. [Escopo](quasar/radv-integration/mesa-26.3-devel/bcn-astc-20261005/README.md) |
 | P5 / P5.2 compute | Fechado no subconjunto | Limites e fail-closed na matriz compute |
 | P6 primeiro triângulo | Comprovado no 940 | História de contexto/register layout preservada |
 | P7 base gráfica e aplicações | Funcional no subconjunto | Jogos/CTS não recebem PASS global |
@@ -25,7 +26,11 @@ não se amplia por resultados recebidos de outros jogos.
 
 ## 0.2.5 — próximos critérios
 
-**Prioridade vigente:** testar geom8 no mesmo trecho do RDR2 (BCn correto,
+**Prioridade vigente:** validar ASTC nativo isolado, antes do transcode e jogo;
+comparar qualidade real sem promover o encoder rápido adversarialmente lossy.
+BC6H/SNORM corretos ficam em fallback. A/B geom8/perf1 já foi feito: geom8≈lt2,
+perf1 FAIL; causa e FPS contemporâneo permanecem abertos. O plano anterior era:
+testar geom8 no mesmo trecho do RDR2 (BCn correto,
 modo seguro), depois perf1 como A/B de uma variável. Medir frametimes/FPS e
 contadores GPU; não promover modo 2 só por microbenchmark. Investigar pressão
 de memória/CPU se o ganho for insuficiente; não retornar a planos BC com perda.
