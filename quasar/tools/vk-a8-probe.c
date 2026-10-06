@@ -28,8 +28,10 @@ A8_FUNCS(A8_DECL)
 
 static VkFormat fmt;
 static bool is_a8;
+static PFN_vkCmdCopyBufferToImage2 a8_copy2;
 static unsigned cases_run, cases_failed, cases_skipped;
 static uint64_t wrong_total, guard_total;
+#include "vk-async-upload.inc"
 
 static uint8_t a8_pattern(uint32_t x, uint32_t y)
 {
@@ -189,13 +191,26 @@ static void upload_pattern(Img *im)
     for (uint32_t y = 0; y < im->h; y++)
         for (uint32_t x = 0; x < im->w; x++)
             b.map[256 + (size_t)y * pitch + x] = a8_pattern(x, y);
-    VkCommandBuffer cb = cb_begin();
+    VkCommandBuffer cb = probe_upload_begin();
     barrier(cb, im, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
     VkBufferImageCopy copy = {.bufferOffset = 256, .bufferRowLength = pitch,
         .imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, .imageExtent = {im->w, im->h, 1}};
-    vkCmdCopyBufferToImage(cb, b.buf, im->img, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
-    barrier(cb, im, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-    cb_submit(cb);
+    if (a8_copy2) {
+        VkBufferImageCopy2 region = {.sType = VK_STRUCTURE_TYPE_BUFFER_IMAGE_COPY_2,
+            .bufferOffset = copy.bufferOffset, .bufferRowLength = copy.bufferRowLength,
+            .imageSubresource = copy.imageSubresource, .imageExtent = copy.imageExtent};
+        VkCopyBufferToImageInfo2 info = {.sType = VK_STRUCTURE_TYPE_COPY_BUFFER_TO_IMAGE_INFO_2,
+            .srcBuffer = b.buf, .dstImage = im->img, .dstImageLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+            .regionCount = 1, .pRegions = &region};
+        a8_copy2(cb, &info);
+    } else {
+        vkCmdCopyBufferToImage(cb, b.buf, im->img, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
+    }
+    if (probe_async_upload) probe_upload_finish(cb, im);
+    else {
+        barrier(cb, im, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        cb_submit(cb);
+    }
     vkUnmapMemory(dev, b.mem);
     vkDestroyBuffer(dev, b.buf, NULL);
     vkFreeMemory(dev, b.mem, NULL);
@@ -304,8 +319,8 @@ static void run_size(uint32_t w, uint32_t h, VkSampler sampler)
     free_img(&rt);
 
     rt = new_target(w, h, 0);
-    const float color[4] = {0.3f, 0.6f, 0.9f, 0.2f};
-    Partial part = {.clear = clear_byte, .draw = stored(0.3f, 0.2f), .x0 = 0, .x1 = w / 2 ? w / 2 : 1};
+    const float color[4] = {0.25f, 0.6f, 0.9f, 0.2f};
+    Partial part = {.clear = clear_byte, .draw = stored(0.25f, 0.2f), .x0 = 0, .x1 = w / 2 ? w / 2 : 1};
     render(&rt, &clear, "pcol.frag", part.x0, part.x1, false, color);
     check_bytes("clear_partial_draw", &rt, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, expect_partial, &part, 0);
     s = sample_into_rgba(&rt, sampler);
@@ -378,7 +393,15 @@ static void run_size(uint32_t w, uint32_t h, VkSampler sampler)
 int main(int argc, char **argv)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
-    if (argc != 4 || (strcmp(argv[3], "a8") && strcmp(argv[3], "r8"))) return 2;
+    if ((argc != 4 && argc != 5) || (strcmp(argv[3], "a8") && strcmp(argv[3], "r8"))) return 2;
+    bool core = argc == 5 && !strcmp(argv[4], "core-large");
+    if (argc == 5 && !core) return 2;
+    const char *async_upload = getenv("BCN_UPLOAD_QUEUE");
+    if (async_upload) {
+        if (!core || strcmp(async_upload, "compute")) return 2;
+        probe_async_upload = true;
+    }
+    if (core) probe_api_version = VK_API_VERSION_1_3;
     is_a8 = !strcmp(argv[3], "a8");
     fmt = is_a8 ? VK_FORMAT_A8_UNORM_KHR : VK_FORMAT_R8_UNORM;
     spv_dir = argv[2];
@@ -396,8 +419,13 @@ int main(int argc, char **argv)
         probe_device_features = &m5;
     }
     init_vulkan(argv[1]);
+    if (core) {
+        a8_copy2 = (PFN_vkCmdCopyBufferToImage2)vkGetDeviceProcAddr(dev, "vkCmdCopyBufferToImage2");
+        if (!a8_copy2) return 2;
+    }
 #define A8_LOAD(n) n = (PFN_##n)vkGetDeviceProcAddr(dev, #n); if (!n) return 1;
     A8_FUNCS(A8_LOAD)
+    probe_upload_setup();
 
     VkFormatProperties fp;
     vkGetPhysicalDeviceFormatProperties(phys, fmt, &fp);
@@ -418,7 +446,12 @@ int main(int argc, char **argv)
     const uint32_t sizes[][2] = {{64, 64}, {257, 129}, {1280, 720}};
     for (unsigned i = 0; i < ARRAY_LEN(sizes); i++)
         run_size(sizes[i][0], sizes[i][1], sampler);
+    if (core) {
+        run_size(1024, 512, sampler);
+        run_size(2048, 2048, sampler);
+    }
     vkDestroySampler(dev, sampler, NULL);
+    probe_upload_cleanup();
     vkDestroyDevice(dev, NULL);
     printf("a8_probe=%s format=%s cases=%u failed=%u skipped=%u wrong=%llu guard_violations=%llu gpu_tested=1 game_tested=0\n",
            cases_failed ? "FAIL" : "PASS", is_a8 ? "A8_UNORM_KHR" : "R8_UNORM", cases_run, cases_failed,

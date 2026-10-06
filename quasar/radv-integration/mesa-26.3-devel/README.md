@@ -1,11 +1,35 @@
 # Mesa 26.3-devel — série Quasar/Xclipse 940
 
+**Perfil ativo: [perf-restored](../../../packages/quasar940-adrenotools/perf-restored/README.md)**,
+definido em [active-profile.json](active-profile.json): 0001–0029 + 0033–0039,
+sem 0030–0032 e sem addons. Desempenho recolocado por pedido explícito do
+usuário. Replay 36/113 (`--profile perf-restored`) e build Android PASS;
+Cuphead título/tutorial limpos capturados e gameplay correto relatado.
+Validação ampla/culpado individual OPEN; 0024/ID e 0039/nome preservados.
+Rollback29 FAIL visual relatado; demais composições abaixo são histórico.
+Não houve reescrita do histórico Git.
+
 Base exata: `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`, Mesa
-`26.3.0-devel`, não uma tag de release. Atualizado em 2026-10-04.
+`26.3.0-devel`, não uma tag de release. Atualizado em 2026-10-06.
+
+**Candidato histórico perf6-r2 (desativado):** 0001–0039, replay **39/114 PASS** (`--through 39`).
+[0039](wrapper-device-name-20261006/README.md) acrescenta Xclipse 940 ao nome
+para a camada BCn por nome encontrada no Winlator vanilla; 0024 preservado.
+A/B BC3/core corrigido, 24 pares nativos exatos Samsung; **Cuphead/r2 FAIL visual**.
+[Addon de captura de upload](cuphead-upload-20261006/README.md) é separado da
+série de produção; não é patch 0040 nem um fix gráfico.
+
+**Candidato perf6-r1:** 0001–0037 + [0038 ADPF lifecycle](adpf-lifecycle-20261006/README.md),
+replay **38/114 PASS** (`--through 38`). [0033 ADPF](adpf-hints-20261006/README.md),
+[0034 CPU](cpu-path-20261006/README.md), [0035 GPU](gpu-path-20261006/README.md),
+[0036 ISA](compiler-isa-20261006/README.md), [0037 memória](memory-path-20261006/README.md).
+Build e lifecycle C/mocked ADPF no S926B PASS; serviço real/GPU/jogos/FPS
+NOT TESTED na revisão. Default do verificador permanece 0001–0022.
+O helper/runtime é limitado ao 940 pelo 0038. [Auditoria](../../../data/devices/SM-S926B/2026-10-06-perf6-audit-34/RESULTS.md).
 
 Atualização 2026-10-05: [0032 ASTC experimental](bcn-astc-20261005/README.md)
 aplica depois de 0031. Replay 32/110 e compilação host/Android PASS; sampling
-nativo 940 e qualidade de jogo NOT TESTED. Default seguro não muda; BC6H/SNORM
+nativo UNORM 940 depois passou 4/4; qualidade de jogo segue aberta. Default seguro não muda; BC6H/SNORM
 mantêm fallback. Não inclui perf1, que reproduziu erro gfx no RDR2.
 
 ## Série consolidada: 0001–0022

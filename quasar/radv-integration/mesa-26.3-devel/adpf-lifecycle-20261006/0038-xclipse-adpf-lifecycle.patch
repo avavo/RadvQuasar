@@ -1,0 +1,340 @@
+diff --git a/src/amd/vulkan/radv_android.c b/src/amd/vulkan/radv_android.c
+index 591feef..eccc0c4 100644
+--- a/src/amd/vulkan/radv_android.c
++++ b/src/amd/vulkan/radv_android.c
+@@ -209,7 +209,9 @@ radv_QueueSignalReleaseImageANDROID(VkQueue queue_h, uint32_t waitSemaphoreCount
+    /* The frame boundary on Android: the platform loader implements VK_KHR_swapchain and drives the
+     * ICD through VK_ANDROID_native_buffer, so wsi_QueuePresentKHR is never reached. */
+    vk_xclipse_perf_present();
+-   vk_xclipse_adpf_frame();
++   VK_FROM_HANDLE(radv_queue, queue, queue_h);
++   if (queue->vk.base.device->xclipse_adpf)
++      vk_xclipse_adpf_frame();
+ 
+    return vk_common_QueueSignalReleaseImageANDROID(queue_h, waitSemaphoreCount, pWaitSemaphores,
+                                                    image_h, pNativeFenceFd);
+diff --git a/src/amd/vulkan/radv_device.c b/src/amd/vulkan/radv_device.c
+index 7405359..97b73ef 100644
+--- a/src/amd/vulkan/radv_device.c
++++ b/src/amd/vulkan/radv_device.c
+@@ -44,6 +44,7 @@
+ #include "radv_logcat.h"
+ #include "git_sha1.h"
+ #include "vk_sync.h"
++#include "vk_xclipse_adpf.h"
+ 
+ #include "aco_interface.h"
+ 
+@@ -1755,6 +1756,10 @@ radv_CreateDevice(VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *pCr
+       device->capture_replay_arena_vas = _mesa_hash_table_u64_create(NULL);
+    }
+ 
++   if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
++      device->vk.xclipse_adpf = true;
++      vk_xclipse_adpf_acquire();
++   }
+    *pDevice = radv_device_to_handle(device);
+    return VK_SUCCESS;
+ 
+@@ -1771,6 +1776,8 @@ radv_DestroyDevice(VkDevice _device, const VkAllocationCallbacks *pAllocator)
+    if (!device)
+       return;
+ 
++   if (device->vk.xclipse_adpf)
++      vk_xclipse_adpf_release();
+    radv_destroy_device(device, pAllocator);
+ }
+ 
+diff --git a/src/vulkan/runtime/vk_device.h b/src/vulkan/runtime/vk_device.h
+index ce975c0..6f3895e 100644
+--- a/src/vulkan/runtime/vk_device.h
++++ b/src/vulkan/runtime/vk_device.h
+@@ -103,6 +103,7 @@ struct vk_device_memory_report {
+ /** Base struct for VkDevice */
+ struct vk_device {
+    struct vk_object_base base;
++   bool xclipse_adpf;
+ 
+    /** Allocator used to create this device
+     *
+diff --git a/src/vulkan/runtime/vk_queue.c b/src/vulkan/runtime/vk_queue.c
+index 4da67e9..04b174d 100644
+--- a/src/vulkan/runtime/vk_queue.c
++++ b/src/vulkan/runtime/vk_queue.c
+@@ -1292,7 +1292,7 @@ vk_common_QueueSubmit2(VkQueue _queue,
+    /* Frame boundary under a layered WSI (Winlator Wrapper = Mesa WSI on top of this ICD):
+     * wsi_common_queue_present signals the swapchain's throttle fence with a submit that carries no
+     * command buffers, once per present. Games' own submits carry command buffers. */
+-   bool wsi_frame = fence != NULL;
++   bool wsi_frame = queue->base.device->xclipse_adpf && fence != NULL;
+    for (uint32_t i = 0; i < submitCount && wsi_frame; i++)
+       wsi_frame = pSubmits[i].commandBufferInfoCount == 0;
+    if (wsi_frame) {
+diff --git a/src/vulkan/runtime/vk_xclipse_adpf.c b/src/vulkan/runtime/vk_xclipse_adpf.c
+index 328686e..8760ac6 100644
+--- a/src/vulkan/runtime/vk_xclipse_adpf.c
++++ b/src/vulkan/runtime/vk_xclipse_adpf.c
+@@ -10,6 +10,7 @@
+ 
+ #include <dirent.h>
+ #include <dlfcn.h>
++#include <errno.h>
+ #include <pthread.h>
+ #include <stdarg.h>
+ #include <stdbool.h>
+@@ -24,7 +25,6 @@
+ #include <sys/system_properties.h>
+ 
+ #include "util/os_time.h"
+-#include "util/simple_mtx.h"
+ #include "util/u_atomic.h"
+ 
+ /* NDK <android/performance_hint.h> (API 33+, setThreads 34, setPreferPowerEfficiency 35). Declared
+@@ -39,6 +39,7 @@ static struct {
+    int (*report_actual)(APerformanceHintSession *, int64_t);
+    int (*set_threads)(APerformanceHintSession *, const int32_t *, size_t);
+    int (*set_prefer_power_efficiency)(APerformanceHintSession *, bool);
++   void (*close_session)(APerformanceHintSession *);
+ } adpf;
+ 
+ #define ADPF_MAX_THREADS     8    /* session size: the busiest threads, plus the presenting one */
+@@ -50,7 +51,14 @@ static struct {
+ 
+ enum { ADPF_UNINIT = 0, ADPF_ON = 1, ADPF_OFF = -1 };
+ static int adpf_state;             /* written once by the initialising thread */
+-static simple_mtx_t adpf_mtx = SIMPLE_MTX_INITIALIZER;
++static pthread_mutex_t adpf_mtx = PTHREAD_MUTEX_INITIALIZER;
++static pthread_cond_t adpf_cond = PTHREAD_COND_INITIALIZER;
++static unsigned adpf_devices;
++static bool adpf_stopping;
++static bool adpf_worker_stop;
++static bool adpf_worker_started;
++static pthread_t adpf_worker;
++static void *adpf_library;
+ static APerformanceHintSession *adpf_session;
+ static int64_t adpf_target_ns;
+ static uint64_t adpf_last_frame_ns;
+@@ -231,24 +239,37 @@ adpf_rescan_main(void *arg)
+ {
+    (void)arg;
+    pthread_setname_np(pthread_self(), "quasar-adpf");
+-   for (;;) {
+-      struct timespec ts = {ADPF_RESCAN_MS / 1000, (ADPF_RESCAN_MS % 1000) * 1000000L};
+-      nanosleep(&ts, NULL);
++   pthread_mutex_lock(&adpf_mtx);
++   while (!adpf_worker_stop) {
++      struct timespec deadline;
++      clock_gettime(CLOCK_REALTIME, &deadline);
++      deadline.tv_sec += ADPF_RESCAN_MS / 1000;
++      int ret = 0;
++      while (!adpf_worker_stop && ret == 0)
++         ret = pthread_cond_timedwait(&adpf_cond, &adpf_mtx, &deadline);
++      if (adpf_worker_stop)
++         break;
++      if (ret != ETIMEDOUT)
++         continue;
++      pthread_mutex_unlock(&adpf_mtx);
+ 
+       int32_t tids[ADPF_MAX_THREADS];
+       unsigned n = adpf_pick_threads(tids, ADPF_RESCAN_MS);
+-      if (n == 0)
+-         continue;
+ 
+-      simple_mtx_lock(&adpf_mtx);
+-      if (adpf_session && !adpf_same_set(tids, n, adpf_tids, adpf_tid_count)) {
+-         if (adpf.set_threads(adpf_session, tids, n) == 0) {
++      pthread_mutex_lock(&adpf_mtx);
++      if (!adpf_worker_stop && n && adpf_session && !adpf_same_set(tids, n, adpf_tids, adpf_tid_count)) {
++         int result = adpf.set_threads(adpf_session, tids, n);
++         if (result == 0) {
+             memcpy(adpf_tids, tids, n * sizeof(*tids));
+             adpf_tid_count = n;
++         } else if (result == EPIPE) {
++            adpf_log("off: performance hint service disconnected during rescan");
++            p_atomic_set(&adpf_state, ADPF_OFF);
++            adpf_worker_stop = true;
+          }
+       }
+-      simple_mtx_unlock(&adpf_mtx);
+    }
++   pthread_mutex_unlock(&adpf_mtx);
+    return NULL;
+ }
+ 
+@@ -270,12 +291,14 @@ adpf_init(void)
+       adpf_log("unavailable: libandroid.so not loadable (%s)", dlerror());
+       return;
+    }
++   adpf_library = lib;
+    adpf.get_manager = dlsym(lib, "APerformanceHint_getManager");
+    adpf.create_session = dlsym(lib, "APerformanceHint_createSession");
+    adpf.report_actual = dlsym(lib, "APerformanceHint_reportActualWorkDuration");
+    adpf.set_threads = dlsym(lib, "APerformanceHint_setThreads");
+    adpf.set_prefer_power_efficiency = dlsym(lib, "APerformanceHint_setPreferPowerEfficiency");
+-   if (!adpf.get_manager || !adpf.create_session || !adpf.report_actual || !adpf.set_threads) {
++   adpf.close_session = dlsym(lib, "APerformanceHint_closeSession");
++   if (!adpf.get_manager || !adpf.create_session || !adpf.report_actual || !adpf.set_threads || !adpf.close_session) {
+       adpf_log("unavailable: APerformanceHint API missing (needs Android 14)");
+       return;
+    }
+@@ -303,18 +326,15 @@ adpf_init(void)
+    if (adpf.set_prefer_power_efficiency)
+       adpf.set_prefer_power_efficiency(s, false);
+ 
+-   simple_mtx_lock(&adpf_mtx);
+    adpf_session = s;
+    memcpy(adpf_tids, tids, n * sizeof(*tids));
+    adpf_tid_count = n;
+-   simple_mtx_unlock(&adpf_mtx);
+ 
+-   pthread_t th;
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+-   pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+    pthread_attr_setstacksize(&attr, 64 * 1024);
+-   const bool rescan = pthread_create(&th, &attr, adpf_rescan_main, NULL) == 0;
++   const bool rescan = pthread_create(&adpf_worker, &attr, adpf_rescan_main, NULL) == 0;
++   adpf_worker_started = rescan;
+    pthread_attr_destroy(&attr);
+ 
+    adpf_log("on: target %d fps (%.1f ms), %u threads, present tid %d, rescan %s", fps,
+@@ -322,48 +342,111 @@ adpf_init(void)
+    p_atomic_set(&adpf_state, ADPF_ON);
+ }
+ 
++void
++vk_xclipse_adpf_acquire(void)
++{
++   pthread_mutex_lock(&adpf_mtx);
++   while (adpf_stopping)
++      pthread_cond_wait(&adpf_cond, &adpf_mtx);
++   if (adpf_devices++ == 0)
++      p_atomic_set(&adpf_state, ADPF_UNINIT);
++   pthread_mutex_unlock(&adpf_mtx);
++}
++
++void
++vk_xclipse_adpf_release(void)
++{
++   pthread_mutex_lock(&adpf_mtx);
++   if (!adpf_devices || --adpf_devices) {
++      pthread_mutex_unlock(&adpf_mtx);
++      return;
++   }
++   adpf_stopping = true;
++   adpf_worker_stop = true;
++   p_atomic_set(&adpf_state, ADPF_OFF);
++   pthread_cond_broadcast(&adpf_cond);
++   const bool join = adpf_worker_started;
++   const pthread_t worker = adpf_worker;
++   pthread_mutex_unlock(&adpf_mtx);
++
++   if (join)
++      pthread_join(worker, NULL);
++
++   pthread_mutex_lock(&adpf_mtx);
++   if (adpf_session)
++      adpf.close_session(adpf_session);
++   adpf_session = NULL;
++   if (adpf_library)
++      dlclose(adpf_library);
++   adpf_library = NULL;
++   memset(&adpf, 0, sizeof(adpf));
++   adpf_last_frame_ns = 0;
++   adpf_prev_count = 0;
++   adpf_tid_count = 0;
++   p_atomic_set(&adpf_present_tid, 0);
++   adpf_worker_started = false;
++   adpf_worker_stop = false;
++   adpf_stopping = false;
++   pthread_cond_broadcast(&adpf_cond);
++   pthread_mutex_unlock(&adpf_mtx);
++}
++
+ void
+ vk_xclipse_adpf_frame(void)
+ {
+-   int state = p_atomic_read(&adpf_state);
+-   if (state == ADPF_OFF)
++   if (p_atomic_read(&adpf_state) == ADPF_OFF)
+       return;
+ 
+-   const uint64_t now = os_time_get_nano();
++   pthread_mutex_lock(&adpf_mtx);
++   const int state = p_atomic_read(&adpf_state);
++   if (!adpf_devices || adpf_stopping || state == ADPF_OFF) {
++      pthread_mutex_unlock(&adpf_mtx);
++      return;
++   }
+ 
+    if (state == ADPF_UNINIT) {
+-      /* Only one presenting thread initialises; the others skip their frame meanwhile. */
+-      static int claimed;
+-      if (p_atomic_cmpxchg(&claimed, 0, 1) != 0)
+-         return;
+       p_atomic_set(&adpf_present_tid, (int32_t)syscall(SYS_gettid));
++      p_atomic_set(&adpf_state, ADPF_OFF);
+       adpf_init();
+-      if (p_atomic_read(&adpf_state) != ADPF_ON)
+-         p_atomic_set(&adpf_state, ADPF_OFF);
+-      adpf_last_frame_ns = now;
++      adpf_last_frame_ns = os_time_get_nano();
++      pthread_mutex_unlock(&adpf_mtx);
+       return;
+    }
+ 
+-   simple_mtx_lock(&adpf_mtx);
++   const uint64_t now = os_time_get_nano();
+    const uint64_t last = adpf_last_frame_ns;
+    const uint64_t dt = now - last;
+    if (dt < ADPF_MIN_FRAME_NS) {
+       /* Second fence of the same present: not a new frame. */
+-      simple_mtx_unlock(&adpf_mtx);
++      pthread_mutex_unlock(&adpf_mtx);
+       return;
+    }
+    adpf_last_frame_ns = now;
+-   if (dt <= ADPF_MAX_FRAME_NS && adpf_session)
+-      adpf.report_actual(adpf_session, (int64_t)dt);
+-   simple_mtx_unlock(&adpf_mtx);
++   if (dt <= ADPF_MAX_FRAME_NS && adpf_session && adpf.report_actual(adpf_session, (int64_t)dt) == EPIPE) {
++      adpf_log("off: performance hint service disconnected");
++      p_atomic_set(&adpf_state, ADPF_OFF);
++      adpf_worker_stop = true;
++      pthread_cond_broadcast(&adpf_cond);
++   }
+ 
+    /* The presenting thread can change (swapchain recreation, a different present thread); the
+     * helper re-adds it on its next scan. */
+    p_atomic_set(&adpf_present_tid, (int32_t)syscall(SYS_gettid));
++   pthread_mutex_unlock(&adpf_mtx);
+ }
+ 
+ #else /* !__ANDROID__ */
+ 
++void
++vk_xclipse_adpf_acquire(void)
++{
++}
++
++void
++vk_xclipse_adpf_release(void)
++{
++}
++
+ void
+ vk_xclipse_adpf_frame(void)
+ {
+diff --git a/src/vulkan/runtime/vk_xclipse_adpf.h b/src/vulkan/runtime/vk_xclipse_adpf.h
+index 704d23d..336ac9e 100644
+--- a/src/vulkan/runtime/vk_xclipse_adpf.h
++++ b/src/vulkan/runtime/vk_xclipse_adpf.h
+@@ -34,6 +34,8 @@ extern "C" {
+ 
+ /* One call per presented frame, from the presenting thread. Cheap when disabled or unavailable. */
+ void vk_xclipse_adpf_frame(void);
++void vk_xclipse_adpf_acquire(void);
++void vk_xclipse_adpf_release(void);
+ 
+ #ifdef __cplusplus
+ }

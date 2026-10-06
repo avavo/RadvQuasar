@@ -1,0 +1,583 @@
+diff --git a/src/amd/vulkan/meson.build b/src/amd/vulkan/meson.build
+index 6275028..65c2f5b 100644
+--- a/src/amd/vulkan/meson.build
++++ b/src/amd/vulkan/meson.build
+@@ -199,6 +199,8 @@ libradv_files = files(
+   'radv_pipeline_rt.h',
+   'radv_queue.c',
+   'radv_queue.h',
++  'radv_cuphead_draw.c',
++  'radv_cuphead_draw.h',
+   'radv_radeon_winsys.h',
+   'radv_sampler.c',
+   'radv_sampler.h',
+diff --git a/src/amd/vulkan/meta/radv_meta_copy.c b/src/amd/vulkan/meta/radv_meta_copy.c
+index 840d0ce..087a408 100644
+--- a/src/amd/vulkan/meta/radv_meta_copy.c
++++ b/src/amd/vulkan/meta/radv_meta_copy.c
+@@ -10,6 +10,78 @@
+ #include "vk_format.h"
+ 
+ #include "radv_logcat.h"
++#include "winsys/amdgpu/radv_amdgpu_bo.h"
++#include <errno.h>
++#include <fcntl.h>
++#include <sys/stat.h>
++#include <unistd.h>
++
++static void
++radv_cuphead_capture_upload(struct radv_cmd_buffer *cmd_buffer, const struct radv_buffer *buffer,
++                            const struct radv_image *image, const VkBufferImageCopy2 *region)
++{
++   const struct radv_physical_device *pdev = radv_device_physical(radv_cmd_buffer_device(cmd_buffer));
++   if (pdev->info.xclipse_model != AC_XCLIPSE_940 || !buffer->bo || buffer->bo->is_virtual ||
++       image->vk.format != VK_FORMAT_BC3_UNORM_BLOCK || region->imageSubresource.mipLevel ||
++       region->imageSubresource.layerCount != 1 || region->imageOffset.x || region->imageOffset.y ||
++       region->imageOffset.z || region->imageExtent.width != 1024 || region->imageExtent.height != 512 ||
++       region->imageExtent.depth != 1)
++      return;
++
++   const char *tmp = getenv("TMPDIR");
++   if (!tmp || strncmp(tmp, "/data/", 6))
++      return;
++   const struct radv_amdgpu_winsys_bo *bo = radv_amdgpu_winsys_bo(buffer->bo);
++   if (!bo->cpu_map || buffer->vk.device_address < buffer->bo->va)
++      return;
++   const uint64_t bind = buffer->vk.device_address - buffer->bo->va;
++   const uint64_t offset = region->bufferOffset;
++   const uint32_t row_texels = region->bufferRowLength ? region->bufferRowLength : 1024;
++   const uint64_t stride = ((uint64_t)row_texels + 3) / 4 * 16;
++   const uint64_t span = stride * 127 + 4096;
++   if (row_texels < 1024 || stride > 65536 || bind > buffer->bo->size ||
++       offset > buffer->vk.size || span > buffer->vk.size - offset ||
++       offset > buffer->bo->size - bind || span > buffer->bo->size - bind - offset)
++      return;
++
++   static uint32_t captures;
++   const uint32_t id = p_atomic_inc_return(&captures);
++   if (id > 4)
++      return;
++   char directory[768], path[896];
++   if ((unsigned)snprintf(directory, sizeof(directory), "%s/quasar-cuphead-upload-%ld", tmp, (long)getpid()) >=
++       sizeof(directory) || (mkdir(directory, 0700) && errno != EEXIST))
++      return;
++   snprintf(path, sizeof(path), "%s/bc3-%u.blocks", directory, id);
++   int fd = open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
++   if (fd < 0)
++      return;
++   const uint8_t *source = (const uint8_t *)bo->cpu_map + bind + offset;
++   bool complete = true;
++   for (unsigned row = 0; row < 128 && complete; row++) {
++      unsigned written = 0;
++      while (written < 4096) {
++         const ssize_t n = write(fd, source + row * stride + written, 4096 - written);
++         if (n < 0 && errno == EINTR)
++            continue;
++         if (n <= 0) {
++            complete = false;
++            break;
++         }
++         written += n;
++      }
++   }
++   if (close(fd))
++      complete = false;
++   fprintf(stderr, "CUPHEAD_UPLOAD id=%u complete=%u format=BC3 width=1024 height=512 bytes=524288 qf=%u "
++                   "src_offset=%" PRIu64 " bind_offset=%" PRIu64 " row_stride=%" PRIu64 " path=%s\n",
++           id, complete, cmd_buffer->qf, offset, bind, stride, path);
++   fprintf(stderr, "CUPHEAD_UPLOAD_IMAGE id=%u image=%p flags=%" PRIu64 " usage=%" PRIu64
++                   " levels=%u layers=%u sharing=%u binding=%" PRIx64 " swmode=%u tile_swizzle=%u\n",
++           id, (const void *)image, (uint64_t)image->vk.create_flags, (uint64_t)image->vk.usage,
++           image->vk.mip_levels, image->vk.array_layers, image->vk.sharing_mode, image->bindings[0].addr,
++           image->planes[0].surface.u.gfx9.swizzle_mode, image->planes[0].surface.tile_swizzle);
++}
+ 
+ VkFormat
+ vk_format_for_size(int bs)
+@@ -350,6 +422,7 @@ radv_CmdCopyBufferToImage2(VkCommandBuffer commandBuffer, const VkCopyBufferToIm
+ 
+    for (unsigned r = 0; r < pCopyBufferToImageInfo->regionCount; r++) {
+       const VkBufferImageCopy2 *region = &pCopyBufferToImageInfo->pRegions[r];
++      radv_cuphead_capture_upload(cmd_buffer, src_buffer, dst_image, region);
+       const VkImageAspectFlags aspect_mask = region->imageSubresource.aspectMask;
+       const unsigned bind_idx = dst_image->disjoint ? radv_plane_from_aspect(aspect_mask) : 0;
+ 
+diff --git a/src/amd/vulkan/radv_buffer.c b/src/amd/vulkan/radv_buffer.c
+index b8c0ad1..5cc7ad6 100644
+--- a/src/amd/vulkan/radv_buffer.c
++++ b/src/amd/vulkan/radv_buffer.c
+@@ -9,6 +9,7 @@
+  */
+ 
+ #include "radv_buffer.h"
++#include "radv_cuphead_draw.h"
+ #include "tools/radv_rmv.h"
+ #include "radv_device.h"
+ #include "radv_device_memory.h"
+@@ -27,6 +28,8 @@ radv_destroy_buffer(struct radv_device *device, const VkAllocationCallbacks *pAl
+    struct radv_physical_device *pdev = radv_device_physical(device);
+    struct radv_instance *instance = radv_physical_device_instance(pdev);
+ 
++   radv_cuphead_draw_buffer(device, buffer, false);
++
+    if ((buffer->vk.create_flags & VK_BUFFER_CREATE_SPARSE_BINDING_BIT) && buffer->bo)
+       radv_bo_destroy(device, &buffer->vk.base, buffer->bo);
+ 
+@@ -108,6 +111,7 @@ radv_create_buffer(struct radv_device *device, const VkBufferCreateInfo *pCreate
+    }
+ 
+    *pBuffer = radv_buffer_to_handle(buffer);
++   radv_cuphead_draw_buffer(device, buffer, true);
+    vk_rmv_log_buffer_create(&device->vk, false, *pBuffer);
+    if (buffer->bo)
+       radv_rmv_log_buffer_bind(device, *pBuffer);
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+index b72d0de..fe63c5d 100644
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -10,6 +10,7 @@
+ 
+ #include <sys/system_properties.h>
+ #include "radv_cmd_buffer.h"
++#include "radv_cuphead_draw.h"
+ #include "meta/radv_meta.h"
+ #include "radv_logcat.h"
+ #include "tools/radv_debug_hang.h"
+@@ -14729,6 +14730,9 @@ radv_before_draw(struct radv_cmd_buffer *cmd_buffer, const struct radv_draw_info
+    radv_emit_all_graphics_states(cmd_buffer, info);
+    radv_upload_graphics_shader_descriptors(cmd_buffer);
+ 
++   if (unlikely(radv_cuphead_draw_active))
++      radv_cuphead_draw_capture(cmd_buffer);
++
+    /* One line per draw (log level 2), after state emit so the resolved colour export format
+     * (including epilogs) is shown. */
+    {
+diff --git a/src/amd/vulkan/radv_cuphead_draw.c b/src/amd/vulkan/radv_cuphead_draw.c
+new file mode 100644
+index 0000000..6608b15
+--- /dev/null
++++ b/src/amd/vulkan/radv_cuphead_draw.c
+@@ -0,0 +1,291 @@
++#include "radv_cuphead_draw.h"
++#include <errno.h>
++#include <fcntl.h>
++#include <inttypes.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/mman.h>
++#include <sys/stat.h>
++#include <unistd.h>
++#include "util/os_drm.h"
++#include "util/simple_mtx.h"
++#include "radv_buffer.h"
++#include "radv_cmd_buffer.h"
++#include "radv_descriptor_set.h"
++#include "radv_image_view.h"
++#include "radv_pipeline_graphics.h"
++#include "radv_shader.h"
++#include "winsys/amdgpu/radv_amdgpu_bo.h"
++
++bool radv_cuphead_draw_active;
++static struct {
++   simple_mtx_t lock;
++   char dir[768];
++   struct { struct radv_device *device; struct radv_buffer *buffer; } buffers[4096];
++   struct { struct radv_device *device; struct radv_image_view *view; bool captured; unsigned attempts; } views[1024];
++   uint64_t groups[96][2];
++   unsigned group_count, raw_count;
++   size_t bytes;
++} cd = {.lock = SIMPLE_MTX_INITIALIZER};
++
++static FILE *
++cd_open(const char *name)
++{
++   char path[896];
++   if ((unsigned)snprintf(path, sizeof(path), "%s/%s", cd.dir, name) >= sizeof(path))
++      return NULL;
++   const int fd = open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
++   if (fd < 0)
++      return NULL;
++   FILE *f = fdopen(fd, "wb");
++   if (!f)
++      close(fd);
++   return f;
++}
++
++static bool
++cd_blob(const char *name, const void *data, size_t size)
++{
++   if (!data || !size || size > 8 * 1024 * 1024 || cd.bytes > 32 * 1024 * 1024 - size)
++      return false;
++   FILE *f = cd_open(name);
++   if (!f)
++      return false;
++   cd.bytes += size;
++   const bool complete = fwrite(data, 1, size, f) == size;
++   const int closed = fclose(f);
++   return complete && !closed;
++}
++
++void
++radv_cuphead_draw_init(struct radv_device *device)
++{
++   if (radv_device_physical(device)->info.xclipse_model != AC_XCLIPSE_940)
++      return;
++   const char *off = getenv("CUPHEAD_DRAW_CAPTURE");
++   const char *tmp = getenv("TMPDIR");
++   if ((off && !strcmp(off, "0")) || !tmp || strncmp(tmp, "/data/", 6))
++      return;
++   simple_mtx_lock(&cd.lock);
++   if (!radv_cuphead_draw_active &&
++       (unsigned)snprintf(cd.dir, sizeof(cd.dir), "%s/quasar-cuphead-draw-%ld", tmp, (long)getpid()) < sizeof(cd.dir) &&
++       (!mkdir(cd.dir, 0700) || errno == EEXIST)) {
++      radv_cuphead_draw_active = true;
++      fprintf(stderr, "CUPHEAD_DRAW_READY path=%s capture_only=1 max_groups=96 max_raw=4\n", cd.dir);
++   }
++   simple_mtx_unlock(&cd.lock);
++}
++
++void
++radv_cuphead_draw_buffer(struct radv_device *device, struct radv_buffer *buffer, bool add)
++{
++   if (!radv_cuphead_draw_active || radv_device_physical(device)->info.xclipse_model != AC_XCLIPSE_940)
++      return;
++   simple_mtx_lock(&cd.lock);
++   for (unsigned i = 0; i < ARRAY_SIZE(cd.buffers); i++) {
++      if ((add && !cd.buffers[i].buffer) || (!add && cd.buffers[i].buffer == buffer)) {
++         cd.buffers[i].device = add ? device : NULL;
++         cd.buffers[i].buffer = add ? buffer : NULL;
++         break;
++      }
++   }
++   simple_mtx_unlock(&cd.lock);
++}
++
++void
++radv_cuphead_draw_view(struct radv_device *device, struct radv_image_view *view, bool add)
++{
++   if (!radv_cuphead_draw_active || radv_device_physical(device)->info.xclipse_model != AC_XCLIPSE_940)
++      return;
++   simple_mtx_lock(&cd.lock);
++   for (unsigned i = 0; i < ARRAY_SIZE(cd.views); i++) {
++      if ((add && !cd.views[i].view) || (!add && cd.views[i].view == view)) {
++         cd.views[i].device = add ? device : NULL;
++         cd.views[i].view = add ? view : NULL;
++         cd.views[i].captured = false;
++         cd.views[i].attempts = 0;
++         break;
++      }
++   }
++   simple_mtx_unlock(&cd.lock);
++}
++
++static uint64_t
++cd_id(const struct radv_shader *shader)
++{
++   uint64_t id = 0;
++   if (shader)
++      memcpy(&id, shader->hash, sizeof(id));
++   return id;
++}
++
++static void
++cd_uniform(struct radv_device *device, FILE *f, const uint32_t *d)
++{
++   const uint64_t mask = (UINT64_C(1) << 48) - 1;
++   const uint64_t va = (d[0] | ((uint64_t)(d[1] & 0xffff) << 32)) & mask;
++   const unsigned size = MIN2(d[2], 4096);
++   if (!size)
++      return;
++   for (unsigned i = 0; i < ARRAY_SIZE(cd.buffers); i++) {
++      const struct radv_buffer *b = cd.buffers[i].buffer;
++      if (!b || cd.buffers[i].device != device || !b->bo || b->bo->is_virtual)
++         continue;
++      const uint64_t base = b->vk.device_address & mask;
++      const uint64_t bo_base = b->bo->va & mask;
++      const struct radv_amdgpu_winsys_bo *bo = radv_amdgpu_winsys_bo(b->bo);
++      if (!bo->cpu_map || va < base || va < bo_base || size > b->vk.size ||
++          va - base > b->vk.size - size || size > b->bo->size || va - bo_base > b->bo->size - size)
++         continue;
++      fprintf(f, "CD_UBO va=%012" PRIx64 " bytes=%u copied=1 words=", va, size);
++      for (unsigned w = 0; w < size / 4; w++) {
++         uint32_t value;
++         memcpy(&value, (const char *)bo->cpu_map + va - bo_base + w * 4, 4);
++         fprintf(f, "%s%08x", w ? "," : "", value);
++      }
++      fprintf(f, "\n");
++      return;
++   }
++   fprintf(f, "CD_UBO va=%012" PRIx64 " bytes=%u copied=0\n", va, size);
++}
++
++static void
++cd_image(struct radv_device *device, FILE *f, const uint32_t *d)
++{
++   for (unsigned i = 0; i < ARRAY_SIZE(cd.views); i++) {
++      const struct radv_image_view *v = cd.views[i].view;
++      if (!v || cd.views[i].device != device || memcmp(d, v->descriptor.plane0_descriptor, 32))
++         continue;
++      const struct radv_image *image = v->image;
++      if (f)
++         fprintf(f, "CD_IMAGE view=%p image=%p format=%u extent=%ux%u mip=%u levels=%u "
++                    "layer=%u layers=%u va=%016" PRIx64 " size=%" PRIu64 " flags=%" PRIu64
++                    " swmode=%u swizzle=%u\n", (void *)v, (void *)image, v->vk.format,
++                 v->extent.width, v->extent.height, v->vk.base_mip_level, v->vk.level_count,
++                 v->vk.base_array_layer, v->vk.layer_count, image->bindings[0].addr,
++                 (uint64_t)image->size, (uint64_t)image->vk.create_flags,
++                 image->planes[0].surface.u.gfx9.swizzle_mode, image->planes[0].surface.tile_swizzle);
++      struct radeon_winsys_bo *base = image->bindings[0].bo;
++      if (cd.raw_count >= 4 || cd.views[i].captured || cd.views[i].attempts >= 16 ||
++          image->vk.format != VK_FORMAT_BC3_UNORM_BLOCK || image->vk.extent.width != 1024 ||
++          image->vk.extent.height != 512 || image->vk.mip_levels != 1 || image->vk.array_layers != 1 ||
++          image->size > 4 * 1024 * 1024 || !base || base->is_virtual || base->size > 64 * 1024 * 1024 ||
++          image->bindings[0].addr < base->va)
++         return;
++      const uint64_t offset = image->bindings[0].addr - base->va;
++      if (offset > base->size || image->size > base->size - offset)
++         return;
++      cd.views[i].attempts++;
++      struct radv_amdgpu_winsys *ws = radv_amdgpu_winsys(device->ws);
++      const struct radv_amdgpu_winsys_bo *bo = radv_amdgpu_winsys_bo(base);
++      bool busy = true;
++      if (ac_drm_bo_wait_for_idle(ws->dev, bo->bo, 0, &busy) || busy)
++         return;
++      union drm_amdgpu_gem_mmap args = {0};
++      args.in.handle = bo->bo_handle;
++      if (drm_ioctl_write_read(ws->fd, DRM_AMDGPU_GEM_MMAP, &args, sizeof(args)))
++         return;
++      void *mapping = mmap(NULL, base->size, PROT_READ, MAP_SHARED, ws->fd, args.out.addr_ptr);
++      if (mapping == MAP_FAILED)
++         return;
++      char name[96];
++      snprintf(name, sizeof(name), "image-%012" PRIx64 "-s%u.bin", image->bindings[0].addr,
++               image->planes[0].surface.tile_swizzle);
++      const bool complete = cd_blob(name, (const char *)mapping + offset, image->size);
++      munmap(mapping, base->size);
++      if (complete) {
++         cd.views[i].captured = true;
++         cd.raw_count++;
++      }
++      fprintf(stderr, "CUPHEAD_DRAW_RAW complete=%d bytes=%" PRIu64 " file=%s idle_checked=1 "
++                      "snapshot_before_submit=1\n", complete, (uint64_t)image->size, name);
++      return;
++   }
++}
++
++void
++radv_cuphead_draw_capture(struct radv_cmd_buffer *cmd)
++{
++   struct radv_device *device = radv_cmd_buffer_device(cmd);
++   if (!radv_cuphead_draw_active || radv_device_physical(device)->info.xclipse_model != AC_XCLIPSE_940)
++      return;
++   const struct radv_shader *ps = cmd->state.shaders[MESA_SHADER_FRAGMENT];
++   const struct radv_shader *vs = cmd->state.shaders[MESA_SHADER_VERTEX];
++   if (!ps)
++      return;
++   const uint64_t pid = cd_id(ps), vid = cd_id(vs);
++   simple_mtx_lock(&cd.lock);
++   unsigned group;
++   for (group = 0; group < cd.group_count; group++)
++      if (cd.groups[group][0] == pid && cd.groups[group][1] == vid)
++         break;
++   FILE *f = NULL;
++   if (group == cd.group_count && group < ARRAY_SIZE(cd.groups)) {
++      cd.groups[group][0] = pid;
++      cd.groups[group][1] = vid;
++      cd.group_count++;
++      char name[96];
++      snprintf(name, sizeof(name), "draw-%02u-%016" PRIx64 ".txt", group, pid);
++      f = cd_open(name);
++      if (f) {
++         const struct radv_dynamic_state *s = &cmd->state.dynamic;
++         const struct radv_rendering_state *r = &cmd->state.render;
++         fprintf(f, "CD_DRAW ps=%016" PRIx64 " vs=%016" PRIx64 " area=%ux%u targets=%u "
++                    "col_format=%08x mask=%08x write_mask=%08x blend=%x blend0=%08x\n",
++                 pid, vid, r->area.extent.width, r->area.extent.height, r->color_att_count,
++                 cmd->state.spi_shader_col_format, cmd->state.cb_shader_mask, s->color_write_mask,
++                 s->color_blend_enable, s->blend_eq.att[0].cb_blend_control);
++         fprintf(f, "CD_VIEWPORT %.9g,%.9g %.9gx%.9g\n", s->vk.vp.viewports[0].x, s->vk.vp.viewports[0].y,
++                 s->vk.vp.viewports[0].width, s->vk.vp.viewports[0].height);
++         for (unsigned stage = 0; stage <= MESA_SHADER_FRAGMENT; stage++) {
++            const struct radv_shader *shader = cmd->state.shaders[stage];
++            if (!shader)
++               continue;
++            const uint64_t sid = cd_id(shader);
++            snprintf(name, sizeof(name), "shader-%016" PRIx64 "-%u.spv", sid, stage);
++            const bool spirv = cd_blob(name, shader->dbg.spirv, shader->dbg.spirv_size);
++            snprintf(name, sizeof(name), "shader-%016" PRIx64 "-%u.bin", sid, stage);
++            cd_blob(name, shader->code, shader->code_size);
++            fprintf(f, "CD_SHADER stage=%u id=%016" PRIx64 " spirv_saved=%d spirv_bytes=%u code_bytes=%u "
++                       "wave=%u vgprs=%u sgprs=%u\n", stage, sid, spirv, shader->dbg.spirv_size,
++                    shader->code_size, shader->info.wave_size, shader->config.num_vgprs, shader->config.num_sgprs);
++         }
++         fprintf(f, "CD_LIMIT recording_snapshot=1 gpu_consumed_contents_not_proven=1\n");
++         fprintf(stderr, "CUPHEAD_DRAW_STATE group=%u ps=%016" PRIx64 " vs=%016" PRIx64 "\n", group, pid, vid);
++      }
++   }
++   const struct radv_descriptor_state *ds = radv_get_descriptors_state(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS);
++   for (unsigned set = 0; set < MAX_SETS; set++) {
++      if (!(ds->valid & (1u << set)) || !ds->sets[set])
++         continue;
++      const struct radv_descriptor_set_header *h = &ds->sets[set]->header;
++      const struct radv_descriptor_set_layout *layout = h->layout;
++      if (!layout || !h->mapped_ptr)
++         continue;
++      for (unsigned b = 0; b < MIN2(layout->binding_count, 128); b++) {
++         const struct radv_descriptor_set_binding_layout *binding = &layout->binding[b];
++         for (unsigned a = 0; a < MIN2(binding->array_size, 8); a++) {
++            const uint64_t offset = (uint64_t)binding->offset + (uint64_t)a * binding->size;
++            const unsigned bytes = MIN2(binding->size, 128);
++            if (offset % 4 || bytes % 4 || offset > h->size || bytes > h->size - offset)
++               continue;
++            const uint32_t *d = h->mapped_ptr + offset / 4;
++            if (f) {
++               fprintf(f, "CD_DESC set=%u binding=%u element=%u type=%u words=", set, b, a, binding->type);
++               for (unsigned w = 0; w < bytes / 4; w++)
++                  fprintf(f, "%s%08x", w ? "," : "", d[w]);
++               fprintf(f, "\n");
++               if (binding->type == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER && bytes >= 16)
++                  cd_uniform(device, f, d);
++            }
++            if (bytes >= 32 && (binding->type == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE ||
++                                binding->type == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER) && (f || cd.raw_count < 4))
++               cd_image(device, f, d);
++         }
++      }
++   }
++   if (f)
++      fclose(f);
++   simple_mtx_unlock(&cd.lock);
++}
+diff --git a/src/amd/vulkan/radv_cuphead_draw.h b/src/amd/vulkan/radv_cuphead_draw.h
+new file mode 100644
+index 0000000..1283196
+--- /dev/null
++++ b/src/amd/vulkan/radv_cuphead_draw.h
+@@ -0,0 +1,13 @@
++#ifndef RADV_CUPHEAD_DRAW_H
++#define RADV_CUPHEAD_DRAW_H
++#include <stdbool.h>
++struct radv_buffer;
++struct radv_cmd_buffer;
++struct radv_device;
++struct radv_image_view;
++extern bool radv_cuphead_draw_active;
++void radv_cuphead_draw_init(struct radv_device *device);
++void radv_cuphead_draw_buffer(struct radv_device *device, struct radv_buffer *buffer, bool add);
++void radv_cuphead_draw_view(struct radv_device *device, struct radv_image_view *view, bool add);
++void radv_cuphead_draw_capture(struct radv_cmd_buffer *cmd_buffer);
++#endif
+diff --git a/src/amd/vulkan/radv_device.c b/src/amd/vulkan/radv_device.c
+index 97b73ef..8b358dd 100644
+--- a/src/amd/vulkan/radv_device.c
++++ b/src/amd/vulkan/radv_device.c
+@@ -31,6 +31,7 @@
+ #include "radv_formats.h"
+ #include "radv_physical_device.h"
+ #include "radv_shader.h"
++#include "radv_cuphead_draw.h"
+ #include "vk_common_entrypoints.h"
+ #include "vk_pipeline_cache.h"
+ #include "vk_util.h"
+@@ -1690,6 +1691,7 @@ radv_CreateDevice(VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *pCr
+ 
+    /* Keep shader info for GPU hangs debugging. */
+    device->keep_shader_info = radv_device_fault_detection_enabled(device) || radv_trap_handler_enabled();
++   radv_cuphead_draw_init(device);
+ 
+    result = radv_device_init_tools(device);
+    if (result != VK_SUCCESS)
+diff --git a/src/amd/vulkan/radv_image_view.c b/src/amd/vulkan/radv_image_view.c
+index 6a3a074..1b75f4e 100644
+--- a/src/amd/vulkan/radv_image_view.c
++++ b/src/amd/vulkan/radv_image_view.c
+@@ -17,6 +17,7 @@
+ #include "radv_formats.h"
+ #include "radv_image.h"
+ #include "radv_image_view.h"
++#include "radv_cuphead_draw.h"
+ 
+ #include "ac_descriptors.h"
+ 
+@@ -802,6 +803,22 @@ radv_CreateImageView(VkDevice _device, const VkImageViewCreateInfo *pCreateInfo,
+ 
+    radv_image_view_init(view, device, pCreateInfo, &(struct radv_image_view_extra_create_info){.from_client = true});
+ 
++   const struct radv_image *image = view->image;
++   const struct radv_physical_device *pdev = radv_device_physical(device);
++   static uint32_t cuphead_views;
++   if (pdev->info.xclipse_model == AC_XCLIPSE_940 && image->vk.format == VK_FORMAT_BC3_UNORM_BLOCK &&
++       image->vk.extent.width == 1024 && image->vk.extent.height == 512 && p_atomic_inc_return(&cuphead_views) <= 160) {
++      const uint32_t *d = view->descriptor.plane0_descriptor;
++      fprintf(stderr, "CUPHEAD_VIEW image=%p view=%p format=%u type=%u mip=%u levels=%u layer=%u layers=%u "
++                      "components=%u,%u,%u,%u descriptor=%08x,%08x,%08x,%08x,%08x,%08x,%08x,%08x\n",
++              (const void *)image, (void *)view, pCreateInfo->format, pCreateInfo->viewType,
++              pCreateInfo->subresourceRange.baseMipLevel, pCreateInfo->subresourceRange.levelCount,
++              pCreateInfo->subresourceRange.baseArrayLayer, pCreateInfo->subresourceRange.layerCount,
++              pCreateInfo->components.r, pCreateInfo->components.g, pCreateInfo->components.b,
++              pCreateInfo->components.a, d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7]);
++   }
++
++   radv_cuphead_draw_view(device, view, true);
+    *pView = radv_image_view_to_handle(view);
+ 
+    return VK_SUCCESS;
+@@ -816,6 +833,7 @@ radv_DestroyImageView(VkDevice _device, VkImageView _iview, const VkAllocationCa
+    if (!iview)
+       return;
+ 
++   radv_cuphead_draw_view(device, iview, false);
+    radv_image_view_finish(iview);
+    vk_free2(&device->vk.alloc, pAllocator, iview);
+ }
+diff --git a/src/amd/vulkan/radv_pipeline.c b/src/amd/vulkan/radv_pipeline.c
+index 00c6d32..0bc9fee 100644
+--- a/src/amd/vulkan/radv_pipeline.c
++++ b/src/amd/vulkan/radv_pipeline.c
+@@ -16,6 +16,7 @@
+ #include "util/u_atomic.h"
+ #include "radv_pipeline_rt.h"
+ #include "radv_shader.h"
++#include "radv_cuphead_draw.h"
+ #include "radv_shader_args.h"
+ #include "vk_pipeline.h"
+ #include "vk_util.h"
+@@ -102,6 +103,7 @@ radv_pipeline_get_shader_key(const struct radv_compiler_info *compiler_info,
+       (flags & VK_PIPELINE_CREATE_2_CAPTURE_STATISTICS_BIT_KHR) || compiler_info->debug.capture_shader_stats;
+    key.keep_executable_info =
+       (flags & VK_PIPELINE_CREATE_2_CAPTURE_INTERNAL_REPRESENTATIONS_BIT_KHR) || compiler_info->debug.capture_shaders;
++   key.keep_executable_info |= compiler_info->hw.xclipse940 && radv_cuphead_draw_active;
+ 
+    if (flags & VK_PIPELINE_CREATE_2_DISABLE_OPTIMIZATION_BIT)
+       key.optimisations_disabled = 1;
+diff --git a/src/amd/vulkan/radv_pipeline_graphics.c b/src/amd/vulkan/radv_pipeline_graphics.c
+index ae5e86b..525ac5e 100644
+--- a/src/amd/vulkan/radv_pipeline_graphics.c
++++ b/src/amd/vulkan/radv_pipeline_graphics.c
+@@ -34,6 +34,7 @@
+ #include "radv_pipeline_binary.h"
+ #include "radv_pipeline_cache.h"
+ #include "radv_shader.h"
++#include "radv_cuphead_draw.h"
+ #include "radv_shader_args.h"
+ #include "shader_enums.h"
+ #include "vk_pipeline.h"
+@@ -2277,10 +2278,13 @@ radv_graphics_shaders_nir_to_asm(const struct radv_compiler_info *compiler_info,
+       if (debug[s].dump_shader)
+          simple_mtx_unlock(compiler_info->debug.shader_dump_mtx);
+ 
+-      if (stages[s].key.keep_executable_info && stages[s].spirv.size) {
++      if ((stages[s].key.keep_executable_info || (compiler_info->hw.xclipse940 && radv_cuphead_draw_active)) &&
++          stages[s].spirv.size) {
+          debug[s].spirv = malloc(stages[s].spirv.size);
+-         memcpy(debug[s].spirv, stages[s].spirv.data, stages[s].spirv.size);
+-         debug[s].spirv_size = stages[s].spirv.size;
++         if (debug[s].spirv) {
++            memcpy(debug[s].spirv, stages[s].spirv.data, stages[s].spirv.size);
++            debug[s].spirv_size = stages[s].spirv.size;
++         }
+       }
+ 
+       if (s == MESA_SHADER_GEOMETRY && !stages[s].info.is_ngg) {

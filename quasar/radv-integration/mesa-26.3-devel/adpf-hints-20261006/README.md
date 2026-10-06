@@ -3,6 +3,11 @@
 Aplicar depois de 0001–0032 (base do pacote astc1). Mesa `e1f3f372` / `26.3.0-devel`.
 **IMPLEMENTED / BUILT / NOT DEVICE-TESTED.** Pacote: [perf2](../../../../packages/quasar940-adrenotools/perf2/README.md).
 
+**Revisão 06/10:** lifecycle/inicialização e escopo do ADPF exigiram o
+[0038](../adpf-lifecycle-20261006/README.md), entregue no perf6-r1. O mock
+passou no S926B; serviço real/clocks/FPS continuam NOT TESTED. O texto abaixo
+descreve o 0033 original, não uma aprovação do pacote isolado.
+
 ## Problema que ataca (evidência já registrada)
 
 Medições no S926B com RDR2 rodando ([sessão astc1](../../../../data/devices/SM-S926B/2026-10-05-astc-device-32/live-rdr2-astc1-session.md),
@@ -13,10 +18,12 @@ Medições no S926B com RDR2 rodando ([sessão astc1](../../../../data/devices/S
   pouca carga.
 - Thread principal do jogo: 50% rodando, 47% em `futex_wait_queue` esperando outras threads do jogo;
   as threads de trabalho caem também nos núcleos A520 (cpu0–3, 1,96 GHz).
-- Nenhuma espera de fence/ioctl do sgpu no estado da thread principal: o limite não é a GPU nem o driver.
+- Nenhuma espera de fence/ioctl do sgpu nas amostras da thread principal:
+  sugere CPU/sincronização, mas não exclui custos do driver em outra thread ou janela.
 
-Um jogo nativo resolve isso informando o orçamento de quadro ao Android pelo **ADPF**
-(`APerformanceHint`). Sob Wine/FEX ninguém faz isso. O 0033 faz pelo jogo, dentro do ICD.
+ADPF permite solicitar ajustes de desempenho ao SO; a aceitação e o efeito
+dependem do serviço. O 0033 tenta informar o orçamento pelo ICD, sem ganho
+de FPS comprovado nos pacotes perf.
 
 ## O que o patch faz
 
@@ -29,15 +36,16 @@ Um jogo nativo resolve isso informando o orçamento de quadro ao Android pelo **
   - uma thread auxiliar (`quasar-adpf`, 64 KB de pilha) refaz a escolha a cada 1 s, fora do caminho de
     submit, e só chama `setThreads` quando o conjunto muda;
   - a cada quadro, reporta como duração real o intervalo entre quadros. Alvo padrão: 1/30 s.
-    Quadro atrasado pede mais CPU e coloca as threads nos núcleos grandes (uclamp/EAS do kernel);
-    quadro no prazo para de pedir. Intervalos menores que 2 ms (segunda fence do mesmo present) são
+    O SO decide clocks/posicionamento; não há garantia de núcleo grande.
+    Intervalos menores que 2 ms (segunda fence do mesmo present) são
     ignorados, e maiores que 500 ms (carregamento/pausa) não são reportados;
   - qualquer falha (sem biblioteca, sem serviço, sessão recusada) desliga o recurso no processo e
     imprime **uma** linha `radv: Xclipse ADPF ...` no log do launcher (e no logcat, tag `RADV_ADPF`).
 - `vk_queue.c` (`vk_common_QueueSubmit2`): marca de quadro sob WSI em camadas. O Wrapper do Winlator
   é o WSI do Mesa por cima deste ICD; `wsi_common_queue_present` sinaliza a fence de throttle do
   swapchain com um submit **sem command buffers**, uma vez por present. Submits do jogo sempre têm
-  command buffers. O mesmo ponto alimenta o instrumento `RADV_XCLIPSE_PERF`, que antes só contava
+  command buffers na assinatura observada; **a detecção é heurística**, pois
+  submits vazios com fence também podem vir do app. O mesmo ponto alimenta o instrumento `RADV_XCLIPSE_PERF`, que antes só contava
   quadros no caminho Android nativo e sob o Wrapper mostrava 0 FPS.
 - `radv_android.c`: mesma marca no `QueueSignalReleaseImageANDROID` (caminho Android nativo).
 

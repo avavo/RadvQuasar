@@ -1,5 +1,21 @@
 # `packages/` — on-device test packages
 
+Active package: [perf-restored](quasar940-adrenotools/perf-restored/README.md),
+0001–0029 plus 0033–0039. Performance restored at the user's explicit request;
+recent BCn/ASTC 0030–0032 and diagnostic addons remain excluded. Identity
+fixes kept. Cuphead title/tutorial screenshots are clean and gameplay was
+confirmed correct by the user; exhaustive validation remains pending.
+Rollback29 failed visually by user report.
+FEX/container settings were not changed. Other packages remain historical.
+
+Disabled experimental candidate: [perf6-r2](quasar940-adrenotools/perf6-r2/README.md)
+(0001–0039). Name-based legacy BCn routing fixed in the native reproducer;
+24 BC1–BC3 pairs match Samsung exactly. **Cuphead still fails visually in r2.**
+[cuphead-upload1](quasar940-adrenotools/cuphead-upload1/README.md) is a bounded
+upload-capture diagnostic, not a new visual fix.
+[Package index](quasar940-adrenotools/README.md) separates the
+geom8 native baseline, failed perf1 experiment and opt-in ASTC control.
+
 - [`quasar940-adrenotools/`](quasar940-adrenotools/README.md) — active metadata
   and delivery index: production 0022, **v0.2.3 / visual5** (0022 + 0023 hang +
   0024 BCn driverID; validated in Cuphead), **v0.2.5-geom2** (visual5 + revised 0025;

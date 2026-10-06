@@ -1,5 +1,11 @@
 # Scripts ativos
 
+Perfil atual: [perf-restored](../../packages/quasar940-adrenotools/perf-restored/README.md),
+verificar com `verify-mesa-series.py --profile perf-restored`. O empacotador
+assume `perf-restored`: desempenho/identidade mantidos, BCn/ASTC e addons fora.
+Outras variantes permanecem históricas e explícitas. Não executar sondas GPU
+com o jogo aberto.
+
 Prefixos ordenam build, execução, coleta e análise sem mudar entrypoints.
 Novos builds usam `quasar/build-*`, ignorados; não sobrescrever sessão antiga.
 
@@ -14,7 +20,11 @@ Novos builds usam `quasar/build-*`, ignorados; não sobrescrever sessão antiga.
 | repository-audit.py | Inventário e links, sem aparelho |
 | test-astc-pack.py / test-astc-policy.py | Encoder/packer GLSL compartilhado em C++ + decoder oficial Arm; compila funções reais de rota/swizzle em C. Não prova GPU |
 | build-astc-probe.ps1 / run-astc-device.sh | Controle ASTC nativo para o 940; execução futura recusa jogo e para na primeira falha/timeout/mudança SGPU |
-| build-astc-package.ps1 | ZIP astc1 com replay 32 e licença; sem bibliotecas de Wrapper/layer externa, ASTC opt-in |
+| build-astc-package.ps1 | Default perf-restored/replay36: 0001–0029 + 0033–0039, sem BCn/ASTC 0030–0032/addons. Variantes históricas explícitas; sem Wrapper/layer externa |
+| build-adpf-lifecycle-test.ps1 | C real ADPF com mock de libandroid; concorrência/teardown sem Vulkan/submit/GPU nem hints reais |
+| verify-mesa-series.py | Default 22; `--through 39` verifica perf6-r2 inteiro, sem compilar ou executar GPU |
+| run-cuphead-name-ab.sh | A/B de seleção BC1–BC3 por nome com a camada instalada; r1/r2/stock, legacy/core, recusa jogo aberto/alias KHR e para se os contadores GPU mudarem |
+| build-cuphead-a8-probe.ps1 / run-cuphead-a8-ab.sh | A8/R8 até 2048×2048, upload core; build manifest e guarda de processo/contadores, sem inferir PASS do jogo |
 | run-geometry-device.sh | Dez casos do 0025; recusa jogos e para em timeout/mudança dos contadores GPU completos |
 | run-bcn-emulated-device.sh | ICD direto, uploads legacy/core/KHR, controle de seis contadores, timeout, recusa jogos; falhas de pixels retornam erro |
 | compare-bcn-capability-regression.py | Classifica somente a expansão de seis formatos da prancha tex_bc; exige CAP antes/depois e preserva células nativas, sem substituir o gabarito |

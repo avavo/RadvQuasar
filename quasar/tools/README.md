@@ -1,5 +1,11 @@
 # Probes e ferramentas
 
+Addons upload/draw retirados da build por pedido do usuário em 06/10.
+Sondas preservam a reprodução histórica; não executá-las com jogo aberto.
+Perfil [perf-restored](../../packages/quasar940-adrenotools/perf-restored/README.md):
+desempenho/identidade mantidos, BCn/ASTC recentes fora. Título do Cuphead limpo
+confirmado; rollback29 FAIL visual relatado. Não é prova causal de FPS/ISA.
+
 Código dos programas; resultados ficam em `data/devices/`. Compilar não prova GPU.
 
 | Grupo | Papel |
@@ -7,12 +13,13 @@ Código dos programas; resultados ficam em `data/devices/`. Compilar não prova 
 | sgpu-*.c / xclipse-sgpu-probe.c | UAPI, BO/VA, submit/fence e clientes compute |
 | vk-*.c | Harness Vulkan de scenes, imagens, descriptors, compute, vertex e memória |
 | radv-icd-probe.c | Carregamento/propriedades do ICD |
+| bcn-layer-name-probe.c | Chama o predicado de identificação Xclipse da biblioteca BCn instalada via dlsym; não carrega ICD nem submete GPU |
 | android-amdgpu-ib-capture.c / sgpu-capture-ioctl.c | Captura/interposição, potencialmente privada |
 | *.py | Análise offline |
 | vk-geom-probe.c | Dez casos XFB/GS/tessellation/DrawAuto/queries do 0025 (geom2 10/10); `fs_scratch`/`scratch_waves` do 0026; `copy_barrier` do 0027 (cópia CP DMA + barreira + draw por N s) |
 | vk-capabilities-probe.c | Consulta API/UUID/lista de extensões no ICD ou loader; contrato de 227, sem submit GPU |
 | vk-stall-probe.c | Controles de fence; `compile` inspeciona pipeline sem submit. `capture`/`capture-compute` exigem bloqueador de CS; `grow` suspenso após reboot sem resultado |
-| vk-bcn-pattern-probe.c | BCn, offsets/mips, image/block copies, arrays/3D/swizzle, float HDR/SNORM e estado; uploads legacy/core/KHR. BC1–BC3 exigem referência Samsung exata; CPU é oracle dos emulados |
+| vk-bcn-pattern-probe.c | BCn, offsets/mips, image/block copies, arrays/3D/swizzle, float HDR/SNORM e estado; uploads legacy/core/KHR. BC1–BC3 exigem referência Samsung exata; CPU é oracle dos emulados. Variante cuphead 1024×512 aceita input privado BC3 de tamanho exato e opt-in BCN_UPLOAD_QUEUE=compute com ownership/semaphore |
 | vk-astc-probe.c | Sampling ASTC 4×4 UNORM de 512 blocos contra readback Arm; compilado, ainda não executado no 940 |
 | vk-bcn-bench.inc | Timestamps GPU: 64 uploads aquecidos ou 256 draws em tiles; mede CPU record/wait separadamente, verifica pixels/guards, não extrapola FPS |
 

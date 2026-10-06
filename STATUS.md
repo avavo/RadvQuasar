@@ -1,12 +1,21 @@
 # Quasar — status resumido
 
-Atualizado em 2026-10-05. A autoridade de navegação vigente é
+Atualizado em 2026-10-06. A autoridade de navegação vigente é
 [docs/current-status.md](docs/current-status.md); a cronologia detalhada é
 [PORT_STATUS.md](PORT_STATUS.md).
 
+**Ativo: [perf-restored](packages/quasar940-adrenotools/perf-restored/README.md)**:
+0001–0029 + 0033–0039. Desempenho recolocado por pedido explícito do usuário;
+BCn/ASTC 0030–0032 e addons retirados, 0024/ID e 0039/nome preservados.
+Replay 36/113 e build PASS; Cuphead título/tutorial limpos capturados, pacote
+confirmado em maps, gameplay correto relatado. Rollback29 FAIL visual relatado.
+FEX/contêiner inalterados; culpado entre 0030–0032 e validação ampla OPEN.
+
 | Área | Estado |
 | --- | --- |
-| Série consolidada | 0001–0022; geom8 proposto chega ao 0031, replay 31/109 PASS |
+| Série consolidada / perfil ativo | Consolidada 0001–0022; perf-restored = 0001–0029 + 0033–0039, replay 36/113 PASS. BCn/ASTC recentes ausentes |
+| **Cuphead/perf6 → perf6-r2 / 0039** | Original e r2 TESTED / FAIL visual. Nome corrigido; BC3/core 16384 pixels errados→0 e 24 pares BC1–BC3 exatos Samsung, mas o jogo continua corrompido mesmo com BC3 nativo. Upload real em investigação; causa restante OPEN |
+| **perf6 → perf6-r1 / 0038** | Concorrência, teardown e escopo ADPF corrigidos. Build, 25 contratos host e lifecycle C no S926B PASS (serviço simulado, GPU=0). Serviço real/jogos/FPS NOT TESTED; não declarar “sem bugs” |
 | Compute próprio | Subconjunto PROVEN; limites fail-closed documentados |
 | Graphics | RADV + ACO; base funcional, não conformidade geral |
 | Hang no Cuphead/S926B | 0023 (proposto) segurou 6 min sem DEVICE_LOST no visual5, sem diag6; causa raiz do RELEASE_MEM perdido não isolada |
@@ -15,7 +24,7 @@ Atualizado em 2026-10-05. A autoridade de navegação vigente é
 | Pacote validado no Cuphead | v0.2.3 / visual5 = 0022 + 0023 + 0024; regressão 220/220, AHB 14/14 |
 | **0.2.5 / geom8** | **geom7 + 0030/0031**; BCn 540/540, geometria 10/10. RDR2 testado pelo usuário: mesmo visual/FPS do lt2. Regressão antiga 219/220: única diferença é a prancha BC ampliada |
 | **FPS / perf1 experimental** | Usuário reproduziu ERR_GFX_STATE: TESTED / FAIL. Causa OPEN; não promover modo 2. Default geom8 permanece modo 1 |
-| **ASTC / 0032 experimental** | Port interno BC4/5 UNORM + BC7 2D compilado; Arm host 2048 blocos e políticas 292/292. Qualidade lossy, descriptor 940/GPU/FPS NOT TESTED. BC6H/SNORM mantêm fallback correto |
+| **ASTC / 0032 experimental** | Arm host 2048 blocos, política 292/292; sampling UNORM 940 4/4 e transcode BC4/5/7 executado. Qualidade não aprovada; sRGB/combinações abertas. Sessão RDR2 não ativou ASTC e forçou BCn no Wrapper |
 | Lt2 vs geom7 / benchmark atual | Relatos: lt2 > geom7, geom8≈lt2; logs salvos. Perfil contemporâneo/FPS final indisponível; causa OPEN |
 | geom3 experimental | Mesmo ICD geom2 + companion BCn opt-in; estado compute 1260/1260, matriz final INCOMPLETE pela queda do ADB, jogos NOT TESTED. [Ativação](packages/quasar940-adrenotools/geom3/README.md) |
 | Fechamento do 0025 | Dois streams e tess+GS grande corrigidos: alinhamento LDS de 8 bytes; 20/20 repetições por caso, sem erros novos GPU |
@@ -26,14 +35,20 @@ Atualizado em 2026-10-05. A autoridade de navegação vigente é
 | visual1–4 | Instrumentos de diagnóstico da bisseção; substituídos pelo visual5 |
 | CTS / estabilidade geral | Não concluídos |
 
-Causa do glitch: a camada BCn e o Wrapper decidem a emulação só pelo driverID e, fora
+Causa do glitch de 03/10: as bibliotecas então testadas decidem a emulação pelo driverID e, fora
 do Samsung, emulam BC1–BC3 de um jeito que quebra o upload do DXVK 2.x. Pendentes para a
 0.2.4: naquela versão BC4–BC7 ainda dependiam da camada antiga, e o alias
 KHR dela causava page fault no stock. O geom8 corrige a emulação interna,
 sem depender dessa camada; validação de jogo ainda pendente.
+Em 06/10, outra camada, baseada em nome, trouxe a mesma classe de corrupção
+ao Cuphead/perf6. [0039 e evidência](data/devices/SM-S926B/2026-10-06-cuphead-name-35/RESULTS.md)
+complementam o 0024; não houve motivo para reverter os fixes nativos BCn/GPU.
 [BCn atual](data/devices/SM-S926B/2026-10-05-bcn-0030-28/RESULTS.md) ·
 [desempenho](data/devices/SM-S926B/2026-10-05-performance-0031-29/RESULTS.md) ·
 [ASTC e limites](data/devices/SM-S926B/2026-10-05-astc-port-31/RESULTS.md).
+
+[Revisão perf6 e validação 0038](data/devices/SM-S926B/2026-10-06-perf6-audit-34/RESULTS.md) ·
+[ASTC no aparelho](data/devices/SM-S926B/2026-10-05-astc-device-32/RESULTS.md).
 
 [Investigação e limites](docs/investigations/cuphead-0.2.3/README.md) ·
 [0025 e evidência](data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md) ·

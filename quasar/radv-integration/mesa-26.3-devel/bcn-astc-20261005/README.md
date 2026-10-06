@@ -1,10 +1,15 @@
 # 0032 — port BCn → ASTC dentro do RADV/Quasar
 
 Aplicar depois de 0001–0031 sobre Mesa `e1f3f372` (`26.3.0-devel`).
-**IMPLEMENTED / NOT PROVEN no 940. Experimental, desligado por padrão.**
+**IMPLEMENTED / PROVEN no subconjunto UNORM exercitado. Experimental, desligado por padrão.**
 Não contém a mudança de esperas do perf1 nem instala um Wrapper externo.
 [Evidência e qualidade](../../../../data/devices/SM-S926B/2026-10-05-astc-port-31/RESULTS.md) ·
 [estudo das fontes](../../../../docs/references/bcn-astc-transcode.md).
+
+[Continuação no aparelho](../../../../data/devices/SM-S926B/2026-10-05-astc-device-32/RESULTS.md):
+sampling UNORM 4/4 e transcode BC4/5/7 executados sem novos contadores;
+perda host prevista confirmada. Qualidade geral não aprovada; o restante
+do escopo continua aberto. O jogo observado não ativou as flags ASTC.
 
 ## Integração
 
@@ -38,7 +43,8 @@ incluem dual-plane para RG independentes, alfa independente e bordas parciais.
 
 `RADV_XCLIPSE_NATIVE_ASTC=1` permite testar **somente** o sampling nativo de
 ASTC 4×4 UNORM/sRGB, sem trocar os planos BC. Os códigos T# 133/161 vieram
-da referência JimVulkan/920: **não há prova no 940 ainda**.
+da referência JimVulkan/920: **133/UNORM passou no controle 4/4; 161/sRGB
+continua NOT TESTED** no 940.
 
 `RADV_XCLIPSE_BC_TRANSCODE_ASTC=1` habilita tanto esse descriptor quanto os
 carriers BC4/5/7 acima. Ausente, vazio, `0` ou qualquer outro valor mantêm
@@ -58,7 +64,8 @@ o erro máximo foi 10/255 em BC4, 37/255 em BC5 e 161–171/255 em BC7.
 Isto não é um teste de texturas do RDR2, mas já impede promover qualidade geral.
 BC6H e SNORM não receberam ASTC: achatar seus valores para RGBA8 seria errado.
 
-Compilação Android, replay e oráculo Arm passaram. Hardware, sRGB no sampler,
+Compilação Android, replay e oráculo Arm passaram; depois sampling UNORM e
+transcode BC4/5/7 foram executados no 940. sRGB no sampler,
 mips/arrays/cópias, estado após meta, qualidade em texturas reais, memória,
 throughput e FPS continuam **NOT TESTED** nesta alteração. Não transferir os
 540 PASS do geom8 para ASTC. Não há fix comprovado do ERR_GFX_STATE do perf1.

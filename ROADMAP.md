@@ -1,14 +1,24 @@
 # Roadmap Quasar
 
-Atualizado em 2026-10-05. Estado vigente em
+Atualizado em 2026-10-06. Estado vigente em
 [docs/current-status.md](docs/current-status.md). Escopo de cada milestone
 não se amplia por resultados recebidos de outros jogos.
 
+**Direção vigente:** [perf-restored](packages/quasar940-adrenotools/perf-restored/README.md),
+0001–0029 + 0033–0039. Desempenho recolocado a pedido explícito do usuário;
+BCn/ASTC 0030–0032 e addons retirados. ID/nome preservados; replay/build PASS,
+título/tutorial limpos capturados e gameplay correto relatado pelo usuário.
+Rollback29 falhou. Preservar esta base; culpado individual e validação ampla
+seguem OPEN, não retomar BCn/ASTC sem reprodução e regressão do Cuphead.
+
 | Marco | Estado | Limite / próximo critério |
 | --- | --- | --- |
+| **perf6-r2 / 0039 Cuphead** | **Causa por nome PROVEN no reproducer; patch/build/24 pares Samsung PASS; jogo FAIL visual** | Restante OPEN com BC3 nativo confirmado. Isolar bytes reais de upload, não promover PASS nativo a correção do jogo. [Evidência](data/devices/SM-S926B/2026-10-06-cuphead-name-35/RESULTS.md) |
+| **perf6-r1 / 0038** | **Lifecycle/concorrência ADPF corrigidos; replay/build/testes PASS** | Mock ADPF no S926B, sem GPU. Serviço real/jogos/FPS e regressão gráfica NOT TESTED. [Auditoria](data/devices/SM-S926B/2026-10-06-perf6-audit-34/RESULTS.md) |
+| **perf2–perf6 / 0033–0037** | **Implementados/compilados, experimentais** | Não promovidos por ganho de FPS; perf6 original tem defeitos estáticos corrigidos no r1 |
 | **geom8 / 0030+0031** | **Sondas BCn PASS, visual/FPS do RDR2 sem melhora relatada frente a lt2** | 540/540 casos nativos; não equivalem a validação de jogo. [Resultados](data/devices/SM-S926B/2026-10-05-bcn-0030-28/RESULTS.md) |
 | **perf1 / FPS** | **TESTED / FAIL no RDR2; ERR_GFX_STATE relatado** | Causa OPEN; modo 2 não promovido. Default geom8 continua modo 1. [Logs](data/devices/SM-S926B/2026-10-05-rdr2-benchmark-geom8-perf1-30/RESULTS.md) |
-| **0032 / ASTC** | **Adaptado no host, experimental opt-in** | BC4/5 UNORM + BC7 2D; BC6H/SNORM fallback. Build/replay/Arm PASS; GPU/FPS NOT TESTED, qualidade adversarial não aprovada. [Escopo](quasar/radv-integration/mesa-26.3-devel/bcn-astc-20261005/README.md) |
+| **0032 / ASTC** | **UNORM nativo 4/4; transcode BC4/5/7 executado, opt-in** | Qualidade não aprovada, sRGB/mips/arrays/estado compute abertos. RDR2 astc1 não ativou ASTC; sem ganho de FPS comprovado. [GPU](data/devices/SM-S926B/2026-10-05-astc-device-32/RESULTS.md) |
 | P5 / P5.2 compute | Fechado no subconjunto | Limites e fail-closed na matriz compute |
 | P6 primeiro triângulo | Comprovado no 940 | História de contexto/register layout preservada |
 | P7 base gráfica e aplicações | Funcional no subconjunto | Jogos/CTS não recebem PASS global |
@@ -26,8 +36,18 @@ não se amplia por resultados recebidos de outros jogos.
 
 ## 0.2.5 — próximos critérios
 
-**Prioridade vigente:** validar ASTC nativo isolado, antes do transcode e jogo;
-comparar qualidade real sem promover o encoder rápido adversarialmente lossy.
+**Prioridade vigente:** corrigir a corrupção restante do Cuphead; perf6-r2
+foi testado e ainda falha. BC3 nativo aparece no log, as dimensões reais
+BC3/A8 passam nos controles simples. Capturar o upload do jogo com o
+[diagnóstico limitado](data/devices/SM-S926B/2026-10-06-cuphead-upload-36/RESULTS.md)
+e comparar os mesmos bytes em Samsung/Quasar. O 0039 complementa o ID do
+0024 e corrige a sonda; não resolve sozinho o jogo. Sem reverter fixes GPU
+ou mudar ASTC sem evidência causal.
+Depois, validar ADPF/cache e FPS com defaults conservadores,
+primeiro confirmando aceitação do serviço ADPF e reaproveitamento do cache entre
+aberturas. Só depois A/B de um knob por vez e regressão GPU pertinente. Não
+declarar FPS/estabilidade pelo build ou pelo mock. O controle ASTC UNORM já passou;
+sRGB/combinações e qualidade real ainda faltam, sem promover o encoder lossy.
 BC6H/SNORM corretos ficam em fallback. A/B geom8/perf1 já foi feito: geom8≈lt2,
 perf1 FAIL; causa e FPS contemporâneo permanecem abertos. O plano anterior era:
 testar geom8 no mesmo trecho do RDR2 (BCn correto,

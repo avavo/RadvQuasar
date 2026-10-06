@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5-perf6-r1 experimental",
+  "description": "perf6 (0001-0037) + 0038: ADPF lifetime, serialized initialization, joinable worker, session cleanup and 940-only scope. Hang wait mode 1 preserved; ASTC opt-in off. Lifecycle mock-service test passed on S926B; GPU/game/FPS not revalidated.",
+  "author": "Quasar contributors; ASTC source Lee Gao",
+  "packageVersion": "Quasar-v0.2.5-perf6-r1",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

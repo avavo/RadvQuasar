@@ -78,6 +78,11 @@ static VkPhysicalDevice phys;
 static VkDevice dev;
 static VkQueue queue;
 static uint32_t qfam;
+static bool probe_async_upload;
+static VkImageCreateFlags probe_image_create_flags;
+static VkMemoryPropertyFlags probe_image_memory_required;
+static uint32_t probe_upload_family;
+static VkQueue probe_upload_queue;
 static VkCommandPool cpool;
 static VkDescriptorPool dpool;
 static VkDescriptorSetLayout dsl;
@@ -281,7 +286,7 @@ static Img img_new_ex(VkFormat f, uint32_t w, uint32_t h, uint32_t d, uint32_t m
     Img im = {.fmt = f, .w = w, .h = h, .d = d, .mips = mips, .layers = layers, .samples = s,
               .aspect = fmt_aspects(f)};
     VkImageCreateInfo ci = {.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
-        .flags = kind == IMG_CUBE ? VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT : 0,
+        .flags = probe_image_create_flags | (kind == IMG_CUBE ? VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT : 0),
         .imageType = kind == IMG_3D ? VK_IMAGE_TYPE_3D : VK_IMAGE_TYPE_2D, .format = f,
         .extent = {w, h, d}, .mipLevels = mips, .arrayLayers = layers, .samples = s,
         .tiling = VK_IMAGE_TILING_OPTIMAL, .usage = usage,
@@ -289,7 +294,7 @@ static Img img_new_ex(VkFormat f, uint32_t w, uint32_t h, uint32_t d, uint32_t m
     VkMemoryRequirements req;
     VKC(vkCreateImage(dev, &ci, NULL, &im.img));
     vkGetImageMemoryRequirements(dev, im.img, &req);
-    im.mem = mem_alloc(req, 0, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+    im.mem = mem_alloc(req, probe_image_memory_required, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
     VKC(vkBindImageMemory(dev, im.img, im.mem, 0));
     VkImageViewCreateInfo vi = {.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
         .image = im.img,
@@ -2590,6 +2595,13 @@ static void init_vulkan(const char *driver)
     for (uint32_t i = 0; i < nq && qfam == ~0u; i++)
         if (qf[i].queueFlags & VK_QUEUE_GRAPHICS_BIT) qfam = i;
     if (qfam == ~0u) { printf("FAIL no graphics queue\n"); exit(1); }
+    if (probe_async_upload) {
+        probe_upload_family = ~0u;
+        for (uint32_t i = 0; i < nq && probe_upload_family == ~0u; i++)
+            if ((qf[i].queueFlags & VK_QUEUE_COMPUTE_BIT) && !(qf[i].queueFlags & VK_QUEUE_GRAPHICS_BIT))
+                probe_upload_family = i;
+        if (probe_upload_family == ~0u) { printf("SKIP no dedicated compute queue\n"); exit(3); }
+    }
 
     VkPhysicalDeviceFeatures have;
     vkGetPhysicalDeviceFeatures(phys, &have);
@@ -2610,10 +2622,14 @@ static void init_vulkan(const char *driver)
            feats.depthBiasClamp, feats.samplerAnisotropy, feats.textureCompressionBC);
 
     const float prio = 1.0f;
-    VkDeviceQueueCreateInfo qi = {.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
-                                  .queueFamilyIndex = qfam, .queueCount = 1, .pQueuePriorities = &prio};
-    VkDeviceCreateInfo dci = {.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, .queueCreateInfoCount = 1,
-                              .pQueueCreateInfos = &qi, .pEnabledFeatures = &feats,
+    VkDeviceQueueCreateInfo qi[2] = {
+        {.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
+         .queueFamilyIndex = qfam, .queueCount = 1, .pQueuePriorities = &prio},
+        {.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
+         .queueFamilyIndex = probe_upload_family, .queueCount = 1, .pQueuePriorities = &prio}};
+    VkDeviceCreateInfo dci = {.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
+                              .queueCreateInfoCount = probe_async_upload ? 2 : 1,
+                              .pQueueCreateInfos = qi, .pEnabledFeatures = &feats,
                               .pNext = probe_device_features,
                               .enabledExtensionCount = probe_device_extension_count,
                               .ppEnabledExtensionNames = probe_device_extensions};
@@ -2621,6 +2637,7 @@ static void init_vulkan(const char *driver)
 #define LOADD(n) n = (PFN_##n)vkGetDeviceProcAddr(dev, #n); if (!n) { printf("FAIL missing %s\n", #n); exit(1); }
     DEV_FUNCS(LOADD)
     vkGetDeviceQueue(dev, qfam, 0, &queue);
+    if (probe_async_upload) vkGetDeviceQueue(dev, probe_upload_family, 0, &probe_upload_queue);
 
     VkCommandPoolCreateInfo pci = {.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO, .queueFamilyIndex = qfam};
     VKC(vkCreateCommandPool(dev, &pci, NULL, &cpool));

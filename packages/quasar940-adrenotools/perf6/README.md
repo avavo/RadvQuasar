@@ -1,5 +1,16 @@
 # perf6 — perf5 + revisão de memória (0037), experimental
 
+**Revisado em 2026-10-06:** este ZIP original permanece preservado, mas não
+está livre de bugs. A auditoria encontrou lifecycle/concorrência e escopo
+do ADPF herdado do 0033; corrigidos no [perf6-r1](../perf6-r1/README.md).
+[Achados e testes](../../../data/devices/SM-S926B/2026-10-06-perf6-audit-34/RESULTS.md).
+
+**Atualização de jogo:** Cuphead neste pacote original está **TESTED / FAIL visual**
+no Winlator vanilla. ID Samsung forçado não resolveu: a camada BCn instalada
+seleciona pelo nome Xclipse, que faltava na identidade Quasar. O
+[perf6-r2](../perf6-r2/README.md) complementa o 0024 sem alterar shaders/BCn nativo;
+[A/B causal e controles](../../../data/devices/SM-S926B/2026-10-06-cuphead-name-35/RESULTS.md).
+
 `AMD_RADV_Quasar_v0.2.5_perf6.zip` = [perf5](../perf5/README.md) +
 [0037 memória](../../../quasar/radv-integration/mesa-26.3-devel/memory-path-20261006/README.md).
 
@@ -14,4 +25,4 @@ Winlator apaga o `usr/tmp` a cada início). Também passa a mostrar no log as re
 
 Linhas novas no log do launcher: `radv: Xclipse shader cache dir=...` e, se houver,
 `radv: Xclipse MEMGUARD refused ...`. A primeira abertura compila tudo; as seguintes reaproveitam.
-Knobs: os mesmos do perf5. **Não testado no aparelho.**
+Knobs: os mesmos do perf5. **Cuphead testado: FAIL visual; demais jogos/FPS não aprovados.**

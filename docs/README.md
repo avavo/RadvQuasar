@@ -1,11 +1,19 @@
 # Documentação Quasar
 
+**Estado vigente: [perf-restored](../packages/quasar940-adrenotools/perf-restored/README.md).**
+Desempenho recolocado, BCn/ASTC 0030–0032 e addons fora, identidade preservada.
+Título do Cuphead limpo em captura e driver confirmado; validação ampla pendente.
+Entradas de pacotes anteriores abaixo preservam o histórico, não a composição atual.
+
 Este diretório concentra informação vigente e índices. Relatos antigos ficam
 em `archive/documentation/`, separados da leitura do dia a dia.
 
 | Procurando | Entrada |
 | --- | --- |
 | Estado vigente | [current-status](current-status.md) |
+| Cuphead/perf6 retornou / candidato perf6-r2 | [0039 e A/B causal](../data/devices/SM-S926B/2026-10-06-cuphead-name-35/RESULTS.md), [pacote](../packages/quasar940-adrenotools/perf6-r2/README.md) |
+| Perf6 revisado / perf6-r1 | [Auditoria e resultados](../data/devices/SM-S926B/2026-10-06-perf6-audit-34/RESULTS.md), [pacote](../packages/quasar940-adrenotools/perf6-r1/README.md) |
+| ASTC testado no 940, qualidade ainda aberta | [Controle UNORM/transcode e limites](../data/devices/SM-S926B/2026-10-05-astc-device-32/RESULTS.md) |
 | Geom8 / BCn interno corrigido | [0030/0031](../quasar/radv-integration/mesa-26.3-devel/bcn-decode-20261005/README.md), [540 casos](../data/devices/SM-S926B/2026-10-05-bcn-0030-28/RESULTS.md) |
 | FPS / perf1 experimental | [Medições e limites](../data/devices/SM-S926B/2026-10-05-performance-0031-29/RESULTS.md), [A/B separado](../packages/quasar940-adrenotools/perf1/README.md) |
 | Lt2 com mais FPS que geom7 | [Diferenças do guard e marcadores; causa ainda OPEN](investigations/rdr2-vulkan/geom7-vs-lt2.md) |

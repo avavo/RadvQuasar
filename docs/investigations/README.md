@@ -1,5 +1,12 @@
 # Investigações
 
+**06/10: addons Cuphead upload/draw retirados pelo usuário.** Perfil ativo
+[perf-restored](../../packages/quasar940-adrenotools/perf-restored/README.md):
+desempenho/identidade recolocados, BCn/ASTC 0030–0032 continuam fora.
+Título limpo confirmado em screenshot e pacote em maps; usuário relatou solução.
+Qual dos três patches causava a regressão e validação ampla permanecem OPEN.
+Não promover PASS de sonda a correção do jogo nem retomar ASTC indiscriminadamente.
+
 Investigações são separadas por objetivo e mantêm hipóteses, A/B, resultados
 e limites junto dos links para evidência. Código/patches continuam no módulo;
 logs e resultados permanecem por dispositivo/sessão.
@@ -18,9 +25,19 @@ logs e resultados permanecem por dispositivo/sessão.
 
 ## Ativa
 
+- **Cuphead/perf6 / seleção BCn por nome:** [0039 e evidência](../../data/devices/SM-S926B/2026-10-06-cuphead-name-35/RESULTS.md).
+  Camada diferente da do Ludashi; ID Samsung não basta. Reproducer corrigido
+  pelo nome Xclipse 940, 24 pares exatos stock; **jogo/r2 ainda FAIL visual**.
+  [Uploads reais e filas](../../data/devices/SM-S926B/2026-10-06-cuphead-upload-36/RESULTS.md)
+  em investigação; não confundir a correção da sonda com a do jogo.
+
+- **Perf6 / perf6-r1 (2026-10-06):** [auditoria e correção ADPF](../../data/devices/SM-S926B/2026-10-06-perf6-audit-34/RESULTS.md).
+  Lifecycle/concorrência corrigidos; teste C no S926B com mock PASS. GPU/jogo/FPS não revalidados.
+
 - **BCn → ASTC experimental:** [0032](../../quasar/radv-integration/mesa-26.3-devel/bcn-astc-20261005/README.md),
   [pesquisa Lee/GameNative/Winlator Mali](../references/bcn-astc-transcode.md).
-  Host adaptado/compilado; qualidade adversarial não aprovada e hardware/FPS NOT TESTED.
+  [Sampling UNORM 940 4/4 e transcode executado](../../data/devices/SM-S926B/2026-10-05-astc-device-32/RESULTS.md);
+  qualidade adversarial não aprovada, combinações/FPS em aberto.
 
 - **BCn geom8 / FPS:** [0030/0031](../../quasar/radv-integration/mesa-26.3-devel/bcn-decode-20261005/README.md),
   [540 casos BCn](../../data/devices/SM-S926B/2026-10-05-bcn-0030-28/RESULTS.md),
@@ -31,10 +48,10 @@ logs e resultados permanecem por dispositivo/sessão.
 - **0.2.5 — geometria/compatibilidade:** [0025](../../quasar/radv-integration/mesa-26.3-devel/geometry-ngg-only-20261004/README.md),
   [sondas e limites](../../data/devices/SM-S926B/2026-10-04-geometry-0025-closure-16/RESULTS.md).
   Geom2: 9/9 DXVK, 10/10 geometria, 220/220 Quasar; jogos locais não testados nesta rodada.
-- **RDR2 desempenho / perf2 (2026-10-06):** [mapa de desempenho e otimizações](rdr2-vulkan/performance-map-20261006.md):
+- **RDR2 desempenho / perf2–perf6 (2026-10-06):** [mapa de desempenho e otimizações](rdr2-vulkan/performance-map-20261006.md):
   0033 ADPF (driver informa orçamento de quadro e threads críticas ao Android), FEX 2609 + DiskCache,
   `vk-alu-bench` para regras de ISA. Compilado; não testado no aparelho.
-- **RDR2 geom8 × perf1 (logs):** [queda do geom8 = áudio do launcher; erro do perf1 sem contador SGPU; candidatos de FPS](../../data/devices/SM-S926B/2026-10-05-rdr2-benchmark-geom8-perf1-30/RESULTS.md).
+- **RDR2 geom8 × perf1 (logs):** [SIGSEGV de áudio registrado; erro do perf1 sem primeiro VkResult causal, janela GPU incompleta](../../data/devices/SM-S926B/2026-10-05-rdr2-benchmark-geom8-perf1-30/RESULTS.md).
 - [RDR2 / Vulkan — capturas e correções](rdr2-vulkan/README.md): falhas locais
   em geom2–6; 0026–0029 isolados, diagnóstico equivalente ao geom7 rodou 18 min
   sem erro GPU. Visual/FPS continuam em investigação, CTS não inferido.

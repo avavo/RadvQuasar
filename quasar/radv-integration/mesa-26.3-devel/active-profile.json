@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "name": "perf-restored",
+  "base": "e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35",
+  "mesa": "26.3.0-devel",
+  "through": 39,
+  "patch_numbers": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 33, 34, 35, 36, 37, 38, 39],
+  "disabled_patches": [30, 31, 32],
+  "diagnostic_addons": [],
+  "reason": "User explicitly requested restoring performance changes while keeping recent BCn/ASTC and diagnostics removed. Preserve driver identity fixes 0024 and 0039.",
+  "game_verified": false,
+  "game_verified_scope": ["title screenshot", "tutorial screenshot", "user gameplay confirmation"],
+  "game_result": "TESTED / PASS visual in captured title/tutorial and user gameplay report; exhaustive scenarios NOT TESTED",
+  "game_result_evidence": "data/devices/SM-S926B/2026-10-06-cuphead-upload-36/RESULTS.md"
+}

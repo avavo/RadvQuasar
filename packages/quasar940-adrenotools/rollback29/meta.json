@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5 rollback29",
+  "description": "User-requested return to exact geom7 source: 0001-0029 only. No 0030-0039 BCn/ASTC/performance/ADPF experiments or diagnostic addons. Game validation pending; not a claimed visual fix.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-rollback29",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

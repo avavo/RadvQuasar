@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5-perf6-r2 experimental",
+  "description": "perf6-r1 + 0039: identify the device as Quasar Xclipse 940 for name-based legacy BCn layers. Samsung driverID under Wrapper retained. Wait mode 1; ASTC off. Cuphead validation required.",
+  "author": "Quasar contributors; ASTC source Lee Gao",
+  "packageVersion": "Quasar-v0.2.5-perf6-r2",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

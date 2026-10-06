@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5 Cuphead upload2 diagnostic",
+  "description": "perf6-r2 + bounded BC3 source capture and image/view metadata. No GPU/shader/sync changes. Diagnostic, not a visual fix; private game bytes in TMPDIR.",
+  "author": "Quasar contributors; ASTC source Lee Gao",
+  "packageVersion": "Quasar-v0.2.5-cuphead-upload2",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

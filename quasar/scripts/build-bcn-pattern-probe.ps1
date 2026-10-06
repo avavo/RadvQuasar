@@ -21,6 +21,7 @@ foreach ($shader in @('fstri.vert','tex.frag','bcn-state.comp','bcn-array.frag',
     if ($LASTEXITCODE) { throw 'Shader compilation failed' }
 }
 $inputs=@($PSCommandPath,$source,(Join-Path $repo 'quasar\tools\vk-scenes.c'),
+    (Join-Path $repo 'quasar\tools\vk-async-upload.inc'),
     (Join-Path $repo 'quasar\tools\vk-bcn-state.inc'),
     (Join-Path $repo 'quasar\tools\vk-bcn-bench.inc'),
     (Join-Path $repo 'quasar\tests\graphics\scenes\bcn-state.comp'),

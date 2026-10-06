@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5 performance restored",
+  "description": "0001-0029 plus performance 0033-0038 and identity 0039. No recent BCn/ASTC 0030-0032 or upload/draw diagnostics. Cuphead validation pending; not a claimed visual fix.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-perf-restored",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

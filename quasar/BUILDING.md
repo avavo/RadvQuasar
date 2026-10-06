@@ -1,5 +1,16 @@
 # Quasar — build e validação
 
+## Perfil ativo — perf-restored (2026-10-06)
+
+Usar [perf-restored](../packages/quasar940-adrenotools/perf-restored/README.md):
+0001–0029 + 0033–0039, sem BCn/ASTC 0030–0032 ou addons. Verificar com
+`scripts/verify-mesa-series.py --profile perf-restored` antes de empacotar;
+`scripts/build-astc-package.ps1` assume `perf-restored` por padrão.
+Não usar `--through 39` para essa combinação: incluiria os patches retirados.
+Replay 36/113 e build 163/163 PASS; Cuphead título limpo confirmado em screenshot
+e driver carregado confirmado em maps. Regressão nativa desta combinação não
+executada com o jogo aberto. Guias abaixo são reproduções históricas.
+
 Código ativo em `quasar/`; os comandos abaixo relativos ao módulo devem ser
 executados a partir dessa pasta. Builds e relatórios datados mantêm seus nomes
 históricos em `../archive/radv-xclipse940/build-*` e `../data/devices/`.
@@ -524,6 +535,14 @@ submit opt-in. Use diretórios novos. Dependências, hashes, comandos exatos e
 resultados no S926B estão no [relatório NIR](../data/devices/SM-S926B/2026-09-08-nir-gpu-01/RESULTS.md).
 
 ## ASTC experimental, validação host
+
+Para o candidato [perf6-r1](../packages/quasar940-adrenotools/perf6-r1/README.md),
+aplicar 0033–0038 após a base ASTC, na ordem versionada. Replay:
+`python quasar/scripts/verify-mesa-series.py <mesa> <output.json> --through 38`.
+Mesmo alvo Android; `build-astc-package.ps1 -DriverSo <so> -Replay <json>
+-Output <new-dir> -Variant perf6-r1` exige replay 38 e gera identidade distinta.
+`build-adpf-lifecycle-test.ps1 -MesaSource <mesa> -Output <new-dir>` gera teste
+sem GPU/serviço real. [Resultados e limites](../data/devices/SM-S926B/2026-10-06-perf6-audit-34/RESULTS.md).
 
 O [0032](radv-integration/mesa-26.3-devel/bcn-astc-20261005/README.md) é aplicado
 depois de 0031 e acrescenta `BC_OUT_ASTC` ao build de shaders. Compile o mesmo

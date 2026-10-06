@@ -1,5 +1,11 @@
 # 0024 (PROPOSTO) — driverID Samsung sob o Wrapper do Winlator
 
+**Limite constatado em 06/10:** a camada BCn do Winlator vanilla testado usa
+nome, não driverID. O 0024 continua preservado, mas sozinho não basta para
+essa biblioteca. [0039](../wrapper-device-name-20261006/README.md) acrescenta
+Xclipse 940 ao nome. O relatório abaixo descreve a pilha Ludashi de 03/10;
+não generalizar seu predicado para todas as versões de camada/launcher.
+
 Aplicar depois de 0001–0023 sobre Mesa `e1f3f372`. Um arquivo, `radv_physical_device.c`.
 Só atua no Xclipse 940.
 

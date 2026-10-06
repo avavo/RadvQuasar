@@ -1,14 +1,24 @@
 # Pacotes Quasar adrenotools
 
-Atualizado em 2026-10-05. Cada pasta versiona metadados/instruções; ZIP/SO
+**Ativo: [perf-restored](perf-restored/README.md)**: 0001–0029 + 0033–0039,
+desempenho recolocado; BCn/ASTC 0030–0032 e addons fora. ID/nome preservados,
+replay/build PASS; título/tutorial do Cuphead limpos capturados e gameplay
+correto relatado. Validação ampla e culpado individual continuam OPEN.
+Rollback29 FAIL visual relatado pelo usuário; outras composições são histórico.
+
+Atualizado em 2026-10-06. Cada pasta versiona metadados/instruções; ZIP/SO
 de build não devem entrar automaticamente no Git. Importar um ZIP e selecionar
 o driver são ações distintas da sua existência em Downloads.
 
 | Variante | Papel / estado | Referência |
 | --- | --- | --- |
+| cuphead-upload1 DIAGNOSTIC | r2 + captura limitada de quatro uploads BC3 1024×512. Sonda de captura PASS; não fix visual | [Guia](cuphead-upload1/README.md) / [evidência](../../data/devices/SM-S926B/2026-10-06-cuphead-upload-36/RESULTS.md) |
+| **perf6-r2 EXPERIMENTAL** | r1 + 0039: identificação Xclipse 940 para camada BCn antiga por nome. A/B BC3/core corrigido; 24 pares exatos Samsung. **Cuphead/r2 TESTED / FAIL visual** | [Guia](perf6-r2/README.md) / [evidência](../../data/devices/SM-S926B/2026-10-06-cuphead-name-35/RESULTS.md) |
+| **perf6-r1 EXPERIMENTAL** | Perf6 + 0038: lifecycle/concorrência/escopo ADPF. Replay 38/114, build e lifecycle C com mock no S926B PASS; serviço real/GPU/jogos/FPS não revalidados | [Guia](perf6-r1/README.md) / [auditoria](../../data/devices/SM-S926B/2026-10-06-perf6-audit-34/RESULTS.md) |
+| perf2–perf6 EXPERIMENTAL | Série 0033–0037. Perf6 original FAIL visual no Cuphead/vanilla; r1 corrige ADPF e r2 acrescenta identificação por nome. Artifacts anteriores preservados | [perf2](perf2/README.md), [perf3](perf3/README.md), [perf4](perf4/README.md), [perf5](perf5/README.md), [perf6](perf6/README.md) |
 | **geom8 / v0.2.5** | **Geom7 + 0030/0031:** sondas BCn 540/540; geometria 10/10. Usuário testou RDR2: visual/FPS igual a lt2; não PASS geral de jogo. Esperas seguras mantidas | [Guia](geom8/README.md) / [BCn](../../data/devices/SM-S926B/2026-10-05-bcn-0030-28/RESULTS.md) |
 | **perf1 EXPERIMENTAL** | Geom8, espera modo 2. RDR2 TESTED / FAIL, ERR_GFX_STATE relatado; não promover | [A/B](perf1/README.md) / [logs](../../data/devices/SM-S926B/2026-10-05-rdr2-benchmark-geom8-perf1-30/RESULTS.md) |
-| **astc1 EXPERIMENTAL** | Geom8 + 0032, ASTC opt-in BC4/5 UNORM + BC7 2D. Host PASS, GPU/FPS/qualidade NOT PROVEN; BC6H/SNORM fallback | [Guia](astc1/README.md) |
+| **astc1 EXPERIMENTAL** | Geom8 + 0032, ASTC opt-in. Sampling UNORM 940 4/4, transcode executado com perda prevista; qualidade não aprovada. RDR2 observado não ativou ASTC | [Guia](astc1/README.md) / [GPU](../../data/devices/SM-S926B/2026-10-05-astc-device-32/RESULTS.md) |
 | geom7 / 0029 | Sem CP DMA shader prefetch; RDR2 18 min sem erro GPU no diagnóstico equivalente, visual/FPS abertos | [Guia](geom7/README.md) / [resultado](../../data/devices/SM-S926B/2026-10-05-rdr2-dispatch-26/RESULTS.md) |
 | rdr2-lt2 / histórico de FPS maior | Base geom7 + recorder/marcadores e guard WAIT_AVAILABLE; não é só logging, nem benchmark pareado | [Guia](rdr2-lt2/README.md) / [comparação](../../docs/investigations/rdr2-vulkan/geom7-vs-lt2.md) |
 | geom6 / 0028 | Espera antes de liberar preâmbulos substituídos; hang do jogo persistiu | [Guia](geom6/README.md) / [resultado](../../data/devices/SM-S926B/2026-10-05-rdr2-preamble-0028-25/RESULTS.md) |

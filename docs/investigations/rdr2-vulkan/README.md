@@ -1,12 +1,18 @@
 # RDR2 / Vulkan — investigação do ERR_GFX_STATE
 
-Atualizado em 2026-10-05. O usuário reproduziu localmente no S926B/geom2,
+Atualizado em 2026-10-06. O usuário reproduziu localmente no S926B/geom2,
 na entrada do gameplay após as cutscenes do primeiro save. A captura de
 2026-10-04 foi salva sem alterar o jogo. O erro é um sintoma genérico; a
 sequência abaixo documenta os bugs isolados e seus limites, não um diagnóstico
 pelo nome da janela.
 
-**Estado mais recente:** geom7 incorpora 0026–0029; o diagnóstico equivalente
+**Candidato mais recente:** [perf6-r1 / auditoria](../../../data/devices/SM-S926B/2026-10-06-perf6-audit-34/RESULTS.md),
+0001–0038. Lifecycle/concorrência ADPF corrigidos, build/replay e mock no S926B
+PASS; serviço real/jogo/FPS não revalidados. [Mapa 0033–0037](performance-map-20261006.md).
+ASTC nativo UNORM passou controles, mas na sessão de RDR2 observada as flags
+estavam ausentes e o Wrapper forçava BCn: não era teste do transcode interno.
+
+**Base anterior:** geom7 incorpora 0026–0029; o diagnóstico equivalente
 passou 18 min sem erro GPU. Geom8 acrescenta BCn interno corrigido (540 casos
 nativos PASS) e otimização do decoder. Artefatos restantes/FPS no RDR2 ainda
 permanecem abertos após relato geom8≈lt2. Perf1 separa redução de esperas e

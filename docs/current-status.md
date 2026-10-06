@@ -1,7 +1,15 @@
 # Estado vigente do Quasar
 
-Atualizado em 2026-10-05. Resumo de continuidade; marcos em
+Atualizado em 2026-10-06. Resumo de continuidade; marcos em
 [PORT_STATUS](../PORT_STATUS.md). Resultados datados são snapshots de suas execuções.
+
+**Ativo: [perf-restored](../packages/quasar940-adrenotools/perf-restored/README.md)**,
+0001–0029 + 0033–0039. O usuário solicitou recolocar desempenho, mantendo
+BCn/ASTC 0030–0032 e addons fora. 0024/ID e 0039/nome preservados.
+Replay 36/113 e build Android PASS. Cuphead título/tutorial limpos em captura,
+pacote confirmado em maps e gameplay correto relatado. Rollback29 falhou;
+culpado individual entre 0030–0032 e validação ampla permanecem OPEN.
+Nenhuma configuração FEX/contêiner alterada. Outros pacotes são histórico.
 
 ## Base e pacotes
 
@@ -12,9 +20,15 @@ compute restrito, opt-in e fail-closed: [matriz](../quasar/docs/compute-matrix.m
 | Entrega | Composição e limite |
 | --- | --- |
 | Série consolidada | 0001–0022, alvo do verificador padrão |
+| **perf-restored ativo** | 0001–0029 + 0033–0039, desempenho/identidade mantidos e BCn/ASTC recentes fora. Cuphead título/tutorial limpos capturados; gameplay correto relatado. Não é validação exaustiva |
+| rollback29 histórico | 0001–0029; FAIL visual relatado pelo usuário, substituído pelo pedido de restaurar desempenho |
+| **v0.2.5-perf6-r2 experimental** | r1 + 0039, nome Xclipse 940 para camada BCn antiga por nome. Replay 39/114, A/B BC3/core 16384 errados→0, 24 pares BC1–BC3 exatos Samsung. Cuphead/r2 TESTED / FAIL visual; restante OPEN |
+| cuphead-upload1 diagnostic | 0001–0039 + addon privado de upload BC3 1024×512, até quatro capturas CPU por processo. Captura de teste byte-exata; não um fix gráfico |
+| **v0.2.5-perf6-r1 experimental** | perf6 (0001–0037) + 0038 lifecycle/concorrência/escopo ADPF. Replay 38/114, build, 25 contratos host e teste C no S926B PASS; GPU/jogo/FPS não revalidados |
+| v0.2.5-perf2–perf6 experimental | 0033–0037 compilados. Perf6 original: Cuphead TESTED / FAIL visual no vanilla; ADPF corrigido no r1, seleção BCn por nome no r2 |
 | **v0.2.5-geom8** | **geom7 + 0030/0031**; sondas BCn PASS; RDR2, no relato, sem diferença de visual/FPS frente ao lt2; esperas seguras preservadas |
 | **v0.2.5-perf1 experimental** | Mesmo geom8, espera modo 2: RDR2 TESTED / FAIL (ERR_GFX_STATE relatado). Causa OPEN; não promover |
-| **v0.2.5-astc1 experimental** | Geom8 + 0032, ASTC desligado por padrão. Port BC4/5 UNORM + BC7 2D; BC6H/SNORM em fallback. Compilado/replay/Arm host PASS; GPU/FPS NOT TESTED, qualidade não aprovada |
+| **v0.2.5-astc1 experimental** | Geom8 + 0032, ASTC desligado por padrão. Sampling UNORM 940 4/4; transcode BC4/5/7 executa com erro lossy previsto. Qualidade não aprovada. Sessão RDR2 usou Wrapper BCn, não ASTC |
 | v0.2.5-geom7 | 0026 scratch + 0027 PWS + 0028 lifetime + 0029 sem CP DMA prefetch; RDR2 18 min sem erro GPU no diagnóstico equivalente, visual/FPS ainda abertos |
 | v0.2.3 / visual5 | Série + propostas 0023 (hang) e 0024 (BCn/driverID); Cuphead validado no S926B |
 | **v0.2.5-geom2** | **visual5 + 0025 revisado**; sondas PASS; RDR2 local FAIL / ERR_GFX_STATE, causa OPEN |
@@ -27,6 +41,42 @@ Proposta fora da lista padrão não significa ausência do patch no ZIP.
 [pacotes](../packages/quasar940-adrenotools/README.md).
 
 ## Trabalho ativo: BCn corrigido e desempenho
+
+**Cuphead/perf6, 2026-10-06:** o glitch retornou no Winlator vanilla; o log
+confirma ID Samsung forçado, sem melhora. A biblioteca instalada não é a
+do Ludashi: usa `is_xclipse(deviceName)` e carece do hook CopyBufferToImage2.
+O nome Quasar MAGELLAN não contém Xclipse; BC1–BC3 caem na emulação legada.
+0039 acrescenta a identidade real Xclipse 940, preservando 0024, shaders,
+BCn interno e fixes GPU. A/B r1/r2 isolado reproduziu BC3/core wrong=16384→0;
+24 pares nativos BC1–BC3 exatos Samsung, guards e seis contadores estáveis.
+**Cuphead/r2 TESTED / FAIL visual** em duas aberturas. Log de formatos:
+130 BC3 + uma BC1 nativas; o nome corrigido está efetivo, mas não basta.
+BC3 1024×512 exato Samsung e A8 60/60 PASS não reproduzem o erro isoladamente.
+A causa restante é **OPEN**; [captura de upload real](../data/devices/SM-S926B/2026-10-06-cuphead-upload-36/RESULTS.md)
+é diagnóstico, não solução.
+[Causa, evidência e entrega](../data/devices/SM-S926B/2026-10-06-cuphead-name-35/RESULTS.md).
+
+**Revisão de 2026-10-06:** o perf6 não estava comprovadamente sem bugs. O
+[0038](../quasar/radv-integration/mesa-26.3-devel/adpf-lifecycle-20261006/README.md)
+fecha o helper/sessão ADPF no último DestroyDevice, protege a inicialização e
+timestamps, permite recriação e restringe o hook ao 940. O C real passou
+12.800 chamadas concorrentes no S926B com serviço simulado, sem submit/GPU.
+Não é prova de ganho de FPS ou fix do ERR_GFX_STATE.
+[Evidência e pacote](../data/devices/SM-S926B/2026-10-06-perf6-audit-34/RESULTS.md).
+
+O candidato mantém waits modo 1, CBFLUSH all, DELAY_ALU=0 e ASTC off.
+`HANG_WA=2`, CBFLUSH meta/off e DELAY_ALU=1 continuam A/B não promovidos.
+0035 corrige a ausência de dreno no ramo PWS do modo 2; isso não prova que
+explica o erro do perf1, cujo primeiro VkResult causal não foi capturado.
+0037 torna MEMGUARD visível; não prova OOM naquele erro.
+
+Os logs de outubro sugerem limite em cadeia CPU/Wine/FEX e clocks baixos,
+mas amostragem/CPU agregado ocioso não excluem gargalo de uma thread nem
+custos do driver. [Mapa com classificações](investigations/rdr2-vulkan/performance-map-20261006.md).
+Há um OOM Java do launcher comprovado com trace:vulkan (~5.200 linhas/s);
+é assinatura distinta de hang SGPU e do diálogo gfx sem VkResult.
+Contrato de 227 extensões, CTS, defeito de estado de rasterização conservativa
+registrado no 0035 e regressões GPU do candidato continuam abertos.
 
 [0030/0031](../quasar/radv-integration/mesa-26.3-devel/bcn-decode-20261005/README.md):
 upload BCn chamava decoder ETC2; carriers BC4/5/7 eram incorretos/com perda;
@@ -58,9 +108,15 @@ os artifacts/configurações no meio de um A/B nem executar sondas em paralelo.
 adapta código de Lee Gao, sem substituir o Wrapper. Decode+encode fundidos,
 planos coerentes, swizzles RG e alfa independentes. Oráculo Arm passa, mas o
 corpus adversarial mostra perda grande em BC7; default não foi promovido.
-Descriptor nativo 133/161 vem do 920, não recebe PROVEN no 940. Port integral
+Sampling 133/UNORM recebeu controle 4/4 no 940; 161/sRGB e outras combinações
+não foram validados. Transcode BC4/5/7 produz a perda prevista, sem contador novo;
+não acelera claramente os uploads. Port integral
 BC4–BC7 ASTC continua parcial: HDR/SNORM corretos não são achatados para RGBA8.
 [Pesquisa](references/bcn-astc-transcode.md) · [evidência](../data/devices/SM-S926B/2026-10-05-astc-port-31/RESULTS.md).
+
+[Validação nativa ASTC](../data/devices/SM-S926B/2026-10-05-astc-device-32/RESULTS.md):
+RDR2 testado com astc1 **sem as flags ASTC**, com `WRAPPER_EMULATE_BCN=3`.
+Não interpretar seus artefatos como falha do transcode nem como validação do BC interno.
 
 ## Geometria e capabilities preservadas (0025)
 

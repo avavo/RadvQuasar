@@ -1,11 +1,19 @@
 # Testes ativos e auditorias
 
+Perfil atual: [perf-restored](../../packages/quasar940-adrenotools/perf-restored/README.md).
+0033–0039 recolocados; contratos 0030–0032/addons abaixo continuam históricos.
+`test_rollback_profile.py` verifica a série ativa não contígua, defaults,
+retirada de BCn/ASTC e preservação dos resultados históricos do rollback.
+Testes host não provam correção visual no Cuphead.
+
 | Local/nome | Escopo |
 | --- | --- |
 | test_*.c | Unidades C do encoder/allocator/backend/logger |
 | test_*_evidence.py | Auditorias de evidência histórica, hashes e caminhos |
 | test_*verifier.py / test_*summary.py | Parsers/verificadores de matrizes |
 | test_repository_audit.py | Links/inventário |
+| test_adpf_0038.py / adpf_lifecycle_device.c | Contratos do patch, concorrência/teardown do C real no Android com mock ADPF; sem hints reais ou submit/GPU |
+| test_wrapper_name_0039.py / test_cuphead_upload.py | Escopo da identificação 940 e addon limitado/private de upload BC3; host não prova o jogo |
 | test_geom3_package.py | Metadados/ativação e recusa de sobrescrita, ELF inválido e ICD não revisado; sem teste GPU |
 | test_rdr2_diag_package.py | Metadados/pinning da base 0025 e escopo do A/B de materialização; não teste de estabilidade do jogo |
 | test_bcn_0030.py / test_bcn_0031.py | Roteamento/extent/planos, default 940, chave de especialização, estatísticas e LUT opcional; checks host, não prova GPU |

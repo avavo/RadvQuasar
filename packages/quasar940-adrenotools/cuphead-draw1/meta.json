@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5 Cuphead draw1 diagnostic",
+  "description": "perf6-r2 + upload2 + bounded draw shader/descriptor/UBO and idle raw BC3 capture. No draw skipping or GPU command changes. Diagnostic, not a visual fix. Private game data in TMPDIR.",
+  "author": "Quasar contributors; ASTC source Lee Gao",
+  "packageVersion": "Quasar-v0.2.5-cuphead-draw1",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

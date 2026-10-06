@@ -1,11 +1,70 @@
 # Quasar — estado e marcos do port
 
-Atualizado em 2026-10-05. Este arquivo é a entrada dos marcos, não outra
+Atualizado em 2026-10-06. Este arquivo é a entrada dos marcos, não outra
 pilha de relatos “atuais”. Resumo vigente em [docs/current-status](docs/current-status.md).
 Todas as entradas acumuladas foram preservadas na
 [cronologia integral arquivada](archive/documentation/timeline/PORT_STATUS-through-2026-10-03.md).
 
 ## Trabalho vigente
+
+**Desempenho recolocado, pedido posterior em 06/10:** perfil ativo
+[perf-restored](packages/quasar940-adrenotools/perf-restored/README.md) =
+0001–0029 + 0033–0039, sem 0030–0032/BCn/ASTC ou addons upload/draw.
+0033–0038 restauram desempenho/lifecycle; 0024/ID e 0039/nome preservados.
+Replay 36/113 e build Android 163/163 PASS, ZIP entregue PC/celular com hash
+conferido. Cuphead título/tutorial limpos em captura e maps confirma o pacote;
+usuário confirmou gameplay correto. Culpado individual entre 0030–0032 e
+validação ampla OPEN; não há benchmark de FPS nesta execução.
+FEX/Wine/contêiner não alterados. O rollback abaixo é histórico, não o perfil atual.
+
+**Rollback solicitado, 2026-10-06:** perfil ativo passa a **0001–0029**
+(geom7), sem 0030–0039 nem addons upload/draw. Retiradas mudanças recentes
+ASTC/BCn, desempenho, CPU/GPU, compilador, memória e ADPF. Mantidos fixes
+0020–0029 de estabilidade/geometria/interop anteriores; FEX/contêiner não
+alterados. Fonte conferida contra replay **29 patches / 109 arquivos PASS**.
+Rebuild não equivale a fix comprovado. Após entrega, usuário relata
+**Cuphead FAIL visual**, retornando ao aspecto de antes da identificação.
+0024/driverID permanece no código; 0039/nome Xclipse saiu da build.
+Isso reabre a falha por nome comprovada na camada instalada, sem demonstrar
+que toda a corrupção restante tenha essa única causa. FPS não medido.
+[Perfil/pacote](packages/quasar940-adrenotools/rollback29/README.md).
+
+## Investigação recente interrompida — evidência preservada
+
+**Cuphead / 0039 / perf6-r2, 2026-10-06:** perf6 original reproduziu o visual
+antigo no Winlator vanilla. ID Samsung forçado confirmado no log, sem resolver.
+A camada instalada é diferente da do Ludashi: decide BC1–BC3 pelo substring
+Xclipse no nome e não intercepta CopyBufferToImage2. Nome Quasar MAGELLAN era
+rejeitado. 0039 preserva 0024 e acrescenta Xclipse 940 ao nome, só nesse modelo.
+A/B GPU r1→r2 (única mudança nome): BC3/core wrong=16384→0; 24 pares
+BC1–BC3 exatos Samsung com guards/counters estáveis. Replay 39/114, build,
+30 contratos host PASS. **Cuphead/r2 TESTED / FAIL visual** em duas aberturas;
+log `img` confirma 130 imagens BC3 e uma BC1 nativas. BC3 1024×512 exato
+Samsung e A8 60/60 PASS não reproduzem o restante. Diagnóstico limitado de
+upload preparado, não fix; [continuação](data/devices/SM-S926B/2026-10-06-cuphead-upload-36/RESULTS.md).
+[Evidência e causa delimitada](data/devices/SM-S926B/2026-10-06-cuphead-name-35/RESULTS.md).
+
+**Perf6 revisado / 0038, 2026-10-06:** inspeção de código, pacotes, resultados
+e origin encontrou lifecycle sem teardown, publicação do timestamp e escopo
+global no ADPF/0033. Usuário autorizou resolver. Perf6-r1 preserva 0001–0037
+e acrescenta 0038: mutex na inicialização, helper joinable com wake/stop,
+closeSession/dlclose no último device, refcount/recriação e filtro 940.
+Replay 38/114, build Android, 25 contratos host PASS. Teste do C real no
+S926B: 16 ciclos, 8 presenters, 12.800 chamadas, rescan e cinco falhas PASS;
+serviço ADPF simulado, GPU=0. Jogos/FPS/serviço real NOT TESTED.
+[Auditoria, limites e manifest](data/devices/SM-S926B/2026-10-06-perf6-audit-34/RESULTS.md).
+
+**0033–0037 / perf2–perf6:** candidatos compilados de ADPF, caminho CPU,
+knobs GPU, opções NIR/ACO e cache persistente/MEMGUARD. Perf6 original foi
+preservado, não renomeado como validado. Modo 1/all/ASTC off continuam default.
+Ausência de dreno PWS no modo 2 é achado estático; causalidade do crash perf1
+permanece OPEN. MEMGUARD não é OOM comprovado nesse diálogo.
+[Mapa de desempenho](docs/investigations/rdr2-vulkan/performance-map-20261006.md).
+
+**ASTC no aparelho, continuação do snapshot abaixo:** sampling UNORM 4/4 PASS;
+transcode BC4/5/7 executou com a perda host prevista; qualidade segue não
+aprovada e upload não teve ganho geral. Sessão RDR2 astc1 não ativou ASTC,
+forçou emulação BC pelo Wrapper. [Resultados](data/devices/SM-S926B/2026-10-05-astc-device-32/RESULTS.md).
 
 **ASTC / 0032, 2026-10-05:** fonte Lee Gao adaptada dentro do RADV, sem Wrapper
 externo. BC4/5 UNORM + BC7 2D em ASTC 4×4, opt-in; BC6H/SNORM permanecem

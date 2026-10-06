@@ -19,9 +19,9 @@ Tudo o que a série acrescenta ao fluxo de comandos e que custa tempo de GPU ou 
 - preâmbulo por submit;
 - decodificação BCn.
 
-Medição de contexto: no RDR2 a GPU fica 32–49% ocupada, no clock mínimo. Hoje ela **não** é o limite,
-e por isso nenhuma mudança arriscada de GPU virou padrão. Passa a importar quando o ADPF, o FEX e o 0034
-liberarem a CPU, e quando o GOS deixar o clock subir.
+Medição de contexto: nas janelas do RDR2 a GPU fica 32–49% ocupada, no clock mínimo.
+Isso sugere priorizar CPU/sincronização, mas não exclui custo GPU/driver nem
+prova que ADPF/FEX liberarão a CPU. Nenhuma mudança arriscada GPU virou padrão.
 
 ## Custos de GPU encontrados, do maior para o menor (estimado)
 
@@ -60,7 +60,8 @@ afeta rasterização conservativa e as máscaras de AA. Registrado, sem alteraç
    - `off`: nunca, igual ao antigo `RADV_XCLIPSE_CBFLUSH_SKIP=1`, que continua valendo.
 2. **Modo 2 de espera funciona com PWS.** `RADV_XCLIPSE_HANG_WA=2` pede um dreno VS/PS/CS antes de cada
    flush de cor/profundidade. Só o ramo antigo (`WAIT_REG_MEM`) o emitia; com PWS (padrão desde o 0027) o
-   pedido era descartado. Era o defeito do perf1, que rodou sem dreno nenhum. Agora o dreno sai também
+   pedido era descartado. Esse defeito estava no perf1; sua relação causal com
+   ERR_GFX_STATE continua OPEN, sem VkResult contemporâneo. Agora o dreno sai também
    antes do release PWS. O padrão continua no modo 1.
 
 ## Ordem de A/B sugerida (no jogo, um por vez, nas variáveis do container)

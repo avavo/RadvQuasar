@@ -7,8 +7,8 @@ from pathlib import Path
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("source", type=Path)
 parser.add_argument("output", type=Path)
-parser.add_argument("--addon", choices=("diag1", "diag2", "diag3", "rdr2-diag1", "rdr2-diag2", "rdr2-diag3", "rdr2-scratch1", "diag4-uf1", "diag4-uf0", "diag5-prolog", "diag6-hang", "diag7-split", "visual1", "visual2", "visual3", "visual4"), default="diag1")
-parser.add_argument("--production-count", type=int, choices=(19, 20, 21, 22, 25), default=19)
+parser.add_argument("--addon", choices=("diag1", "diag2", "diag3", "rdr2-diag1", "rdr2-diag2", "rdr2-diag3", "rdr2-scratch1", "diag4-uf1", "diag4-uf0", "diag5-prolog", "diag6-hang", "diag7-split", "visual1", "visual2", "visual3", "visual4", "cuphead-upload1", "cuphead-upload2", "cuphead-draw1"), default="diag1")
+parser.add_argument("--production-count", type=int, choices=(19, 20, 21, 22, 25, 39), default=19)
 args = parser.parse_args()
 spec = importlib.util.spec_from_file_location("production_series", Path(__file__).with_name("verify-mesa-series.py"))
 series = importlib.util.module_from_spec(spec)
@@ -26,9 +26,19 @@ if args.addon == "diag1":
 else:
     series.SERIES = series.SERIES[:args.production_count]
 production = series.SERIES[:]
+if args.production_count == 39:
+    if args.addon not in ("cuphead-upload1", "cuphead-upload2", "cuphead-draw1"):
+        parser.error("production 39 is pinned to Cuphead upload addons")
+    series.SERIES.extend(series.PROPOSED[:17])
+    production = series.SERIES[:]
+elif args.addon in ("cuphead-upload1", "cuphead-upload2", "cuphead-draw1"):
+    parser.error(f"{args.addon} is pinned to production 0001-0039")
 if args.addon in ("diag5-prolog", "diag6-hang", "diag7-split", "visual1", "visual2", "visual3", "visual4") and args.production_count != 22:
     parser.error(f"{args.addon} is pinned to production 0001-0022")
-addon = ("memsync-diag3-20261002/diagnostic-trace.patch" if args.addon in ("diag3", "rdr2-diag1", "rdr2-diag2", "rdr2-diag3", "rdr2-scratch1") or args.addon.startswith(("diag4-", "diag5-", "diag6-", "diag7-", "visual"))
+addon = ("cuphead-upload-20261006/draw-capture.patch" if args.addon == "cuphead-draw1" else
+         "cuphead-upload-20261006/upload-state.patch" if args.addon == "cuphead-upload2" else
+         "cuphead-upload-20261006/upload-capture.patch" if args.addon == "cuphead-upload1" else
+         "memsync-diag3-20261002/diagnostic-trace.patch" if args.addon in ("diag3", "rdr2-diag1", "rdr2-diag2", "rdr2-diag3", "rdr2-scratch1") or args.addon.startswith(("diag4-", "diag5-", "diag6-", "diag7-", "visual"))
          else f"gta-{args.addon}-20261001/diagnostic-trace.patch")
 series.SERIES.append(addon)
 deltas = []

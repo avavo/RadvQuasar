@@ -5,6 +5,12 @@ de shader mais "mastigado" para as Xclipse. BCn fica como está (não atrapalha)
 que os logs salvos mostram, o que foi **implementado** nesta rodada e o que falta, por prioridade.
 Nada aqui foi testado no aparelho nesta rodada (o usuário pediu trabalho de engenharia, não teste).
 
+**Revisão posterior em 06/10:** [perf6-r1/0038](../../../data/devices/SM-S926B/2026-10-06-perf6-audit-34/RESULTS.md)
+corrige lifecycle, inicialização e escopo ADPF. C real com serviço simulado passou no
+S926B; nenhum submit/GPU/jogo executado nesta revisão. As afirmações de causalidade
+abaixo foram qualificadas: logs de baixa ocupação não provam ausência de gargalo
+de driver, e não há primeira chamada Vulkan causal do erro perf1.
+
 ## 1. Onde o tempo vai (evidência já registrada)
 
 | Medida | Valor | Fonte |
@@ -17,9 +23,11 @@ Nada aqui foi testado no aparelho nesta rodada (o usuário pediu trabalho de eng
 | Driver/winsys | esperas de materialização 0,4 s e zero-submits 6,9 s em ~18 min (≈0,7%) **no lt2, que usava o guard `WAIT_AVAILABLE`**. Nas builds de produção o guard esperava a GPU terminar o quadro; custo não medido, corrigido no 0034 | lt2, revisão de código |
 | Memória | 4,38 GB de BOs estáveis (sem vazamento); com swap de 4 GB, 60% da RAM do jogo foi para swap | lt2 |
 
-**Conclusão:** nenhum recurso está saturado. O jogo traduzido fica preso numa cadeia de dependências
-entre threads, e o sistema reage baixando clocks porque vê pouca carga. O FPS igual em todas as versões
-do driver confirma que o limite não é o código do driver nem os shaders, por enquanto.
+**Leitura LIKELY, não causalmente isolada:** o perfil é compatível com cadeia de
+dependências CPU/Wine/FEX e clocks baixos. CPU agregado ocioso não exclui uma
+thread/worker crítico limitado; amostragem não exclui stalls curtos ou custos do
+driver. FPS semelhante nos relatos não refuta driver/shaders. Não afirmar que
+ADPF/FEX resolverão isso antes de medir o candidato no mesmo cenário.
 
 ## 2. Implementado nesta rodada
 
@@ -54,7 +62,8 @@ custos de GPU vêm do bring-up:
 - binning fixo de 128×128 para qualquer render target.
 
 O 0035 mantém o padrão e acrescenta `RADV_XCLIPSE_CBFLUSH=meta|off`. Também corrige o modo 2 de espera,
-que com PWS não drenava nada: era o defeito do perf1. Pacote [perf4](../../../packages/quasar940-adrenotools/perf4/README.md).
+que com PWS não drenava nada: defeito estático presente no perf1. Não é prova da
+causa do seu ERR_GFX_STATE. Pacote [perf4](../../../packages/quasar940-adrenotools/perf4/README.md).
 
 ### 2.1d Driver: 0036, revisão do compilador de shader (perf5)
 
@@ -79,11 +88,22 @@ Pacote [perf5](../../../packages/quasar940-adrenotools/perf5/README.md).
 
 - **Cache de shader:** ficava em `usr/tmp`, que o Winlator apaga a cada abertura (verificado no aparelho).
   Pipelines e shaders internos recompilavam em toda abertura. Agora vai para `$HOME/.cache`.
-- **MEMGUARD:** a recusa de alocação acima de 8 GB pinados no sistema, que o RDR2 mostra como
-  `ERR_GFX_STATE` sem contador de GPU, passa a aparecer no log.
+- **MEMGUARD:** recusa antes de passar de 8 GiB no contador consultado passa a
+  aparecer no log. Retorna OOM ao app; associação com ERR_GFX_STATE do perf1 **OPEN**,
+  pois não houve VkResult/MEMGUARD contemporâneo capturado.
 - **Recomendação:** `maxDeviceMemory` ≤ 8192 no Wrapper.
 
 Pacote [perf6](../../../packages/quasar940-adrenotools/perf6/README.md).
+
+### 2.1f Auditoria e correção ADPF (0038 / perf6-r1)
+
+Encontrados no 0033: helper detached sem teardown, sessão/lib sem fechamento,
+publicação de estado ON antes do timestamp desprotegido e hook runtime sem
+filtro de device. 0038 introduz refcount de dispositivos 940, mutex na
+inicialização/timestamps, stop/wake/join e closeSession/dlclose na última
+destruição. EPIPE desliga hints; recriação volta ao estado inicial.
+Replay 38/114, build e teste de lifecycle com mock no S926B PASS. Não é teste
+do serviço ADPF real, FPS ou GPU. [Pacote](../../../packages/quasar940-adrenotools/perf6-r1/README.md).
 
 ### 2.2 FEX: o que foi aplicado no container (Winlator vanilla, com backup)
 
@@ -170,23 +190,29 @@ atrás do driver Samsung no mesmo SPIR-V. Regras candidatas, cada uma só se a m
 5. transcendentais → agendar as cadeias `rcp/rsq/exp` intercaladas com ALU simples (latência sem
    `s_delay_alu`).
 
-Nada disso move o FPS enquanto a GPU estiver ociosa (seção 1). Passa a importar quando o ADPF e o FEX
-liberarem a CPU e a GPU virar o limite, ainda mais com o GOS segurando ela a 252–800 MHz.
+O perfil sugere prioridade de CPU/sincronização, mas só um A/B pode medir o
+impacto no FPS. Ocupação amostrada não permite declarar ganho zero de shaders
+nem garantir que ADPF/FEX liberarão o caminho crítico.
 
 ## 5. Recursos
 
-- **Memória:** sem vazamento no driver; o conjunto de trabalho é de 4,38 GB. Com RAM Plus de 4 GB o jogo
-  vai para swap; manter 16 GB. `maxDeviceMemory=12288` anuncia um heap maior que a RAM do aparelho:
-  não recomendado.
+- **Memória:** BOs estáveis (~4,38 GB) na janela, sem vazamento observado ali;
+  isso não prova ausência geral de vazamentos. Swap de 4 GB coincidiu com
+  maior VmSwap do jogo. Configuração de RAM Plus não é correção comprovada de FPS;
+  não alterar durante A/B. `maxDeviceMemory=12288` excede o limite MEMGUARD,
+  e mesmo 8192 não reserva a memória usada pelo restante do sistema.
 - **Logs:** Wine debug com `+vulkan` gerava ~5.200 linhas/s e derrubou o app por falta de memória.
   Desligado. O HUD do DXVK não afeta o RDR2 (o jogo usa Vulkan nativo).
-- **Núcleos:** o ADPF põe as threads ocupadas nos núcleos grandes. Restringir o `cpuList` a 4–9 continua
+- **Núcleos:** o ADPF solicita ajuste de desempenho, mas o SO decide o efeito;
+  não há posicionamento/clocks comprovados com os pacotes perf. Restringir o `cpuList` a 4–9 continua
   como alternativa se o ADPF for recusado no processo Wine.
 
 ## 6. Próximos passos, por prioridade
 
-1. Rodar o perf2 com o FEX 2609 + DiskCache e conferir no log a linha `radv: Xclipse ADPF on: ...` e o
-   FPS (`RADV_XCLIPSE_PERF=1`, tag `RADV_PERF`).
+1. Validar perf6-r1 com os defaults conservadores e as configurações de baseline
+   inalteradas. Conferir aceitação ADPF, cache persistente entre aberturas,
+   resultado visual/estabilidade e FPS; marcador vazio é heurística, validar
+   a contagem de quadros contra uma fonte independente.
 2. A/B de TSO (preset COMPATIBILITY × PERFORMANCE) com o 2609, observando travamento no carregamento.
 3. `vk-alu-bench` Quasar × Samsung e implementação das regras de ISA que a medida justificar.
 4. Duração de GPU no ADPF (`reportActualWorkDuration2`, API 35), se a GPU virar o limite.

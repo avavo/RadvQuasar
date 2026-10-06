@@ -1,5 +1,26 @@
 # 0.2.3 — glitch visual do Cuphead
 
+**Estado vigente, 06/10:** build ativa
+[perf-restored](../../../packages/quasar940-adrenotools/perf-restored/README.md),
+0001–0029 + 0033–0039: desempenho recolocado e BCn/ASTC 0030–0032 retirados.
+0024/ID e 0039/nome preservados. Usuário relatou solução; screenshot do título
+limpo e pacote em maps confirmados. Validar outros cenários antes de PASS amplo;
+culpado individual entre os patches retirados ainda não isolado.
+Rollback29 falhou por relato e retirava 0039, reabrindo a seleção conhecida.
+Addons upload/draw continuam retirados; capturas abaixo são histórico.
+
+**Continuação 2026-10-06:** o resultado de 03/10 permanece válido no escopo
+visual5/Ludashi, mas Cuphead/perf6 no Winlator vanilla voltou a corromper.
+A camada instalada nesse launcher seleciona BC1–BC3 pelo **nome Xclipse**,
+não pelo driverID; forçar Samsung não resolveu. 0039/perf6-r2 acrescenta a
+identidade real de hardware, preservando 0024 e os fixes GPU. Reproducer
+BC3/core wrong=16384→0; 24 pares BC1–BC3 exatos Samsung. **Cuphead/r2 foi
+testado e ainda falha visualmente**, apesar de BC3 nativo confirmado no log.
+[Evidência vigente](../../../data/devices/SM-S926B/2026-10-06-cuphead-name-35/RESULTS.md).
+Os controles BC3/A8 nas dimensões reais passam; a investigação registrou
+[bytes de upload do próprio jogo](../../../data/devices/SM-S926B/2026-10-06-cuphead-upload-36/RESULTS.md).
+Não reinterpretar o resultado histórico como PASS do perf6/vanilla.
+
 Atualizado em 2026-10-04; conclusão da investigação em 2026-10-03.
 Estado: **causa PROVEN; corrigido no driver** (visual5 = 0022 +
 0023 + 0024) e validado no Cuphead com o Ludashi de fábrica.
