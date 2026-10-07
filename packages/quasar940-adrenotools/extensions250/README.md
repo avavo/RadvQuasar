@@ -15,8 +15,8 @@ volta à lista do extensions3; nomes individuais isolam a culpada. Suspeita
 primeira em D3D11: `NV_descriptor_pool_overallocation`.
 
 Arquivo em Downloads PC: `AMD_RADV_Quasar_v0.2.5_extensions250.zip`,
-4.216.857 bytes, SHA256
-`f90c25053cb23da7eaa8cf38ddfc15f2f39b0a10ac344338db4464d33b7393d7`.
+4.216.931 bytes, SHA256
+`1c324f87f43ae444c8ab96678f48a6f329f96f11374b3f6d687ae37e521955ee`.
 SO 18.274.848 bytes, SHA256
 `c56e98421e0c456e92e70089c1135c2366eeb44aa7bc140583d6f01baf63eb94`.
 Três entradas: SO, meta e licença. Replay 41/121, build e host 141/141 PASS.

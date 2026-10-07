@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "Quasar 940 v0.2.5 extensions250",
-  "description": "Perf-restored plus 0040-0044: 250 device extensions on the direct ICD (24 new over extensions3). Built, not device-tested; RADV_XCLIPSE_DISABLE_EXTENSIONS=batch250 or setprop debug.radv_xclipse_noext batch250 hides the new batch. Vulkan 1.4 retained. No recent BCn/ASTC or upload/draw diagnostics.",
+  "description": "Perf-restored plus 0040-0044: 250 device extensions on the direct ICD, 227 through the Winlator Wrapper. Validated on SM-S926B with GPU probes and 57 scenes (220/220 readbacks identical to perf-restored); games not yet tested. RADV_XCLIPSE_DISABLE_EXTENSIONS=batch250 or setprop debug.radv_xclipse_noext batch250 hides the 24 new ones. Vulkan 1.4 retained. No recent BCn/ASTC or upload/draw diagnostics.",
   "author": "Quasar contributors",
   "packageVersion": "Quasar-v0.2.5-extensions250",
   "vendor": "AMD",
