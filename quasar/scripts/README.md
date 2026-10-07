@@ -18,11 +18,14 @@ Novos builds usam `quasar/build-*`, ignorados; não sobrescrever sessão antiga.
 | analyze-* / summarize-* | Interpretação offline; não são testes GPU |
 | verify-* / compare-* | Revalidação/comparação de evidência |
 | repository-audit.py | Inventário e links, sem aparelho |
+| compare-extension-audit.py | Delta exato de anúncios/features, recusa retiradas e alterações de limites/formatos; enumeração não prova execução |
+| audit-extension-registry.py | Cruza listas realmente coletadas com registry pinado, dependências/APIs/features e diferença ICD/Wrapper; não habilita extensões |
+| run-extension-barycentric-device.sh / run-extension-scenes-device.sh | Sondas/regressão dos candidatos: recusa jogos, waits/timeout limitados, interrompe em erro/mudança dos contadores GPU |
 | test-astc-pack.py / test-astc-policy.py | Encoder/packer GLSL compartilhado em C++ + decoder oficial Arm; compila funções reais de rota/swizzle em C. Não prova GPU |
 | build-astc-probe.ps1 / run-astc-device.sh | Controle ASTC nativo para o 940; execução futura recusa jogo e para na primeira falha/timeout/mudança SGPU |
 | build-astc-package.ps1 | Default perf-restored/replay36: 0001–0029 + 0033–0039, sem BCn/ASTC 0030–0032/addons. Variantes históricas explícitas; sem Wrapper/layer externa |
 | build-adpf-lifecycle-test.ps1 | C real ADPF com mock de libandroid; concorrência/teardown sem Vulkan/submit/GPU nem hints reais |
-| verify-mesa-series.py | Default 22; `--through 39` verifica perf6-r2 inteiro, sem compilar ou executar GPU |
+| verify-mesa-series.py | Default22; `--through 39` verifica perf6-r2 histórico; `--profile extensions1/2/3/4/250` preserva exclusão0030–0032 e verifica os novos candidatos sem compilar/executar GPU |
 | run-cuphead-name-ab.sh | A/B de seleção BC1–BC3 por nome com a camada instalada; r1/r2/stock, legacy/core, recusa jogo aberto/alias KHR e para se os contadores GPU mudarem |
 | build-cuphead-a8-probe.ps1 / run-cuphead-a8-ab.sh | A8/R8 até 2048×2048, upload core; build manifest e guarda de processo/contadores, sem inferir PASS do jogo |
 | run-geometry-device.sh | Dez casos do 0025; recusa jogos e para em timeout/mudança dos contadores GPU completos |

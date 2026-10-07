@@ -52,6 +52,27 @@ PROPOSED = [
 ]
 
 PERF_RESTORED_SERIES = SERIES + PROPOSED[:7] + PROPOSED[10:]
+EXTENSIONS1_SERIES = PERF_RESTORED_SERIES + [
+    "extensions-debug-marker-20261006/0040-xclipse940-debug-marker.patch",
+]
+EXTENSIONS2_SERIES = EXTENSIONS1_SERIES + [
+    "extensions-pipeline-properties-20261006/0041-xclipse940-pipeline-properties.patch",
+]
+EXTENSIONS3_SERIES = EXTENSIONS2_SERIES + [
+    "extensions-barycentric-20261006/0042-xclipse940-nv-barycentric-alias.patch",
+]
+EXTENSIONS4_SERIES = EXTENSIONS3_SERIES + [
+    "extensions-memory-20261006/0043-xclipse940-memory-descriptor-extensions.patch",
+]
+EXTENSIONS250_SERIES = EXTENSIONS4_SERIES + [
+    "extensions-batch250-20261006/0044-xclipse940-extensions-batch250.patch",
+]
+
+
+def require_tracked_source_coverage(changed_paths, replay_paths):
+    omitted = sorted(set(changed_paths) - set(replay_paths))
+    if omitted:
+        raise ValueError(f"Tracked build inputs absent from replay patches: {omitted}")
 
 
 def verify(source, delta_output=None, extra_paths=()):
@@ -71,6 +92,13 @@ def verify(source, delta_output=None, extra_paths=()):
                 paths.add(path)
     header = "src/amd/vulkan/radv_xclipse_ctxinit_940.h"
     paths.add(header)
+    changed_build_inputs = subprocess.check_output(
+        ["git", "-C", str(source), "diff", "--name-only", "--diff-filter=ACMRT", BASE,
+         "--", "src", "include", "meson.build", "meson_options.txt"], text=True).splitlines()
+    if delta_output:
+        paths.update(changed_build_inputs)
+    else:
+        require_tracked_source_coverage(changed_build_inputs, paths)
     tracked = set(subprocess.check_output(["git", "-C", str(source), "ls-tree", "-r", "--name-only", BASE], text=True).splitlines())
     archive = subprocess.check_output(["git", "-C", str(source), "archive", BASE, "--", *sorted(paths & tracked)])
     with tempfile.TemporaryDirectory(prefix="quasar-series-verify-") as temporary:
@@ -131,6 +159,7 @@ def verify(source, delta_output=None, extra_paths=()):
                 raise ValueError(f"Built tree differs from replayed series: {path}")
             files[path] = hashlib.sha256(expected).hexdigest()
     return {"base": BASE, "series": SERIES, "status": "PASS", "files_lf_sha256": files,
+            "tracked_build_input_coverage": "PASS", "tracked_changed_build_inputs": len(changed_build_inputs),
             "patch_sha256": {name: hashlib.sha256((patches / name).read_bytes()).hexdigest() for name in SERIES}}
 
 
@@ -140,8 +169,9 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--through", type=int, choices=tuple(range(22, 40)), default=22,
                         help="Include proposed patches through this number (default: consolidated 22)")
-    parser.add_argument("--profile", choices=("perf-restored",),
-                        help="Replay 0001-0029 plus 0033-0039, excluding BCn/ASTC 0030-0032")
+    parser.add_argument("--profile", choices=("perf-restored", "extensions1", "extensions2", "extensions3", "extensions4",
+                                              "extensions250"),
+                        help="Replay the safe performance profile or the extension candidates")
     parser.add_argument("--emit-delta", type=Path, help="Generate a mechanical patch against this replay instead of verifying")
     parser.add_argument("--extra-path", action="append", default=[], help="Explicit new source file to include in the delta")
     args = parser.parse_args()
@@ -152,7 +182,9 @@ if __name__ == "__main__":
     if args.profile:
         if args.through != 22:
             parser.error("--profile cannot be combined with a non-default --through")
-        SERIES = PERF_RESTORED_SERIES[:]
+        SERIES = {"perf-restored": PERF_RESTORED_SERIES, "extensions1": EXTENSIONS1_SERIES,
+                  "extensions2": EXTENSIONS2_SERIES, "extensions3": EXTENSIONS3_SERIES,
+                  "extensions4": EXTENSIONS4_SERIES, "extensions250": EXTENSIONS250_SERIES}[args.profile][:]
     else:
         SERIES.extend(PROPOSED[:args.through - 22])
     result = verify(args.source, args.emit_delta, args.extra_path)

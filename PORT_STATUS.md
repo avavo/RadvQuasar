@@ -7,6 +7,27 @@ Todas as entradas acumuladas foram preservadas na
 
 ## Trabalho vigente
 
+**250 extensões, 2026-10-06:** candidato **extensions250** = perf-restored +
+0040–0044. 0043 (memória/descriptors, 3) e 0044 (21) levam o ICD direto de
+226 a **250** device extensions pela contagem do fonte. Rascunho da sessão
+anterior não compilava; corrigido, NV_raw_access_chains retirada (DXVK a usa
+em todo SSBO D3D11), partitioned reescrito como waterfall, modo incremental
+SEC implementado. Replay41/121, build Android, host138/138 PASS. ZIP em
+Downloads do PC. **Aparelho NOT TESTED**; `batch250` esconde o lote.
+[Resultados](data/devices/SM-S926B/2026-10-06-vulkan-extensions-250/RESULTS.md).
+
+**Extensões úteis, 2026-10-06:** candidato separado **extensions3** =
+perf-restored + 0040 debug-marker + 0041 pipeline-properties + 0042 alias NV
+barycentric. Replay39/114 e build PASS; ICD223→226, API1.4.363 e demais
+campos anteriores preservados. CPU/API0040/0041 provados no extensions2,
+direto/Wrapper. Barycentric final: quatro rotas diretas, quatro modos,
+wrong=0/guards=0/counters iguais. 57 cenas por build: 52 DONE/cinco SKIP iguais;
+comparação dos readbacks e Wrapper final interrompidos pela queda do ADB.
+Host128/128 PASS. ZIP no PC, não selecionado nem enviado ao celular nesta
+etapa; Cuphead candidato NOT TESTED. Perf-restored continua ativo. O pedido
+de +20 dessa etapa foi depois superado pelo extensions250. [Resultados](data/devices/SM-S926B/2026-10-06-vulkan-extensions-37/RESULTS.md)
+· [triagem de 20](quasar/docs/vulkan-extension-expansion.md).
+
 **Desempenho recolocado, pedido posterior em 06/10:** perfil ativo
 [perf-restored](packages/quasar940-adrenotools/perf-restored/README.md) =
 0001–0029 + 0033–0039, sem 0030–0032/BCn/ASTC ou addons upload/draw.

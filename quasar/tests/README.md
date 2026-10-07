@@ -12,6 +12,8 @@ Testes host não provam correção visual no Cuphead.
 | test_*_evidence.py | Auditorias de evidência histórica, hashes e caminhos |
 | test_*verifier.py / test_*summary.py | Parsers/verificadores de matrizes |
 | test_repository_audit.py | Links/inventário |
+| test_extensions250.py | 10 contratos: 226 medidos + 24 novos = 250, todos condicionados ao 940, raw access chains fora, partitioned waterfall, OOO rast desligado, knob e perfil 0044; contagem estática, não enumeração |
+| test_extension_audit.py | 29 contratos: delta de extensões, fields/limites preservados, registry/Android privado, perf-restored intacto, API gating e runners bounded; host não é CTS nem prova GPU |
 | test_adpf_0038.py / adpf_lifecycle_device.c | Contratos do patch, concorrência/teardown do C real no Android com mock ADPF; sem hints reais ou submit/GPU |
 | test_wrapper_name_0039.py / test_cuphead_upload.py | Escopo da identificação 940 e addon limitado/private de upload BC3; host não prova o jogo |
 | test_geom3_package.py | Metadados/ativação e recusa de sobrescrita, ELF inválido e ICD não revisado; sem teste GPU |

@@ -1,0 +1,14 @@
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index a2f6015..bb243ef 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -1233,7 +1233,8 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device
+       .EXT_cooperative_matrix_maintenance1 = radv_cooperative_matrix_enabled(pdev),
+       .EXT_custom_border_color = true,
+       .EXT_custom_resolve = true,
+-      .EXT_debug_marker = instance->vk.trace_mode & RADV_TRACE_MODE_RGP,
++      .EXT_debug_marker = (instance->vk.trace_mode & RADV_TRACE_MODE_RGP) ||
++                          pdev->info.xclipse_model == AC_XCLIPSE_940,
+       .EXT_depth_bias_control = true,
+       .EXT_depth_clamp_zero_one = true,
+       .EXT_depth_clamp_control = true,

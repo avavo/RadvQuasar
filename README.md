@@ -14,6 +14,20 @@ limpos capturados, pacote confirmado em maps e gameplay correto relatado**.
 Rollback29 falhou. Culpado individual entre 0030–0032 e validação ampla seguem
 OPEN; não há ganho de FPS comprovado. Outros pacotes abaixo são histórico.
 
+**Candidato novo: [extensions250](packages/quasar940-adrenotools/extensions250/README.md)**,
+perf-restored + 0040–0044: **250 extensões device** no ICD direto pela
+contagem do fonte (226 + 24). Pedido de 250 atingido sem ADB: replay41/121,
+build e host138/138 PASS, mas **nada novo testado no aparelho**.
+`RADV_XCLIPSE_DISABLE_EXTENSIONS=batch250` volta à lista do extensions3.
+[Resultados e riscos](data/devices/SM-S926B/2026-10-06-vulkan-extensions-250/RESULTS.md).
+
+**Candidato anterior: [extensions3](packages/quasar940-adrenotools/extensions3/README.md)**,
+perf-restored + 0040–0042. Três extensões novas, ICD direto 223→226,
+Vulkan1.4.363 preservado; barycentric NV/KHR passa na GPU e host128/128.
+Regressão gráfica executada sem aumento dos counters, mas comparação dos
+readbacks/Wrapper final pendentes após desconexão ADB. Cuphead no candidato
+NOT TESTED. [Triagem e requisitos reais](quasar/docs/vulkan-extension-expansion.md).
+
 - Série consolidada: **0001–0022**, sobre Mesa `26.3.0-devel`, commit
   `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`.
 - Graphics usa **RADV + ACO**. O backend próprio NIR → XIR → Quasar é um

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5 extensions250",
+  "description": "Perf-restored plus 0040-0044: 250 device extensions on the direct ICD (24 new over extensions3). Built, not device-tested; RADV_XCLIPSE_DISABLE_EXTENSIONS=batch250 or setprop debug.radv_xclipse_noext batch250 hides the new batch. Vulkan 1.4 retained. No recent BCn/ASTC or upload/draw diagnostics.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-extensions250",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

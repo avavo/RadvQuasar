@@ -11,8 +11,14 @@ título/tutorial limpos capturados e gameplay correto relatado pelo usuário.
 Rollback29 falhou. Preservar esta base; culpado individual e validação ampla
 seguem OPEN, não retomar BCn/ASTC sem reprodução e regressão do Cuphead.
 
+**Pedido seguinte:** maximizar extensões úteis. Três em extensions3; depois
+pedido de 250 sem ADB: **extensions250** chega a 250 no fonte (0043/0044),
+não testado no aparelho. [Triagem e interoperabilidade](quasar/docs/vulkan-extension-expansion.md).
+
 | Marco | Estado | Limite / próximo critério |
 | --- | --- | --- |
+| **extensions250 / 0043–0044** | **ICD 250 pela contagem do fonte; replay41/121, build, host138/138** | Enumerar no aparelho, Cuphead, DX12 (VALVE_*), sonda partitioned; isolar falhas com o knob `batch250`/por nome. [Resultados](data/devices/SM-S926B/2026-10-06-vulkan-extensions-250/RESULTS.md) |
+| **extensions3 / 0040–0042** | **Três acréscimos, ICD226/API1.4.363; API/debug e barycentric GPU passam no escopo registrado** | Recuperar/readback byte-comparison, Wrapper e APIs finais, Cuphead; não promover +20 nem jogos/CTS como provados. [Provas](data/devices/SM-S926B/2026-10-06-vulkan-extensions-37/RESULTS.md) |
 | **perf6-r2 / 0039 Cuphead** | **Causa por nome PROVEN no reproducer; patch/build/24 pares Samsung PASS; jogo FAIL visual** | Restante OPEN com BC3 nativo confirmado. Isolar bytes reais de upload, não promover PASS nativo a correção do jogo. [Evidência](data/devices/SM-S926B/2026-10-06-cuphead-name-35/RESULTS.md) |
 | **perf6-r1 / 0038** | **Lifecycle/concorrência ADPF corrigidos; replay/build/testes PASS** | Mock ADPF no S926B, sem GPU. Serviço real/jogos/FPS e regressão gráfica NOT TESTED. [Auditoria](data/devices/SM-S926B/2026-10-06-perf6-audit-34/RESULTS.md) |
 | **perf2–perf6 / 0033–0037** | **Implementados/compilados, experimentais** | Não promovidos por ganho de FPS; perf6 original tem defeitos estáticos corrigidos no r1 |
@@ -36,7 +42,12 @@ seguem OPEN, não retomar BCn/ASTC sem reprodução e regressão do Cuphead.
 
 ## 0.2.5 — próximos critérios
 
-**Prioridade vigente:** corrigir a corrupção restante do Cuphead; perf6-r2
+**Prioridade vigente:** preservar perf-restored (Cuphead correto confirmado)
+e validar o lote de extensões antes de promoção; ampliar implementações reais
+conforme [gates e contratos](quasar/docs/vulkan-extension-expansion.md).
+Não reintroduzir 0030–0032 nem editar o launcher para subir a contagem.
+
+**Plano histórico anterior ao perf-restored:** corrigir a corrupção restante do Cuphead; perf6-r2
 foi testado e ainda falha. BC3 nativo aparece no log, as dimensões reais
 BC3/A8 passam nos controles simples. Capturar o upload do jogo com o
 [diagnóstico limitado](data/devices/SM-S926B/2026-10-06-cuphead-upload-36/RESULTS.md)

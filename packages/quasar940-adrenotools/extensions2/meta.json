@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5 extensions2",
+  "description": "Perf-restored plus 0040 debug-marker and 0041 pipeline-properties. Both API contracts tested directly and through Wrapper without GPU submits. Vulkan 1.4 retained. No recent BCn/ASTC or upload/draw diagnostics. Games not revalidated in this candidate.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-extensions2",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

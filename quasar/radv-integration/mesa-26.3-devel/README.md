@@ -9,6 +9,23 @@ Validação ampla/culpado individual OPEN; 0024/ID e 0039/nome preservados.
 Rollback29 FAIL visual relatado; demais composições abaixo são histórico.
 Não houve reescrita do histórico Git.
 
+**Candidato separado extensions250:** extensions3 +
+[0043 memória/descriptors](extensions-memory-20261006/README.md) +
+[0044 lote 250](extensions-batch250-20261006/README.md).
+Replay `--profile extensions250`: 41 patches/121 arquivos PASS; ICD 250
+device extensions pela contagem do fonte, não testado no aparelho.
+[Resultados](../../../data/devices/SM-S926B/2026-10-06-vulkan-extensions-250/RESULTS.md).
+
+**Candidato separado extensions3:** perf-restored +
+[0040 debug-marker](extensions-debug-marker-20261006/README.md),
+[0041 pipeline-properties](extensions-pipeline-properties-20261006/README.md),
+[0042 alias NV barycentric](extensions-barycentric-20261006/README.md).
+Replay `--profile extensions3`:39 patches/114 arquivos PASS; 0030–0032
+excluídos. Não usar `--through 42`. Enumeração ICD226/API1.4.363 e provas
+API/GPU específicas; Wrapper final/readbacks/Cuphead pendentes.
+Default consolidado22 e perfil ativo perf-restored permanecem inalterados.
+[Provas e limites](../../../data/devices/SM-S926B/2026-10-06-vulkan-extensions-37/RESULTS.md).
+
 Base exata: `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`, Mesa
 `26.3.0-devel`, não uma tag de release. Atualizado em 2026-10-06.
 

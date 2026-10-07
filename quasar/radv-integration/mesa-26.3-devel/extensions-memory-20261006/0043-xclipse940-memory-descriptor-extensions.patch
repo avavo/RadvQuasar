@@ -1,0 +1,384 @@
+diff --git a/src/amd/vulkan/radv_buffer.c b/src/amd/vulkan/radv_buffer.c
+index b8c0ad1..4572417 100644
+--- a/src/amd/vulkan/radv_buffer.c
++++ b/src/amd/vulkan/radv_buffer.c
+@@ -65,6 +65,16 @@ radv_create_buffer(struct radv_device *device, const VkBufferCreateInfo *pCreate
+    if (buffer->vk.create_flags & VK_BUFFER_CREATE_SPARSE_BINDING_BIT) {
+       enum radeon_bo_flag flags = RADEON_FLAG_VIRTUAL;
+       uint64_t replay_address = 0;
++      const VkBufferDeviceAddressAlignmentAllocateInfoVALVE *alignment_info =
++         vk_find_struct_const(pCreateInfo->pNext, BUFFER_DEVICE_ADDRESS_ALIGNMENT_ALLOCATE_INFO_VALVE);
++      const uint32_t requested_alignment = alignment_info ? alignment_info->alignment : 0;
++      if (requested_alignment &&
++          (!device->vk.enabled_features.bufferDeviceAddressAllocationAlignment ||
++           !util_is_power_of_two_or_zero(requested_alignment) || requested_alignment > 65536 ||
++           !(buffer->vk.usage & VK_BUFFER_USAGE_2_SHADER_DEVICE_ADDRESS_BIT))) {
++         radv_destroy_buffer(device, pAllocator, buffer);
++         return vk_error(device, VK_ERROR_UNKNOWN);
++      }
+ 
+       if (pdev->info.compiler_info.has_smem_with_null_prt_bug &&
+           (buffer->vk.create_flags & VK_BUFFER_CREATE_SPARSE_RESIDENCY_BIT) &&
+@@ -97,7 +107,7 @@ radv_create_buffer(struct radv_device *device, const VkBufferCreateInfo *pCreate
+          flags |= RADEON_FLAG_32BIT;
+ 
+       VkResult result = radv_bo_create(device, &buffer->vk.base, align64(buffer->vk.size, RADV_SPARSE_BUFFER_ALIGNMENT),
+-                                       RADV_SPARSE_BUFFER_ALIGNMENT, 0, flags, RADV_BO_PRIORITY_VIRTUAL, replay_address,
++                                       MAX2(RADV_SPARSE_BUFFER_ALIGNMENT, requested_alignment), 0, flags, RADV_BO_PRIORITY_VIRTUAL, replay_address,
+                                        is_internal, &buffer->bo);
+       if (result != VK_SUCCESS) {
+          radv_destroy_buffer(device, pAllocator, buffer);
+@@ -349,14 +359,14 @@ radv_bo_from_fd(struct radv_device *device, int fd, unsigned priority, struct ra
+ 
+ VkResult
+ radv_bo_from_ptr(struct radv_device *device, void *host_ptr, uint64_t alloc_size, unsigned priority,
+-                 struct radv_device_memory *mem)
++                 struct radv_device_memory *mem, unsigned alignment)
+ {
+    struct radv_physical_device *pdev = radv_device_physical(device);
+    struct radv_instance *instance = radv_physical_device_instance(pdev);
+    struct radeon_winsys *ws = device->ws;
+    VkResult result;
+ 
+-   result = ws->buffer_from_ptr(ws, host_ptr, alloc_size, priority, &mem->bo);
++   result = ws->buffer_from_ptr(ws, host_ptr, alloc_size, priority, &mem->bo, alignment);
+    if (result != VK_SUCCESS)
+       return result;
+ 
+diff --git a/src/amd/vulkan/radv_buffer.h b/src/amd/vulkan/radv_buffer.h
+index aecc5c5..83ffe1b 100644
+--- a/src/amd/vulkan/radv_buffer.h
++++ b/src/amd/vulkan/radv_buffer.h
+@@ -45,6 +45,6 @@ VkResult radv_bo_from_fd(struct radv_device *device, int fd, unsigned priority,
+                          uint64_t *alloc_size, enum radeon_bo_flag flags);
+ 
+ VkResult radv_bo_from_ptr(struct radv_device *device, void *host_ptr, uint64_t alloc_size, unsigned priority,
+-                          struct radv_device_memory *mem);
++                          struct radv_device_memory *mem, unsigned alignment);
+ 
+ #endif /* RADV_BUFFER_H */
+diff --git a/src/amd/vulkan/radv_descriptor_pool.c b/src/amd/vulkan/radv_descriptor_pool.c
+index 60918e4..fb7c78a 100644
+--- a/src/amd/vulkan/radv_descriptor_pool.c
++++ b/src/amd/vulkan/radv_descriptor_pool.c
+@@ -55,6 +55,11 @@ radv_create_descriptor_pool(struct radv_device *device, const VkDescriptorPoolCr
+                             const VkAllocationCallbacks *pAllocator, VkDescriptorPool *pDescriptorPool)
+ {
+    const struct radv_physical_device *pdev = radv_device_physical(device);
++   const VkDescriptorPoolCreateFlags overalloc_flags =
++      VK_DESCRIPTOR_POOL_CREATE_ALLOW_OVERALLOCATION_SETS_BIT_NV |
++      VK_DESCRIPTOR_POOL_CREATE_ALLOW_OVERALLOCATION_POOLS_BIT_NV;
++   if ((pCreateInfo->flags & overalloc_flags) && !device->vk.enabled_features.descriptorPoolOverallocation)
++      return vk_error(device, VK_ERROR_FEATURE_NOT_PRESENT);
+    struct radv_descriptor_pool *pool;
+    uint64_t size = sizeof(struct radv_descriptor_pool);
+    uint64_t bo_size = 0, range_count = 0;
+@@ -138,10 +143,14 @@ radv_create_descriptor_pool(struct radv_device *device, const VkDescriptorPoolCr
+    if (num_16byte_descriptors) {
+       /* Reserve space to align before image descriptors. Our layout code ensures at most one gap
+        * per set. */
+-      bo_size += 16 * MIN2(num_16byte_descriptors, pCreateInfo->maxSets);
++      bo_size += 16 * ((pCreateInfo->flags & VK_DESCRIPTOR_POOL_CREATE_ALLOW_OVERALLOCATION_SETS_BIT_NV)
++                         ? num_16byte_descriptors : MIN2(num_16byte_descriptors, pCreateInfo->maxSets));
+    }
+ 
+-   if (!(pCreateInfo->flags & VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT)) {
++   if (device->vk.enabled_features.descriptorSetHostMapping)
++      bo_size += 32 * range_count;
++
++   if (!(pCreateInfo->flags & (VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT | overalloc_flags))) {
+       size += pCreateInfo->maxSets * sizeof(struct radv_descriptor_set);
+       size += sizeof(struct radv_descriptor_range) * range_count;
+    }
+@@ -151,10 +160,11 @@ radv_create_descriptor_pool(struct radv_device *device, const VkDescriptorPoolCr
+       return vk_error(device, VK_ERROR_OUT_OF_HOST_MEMORY);
+ 
+    vk_object_base_init(&device->vk, &pool->base, VK_OBJECT_TYPE_DESCRIPTOR_POOL);
++   pool->flags = pCreateInfo->flags;
+ 
+    list_inithead(&pool->sets);
+ 
+-   if (!(pCreateInfo->flags & VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT)) {
++   if (!(pCreateInfo->flags & (VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT | overalloc_flags))) {
+       pool->host_memory_base = (uint8_t *)pool + sizeof(struct radv_descriptor_pool);
+       pool->host_memory_ptr = pool->host_memory_base;
+       pool->host_memory_end = (uint8_t *)pool + size;
+diff --git a/src/amd/vulkan/radv_descriptor_pool.h b/src/amd/vulkan/radv_descriptor_pool.h
+index cb79545..ab57ca1 100644
+--- a/src/amd/vulkan/radv_descriptor_pool.h
++++ b/src/amd/vulkan/radv_descriptor_pool.h
+@@ -39,6 +39,7 @@ struct radv_descriptor_pool {
+ 
+    uint32_t entry_count;
+    uint32_t max_entry_count;
++   VkDescriptorPoolCreateFlags flags;
+ };
+ 
+ VK_DEFINE_NONDISP_HANDLE_CASTS(radv_descriptor_pool, base, VkDescriptorPool, VK_OBJECT_TYPE_DESCRIPTOR_POOL)
+diff --git a/src/amd/vulkan/radv_descriptor_set.c b/src/amd/vulkan/radv_descriptor_set.c
+index 2996e81..c31d29e 100644
+--- a/src/amd/vulkan/radv_descriptor_set.c
++++ b/src/amd/vulkan/radv_descriptor_set.c
+@@ -374,7 +374,32 @@ radv_alloc_descriptor_pool_entry(struct radv_device *device, struct radv_descrip
+ 
+    if (!pool->host_memory_base) {
+       if (set->header.size) {
+-         uint64_t pool_vma_offset = util_vma_heap_alloc(&pool->bo_heap, set->header.size, 32);
++         uint64_t pool_vma_offset = pool->size ? util_vma_heap_alloc(&pool->bo_heap, set->header.size, 32) : 0;
++         if (!pool_vma_offset && (pool->flags & VK_DESCRIPTOR_POOL_CREATE_ALLOW_OVERALLOCATION_POOLS_BIT_NV)) {
++            if (pool->flags & VK_DESCRIPTOR_POOL_CREATE_HOST_ONLY_BIT_EXT) {
++               set->overflow_host = vk_zalloc(&device->vk.alloc, set->header.size, 32,
++                                              VK_SYSTEM_ALLOCATION_SCOPE_OBJECT);
++               if (!set->overflow_host)
++                  return VK_ERROR_OUT_OF_HOST_MEMORY;
++               set->header.mapped_ptr = (uint32_t *)set->overflow_host;
++            } else {
++               enum radeon_bo_flag flags = RADEON_FLAG_NO_INTERPROCESS_SHARING | RADEON_FLAG_READ_ONLY | RADEON_FLAG_32BIT;
++               if (radv_device_should_clear_vram(device))
++                  flags |= RADEON_FLAG_ZERO_VRAM;
++               VkResult result = radv_bo_create(device, &pool->base, set->header.size, 32, RADEON_DOMAIN_VRAM,
++                                                flags, RADV_BO_PRIORITY_DESCRIPTOR, 0, false, &set->header.bo);
++               if (result != VK_SUCCESS)
++                  return result;
++               set->header.mapped_ptr = radv_buffer_map(device->ws, set->header.bo);
++               if (!set->header.mapped_ptr) {
++                  radv_bo_destroy(device, &pool->base, set->header.bo);
++                  set->header.bo = NULL;
++                  return VK_ERROR_OUT_OF_DEVICE_MEMORY;
++               }
++               set->header.va = radv_buffer_get_va(set->header.bo);
++            }
++            goto allocated;
++         }
+          if (!pool_vma_offset)
+             return set->header.size > pool->bo_heap.free_size ? VK_ERROR_OUT_OF_POOL_MEMORY
+                                                             : VK_ERROR_FRAGMENTED_POOL;
+@@ -391,9 +416,18 @@ radv_alloc_descriptor_pool_entry(struct radv_device *device, struct radv_descrip
+    }
+ 
+    set->header.bo = pool->bo;
+-   set->header.mapped_ptr = (uint32_t *)(pool->mapped_ptr + current_offset);
++   set->header.mapped_ptr = pool->mapped_ptr ? (uint32_t *)(pool->mapped_ptr + current_offset) : NULL;
+    set->header.va = pool->bo ? (radv_buffer_get_va(set->header.bo) + current_offset) : 0;
+ 
++allocated:
++   if (device->vk.enabled_features.descriptorSetHostMapping && set->header.layout->dynamic_offset_count) {
++      uint32_t prefix = radv_descriptor_host_prefix(set->header.layout);
++      set->header.dynamic_descriptors = (struct radv_descriptor_range *)set->header.mapped_ptr;
++      set->header.mapped_ptr += prefix / 4;
++      if (set->header.bo)
++         set->header.va += prefix;
++   }
++
+    list_addtail(&set->link, &pool->sets);
+    pool->entry_count++;
+    return VK_SUCCESS;
+@@ -407,7 +441,9 @@ radv_descriptor_set_create(struct radv_device *device, struct radv_descriptor_po
+    const struct radv_physical_device *pdev = radv_device_physical(device);
+    VkResult result;
+ 
+-   if (pool->entry_count == pool->max_entry_count)
++   if (pool->entry_count == UINT32_MAX ||
++       (pool->entry_count == pool->max_entry_count &&
++        !(pool->flags & VK_DESCRIPTOR_POOL_CREATE_ALLOW_OVERALLOCATION_SETS_BIT_NV)))
+       return VK_ERROR_OUT_OF_POOL_MEMORY;
+ 
+    struct radv_descriptor_set *set;
+@@ -446,6 +482,8 @@ radv_descriptor_set_create(struct radv_device *device, struct radv_descriptor_po
+    }
+ 
+    set->header.size = align(layout_size, 32);
++   if (device->vk.enabled_features.descriptorSetHostMapping)
++      set->header.size += radv_descriptor_host_prefix(layout);
+ 
+    result = radv_alloc_descriptor_pool_entry(device, pool, set);
+    if (result != VK_SUCCESS) {
+@@ -489,7 +527,11 @@ radv_descriptor_set_destroy(struct radv_device *device, struct radv_descriptor_p
+    list_del(&set->link);
+    vk_descriptor_set_layout_unref(&device->vk, &set->header.layout->vk);
+ 
+-   if (set->header.size)
++   if (set->overflow_host)
++      vk_free(&device->vk.alloc, set->overflow_host);
++   else if (set->header.bo && set->header.bo != pool->bo)
++      radv_bo_destroy(device, &pool->base, set->header.bo);
++   else if (set->header.size)
+       util_vma_heap_free(&pool->bo_heap, (uint64_t)set->header.offset + RADV_POOL_HEAP_OFFSET, set->header.size);
+    pool->entry_count--;
+ 
+@@ -554,6 +596,40 @@ radv_FreeDescriptorSets(VkDevice _device, VkDescriptorPool descriptorPool, uint3
+    return VK_SUCCESS;
+ }
+ 
++VKAPI_ATTR void VKAPI_CALL
++radv_GetDescriptorSetLayoutHostMappingInfoVALVE(VkDevice _device,
++                                               const VkDescriptorSetBindingReferenceVALVE *pBindingReference,
++                                               VkDescriptorSetLayoutHostMappingInfoVALVE *pHostMapping)
++{
++   VK_FROM_HANDLE(radv_device, device, _device);
++   VK_FROM_HANDLE(radv_descriptor_set_layout, layout, pBindingReference->descriptorSetLayout);
++   pHostMapping->descriptorOffset = 0;
++   pHostMapping->descriptorSize = 0;
++   if (!device->vk.enabled_features.descriptorSetHostMapping || !layout ||
++       pBindingReference->binding >= layout->binding_count)
++      return;
++   const struct radv_descriptor_set_binding_layout *binding = &layout->binding[pBindingReference->binding];
++   if (!binding->array_size)
++      return;
++   if (binding->dynamic_offset_count) {
++      pHostMapping->descriptorOffset = sizeof(struct radv_descriptor_range) * binding->dynamic_offset_offset;
++      pHostMapping->descriptorSize = sizeof(struct radv_descriptor_range);
++   } else {
++      pHostMapping->descriptorOffset = radv_descriptor_host_prefix(layout) + binding->offset;
++      pHostMapping->descriptorSize = binding->type == VK_DESCRIPTOR_TYPE_INLINE_UNIFORM_BLOCK ? 1 : binding->size;
++   }
++}
++
++VKAPI_ATTR void VKAPI_CALL
++radv_GetDescriptorSetHostMappingVALVE(VkDevice _device, VkDescriptorSet descriptorSet, void **ppData)
++{
++   VK_FROM_HANDLE(radv_device, device, _device);
++   VK_FROM_HANDLE(radv_descriptor_set, set, descriptorSet);
++   *ppData = NULL;
++   if (device->vk.enabled_features.descriptorSetHostMapping && set && set->header.mapped_ptr)
++      *ppData = (uint8_t *)set->header.mapped_ptr - radv_descriptor_host_prefix(set->header.layout);
++}
++
+ static ALWAYS_INLINE void
+ radv_update_descriptor_sets_impl(struct radv_device *device, struct radv_cmd_buffer *cmd_buffer,
+                                  VkDescriptorSet dstSetOverride, uint32_t descriptorWriteCount,
+diff --git a/src/amd/vulkan/radv_descriptor_set.h b/src/amd/vulkan/radv_descriptor_set.h
+index 3a42ef8..fcef9f8 100644
+--- a/src/amd/vulkan/radv_descriptor_set.h
++++ b/src/amd/vulkan/radv_descriptor_set.h
+@@ -95,11 +95,18 @@ struct radv_descriptor_set_header {
+ 
+ struct radv_descriptor_set {
+    struct radv_descriptor_set_header header;
++   uint8_t *overflow_host;
+ 
+    /* Link in radv_descriptor_pool::sets */
+    struct list_head link;
+ };
+ 
++static inline uint32_t
++radv_descriptor_host_prefix(const struct radv_descriptor_set_layout *layout)
++{
++   return (sizeof(struct radv_descriptor_range) * layout->dynamic_offset_count + 31) & ~31u;
++}
++
+ VK_DEFINE_NONDISP_HANDLE_CASTS(radv_descriptor_set, header.base, VkDescriptorSet, VK_OBJECT_TYPE_DESCRIPTOR_SET)
+ 
+ static inline const uint32_t *
+diff --git a/src/amd/vulkan/radv_device_memory.c b/src/amd/vulkan/radv_device_memory.c
+index 4f71a8c..020ba34 100644
+--- a/src/amd/vulkan/radv_device_memory.c
++++ b/src/amd/vulkan/radv_device_memory.c
+@@ -99,6 +99,14 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
+       vk_find_struct_const(pAllocateInfo->pNext, WSI_MEMORY_ALLOCATE_INFO_MESA);
+ 
+    const struct radv_physical_device *pdev = radv_device_physical(device);
++   const VkBufferDeviceAddressAlignmentAllocateInfoVALVE *alignment_info =
++      vk_find_struct_const(pAllocateInfo->pNext, BUFFER_DEVICE_ADDRESS_ALIGNMENT_ALLOCATE_INFO_VALVE);
++   const uint32_t requested_alignment = alignment_info ? alignment_info->alignment : 0;
++   if (requested_alignment &&
++       (!device->vk.enabled_features.bufferDeviceAddressAllocationAlignment ||
++        !util_is_power_of_two_or_zero(requested_alignment) || requested_alignment > 65536 ||
++        !flags_info || !(flags_info->flags & VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT)))
++      return vk_error(device, VK_ERROR_UNKNOWN);
+    if (!(pdev->memory_types_import & BITFIELD_BIT(pAllocateInfo->memoryTypeIndex))) {
+       if (ahb_import_info || (import_info && import_info->handleType == VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT))
+          return vk_error(device, VK_ERROR_INVALID_EXTERNAL_HANDLE);
+@@ -211,7 +219,8 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
+       }
+    } else if (host_ptr_info) {
+       assert(host_ptr_info->handleType == VK_EXTERNAL_MEMORY_HANDLE_TYPE_HOST_ALLOCATION_BIT_EXT);
+-      result = radv_bo_from_ptr(device, host_ptr_info->pHostPointer, pAllocateInfo->allocationSize, priority, mem);
++      result = radv_bo_from_ptr(device, host_ptr_info->pHostPointer, pAllocateInfo->allocationSize, priority, mem,
++                                requested_alignment);
+       if (result != VK_SUCCESS) {
+          goto fail;
+       } else {
+@@ -275,7 +284,7 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
+          mtx_unlock(&device->overallocation_mutex);
+       }
+ 
+-      result = radv_bo_create(device, &mem->base, alloc_size, pdev->info.max_alignment, domain, flags, priority,
++      result = radv_bo_create(device, &mem->base, alloc_size, MAX2(pdev->info.max_alignment, requested_alignment), domain, flags, priority,
+                               replay_address, is_internal, &mem->bo);
+ 
+       if (result != VK_SUCCESS) {
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index aed1d82..42eaf0f 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -1373,6 +1373,7 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device
+       .MESA_image_alignment_control = pdev->info.gfx_level >= GFX9,
+       .NV_compute_shader_derivatives = true,
+       .NV_cooperative_matrix2 = radv_cooperative_matrix2_nv_enabled(pdev),
++      .NV_descriptor_pool_overallocation = pdev->info.xclipse_model == AC_XCLIPSE_940,
+       .NV_fragment_shader_barycentric = pdev->info.xclipse_model == AC_XCLIPSE_940 && pdev->info.gfx_level >= GFX10_3,
+       /* NV extensions, lowered in NIR: a passthrough GS is rebuilt as an ordinary one,
+        * gl_ViewportMask[] becomes gl_ViewportIndex (multi-bit broadcast is not implemented), and
+@@ -1381,6 +1382,8 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device
+       .NV_viewport_array2 = true,
+       .NV_viewport_swizzle = true,
+       .VALVE_mutable_descriptor_type = true,
++      .VALVE_buffer_device_address_allocation_alignment = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .VALVE_descriptor_set_host_mapping = pdev->info.xclipse_model == AC_XCLIPSE_940,
+       .VALVE_shader_mixed_float_dot_product = pdev->info.compiler_info.has_accelerated_dot_product,
+       .VALVE_video_encode_rgb_conversion =
+          pdev->video_encode_enabled && pdev->info.video_caps.enc[AC_VIDEO_CODEC_AVC].efc,
+@@ -2089,6 +2092,9 @@ radv_physical_device_get_features(const struct radv_physical_device *pdev, struc
+ 
+       /* VK_KHR_extended_flags */
+       .extendedFlags = true,
++      .bufferDeviceAddressAllocationAlignment = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .descriptorSetHostMapping = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .descriptorPoolOverallocation = pdev->info.xclipse_model == AC_XCLIPSE_940,
+    };
+ }
+ 
+@@ -2355,6 +2361,7 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
+       .protectedNoFault = false,
+       .maxPerSetDescriptors = RADV_MAX_PER_SET_DESCRIPTORS,
+       .maxMemoryAllocationSize = RADV_MAX_MEMORY_ALLOCATION_SIZE,
++      .maxBufferDeviceAddressAllocationAlignment = pdev->info.xclipse_model == AC_XCLIPSE_940 ? 65536 : 0,
+ 
+       /* Vulkan 1.2 */
+       /* On AMD hardware, denormals and rounding modes for fp16/fp64 are
+diff --git a/src/amd/vulkan/radv_radeon_winsys.h b/src/amd/vulkan/radv_radeon_winsys.h
+index 66296cb..c0ab7a0 100644
+--- a/src/amd/vulkan/radv_radeon_winsys.h
++++ b/src/amd/vulkan/radv_radeon_winsys.h
+@@ -248,7 +248,7 @@ struct radeon_winsys {
+    void *(*buffer_map)(struct radeon_winsys *ws, struct radeon_winsys_bo *bo, bool use_fixed_addr, void *fixed_addr);
+ 
+    VkResult (*buffer_from_ptr)(struct radeon_winsys *ws, void *pointer, uint64_t size, unsigned priority,
+-                               struct radeon_winsys_bo **out_bo);
++                               struct radeon_winsys_bo **out_bo, unsigned alignment);
+ 
+    VkResult (*buffer_from_fd)(struct radeon_winsys *ws, int fd, unsigned priority, struct radeon_winsys_bo **out_bo,
+                               uint64_t *alloc_size, enum radeon_bo_flag flags);
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
+index afc2ef2..815a69d 100644
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
+@@ -1180,7 +1180,7 @@ radv_amdgpu_get_optimal_vm_alignment(struct radv_amdgpu_winsys *ws, uint64_t siz
+ 
+ static VkResult
+ radv_amdgpu_winsys_bo_from_ptr(struct radeon_winsys *_ws, void *pointer, uint64_t size, unsigned priority,
+-                               struct radeon_winsys_bo **out_bo)
++                               struct radeon_winsys_bo **out_bo, unsigned alignment)
+ {
+    struct radv_amdgpu_winsys *ws = radv_amdgpu_winsys(_ws);
+    ac_drm_bo buf_handle;
+@@ -1208,7 +1208,7 @@ radv_amdgpu_winsys_bo_from_ptr(struct radeon_winsys *_ws, void *pointer, uint64_
+    /* Using the optimal VM alignment also fixes GPU hangs for buffers that
+     * are imported.
+     */
+-   vm_alignment = radv_amdgpu_get_optimal_vm_alignment(ws, size, ws->info.gart_page_size);
++   vm_alignment = radv_amdgpu_get_optimal_vm_alignment(ws, size, MAX2(ws->info.gart_page_size, alignment));
+ 
+    if (ac_drm_va_range_alloc(ws->dev, amdgpu_gpu_va_range_general, size, vm_alignment, 0, &va, &va_handle,
+                              AMDGPU_VA_RANGE_HIGH)) {

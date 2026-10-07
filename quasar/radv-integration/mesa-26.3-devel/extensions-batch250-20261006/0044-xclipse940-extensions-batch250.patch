@@ -1,0 +1,720 @@
+diff --git a/src/amd/vulkan/meta/radv_meta_copy.c b/src/amd/vulkan/meta/radv_meta_copy.c
+index 614a4a1..d02b989 100644
+--- a/src/amd/vulkan/meta/radv_meta_copy.c
++++ b/src/amd/vulkan/meta/radv_meta_copy.c
+@@ -966,6 +966,34 @@ radv_CmdCopyMemoryIndirectKHR(VkCommandBuffer commandBuffer, const VkCopyMemoryI
+    radv_resume_conditional_rendering(cmd_buffer);
+ }
+ 
++VKAPI_ATTR void VKAPI_CALL
++radv_CmdCopyMemoryIndirectNV(VkCommandBuffer commandBuffer, VkDeviceAddress copyBufferAddress,
++                             uint32_t copyCount, uint32_t stride)
++{
++   const VkCopyMemoryIndirectInfoKHR info = {
++      .sType = VK_STRUCTURE_TYPE_COPY_MEMORY_INDIRECT_INFO_KHR,
++      .copyCount = copyCount,
++      .copyAddressRange = {.address = copyBufferAddress, .size = (uint64_t)copyCount * stride, .stride = stride},
++   };
++   radv_CmdCopyMemoryIndirectKHR(commandBuffer, &info);
++}
++
++VKAPI_ATTR void VKAPI_CALL
++radv_CmdCopyMemoryToImageIndirectNV(VkCommandBuffer commandBuffer, VkDeviceAddress copyBufferAddress,
++                                    uint32_t copyCount, uint32_t stride, VkImage dstImage,
++                                    VkImageLayout dstImageLayout, const VkImageSubresourceLayers *pImageSubresources)
++{
++   const VkCopyMemoryToImageIndirectInfoKHR info = {
++      .sType = VK_STRUCTURE_TYPE_COPY_MEMORY_TO_IMAGE_INDIRECT_INFO_KHR,
++      .copyCount = copyCount,
++      .copyAddressRange = {.address = copyBufferAddress, .size = (uint64_t)copyCount * stride, .stride = stride},
++      .dstImage = dstImage,
++      .dstImageLayout = dstImageLayout,
++      .pImageSubresources = pImageSubresources,
++   };
++   radv_CmdCopyMemoryToImageIndirectKHR(commandBuffer, &info);
++}
++
+ VKAPI_ATTR void VKAPI_CALL
+ radv_CmdCopyMemoryToImageIndirectKHR(VkCommandBuffer commandBuffer,
+                                      const VkCopyMemoryToImageIndirectInfoKHR *pCopyMemoryToImageIndirectInfo)
+diff --git a/src/amd/vulkan/nir/radv_nir_lower_descriptors.c b/src/amd/vulkan/nir/radv_nir_lower_descriptors.c
+index 8125f49..8f70556 100644
+--- a/src/amd/vulkan/nir/radv_nir_lower_descriptors.c
++++ b/src/amd/vulkan/nir/radv_nir_lower_descriptors.c
+@@ -27,6 +27,7 @@ typedef struct {
+    bool has_desc_resource_level;
+    bool enable_custom_border_on_compute_queue;
+    bool gfx10_descriptor_alias_robust;
++   bool identity_fmask;
+ 
+    const struct radv_shader_args *args;
+    const struct radv_shader_info *info;
+@@ -643,6 +644,12 @@ static bool
+ lower_descriptors_tex(nir_builder *b, lower_descriptors_state *state, nir_tex_instr *tex)
+ {
+    b->cursor = nir_before_instr(&tex->instr);
++   if (state->identity_fmask && tex->op == nir_texop_fragment_mask_fetch_amd) {
++      nir_def_replace(&tex->def, nir_imm_int(b, 0x76543210));
++      return true;
++   }
++   if (state->identity_fmask && tex->op == nir_texop_fragment_fetch_amd)
++      tex->op = nir_texop_txf_ms;
+ 
+    nir_deref_instr *texture_deref_instr = NULL;
+    nir_deref_instr *sampler_deref_instr = NULL;
+@@ -789,6 +796,7 @@ radv_nir_lower_descriptors(nir_shader *shader, const struct radv_compiler_info *
+       .has_desc_resource_level = compiler_info->ac->has_desc_resource_level,
+       .enable_custom_border_on_compute_queue = compiler_info->key.enable_custom_border_on_compute_queue,
+       .gfx10_descriptor_alias_robust = compiler_info->key.gfx10_descriptor_alias_robust,
++      .identity_fmask = compiler_info->hw.xclipse940 && !compiler_info->key.use_fmask,
+       .args = &stage->args,
+       .info = &stage->info,
+       .layout = &stage->layout,
+diff --git a/src/amd/vulkan/radv_device_memory.c b/src/amd/vulkan/radv_device_memory.c
+index 020ba34..9d64d5f 100644
+--- a/src/amd/vulkan/radv_device_memory.c
++++ b/src/amd/vulkan/radv_device_memory.c
+@@ -86,6 +86,8 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
+    const VkImportMemoryFdInfoKHR *import_info = vk_find_struct_const(pAllocateInfo->pNext, IMPORT_MEMORY_FD_INFO_KHR);
+    const VkMemoryDedicatedAllocateInfo *dedicate_info =
+       vk_find_struct_const(pAllocateInfo->pNext, MEMORY_DEDICATED_ALLOCATE_INFO);
++   const VkDedicatedAllocationMemoryAllocateInfoNV *dedicate_nv =
++      vk_find_struct_const(pAllocateInfo->pNext, DEDICATED_ALLOCATION_MEMORY_ALLOCATE_INFO_NV);
+    const VkExportMemoryAllocateInfo *export_info =
+       vk_find_struct_const(pAllocateInfo->pNext, EXPORT_MEMORY_ALLOCATE_INFO);
+    const struct VkImportAndroidHardwareBufferInfoANDROID *ahb_import_info =
+@@ -132,6 +134,9 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
+    if (dedicate_info) {
+       mem->image = radv_image_from_handle(dedicate_info->image);
+       mem->buffer = radv_buffer_from_handle(dedicate_info->buffer);
++   } else if (dedicate_nv) {
++      mem->image = radv_image_from_handle(dedicate_nv->image);
++      mem->buffer = radv_buffer_from_handle(dedicate_nv->buffer);
+    } else {
+       mem->image = NULL;
+       mem->buffer = NULL;
+diff --git a/src/amd/vulkan/radv_formats.c b/src/amd/vulkan/radv_formats.c
+index 3c0af29..68902cf 100644
+--- a/src/amd/vulkan/radv_formats.c
++++ b/src/amd/vulkan/radv_formats.c
+@@ -636,6 +636,14 @@ radv_physical_device_get_format_properties(struct radv_physical_device *pdev, Vk
+    out_properties->linearTilingFeatures = linear;
+    out_properties->optimalTilingFeatures = tiled;
+    out_properties->bufferFeatures = buffer;
++   if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
++      if (linear & VK_FORMAT_FEATURE_2_COLOR_ATTACHMENT_BIT)
++         out_properties->linearTilingFeatures |= VK_FORMAT_FEATURE_2_LINEAR_COLOR_ATTACHMENT_BIT_NV;
++      if (linear & VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT)
++         out_properties->linearTilingFeatures |= VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_2D_BIT_IMG;
++      if (tiled & VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT)
++         out_properties->optimalTilingFeatures |= VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_2D_BIT_IMG;
++   }
+ }
+ 
+ bool
+diff --git a/src/amd/vulkan/radv_image.c b/src/amd/vulkan/radv_image.c
+index f499de7..0a5efa2 100644
+--- a/src/amd/vulkan/radv_image.c
++++ b/src/amd/vulkan/radv_image.c
+@@ -686,7 +686,17 @@ radv_get_surface_flags(struct radv_device *device, struct radv_image *image, uns
+    if (image->vk.external_handle_types)
+       flags |= RADEON_SURF_SHAREABLE;
+ 
+-   if (alignment && alignment->maximumRequestedAlignment) {
++   /* VK_EXT_image_tiling_control: MIN_SIZE asks for the 4 KiB swizzle blocks under the same rule
++    * as a small VK_MESA_image_alignment_control request; MAX_PERFORMANCE is already the default
++    * selection, so it changes nothing. */
++   const VkImageTilingControlCreateInfoEXT *tiling_control =
++      device->vk.enabled_features.imageTilingControl
++         ? vk_find_struct_const(pCreateInfo->pNext, IMAGE_TILING_CONTROL_CREATE_INFO_EXT)
++         : NULL;
++   const bool prefer_min_size = tiling_control && pCreateInfo->tiling == VK_IMAGE_TILING_OPTIMAL &&
++                                tiling_control->tilingControl == VK_IMAGE_TILING_CONTROL_MIN_SIZE_EXT;
++
++   if ((alignment && alignment->maximumRequestedAlignment) || prefer_min_size) {
+       bool is_4k_capable;
+ 
+       if (!vk_format_is_depth_or_stencil(image_format)) {
+@@ -697,9 +707,10 @@ radv_get_surface_flags(struct radv_device *device, struct radv_image *image, uns
+          is_4k_capable = false;
+       }
+ 
+-      if (is_4k_capable && alignment->maximumRequestedAlignment <= 4096)
++      const uint64_t requested = alignment ? alignment->maximumRequestedAlignment : 0;
++      if (is_4k_capable && (prefer_min_size || (requested && requested <= 4096)))
+          flags |= RADEON_SURF_PREFER_4K_ALIGNMENT;
+-      if (alignment->maximumRequestedAlignment <= 64 * 1024)
++      if (requested && requested <= 64 * 1024)
+          flags |= RADEON_SURF_PREFER_64K_ALIGNMENT;
+    }
+ 
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index 42eaf0f..9e02428 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -1075,6 +1075,73 @@ radv_msrtss_enabled(const struct radv_physical_device *pdev)
+    return DETECT_OS_ANDROID || (instance->experimental_flags & RADV_EXPERIMENTAL_MSRTSS);
+ }
+ 
++/* Device extensions added by the 250-extension candidate (patches 0043/0044). They were built
++ * but not exercised on the device together, so they can be hidden again without a rebuild:
++ * RADV_XCLIPSE_DISABLE_EXTENSIONS, or `setprop debug.radv_xclipse_noext`, takes a list of
++ * extension names separated by commas, spaces or semicolons, with or without the "VK_" prefix.
++ * The token "batch250" hides this whole batch and gives back the extensions3 list. */
++static const char *const radv_xclipse_batch250[] = {
++   "VK_VALVE_buffer_device_address_allocation_alignment",
++   "VK_VALVE_descriptor_set_host_mapping",
++   "VK_NV_descriptor_pool_overallocation",
++   "VK_KHR_pipeline_library_group_handles",
++   "VK_EXT_frame_boundary",
++   "VK_EXT_image_tiling_control",
++   "VK_EXT_subpass_merge_feedback",
++   "VK_EXT_vertex_attribute_robustness",
++   "VK_EXT_shader_subgroup_partitioned",
++   "VK_AMD_rasterization_order",
++   "VK_AMD_pipeline_compiler_control",
++   "VK_AMD_shader_info",
++   "VK_AMD_shader_fragment_mask",
++   "VK_IMG_filter_linear_2d",
++   "VK_MSFT_layered_driver",
++   "VK_QCOM_render_pass_store_ops",
++   "VK_SEC_amigo_profiling",
++   "VK_SEC_pipeline_cache_incremental_mode",
++   "VK_SEC_throttle_hint",
++   "VK_NV_copy_memory_indirect",
++   "VK_NV_dedicated_allocation",
++   "VK_NV_dedicated_allocation_image_aliasing",
++   "VK_NV_linear_color_attachment",
++   "VK_NV_shader_subgroup_partitioned",
++};
++
++static void
++radv_xclipse_hide_extension(struct vk_device_extension_table *ext, const char *name)
++{
++   for (unsigned i = 0; i < VK_DEVICE_EXTENSION_COUNT; i++) {
++      const char *ext_name = vk_device_extensions[i].extensionName;
++      if (!strcmp(ext_name, name) || !strcmp(ext_name + 3, name)) {
++         ext->extensions[i] = false;
++         return;
++      }
++   }
++}
++
++static void
++radv_xclipse_hide_extensions(struct vk_device_extension_table *ext)
++{
++   char list[1024] = {0};
++   const char *e = getenv("RADV_XCLIPSE_DISABLE_EXTENSIONS");
++   if (e && e[0])
++      snprintf(list, sizeof(list), "%s", e);
++#if DETECT_OS_ANDROID
++   else
++      __system_property_get("debug.radv_xclipse_noext", list);
++#endif
++
++   char *save = NULL;
++   for (char *tok = strtok_r(list, ", ;", &save); tok; tok = strtok_r(NULL, ", ;", &save)) {
++      if (!strcmp(tok, "batch250")) {
++         for (unsigned i = 0; i < ARRAY_SIZE(radv_xclipse_batch250); i++)
++            radv_xclipse_hide_extension(ext, radv_xclipse_batch250[i]);
++      } else {
++         radv_xclipse_hide_extension(ext, tok);
++      }
++   }
++}
++
+ static void
+ radv_physical_device_get_supported_extensions(const struct radv_physical_device *pdev,
+                                               struct vk_device_extension_table *out_ext)
+@@ -1142,6 +1209,7 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device
+       .KHR_pipeline_binary = true,
+       .KHR_pipeline_executable_properties = true,
+       .KHR_pipeline_library = true,
++      .KHR_pipeline_library_group_handles = pdev->info.xclipse_model == AC_XCLIPSE_940 && radv_enable_rt(pdev),
+ #ifdef RADV_USE_WSI_PLATFORM
+       .KHR_present_id = true,
+       .KHR_present_id2 = true,
+@@ -1235,6 +1303,11 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device
+       .EXT_custom_resolve = true,
+       .EXT_debug_marker = (instance->vk.trace_mode & RADV_TRACE_MODE_RGP) ||
+                           pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .EXT_frame_boundary = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .EXT_image_tiling_control = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .EXT_subpass_merge_feedback = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .EXT_vertex_attribute_robustness = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .EXT_shader_subgroup_partitioned = pdev->info.xclipse_model == AC_XCLIPSE_940,
+       .EXT_depth_bias_control = true,
+       .EXT_depth_clamp_zero_one = true,
+       .EXT_depth_clamp_control = true,
+@@ -1349,13 +1422,15 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device
+       .AMD_gpu_shader_int16 = pdev->info.compiler_info.has_packed_math_16bit,
+       .AMD_memory_overallocation_behavior = true,
+       .AMD_mixed_attachment_samples = true,
+-      .AMD_rasterization_order = pdev->info.has_out_of_order_rast,
++      .AMD_rasterization_order = pdev->info.has_out_of_order_rast || pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .AMD_pipeline_compiler_control = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .AMD_shader_info = pdev->info.xclipse_model == AC_XCLIPSE_940,
+       .AMD_shader_ballot = true,
+       .AMD_shader_core_properties = true,
+       .AMD_shader_core_properties2 = true,
+       .AMD_shader_early_and_late_fragment_tests = true,
+       .AMD_shader_explicit_vertex_parameter = true,
+-      .AMD_shader_fragment_mask = pdev->use_fmask,
++      .AMD_shader_fragment_mask = pdev->use_fmask || pdev->info.xclipse_model == AC_XCLIPSE_940,
+       .AMD_shader_image_load_store_lod = true,
+       .AMD_shader_trinary_minmax = true,
+       .AMD_texture_gather_bias_lod = pdev->info.gfx_level < GFX11,
+@@ -1370,10 +1445,21 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device
+       .GOOGLE_hlsl_functionality1 = true,
+       .GOOGLE_user_type = true,
+       .INTEL_shader_integer_functions2 = true,
++      .IMG_filter_linear_2d = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .MSFT_layered_driver = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .QCOM_render_pass_store_ops = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .SEC_amigo_profiling = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .SEC_pipeline_cache_incremental_mode = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .SEC_throttle_hint = pdev->info.xclipse_model == AC_XCLIPSE_940,
+       .MESA_image_alignment_control = pdev->info.gfx_level >= GFX9,
+       .NV_compute_shader_derivatives = true,
+       .NV_cooperative_matrix2 = radv_cooperative_matrix2_nv_enabled(pdev),
++      .NV_copy_memory_indirect = pdev->info.xclipse_model == AC_XCLIPSE_940 && pdev->info.gfx_level >= GFX8,
+       .NV_descriptor_pool_overallocation = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .NV_dedicated_allocation = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .NV_dedicated_allocation_image_aliasing = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .NV_linear_color_attachment = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .NV_shader_subgroup_partitioned = pdev->info.xclipse_model == AC_XCLIPSE_940,
+       .NV_fragment_shader_barycentric = pdev->info.xclipse_model == AC_XCLIPSE_940 && pdev->info.gfx_level >= GFX10_3,
+       /* NV extensions, lowered in NIR: a passthrough GS is rebuilt as an ordinary one,
+        * gl_ViewportMask[] becomes gl_ViewportIndex (multi-bit broadcast is not implemented), and
+@@ -1389,6 +1475,7 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device
+          pdev->video_encode_enabled && pdev->info.video_caps.enc[AC_VIDEO_CODEC_AVC].efc,
+    };
+    *out_ext = ext;
++   radv_xclipse_hide_extensions(out_ext);
+ }
+ 
+ static void
+@@ -1403,6 +1490,16 @@ radv_physical_device_get_features(const struct radv_physical_device *pdev, struc
+    const bool enable_sparse = radv_sparse_enabled(pdev);
+ 
+    *features = (struct vk_features){
++      .frameBoundary = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .imageTilingControl = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .subpassMergeFeedback = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .vertexAttributeRobustness = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .shaderSubgroupPartitioned = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .dedicatedAllocationImageAliasing = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .linearColorAttachment = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .pipelineCacheIncrementalMode = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .throttleHint = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .amigoProfiling = pdev->info.xclipse_model == AC_XCLIPSE_940,
+       .pipelinePropertiesIdentifier = pdev->info.xclipse_model == AC_XCLIPSE_940,
+       /* Vulkan 1.0 */
+       .robustBufferAccess = true,
+@@ -2092,6 +2189,7 @@ radv_physical_device_get_features(const struct radv_physical_device *pdev, struc
+ 
+       /* VK_KHR_extended_flags */
+       .extendedFlags = true,
++      .indirectCopy = pdev->info.xclipse_model == AC_XCLIPSE_940 && pdev->info.gfx_level >= GFX8,
+       .bufferDeviceAddressAllocationAlignment = pdev->info.xclipse_model == AC_XCLIPSE_940,
+       .descriptorSetHostMapping = pdev->info.xclipse_model == AC_XCLIPSE_940,
+       .descriptorPoolOverallocation = pdev->info.xclipse_model == AC_XCLIPSE_940,
+@@ -2221,6 +2319,7 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
+       copy_memory_indirect_queues |= VK_QUEUE_COMPUTE_BIT;
+ 
+    pdev->vk.properties = (struct vk_properties){
++      .underlyingAPI = VK_LAYERED_DRIVER_UNDERLYING_API_NONE_MSFT,
+ #ifdef ANDROID_STRICT
+       .apiVersion = RADV_API_VERSION,
+ #else
+@@ -2353,7 +2452,9 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
+                                      VK_SUBGROUP_FEATURE_ARITHMETIC_BIT | VK_SUBGROUP_FEATURE_BALLOT_BIT |
+                                      VK_SUBGROUP_FEATURE_CLUSTERED_BIT | VK_SUBGROUP_FEATURE_QUAD_BIT |
+                                      VK_SUBGROUP_FEATURE_SHUFFLE_BIT | VK_SUBGROUP_FEATURE_SHUFFLE_RELATIVE_BIT |
+-                                     VK_SUBGROUP_FEATURE_ROTATE_BIT | VK_SUBGROUP_FEATURE_ROTATE_CLUSTERED_BIT,
++                                     VK_SUBGROUP_FEATURE_ROTATE_BIT | VK_SUBGROUP_FEATURE_ROTATE_CLUSTERED_BIT |
++                                     (pdev->info.xclipse_model == AC_XCLIPSE_940 ? VK_SUBGROUP_FEATURE_PARTITIONED_BIT_NV
++                                                                                 : 0),
+       .subgroupQuadOperationsInAllStages = true,
+       .pointClippingBehavior = VK_POINT_CLIPPING_BEHAVIOR_ALL_CLIP_PLANES,
+       .maxMultiviewViewCount = AC_MULTIVIEW_MAX_VIEWS,
+diff --git a/src/amd/vulkan/radv_pipeline.c b/src/amd/vulkan/radv_pipeline.c
+index 0b47e8e..e6dd027 100644
+--- a/src/amd/vulkan/radv_pipeline.c
++++ b/src/amd/vulkan/radv_pipeline.c
+@@ -28,6 +28,89 @@
+ 
+ static uint64_t radv_pipeline_properties_serial;
+ 
++VKAPI_ATTR VkResult VKAPI_CALL
++radv_GetShaderInfoAMD(VkDevice _device, VkPipeline _pipeline, VkShaderStageFlagBits shaderStage,
++                      VkShaderInfoTypeAMD infoType, size_t *pInfoSize, void *pInfo)
++{
++   VK_FROM_HANDLE(radv_device, device, _device);
++   VK_FROM_HANDLE(radv_pipeline, pipeline, _pipeline);
++   VkPipelineInfoKHR info = {.sType = VK_STRUCTURE_TYPE_PIPELINE_INFO_KHR, .pipeline = _pipeline};
++   uint32_t count = 0;
++   VkResult result = radv_GetPipelineExecutablePropertiesKHR(_device, &info, &count, NULL);
++   if (result != VK_SUCCESS)
++      return result;
++   VkPipelineExecutablePropertiesKHR *properties = calloc(count, sizeof(*properties));
++   if (count && !properties)
++      return VK_ERROR_OUT_OF_HOST_MEMORY;
++   for (uint32_t i = 0; i < count; i++)
++      properties[i].sType = VK_STRUCTURE_TYPE_PIPELINE_EXECUTABLE_PROPERTIES_KHR;
++   result = radv_GetPipelineExecutablePropertiesKHR(_device, &info, &count, properties);
++   uint32_t index = count;
++   VkShaderStageFlags mask = 0;
++   for (uint32_t i = 0; i < count && result == VK_SUCCESS; i++) {
++      if (properties[i].stages & shaderStage) {
++         index = i;
++         mask = properties[i].stages;
++         break;
++      }
++   }
++   free(properties);
++   if (index == count)
++      return VK_ERROR_FEATURE_NOT_PRESENT;
++   mesa_shader_stage stage;
++   struct radv_shader *shader = radv_get_shader_from_executable_index(pipeline, index, &stage);
++   if (!shader)
++      return VK_ERROR_FEATURE_NOT_PRESENT;
++   const struct ac_compiler_info *compiler = &radv_device_physical(device)->info.compiler_info;
++   VkShaderStatisticsInfoAMD stats = {
++      .shaderStageMask = mask,
++      .resourceUsage = {
++         .numUsedVgprs = shader->config.num_vgprs,
++         .numUsedSgprs = shader->config.num_sgprs,
++         .ldsSizePerLocalWorkGroup = compiler->lds_size_per_workgroup,
++         .ldsUsageSizeInBytes = align(shader->config.lds_size,
++            ac_shader_get_lds_alloc_granularity(compiler->gfx_level)),
++         .scratchMemUsageInBytes = shader->config.scratch_bytes_per_wave,
++      },
++      .numPhysicalVgprs = compiler->num_physical_wave64_vgprs_per_simd * (shader->info.wave_size == 32 ? 2 : 1),
++      .numPhysicalSgprs = compiler->num_physical_sgprs_per_simd,
++      .numAvailableVgprs = compiler->max_vgpr_alloc,
++      .numAvailableSgprs = compiler->max_sgpr_alloc,
++   };
++   if (stage == MESA_SHADER_COMPUTE)
++      memcpy(stats.computeWorkGroupSize, shader->info.cs.block_size, sizeof(stats.computeWorkGroupSize));
++   const void *data;
++   size_t size;
++   switch (infoType) {
++   case VK_SHADER_INFO_TYPE_STATISTICS_AMD:
++      data = &stats;
++      size = sizeof(stats);
++      break;
++   case VK_SHADER_INFO_TYPE_BINARY_AMD:
++      data = shader->code;
++      size = shader->code_size;
++      break;
++   case VK_SHADER_INFO_TYPE_DISASSEMBLY_AMD:
++      data = shader->dbg.disasm_string;
++      size = data ? strlen(data) + 1 : 0;
++      break;
++   default:
++      return VK_ERROR_FEATURE_NOT_PRESENT;
++   }
++   if (!data || !size)
++      return VK_ERROR_FEATURE_NOT_PRESENT;
++   if (!pInfo) {
++      *pInfoSize = size;
++      return VK_SUCCESS;
++   }
++   size_t written = MIN2(*pInfoSize, size);
++   memcpy(pInfo, data, written);
++   if (infoType == VK_SHADER_INFO_TYPE_DISASSEMBLY_AMD && written)
++      ((char *)pInfo)[written - 1] = 0;
++   *pInfoSize = written;
++   return written < size ? VK_INCOMPLETE : VK_SUCCESS;
++}
++
+ bool
+ radv_pipeline_skip_shaders_cache(const struct radv_device *device, const struct radv_pipeline *pipeline)
+ {
+diff --git a/src/amd/vulkan/radv_pipeline_graphics.c b/src/amd/vulkan/radv_pipeline_graphics.c
+index ae5e86b..2f1eef7 100644
+--- a/src/amd/vulkan/radv_pipeline_graphics.c
++++ b/src/amd/vulkan/radv_pipeline_graphics.c
+@@ -3441,7 +3441,11 @@ radv_graphics_pipeline_init(struct radv_graphics_pipeline *pipeline, struct radv
+ 
+    radv_pipeline_init_shader_stages_state(device, pipeline);
+ 
+-   pipeline->uses_out_of_order_rast = gfx_state.vk.rs->rasterization_order_amd == VK_RASTERIZATION_ORDER_RELAXED_AMD;
++   /* VK_AMD_rasterization_order only permits relaxed order. Out-of-order rasterization stays off
++    * where it is not known to work (Xclipse advertises the extension but keeps strict order). */
++   pipeline->uses_out_of_order_rast = radv_device_physical(device)->info.has_out_of_order_rast &&
++                                      gfx_state.vk.rs->rasterization_order_amd ==
++                                         VK_RASTERIZATION_ORDER_RELAXED_AMD;
+    pipeline->uses_vrs_attachment = radv_pipeline_uses_vrs_attachment(pipeline, &gfx_state.vk);
+ 
+    uint32_t push_constant_size = 0;
+diff --git a/src/compiler/spirv/spirv_to_nir.c b/src/compiler/spirv/spirv_to_nir.c
+index 0444286..e2faf32 100644
+--- a/src/compiler/spirv/spirv_to_nir.c
++++ b/src/compiler/spirv/spirv_to_nir.c
+@@ -105,6 +105,8 @@ static const struct spirv_capabilities implemented_capabilities = {
+    .GroupNonUniformClustered = true,
+    .GroupNonUniformQuad = true,
+    .GroupNonUniformRotateKHR = true,
++   .GroupNonUniformPartitionedEXT = true,
++   .GroupNonUniformPartitionedNV = true,
+    .GroupNonUniformShuffle = true,
+    .GroupNonUniformShuffleRelative = true,
+    .GroupNonUniformVote = true,
+@@ -7426,6 +7428,7 @@ vtn_handle_body_instruction(struct vtn_builder *b, SpvOp opcode,
+    case SpvOpSubgroupShuffleUpINTEL:
+    case SpvOpSubgroupShuffleXorINTEL:
+    case SpvOpGroupNonUniformRotateKHR:
++   case SpvOpGroupNonUniformPartitionNV:
+       vtn_handle_subgroup(b, opcode, w, count);
+       break;
+ 
+diff --git a/src/compiler/spirv/vtn_subgroup.c b/src/compiler/spirv/vtn_subgroup.c
+index a1af880..8f4764c 100644
+--- a/src/compiler/spirv/vtn_subgroup.c
++++ b/src/compiler/spirv/vtn_subgroup.c
+@@ -49,6 +49,89 @@ vtn_build_subgroup_instr(struct vtn_builder *b,
+    return dst;
+ }
+ 
++/* SPV_NV/EXT_shader_subgroup_partitioned, as waterfall loops.
++ *
++ * OpGroupNonUniformPartition: each iteration takes the value of the first
++ * invocation still in the loop; the invocations holding an equal value get
++ * the ballot of that group and leave.  Values are compared by bit pattern
++ * (so a NaN always matches itself and the loop always makes progress), with
++ * float zeros folded together so +0.0 and -0.0 share a partition.
++ *
++ * Partitioned reduce/scan: each iteration takes the ballot of the first
++ * invocation still in the loop, and the invocations with the same ballot run
++ * the ordinary subgroup reduce/scan with only themselves active.  The cost is
++ * one iteration per distinct partition, not per invocation.
++ */
++static nir_def *
++vtn_partition_key(nir_builder *nb, nir_def *value, bool is_float)
++{
++   nir_def *key[NIR_MAX_VEC_COMPONENTS];
++   for (unsigned c = 0; c < value->num_components; c++) {
++      nir_def *v = nir_channel(nb, value, c);
++      if (v->bit_size == 1) {
++         key[c] = nir_b2i32(nb, v);
++         continue;
++      }
++      if (is_float)
++         v = nir_bcsel(nb, nir_feq(nb, v, nir_imm_floatN_t(nb, 0.0, v->bit_size)), nir_imm_intN_t(nb, 0, v->bit_size), v);
++      key[c] = v->bit_size < 32 ? nir_u2u32(nb, v) : v;
++   }
++   return nir_vec(nb, key, value->num_components);
++}
++
++static nir_def *
++vtn_build_partition(struct vtn_builder *b, nir_def *value, bool is_float)
++{
++   nir_builder *nb = &b->nb;
++   nir_variable *result =
++      nir_local_variable_create(nb->impl, glsl_uvec4_type(), "partition");
++   nir_def *key = vtn_partition_key(nb, value, is_float);
++
++   nir_push_loop(nb);
++   {
++      nir_def *first = nir_read_first_invocation(nb, key);
++      nir_def *same = nir_ball_iequal(nb, key, first);
++      nir_def *mask = nir_ballot(nb, 4, 32, same);
++      nir_push_if(nb, same);
++      {
++         nir_store_var(nb, result, mask, 0xf);
++         nir_jump(nb, nir_jump_break);
++      }
++      nir_pop_if(nb, NULL);
++   }
++   nir_pop_loop(nb, NULL);
++
++   return nir_load_var(nb, result);
++}
++
++static struct vtn_ssa_value *
++vtn_build_partitioned_arith(struct vtn_builder *b, nir_intrinsic_op op,
++                            struct vtn_ssa_value *src, nir_def *ballot,
++                            nir_op reduction_op)
++{
++   nir_builder *nb = &b->nb;
++   nir_variable *result =
++      nir_local_variable_create(nb->impl, src->type, "partitioned");
++
++   nir_push_loop(nb);
++   {
++      nir_def *first = nir_read_first_invocation(nb, ballot);
++      nir_push_if(nb, nir_ball_iequal(nb, ballot, first));
++      {
++         struct vtn_ssa_value *part =
++            vtn_build_subgroup_instr(b, op, src, NULL, NULL, reduction_op, 0);
++         nir_store_var(nb, result, part->def, nir_component_mask(part->def->num_components));
++         nir_jump(nb, nir_jump_break);
++      }
++      nir_pop_if(nb, NULL);
++   }
++   nir_pop_loop(nb, NULL);
++
++   struct vtn_ssa_value *dst = vtn_create_ssa_value(b, src->type);
++   dst->def = nir_load_var(nb, result);
++   return dst;
++}
++
+ void
+ vtn_handle_subgroup(struct vtn_builder *b, SpvOp opcode,
+                     const uint32_t *w, unsigned count)
+@@ -56,6 +139,15 @@ vtn_handle_subgroup(struct vtn_builder *b, SpvOp opcode,
+    struct vtn_type *dest_type = vtn_get_type(b, w[1]);
+ 
+    switch (opcode) {
++   case SpvOpGroupNonUniformPartitionNV: {
++      struct vtn_ssa_value *value = vtn_ssa_value(b, w[3]);
++      vtn_fail_if(!glsl_type_is_vector_or_scalar(value->type),
++                  "OpGroupNonUniformPartition requires a scalar or vector");
++      vtn_push_nir_ssa(b, w[2], vtn_build_partition(b, value->def,
++         glsl_type_is_float_16_32_64(value->type)));
++      break;
++   }
++
+    case SpvOpGroupNonUniformElect: {
+       vtn_fail_if(dest_type->type != glsl_bool_type(),
+                   "OpGroupNonUniformElect must return a Bool");
+@@ -466,6 +558,20 @@ vtn_handle_subgroup(struct vtn_builder *b, SpvOp opcode,
+       nir_intrinsic_op op;
+       unsigned cluster_size = 0;
+       switch ((SpvGroupOperation)w[4]) {
++      case SpvGroupOperationPartitionedReduceNV:
++      case SpvGroupOperationPartitionedInclusiveScanNV:
++      case SpvGroupOperationPartitionedExclusiveScanNV: {
++         vtn_fail_if(count != 7, "Partitioned arithmetic requires a ballot");
++         const SpvGroupOperation group_op = (SpvGroupOperation)w[4];
++         nir_intrinsic_op part_op =
++            group_op == SpvGroupOperationPartitionedReduceNV ? nir_intrinsic_reduce :
++            group_op == SpvGroupOperationPartitionedInclusiveScanNV ? nir_intrinsic_inclusive_scan :
++                                                                       nir_intrinsic_exclusive_scan;
++         vtn_push_ssa_value(b, w[2],
++            vtn_build_partitioned_arith(b, part_op, vtn_ssa_value(b, w[5]),
++                                        vtn_get_nir_ssa(b, w[6]), reduction_op));
++         return;
++      }
+       case SpvGroupOperationReduce:
+          op = nir_intrinsic_reduce;
+          break;
+diff --git a/src/vulkan/runtime/vk_pipeline_cache.c b/src/vulkan/runtime/vk_pipeline_cache.c
+index 225ba3a..3d4288b 100644
+--- a/src/vulkan/runtime/vk_pipeline_cache.c
++++ b/src/vulkan/runtime/vk_pipeline_cache.c
+@@ -664,6 +664,13 @@ vk_pipeline_cache_create(struct vk_device *device,
+                                              object_keys_equal);
+    }
+ 
++   /* With VK_SEC_pipeline_cache_incremental_mode, vkGetPipelineCacheData()
++    * returns only the objects it has not returned before.
++    */
++   if (cache->object_cache && !cache->weak_ref &&
++       device->enabled_features.pipelineCacheIncrementalMode)
++      cache->serialized = _mesa_pointer_set_create(NULL);
++
+    if (cache->object_cache && pCreateInfo->initialDataSize > 0) {
+       vk_pipeline_cache_load(cache, pCreateInfo->pInitialData,
+                              pCreateInfo->initialDataSize);
+@@ -676,6 +683,11 @@ void
+ vk_pipeline_cache_destroy(struct vk_pipeline_cache *cache,
+                           const VkAllocationCallbacks *pAllocator)
+ {
++   if (cache->serialized) {
++      set_foreach(cache->serialized, entry)
++         vk_pipeline_cache_object_unref(cache->base.device, (void *)entry->key);
++      _mesa_set_destroy(cache->serialized, NULL);
++   }
+    if (cache->object_cache) {
+       if (!cache->weak_ref) {
+          set_foreach(cache->object_cache, entry) {
+@@ -762,6 +774,9 @@ vk_common_GetPipelineCacheData(VkDevice _device,
+          if (object->ops->serialize == NULL)
+             continue;
+ 
++         if (cache->serialized && _mesa_set_search(cache->serialized, object))
++            continue;
++
+          size_t blob_size_save = blob.size;
+ 
+          int32_t type = find_type_for_ops(device->physical, object->ops);
+@@ -795,6 +810,12 @@ vk_common_GetPipelineCacheData(VkDevice _device,
+          blob_overwrite_uint32(&blob, data_size_resv, data_size);
+ 
+          count++;
++
++         /* Only data actually written counts as returned; a size query
++          * (pData == NULL) does not.
++          */
++         if (cache->serialized && pData)
++            _mesa_set_add(cache->serialized, vk_pipeline_cache_object_ref(object));
+       }
+    }
+ 
+diff --git a/src/vulkan/runtime/vk_pipeline_cache.h b/src/vulkan/runtime/vk_pipeline_cache.h
+index 05f778b..91b0694 100644
+--- a/src/vulkan/runtime/vk_pipeline_cache.h
++++ b/src/vulkan/runtime/vk_pipeline_cache.h
+@@ -163,6 +163,12 @@ struct vk_pipeline_cache {
+    simple_mtx_t lock;
+ 
+    struct set *object_cache;
++
++   /** VK_SEC_pipeline_cache_incremental_mode: objects already returned by
++    * vkGetPipelineCacheData(), each holding a reference.  NULL unless the
++    * feature is enabled.
++    */
++   struct set *serialized;
+ };
+ 
+ VK_DEFINE_NONDISP_HANDLE_CASTS(vk_pipeline_cache, base, VkPipelineCache,
+diff --git a/src/vulkan/runtime/vk_render_pass.c b/src/vulkan/runtime/vk_render_pass.c
+index aa3da44..e5b2208 100644
+--- a/src/vulkan/runtime/vk_render_pass.c
++++ b/src/vulkan/runtime/vk_render_pass.c
+@@ -961,6 +961,42 @@ vk_common_CreateRenderPass2(VkDevice _device,
+       pass->fragment_density_map.layout = VK_IMAGE_LAYOUT_UNDEFINED;
+    }
+ 
++   /* VK_EXT_subpass_merge_feedback: subpasses are never merged here, every
++    * subpass is lowered to its own dynamic rendering instance. Report that.
++    */
++   if (device->enabled_features.subpassMergeFeedback) {
++      const VkRenderPassCreationFeedbackCreateInfoEXT *feedback =
++         vk_find_struct_const(pCreateInfo->pNext, RENDER_PASS_CREATION_FEEDBACK_CREATE_INFO_EXT);
++      const VkRenderPassCreationControlEXT *control =
++         vk_find_struct_const(pCreateInfo->pNext, RENDER_PASS_CREATION_CONTROL_EXT);
++      if (feedback && feedback->pRenderPassFeedback)
++         feedback->pRenderPassFeedback->postMergeSubpassCount = pCreateInfo->subpassCount;
++      for (uint32_t i = 0; i < pCreateInfo->subpassCount; i++) {
++         const VkSubpassDescription2 *subpass = &pCreateInfo->pSubpasses[i];
++         const VkRenderPassSubpassFeedbackCreateInfoEXT *sub_feedback =
++            vk_find_struct_const(subpass->pNext, RENDER_PASS_SUBPASS_FEEDBACK_CREATE_INFO_EXT);
++         const VkRenderPassCreationControlEXT *sub_control =
++            vk_find_struct_const(subpass->pNext, RENDER_PASS_CREATION_CONTROL_EXT);
++         if (!sub_feedback || !sub_feedback->pSubpassFeedback)
++            continue;
++
++         VkRenderPassSubpassFeedbackInfoEXT *out = sub_feedback->pSubpassFeedback;
++         const char *reason;
++         if (pCreateInfo->subpassCount == 1) {
++            out->subpassMergeStatus = VK_SUBPASS_MERGE_STATUS_NOT_MERGED_SINGLE_SUBPASS_EXT;
++            reason = "Render pass has a single subpass";
++         } else if ((control && control->disallowMerging) ||
++                    (sub_control && sub_control->disallowMerging)) {
++            out->subpassMergeStatus = VK_SUBPASS_MERGE_STATUS_DISALLOWED_EXT;
++            reason = "Merging disallowed by VkRenderPassCreationControlEXT";
++         } else {
++            out->subpassMergeStatus = VK_SUBPASS_MERGE_STATUS_NOT_MERGED_UNSPECIFIED_EXT;
++            reason = "Subpasses are executed as separate dynamic rendering instances";
++         }
++         out->postMergeIndex = i;
++         snprintf(out->description, sizeof(out->description), "%s", reason);
++      }
++   }
+    *pRenderPass = vk_render_pass_to_handle(pass);
+ 
+    return VK_SUCCESS;

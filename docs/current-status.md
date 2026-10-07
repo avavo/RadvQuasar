@@ -11,6 +11,20 @@ pacote confirmado em maps e gameplay correto relatado. Rollback29 falhou;
 culpado individual entre 0030–0032 e validação ampla permanecem OPEN.
 Nenhuma configuração FEX/contêiner alterada. Outros pacotes são histórico.
 
+**Trabalho novo: [extensions250 candidato](../packages/quasar940-adrenotools/extensions250/README.md)**,
+perf-restored + 0040–0044. ICD direto com **250 device extensions** pela
+contagem do fonte (226 medidos + 24). Replay41/121, build e host138/138 PASS;
+enumeração, APIs, Wrapper e jogos **NOT TESTED** (ADB desligado).
+`RADV_XCLIPSE_DISABLE_EXTENSIONS=batch250` ou `setprop debug.radv_xclipse_noext batch250`
+volta à lista do extensions3. [Riscos e testes pendentes](../data/devices/SM-S926B/2026-10-06-vulkan-extensions-250/RESULTS.md).
+
+**Etapa anterior: [extensions3 candidato](../packages/quasar940-adrenotools/extensions3/README.md)**,
+perf-restored + 0040/0041/0042. Três acréscimos reais; ICD226 device/API1.4.363.
+Barycentric NV/KHR passa nos controles GPU; host128/128. Regressores gráficos
+executados, counters estáveis; byte-comparison/Wrapper final pendentes após
+queda ADB. Cuphead candidato NOT TESTED e perfil ativo não promovido.
+[Triagem e frente Wrapper](../quasar/docs/vulkan-extension-expansion.md).
+
 ## Base e pacotes
 
 Mesa `26.3.0-devel` / `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`.
@@ -20,6 +34,8 @@ compute restrito, opt-in e fail-closed: [matriz](../quasar/docs/compute-matrix.m
 | Entrega | Composição e limite |
 | --- | --- |
 | Série consolidada | 0001–0022, alvo do verificador padrão |
+| **extensions250 candidato** | Perf-restored + 0040–0044, replay41/121; 250 extensões pela contagem do fonte. Nada novo executado no aparelho; não é promoção do perfil ativo |
+| **extensions3 candidato** | Perf-restored + 0040–0042, replay39/114; três extensões novas e barycentric GPU PASS. Wrapper final/readbacks/Cuphead pendentes, não é promoção do perfil ativo |
 | **perf-restored ativo** | 0001–0029 + 0033–0039, desempenho/identidade mantidos e BCn/ASTC recentes fora. Cuphead título/tutorial limpos capturados; gameplay correto relatado. Não é validação exaustiva |
 | rollback29 histórico | 0001–0029; FAIL visual relatado pelo usuário, substituído pelo pedido de restaurar desempenho |
 | **v0.2.5-perf6-r2 experimental** | r1 + 0039, nome Xclipse 940 para camada BCn antiga por nome. Replay 39/114, A/B BC3/core 16384 errados→0, 24 pares BC1–BC3 exatos Samsung. Cuphead/r2 TESTED / FAIL visual; restante OPEN |
@@ -40,7 +56,19 @@ Proposta fora da lista padrão não significa ausência do patch no ZIP.
 [Build](../quasar/BUILDING.md) · [série](../quasar/radv-integration/mesa-26.3-devel/README.md) ·
 [pacotes](../packages/quasar940-adrenotools/README.md).
 
-## Trabalho ativo: BCn corrigido e desempenho
+## Trabalho ativo: extensões sem regredir a base
+
+Quando o ADB voltar: enumerar o extensions250 direto e via Wrapper (esperado
+250 no ICD), rodar Cuphead e, se quebrar, isolar com o knob por nome,
+começando por NV_descriptor_pool_overallocation.
+Finalizar a comparação de arquivos já salvos no aparelho e os controles
+Wrapper/APIs na build final; validar Cuphead antes de promoção. Implementar
+mais somente com APIs/features/semântica reais: o inventário distingue três
+novos anúncios, recursos já anunciados e gates ainda não comprovados.
+Não retomar BCn/ASTC recentes nem substituir o Wrapper para inflar a lista.
+[Evidência final disponível e reprodução](../data/devices/SM-S926B/2026-10-06-vulkan-extensions-37/RESULTS.md).
+
+## Investigação anterior preservada: BCn e desempenho
 
 **Cuphead/perf6, 2026-10-06:** o glitch retornou no Winlator vanilla; o log
 confirma ID Samsung forçado, sem melhora. A biblioteca instalada não é a

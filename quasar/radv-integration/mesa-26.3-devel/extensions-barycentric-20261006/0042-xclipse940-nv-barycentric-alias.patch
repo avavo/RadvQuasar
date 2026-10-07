@@ -1,0 +1,12 @@
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index 5b896b0..aed1d82 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -1373,6 +1373,7 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device
+       .MESA_image_alignment_control = pdev->info.gfx_level >= GFX9,
+       .NV_compute_shader_derivatives = true,
+       .NV_cooperative_matrix2 = radv_cooperative_matrix2_nv_enabled(pdev),
++      .NV_fragment_shader_barycentric = pdev->info.xclipse_model == AC_XCLIPSE_940 && pdev->info.gfx_level >= GFX10_3,
+       /* NV extensions, lowered in NIR: a passthrough GS is rebuilt as an ordinary one,
+        * gl_ViewportMask[] becomes gl_ViewportIndex (multi-bit broadcast is not implemented), and
+        * the swizzle is folded into the last pre-raster stage. */

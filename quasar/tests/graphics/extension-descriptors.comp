@@ -1,0 +1,10 @@
+#version 450
+layout(local_size_x = 64) in;
+layout(set = 0, binding = 0) uniform Parameters { uint bias; } parameters;
+layout(set = 0, binding = 3, std430) readonly buffer Input { uint data[]; } inputs[2];
+layout(set = 0, binding = 7, std430) buffer Output { uint data[]; } output_data;
+void main()
+{
+    uint i = gl_GlobalInvocationID.x;
+    output_data.data[i] = inputs[0].data[i] + inputs[1].data[i] + parameters.bias;
+}

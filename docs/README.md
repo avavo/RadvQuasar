@@ -11,6 +11,7 @@ em `archive/documentation/`, separados da leitura do dia a dia.
 | Procurando | Entrada |
 | --- | --- |
 | Estado vigente | [current-status](current-status.md) |
+| Extensões Vulkan / extensions3 e extensions250 | [Contratos e contagens](../quasar/docs/vulkan-extensions.md), [triagem de 20](../quasar/docs/vulkan-extension-expansion.md), [provas extensions3](../data/devices/SM-S926B/2026-10-06-vulkan-extensions-37/RESULTS.md), [lote 250](../data/devices/SM-S926B/2026-10-06-vulkan-extensions-250/RESULTS.md) |
 | Cuphead/perf6 retornou / candidato perf6-r2 | [0039 e A/B causal](../data/devices/SM-S926B/2026-10-06-cuphead-name-35/RESULTS.md), [pacote](../packages/quasar940-adrenotools/perf6-r2/README.md) |
 | Perf6 revisado / perf6-r1 | [Auditoria e resultados](../data/devices/SM-S926B/2026-10-06-perf6-audit-34/RESULTS.md), [pacote](../packages/quasar940-adrenotools/perf6-r1/README.md) |
 | ASTC testado no 940, qualidade ainda aberta | [Controle UNORM/transcode e limites](../data/devices/SM-S926B/2026-10-05-astc-device-32/RESULTS.md) |

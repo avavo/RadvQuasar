@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5 extensions3",
+  "description": "Perf-restored plus debug-marker, pipeline-properties and NV barycentric alias. API contracts and offscreen barycentric GPU controls tested; not game validation. Vulkan 1.4 retained. No recent BCn/ASTC or upload/draw diagnostics.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-extensions3",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

@@ -6,6 +6,15 @@ replay/build PASS; título/tutorial do Cuphead limpos capturados e gameplay
 correto relatado. Validação ampla e culpado individual continuam OPEN.
 Rollback29 FAIL visual relatado pelo usuário; outras composições são histórico.
 
+**Candidato novo: [extensions250](extensions250/README.md)**, perf-restored +
+0040–0044: 250 device extensions no ICD pela contagem do fonte; nada novo
+testado no aparelho. Knob `batch250` volta à lista do extensions3. ZIP no PC.
+
+**Candidato anterior: [extensions3](extensions3/README.md)**, perf-restored +
+0040–0042. Três extensões novas, ICD226/Vulkan1.4.363; testes CPU/API e
+barycentric GPU no escopo dos resultados. Não ativo: Wrapper final,
+comparação dos readbacks e Cuphead pendentes. ZIP pronto no PC.
+
 Atualizado em 2026-10-06. Cada pasta versiona metadados/instruções; ZIP/SO
 de build não devem entrar automaticamente no Git. Importar um ZIP e selecionar
 o driver são ações distintas da sua existência em Downloads.
