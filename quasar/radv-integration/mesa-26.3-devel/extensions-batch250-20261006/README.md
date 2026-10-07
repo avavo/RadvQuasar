@@ -2,9 +2,9 @@
 
 Base: perf-restored + 0040–0043; BCn/ASTC 0030–0032 continuam excluídos.
 Com 0043 (3) e 0044 (21), o ICD direto passa de **226 para 250** extensões
-device. Contagem **estática** (tabela do fonte × lista medida de 226), não
-enumeração no aparelho: ADB desligado nesta rodada. Nada aqui foi executado
-na GPU. Patch gerado mecanicamente por `verify-mesa-series.py --emit-delta`.
+device, medidas no S926B; pelo Wrapper do Winlator, 227 (7 nomes novos são
+filtrados pelo registry dele). `vk-batch250-probe` PASS na GPU, direto e
+pelo Wrapper. Patch gerado mecanicamente por `verify-mesa-series.py --emit-delta`.
 
 | Extensão | O que o driver faz |
 | --- | --- |

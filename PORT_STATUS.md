@@ -12,8 +12,11 @@ Todas as entradas acumuladas foram preservadas na
 226 a **250** device extensions pela contagem do fonte. Rascunho da sessão
 anterior não compilava; corrigido, NV_raw_access_chains retirada (DXVK a usa
 em todo SSBO D3D11), partitioned reescrito como waterfall, modo incremental
-SEC implementado. Replay41/121, build Android, host138/138 PASS. ZIP em
-Downloads do PC. **Aparelho NOT TESTED**; `batch250` esconde o lote.
+SEC implementado. Replay41/121, build Android, host141/141 PASS. No S926B:
+ICD **250** medido, Wrapper 227 (17 das 24 passam), sonda nova PASS na GPU
+direto e pelo Wrapper, 220/220 readbacks iguais ao perf-restored. ZIP em
+Downloads do PC. Jogos NOT TESTED; `batch250` esconde o lote. Bloodborne no
+Bachata-S4 com extensions2 não abre (relato): causa OPEN, app não está no S926B.
 [Resultados](data/devices/SM-S926B/2026-10-06-vulkan-extensions-250/RESULTS.md).
 
 **Extensões úteis, 2026-10-06:** candidato separado **extensions3** =

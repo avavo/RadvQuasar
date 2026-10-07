@@ -1,70 +1,82 @@
 # Extensões / extensions250 — 2026-10-06
 
-Pedido: acrescentar extensões até **250**, sem ADB, aceitando que algumas
-possam falhar por não terem sido testadas. **Alvo atingido no fonte:**
-ICD direto 226 → **250** device extensions. Contagem estática, não medida.
+Pedido: acrescentar extensões até **250**. Construído sem ADB; com o ADB de
+volta, **validado no S926B** no mesmo dia. Perf-restored continua o perfil
+ativo; extensions250 é candidato. 0030–0032/BCn/ASTC fora.
 
 **extensions250 = perf-restored + 0040–0044**, 41 patches/121 arquivos,
-replay PASS. Perf-restored continua o perfil ativo; 0030–0032/BCn/ASTC fora.
+replay PASS. SO do aparelho = SO do pacote (SHA256 `c56e9842…eb94`).
 
-| Verificação | Resultado / limite |
+| Verificação no aparelho | Resultado |
 | --- | --- |
-| Contagem | 226 medidos (extensions3) + 3 (0043) + 21 (0044) = 250; [lista esperada](expected-direct-extensions250.json). Todas condicionadas a `AC_XCLIPSE_940`; RT já ativo no 940 |
-| Replay | `--profile extensions250`: 41 patches, 121 arquivos idênticos à árvore compilada. [Replay](replay-extensions250.json) |
-| Build Android | NDK r29, `libvulkan_radeon.so` sem erro nem warning nos arquivos tocados |
-| Host | 138/138 PASS = 128 anteriores + 10 novos (`test_extensions250.py`). [Log](raw/all-host-regression250.log). Não é CTS nem GPU |
-| Binário | Strings das novas extensões, `batch250` e `debug.radv_xclipse_noext` presentes no SO |
-| Aparelho | **NOT TESTED**: enumeração, APIs, shaders, Wrapper, Cuphead, RDR2 |
+| Enumeração ICD direto | **250 device**, 8 instance, API 1.4.363; nomes = [lista esperada](expected-direct-extensions250.json). [Delta](delta-direct-extensions250.json) vs extensions3: só as 24 novas + 14 features novas; nenhum campo antigo mudou |
+| Enumeração via Wrapper do Winlator | **227 device** (perf-restored no mesmo método: 207, igual à medição anterior). 17 das 24 novas passam; 7 são filtradas pelo registry do Wrapper |
+| Sonda nova 0044, direto (`vk-batch250-probe all`) | PASS: partitioned na GPU (wave64, 443 lanes ativas, chaves escalar/float com NaN e ±0/uvec2/bool, 6 operações), fragment mask (máscara identidade, fetch = texelFetch), shader info (estatísticas, binário, truncado = INCOMPLETE, disassembly), cache incremental SEC, merge feedback + store op QCOM, tiling control (MIN_SIZE → blocos 4 KiB, 6 roundtrips exatos), alocação dedicada NV + aliasing, dicas de submit. 682.298 checagens, 13 submits |
+| Mesma sonda pelo Wrapper | PASS nas 17 que passam. O Wrapper devolve `subgroupSupportedOperations=0` no struct legado, então o bit PARTITIONED não chega ao app (vkd3d-proton simplesmente não usa); o shader roda mesmo assim |
+| Todas habilitadas de uma vez | Device criado com 249 extensões (todas menos a interface privada Android); entrypoints novos resolvem |
+| Sondas anteriores no extensions250 | debug-marker e pipeline-properties PASS (zero submits); barycentric NV/KHR PASS na GPU; 0043 alinhamento/descriptors e cópia indireta NV PASS na GPU, direto e (descriptors/cópia) pelo Wrapper |
+| Regressão gráfica | 57 cenas × 2 builds: **220/220 readbacks idênticos byte a byte** perf-restored × extensions250; cinco SKIP iguais (D24, MSAA 8x). [Relatório](scenes-perf-restored-vs-extensions250.md) |
+| Knob | `batch250` → 226 (lista do extensions3); por nome → some exatamente o nomeado; via `setprop` idem; limpo → 250. `batch250 EXT_debug_marker EXT_pipeline_properties NV_fragment_shader_barycentric` → **223, idêntica ao perf-restored** |
+| Contadores de GPU | Inalterados antes/depois de toda execução; nenhum jogo aberto |
+| Host | 141/141 PASS (128 anteriores + 13 de `test_extensions250.py`) |
 
-Pacote em Downloads **PC**, não enviado ao celular:
-`AMD_RADV_Quasar_v0.2.5_extensions250.zip`, 4.216.857 bytes, SHA256
+**Não testado:** jogos (Cuphead, RDR2, DX12), FPS, CTS. Sondas não são jogos.
+
+Pacote em Downloads do PC: `AMD_RADV_Quasar_v0.2.5_extensions250.zip`,
+4.216.857 bytes, SHA256
 `f90c25053cb23da7eaa8cf38ddfc15f2f39b0a10ac344338db4464d33b7393d7`.
 SO strip 18.274.848 bytes, SHA256
 `c56e98421e0c456e92e70089c1135c2366eeb44aa7bc140583d6f01baf63eb94`.
 [Manifest](package-extensions250-manifest.json).
 
-## As 24 novas
+## As 24 novas e a rota Wrapper
 
-0043 (memória/descriptors): VALVE_buffer_device_address_allocation_alignment,
-VALVE_descriptor_set_host_mapping, NV_descriptor_pool_overallocation.
-O README do 0043 descreve sondas no aparelho na sessão anterior, mas esses
-logs **não estão no repositório**: tratar 0043 como NOT PROVEN aqui.
+| Patch | Passam pelo Wrapper | Filtradas pelo Wrapper |
+| --- | --- | --- |
+| 0043 | VALVE_descriptor_set_host_mapping, NV_descriptor_pool_overallocation | VALVE_buffer_device_address_allocation_alignment |
+| 0044 | EXT_frame_boundary, EXT_subpass_merge_feedback, EXT_vertex_attribute_robustness, AMD_rasterization_order, AMD_pipeline_compiler_control, AMD_shader_info, AMD_shader_fragment_mask, MSFT_layered_driver, QCOM_render_pass_store_ops, SEC_amigo_profiling, NV_copy_memory_indirect, NV_dedicated_allocation, NV_dedicated_allocation_image_aliasing, NV_linear_color_attachment, NV_shader_subgroup_partitioned | KHR_pipeline_library_group_handles, EXT_image_tiling_control, EXT_shader_subgroup_partitioned, IMG_filter_linear_2d, SEC_pipeline_cache_incremental_mode, SEC_throttle_hint |
 
-0044: KHR_pipeline_library_group_handles, EXT_frame_boundary,
-EXT_image_tiling_control, EXT_subpass_merge_feedback,
-EXT_vertex_attribute_robustness, EXT_shader_subgroup_partitioned,
-AMD_rasterization_order, AMD_pipeline_compiler_control, AMD_shader_info,
-AMD_shader_fragment_mask, IMG_filter_linear_2d, MSFT_layered_driver,
-QCOM_render_pass_store_ops, SEC_amigo_profiling,
-SEC_pipeline_cache_incremental_mode, SEC_throttle_hint,
-NV_copy_memory_indirect, NV_dedicated_allocation,
-NV_dedicated_allocation_image_aliasing, NV_linear_color_attachment,
-NV_shader_subgroup_partitioned. Mecanismo de cada uma:
+Filtradas = o Wrapper instalado não conhece esses nomes; continuam no ICD
+direto (adrenotools/apps que carregam o driver sem o Wrapper).
+Mecanismo de cada extensão:
 [README do 0044](../../../../quasar/radv-integration/mesa-26.3-devel/extensions-batch250-20261006/README.md).
 
-## Onde pode falhar primeiro
+## Bloodborne / Bachata-S4 (relato do usuário: extensions2 não abre)
 
-| Risco | Por quê | Teste quando o ADB voltar |
-| --- | --- | --- |
-| NV_descriptor_pool_overallocation | DXVK a usa em jogos D3D11 sem descriptor buffer; muda o caminho de pools do Cuphead | Cuphead título/tutorial; se quebrar, `RADV_XCLIPSE_DISABLE_EXTENSIONS=NV_descriptor_pool_overallocation` |
-| VALVE_descriptor_set_host_mapping / BDA alignment | vkd3d-proton (DX12) usa ambas | Um título DX12 |
-| NV/EXT_shader_subgroup_partitioned | Lowering novo em shaders; vkd3d-proton usa em WaveMatch/WaveMultiPrefix | Sonda com partições e NaN/±0 |
-| SEC_pipeline_cache_incremental_mode | Só ativo se o app habilitar; muda o que GetPipelineCacheData devolve | Sonda de duas chamadas |
-| Restantes | Dicas, aliases e bits de formato; não alteram caminhos existentes | Enumeração 250 + APIs |
+Bachata-S4 não está instalado neste S926B (nem na Pasta Segura): sem log.
+Extensions2 = perf-restored + apenas o anúncio de EXT_debug_marker e
+EXT_pipeline_properties + feature `pipelinePropertiesIdentifier`. O
+`vk_instance.cpp` do shadPS4 não consulta nenhuma das duas; o driver só
+muda comportamento se o app as usar. Causa **OPEN**. A/B sem trocar pacote,
+com o extensions250 instalado no emulador:
+`setprop debug.radv_xclipse_noext "batch250 EXT_debug_marker EXT_pipeline_properties NV_fragment_shader_barycentric"`
+dá a lista exata do perf-restored. Se ainda não abrir, a causa não é a
+lista de extensões; precisa do log de sessão do Bachata.
 
-Se algo quebrar e a causa não for óbvia: `RADV_XCLIPSE_DISABLE_EXTENSIONS=batch250`
-(ou `setprop debug.radv_xclipse_noext batch250`) volta à lista do extensions3
-sem trocar o pacote; depois reativar por nome para isolar. Esse knob esconde
-nomes, não desfaz o código: ficam os bits informativos (formato, subgroup
-PARTITIONED, `underlyingAPI`) e a ordem estrita; os caminhos novos só agem
-quando o app usa as structs/opcodes da extensão.
+## Onde pode falhar primeiro em jogos
 
-## Raciocínio que não se repete
+| Risco | Por quê |
+| --- | --- |
+| NV_descriptor_pool_overallocation | DXVK a usa em D3D11 quando não usa descriptor buffer |
+| VALVE_descriptor_set_host_mapping | vkd3d-proton (DX12) |
+| NV_shader_subgroup_partitioned | vkd3d-proton só usa com o bit PARTITIONED, que o Wrapper zera; risco baixo pelo Winlator |
 
-O rascunho não salvo da sessão anterior não compilava (4 erros) e expunha
-NV_raw_access_chains: DXVK 2.7.1 a usa em **todo** SSBO D3D11 quando
-`shaderRawAccessChains` existe. Retirada; SEC_amigo_profiling entrou no lugar
-para fechar 250. O `%TEMP%` perdeu os fontes extraídos de libdrm/expat/zlib
-(limpeza automática do Windows apaga arquivos com mtime antigo); foram
-reextraídos do `packagecache` local e tocados. Repetir isso se o meson
-reclamar de subproject sem `meson.build`.
+O 0043 tinha README citando execuções da sessão anterior sem logs no
+repositório; agora há logs desta rodada (`raw/mem-*.log`).
+
+## Reprodução
+
+Sondas em `cache/quasar-ext250-20261006-01` do app Winlator (`run-as`).
+`run-extension-batch250-device.sh <saída>` roda a sonda nova direto,
+enable-all e via Wrapper (`run-extension-wrapper.sh`), recusando jogos
+abertos e parando se os contadores de GPU mudarem.
+`run-extension-scenes-device.sh <saída> perf-restored extensions250`
+roda as 57 cenas; comparar com `compare-scenes.py`.
+`vk-batch250-probe` e shaders `batch250-*.comp`: NDK r29/android34,
+`-std=gnu11 -Wall -Wextra -Werror`, include do Mesa pinado, `-ldl -lm`;
+glslang `-V --target-env vulkan1.2`.
+
+O `%TEMP%` perdeu os fontes extraídos de libdrm/expat/zlib (limpeza
+automática do Windows apaga mtimes antigos); reextraídos do `packagecache`
+local. O rascunho não salvo da sessão anterior não compilava e expunha
+NV_raw_access_chains (DXVK 2.7.1 a usa em todo SSBO D3D11): retirada.

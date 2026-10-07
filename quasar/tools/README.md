@@ -17,6 +17,7 @@ Código dos programas; resultados ficam em `data/devices/`. Compilar não prova 
 | vk-debug-marker-probe.c | Cinco APIs de nomes/tags/regiões, primary/secondary/reset e controle negativo; zero submits |
 | vk-pipeline-properties-probe.c | 32 pipelines de quatro tipos e 4096 consultas concorrentes/guards; criação RT não prova execução RT; zero submits |
 | vk-extension-memory-probe.c | Sondas do 0043: alinhamento BDA, host mapping e pools overallocation com guards; logs de execução não estão no repositório |
+| vk-batch250-probe.c | Lote 0044: partitioned (oracle CPU, NaN/±0, lanes inativas), fragment mask, shader info, cache incremental, merge feedback, tiling, dedicada NV, dicas de submit; modos all/enable-all/wrapper; não é CTS nem jogo |
 | vk-barycentric-probe.c | NV/KHR, quatro modos de interpolação, oracle CPU analítico e guards; compile-only ou GPU bounded; não valida jogos |
 | bcn-layer-name-probe.c | Chama o predicado de identificação Xclipse da biblioteca BCn instalada via dlsym; não carrega ICD nem submete GPU |
 | android-amdgpu-ib-capture.c / sgpu-capture-ioctl.c | Captura/interposição, potencialmente privada |

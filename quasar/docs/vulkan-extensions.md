@@ -10,8 +10,8 @@ reintroduzir BCn/ASTC retirados.
 
 | Rota da sonda | Perf-restored | Extensions3 | Extensions250 | Instance | API |
 | --- | --- | --- | --- | --- | --- |
-| ICD direto | 223 device | 226 device | **250 pela contagem do fonte**, não medido | 8, inalterado | 1.4.363 |
-| Loader + Wrapper instalado | 207 device | INCOMPLETE; extensions2 mediu 209 | NOT TESTED; Wrapper filtra nomes fora do seu registry | 24 no controle/extensions2 | 1.4.363 no controle/extensions2 |
+| ICD direto | 223 device | 226 device | **250 device** | 8, inalterado | 1.4.363 |
+| Loader + Wrapper instalado | 207 device | INCOMPLETE; extensions2 mediu 209 | 227 device (7 das 24 novas filtradas) | 24 | 1.4.363 |
 | Interface do emulador, relato do usuário | 226 | NOT TESTED | NOT TESTED | Critério desconhecido | Não medido na UI |
 
 Device/instance não são contagens intercambiáveis. Não há garantia de um
@@ -32,7 +32,7 @@ IDs de 0041 são estáveis durante a vida do objeto, não cache keys entre runs.
 [Debug marker](https://docs.vulkan.org/refpages/latest/refpages/source/VK_EXT_debug_marker.html) ·
 [Pipeline properties](https://docs.vulkan.org/refpages/latest/refpages/source/VK_EXT_pipeline_properties.html).
 
-## Lote extensions250 (0043/0044) — construído, não testado no aparelho
+## Lote extensions250 (0043/0044) — sondas GPU PASS, jogos pendentes
 
 24 nomes novos, todos só no 940. Utilidade prática para os tradutores:
 DXVK usa NV_descriptor_pool_overallocation (sem descriptor buffer);

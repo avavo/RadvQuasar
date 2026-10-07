@@ -1,0 +1,12 @@
+#version 460
+// Second, different pipeline for the SEC_pipeline_cache_incremental_mode probe.
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_scalar_block_layout : require
+layout(local_size_x = 64) in;
+layout(buffer_reference, scalar) buffer U32 { uint v[]; };
+layout(push_constant, scalar) uniform P { U32 dst; } p;
+
+void main()
+{
+    p.dst.v[gl_GlobalInvocationID.x] = gl_GlobalInvocationID.x * 2654435761u;
+}

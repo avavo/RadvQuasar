@@ -1,0 +1,38 @@
+#version 460
+// VK_NV/EXT_shader_subgroup_partitioned on the 940: partitions and partitioned
+// reduce/scan over a subgroup with inactive lanes. The probe checks every lane
+// against a CPU oracle built from the recorded subgroup layout.
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_NV_shader_subgroup_partitioned : require
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_scalar_block_layout : require
+layout(local_size_x = 128) in;
+layout(buffer_reference, scalar) buffer U32 { uint v[]; };
+layout(buffer_reference, scalar) buffer F32 { float v[]; };
+layout(buffer_reference, scalar) buffer U4 { uvec4 v[]; };
+layout(push_constant, scalar) uniform P {
+    U32 key; U32 act; U32 val; F32 fkey; U4 ballot; U4 fballot; U4 vballot; U4 bballot; U32 vals; U32 meta;
+} p;
+
+void main()
+{
+    uint i = gl_GlobalInvocationID.x;
+    p.meta.v[i * 3 + 0] = gl_WorkGroupID.x * gl_NumSubgroups + gl_SubgroupID;
+    p.meta.v[i * 3 + 1] = gl_SubgroupInvocationID;
+    p.meta.v[i * 3 + 2] = gl_SubgroupSize;
+    if (p.act.v[i] != 0u) {
+        uint k = p.key.v[i];
+        uint v = p.val.v[i];
+        uvec4 b = subgroupPartitionNV(k);
+        p.ballot.v[i] = b;
+        p.fballot.v[i] = subgroupPartitionNV(p.fkey.v[i]);
+        p.vballot.v[i] = subgroupPartitionNV(uvec2(k & 1u, k >> 1u));
+        p.bballot.v[i] = subgroupPartitionNV((k & 1u) != 0u);
+        p.vals.v[i * 6 + 0] = subgroupPartitionedAddNV(v, b);
+        p.vals.v[i * 6 + 1] = subgroupPartitionedInclusiveAddNV(v, b);
+        p.vals.v[i * 6 + 2] = subgroupPartitionedExclusiveAddNV(v, b);
+        p.vals.v[i * 6 + 3] = subgroupPartitionedMinNV(v, b);
+        p.vals.v[i * 6 + 4] = subgroupPartitionedInclusiveMaxNV(v, b);
+        p.vals.v[i * 6 + 5] = floatBitsToUint(subgroupPartitionedAddNV(float(v), b));
+    }
+}

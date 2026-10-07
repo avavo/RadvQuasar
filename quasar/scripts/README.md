@@ -25,6 +25,7 @@ Novos builds usam `quasar/build-*`, ignorados; não sobrescrever sessão antiga.
 | build-astc-probe.ps1 / run-astc-device.sh | Controle ASTC nativo para o 940; execução futura recusa jogo e para na primeira falha/timeout/mudança SGPU |
 | build-astc-package.ps1 | Default perf-restored/replay36: 0001–0029 + 0033–0039, sem BCn/ASTC 0030–0032/addons. Variantes históricas explícitas; sem Wrapper/layer externa |
 | build-adpf-lifecycle-test.ps1 | C real ADPF com mock de libandroid; concorrência/teardown sem Vulkan/submit/GPU nem hints reais |
+| run-extension-batch250-device.sh / run-extension-wrapper.sh | Sonda do lote 0044 direto, enable-all e pela rota Winlator (loader do imagefs + Wrapper + adrenotools); recusa jogos e para se os contadores mudarem |
 | verify-mesa-series.py | Default22; `--through 39` verifica perf6-r2 histórico; `--profile extensions1/2/3/4/250` preserva exclusão0030–0032 e verifica os novos candidatos sem compilar/executar GPU |
 | run-cuphead-name-ab.sh | A/B de seleção BC1–BC3 por nome com a camada instalada; r1/r2/stock, legacy/core, recusa jogo aberto/alias KHR e para se os contadores GPU mudarem |
 | build-cuphead-a8-probe.ps1 / run-cuphead-a8-ab.sh | A8/R8 até 2048×2048, upload core; build manifest e guarda de processo/contadores, sem inferir PASS do jogo |

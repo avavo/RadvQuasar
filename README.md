@@ -15,10 +15,11 @@ Rollback29 falhou. Culpado individual entre 0030–0032 e validação ampla segu
 OPEN; não há ganho de FPS comprovado. Outros pacotes abaixo são histórico.
 
 **Candidato novo: [extensions250](packages/quasar940-adrenotools/extensions250/README.md)**,
-perf-restored + 0040–0044: **250 extensões device** no ICD direto pela
-contagem do fonte (226 + 24). Pedido de 250 atingido sem ADB: replay41/121,
-build e host138/138 PASS, mas **nada novo testado no aparelho**.
-`RADV_XCLIPSE_DISABLE_EXTENSIONS=batch250` volta à lista do extensions3.
+perf-restored + 0040–0044: **250 extensões device medidas no ICD direto**
+do S926B (227 pela rota Wrapper do Winlator). Sondas das 24 novas PASS na
+GPU, direto e pelo Wrapper; 57 cenas com 220/220 readbacks idênticos ao
+perf-restored. Jogos NOT TESTED. `RADV_XCLIPSE_DISABLE_EXTENSIONS=batch250`
+volta à lista do extensions3.
 [Resultados e riscos](data/devices/SM-S926B/2026-10-06-vulkan-extensions-250/RESULTS.md).
 
 **Candidato anterior: [extensions3](packages/quasar940-adrenotools/extensions3/README.md)**,

@@ -12,12 +12,12 @@ Rollback29 falhou. Preservar esta base; culpado individual e validação ampla
 seguem OPEN, não retomar BCn/ASTC sem reprodução e regressão do Cuphead.
 
 **Pedido seguinte:** maximizar extensões úteis. Três em extensions3; depois
-pedido de 250 sem ADB: **extensions250** chega a 250 no fonte (0043/0044),
-não testado no aparelho. [Triagem e interoperabilidade](quasar/docs/vulkan-extension-expansion.md).
+pedido de 250: **extensions250** (0043/0044) mede 250 no ICD e 227 pelo
+Wrapper; sondas GPU PASS, jogos pendentes. [Triagem e interoperabilidade](quasar/docs/vulkan-extension-expansion.md).
 
 | Marco | Estado | Limite / próximo critério |
 | --- | --- | --- |
-| **extensions250 / 0043–0044** | **ICD 250 pela contagem do fonte; replay41/121, build, host138/138** | Enumerar no aparelho, Cuphead, DX12 (VALVE_*), sonda partitioned; isolar falhas com o knob `batch250`/por nome. [Resultados](data/devices/SM-S926B/2026-10-06-vulkan-extensions-250/RESULTS.md) |
+| **extensions250 / 0043–0044** | **ICD 250 / Wrapper 227 medidos; sondas GPU direto/Wrapper e 220/220 readbacks PASS** | Cuphead, RDR2, DX12 (VALVE_*); Bloodborne/Bachata OPEN; isolar falhas com o knob `batch250`/por nome. [Resultados](data/devices/SM-S926B/2026-10-06-vulkan-extensions-250/RESULTS.md) |
 | **extensions3 / 0040–0042** | **Três acréscimos, ICD226/API1.4.363; API/debug e barycentric GPU passam no escopo registrado** | Recuperar/readback byte-comparison, Wrapper e APIs finais, Cuphead; não promover +20 nem jogos/CTS como provados. [Provas](data/devices/SM-S926B/2026-10-06-vulkan-extensions-37/RESULTS.md) |
 | **perf6-r2 / 0039 Cuphead** | **Causa por nome PROVEN no reproducer; patch/build/24 pares Samsung PASS; jogo FAIL visual** | Restante OPEN com BC3 nativo confirmado. Isolar bytes reais de upload, não promover PASS nativo a correção do jogo. [Evidência](data/devices/SM-S926B/2026-10-06-cuphead-name-35/RESULTS.md) |
 | **perf6-r1 / 0038** | **Lifecycle/concorrência ADPF corrigidos; replay/build/testes PASS** | Mock ADPF no S926B, sem GPU. Serviço real/jogos/FPS e regressão gráfica NOT TESTED. [Auditoria](data/devices/SM-S926B/2026-10-06-perf6-audit-34/RESULTS.md) |

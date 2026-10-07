@@ -91,6 +91,33 @@ class Extensions250Tests(unittest.TestCase):
         numbers = [int(Path(name).name[:4]) for name in series.EXTENSIONS250_SERIES]
         self.assertEqual(numbers, list(range(1, 30)) + list(range(33, 45)))
 
+    def test_device_enumeration_matches_expectation(self):
+        direct = ROOT / 'data/devices/SM-S926B/2026-10-06-vulkan-extensions-250/raw/direct-extensions250.log'
+        names = sorted(line.split()[1] for line in direct.read_text(encoding='utf-8').splitlines()
+                       if line.startswith('EXT '))
+        record = json.loads(EXPECTED.read_text(encoding='utf-8'))
+        self.assertEqual(names, sorted(record['names']))
+
+    def test_batch_probe_has_oracle_guards_and_bounded_waits(self):
+        probe = (ROOT / 'quasar/tools/vk-batch250-probe.c').read_text(encoding='utf-8')
+        self.assertIn('UINT64_C(5000000000)', probe)
+        self.assertIn('isnan(fk[i])', probe)
+        self.assertIn('fk[j] == fk[i]', probe)
+        self.assertIn('mask[i] == 0x76543210u', probe)
+        self.assertIn('VK_INCOMPLETE', probe)
+        self.assertIn('wrapper_mode', probe)
+        for shader in ('batch250-partition', 'batch250-msfill', 'batch250-fmask', 'batch250-cache'):
+            self.assertTrue((ROOT / 'quasar/tests/graphics' / (shader + '.comp')).exists(), shader)
+
+    def test_batch_runner_guards_processes_and_counters(self):
+        runner = (ROOT / 'quasar/scripts/run-extension-batch250-device.sh').read_text(encoding='utf-8')
+        for needle in ('Cuphead|gta_sa|GTAIV|GTA5|RDR2', '/sys/kernel/gpu/gpu_info', 'cmp -s', 'timeout -s KILL',
+                       'STOP: GPU counters changed', '[ ! -e "$out" ]', 'run-extension-wrapper.sh'):
+            self.assertIn(needle, runner)
+        wrapper = (ROOT / 'quasar/scripts/run-extension-wrapper.sh').read_text(encoding='utf-8')
+        self.assertIn('wrapper_icd.aarch64.json', wrapper)
+        self.assertIn('ADRENOTOOLS_DRIVER_NAME="$driver"', wrapper)
+
     def test_expectation_record_is_static_not_execution(self):
         record = json.loads(EXPECTED.read_text(encoding='utf-8'))
         self.assertEqual(record['expected_direct_device_extensions'], 250)

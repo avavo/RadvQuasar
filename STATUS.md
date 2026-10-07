@@ -12,9 +12,10 @@ confirmado em maps, gameplay correto relatado. Rollback29 FAIL visual relatado.
 FEX/contêiner inalterados; culpado entre 0030–0032 e validação ampla OPEN.
 
 **Extensões: [extensions250 candidato](packages/quasar940-adrenotools/extensions250/README.md)**,
-0040–0044 sobre perf-restored: 250 device extensions no ICD direto (contagem
-do fonte, 226 + 24). Replay41/121, build, host138/138 PASS; aparelho NOT
-TESTED (ADB desligado). Knob `batch250` esconde as 24 novas.
+0040–0044 sobre perf-restored: 250 device extensions medidas no ICD direto,
+227 pelo Wrapper. Sondas das 24 novas PASS na GPU (direto e Wrapper), 220/220
+readbacks idênticos ao perf-restored, host141/141. Jogos NOT TESTED. Knob
+`batch250` esconde as 24 novas.
 [Evidência](data/devices/SM-S926B/2026-10-06-vulkan-extensions-250/RESULTS.md).
 
 **Anterior: [extensions3 candidato](packages/quasar940-adrenotools/extensions3/README.md)**,
@@ -42,7 +43,7 @@ Linhas perf6/geom abaixo são resultados históricos, não o perfil ativo.
 | Lt2 vs geom7 / benchmark atual | Relatos: lt2 > geom7, geom8≈lt2; logs salvos. Perfil contemporâneo/FPS final indisponível; causa OPEN |
 | geom3 experimental | Mesmo ICD geom2 + companion BCn opt-in; estado compute 1260/1260, matriz final INCOMPLETE pela queda do ADB, jogos NOT TESTED. [Ativação](packages/quasar940-adrenotools/geom3/README.md) |
 | Fechamento do 0025 | Dois streams e tess+GS grande corrigidos: alinhamento LDS de 8 bytes; 20/20 repetições por caso, sem erros novos GPU |
-| API / extensões | Vulkan1.4.363 preservado; controle atual ICD223/Wrapper207, extensions2 225/209, extensions3 ICD226/Wrapper final INCOMPLETE; extensions250 ICD250 estático, não medido. Contagem UI226 não é a mesma rota |
+| API / extensões | Vulkan1.4.363 preservado; controle atual ICD223/Wrapper207, extensions2 225/209, extensions3 ICD226/Wrapper final INCOMPLETE; extensions250 ICD250/Wrapper227 medidos. Contagem UI226 não é a mesma rota |
 | RDR2 Vulkan | Geom2–6 falharam; 0026 scratch, 0027 PWS, 0028 lifetime e 0029 sem prefetch incorporados no geom7. Diagnóstico equivalente rodou 18 min sem erro GPU; visual/FPS permanecem abertos. [0029](data/devices/SM-S926B/2026-10-05-rdr2-dispatch-26/RESULTS.md) |
 | Limites restantes | Jogos/FPS, mesh/task, combinações não exercitadas e CTS não validados |
 | RDR2 diag3 | Primeiro GTO + 65 blobs capturados; jogo FAIL por hang. Controle 920 old aborta por SCOption desconhecida; comparação INCOMPLETE, não fix. [Captura](data/devices/SM-S926B/2026-10-05-rdr2-diag3-capture-22/RESULTS.md) |

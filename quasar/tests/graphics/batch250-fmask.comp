@@ -1,0 +1,22 @@
+#version 460
+// VK_AMD_shader_fragment_mask on an image without FMASK: the mask must be the
+// identity and every fragment fetch must equal the matching texelFetch.
+#extension GL_AMD_shader_fragment_mask : require
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_scalar_block_layout : require
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(binding = 0) uniform sampler2DMS tex;
+layout(buffer_reference, scalar) buffer Out { uint mask[64]; vec4 frag[64 * 4]; vec4 txf[64 * 4]; };
+layout(push_constant, scalar) uniform P { Out out_buf; } p;
+
+void main()
+{
+    ivec2 c = ivec2(gl_GlobalInvocationID.xy);
+    uint i = uint(c.y * 8 + c.x);
+    uint m = fragmentMaskFetchAMD(tex, c);
+    p.out_buf.mask[i] = m;
+    for (uint s = 0u; s < 4u; s++) {
+        p.out_buf.frag[i * 4u + s] = fragmentFetchAMD(tex, c, (m >> (4u * s)) & 0xfu);
+        p.out_buf.txf[i * 4u + s] = texelFetch(tex, c, int(s));
+    }
+}

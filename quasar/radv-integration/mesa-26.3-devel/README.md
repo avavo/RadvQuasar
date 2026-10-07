@@ -13,7 +13,7 @@ Não houve reescrita do histórico Git.
 [0043 memória/descriptors](extensions-memory-20261006/README.md) +
 [0044 lote 250](extensions-batch250-20261006/README.md).
 Replay `--profile extensions250`: 41 patches/121 arquivos PASS; ICD 250
-device extensions pela contagem do fonte, não testado no aparelho.
+medido no S926B (Wrapper 227), sondas GPU PASS; jogos pendentes.
 [Resultados](../../../data/devices/SM-S926B/2026-10-06-vulkan-extensions-250/RESULTS.md).
 
 **Candidato separado extensions3:** perf-restored +
