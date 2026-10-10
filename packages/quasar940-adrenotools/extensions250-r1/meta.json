@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5 extensions250-r1",
+  "description": "extensions250 plus 0045: under the Winlator Wrapper, BC4-BC7 format features in vkGetPhysicalDeviceFormatProperties2/VkFormatProperties3 match the Wrapper's own BCn emulation, so DXVK 2.x accepts BC7 shader resource views (Resident Evil 2 DX11 'createShaderResourceView failed'). BC1-BC3 unchanged (native). RADV_XCLIPSE_WRAPPER_BC_FEATURES=0 turns 0045 off.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-extensions250-r1",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

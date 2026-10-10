@@ -11,6 +11,17 @@ camada para BC1–BC3: ficam nativos com Wrapper modo 3 e auto, como no stock.
 120/120 pares BC1 RGB/RGBA, BC2/BC3 UNORM/sRGB exatos contra Samsung com
 a camada original. Não há patch nativo BC1–BC3 novo ou troca da camada instalada.
 
+**BC4–BC7 com DXVK 2.x (2026-10-09, RE2):** a camada do Winlator vanilla
+(sha `6ab82018…`, sem hook de `copy2`) quebra todo upload BC4–BC7 do DXVK
+2.7.1, gerando listras, e converte sRGB em UNORM. O 940 não decodifica BC4–BC7
+nativamente (leitura direta volta zero). O [0003](0003-dxvk-transfer-src.patch),
+aplicado sobre 0001+0002, aceita o `TRANSFER_SRC` que o DXVK põe em toda
+textura e descarta, com log, cópias que sairiam de imagens emuladas para
+buffer ou para formato não comprimido. Pelo Wrapper, testado em diretório
+privado: todos os formatos emulados PASS em legacy/core/KHR; BC1–BC3 nativos
+idênticos. **Não instalado; jogo NOT TESTED.**
+[Resultados](../../data/devices/SM-S926B/2026-10-09-re2-bc7-srv-38/RESULTS.md).
+
 O [0002](EXPERIMENTAL.md) é **experimental, opt-in, sem substituir a camada
 original e não incluído no geom2**. O [geom3](../quasar940-adrenotools/geom3/README.md)
 inclui essa biblioteca adicional; seleção do ZIP não a ativa automaticamente.

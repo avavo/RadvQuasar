@@ -9,6 +9,11 @@ Validação ampla/culpado individual OPEN; 0024/ID e 0039/nome preservados.
 Rollback29 FAIL visual relatado; demais composições abaixo são histórico.
 Não houve reescrita do histórico Git.
 
+**Candidato extensions250-r1:** extensions250 +
+[0045 BC4–BC7 em Properties2/3 sob o Wrapper](wrapper-bc-features-20261009/README.md).
+Replay `--profile extensions250-r1`: 42 patches/121 arquivos PASS. RE2 abre; texturas
+BC4–BC7 dependem da camada BCn do launcher.
+
 **Candidato separado extensions250:** extensions3 +
 [0043 memória/descriptors](extensions-memory-20261006/README.md) +
 [0044 lote 250](extensions-batch250-20261006/README.md).

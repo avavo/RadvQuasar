@@ -1,11 +1,19 @@
 # Quasar — estado e marcos do port
 
-Atualizado em 2026-10-06. Este arquivo é a entrada dos marcos, não outra
+Atualizado em 2026-10-09. Este arquivo é a entrada dos marcos, não outra
 pilha de relatos “atuais”. Resumo vigente em [docs/current-status](docs/current-status.md).
 Todas as entradas acumuladas foram preservadas na
 [cronologia integral arquivada](archive/documentation/timeline/PORT_STATUS-through-2026-10-03.md).
 
 ## Trabalho vigente
+
+**RE2 DX11, 2026-10-09:** `createShaderResourceView failed` (BC7). O Wrapper do
+Winlator anuncia BC4–BC7 só na consulta legada; o DXVK lê só `VkFormatProperties3`.
+O **0045** (pacote **extensions250-r1**) espelha essa resposta no ICD, e o jogo abre.
+As texturas BC4–BC7 seguem erradas por causa da camada BCn antiga do Winlator
+vanilla (sem `copy2`, sRGB→UNORM), e o Android matou o Winlator por RAM. O 940
+não lê BC4–BC7 nativamente (medido). A camada **0003** corrige nas sondas, mas não
+foi instalada. [Resultados](data/devices/SM-S926B/2026-10-09-re2-bc7-srv-38/RESULTS.md).
 
 **250 extensões, 2026-10-06:** candidato **extensions250** = perf-restored +
 0040–0044. 0043 (memória/descriptors, 3) e 0044 (21) levam o ICD direto de

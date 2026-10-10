@@ -67,6 +67,9 @@ EXTENSIONS4_SERIES = EXTENSIONS3_SERIES + [
 EXTENSIONS250_SERIES = EXTENSIONS4_SERIES + [
     "extensions-batch250-20261006/0044-xclipse940-extensions-batch250.patch",
 ]
+EXTENSIONS250_R1_SERIES = EXTENSIONS250_SERIES + [
+    "wrapper-bc-features-20261009/0045-xclipse940-wrapper-bc47-format-properties3.patch",
+]
 
 
 def require_tracked_source_coverage(changed_paths, replay_paths):
@@ -170,7 +173,7 @@ if __name__ == "__main__":
     parser.add_argument("--through", type=int, choices=tuple(range(22, 40)), default=22,
                         help="Include proposed patches through this number (default: consolidated 22)")
     parser.add_argument("--profile", choices=("perf-restored", "extensions1", "extensions2", "extensions3", "extensions4",
-                                              "extensions250"),
+                                              "extensions250", "extensions250-r1"),
                         help="Replay the safe performance profile or the extension candidates")
     parser.add_argument("--emit-delta", type=Path, help="Generate a mechanical patch against this replay instead of verifying")
     parser.add_argument("--extra-path", action="append", default=[], help="Explicit new source file to include in the delta")
@@ -184,7 +187,8 @@ if __name__ == "__main__":
             parser.error("--profile cannot be combined with a non-default --through")
         SERIES = {"perf-restored": PERF_RESTORED_SERIES, "extensions1": EXTENSIONS1_SERIES,
                   "extensions2": EXTENSIONS2_SERIES, "extensions3": EXTENSIONS3_SERIES,
-                  "extensions4": EXTENSIONS4_SERIES, "extensions250": EXTENSIONS250_SERIES}[args.profile][:]
+                  "extensions4": EXTENSIONS4_SERIES, "extensions250": EXTENSIONS250_SERIES,
+                  "extensions250-r1": EXTENSIONS250_R1_SERIES}[args.profile][:]
     else:
         SERIES.extend(PROPOSED[:args.through - 22])
     result = verify(args.source, args.emit_delta, args.extra_path)

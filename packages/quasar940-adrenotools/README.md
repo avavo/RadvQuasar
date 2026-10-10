@@ -6,7 +6,11 @@ replay/build PASS; título/tutorial do Cuphead limpos capturados e gameplay
 correto relatado. Validação ampla e culpado individual continuam OPEN.
 Rollback29 FAIL visual relatado pelo usuário; outras composições são histórico.
 
-**Candidato novo: [extensions250](extensions250/README.md)**, perf-restored +
+**Candidato novo: [extensions250-r1](extensions250-r1/README.md)**, extensions250 +
+0045: corrige o erro de SRV BC7 do RE2 DX11 sob o Wrapper. BC1–BC3 inalterados;
+texturas BC4–BC7 no jogo ainda dependem da camada BCn do launcher.
+
+**Candidato anterior: [extensions250](extensions250/README.md)**, perf-restored +
 0040–0044: 250 device extensions medidas no ICD (227 pelo Wrapper); sondas
 GPU e regressão de cenas PASS, jogos pendentes. Knob `batch250` volta à
 lista do extensions3. ZIP no PC.

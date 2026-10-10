@@ -11,7 +11,13 @@ pacote confirmado em maps e gameplay correto relatado. Rollback29 falhou;
 culpado individual entre 0030–0032 e validação ampla permanecem OPEN.
 Nenhuma configuração FEX/contêiner alterada. Outros pacotes são histórico.
 
-**Trabalho novo: [extensions250 candidato](../packages/quasar940-adrenotools/extensions250/README.md)**,
+**RE2 DX11 (2026-10-09): [extensions250-r1](../packages/quasar940-adrenotools/extensions250-r1/README.md)**
+= extensions250 + 0045. Some o erro de SRV BC7 e o jogo abre. As texturas BC4–BC7
+seguem quebradas pela camada BCn antiga do Winlator vanilla, e o kill por RAM
+também persiste. Camada 0003 PASS nas sondas, não instalada.
+[Resultados](../data/devices/SM-S926B/2026-10-09-re2-bc7-srv-38/RESULTS.md).
+
+**Trabalho anterior: [extensions250 candidato](../packages/quasar940-adrenotools/extensions250/README.md)**,
 perf-restored + 0040–0044. ICD direto com **250 device extensions medidas**
 no S926B, 227 pelo Wrapper. Sondas das novas PASS na GPU (direto e Wrapper),
 220/220 readbacks idênticos ao perf-restored, host141/141. Jogos **NOT TESTED**.
