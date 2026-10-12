@@ -1,0 +1,10 @@
+{
+  "driver_sha256": "e4ac0828aef0be5477ca3149c277a1a140e79318bcd02f12961224ded68b9c27",
+  "driver_bytes": 18402304,
+  "zip_sha256": "b1a5b70a1136a5471cddc50b39d702fc912fcad1547d9f1a05ef4a9a38ea4d8f",
+  "zip_name": "RADV_Quasar_v0.2.6_reengine_fix_r9_MAGELLAN.zip",
+  "source_profile": "magellan-940",
+  "gpu_tested": true,
+  "game_tested": false,
+  "validation": "data/devices/SM-S926B/2026-10-11-magellan-review/validation.json"
+}

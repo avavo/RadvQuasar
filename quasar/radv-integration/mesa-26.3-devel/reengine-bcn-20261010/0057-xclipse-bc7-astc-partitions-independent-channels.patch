@@ -1,0 +1,289 @@
+diff --git a/src/compiler/glsl/bc_astc_pack.h b/src/compiler/glsl/bc_astc_pack.h
+--- a/src/compiler/glsl/bc_astc_pack.h
++++ b/src/compiler/glsl/bc_astc_pack.h
+@@ -109,7 +109,7 @@
+    return q < 96u ? 4u * (q / 3u) + q % 3u : 129u + 4u * ((q - 96u) / 3u) + (q - 96u) % 3u;
+ }
+ 
+-AstcBlock astc_pack_rgba_mode(ASTC_ARRAY(uint, ep, 8), ASTC_ARRAY(uint, weights, 32), bool alpha, bool dual)
++AstcBlock astc_pack_rgba_plane(ASTC_ARRAY(uint, ep, 8), ASTC_ARRAY(uint, weights, 32), bool alpha, bool dual, uint component)
+ {
+    AstcBlock block;
+    for (uint i = 0u; i < 4u; i++) block.word[i] = 0u;
+@@ -122,7 +122,7 @@
+    bool reverse = sum0 > sum1;
+    for (uint i = 0u; i < 8u; i++) ordered[i] = ep[i ^ (reverse ? 1u : 0u)];
+    astc_write_endpoints(block, ordered, alpha ? 8u : 6u, alpha);
+-   if (dual) astc_write(block, 62u, 3u, 2u);
++   if (dual) astc_write(block, 62u, component, 2u);
+    uint bits = dual ? 2u : 4u;
+    for (uint i = 0u; i < (dual ? 32u : 16u); i++) {
+       uint weight = reverse ? 255u - weights[i] : weights[i];
+@@ -130,6 +130,11 @@
+       astc_write(block, 128u - bits * (i + 1u), bitfieldReverse(q) >> (32u - bits), bits);
+    }
+    return block;
++}
++
++AstcBlock astc_pack_rgba_mode(ASTC_ARRAY(uint, ep, 8), ASTC_ARRAY(uint, weights, 32), bool alpha, bool dual)
++{
++   return astc_pack_rgba_plane(ep, weights, alpha, dual, 3u);
+ }
+ 
+ AstcBlock astc_pack_rgba(ASTC_ARRAY(uint, ep, 8), ASTC_ARRAY(uint, weights, 32), bool alpha)
+@@ -201,13 +206,13 @@
+    return q < 4u ? q * 4u : q < 8u ? q * 4u + 1u : q < 12u ? q * 4u + 3u : q * 4u + 4u;
+ }
+ 
+-uint astc_fit_error(ASTC_ARRAY(uint, pixels, 64), ASTC_ARRAY(uint, ep, 8),
+-                    ASTC_ARRAY(uint, weights, 32), bool alpha, bool dual)
++uint astc_fit_plane_error(ASTC_ARRAY(uint, pixels, 64), ASTC_ARRAY(uint, ep, 8),
++                         ASTC_ARRAY(uint, weights, 32), bool alpha, bool dual, uint component)
+ {
+    uint error = 0u;
+    for (uint i = 0u; i < 16u; i++) {
+       for (uint c = 0u; c < 4u; c++) {
+-         uint w = astc_weight_value(weights[dual ? 2u*i + (c == 3u ? 1u : 0u) : i], dual);
++         uint w = astc_weight_value(weights[dual ? 2u*i + (c == component ? 1u : 0u) : i], dual);
+          uint value = (astc_endpoint_value(ep[2u*c], alpha) * (64u-w) +
+                        astc_endpoint_value(ep[2u*c+1u], alpha) * w + 32u) >> 6u;
+          int delta = int(value) - int(pixels[4u*i+c]);
+@@ -218,6 +223,12 @@
+       }
+    }
+    return error;
++}
++
++uint astc_fit_error(ASTC_ARRAY(uint, pixels, 64), ASTC_ARRAY(uint, ep, 8),
++                    ASTC_ARRAY(uint, weights, 32), bool alpha, bool dual)
++{
++   return astc_fit_plane_error(pixels, ep, weights, alpha, dual, 3u);
+ }
+ 
+ ASTC_TABLE_BEGIN(astc_quints, 125)
+@@ -298,8 +309,9 @@
+    return best_error < old_error ? astc_pack_rg5(best_ep, best_weights) : astc_encode_ldr_box(pixels, 2u);
+ }
+ 
+-AstcBlock astc_encode_ldr(ASTC_ARRAY(uint, pixels, 64), uint channels)
+-{
++AstcBlock astc_encode_ldr_scored(ASTC_ARRAY(uint, pixels, 64), uint channels, uint plane_mask, ASTC_REF(uint, score))
++{
++   score = 0u;
+    if (channels == 2u) return astc_encode_rg(pixels);
+    if (channels < 3u) return astc_encode_ldr_box(pixels, channels);
+    uint lo[4], hi[4], best_ep[8], best_weights[32];
+@@ -377,7 +389,180 @@
+          for (uint i = 0u; i < 32u; i++) best_weights[i] = weights[i];
+       }
+    }
+-   return astc_pack_rgba_mode(best_ep, best_weights, alpha, best_dual);
++   uint best_component = 3u;
++   bool best_alpha = alpha;
++   if (best_error > 1024u) {
++      for (uint component = 0u; component < 3u; component++) {
++         if ((plane_mask & (1u << component)) == 0u) continue;
++         if (hi[component] - lo[component] < 8u) continue;
++         uint first = 0u, second = 0u;
++         for (uint pass = 0u; pass < 3u; pass++) {
++            uint farthest = 0u, distance = 0u;
++            for (uint i = 0u; i < 16u; i++) {
++               uint squared = 0u;
++               for (uint c = 0u; c < 4u; c++) {
++                  if (c == component) continue;
++                  int delta = int(pixels[4u*i+c]) - int(pixels[4u*first+c]);
++                  squared += uint(delta*delta) * (c == 3u ? 8u : 1u);
++               }
++               if (squared > distance) { distance = squared; farthest = i; }
++            }
++            second = first;
++            first = farthest;
++         }
++         uint ep[8], weights[32];
++         int length = 0;
++         for (uint c = 0u; c < 4u; c++) {
++            ep[2u*c] = c == component ? lo[c] : pixels[4u*first+c];
++            ep[2u*c+1u] = c == component ? hi[c] : pixels[4u*second+c];
++            if (c != component) {
++               int delta = int(ep[2u*c+1u]) - int(ep[2u*c]);
++               length += delta*delta * (c == 3u ? 8 : 1);
++            }
++         }
++         uint range = hi[component] - lo[component];
++         for (uint i = 0u; i < 16u; i++) {
++            int projection = 0;
++            for (uint c = 0u; c < 4u; c++) {
++               if (c == component) continue;
++               projection += (int(pixels[4u*i+c]) - int(ep[2u*c])) *
++                             (int(ep[2u*c+1u]) - int(ep[2u*c])) * (c == 3u ? 8 : 1);
++            }
++            int value = length == 0 ? 0 : (projection*255 + length/2)/length;
++            weights[2u*i] = uint(value < 0 ? 0 : value > 255 ? 255 : value);
++            weights[2u*i+1u] = ((pixels[4u*i+component]-lo[component])*255u+range/2u)/range;
++         }
++         uint error = astc_fit_plane_error(pixels, ep, weights, true, true, component);
++         if (error < best_error) {
++            best_error = error;
++            best_component = component;
++            best_alpha = true;
++            best_dual = true;
++            for (uint i = 0u; i < 8u; i++) best_ep[i] = ep[i];
++            for (uint i = 0u; i < 32u; i++) best_weights[i] = weights[i];
++         }
++      }
++   }
++   score = best_error;
++   return astc_pack_rgba_plane(best_ep, best_weights, best_alpha, best_dual, best_component);
++}
++
++AstcBlock astc_encode_ldr(ASTC_ARRAY(uint, pixels, 64), uint channels)
++{
++   uint score;
++   return astc_encode_ldr_scored(pixels, channels, 7u, score);
++}
++
++ASTC_TABLE_BEGIN(astc_bc7_partitions, 128)
++   0x0333301cu,0x00ccdc44u,0x02222014u,0x01ddcc42u,0x00444410u,0x03bb999cu,0x03b3201du,0x0044dc05u,
++   0x00ddfc5bu,0x009dfc6fu,0x03fbb009u,0x0004cc3du,0x0004dc6bu,0x0044dc05u,0x004dfc48u,0x000dfc45u,
++   0x03200095u,0x01dffc1eu,0x00004cccu,0x03fbb009u,0x03fa0032u,0x000dfc45u,0x005ffc72u,0x03200095u,
++   0x00005df0u,0x00001cabu,0x0003fc11u,0x0003dccfu,0x03ffc04eu,0x00403c59u,0x003ffc27u,0x007ffdbbu,
++   0x0003bfe1u,0x0003fc11u,0x03fdc4fcu,0x0002309cu,0x023bff3cu,0x033bfcd2u,0x0023382bu,0x00033a51u,
++   0x0002309cu,0x03fdc4fcu,0x01cc4074u,0x0033fcc6u,0x033bfcd2u,0x03bbfcf9u,0x01ccc5dcu,0x0233b849u,
++   0x00223111u,0x01ddcc42u,0x033bbeacu,0x033bfcd2u,0x01999967u,0x01199863u,0x03364c9fu,0x0324cc0eu,
++   0x03a04c31u,0x03a07f1eu,0x03c03cf6u,0x03803c7cu,0x01c23925u,0x03c03a25u,0x03bb8d94u,0x03112e0bu,
++   0x015554c3u,0x0155741bu,0x003c3eb6u,0x001c3c1au,0x03b607c6u,0x01d92097u,0x0324cc0eu,0x03204c8eu,
++   0x030fc7aau,0x000f07e6u,0x02891623u,0x028ddcf5u,0x005e39f4u,0x03aff436u,0x036edec9u,0x01c8b74fu,
++   0x02204555u,0x01cf9bf7u,0x004d20aeu,0x004b004bu,0x03364c9fu,0x0324cc0eu,0x00fff2dau,0x02000c38u,
++   0x01224b2bu,0x007fa4f7u,0x00f00d2eu,0x00fa0da6u,0x019226d7u,0x019b3403u,0x00090090u,0x03fe7fd7u,
++   0x0001c146u,0x0008894fu,0x0003b04cu,0x00038092u,0x003b01a2u,0x013301feu,0x03777e8fu,0x0004804au,
++   0x00db260cu,0x00dbb523u,0x020db3beu,0x004db3dcu,0x0313e6d4u,0x01e33b05u,0x01cc4074u,0x02602cafu,
++   0x03b325d7u,0x01bb270cu,0x0273b873u,0x01ccc5dcu,0x01fb0417u,0x0005f862u,0x0003dccfu,0x03dc7960u,
++   0x00c43e42u,0x03b3e0acu,0x003f23c4u,0x023fb0c2u,0x02222c19u,0x02224c6du,0x0047f4e7u,0x03bc8901u
++ASTC_TABLE_END;
++
++AstcBlock astc_encode_two_partitions(ASTC_ARRAY(uint, pixels, 64), uint pattern, ASTC_REF(uint, score))
++{
++   uint mask = pattern >> 10u;
++   uint endpoints[16], weights[16];
++   for (uint part = 0u; part < 2u; part++) {
++      uint first = 0u, second = 0u;
++      for (uint i = 0u; i < 16u; i++) {
++         if (((mask >> i) & 1u) == part) { first = i; break; }
++      }
++      for (uint pass = 0u; pass < 3u; pass++) {
++         uint farthest = first, distance = 0u;
++         for (uint i = 0u; i < 16u; i++) {
++            if (((mask >> i) & 1u) != part) continue;
++            uint squared = 0u;
++            for (uint c = 0u; c < 4u; c++) {
++               int delta = int(pixels[4u*i+c])-int(pixels[4u*first+c]);
++               squared += uint(delta*delta) * (c == 3u ? 8u : 1u);
++            }
++            if (squared > distance) { distance = squared; farthest = i; }
++         }
++         second = first;
++         first = farthest;
++      }
++      uint sum0 = 0u, sum1 = 0u;
++      for (uint c = 0u; c < 4u; c++) {
++         endpoints[8u*part+2u*c] = (pixels[4u*first+c]*15u+127u)/255u;
++         endpoints[8u*part+2u*c+1u] = (pixels[4u*second+c]*15u+127u)/255u;
++         if (c < 3u) {
++            sum0 += endpoints[8u*part+2u*c];
++            sum1 += endpoints[8u*part+2u*c+1u];
++         }
++      }
++      if (sum0 > sum1) {
++         for (uint c = 0u; c < 4u; c++) {
++            uint value = endpoints[8u*part+2u*c];
++            endpoints[8u*part+2u*c] = endpoints[8u*part+2u*c+1u];
++            endpoints[8u*part+2u*c+1u] = value;
++         }
++      }
++   }
++   score = 0u;
++   for (uint i = 0u; i < 16u; i++) {
++      uint part = (mask >> i) & 1u;
++      uint best = 0u, best_error = 0xffffffffu;
++      for (uint q = 0u; q < 4u; q++) {
++         uint weight = q == 0u ? 0u : q == 1u ? 21u : q == 2u ? 43u : 64u;
++         uint error = 0u;
++         for (uint c = 0u; c < 4u; c++) {
++            uint value = (17u*endpoints[8u*part+2u*c]*(64u-weight)+
++                          17u*endpoints[8u*part+2u*c+1u]*weight+32u)>>6u;
++            int delta = int(value)-int(pixels[4u*i+c]);
++            error += uint(delta*delta) * (c == 3u ? 8u : 1u);
++            if (c == 3u && (((pixels[4u*i+c] == 0u || pixels[4u*i+c] == 255u) && delta != 0) ||
++                            ((value >= 128u) != (pixels[4u*i+c] >= 128u)))) error += 1048576u;
++         }
++         if (error < best_error) { best = q; best_error = error; }
++      }
++      weights[i] = best;
++      score += best_error;
++   }
++   AstcBlock block;
++   for (uint i = 0u; i < 4u; i++) block.word[i] = 0u;
++   block.word[0] = 0x42u | (1u<<11u) | ((pattern&1023u)<<13u) | (48u<<23u);
++   for (uint i = 0u; i < 16u; i++) {
++      astc_write(block, 29u+4u*i, endpoints[i], 4u);
++      astc_write(block, 126u-2u*i, bitfieldReverse(weights[i])>>30u, 2u);
++   }
++   return block;
++}
++
++AstcBlock astc_encode_bc7(ASTC_ARRAY(uint, pixels, 64), uint source)
++{
++   uint plane_mask = (source & 1u) != 0u || (source & 7u) == 4u ? 7u : 0u;
++   uint rotation = 0u;
++   if ((source & 31u) == 16u) rotation = (source >> 5u) & 3u;
++   else if ((source & 63u) == 32u) rotation = (source >> 6u) & 3u;
++   if (rotation != 0u) plane_mask = 1u << (rotation - 1u);
++   uint score;
++   AstcBlock best = astc_encode_ldr_scored(pixels, 4u, plane_mask, score);
++   uint pattern_index = 64u;
++   if ((source&255u) == 128u) pattern_index = (source>>8u)&63u;
++   else if ((source&15u) == 8u) pattern_index = (source>>4u)&63u;
++   else if ((source&3u) == 2u) pattern_index = (source>>2u)&63u;
++   if (pattern_index < 64u && score > 1024u) {
++      for (uint i = 0u; i < 2u; i++) {
++         uint error;
++         AstcBlock candidate = astc_encode_two_partitions(pixels, astc_bc7_partitions[2u*pattern_index+i], error);
++         if (error < score) { best = candidate; score = error; }
++      }
++   }
++   return best;
+ }
+ 
+ #undef ASTC_REF
+diff --git a/src/compiler/glsl/bc_decoder.glsl b/src/compiler/glsl/bc_decoder.glsl
+--- a/src/compiler/glsl/bc_decoder.glsl
++++ b/src/compiler/glsl/bc_decoder.glsl
+@@ -738,7 +738,7 @@
+ /* ------------------------------------------------------------------- main */
+ 
+ #if defined(BC_OUT_ASTC)
+-uvec4 bc_astc_encode(vec4 texels[16], int format)
++uvec4 bc_astc_encode(vec4 texels[16], int format, uint source)
+ {
+    uint pixels[64];
+    for (int i = 0; i < 16; i++) {
+@@ -746,7 +746,9 @@
+       for (int c = 0; c < 4; c++) pixels[4 * i + c] = rgba[c];
+    }
+    uint channels = format == BC_FMT_BC4_UNORM ? 1u : format == BC_FMT_BC5_UNORM ? 2u : 4u;
+-   AstcBlock block = astc_encode_ldr(pixels, channels);
++   AstcBlock block;
++   if (format == BC_FMT_BC7) block = astc_encode_bc7(pixels, source);
++   else block = astc_encode_ldr(pixels, channels);
+    return uvec4(block.word[0], block.word[1], block.word[2], block.word[3]);
+ }
+ #endif
+@@ -867,7 +869,7 @@
+    int valid_y = min(4, pc.extent_y - by * 4);
+    for (int t = 0; t < 16; t++)
+       texels[t] = texels[min(t & 3, valid_x - 1) + 4 * min(t >> 2, valid_y - 1)];
+-   imageStore(o_img, ivec3(c0.x >> 2, c0.y >> 2, c0.z), bc_astc_encode(texels, format));
++   imageStore(o_img, ivec3(c0.x >> 2, c0.y >> 2, c0.z), bc_astc_encode(texels, format, blk.x));
+ #elif defined(BC_OUT_BC3)
+    /* BC7 -> BC3: same shape, no endpoint search. See bc_bc3_encode(). */
+    imageStore(o_img, ivec3(c0.x >> 2, c0.y >> 2, c0.z), bc_bc3_encode(texels));

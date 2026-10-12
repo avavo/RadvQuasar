@@ -1,0 +1,24 @@
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -537,6 +537,11 @@
+       "RADV_XCLIPSE_HANG_WA",       "debug.radv_xclipse_hang_wa",
+       "RADV_XCLIPSE_PWS",           "debug.radv_xclipse_pws",
+       "RADV_XCLIPSE_PREFETCH",      "debug.radv_xclipse_prefetch",
++      /* Resource census and command-stream controls never change cached shader/pipeline state.
++       * In particular, changing the output filename must not create a cold shader cache. */
++      "RADV_XCLIPSE_MEMORY_TRACE", "RADV_XCLIPSE_MEMORY_TRACE_FILE",
++      "RADV_XCLIPSE_DEPTH_SYNC", "debug.radv_xclipse_depth_sync",
++      "RADV_XCLIPSE_FORCE_FB_FLUSH", "RADV_XCLIPSE_PS_PARTIAL_FLUSH",
+    };
+    const size_t len = strcspn(entry, "=");
+    for (unsigned i = 0; i < ARRAY_SIZE(diag); i++) {
+@@ -581,7 +586,7 @@
+ 
+ /* Android disk shader cache. Upstream disables it on Android and apps have no HOME, so the builtin
+  * BCn decoders recompiled every launch (0.5-0.8 s on the recording thread).
+- * Directory: $TMPDIR, else the directory our .so was loaded from. Only /data/ paths (never FUSE
++ * Directory: persistent app-private HOME/XDG, then TMPDIR or the loaded driver directory. Only /data/ paths (never FUSE
+  * external storage: cache reads run on the compiling thread). Writes use the cache's own thread,
+  * without fsync. MESA_SHADER_CACHE_DISABLE still turns it off. */
+ static void

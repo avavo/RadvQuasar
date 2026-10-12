@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "reengine fix r5",
+  "description": "RE Engine: decoder BCn interno, ASTC BC7 opcional e medicao de memoria opt-in. RAM, FPS e qualidade em validacao.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-reengine-fix-r5",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

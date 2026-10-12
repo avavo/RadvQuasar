@@ -1,0 +1,53 @@
+diff --git a/src/amd/vulkan/radv_device.c b/src/amd/vulkan/radv_device.c
+index 97b73ef8d..d1d397158 100644
+--- a/src/amd/vulkan/radv_device.c
++++ b/src/amd/vulkan/radv_device.c
+@@ -1837,6 +1837,39 @@ VKAPI_ATTR void VKAPI_CALL
+ radv_GetDeviceImageMemoryRequirements(VkDevice device, const VkDeviceImageMemoryRequirements *pInfo,
+                                       VkMemoryRequirements2 *pMemoryRequirements)
+ {
++   VK_FROM_HANDLE(radv_device, radv_device, device);
++   const struct radv_physical_device *pdev = radv_device_physical(radv_device);
++   VkImageCreateInfo compat_info = *pInfo->pCreateInfo;
++   const char *compute = os_get_option("ENABLE_BCN_COMPUTE");
++   const char *disabled = os_get_option("DISABLE_BCN_COMPUTE");
++
++   /* Old Winlator BCn layers replace BC4-BC7 at vkCreateImage, but pass
++    * maintenance4's pre-creation query through unchanged. Match the image
++    * those layers actually create, including STORAGE usage and cleared
++    * MUTABLE_FORMAT. This is an adapter for that active external layer,
++    * not native BCn support; direct ICD and internal emulation stay intact.
++    */
++   if (pdev->xclipse_wrapper_bc_features &&
++       pdev->vk.properties.driverID == VK_DRIVER_ID_SAMSUNG_PROPRIETARY &&
++       compute && atoi(compute) && (!disabled || !atoi(disabled)) &&
++       debug_get_bool_option("RADV_XCLIPSE_BCN_MEMORY_COMPAT", true) &&
++       compat_info.format >= VK_FORMAT_BC4_UNORM_BLOCK && compat_info.format <= VK_FORMAT_BC7_SRGB_BLOCK) {
++      switch (compat_info.format) {
++      case VK_FORMAT_BC4_SNORM_BLOCK:
++      case VK_FORMAT_BC5_SNORM_BLOCK:
++         compat_info.format = VK_FORMAT_R8G8B8A8_SNORM;
++         break;
++      case VK_FORMAT_BC6H_UFLOAT_BLOCK:
++      case VK_FORMAT_BC6H_SFLOAT_BLOCK:
++         compat_info.format = VK_FORMAT_R16G16B16A16_SFLOAT;
++         break;
++      default:
++         compat_info.format = VK_FORMAT_R8G8B8A8_UNORM;
++         break;
++      }
++      compat_info.usage |= VK_IMAGE_USAGE_STORAGE_BIT;
++      compat_info.flags &= ~VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
++   }
+    UNUSED VkResult result;
+    VkImage image;
+ 
+@@ -1844,7 +1877,7 @@ radv_GetDeviceImageMemoryRequirements(VkDevice device, const VkDeviceImageMemory
+     * without creating an image.
+     */
+    result =
+-      radv_image_create(device, &(struct radv_image_create_info){.vk_info = pInfo->pCreateInfo}, NULL, &image, true);
++      radv_image_create(device, &(struct radv_image_create_info){.vk_info = &compat_info}, NULL, &image, true);
+    assert(result == VK_SUCCESS);
+ 
+    VkImageMemoryRequirementsInfo2 info2 = {

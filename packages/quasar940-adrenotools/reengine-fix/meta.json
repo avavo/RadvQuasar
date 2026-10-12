@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "reengine fix",
+  "description": "Quasar 940 v0.2.5 extensions250-r2 / 0046: RE2 DX12 image-memory query correction for the original Winlator BCn layer. Startup confirmed with FEX TSO enabled and present wait disabled. Driver only; no companion layer.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-reengine-fix",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

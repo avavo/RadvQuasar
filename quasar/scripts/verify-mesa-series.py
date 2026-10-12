@@ -70,6 +70,12 @@ EXTENSIONS250_SERIES = EXTENSIONS4_SERIES + [
 EXTENSIONS250_R1_SERIES = EXTENSIONS250_SERIES + [
     "wrapper-bc-features-20261009/0045-xclipse940-wrapper-bc47-format-properties3.patch",
 ]
+REENGINE_R8_SERIES = EXTENSIONS250_R1_SERIES + [
+    "wrapper-bcn-memory-20261009/0046-xclipse940-wrapper-bcn-memory-query.patch",
+    *["reengine-bcn-20261010/" + p.name for p in sorted(
+        (Path(__file__).parents[1] / "radv-integration/mesa-26.3-devel/reengine-bcn-20261010").glob("*.patch"))],
+]
+MAGELLAN_SERIES = ["../magellan-940/quasar-magellan.patch"]
 
 
 def require_tracked_source_coverage(changed_paths, replay_paths):
@@ -96,8 +102,14 @@ def verify(source, delta_output=None, extra_paths=()):
     header = "src/amd/vulkan/radv_xclipse_ctxinit_940.h"
     paths.add(header)
     changed_build_inputs = subprocess.check_output(
-        ["git", "-C", str(source), "diff", "--name-only", "--diff-filter=ACMRT", BASE,
+        ["git", "-C", str(source), "diff", "--name-only", "--diff-filter=ACDMRT", BASE,
          "--", "src", "include", "meson.build", "meson_options.txt"], text=True).splitlines()
+    stub = "include/android_stub/sync/sync.h"
+    if stub not in paths and stub in changed_build_inputs:
+        official = subprocess.check_output(["git", "-C", str(source), "show",
+                                           BASE + ":include/android_stub/android/sync.h"])
+        if (source / stub).read_bytes().replace(b"\r\n", b"\n") == official.replace(b"\r\n", b"\n"):
+            changed_build_inputs.remove(stub)
     if delta_output:
         paths.update(changed_build_inputs)
     else:
@@ -134,7 +146,7 @@ def verify(source, delta_output=None, extra_paths=()):
             patch = str(normalized)
             subprocess.run(command + ["--check", patch], cwd=root, check=True)
             subprocess.run(command + [patch], cwd=root, check=True)
-            if index == 2:
+            if name == "p63-in-progress-20260922/0002-p63-ctxinit940-BREAKTHROUGH.patch":
                 (root / header).write_bytes((patches / "p63-in-progress-20260922/radv_xclipse_ctxinit_940.h").read_bytes())
         if delta_output:
             replayed_paths = sorted(path for path in paths if (root / path).exists())
@@ -145,9 +157,14 @@ def verify(source, delta_output=None, extra_paths=()):
             for path in sorted(paths | set(extra_paths)):
                 target = root / path
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes((source / path).read_bytes().replace(b"\r\n", b"\n"))
-            if extra_paths:
-                subprocess.run(["git", "add", "-N", "--", *extra_paths], cwd=root, check=True)
+                if (source / path).exists():
+                    target.write_bytes((source / path).read_bytes().replace(b"\r\n", b"\n"))
+                elif target.exists():
+                    target.unlink()
+            indexed = set(subprocess.check_output(["git", "ls-files"], cwd=root, text=True).splitlines())
+            added = [path for path in paths if (root / path).exists() and path not in indexed]
+            if added:
+                subprocess.run(["git", "add", "-N", "--", *sorted(added)], cwd=root, check=True)
             delta = subprocess.check_output(["git", "diff", "--no-ext-diff", "--",
                                              *sorted(paths | set(extra_paths))], cwd=root)
             delta_output.parent.mkdir(parents=True, exist_ok=True)
@@ -156,11 +173,11 @@ def verify(source, delta_output=None, extra_paths=()):
                     "delta_sha256": hashlib.sha256(delta).hexdigest()}
         files = {}
         for path in sorted(paths):
-            expected = (root / path).read_bytes().replace(b"\r\n", b"\n")
-            actual = (source / path).read_bytes().replace(b"\r\n", b"\n")
+            expected = (root / path).read_bytes().replace(b"\r\n", b"\n") if (root / path).exists() else None
+            actual = (source / path).read_bytes().replace(b"\r\n", b"\n") if (source / path).exists() else None
             if expected != actual:
                 raise ValueError(f"Built tree differs from replayed series: {path}")
-            files[path] = hashlib.sha256(expected).hexdigest()
+            files[path] = hashlib.sha256(expected).hexdigest() if expected is not None else None
     return {"base": BASE, "series": SERIES, "status": "PASS", "files_lf_sha256": files,
             "tracked_build_input_coverage": "PASS", "tracked_changed_build_inputs": len(changed_build_inputs),
             "patch_sha256": {name: hashlib.sha256((patches / name).read_bytes()).hexdigest() for name in SERIES}}
@@ -173,7 +190,7 @@ if __name__ == "__main__":
     parser.add_argument("--through", type=int, choices=tuple(range(22, 40)), default=22,
                         help="Include proposed patches through this number (default: consolidated 22)")
     parser.add_argument("--profile", choices=("perf-restored", "extensions1", "extensions2", "extensions3", "extensions4",
-                                              "extensions250", "extensions250-r1"),
+                                              "extensions250", "extensions250-r1", "reengine-r8", "magellan"),
                         help="Replay the safe performance profile or the extension candidates")
     parser.add_argument("--emit-delta", type=Path, help="Generate a mechanical patch against this replay instead of verifying")
     parser.add_argument("--extra-path", action="append", default=[], help="Explicit new source file to include in the delta")
@@ -188,7 +205,8 @@ if __name__ == "__main__":
         SERIES = {"perf-restored": PERF_RESTORED_SERIES, "extensions1": EXTENSIONS1_SERIES,
                   "extensions2": EXTENSIONS2_SERIES, "extensions3": EXTENSIONS3_SERIES,
                   "extensions4": EXTENSIONS4_SERIES, "extensions250": EXTENSIONS250_SERIES,
-                  "extensions250-r1": EXTENSIONS250_R1_SERIES}[args.profile][:]
+                  "extensions250-r1": EXTENSIONS250_R1_SERIES,
+                  "reengine-r8": REENGINE_R8_SERIES, "magellan": MAGELLAN_SERIES}[args.profile][:]
     else:
         SERIES.extend(PROPOSED[:args.through - 22])
     result = verify(args.source, args.emit_delta, args.extra_path)

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "reengine fix r4 ASTC",
+  "description": "Quasar r3 plus optional internal BC7-to-ASTC 4x4 transcode. Set RADV_XCLIPSE_BC7_ASTC=1, DISABLE_BCN_COMPUTE=1, WRAPPER_EMULATE_BCN=0. Lossy experimental compression; BC4/BC5 remain exact R8/RG8, BC6H retains HDR. Game memory/FPS validation in progress.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-reengine-fix-r4-astc",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

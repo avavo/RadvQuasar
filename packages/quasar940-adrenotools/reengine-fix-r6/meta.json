@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "reengine fix r6",
+  "description": "RE Engine: cache persistente com identidade corrigida e restauracao de estado raster. Layout BC7 compacto e sincronizacao de profundidade opcionais. Candidato em testes no RE2 DX11.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-reengine-fix-r6",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

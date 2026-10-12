@@ -21,9 +21,10 @@ static bool opaque_heap;
 static int init_descriptor_probe(const char *driver, bool descriptor_buffer)
 {
     bool system=!strcmp(driver,"system");
-    void *lib=dlopen(system?"libvulkan.so":driver,RTLD_NOW|RTLD_LOCAL);
+    bool loader=!strncmp(driver,"loader:",7);
+    void *lib=dlopen(system?"libvulkan.so":loader?driver+7:driver,RTLD_NOW|RTLD_LOCAL);
     if(!lib){printf("FAIL dlopen %s\n",dlerror());return 1;}
-    gipa=(PFN_vkGetInstanceProcAddr)dlsym(lib,system?"vkGetInstanceProcAddr":"vk_icdGetInstanceProcAddr");
+    gipa=(PFN_vkGetInstanceProcAddr)dlsym(lib,system||loader?"vkGetInstanceProcAddr":"vk_icdGetInstanceProcAddr");
     if(!gipa)return 1;
     p_vkCreateInstance=(PFN_vkCreateInstance)gipa(NULL,"vkCreateInstance");
     VkApplicationInfo app={.sType=VK_STRUCTURE_TYPE_APPLICATION_INFO,.pApplicationName="quasar-descriptor-buffer",.apiVersion=VK_API_VERSION_1_2};

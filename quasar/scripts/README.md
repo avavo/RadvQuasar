@@ -1,5 +1,8 @@
 # Scripts ativos
 
+Build ativo: `build-magellan.ps1`; aplicação: `apply-magellan-profile.py`; replay: `verify-mesa-series.py --profile magellan`. Perfis anteriores abaixo são históricos.
+
+
 Perfil atual: [perf-restored](../../packages/quasar940-adrenotools/perf-restored/README.md),
 verificar com `verify-mesa-series.py --profile perf-restored`. O empacotador
 assume `perf-restored`: desempenho/identidade mantidos, BCn/ASTC e addons fora.

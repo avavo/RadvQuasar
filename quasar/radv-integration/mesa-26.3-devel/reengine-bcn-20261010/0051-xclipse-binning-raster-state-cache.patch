@@ -1,0 +1,18 @@
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -3175,6 +3175,14 @@
+          radeon_emit(0x19ffed20);
+          radeon_emit(0x06ff0154);
+          radeon_emit(0x03e00000);
++         /* The third dword is PA_SC_CONSERVATIVE_RASTERIZATION_CNTL, not a
++          * binner register. Keep the captured stream but reflect this raw
++          * write in the register cache, then restore the application's state
++          * in radv_emit_msaa_state() below, even if only binning was dirty.
++          * Otherwise a repeated value can be skipped against a stale cache. */
++         cs->tracked_regs.reg_value[AC_TRACKED_PA_SC_CONSERVATIVE_RASTERIZATION_CNTL] = 0x03e00000;
++         BITSET_SET(cs->tracked_regs.reg_saved_mask, AC_TRACKED_PA_SC_CONSERVATIVE_RASTERIZATION_CNTL);
++         cmd_buffer->state.dirty |= RADV_CMD_DIRTY_MSAA_STATE;
+       } else if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
+          /* P6.7 diagnostic only (RADV_XCLIPSE_NOBINNING=1): force binning off instead of the
+           * captured-stock-state block above, to test whether the fs_invocations variability

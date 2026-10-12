@@ -1,0 +1,15 @@
+diff --git a/src/amd/vulkan/radv_image_view.c b/src/amd/vulkan/radv_image_view.c
+--- a/src/amd/vulkan/radv_image_view.c
++++ b/src/amd/vulkan/radv_image_view.c
+@@ -622,6 +622,11 @@
+                VK_FORMAT_ASTC_4x4_SRGB_BLOCK : VK_FORMAT_ASTC_4x4_UNORM_BLOCK;
+             iview->vk.view_format = iview->vk.format;
+          }
++      }
++      if ((original == VK_FORMAT_BC7_UNORM_BLOCK || original == VK_FORMAT_BC7_SRGB_BLOCK) &&
++          (iview->vk.format == VK_FORMAT_R8G8B8A8_UNORM || iview->vk.format == VK_FORMAT_R8G8B8A8_SRGB)) {
++         iview->vk.format = radv_bc_emulation_format(original);
++         iview->vk.view_format = iview->vk.format;
+       }
+       plane_count = 1;
+    }

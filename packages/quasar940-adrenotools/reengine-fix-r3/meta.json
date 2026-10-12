@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "reengine fix r3",
+  "description": "Quasar extensions250-r2 plus the corrected internal BC4-BC7 GPU decoder (0030/0031). Xclipse 940 only. Keep Samsung identity. Disable the external BCn compute layer and Wrapper BCn emulation when using the internal decoder. No launcher libraries included. RE2 DX11 validation in progress.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-reengine-fix-r3",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

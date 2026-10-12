@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "reengine fix r8",
+  "description": "Xclipse 940: BC7 para ASTC 4x4 com particoes e canais independentes; qualidade validada com texturas reais do RE2. BC5 ASTC, BC4 exato, BC1-3 nativos e BC6H HDR. Resultado visual em partida pendente.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-reengine-fix-r8",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

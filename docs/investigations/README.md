@@ -1,11 +1,6 @@
 # Investigações
 
-**06/10: addons Cuphead upload/draw retirados pelo usuário.** Perfil ativo
-[perf-restored](../../packages/quasar940-adrenotools/perf-restored/README.md):
-desempenho/identidade recolocados, BCn/ASTC 0030–0032 continuam fora.
-Título limpo confirmado em screenshot e pacote em maps; usuário relatou solução.
-Qual dos três patches causava a regressão e validação ampla permanecem OPEN.
-Não promover PASS de sonda a correção do jogo nem retomar ASTC indiscriminadamente.
+Atual: [revisão MAGELLAN / ACO / memória / BCn](magellan-review-20261011.md), sondas PASS e partida r9 pendente. [R8 e materiais](re2-r8-materials-20261011.md): defeitos ainda abertos, inclusive no controle BC7 sem ASTC.
 
 Investigações são separadas por objetivo e mantêm hipóteses, A/B, resultados
 e limites junto dos links para evidência. Código/patches continuam no módulo;
@@ -24,6 +19,21 @@ logs e resultados permanecem por dispositivo/sessão.
   [Hardening extra da camada](../../packages/bcn-layer/EXPERIMENTAL.md) não promovido.
 
 ## Ativa
+
+- **RE2 / r7, ASTC e materiais (10/10):** [implementação, decompilação e controles](re2-r7-bcn-astc-20261010.md).
+  BC5/BC7 ASTC por padrão, encoder e views sRGB corrigidos nas sondas;
+  DX12 abriu, mas usuário confirmou materiais ainda defeituosos, inclusive
+  sem anisotropia. Assertion do amigo ainda sem stack causal.
+
+- **RE2 DX12 / abertura (09/10):** [resultado e evidência](../../data/devices/SM-S926B/2026-10-09-re2-dx12-39/RESULTS.md).
+  O 0046/r2 corrige o erro de heap com a camada original. O congelamento
+  persistiu com o driver sozinho; present_wait desligado + TSO ligado
+  permitiram chegar ao menu, com funcionamento confirmado pelo usuário.
+  Configuração salva; aberturas repetidas e texturas ainda não validadas.
+
+- **RE2 / BC4–BC7 e RAM (09/10):** [pesquisa de contornos](re2-textures-memory-20261009.md).
+  0003 pronta para teste no jogo; R8/RG8 propostos para reduzir expansão;
+  BC7 ASTC depende de qualidade, sRGB e pico de RAM. Sem mudança de pacote/launcher.
 
 - **Cuphead/perf6 / seleção BCn por nome:** [0039 e evidência](../../data/devices/SM-S926B/2026-10-06-cuphead-name-35/RESULTS.md).
   Camada diferente da do Ludashi; ID Samsung não basta. Reproducer corrigido

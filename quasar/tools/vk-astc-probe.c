@@ -1,3 +1,4 @@
+#include <math.h>
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunused-function"
 #define QUASAR_IMAGE_MEMORY_NO_MAIN
@@ -15,7 +16,10 @@ static void read_exact(const char *path, void *data, size_t size)
 
 int main(int argc, char **argv)
 {
-    if (argc != 5) { fprintf(stderr, "usage: %s <driver|system> <spv-dir> <64x128.astc> <arm-decoded.rgba>\n", argv[0]); return 2; }
+    if (argc != 5 && argc != 6) { fprintf(stderr, "usage: %s <driver|system> <spv-dir> <64x128.astc> <arm-decoded.rgba> [srgb]\n", argv[0]); return 2; }
+    bool srgb = argc == 6 && !strcmp(argv[5], "srgb");
+    if (argc == 6 && !srgb) return 2;
+    VkFormat format = srgb ? VK_FORMAT_ASTC_4x4_SRGB_BLOCK : VK_FORMAT_ASTC_4x4_UNORM_BLOCK;
     const size_t payload_size = 512 * 16, pixel_size = 64 * 128 * 4;
     uint8_t *compressed = malloc(payload_size + 16), *expected = malloc(pixel_size);
     if (!compressed || !expected) return 2;
@@ -23,6 +27,14 @@ int main(int argc, char **argv)
     const uint8_t header[16] = {0x13,0xab,0xa1,0x5c,4,4,1,64,0,0,128,0,0,1,0,0};
     if (memcmp(compressed, header, 16)) { fprintf(stderr, "Expected ASTC 4x4 64x128x1\n"); return 2; }
     read_exact(argv[4], expected, pixel_size);
+    if (srgb) {
+        for (size_t i = 0; i < pixel_size; i++) {
+            if (i % 4 == 3) continue;
+            float s = expected[i] / 255.0f;
+            float linear = s <= 0.04045f ? s / 12.92f : powf((s + 0.055f) / 1.055f, 2.4f);
+            expected[i] = (uint8_t)lroundf(linear * 255.0f);
+        }
+    }
     probe_astc_ldr = true;
     spv_dir = argv[2];
     init_vulkan(argv[1]);
@@ -31,11 +43,11 @@ int main(int argc, char **argv)
 #undef LOAD_EXTRA
     if (!feats.textureCompressionASTC_LDR) { printf("astc_probe=UNSUPPORTED no_submit=1\n"); return 3; }
     VkFormatProperties fp;
-    vkGetPhysicalDeviceFormatProperties(phys, VK_FORMAT_ASTC_4x4_UNORM_BLOCK, &fp);
+    vkGetPhysicalDeviceFormatProperties(phys, format, &fp);
     if (!(fp.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT)) { printf("astc_probe=UNSUPPORTED no_submit=1\n"); return 3; }
     Buf upload = buf_new(payload_size + 512, 0), readback = buf_new(pixel_size + 512, 0);
     memcpy(upload.map + 256, compressed + 16, payload_size);
-    Img texture = img_new(VK_FORMAT_ASTC_4x4_UNORM_BLOCK, 64, 128, 1, 1, VK_SAMPLE_COUNT_1_BIT, U_TEX);
+    Img texture = img_new(format, 64, 128, 1, 1, VK_SAMPLE_COUNT_1_BIT, U_TEX);
     VkCommandBuffer cb = cb_begin();
     barrier(cb, &texture, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
     VkBufferImageCopy copy = {.bufferOffset = 256, .imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT,0,0,1}, .imageExtent = {64,128,1}};
@@ -61,6 +73,6 @@ int main(int argc, char **argv)
         if (error > max_error) max_error = error;
     }
     for (size_t i = 0; i < 256; i++) guards += readback.map[i] != 0xa5 || readback.map[256+pixel_size+i] != 0xa5;
-    printf("astc_probe=%s blocks=512 texels=8192 wrong=%u max_error=%u guard_violations=%u gpu_tested=1\n", wrong || guards ? "FAIL" : "PASS", wrong, max_error, guards);
+    printf("astc_probe=%s blocks=512 texels=8192 wrong=%u max_error=%u guard_violations=%u gpu_tested=1 srgb=%d\n", wrong || guards ? "FAIL" : "PASS", wrong, max_error, guards, srgb);
     return wrong || guards ? 1 : 0;
 }

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "reengine fix r7",
+  "description": "Xclipse 940: BC5 e BC7 em ASTC 4x4 por padrao; melhor ajuste de cor e alpha. BC4 exato, BC6H HDR preservado. Validado em sondas Vulkan; RE2 ainda precisa de teste em partida.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-reengine-fix-r7",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

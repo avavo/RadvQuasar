@@ -1,5 +1,8 @@
 # Mesa 26.3-devel — série Quasar/Xclipse 940
 
+Série histórica. O fonte ativo está em [MAGELLAN 940](../magellan-940/README.md), aplicado diretamente à base oficial.
+
+
 **Perfil ativo: [perf-restored](../../../packages/quasar940-adrenotools/perf-restored/README.md)**,
 definido em [active-profile.json](active-profile.json): 0001–0029 + 0033–0039,
 sem 0030–0032 e sem addons. Desempenho recolocado por pedido explícito do

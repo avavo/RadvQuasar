@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "reengine fix r9 MAGELLAN",
+  "description": "Quasar exclusivo Xclipse 940/MAGELLAN: concorrencia ACO e budget fisico compartilhado para classe 8GB; BCn interno/ASTC. Sondas validadas; desempenho e materiais do RE2 na partida ainda pendentes.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.6-reengine-fix-r9-magellan",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

@@ -1,0 +1,173 @@
+diff --git a/src/amd/vulkan/radv_device_memory.c b/src/amd/vulkan/radv_device_memory.c
+--- a/src/amd/vulkan/radv_device_memory.c
++++ b/src/amd/vulkan/radv_device_memory.c
+@@ -347,6 +347,14 @@
+ 
+    radv_device_memory_emit_report(device, mem, /* is_alloc */ true, result);
+ 
++#if DETECT_OS_ANDROID
++   if (pdev->xclipse_memory_trace && !is_internal)
++      radv_xclipse_memory_trace_log(pdev,
++                          "allocate memory=%p size=%llu bo_size=%llu type=%u dedicated_image=%p\n",
++                          (void *)mem, (unsigned long long)pAllocateInfo->allocationSize,
++                          (unsigned long long)mem->bo->size, pAllocateInfo->memoryTypeIndex,
++                          (void *)mem->image);
++#endif
+    return VK_SUCCESS;
+ 
+ fail:
+@@ -370,6 +378,10 @@
+    VK_FROM_HANDLE(radv_device, device, _device);
+    VK_FROM_HANDLE(radv_device_memory, mem, _mem);
+ 
++#if DETECT_OS_ANDROID
++   if (mem && radv_device_physical(device)->xclipse_memory_trace)
++      radv_xclipse_memory_trace_log(radv_device_physical(device), "free memory=%p\n", (void *)mem);
++#endif
+    if (mem)
+       radv_device_memory_emit_report(device, mem, /* is_alloc */ false, VK_SUCCESS);
+ 
+diff --git a/src/amd/vulkan/radv_image.c b/src/amd/vulkan/radv_image.c
+--- a/src/amd/vulkan/radv_image.c
++++ b/src/amd/vulkan/radv_image.c
+@@ -1554,6 +1554,23 @@
+    radv_rmv_log_image_create(device, pCreateInfo, is_internal, *pImage);
+    if (image->bindings[0].bo)
+       radv_rmv_log_image_bind(device, 0, *pImage);
++#if DETECT_OS_ANDROID
++   /* Exclude maintenance4's temporary query images. This opt-in trace has no
++    * shader instrumentation, readbacks, extra allocations, or draw-time work. */
++   if (pdev->xclipse_memory_trace && !is_internal) {
++      image->xclipse_memory_traced = true;
++      const unsigned nplanes = radv_get_internal_plane_count(pdev, image->vk.format);
++      radv_xclipse_memory_trace_log(pdev,
++                          "create image=%p format=%u extent=%ux%ux%u mips=%u layers=%u size=%llu "
++                          "planes=%u p0=%llu p1=%llu target=%u usage=0x%llx\n",
++                          (void *)image, image->vk.format, image->vk.extent.width,
++                          image->vk.extent.height, image->vk.extent.depth, image->vk.mip_levels,
++                          image->vk.array_layers, (unsigned long long)image->size, nplanes,
++                          (unsigned long long)image->planes[0].surface.total_size,
++                          nplanes > 1 ? (unsigned long long)image->planes[1].surface.total_size : 0ull,
++                          image->planes[nplanes - 1].format, (unsigned long long)image->vk.usage);
++   }
++#endif
+    return VK_SUCCESS;
+ }
+ 
+@@ -1817,6 +1834,10 @@
+    if (!image)
+       return;
+ 
++#if DETECT_OS_ANDROID
++   if (image->xclipse_memory_traced)
++      radv_xclipse_memory_trace_log(radv_device_physical(device), "destroy image=%p\n", (void *)image);
++#endif
+    radv_destroy_image(device, pAllocator, image);
+ }
+ 
+diff --git a/src/amd/vulkan/radv_image.h b/src/amd/vulkan/radv_image.h
+--- a/src/amd/vulkan/radv_image.h
++++ b/src/amd/vulkan/radv_image.h
+@@ -49,6 +49,7 @@
+    bool exclusive;
+    bool dcc_sign_reinterpret;
+    bool support_comp_to_single;
++   bool xclipse_memory_traced;
+ 
+    struct radv_image_binding bindings[3];
+    bool tc_compatible_cmask;
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -10,6 +10,7 @@
+ 
+ #include <errno.h>
+ #include <fcntl.h>
++#include <stdarg.h>
+ #include <sys/stat.h>
+ #include <strings.h>
+ #include "ac_xclipse_log.h"
+@@ -3087,6 +3088,29 @@
+ }
+ 
+ void
++radv_xclipse_memory_trace_log(const struct radv_physical_device *pdev, const char *fmt, ...)
++{
++#if DETECT_OS_ANDROID
++   char line[512];
++   va_list args;
++   va_start(args, fmt);
++   const int length = vsnprintf(line, sizeof(line), fmt, args);
++   va_end(args);
++   if (length < 0 || length >= sizeof(line))
++      return;
++   ssize_t written;
++   do {
++      written = write(pdev->xclipse_memory_trace_fd, line, length);
++   } while (written < 0 && errno == EINTR);
++   if (written != length)
++      __android_log_print(ANDROID_LOG_ERROR, "RADV_MEM", "memory trace write incomplete; census invalid");
++#else
++   (void)pdev;
++   (void)fmt;
++#endif
++}
++
++void
+ radv_physical_device_destroy(struct vk_physical_device *vk_device)
+ {
+    struct radv_physical_device *pdev = container_of(vk_device, struct radv_physical_device, vk);
+@@ -3106,6 +3130,10 @@
+       close(pdev->wsi_master_fd);
+    if (pdev->wsi_syncobj_fd != -1)
+       close(pdev->wsi_syncobj_fd);
++#if DETECT_OS_ANDROID
++   if (pdev->xclipse_memory_trace)
++      close(pdev->xclipse_memory_trace_fd);
++#endif
+    simple_mtx_destroy(&pdev->drm_device_mtx);
+ #ifndef _WIN32
+    if (pdev->drm_device)
+@@ -3385,9 +3413,22 @@
+    if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
+       const char *astc = getenv("RADV_XCLIPSE_BC_TRANSCODE_ASTC");
+       const char *bc7 = getenv("RADV_XCLIPSE_BC7_ASTC");
++      const char *memory_trace = getenv("RADV_XCLIPSE_MEMORY_TRACE");
+       const char *native = getenv("RADV_XCLIPSE_NATIVE_ASTC");
+       pdev->xclipse_bc_astc = astc && !strcmp(astc, "1");
+       pdev->xclipse_bc7_astc = bc7 && !strcmp(bc7, "1");
++#if DETECT_OS_ANDROID
++      pdev->xclipse_memory_trace_fd = -1;
++      if (memory_trace && !strcmp(memory_trace, "1")) {
++         const char *trace_path = getenv("RADV_XCLIPSE_MEMORY_TRACE_FILE");
++         if (trace_path && trace_path[0]) {
++            pdev->xclipse_memory_trace_fd = open(trace_path, O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0600);
++            pdev->xclipse_memory_trace = pdev->xclipse_memory_trace_fd >= 0;
++            if (pdev->xclipse_memory_trace)
++               radv_xclipse_memory_trace_log(pdev, "begin pid=%ld\n", (long)getpid());
++         }
++      }
++#endif
+       pdev->xclipse_native_astc = pdev->xclipse_bc_astc || pdev->xclipse_bc7_astc || (native && !strcmp(native, "1"));
+       pdev->info.xclipse_astc_4x4 = pdev->xclipse_native_astc;
+    }
+diff --git a/src/amd/vulkan/radv_physical_device.h b/src/amd/vulkan/radv_physical_device.h
+--- a/src/amd/vulkan/radv_physical_device.h
++++ b/src/amd/vulkan/radv_physical_device.h
+@@ -150,6 +150,8 @@
+    bool xclipse_native_astc;
+    bool xclipse_bc_astc;
+    bool xclipse_bc7_astc;
++   bool xclipse_memory_trace;
++   int xclipse_memory_trace_fd;
+ 
+    /* Xclipse: same for ETC2/EAC (codes 123..132). Implies !emulate_etc2. */
+    bool xclipse_native_etc2;
+@@ -295,6 +297,7 @@
+                                     struct vk_physical_device **out);
+ 
+ void radv_physical_device_destroy(struct vk_physical_device *vk_pdev);
++void radv_xclipse_memory_trace_log(const struct radv_physical_device *pdev, const char *fmt, ...);
+ 
+ bool radv_graphics_queue_enabled(const struct radv_physical_device *pdev);
+ 

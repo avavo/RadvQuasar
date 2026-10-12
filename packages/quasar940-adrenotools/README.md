@@ -1,5 +1,8 @@
 # Pacotes Quasar adrenotools
 
+Atual: [r9 MAGELLAN](reengine-fix-r9-magellan/README.md), sondas PASS e partida pendente. R8 ainda selecionada. As entradas abaixo são histórico.
+
+
 **Ativo: [perf-restored](perf-restored/README.md)**: 0001–0029 + 0033–0039,
 desempenho recolocado; BCn/ASTC 0030–0032 e addons fora. ID/nome preservados,
 replay/build PASS; título/tutorial do Cuphead limpos capturados e gameplay

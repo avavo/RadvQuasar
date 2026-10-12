@@ -7,9 +7,14 @@
 *.json text
 *.md text
 
+# Unified diff prefixes and context indentation are not source indentation.
+*.patch -whitespace
+
 # Device captures are byte-addressed evidence. PowerShell capture writes CRLF;
 # preserve those bytes so JSON SHA-256 values survive a clone/checkout.
 data/devices/**/*.log -text
+data/devices/SM-S926B/2026-10-11-magellan-review/gpuinfo-report.json -text whitespace=cr-at-eol
+data/devices/SM-S926B/2026-10-11-magellan-review/gpuinfo-raw.json -text
 
 # Binary artifacts that may appear locally (all git-ignored, listed for safety).
 *.so binary

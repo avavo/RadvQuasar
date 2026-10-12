@@ -1,0 +1,259 @@
+diff --git a/src/compiler/glsl/bc_astc_pack.h b/src/compiler/glsl/bc_astc_pack.h
+--- a/src/compiler/glsl/bc_astc_pack.h
++++ b/src/compiler/glsl/bc_astc_pack.h
+@@ -95,19 +95,46 @@
+    }
+ }
+ 
+-AstcBlock astc_pack_rgba(ASTC_ARRAY(uint, ep, 8), ASTC_ARRAY(uint, weights, 32), bool alpha)
++ASTC_TABLE_BEGIN(astc_endpoint_48, 48)
++   0,5,11,16,21,27,32,38,43,48,54,59,65,70,76,81,86,92,97,103,108,113,119,124,
++   131,136,142,147,152,158,163,169,174,179,185,190,196,201,207,212,217,223,228,234,239,244,250,255
++ASTC_TABLE_END;
++
++uint astc_endpoint_value(uint value, bool alpha)
++{
++   uint maximum = alpha ? 47u : 191u;
++   uint scale = ((maximum << 16u) + 127u) / 255u;
++   uint q = (value * scale + 32768u) >> 16u;
++   if (alpha) return astc_endpoint_48[q];
++   return q < 96u ? 4u * (q / 3u) + q % 3u : 129u + 4u * ((q - 96u) / 3u) + (q - 96u) % 3u;
++}
++
++AstcBlock astc_pack_rgba_mode(ASTC_ARRAY(uint, ep, 8), ASTC_ARRAY(uint, weights, 32), bool alpha, bool dual)
+ {
+    AstcBlock block;
+    for (uint i = 0u; i < 4u; i++) block.word[i] = 0u;
+-   block.word[0] = (alpha ? 0x442u : 0x242u) | ((alpha ? 12u : 8u) << 13u);
+-   astc_write_endpoints(block, ep, alpha ? 8u : 6u, alpha);
+-   if (alpha) astc_write(block, 62u, 3u, 2u);
+-   uint bits = alpha ? 2u : 4u;
+-   for (uint i = 0u; i < (alpha ? 32u : 16u); i++) {
+-      uint q = (weights[i] * (alpha ? 771u : 3855u) + 32768u) >> 16u;
++   block.word[0] = (dual ? 0x442u : 0x242u) | ((alpha ? 12u : 8u) << 13u);
++   uint sum0 = 0u, sum1 = 0u, ordered[8];
++   for (uint c = 0u; c < 3u; c++) {
++      sum0 += astc_endpoint_value(ep[2u*c], alpha);
++      sum1 += astc_endpoint_value(ep[2u*c+1u], alpha);
++   }
++   bool reverse = sum0 > sum1;
++   for (uint i = 0u; i < 8u; i++) ordered[i] = ep[i ^ (reverse ? 1u : 0u)];
++   astc_write_endpoints(block, ordered, alpha ? 8u : 6u, alpha);
++   if (dual) astc_write(block, 62u, 3u, 2u);
++   uint bits = dual ? 2u : 4u;
++   for (uint i = 0u; i < (dual ? 32u : 16u); i++) {
++      uint weight = reverse ? 255u - weights[i] : weights[i];
++      uint q = (weight * (dual ? 771u : 3855u) + 32768u) >> 16u;
+       astc_write(block, 128u - bits * (i + 1u), bitfieldReverse(q) >> (32u - bits), bits);
+    }
+    return block;
++}
++
++AstcBlock astc_pack_rgba(ASTC_ARRAY(uint, ep, 8), ASTC_ARRAY(uint, weights, 32), bool alpha)
++{
++   return astc_pack_rgba_mode(ep, weights, alpha, alpha);
+ }
+ 
+ AstcBlock astc_pack_rgtc(ASTC_ARRAY(uint, ep, 8), ASTC_ARRAY(uint, weights, 32), bool dual)
+@@ -127,7 +154,7 @@
+    return block;
+ }
+ 
+-AstcBlock astc_encode_ldr(ASTC_ARRAY(uint, pixels, 64), uint channels)
++AstcBlock astc_encode_ldr_box(ASTC_ARRAY(uint, pixels, 64), uint channels)
+ {
+    uint lo[4], hi[4], ep[8], weights[32];
+    for (uint c = 0u; c < 4u; c++) { lo[c] = 255u; hi[c] = 0u; }
+@@ -167,6 +194,192 @@
+    return astc_pack_rgba(ep, weights, alpha);
+ }
+ 
++uint astc_weight_value(uint weight, bool dual)
++{
++   uint q = (weight * (dual ? 771u : 3855u) + 32768u) >> 16u;
++   if (dual) return q == 0u ? 0u : q == 1u ? 21u : q == 2u ? 43u : 64u;
++   return q < 4u ? q * 4u : q < 8u ? q * 4u + 1u : q < 12u ? q * 4u + 3u : q * 4u + 4u;
++}
++
++uint astc_fit_error(ASTC_ARRAY(uint, pixels, 64), ASTC_ARRAY(uint, ep, 8),
++                    ASTC_ARRAY(uint, weights, 32), bool alpha, bool dual)
++{
++   uint error = 0u;
++   for (uint i = 0u; i < 16u; i++) {
++      for (uint c = 0u; c < 4u; c++) {
++         uint w = astc_weight_value(weights[dual ? 2u*i + (c == 3u ? 1u : 0u) : i], dual);
++         uint value = (astc_endpoint_value(ep[2u*c], alpha) * (64u-w) +
++                       astc_endpoint_value(ep[2u*c+1u], alpha) * w + 32u) >> 6u;
++         int delta = int(value) - int(pixels[4u*i+c]);
++         error += uint(delta * delta) * (c == 3u ? 8u : 1u);
++         if (c == 3u && (((pixels[4u*i+c] == 0u || pixels[4u*i+c] == 255u) && delta != 0) ||
++                         ((value >= 128u) != (pixels[4u*i+c] >= 128u))))
++            error += 1048576u;
++      }
++   }
++   return error;
++}
++
++ASTC_TABLE_BEGIN(astc_quints, 125)
++   0,1,2,3,4,8,9,10,11,12,16,17,18,19,20,24,25,26,27,28,5,13,21,29,6,
++   32,33,34,35,36,40,41,42,43,44,48,49,50,51,52,56,57,58,59,60,37,45,53,61,14,
++   64,65,66,67,68,72,73,74,75,76,80,81,82,83,84,88,89,90,91,92,69,77,85,93,22,
++   96,97,98,99,100,104,105,106,107,108,112,113,114,115,116,120,121,122,123,124,101,109,117,125,30,
++   102,103,70,71,38,110,111,78,79,46,118,119,86,87,54,126,127,94,95,62,39,47,55,63,7
++ASTC_TABLE_END;
++
++AstcBlock astc_pack_rg5(ASTC_ARRAY(uint, ep, 8), ASTC_ARRAY(uint, weights, 32))
++{
++   AstcBlock block, packed;
++   for (uint i = 0u; i < 4u; i++) { block.word[i] = 0u; packed.word[i] = 0u; }
++   block.word[0] = 0x452u | (4u << 13u);
++   for (uint i = 0u; i < 4u; i++) astc_write(block, 17u + i*8u, ep[i], 8u);
++   astc_write(block, 51u, 3u, 2u);
++   for (uint i = 0u; i < 32u; i += 3u) {
++      uint index = weights[i] + 5u*weights[i+1u];
++      if (i + 2u < 32u) index += 25u*weights[i+2u];
++      astc_write(packed, (i/3u)*7u, astc_quints[index], i + 2u < 32u ? 7u : 5u);
++   }
++   for (uint i = 0u; i < 3u; i++) block.word[3u-i] |= bitfieldReverse(packed.word[i]);
++   return block;
++}
++
++AstcBlock astc_encode_rg(ASTC_ARRAY(uint, pixels, 64))
++{
++   uint ep[8], weights[32], best_ep[8], best_weights[32];
++   uint old_error = 0u, best_error = 0u;
++   for (uint i = 0u; i < 8u; i++) { ep[i] = 0u; best_ep[i] = 0u; }
++   for (uint c = 0u; c < 2u; c++) {
++      uint lo = 255u, hi = 0u;
++      for (uint i = 0u; i < 16u; i++) {
++         uint value = pixels[4u*i+c];
++         lo = value < lo ? value : lo;
++         hi = value > hi ? value : hi;
++      }
++      ep[2u*c] = lo; ep[2u*c+1u] = hi;
++      uint range = hi-lo;
++      for (uint i = 0u; i < 16u; i++) {
++         uint weight = range == 0u ? 0u : ((pixels[4u*i+c]-lo)*255u+range/2u)/range;
++         uint w = astc_weight_value(weight, true);
++         int delta = int((lo*(64u-w)+hi*w+32u)>>6u) - int(pixels[4u*i+c]);
++         old_error += uint(delta*delta);
++      }
++      uint channel_error = 0xffffffffu;
++      for (uint pass = 0u; pass < 4u; pass++) {
++         uint error = 0u;
++         int aa = 0, ab = 0, cc = 0, d = 0, e = 0;
++         for (uint i = 0u; i < 16u; i++) {
++            uint best_q = 0u, minimum = 0xffffffffu;
++            for (uint q = 0u; q < 5u; q++) {
++               int delta = int((ep[2u*c]*(4u-q)+ep[2u*c+1u]*q+2u)>>2u) - int(pixels[4u*i+c]);
++               uint squared = uint(delta*delta);
++               if (squared < minimum) { minimum = squared; best_q = q; }
++            }
++            weights[2u*i+c] = best_q;
++            error += minimum;
++            int q = int(best_q), u = 4-q, v = int(pixels[4u*i+c]);
++            aa += u*u; ab += u*q; cc += q*q; d += v*u; e += v*q;
++         }
++         if (error < channel_error) {
++            channel_error = error;
++            best_ep[2u*c] = ep[2u*c]; best_ep[2u*c+1u] = ep[2u*c+1u];
++            for (uint i = 0u; i < 16u; i++) best_weights[2u*i+c] = weights[2u*i+c];
++         }
++         int det = aa*cc-ab*ab;
++         if (det > 0) {
++            int left = (4*(d*cc-e*ab)+det/2)/det;
++            int right = (4*(e*aa-d*ab)+det/2)/det;
++            ep[2u*c] = uint(left < 0 ? 0 : left > 255 ? 255 : left);
++            ep[2u*c+1u] = uint(right < 0 ? 0 : right > 255 ? 255 : right);
++         }
++      }
++      best_error += channel_error;
++   }
++   return best_error < old_error ? astc_pack_rg5(best_ep, best_weights) : astc_encode_ldr_box(pixels, 2u);
++}
++
++AstcBlock astc_encode_ldr(ASTC_ARRAY(uint, pixels, 64), uint channels)
++{
++   if (channels == 2u) return astc_encode_rg(pixels);
++   if (channels < 3u) return astc_encode_ldr_box(pixels, channels);
++   uint lo[4], hi[4], best_ep[8], best_weights[32];
++   for (uint c = 0u; c < 4u; c++) { lo[c] = 255u; hi[c] = 0u; }
++   for (uint i = 0u; i < 16u; i++)
++      for (uint c = 0u; c < 4u; c++) {
++         uint value = pixels[4u*i+c];
++         lo[c] = value < lo[c] ? value : lo[c];
++         hi[c] = value > hi[c] ? value : hi[c];
++      }
++   bool alpha = lo[3] < 255u;
++   bool best_dual = alpha;
++   for (uint c = 0u; c < 4u; c++) { best_ep[2u*c] = lo[c]; best_ep[2u*c+1u] = hi[c]; }
++   uint length_squared = 0u;
++   for (uint c = 0u; c < 3u; c++) { uint d = hi[c] - lo[c]; length_squared += d*d; }
++   for (uint i = 0u; i < 32u; i++) best_weights[i] = 0u;
++   for (uint i = 0u; i < 16u; i++) {
++      uint projection = 0u;
++      for (uint c = 0u; c < 3u; c++) projection += (pixels[4u*i+c] - lo[c]) * (hi[c] - lo[c]);
++      best_weights[alpha ? 2u*i : i] = length_squared == 0u ? 0u : (projection * 255u + length_squared/2u) / length_squared;
++      if (alpha) {
++         uint range = hi[3] - lo[3];
++         best_weights[2u*i+1u] = range == 0u ? 0u : ((pixels[4u*i+3u] - lo[3]) * 255u + range/2u) / range;
++      }
++   }
++   uint best_error = astc_fit_error(pixels, best_ep, best_weights, alpha, best_dual);
++   for (uint mode = 0u; mode < (alpha ? 2u : 1u); mode++) {
++      bool dual = alpha && mode == 0u;
++      uint dimensions = mode == 1u ? 4u : 3u;
++      uint first = 0u, second = 0u;
++      for (uint pass = 0u; pass < 3u; pass++) {
++         uint farthest = 0u, distance = 0u;
++         for (uint i = 0u; i < 16u; i++) {
++            uint squared = 0u;
++            for (uint c = 0u; c < dimensions; c++) {
++               int delta = int(pixels[4u*i+c]) - int(pixels[4u*first+c]);
++               squared += uint(delta*delta) * (c == 3u ? 8u : 1u);
++            }
++            if (squared > distance) { distance = squared; farthest = i; }
++         }
++         second = first;
++         first = farthest;
++      }
++      uint ep[8], weights[32];
++      uint sum_first = 0u, sum_second = 0u;
++      for (uint c = 0u; c < 3u; c++) { sum_first += pixels[4u*first+c]; sum_second += pixels[4u*second+c]; }
++      if (sum_first > sum_second) { uint temporary = first; first = second; second = temporary; }
++      for (uint c = 0u; c < 4u; c++) {
++         ep[2u*c] = c == 3u && dual ? lo[c] : pixels[4u*first+c];
++         ep[2u*c+1u] = c == 3u && dual ? hi[c] : pixels[4u*second+c];
++      }
++      int length = 0;
++      for (uint c = 0u; c < dimensions; c++) {
++         int d = int(ep[2u*c+1u]) - int(ep[2u*c]);
++         length += d*d * (c == 3u ? 8 : 1);
++      }
++      for (uint i = 0u; i < 32u; i++) weights[i] = 0u;
++      for (uint i = 0u; i < 16u; i++) {
++         int projection = 0;
++         for (uint c = 0u; c < dimensions; c++)
++            projection += (int(pixels[4u*i+c]) - int(ep[2u*c])) *
++                          (int(ep[2u*c+1u]) - int(ep[2u*c])) * (c == 3u ? 8 : 1);
++         int value = length == 0 ? 0 : (projection * 255 + length/2) / length;
++         weights[dual ? 2u*i : i] = uint(value < 0 ? 0 : value > 255 ? 255 : value);
++         if (dual) {
++            uint range = hi[3] - lo[3];
++            weights[2u*i+1u] = range == 0u ? 0u : ((pixels[4u*i+3u] - lo[3]) * 255u + range/2u) / range;
++         }
++      }
++      uint error = astc_fit_error(pixels, ep, weights, alpha, dual);
++      if (error < best_error) {
++         best_error = error;
++         best_dual = dual;
++         for (uint i = 0u; i < 8u; i++) best_ep[i] = ep[i];
++         for (uint i = 0u; i < 32u; i++) best_weights[i] = weights[i];
++      }
++   }
++   return astc_pack_rgba_mode(best_ep, best_weights, alpha, best_dual);
++}
++
+ #undef ASTC_REF
+ #undef ASTC_ARRAY
+ #undef ASTC_TABLE_BEGIN

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 940 v0.2.5 extensions250-r2",
+  "description": "extensions250-r1 plus 0046: match maintenance4 image-memory queries to the expanded images created by the original Winlator BCn compute layer. Addresses the RE2 DX12 placed-resource heap-size error. Does not fix BCn uploads or prove game stability. Driver only; no companion layer.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.5-extensions250-r2",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

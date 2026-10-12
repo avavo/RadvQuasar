@@ -1,0 +1,242 @@
+diff --git a/src/amd/vulkan/radv_formats.c b/src/amd/vulkan/radv_formats.c
+--- a/src/amd/vulkan/radv_formats.c
++++ b/src/amd/vulkan/radv_formats.c
+@@ -301,23 +301,12 @@
+ radv_bc_emulation_format(VkFormat format)
+ {
+    switch (format) {
+-   /* BC4/BC5 SNORM decode into channel-exact R8/RG8 planes (same sampling semantics, far less
+-    * memory than RGBA8).
+-    * BC4_UNORM is transcoded to BC3 (its alpha half is a BC4 block) and decoded by the texture unit;
+-    * the view swizzles R <- A. Up to 2 LSB error. */
+    case VK_FORMAT_BC4_UNORM_BLOCK:
+-      return VK_FORMAT_BC3_UNORM_BLOCK;
+-   /* BC5_UNORM is re-encoded to EAC_R11G11 (both 16 bytes, two channels, 3-bit per-texel indices)
+-    * and decoded by the texture unit; within 2 LSB for spread <= 32. Same
+-    * (r,g,0,1) semantics, no swizzle. BC5_SNORM stays on the exact decode path. */
++      return VK_FORMAT_R8_UNORM;
+    case VK_FORMAT_BC5_UNORM_BLOCK:
+-      return VK_FORMAT_EAC_R11G11_UNORM_BLOCK;
+-   /* BC7_UNORM is decoded and re-encoded into BC3 instead of an RGBA8 plane (64 bytes per block):
+-    * 85.9% of texels within 10 LSB on the RE7 corpus, for ~10% more work than the RGBA8 decode.
+-    * ETC2 (82.8%) and ASTC 4x4 (79.4%, ~13x the encode cost) carriers were measured and dropped.
+-    * See bc_decoder.glsl. */
++      return VK_FORMAT_R8G8_UNORM;
+    case VK_FORMAT_BC7_UNORM_BLOCK:
+-      return VK_FORMAT_BC3_UNORM_BLOCK;
++      return VK_FORMAT_R8G8B8A8_UNORM;
+    case VK_FORMAT_BC4_SNORM_BLOCK:
+       return VK_FORMAT_R8_SNORM;
+    case VK_FORMAT_BC5_SNORM_BLOCK:
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -3382,14 +3382,8 @@
+    pdev->emulate_astc = pdev->drirc.features.require_astc;
+ #endif
+ 
+-   /* Xclipse: the texture unit decodes only BC1-BC3; BC4-BC7 need the GPU decoder in
+-    * radv_meta_bc_decode.c, which is not validated on the 940 yet and stays off by default.
+-    * Without it BC4-BC7 have no features, so textureCompressionBC must not be advertised: DXVK
+-    * then relies on the Wrapper's BCn emulation, as with the vendor driver (NieR:Automata drew
+-    * BC5/BC7 textures as garbage). RADV_XCLIPSE_BC_EMULATION=1 or
+-    * debug.radv_xclipse_bc_emulation=1 turns the decoder on. */
+    if (pdev->info.gfx11_shader_core) {
+-      int bc = 0;
++      int bc = pdev->info.xclipse_model == AC_XCLIPSE_940;
+       const char *e = getenv("RADV_XCLIPSE_BC_EMULATION");
+       if (e) {
+          bc = atoi(e);
+diff --git a/src/amd/vulkan/meta/radv_meta_bc_decode.c b/src/amd/vulkan/meta/radv_meta_bc_decode.c
+--- a/src/amd/vulkan/meta/radv_meta_bc_decode.c
++++ b/src/amd/vulkan/meta/radv_meta_bc_decode.c
+@@ -317,6 +317,8 @@
+ struct radv_bc_decode_key {
+    enum radv_meta_object_key_type type;
+    uint32_t variant;
++   uint32_t format;
++   uint32_t statistics;
+ };
+ 
+ static VkResult
+@@ -371,7 +373,7 @@
+ }
+ 
+ static VkResult
+-get_pipeline(struct radv_device *device, enum bc_variant variant, VkPipeline *pipeline_out,
++get_pipeline(struct radv_device *device, enum bc_variant variant, enum bc_shader_format format, VkPipeline *pipeline_out,
+              VkPipelineLayout *layout_out)
+ {
+    struct radv_bc_decode_key key;
+@@ -384,6 +386,9 @@
+    memset(&key, 0, sizeof(key));
+    key.type = RADV_META_OBJECT_KEY_BC_DECODE;
+    key.variant = variant;
++   const char *specialize = getenv("RADV_XCLIPSE_BC_SPECIALIZE");
++   key.format = specialize && !strcmp(specialize, "0") ? UINT32_MAX : (uint32_t)format;
++   key.statistics = ac_xclipse_log_level() >= 1;
+ 
+    VkPipeline pipeline_from_cache = vk_meta_lookup_pipeline(&device->meta_state.device, &key, sizeof(key));
+    if (pipeline_from_cache != VK_NULL_HANDLE) {
+@@ -433,11 +438,23 @@
+    if (result != VK_SUCCESS)
+       return result;
+ 
++   const VkSpecializationMapEntry entries[2] = {
++      {.constantID = 0, .offset = 0, .size = sizeof(uint32_t)},
++      {.constantID = 1, .offset = sizeof(uint32_t), .size = sizeof(uint32_t)},
++   };
++   const uint32_t constants[2] = {key.format, key.statistics};
++   const VkSpecializationInfo specialization = {
++      .mapEntryCount = 2,
++      .pMapEntries = entries,
++      .dataSize = sizeof(constants),
++      .pData = constants,
++   };
+    const VkPipelineShaderStageCreateInfo stage_info = {
+       .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+       .stage = VK_SHADER_STAGE_COMPUTE_BIT,
+       .module = module,
+       .pName = "main",
++      .pSpecializationInfo = &specialization,
+    };
+ 
+    const VkComputePipelineCreateInfo pipeline_info = {
+@@ -586,23 +603,25 @@
+    RADV_CPU_T0();
+    struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
+    const VkFormat format = image->vk.format;
++   const enum bc_variant variant = bc_variant(format);
+    VkPipeline pipeline;
+    VkPipelineLayout p_layout;
+ 
+    const uint64_t _pipe_t0 = radv_cpushare_now();
+-   const VkResult _pipe_r = get_pipeline(device, bc_variant(format), &pipeline, &p_layout);
++   const VkResult _pipe_r = get_pipeline(device, variant, bc_shader_format(format), &pipeline, &p_layout);
+    radv_cpushare_add(RADV_CPU_PIPELINE, radv_cpushare_now() - _pipe_t0);
+    if (_pipe_r != VK_SUCCESS) {
+       vk_command_buffer_set_error(&cmd_buffer->vk, VK_ERROR_OUT_OF_HOST_MEMORY);
+       return;
+    }
+ 
+-   if (!bc_hist_init(device) || !bc_eac_lut_init(device)) {
++   if (!bc_hist_init(device) || (variant == BC_VARIANT_EAC && !bc_eac_lut_init(device))) {
+       vk_command_buffer_set_error(&cmd_buffer->vk, VK_ERROR_OUT_OF_HOST_MEMORY);
+       return;
+    }
+    radv_cs_add_buffer(device->ws, cmd_buffer->cs->b, device->meta_state.xclipse_bc.hist_bo);
+-   radv_cs_add_buffer(device->ws, cmd_buffer->cs->b, device->meta_state.xclipse_bc.eac_lut_bo);
++   if (device->meta_state.xclipse_bc.eac_lut_bo)
++      radv_cs_add_buffer(device->ws, cmd_buffer->cs->b, device->meta_state.xclipse_bc.eac_lut_bo);
+ 
+    const bool is_3d = image->vk.image_type == VK_IMAGE_TYPE_3D;
+    const uint32_t base_slice = is_3d ? offset.z : subresource->baseArrayLayer;
+@@ -698,8 +717,9 @@
+                                   .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+                                   .data.pStorageBuffer = (VkDescriptorAddressInfoEXT[]){
+                                      {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_ADDRESS_INFO_EXT,
+-                                      .address = device->meta_state.xclipse_bc.eac_lut_va,
+-                                      .range = BC_EAC_LUT_BYTES,
++                                      .address = device->meta_state.xclipse_bc.eac_lut_bo ?
++                                                 device->meta_state.xclipse_bc.eac_lut_va : device->meta_state.xclipse_bc.hist_va,
++                                      .range = device->meta_state.xclipse_bc.eac_lut_bo ? BC_EAC_LUT_BYTES : BC_HIST_BYTES,
+                                       .format = VK_FORMAT_UNDEFINED},
+                                   }}});
+ 
+diff --git a/src/amd/vulkan/meta/radv_meta_copy.c b/src/amd/vulkan/meta/radv_meta_copy.c
+--- a/src/amd/vulkan/meta/radv_meta_copy.c
++++ b/src/amd/vulkan/meta/radv_meta_copy.c
+@@ -390,6 +390,11 @@
+                                   &pCopyBufferToImageInfo->pRegions[r].imageSubresource,
+                                   pCopyBufferToImageInfo->pRegions[r].imageOffset,
+                                   pCopyBufferToImageInfo->pRegions[r].imageExtent);
++         } else if (radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED) {
++            radv_meta_decode_bc(cmd_buffer, dst_image, pCopyBufferToImageInfo->dstImageLayout,
++                                &pCopyBufferToImageInfo->pRegions[r].imageSubresource,
++                                pCopyBufferToImageInfo->pRegions[r].imageOffset,
++                                pCopyBufferToImageInfo->pRegions[r].imageExtent);
+          } else {
+             radv_meta_decode_etc(cmd_buffer, dst_image, pCopyBufferToImageInfo->dstImageLayout,
+                                  &pCopyBufferToImageInfo->pRegions[r].imageSubresource,
+@@ -397,6 +402,9 @@
+                                  pCopyBufferToImageInfo->pRegions[r].imageExtent);
+          }
+       }
++
++      if (radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED)
++         radv_meta_decode_bc_flush(cmd_buffer, dst_image, pCopyBufferToImageInfo->regionCount);
+    }
+ 
+    radv_meta_end(cmd_buffer);
+@@ -923,7 +931,7 @@
+             if (radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED)
+                radv_meta_decode_bc(cmd_buffer, dst_image, pCopyImageInfo->dstImageLayout,
+                                    &pCopyImageInfo->pRegions[r].dstSubresource,
+-                                   pCopyImageInfo->pRegions[r].dstOffset, pCopyImageInfo->pRegions[r].extent);
++                                   pCopyImageInfo->pRegions[r].dstOffset, dst_extent);
+             else
+             radv_meta_decode_etc(cmd_buffer, dst_image, pCopyImageInfo->dstImageLayout,
+                                  &pCopyImageInfo->pRegions[r].dstSubresource, pCopyImageInfo->pRegions[r].dstOffset,
+diff --git a/src/compiler/glsl/bc_decoder.glsl b/src/compiler/glsl/bc_decoder.glsl
+--- a/src/compiler/glsl/bc_decoder.glsl
++++ b/src/compiler/glsl/bc_decoder.glsl
+@@ -15,6 +15,8 @@
+ #extension GL_EXT_samplerless_texture_functions : require
+ 
+ layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
++layout(constant_id = 0) const int bc_specialized_format = -1;
++layout(constant_id = 1) const bool bc_statistics = true;
+ 
+ /* Compressed plane, one uint texel per 4x4 block: RG32_UINT for 8-byte blocks, RGBA32_UINT for
+  * 16-byte blocks. */
+@@ -732,6 +734,7 @@
+ 
+ void main()
+ {
++   int format = bc_specialized_format < 0 ? pc.format : bc_specialized_format;
+    /* One invocation per 4x4 block; radv_meta_bc_decode.c sizes the dispatch in blocks.
+     * Skip out-of-range invocations: a zero block has no BC7 mode bit and would read the mode
+     * tables out of bounds, corrupting other lanes. */
+@@ -749,7 +752,7 @@
+ 
+    /* [BCCONTENT]: sample 64 source blocks per dispatch for the content-repeat census.
+     * Unsynchronised reads can show false distinct keys, never false matches. */
+-   if (pc.hash_slot >= 0) {
++   if (bc_statistics && pc.hash_slot >= 0) {
+       const int total = nblocks.x * nblocks.y;
+       const int idx = by * nblocks.x + bx;
+       const int stride = max(1, total / 64);
+@@ -770,16 +773,16 @@
+    /* 1 in 64 blocks feeds the histogram (endpoints are bytes 0-1, already read).
+     * Skipped on the transcode path, which must stay ALU-free. */
+ #if !defined(BC_OUT_U32X4) && !defined(BC_OUT_EAC) && !defined(BC_OUT_BC3)
+-   if (((bx | by) & 7) == 0) {
+-      if (pc.format == BC_FMT_BC4_UNORM || pc.format == BC_FMT_BC4_SNORM) {
++   if (bc_statistics && ((bx | by) & 7) == 0) {
++      if (format == BC_FMT_BC4_UNORM || format == BC_FMT_BC4_SNORM) {
+          bc_record_spread(blk, 0, int(bc_bits(blk, 0, 8)), int(bc_bits(blk, 8, 8)));
+-      } else if (pc.format == BC_FMT_BC5_UNORM || pc.format == BC_FMT_BC5_SNORM) {
++      } else if (format == BC_FMT_BC5_UNORM || format == BC_FMT_BC5_SNORM) {
+          int r0 = int(bc_bits(blk, 0, 8)), r1 = int(bc_bits(blk, 8, 8));
+          int g0 = int(bc_bits(blk, 64, 8)), g1 = int(bc_bits(blk, 72, 8));
+          bc_record_spread(blk, 0, r0, r1);
+          bc_record_spread(blk, 64, g0, g1);
+          bc_record_rg(r0, r1, g0, g1);
+-      } else if (pc.format == BC_FMT_BC7) {
++      } else if (format == BC_FMT_BC7) {
+          bc_record_bc7(blk);
+       }
+    }
+@@ -800,10 +803,8 @@
+ #else
+    vec4 texels[16];
+    float red[16], green[16];
+-   switch (pc.format) {
+-/* RGTC reaches this switch only as BC_OUT_SNORM8 (BC4/BC5_UNORM go to U32X4/EAC). Guarded out of
+- * the f16/unorm8 variants to cut compile time. */
+-#if defined(BC_OUT_SNORM8)
++   switch (format) {
++#if defined(BC_OUT_SNORM8) || defined(BC_OUT_UNORM8)
+    case BC_FMT_BC4_UNORM:
+       bc_rgtc_block(blk, 0, false, red);
+       for (int t = 0; t < 16; t++) texels[t] = vec4(red[t], 0.0, 0.0, 1.0);

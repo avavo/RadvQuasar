@@ -1,0 +1,73 @@
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -16792,6 +16792,31 @@
+ 
+ uint32_t radv_xclipse_bc_defer_skipped, radv_xclipse_bc_defer_drained;
+ 
++/* A moving RE2 cutscene can lose shadows while a paused frame restores them. The 940
++ * runs the GFX10_3 CP path, but uses several GFX11-style render-backend protocols.
++ * Test a full DB/HTILE timestamp flush at depth barriers, rather than the GFX10
++ * DB_DATA_TS + DB_META pair. Do not add a wait to every shadow draw. Kept opt-in
++ * until depth readback and moving-frame tests on the hardware validate it. */
++static bool
++radv_xclipse_depth_sync(const struct radv_physical_device *pdev)
++{
++   if (pdev->info.xclipse_model != AC_XCLIPSE_940)
++      return false;
++
++   static int cached = -1;
++   if (cached < 0) {
++      const char *e = getenv("RADV_XCLIPSE_DEPTH_SYNC");
++#ifdef __ANDROID__
++      char p[PROP_VALUE_MAX] = {0};
++      if (!(e && e[0]) && __system_property_get("debug.radv_xclipse_depth_sync", p) > 0 && p[0])
++         e = p;
++#endif
++      cached = e && (!strcmp(e, "1") || !strcmp(e, "true"));
++      fprintf(stderr, "radv: Xclipse 940 full depth/HTILE barrier=%d (RADV_XCLIPSE_DEPTH_SYNC)\n", cached);
++   }
++   return cached != 0;
++}
++
+ void
+ radv_emit_cache_flush(struct radv_cmd_buffer *cmd_buffer, bool pws_defer_allowed)
+ {
+@@ -16835,6 +16860,12 @@
+       pws_acquire_point = RADV_PWS_ACQUIRE_POINT_ME;
+ 
+    enum radv_cmd_flush_bits flush_bits = cmd_buffer->state.flush_bits;
++
++   /* The full timestamp event flushes HTILE too, including metadata-only barriers. */
++   if (radv_xclipse_depth_sync(pdev) &&
++       (flush_bits & (RADV_CMD_FLAG_FLUSH_AND_INV_DB | RADV_CMD_FLAG_FLUSH_AND_INV_DB_META))) {
++      flush_bits |= RADV_CMD_FLAG_FLUSH_AND_INV_DB | RADV_CMD_FLAG_XCLIPSE_DB_FULL_FLUSH;
++   }
+ 
+    /* Xclipse 940: see radv_xclipse_hang_wa(). */
+    if ((radv_xclipse_hang_wa(pdev) & RADV_XCLIPSE_HANG_WA_TS) &&
+diff --git a/src/amd/vulkan/radv_cmd_buffer.h b/src/amd/vulkan/radv_cmd_buffer.h
+--- a/src/amd/vulkan/radv_cmd_buffer.h
++++ b/src/amd/vulkan/radv_cmd_buffer.h
+@@ -170,6 +170,8 @@
+    /* Xclipse 940 (0027): wait for CB/DB timestamp flushes with the PWS handshake instead of a fence
+     * in memory + WAIT_REG_MEM. Only consumed by gfx10_cs_emit_cache_flush(). */
+    RADV_CMD_FLAG_XCLIPSE_PWS = 1 << 19,
++   /* Opt-in full DB/HTILE timestamp flush on the 940 hybrid IP. */
++   RADV_CMD_FLAG_XCLIPSE_DB_FULL_FLUSH = 1 << 20,
+ 
+    RADV_CMD_FLUSH_AND_INV_FRAMEBUFFER = (RADV_CMD_FLAG_FLUSH_AND_INV_CB | RADV_CMD_FLAG_FLUSH_AND_INV_CB_META |
+                                          RADV_CMD_FLAG_FLUSH_AND_INV_DB | RADV_CMD_FLAG_FLUSH_AND_INV_DB_META),
+diff --git a/src/amd/vulkan/radv_cs.c b/src/amd/vulkan/radv_cs.c
+--- a/src/amd/vulkan/radv_cs.c
++++ b/src/amd/vulkan/radv_cs.c
+@@ -111,7 +111,8 @@
+    if (flush_bits & (RADV_CMD_FLAG_FLUSH_AND_INV_CB | RADV_CMD_FLAG_FLUSH_AND_INV_DB)) {
+       if ((flush_bits & RADV_CMD_FLAG_FLUSH_AND_INV_CB && flush_bits & RADV_CMD_FLAG_FLUSH_AND_INV_DB) ||
+           /* Gfx11 can't use the DB_META event and must use a full flush to flush DB_META. */
+-          (gfx_level == GFX11 && flush_bits & RADV_CMD_FLAG_FLUSH_AND_INV_DB)) {
++          ((gfx_level == GFX11 || (flush_bits & RADV_CMD_FLAG_XCLIPSE_DB_FULL_FLUSH)) &&
++           (flush_bits & RADV_CMD_FLAG_FLUSH_AND_INV_DB))) {
+          cb_db_event = V_028A90_CACHE_FLUSH_AND_INV_TS_EVENT;
+       } else if (flush_bits & RADV_CMD_FLAG_FLUSH_AND_INV_CB) {
+          cb_db_event = V_028A90_FLUSH_AND_INV_CB_DATA_TS;

@@ -1,0 +1,53 @@
+diff --git a/src/amd/vulkan/radv_image.c b/src/amd/vulkan/radv_image.c
+--- a/src/amd/vulkan/radv_image.c
++++ b/src/amd/vulkan/radv_image.c
+@@ -64,6 +64,39 @@
+    }
+ 
+    return RADEON_SURF_MODE_2D;
++}
++
++/* Use the existing Addrlib 4KiB preference for both BC7/ASTC4x4 planes. Compacting
++ * just the original blocks can leave a gap before the aligned sampled plane and
++ * save no allocation space. Block contents/precision/mips and raw BC7 readbacks
++ * are unchanged. Opt-in pending GPU copy/texture/throughput validation. */
++static VkFormat radv_image_get_plane_format(const struct radv_physical_device *pdev,
++                                          const struct radv_image *image, unsigned plane);
++
++static bool
++radv_xclipse_compact_bc7(const struct radv_physical_device *pdev, const struct radv_image *image,
++                        unsigned plane)
++{
++   if (pdev->info.xclipse_model != AC_XCLIPSE_940 || plane > 1 ||
++       (image->vk.format != VK_FORMAT_BC7_UNORM_BLOCK && image->vk.format != VK_FORMAT_BC7_SRGB_BLOCK) ||
++       !radv_is_format_emulated(pdev, image->vk.format) || image->vk.tiling != VK_IMAGE_TILING_OPTIMAL ||
++       image->vk.image_type != VK_IMAGE_TYPE_2D || image->vk.samples != 1 || image->vk.external_handle_types ||
++       (image->vk.create_flags & (VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR |
++                                  VK_IMAGE_CREATE_2_SPARSE_RESIDENCY_BIT_KHR |
++                                  VK_IMAGE_CREATE_2_SPARSE_ALIASED_BIT_KHR)))
++      return false;
++
++   const VkFormat decoded = radv_image_get_plane_format(pdev, image, 1);
++   if (decoded != VK_FORMAT_ASTC_4x4_UNORM_BLOCK && decoded != VK_FORMAT_ASTC_4x4_SRGB_BLOCK)
++      return false;
++
++   static int cached = -1;
++   if (cached < 0) {
++      const char *e = getenv("RADV_XCLIPSE_BC7_COMPACT");
++      cached = e && (!strcmp(e, "1") || !strcmp(e, "true"));
++      fprintf(stderr, "radv: Xclipse 940 compact BC7/ASTC planes=%d (RADV_XCLIPSE_BC7_COMPACT)\n", cached);
++   }
++   return cached != 0;
+ }
+ 
+ static bool
+@@ -1244,6 +1277,9 @@
+          image->planes[plane].surface.flags |= RADEON_SURF_DISABLE_DCC | RADEON_SURF_NO_FMASK | RADEON_SURF_NO_HTILE;
+       }
+ 
++      if (radv_xclipse_compact_bc7(pdev, image, plane))
++         image->planes[plane].surface.flags |= RADEON_SURF_PREFER_4K_ALIGNMENT;
++
+       if (plane > 0 &&
+           image->vk.usage & (VK_IMAGE_USAGE_2_VIDEO_DECODE_DST_BIT_KHR | VK_IMAGE_USAGE_2_VIDEO_ENCODE_SRC_BIT_KHR)) {
+          image->planes[plane].surface.flags |= RADEON_SURF_FORCE_SWIZZLE_MODE;

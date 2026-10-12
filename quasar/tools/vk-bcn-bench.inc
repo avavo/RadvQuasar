@@ -20,10 +20,19 @@ static void bcn_bench(VkFormat format, const char *name, bool draw)
     Buf upload = buf_new((VkDeviceSize)cols * rows * bytes, 0);
     uint8_t *expected = malloc((size_t)w * h * 4);
     if (!expected) exit(1);
+    const char *captured = getenv("BCN_BENCH_BLOCKS");
+    if (captured) {
+        FILE *file = fopen(captured, "rb");
+        if (!file) exit(1);
+        size_t count = fread(upload.map, bytes, cols * rows, file);
+        int error = ferror(file), closed = fclose(file);
+        if (count != cols * rows || error || closed) exit(1);
+        printf("bcn_bench_input=CAPTURED path=%s blocks=%u\n", captured, cols * rows);
+    }
     rng_state = 0x12345678;
     for (unsigned by = 0; by < rows; by++) for (unsigned bx = 0; bx < cols; bx++) {
         uint8_t *block = upload.map + ((size_t)by * cols + bx) * bytes;
-        make_block(block, format, by * cols + bx);
+        if (!captured) make_block(block, format, by * cols + bx);
         uint8_t decoded[64];
         decode_block(block, format, decoded);
         for (unsigned y = 0; y < 4; y++) for (unsigned x = 0; x < 4; x++)
@@ -31,11 +40,20 @@ static void bcn_bench(VkFormat format, const char *name, bool draw)
                 decoded + (y * 4 + x) * 4, 4);
     }
     Img image = img_new(format, w, h, 1, 1, VK_SAMPLE_COUNT_1_BIT, U_TEX);
+    struct timespec cold_begin, cold_recorded, cold_finished;
+    clock_gettime(CLOCK_MONOTONIC, &cold_begin);
     VkBufferImageCopy region = {.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, .imageExtent = {w, h, 1}};
     VkCommandBuffer cb = cb_begin();
     barrier(cb, &image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL);
     vkCmdCopyBufferToImage(cb, upload.buf, image.img, VK_IMAGE_LAYOUT_GENERAL, 1, &region);
+    clock_gettime(CLOCK_MONOTONIC, &cold_recorded);
     finish(cb);
+    clock_gettime(CLOCK_MONOTONIC, &cold_finished);
+    double cold_record_ms = (cold_recorded.tv_sec-cold_begin.tv_sec)*1000.0 +
+                           (cold_recorded.tv_nsec-cold_begin.tv_nsec)/1000000.0;
+    double cold_total_ms = (cold_finished.tv_sec-cold_begin.tv_sec)*1000.0 +
+                          (cold_finished.tv_nsec-cold_begin.tv_nsec)/1000000.0;
+    printf("bcn_cold_upload format=%s record_ms=%.6f total_ms=%.6f\n", name, cold_record_ms, cold_total_ms);
     VkQueryPoolCreateInfo qi = {.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO, .queryType = VK_QUERY_TYPE_TIMESTAMP, .queryCount = 2};
     VkQueryPool queries;
     VKC(create(dev, &qi, NULL, &queries));

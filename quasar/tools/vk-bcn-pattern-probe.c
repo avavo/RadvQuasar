@@ -196,22 +196,65 @@ static void decode_block(const uint8_t *block, VkFormat format, uint8_t *out)
 
 static void pattern_case(VkFormat format, const char *name, const char *variant)
 {
-    bool mipmap = !strcmp(variant, "mip");
+    const char *material_variants[] = {"gather-r", "gather-g", "gather-b", "gather-a",
+        "gather-swizzle", "alpha-test", "alpha-blend", "alpha-derivative", "sample-grad", "sample-bias"};
+    unsigned material = 0;
+    for (unsigned i = 0; i < ARRAY_LEN(material_variants); i++)
+        if (!strcmp(variant, material_variants[i])) material = i + 1;
+    bool filtered_mip = !strcmp(variant, "mipfilter");
+    bool batch_mips = !strcmp(variant, "mipbatch");
+    bool multi_region = !strcmp(variant, "multiregion");
+    bool mipmap = !strcmp(variant, "mip") || filtered_mip || batch_mips;
+    bool linear = !strcmp(variant, "linear") || filtered_mip;
+    bool anisotropic = !strcmp(variant, "aniso");
+    bool alias = !strcmp(variant, "viewalias");
+    bool uncompressed_control = getenv("BCN_UNCOMPRESSED_CONTROL") != NULL;
+    if (uncompressed_control && ((!anisotropic && !material) ||
+        (anisotropic && format != VK_FORMAT_BC1_RGBA_UNORM_BLOCK) || pattern_signed(format) ||
+        format == VK_FORMAT_BC6H_UFLOAT_BLOCK || format == VK_FORMAT_BC6H_SFLOAT_BLOCK)) exit(2);
+    const char *input_pixels = getenv("BCN_INPUT_PIXELS");
+    if (input_pixels && (!uncompressed_control || !material)) exit(2);
+    VkFormat sample_format = alias ? (VkFormat)(format + (pattern_srgb(format) ? -1 : 1)) : format;
     bool imagecopy = !strcmp(variant, "imagecopy");
     bool blockcopy = !strcmp(variant, "blockcopy");
     bool floating = !strcmp(variant, "float");
     bool arraycase = !strcmp(variant, "array");
     bool volumecase = !strcmp(variant, "volume");
-    bool swizzle = !strcmp(variant, "swizzle");
+    bool swizzle = !strcmp(variant, "swizzle") || material == 5;
     bool cuphead_size = !strcmp(variant, "cuphead");
     const bool dump_tiled = getenv("BCN_DUMP_TILED") != NULL;
     if (dump_tiled && (!cuphead_size || format != VK_FORMAT_BC3_UNORM_BLOCK)) exit(2);
     unsigned slices = arraycase || volumecase ? 3 : 1;
     if (floating && format != VK_FORMAT_BC6H_UFLOAT_BLOCK && format != VK_FORMAT_BC6H_SFLOAT_BLOCK && !pattern_signed(format)) exit(2);
     bool padded = strcmp(variant, "tight") != 0 && !cuphead_size;
-    uint32_t base_w = cuphead_size ? 1024 : !strcmp(variant, "tiny") ? 1 : (!strcmp(variant, "tight") || blockcopy) ? 128 : mipmap ? 512 : 257;
-    uint32_t base_h = cuphead_size ? 512 : !strcmp(variant, "tiny") ? 1 : (!strcmp(variant, "tight") || blockcopy) ? 128 : mipmap ? 256 : 129;
+    uint32_t base_w = cuphead_size ? 1024 : !strcmp(variant, "tiny") ? 1 : (!strcmp(variant, "tight") || blockcopy || multi_region) ? 128 : mipmap ? 512 : 257;
+    uint32_t base_h = cuphead_size ? 512 : !strcmp(variant, "tiny") ? 1 : (!strcmp(variant, "tight") || blockcopy || multi_region) ? 128 : mipmap ? 256 : 129;
+    const char *asset_size = getenv("BCN_ASSET_SIZE");
+    if (asset_size) {
+        unsigned aw, ah; char tail;
+        if ((strcmp(variant, "tight") && strcmp(variant, "array") && strcmp(variant, "float")) ||
+            sscanf(asset_size, "%ux%u%c", &aw, &ah, &tail) != 2 ||
+            !aw || !ah || aw > 4096 || ah > 4096 || !getenv("BCN_INPUT_BLOCKS")) exit(2);
+        base_w = aw; base_h = ah;
+    }
     unsigned levels = mipmap ? 4 : 1, selected = levels - 1;
+    unsigned selected_slice = slices - 1;
+    const char *asset_levels = getenv("BCN_ASSET_LEVELS");
+    const char *asset_layers = getenv("BCN_ASSET_LAYERS");
+    const char *asset_mip = getenv("BCN_ASSET_MIP");
+    const char *asset_slice = getenv("BCN_ASSET_SLICE");
+    const char *numbers[] = {asset_levels, asset_layers, asset_mip, asset_slice};
+    unsigned *destinations[] = {&levels, &slices, &selected, &selected_slice};
+    for (unsigned i = 0; i < ARRAY_LEN(numbers); i++) {
+        if (!numbers[i]) continue;
+        char *end;
+        unsigned long value = strtoul(numbers[i], &end, 10);
+        if (!asset_size || !numbers[i][0] || *end || value > 256) exit(2);
+        *destinations[i] = (unsigned)value;
+    }
+    if (!levels || levels > 12 || !slices || (!arraycase && !volumecase && slices != 1) ||
+        selected >= levels || selected_slice >= slices ||
+        (base_w >> (levels - 1)) == 0 || (base_h >> (levels - 1)) == 0) exit(2);
     uint32_t w = base_w >> selected, h = base_h >> selected;
     size_t pixel_bytes = (size_t)w * h * (floating ? 16 : 4);
     uint8_t *expected = malloc(pixel_bytes);
@@ -219,14 +262,18 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
     uint8_t *input_blocks = NULL;
     const char *input_path = getenv("BCN_INPUT_BLOCKS");
     if (input_path) {
-        if (!cuphead_size || format != VK_FORMAT_BC3_UNORM_BLOCK) exit(2);
+        if ((!cuphead_size || format != VK_FORMAT_BC3_UNORM_BLOCK) && !asset_size) exit(2);
+        size_t input_size = 0;
+        for (unsigned level = 0; level < levels; level++)
+            input_size += (size_t)(((base_w >> level) + 3) / 4) *
+                (((base_h >> level) + 3) / 4) * block_size(format) * slices;
         FILE *file = fopen(input_path, "rb");
-        input_blocks = malloc(524288);
+        input_blocks = malloc(input_size);
         if (!file || !input_blocks) exit(1);
-        size_t bytes = fread(input_blocks, 1, 524288, file);
+        size_t bytes = fread(input_blocks, 1, input_size, file);
         int extra = fgetc(file), error = ferror(file), closed = fclose(file);
-        if (bytes != 524288 || extra != EOF || error || closed) exit(1);
-        printf("bcn_input=CAPTURED bytes=524288 path=%s\n", input_path);
+        if (bytes != input_size || extra != EOF || error || closed) exit(1);
+        printf("bcn_input=CAPTURED bytes=%zu path=%s\n", input_size, input_path);
     }
     Img padding_images[8] = {0};
     unsigned padding_count = 0;
@@ -262,13 +309,17 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
     if (cuphead_size) printf("bcn_image_state padding=%u mutable=%u transfer_src=%u\n",
                             padding_count, mutable_text != NULL, extra_text != NULL);
     if (dump_tiled) probe_image_memory_required = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
-    Img texture = img_new_ex(format, base_w, base_h, volumecase ? slices : 1,
+    if (alias) probe_image_create_flags = VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
+    Img texture = img_new_ex(uncompressed_control ? VK_FORMAT_R8G8B8A8_UNORM : format, base_w, base_h, volumecase ? slices : 1,
         levels, arraycase ? slices : 1, VK_SAMPLE_COUNT_1_BIT,
         U_TEX | extra_usage | ((imagecopy || blockcopy) ? VK_IMAGE_USAGE_TRANSFER_SRC_BIT : 0), volumecase ? IMG_3D : IMG_2D);
     for (unsigned i = 1; i < batch_count; i++)
         batch_images[i - 1] = img_new(format, base_w, base_h, 1, 1, VK_SAMPLE_COUNT_1_BIT, U_TEX | extra_usage);
     probe_image_create_flags = 0;
     probe_image_memory_required = 0;
+    VkCommandBuffer mip_batch_cb = batch_mips ? probe_upload_begin() : VK_NULL_HANDLE;
+    Buf retained_uploads[12] = {0};
+    size_t input_level_offset = 0;
     for (unsigned level = 0; level < levels; level++) {
         unsigned lw = base_w >> level, lh = base_h >> level;
         unsigned cols = (lw + 3) / 4, rows = (lh + 3) / 4;
@@ -292,13 +343,14 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
                 unsigned slice_rows = padded ? rows + 2 : rows;
                 uint8_t *block = upload.map + offset + (((size_t)slice * slice_rows + by) * stride + bx) * bytes;
                 if (input_blocks)
-                    memcpy(block, input_blocks + ((size_t)by * cols + bx) * bytes, bytes);
+                    memcpy(block, input_blocks + input_level_offset +
+                        (((size_t)slice * rows + by) * cols + bx) * bytes, bytes);
                 else
                     make_block(block, format, (slice * rows + by) * cols + bx);
-                if (level == selected && slice == slices - 1) {
+                if (level == selected && slice == selected_slice) {
                     uint8_t decoded[64];
                     float hdr[64];
-                    decode_block(block, format, decoded);
+                    decode_block(block, sample_format, decoded);
                     if (floating) {
                         if (pattern_signed(format)) decode_signed_float(block, format, hdr);
                         else decompress_rgb_float(4, 4, block, 16, hdr, 64, format == VK_FORMAT_BC6H_SFLOAT_BLOCK);
@@ -317,6 +369,7 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
         }
         }
         }
+        input_level_offset += (size_t)cols * rows * bytes * slices;
         if (cuphead_size && getenv("TMPDIR")) {
             char path[1024];
             if ((unsigned)snprintf(path, sizeof(path), "%s/source-upload.blocks", getenv("TMPDIR")) >= sizeof(path)) exit(1);
@@ -331,32 +384,63 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
                 make_block(upload.map + offset + (size_t)batch * 524288 + block * 16, format, block);
         }
         if (cuphead_size) printf("bcn_upload_batch count=%u primary=first\n", batch_count);
-        VkCommandBuffer cb = probe_upload_begin();
+        if (uncompressed_control) {
+            drop_buffer(&upload);
+            upload = buf_new((VkDeviceSize)lw*lh*4+512, 0);
+            if (input_pixels) {
+                FILE *pixels = fopen(input_pixels, "rb");
+                if (!pixels || fread(expected, 1, pixel_bytes, pixels) != pixel_bytes || fgetc(pixels) != EOF) exit(1);
+                if (ferror(pixels) || fclose(pixels)) exit(1);
+            }
+            memcpy(upload.map+256, expected, pixel_bytes);
+            offset = 256;
+        }
+        VkCommandBuffer cb = batch_mips ? mip_batch_cb : probe_upload_begin();
         for (unsigned batch = 0; batch < batch_count; batch++) {
         Img *destination = batch ? &batch_images[batch - 1] : &texture;
         if (!level) barrier(cb, destination, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-        VkBufferImageCopy copy = {.bufferOffset = offset, .bufferRowLength = padded ? stride * 4 : 0,
-            .bufferImageHeight = padded ? (rows + 2) * 4 : 0,
+        VkBufferImageCopy copy = {.bufferOffset = offset, .bufferRowLength = padded && !uncompressed_control ? stride * 4 : 0,
+            .bufferImageHeight = padded && !uncompressed_control ? (rows + 2) * 4 : 0,
             .imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, level, 0, arraycase ? slices : 1},
             .imageExtent = {lw, lh, volumecase ? slices : 1}};
         copy.bufferOffset += (VkDeviceSize)batch * 524288;
+        VkBufferImageCopy regions[4];
+        unsigned region_count = multi_region ? 4 : 1;
+        for (unsigned part = 0; part < region_count; part++) {
+            regions[part] = copy;
+            if (multi_region) {
+                unsigned x = (part & 1) * 64, y = (part >> 1) * 64;
+                regions[part].bufferOffset += ((VkDeviceSize)(y / 4) * stride + x / 4) * bytes;
+                regions[part].imageOffset = (VkOffset3D){(int)x, (int)y, 0};
+                regions[part].imageExtent = (VkExtent3D){64, 64, 1};
+            }
+        }
         if (copy_buffer_to_image2) {
-            VkBufferImageCopy2 region = {.sType = VK_STRUCTURE_TYPE_BUFFER_IMAGE_COPY_2,
-                .bufferOffset = copy.bufferOffset, .bufferRowLength = copy.bufferRowLength,
-                .bufferImageHeight = copy.bufferImageHeight, .imageSubresource = copy.imageSubresource,
-                .imageOffset = copy.imageOffset, .imageExtent = copy.imageExtent};
+            VkBufferImageCopy2 modern_regions[4];
+            for (unsigned part = 0; part < region_count; part++)
+                modern_regions[part] = (VkBufferImageCopy2){.sType = VK_STRUCTURE_TYPE_BUFFER_IMAGE_COPY_2,
+                    .bufferOffset = regions[part].bufferOffset, .bufferRowLength = regions[part].bufferRowLength,
+                    .bufferImageHeight = regions[part].bufferImageHeight, .imageSubresource = regions[part].imageSubresource,
+                    .imageOffset = regions[part].imageOffset, .imageExtent = regions[part].imageExtent};
             VkCopyBufferToImageInfo2 info = {.sType = VK_STRUCTURE_TYPE_COPY_BUFFER_TO_IMAGE_INFO_2,
                 .srcBuffer = upload.buf, .dstImage = destination->img,
                 .dstImageLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                .regionCount = 1, .pRegions = &region};
+                .regionCount = region_count, .pRegions = modern_regions};
             copy_buffer_to_image2(cb, &info);
         } else {
-            vkCmdCopyBufferToImage(cb, upload.buf, destination->img, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
+            vkCmdCopyBufferToImage(cb, upload.buf, destination->img, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, region_count, regions);
         }
         }
-        if (probe_async_upload) probe_upload_finish(cb, &texture);
-        else finish(cb);
-        drop_buffer(&upload);
+        if (batch_mips) retained_uploads[level] = upload;
+        else {
+            if (probe_async_upload) probe_upload_finish(cb, &texture);
+            else finish(cb);
+            drop_buffer(&upload);
+        }
+    }
+    if (batch_mips) {
+        finish(mip_batch_cb);
+        for (unsigned level = 0; level < levels; level++) drop_buffer(&retained_uploads[level]);
     }
     if (imagecopy || blockcopy) {
         Img destination = img_new(format, w, h, 1, 1, VK_SAMPLE_COUNT_1_BIT, U_TEX);
@@ -387,30 +471,44 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
     barrier(cb, &texture, probe_async_upload ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL :
             VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     finish(cb);
-    if (swizzle) {
+    if (swizzle || alias) {
         vkDestroyImageView(dev, texture.view, NULL);
         VkImageViewCreateInfo vi = {.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
-            .image = texture.img, .viewType = VK_IMAGE_VIEW_TYPE_2D, .format = format,
-            .components = {VK_COMPONENT_SWIZZLE_A, VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_G, VK_COMPONENT_SWIZZLE_B},
+            .image = texture.img, .viewType = VK_IMAGE_VIEW_TYPE_2D,
+            .format = uncompressed_control ? VK_FORMAT_R8G8B8A8_UNORM : sample_format,
+            .components = swizzle ? (VkComponentMapping){VK_COMPONENT_SWIZZLE_A, VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_G, VK_COMPONENT_SWIZZLE_B} : (VkComponentMapping){0},
             .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, levels, 0, 1}};
         VKC(vkCreateImageView(dev, &vi, NULL, &texture.view));
         texture.sview = texture.view;
-        for (size_t p = 0; p < (size_t)w * h; p++) {
+        for (size_t p = 0; swizzle && p < (size_t)w * h; p++) {
             uint8_t rgba[4];
             memcpy(rgba, expected + p * 4, 4);
             expected[p * 4] = rgba[3]; expected[p * 4 + 1] = rgba[0];
             expected[p * 4 + 2] = rgba[1]; expected[p * 4 + 3] = rgba[2];
         }
     }
-    VkSampler sampler = smp_simple(VK_FILTER_NEAREST);
+    VkSampler sampler = anisotropic ? smp_new((SmpDesc){.filter=VK_FILTER_LINEAR,
+        .mip=VK_SAMPLER_MIPMAP_MODE_LINEAR, .addr=VK_SAMPLER_ADDRESS_MODE_REPEAT, .aniso=16.0f}) :
+        filtered_mip ? smp_new((SmpDesc){.filter=VK_FILTER_LINEAR,
+            .mip=VK_SAMPLER_MIPMAP_MODE_LINEAR, .addr=VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE}) :
+        smp_simple(linear ? VK_FILTER_LINEAR : VK_FILTER_NEAREST);
     Target target = target_begin(floating ? VK_FORMAT_R32G32B32A32_SFLOAT : VK_FORMAT_R8G8B8A8_UNORM, w, h);
     PipeDesc pd = pipe_defaults(target.rp, "fstri.vert",
-        arraycase ? "bcn-array.frag" : volumecase ? "bcn-volume.frag" : "tex.frag", 1);
+        material ? "tex-material.frag" : arraycase ? "bcn-array.frag" : volumecase ? "bcn-volume.frag" : "tex.frag", 1);
+    if (material == 7)
+        blend_set(&pd.blend[0], VK_BLEND_FACTOR_SRC_ALPHA, VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
+            VK_BLEND_OP_ADD, VK_BLEND_FACTOR_ONE, VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, VK_BLEND_OP_ADD);
     VkPipeline pipeline = pipe_new(&pd);
     vkCmdBindPipeline(target.cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
     ds_bind(target.cb, ds_new(texture.view, sampler, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL));
-    float pc[16] = {0, 0, 1.0f / w, 1.0f / h, 0, 0, (float)selected, 1};
-    pc[8] = volumecase ? ((float)slices - 0.5f) / slices : (float)slices - 1;
+    float pc[16] = {0, 0, 1.0f / w, 1.0f / h, linear ? 0.0031f : 0, linear ? 0.0023f : 0,
+                   filtered_mip ? (float)selected - 0.5f : (float)selected, anisotropic ? 2 : 1};
+    pc[8] = volumecase ? ((float)selected_slice + 0.5f) / slices : (float)selected_slice;
+    if (material) pc[7] = (float)material;
+    if (material >= 1 && material <= 5) {
+        pc[4] = 0.375f / w;
+        pc[5] = 0.25f / h;
+    }
     push(target.cb, pc);
     vkCmdDraw(target.cb, 3, 1, 0, 0);
     vkCmdEndRenderPass(target.cb);
@@ -528,7 +626,15 @@ int main(int argc, char **argv)
         VK_FORMAT_BC1_RGBA_SRGB_BLOCK, VK_FORMAT_BC2_SRGB_BLOCK, VK_FORMAT_BC3_SRGB_BLOCK,
         VK_FORMAT_BC4_SNORM_BLOCK, VK_FORMAT_BC5_SNORM_BLOCK, VK_FORMAT_BC6H_UFLOAT_BLOCK,
         VK_FORMAT_BC6H_SFLOAT_BLOCK, VK_FORMAT_BC7_SRGB_BLOCK, VK_FORMAT_BC1_RGB_UNORM_BLOCK, VK_FORMAT_BC1_RGB_SRGB_BLOCK};
-    if ((argc != 5 && argc != 6) || (strcmp(argv[4], "tight") && strcmp(argv[4], "padded") && strcmp(argv[4], "mip") && strcmp(argv[4], "state") && strcmp(argv[4], "unaligned") && strcmp(argv[4], "tiny") && strcmp(argv[4], "imagecopy") && strcmp(argv[4], "blockcopy") && strcmp(argv[4], "float") && strcmp(argv[4], "array") && strcmp(argv[4], "volume") && strcmp(argv[4], "swizzle") && strcmp(argv[4], "bench") && strcmp(argv[4], "drawbench") && strcmp(argv[4], "cuphead"))) return 2;
+    if (argc != 5 && argc != 6) return 2;
+    bool extended = !strcmp(argv[4], "linear") || !strcmp(argv[4], "aniso") ||
+        !strcmp(argv[4], "mipfilter") || !strcmp(argv[4], "viewalias") ||
+        !strcmp(argv[4], "gather-r") || !strcmp(argv[4], "gather-g") || !strcmp(argv[4], "gather-b") ||
+        !strcmp(argv[4], "gather-a") || !strcmp(argv[4], "gather-swizzle") || !strcmp(argv[4], "alpha-test") ||
+        !strcmp(argv[4], "alpha-blend") || !strcmp(argv[4], "alpha-derivative") ||
+        !strcmp(argv[4], "sample-grad") || !strcmp(argv[4], "sample-bias") ||
+        !strcmp(argv[4], "mipbatch") || !strcmp(argv[4], "multiregion");
+    if (!extended && (strcmp(argv[4], "tight") && strcmp(argv[4], "padded") && strcmp(argv[4], "mip") && strcmp(argv[4], "state") && strcmp(argv[4], "unaligned") && strcmp(argv[4], "tiny") && strcmp(argv[4], "imagecopy") && strcmp(argv[4], "blockcopy") && strcmp(argv[4], "float") && strcmp(argv[4], "array") && strcmp(argv[4], "volume") && strcmp(argv[4], "swizzle") && strcmp(argv[4], "bench") && strcmp(argv[4], "drawbench") && strcmp(argv[4], "cuphead"))) return 2;
     if (argc == 6) {
         upload_api = argv[5];
         if (strcmp(upload_api, "legacy") && strcmp(upload_api, "core") && strcmp(upload_api, "khr")) return 2;
@@ -576,7 +682,10 @@ int main(int argc, char **argv)
     VkFormat base = pattern_base(formats[format]);
     bool native_bc = base == VK_FORMAT_BC1_RGBA_UNORM_BLOCK || base == VK_FORMAT_BC2_UNORM_BLOCK ||
         base == VK_FORMAT_BC3_UNORM_BLOCK;
-    if ((!feats.textureCompressionBC && !native_bc) || !(fmt_features(formats[format], false) & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT)) {
+    bool uncompressed_control = getenv("BCN_UNCOMPRESSED_CONTROL") != NULL;
+    VkFormat sampled_format = uncompressed_control ? VK_FORMAT_R8G8B8A8_UNORM : formats[format];
+    if ((!feats.textureCompressionBC && !native_bc && !uncompressed_control) ||
+        !(fmt_features(sampled_format, false) & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT)) {
         printf("bcn_pattern=SKIP format=%s unsupported=1\n", names[format]);
         return 3;
     }

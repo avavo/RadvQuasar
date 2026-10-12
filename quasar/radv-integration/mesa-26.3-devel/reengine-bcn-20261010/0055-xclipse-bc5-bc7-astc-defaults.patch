@@ -1,0 +1,25 @@
+diff --git a/src/amd/vulkan/radv_formats.c b/src/amd/vulkan/radv_formats.c
+--- a/src/amd/vulkan/radv_formats.c
++++ b/src/amd/vulkan/radv_formats.c
+@@ -332,7 +332,6 @@
+ {
+    if ((pdev->xclipse_bc_astc || pdev->xclipse_bc7_astc) && pdev->xclipse_native_astc && type == VK_IMAGE_TYPE_2D) {
+       switch (format) {
+-      case VK_FORMAT_BC4_UNORM_BLOCK:
+       case VK_FORMAT_BC5_UNORM_BLOCK:
+          if (pdev->xclipse_bc_astc)
+             return VK_FORMAT_ASTC_4x4_UNORM_BLOCK;
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -3420,8 +3420,8 @@
+       const char *bc7 = getenv("RADV_XCLIPSE_BC7_ASTC");
+       const char *memory_trace = getenv("RADV_XCLIPSE_MEMORY_TRACE");
+       const char *native = getenv("RADV_XCLIPSE_NATIVE_ASTC");
+-      pdev->xclipse_bc_astc = astc && !strcmp(astc, "1");
+-      pdev->xclipse_bc7_astc = bc7 && !strcmp(bc7, "1");
++      pdev->xclipse_bc_astc = !astc || !strcmp(astc, "1");
++      pdev->xclipse_bc7_astc = bc7 ? !strcmp(bc7, "1") : pdev->xclipse_bc_astc;
+ #if DETECT_OS_ANDROID
+       pdev->xclipse_memory_trace_fd = -1;
+       if (memory_trace && !strcmp(memory_trace, "1")) {
