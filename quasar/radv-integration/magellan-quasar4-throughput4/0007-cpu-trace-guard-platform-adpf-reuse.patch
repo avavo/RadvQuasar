@@ -1,0 +1,125 @@
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -13561,7 +13561,8 @@
+       }
+    }
+ 
+-   const bool __p65_diag = pdev->info.xclipse_model == AC_XCLIPSE_940;
++   const bool __p65_diag = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
++                           __builtin_expect(ac_xclipse_log_level() >= 2, 0);
+    uint32_t __p65_cdw_before = 0;
+    if (__p65_diag) {
+       struct ac_tracked_regs *__tr = &cmd_buffer->cs->tracked_regs;
+diff --git a/src/vulkan/runtime/vk_android_performance_loader.h b/src/vulkan/runtime/vk_android_performance_loader.h
+--- a/src/vulkan/runtime/vk_android_performance_loader.h
++++ b/src/vulkan/runtime/vk_android_performance_loader.h
+@@ -4,28 +4,19 @@
+ #include <dlfcn.h>
+ #include <string.h>
+ 
+-/* Normally only the public NDK library is needed. Some Wine/Bionic environments
+- * put OpenSSL 3's libcrypto.so symlink ahead of the Android dependency. Retry
+- * only the observed sqlite/OpenSSL failure, with the platform dependency LOCAL.
+- * Never change LD_LIBRARY_PATH, inject GLOBAL symbols, or replace a loaded lib.
+- * NODELETE keeps Android/Binder TLS destructors mapped after device teardown.
+- */
++/* Preserve the public-library fast path. The narrowly scoped platform fallback
++ * is Android-specific, and never replaces a foreign library or exports GLOBAL
++ * symbols. NODELETE protects Android/Binder TLS destructors after teardown. */
+ static inline void *
+-vk_android_performance_open(void **dependency)
++vk_android_performance_open_with_reason(void **dependency, const char **reason)
+ {
+    *dependency = NULL;
++   if (reason) *reason = NULL;
+    void *library = dlopen("libandroid.so", RTLD_NOW | RTLD_LOCAL | RTLD_NODELETE);
+-   if (library)
+-      return library;
++   if (library) return library;
+    const char *error = dlerror();
+-   if (!error || !strstr(error, "OpenSSL_add_all_algorithms") || !strstr(error, "libsqlite.so"))
+-      return NULL;
+-
+-   /* A foreign library with the platform SONAME is already loaded: leave the
+-    * backend unavailable instead of mixing incompatible ABIs in that process. */
+-   void *existing = dlopen("libcrypto.so", RTLD_NOW | RTLD_LOCAL | RTLD_NOLOAD);
+-   if (existing) {
+-      dlclose(existing);
++   if (!error || !strstr(error, "OpenSSL_add_all_algorithms") || !strstr(error, "libsqlite.so")) {
++      if (reason) *reason = "libandroid initial load failed outside the sqlite/OpenSSL fallback";
+       return NULL;
+    }
+ #ifdef __LP64__
+@@ -33,28 +24,50 @@
+ #else
+    const char *path = "/system/lib/libcrypto.so";
+ #endif
++   void *existing = dlopen("libcrypto.so", RTLD_NOW | RTLD_LOCAL | RTLD_NOLOAD);
++   if (existing) {
++      void *symbol = dlsym(existing, "OpenSSL_add_all_algorithms");
++      Dl_info owner = {0};
++      const int platform_owner = symbol && dladdr(symbol, &owner) && owner.dli_fname &&
++                                 !strcmp(owner.dli_fname, path);
++      dlclose(existing);
++      if (!platform_owner) {
++         if (reason) *reason = "libcrypto already loaded with an unverified platform ABI/owner";
++         return NULL;
++      }
++      /* Reopen with NODELETE and an owned reference. A preloaded platform handle
++       * is valid; only foreign or unverifiable ownership remains unavailable. */
++   }
+    void *platform = dlopen(path, RTLD_NOW | RTLD_LOCAL | RTLD_NODELETE);
+-   if (!platform)
++   if (!platform) {
++      if (reason) *reason = "platform crypto dependency could not be opened";
+       return NULL;
++   }
+    if (!dlsym(platform, "OpenSSL_add_all_algorithms")) {
+       dlclose(platform);
++      if (reason) *reason = "platform crypto dependency lacks the required sqlite symbol";
+       return NULL;
+    }
+    library = dlopen("libandroid.so", RTLD_NOW | RTLD_LOCAL | RTLD_NODELETE);
+    if (!library) {
+       dlclose(platform);
++      if (reason) *reason = "libandroid retry failed after a verified LOCAL platform dependency";
+       return NULL;
+    }
+    *dependency = platform;
+    return library;
+ }
+ 
++static inline void *
++vk_android_performance_open(void **dependency)
++{
++   return vk_android_performance_open_with_reason(dependency, NULL);
++}
++
+ static inline void
+ vk_android_performance_close(void *library, void *dependency)
+ {
+-   if (library)
+-      dlclose(library);
+-   if (dependency)
+-      dlclose(dependency);
++   if (library) dlclose(library);
++   if (dependency) dlclose(dependency);
+ }
+ #endif
+diff --git a/src/vulkan/runtime/vk_xclipse_adpf.c b/src/vulkan/runtime/vk_xclipse_adpf.c
+--- a/src/vulkan/runtime/vk_xclipse_adpf.c
++++ b/src/vulkan/runtime/vk_xclipse_adpf.c
+@@ -288,9 +288,10 @@
+       fps = 30;
+    adpf_target_ns = 1000000000ll / fps;
+ 
+-   void *lib = vk_android_performance_open(&adpf_dependency);
++   const char *loader_reason = NULL;
++   void *lib = vk_android_performance_open_with_reason(&adpf_dependency, &loader_reason);
+    if (!lib) {
+-      adpf_log("unavailable: native Android performance library/dependency not loadable");
++      adpf_log("unavailable: %s", loader_reason ? loader_reason : "Android performance loader failed");
+       return;
+    }
+    adpf_library = lib;

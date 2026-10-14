@@ -1,0 +1,2202 @@
+diff --git a/include/android_stub/sync/sync.h b/include/android_stub/sync/sync.h
+index 3b17e48..32bb878 120000
+--- a/include/android_stub/sync/sync.h
++++ b/include/android_stub/sync/sync.h
+@@ -1 +1,49 @@
+-../android/sync.h
+\ No newline at end of file
++/*
++ *  sync.h
++ *
++ *   Copyright 2012 Google, Inc
++ *
++ *  Licensed under the Apache License, Version 2.0 (the "License");
++ *  you may not use this file except in compliance with the License.
++ *  You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ *  Unless required by applicable law or agreed to in writing, software
++ *  distributed under the License is distributed on an "AS IS" BASIS,
++ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ *  See the License for the specific language governing permissions and
++ *  limitations under the License.
++ */
++
++#ifndef __SYS_CORE_SYNC_H
++#define __SYS_CORE_SYNC_H
++
++/* This file contains the legacy sync interface used by Android platform and
++ * device code. The direct contents will be removed over time as code
++ * transitions to using the updated interface in ndk/sync.h. When this file is
++ * empty other than the ndk/sync.h include, that file will be renamed to
++ * replace this one.
++ *
++ * New code should continue to include this file (#include <android/sync.h>)
++ * instead of ndk/sync.h so the eventual rename is seamless, but should only
++ * use the things declared in ndk/sync.h.
++ *
++ * This file used to be called sync/sync.h, but we renamed to that both the
++ * platform and NDK call it android/sync.h. A symlink from the old name to this
++ * one exists temporarily to avoid having to change all sync clients
++ * simultaneously. It will be removed when they've been updated, and probably
++ * after this change has been delivered to AOSP so that integrations don't
++ * break builds.
++ */
++
++#include "../ndk/sync.h"
++
++__BEGIN_DECLS
++
++/* timeout in msecs */
++int sync_wait(int fd, int timeout);
++
++__END_DECLS
++
++#endif /* __SYS_CORE_SYNC_H */
+diff --git a/include/vulkan/vulkan_core.h b/include/vulkan/vulkan_core.h
+index f13e7c8..2cd83f7 100644
+--- a/include/vulkan/vulkan_core.h
++++ b/include/vulkan/vulkan_core.h
+@@ -27199,3 +27199,6 @@ VKAPI_ATTR void VKAPI_CALL vkCmdDrawMeshTasksIndirectCountEXT(
+ #endif
+ 
+ #endif
++
++/* Quasar private experimental extension declarations. */
++#include "vulkan_quasar.h"
+diff --git a/include/vulkan/vulkan_quasar.h b/include/vulkan/vulkan_quasar.h
+new file mode 100644
+index 0000000..730a657
+--- /dev/null
++++ b/include/vulkan/vulkan_quasar.h
+@@ -0,0 +1,294 @@
++/* Copyright 2026 Quasar. SPDX-License-Identifier: MIT */
++/* PRIVATE EXPERIMENTAL ABI v1. No Khronos registration or allocated IDs. */
++#ifndef VULKAN_QUASAR_H
++#define VULKAN_QUASAR_H
++#include "vulkan_core.h"
++#ifdef __cplusplus
++extern "C" {
++#endif
++#define VK_QUASAR_EXPERIMENTAL_ABI_VERSION 1
++typedef uint64_t VkQuasarSessionIdQUASAR;
++typedef enum VkQuasarPerformancePreferenceQUASAR {
++    VK_QUASAR_PERFORMANCE_DEFAULT = 0,
++    VK_QUASAR_PERFORMANCE_HIGH = 1,
++    VK_QUASAR_PERFORMANCE_MAX = 2,
++    VK_QUASAR_PERFORMANCE_INHERIT = 3,
++} VkQuasarPerformancePreferenceQUASAR;
++typedef enum VkQuasarEnergyGoalQUASAR {
++    VK_QUASAR_ENERGY_DEFAULT = 0,
++    VK_QUASAR_ENERGY_EFFICIENCY = 1,
++    VK_QUASAR_ENERGY_SUSTAINED = 2,
++} VkQuasarEnergyGoalQUASAR;
++typedef enum VkQuasarBackendOwnershipQUASAR {
++    VK_QUASAR_OWNERSHIP_QUASAR_MANAGED = 0,
++    VK_QUASAR_OWNERSHIP_APPLICATION_MANAGED = 1,
++} VkQuasarBackendOwnershipQUASAR;
++typedef enum VkQuasarExecutionGoalQUASAR {
++    VK_QUASAR_EXECUTION_DEFAULT = 0,
++    VK_QUASAR_EXECUTION_LATENCY = 1,
++    VK_QUASAR_EXECUTION_THROUGHPUT = 2,
++} VkQuasarExecutionGoalQUASAR;
++typedef enum VkQuasarFeedbackStatusQUASAR {
++    VK_QUASAR_FEEDBACK_RECEIVED = 0,
++    VK_QUASAR_FEEDBACK_FORWARDED = 1,
++    VK_QUASAR_FEEDBACK_NO_ACTION = 2,
++    VK_QUASAR_FEEDBACK_LIMITED = 3,
++    VK_QUASAR_FEEDBACK_EXPIRED = 4,
++} VkQuasarFeedbackStatusQUASAR;
++typedef enum VkQuasarBottleneckQUASAR {
++    VK_QUASAR_BOTTLENECK_UNKNOWN = 0,
++    VK_QUASAR_BOTTLENECK_CPU_BOUND = 1,
++    VK_QUASAR_BOTTLENECK_GPU_BOUND = 2,
++    VK_QUASAR_BOTTLENECK_MIXED = 3,
++} VkQuasarBottleneckQUASAR;
++#define VK_QUASAR_WORKLOAD_GRAPHICS_BIT ((VkFlags)0x1u)
++#define VK_QUASAR_WORKLOAD_COMPUTE_BIT ((VkFlags)0x2u)
++#define VK_QUASAR_WORKLOAD_TRANSFER_BIT ((VkFlags)0x4u)
++#define VK_QUASAR_WORKLOAD_SHADER_HEAVY_BIT ((VkFlags)0x8u)
++#define VK_QUASAR_WORKLOAD_MEMORY_HEAVY_BIT ((VkFlags)0x10u)
++#define VK_QUASAR_WORKLOAD_FRAME_CRITICAL_BIT ((VkFlags)0x20u)
++#define VK_QUASAR_WORKLOAD_BACKGROUND_BIT ((VkFlags)0x40u)
++#define VK_QUASAR_WORKLOAD_BURST_BIT ((VkFlags)0x80u)
++#define VK_QUASAR_WORKLOAD_CONTINUOUS_BIT ((VkFlags)0x100u)
++#define VK_QUASAR_WORKLOAD_EMULATOR_BIT ((VkFlags)0x200u)
++#define VK_QUASAR_WORKLOAD_ASYNC_COMPUTE_BIT ((VkFlags)0x400u)
++#define VK_QUASAR_FRAME_TARGET_PRODUCTION_BIT ((VkFlags)0x1u)
++#define VK_QUASAR_FRAME_TARGET_PERIOD_BIT ((VkFlags)0x2u)
++#define VK_QUASAR_FRAME_TARGET_WORK_BUDGET_BIT ((VkFlags)0x4u)
++#define VK_QUASAR_FRAME_TARGET_RENDER_DEADLINE_BIT ((VkFlags)0x8u)
++#define VK_QUASAR_REPORT_TOTAL_BIT ((VkFlags)0x1u)
++#define VK_QUASAR_REPORT_CPU_BIT ((VkFlags)0x2u)
++#define VK_QUASAR_REPORT_GPU_BIT ((VkFlags)0x4u)
++#define VK_QUASAR_REPORT_BOTTLENECK_BIT ((VkFlags)0x8u)
++#define VK_QUASAR_TELEMETRY_POLICY_BIT ((VkFlags)0x1u)
++#define VK_QUASAR_TELEMETRY_COUNTERS_BIT ((VkFlags)0x2u)
++#define VK_QUASAR_TELEMETRY_WORK_REPORT_BIT ((VkFlags)0x4u)
++#define VK_QUASAR_TELEMETRY_THERMAL_STATUS_BIT ((VkFlags)0x8u)
++#define VK_QUASAR_TELEMETRY_GPU_FREQUENCY_BIT ((VkFlags)0x10u)
++#define VK_QUASAR_TELEMETRY_GPU_UTILIZATION_BIT ((VkFlags)0x20u)
++#define VK_QUASAR_TELEMETRY_GPU_POWER_BIT ((VkFlags)0x40u)
++#define VK_QUASAR_TELEMETRY_GPU_TEMPERATURE_BIT ((VkFlags)0x80u)
++#define VK_QUASAR_REASON_BACKEND_UNAVAILABLE_BIT ((VkFlags)0x1u)
++#define VK_QUASAR_REASON_APPLICATION_MANAGED_BIT ((VkFlags)0x2u)
++#define VK_QUASAR_REASON_PERMISSION_BIT ((VkFlags)0x4u)
++#define VK_QUASAR_REASON_SERVICE_LOST_BIT ((VkFlags)0x8u)
++#define VK_QUASAR_REASON_COALESCED_REPORT_BIT ((VkFlags)0x10u)
++#define VK_QUASAR_REASON_EXPIRED_BIT ((VkFlags)0x20u)
++#define VK_QUASAR_REASON_SCHEDULER_UNAVAILABLE_BIT ((VkFlags)0x40u)
++#define VK_QUASAR_REASON_UNMEASURED_BIT ((VkFlags)0x80u)
++#define VK_QUASAR_REASON_THERMAL_BIT ((VkFlags)0x100u)
++#define VK_QUASAR_REASON_PARTIAL_BACKEND_BIT ((VkFlags)0x200u)
++#define VK_QUASAR_REASON_INACTIVE_BIT ((VkFlags)0x400u)
++#define VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_PERFORMANCE_HINTS_FEATURES_QUASAR ((VkStructureType)0x7fff0000)
++typedef struct VkPhysicalDeviceQuasarPerformanceHintsFeaturesQUASAR {
++    VkStructureType sType;
++    void* pNext;
++    VkBool32 quasarPerformanceHints;
++} VkPhysicalDeviceQuasarPerformanceHintsFeaturesQUASAR;
++#define VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_EXECUTION_HINTS_FEATURES_QUASAR ((VkStructureType)0x7fff0001)
++typedef struct VkPhysicalDeviceQuasarExecutionHintsFeaturesQUASAR {
++    VkStructureType sType;
++    void* pNext;
++    VkBool32 quasarExecutionHints;
++} VkPhysicalDeviceQuasarExecutionHintsFeaturesQUASAR;
++#define VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_FRAME_CONTROL_FEATURES_QUASAR ((VkStructureType)0x7fff0002)
++typedef struct VkPhysicalDeviceQuasarFrameControlFeaturesQUASAR {
++    VkStructureType sType;
++    void* pNext;
++    VkBool32 quasarFrameControl;
++    VkBool32 quasarFramePacingAdvice;
++} VkPhysicalDeviceQuasarFrameControlFeaturesQUASAR;
++#define VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_PERFORMANCE_TELEMETRY_FEATURES_QUASAR ((VkStructureType)0x7fff0003)
++typedef struct VkPhysicalDeviceQuasarPerformanceTelemetryFeaturesQUASAR {
++    VkStructureType sType;
++    void* pNext;
++    VkBool32 quasarPerformanceTelemetry;
++} VkPhysicalDeviceQuasarPerformanceTelemetryFeaturesQUASAR;
++#define VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_PROPERTIES_QUASAR ((VkStructureType)0x7fff0004)
++typedef struct VkPhysicalDeviceQuasarPropertiesQUASAR {
++    VkStructureType sType;
++    void* pNext;
++    uint32_t quasarAbiVersion;
++    uint32_t quasarMaxSessions;
++    uint32_t quasarMaxFramesPerSession;
++    uint32_t quasarMaxSessionThreads;
++    uint64_t quasarMaxWorkDurationNs;
++    VkFlags quasarSupportedTelemetryMask;
++    VkBool32 quasarDirectFrequencyControl;
++    VkBool32 quasarPresentationControl;
++    VkTimeDomainKHR quasarTimeDomain;
++} VkPhysicalDeviceQuasarPropertiesQUASAR;
++#define VK_STRUCTURE_TYPE_PERFORMANCE_SESSION_CREATE_INFO_QUASAR ((VkStructureType)0x7fff0005)
++typedef struct VkPerformanceSessionCreateInfoQUASAR {
++    VkStructureType sType;
++    const void* pNext;
++    VkQuasarPerformancePreferenceQUASAR preference;
++    VkQuasarEnergyGoalQUASAR energyGoal;
++    VkQuasarBackendOwnershipQUASAR ownership;
++    uint64_t targetWorkDurationNs;
++} VkPerformanceSessionCreateInfoQUASAR;
++#define VK_STRUCTURE_TYPE_PERFORMANCE_SESSION_ANDROID_INFO_QUASAR ((VkStructureType)0x7fff0006)
++typedef struct VkPerformanceSessionAndroidInfoQUASAR {
++    VkStructureType sType;
++    const void* pNext;
++    uint32_t threadCount;
++    const int32_t* pThreadIds;
++} VkPerformanceSessionAndroidInfoQUASAR;
++#define VK_STRUCTURE_TYPE_PERFORMANCE_HINT_INFO_QUASAR ((VkStructureType)0x7fff0007)
++typedef struct VkPerformanceHintInfoQUASAR {
++    VkStructureType sType;
++    const void* pNext;
++    VkQuasarPerformancePreferenceQUASAR preference;
++    VkQuasarEnergyGoalQUASAR energyGoal;
++    uint64_t targetWorkDurationNs;
++} VkPerformanceHintInfoQUASAR;
++#define VK_STRUCTURE_TYPE_EXECUTION_HINT_INFO_QUASAR ((VkStructureType)0x7fff0008)
++typedef struct VkExecutionHintInfoQUASAR {
++    VkStructureType sType;
++    const void* pNext;
++    VkQuasarExecutionGoalQUASAR goal;
++    VkFlags workloadFlags;
++    uint64_t estimatedGpuDurationNs;
++} VkExecutionHintInfoQUASAR;
++#define VK_STRUCTURE_TYPE_FRAME_TARGET_INFO_QUASAR ((VkStructureType)0x7fff0009)
++typedef struct VkFrameTargetInfoQUASAR {
++    VkStructureType sType;
++    const void* pNext;
++    uint64_t frameId;
++    VkTimeDomainKHR timeDomain;
++    VkFlags validMask;
++    uint64_t productionStartNs;
++    uint64_t targetPeriodNs;
++    uint64_t targetWorkDurationNs;
++    uint64_t renderDeadlineNs;
++    VkBool32 lowLatency;
++} VkFrameTargetInfoQUASAR;
++#define VK_STRUCTURE_TYPE_FRAME_SUBMIT_INFO_QUASAR ((VkStructureType)0x7fff000a)
++typedef struct VkFrameSubmitInfoQUASAR {
++    VkStructureType sType;
++    const void* pNext;
++    VkQuasarSessionIdQUASAR sessionId;
++    uint64_t frameId;
++} VkFrameSubmitInfoQUASAR;
++#define VK_STRUCTURE_TYPE_EXECUTION_HINT_SUBMIT_INFO_QUASAR ((VkStructureType)0x7fff000b)
++typedef struct VkExecutionHintSubmitInfoQUASAR {
++    VkStructureType sType;
++    const void* pNext;
++    VkQuasarSessionIdQUASAR sessionId;
++    VkQuasarExecutionGoalQUASAR goal;
++    VkFlags workloadFlags;
++    uint64_t estimatedGpuDurationNs;
++} VkExecutionHintSubmitInfoQUASAR;
++#define VK_STRUCTURE_TYPE_FRAME_WORK_REPORT_QUASAR ((VkStructureType)0x7fff000c)
++typedef struct VkFrameWorkReportQUASAR {
++    VkStructureType sType;
++    const void* pNext;
++    uint64_t frameId;
++    VkFlags validMask;
++    uint64_t actualCriticalPathNs;
++    uint64_t actualCpuStageWallNs;
++    uint64_t actualGpuStageWallNs;
++    VkQuasarBottleneckQUASAR bottleneck;
++} VkFrameWorkReportQUASAR;
++#define VK_STRUCTURE_TYPE_FRAME_PACING_ADVICE_QUASAR ((VkStructureType)0x7fff000d)
++typedef struct VkFramePacingAdviceQUASAR {
++    VkStructureType sType;
++    void* pNext;
++    uint64_t frameId;
++    uint64_t recommendedStartNs;
++    uint64_t estimatedWorkDurationNs;
++    VkBool32 deadlineAlreadyMissed;
++    VkBool32 lowLatency;
++    VkQuasarFeedbackStatusQUASAR status;
++} VkFramePacingAdviceQUASAR;
++#define VK_STRUCTURE_TYPE_PERFORMANCE_TELEMETRY_QUASAR ((VkStructureType)0x7fff000e)
++typedef struct VkPerformanceTelemetryQUASAR {
++    VkStructureType sType;
++    void* pNext;
++    VkFlags validMask;
++    VkFlags reasonFlags;
++    VkQuasarFeedbackStatusQUASAR status;
++    VkQuasarPerformancePreferenceQUASAR requestedPreference;
++    VkQuasarPerformancePreferenceQUASAR lastSubmitPreference;
++    VkQuasarEnergyGoalQUASAR energyGoal;
++    VkQuasarExecutionGoalQUASAR lastExecutionGoal;
++    VkFlags lastWorkloadFlags;
++    uint64_t queryTimestampNs;
++    uint64_t sampleTimestampNs;
++    uint64_t backendTimestampNs;
++    uint64_t requestSequence;
++    uint64_t forwardedCount;
++    uint64_t submitCount;
++    uint64_t criticalSubmitCount;
++    uint64_t expiredDeadlineCount;
++    uint64_t coalescedReportCount;
++    uint64_t lastFrameId;
++    uint64_t actualCriticalPathNs;
++    uint64_t actualCpuStageWallNs;
++    uint64_t actualGpuStageWallNs;
++    int32_t systemThermalStatus;
++    uint64_t gpuFrequencyHz;
++    float gpuUtilization;
++    float gpuPowerWatts;
++    float gpuTemperatureCelsius;
++    VkFlags workReportValidMask;
++    uint64_t workReportTimestampNs;
++    uint64_t thermalTimestampNs;
++    VkQuasarBottleneckQUASAR reportedBottleneck;
++} VkPerformanceTelemetryQUASAR;
++typedef VkResult (VKAPI_PTR *PFN_vkCreatePerformanceSessionQUASAR)(VkDevice device, const VkPerformanceSessionCreateInfoQUASAR* pCreateInfo, VkQuasarSessionIdQUASAR* pSessionId);
++#ifndef VK_NO_PROTOTYPES
++VKAPI_ATTR VkResult VKAPI_CALL vkCreatePerformanceSessionQUASAR(VkDevice device, const VkPerformanceSessionCreateInfoQUASAR* pCreateInfo, VkQuasarSessionIdQUASAR* pSessionId);
++#endif
++typedef VkResult (VKAPI_PTR *PFN_vkDestroyPerformanceSessionQUASAR)(VkDevice device, VkQuasarSessionIdQUASAR sessionId);
++#ifndef VK_NO_PROTOTYPES
++VKAPI_ATTR VkResult VKAPI_CALL vkDestroyPerformanceSessionQUASAR(VkDevice device, VkQuasarSessionIdQUASAR sessionId);
++#endif
++typedef VkResult (VKAPI_PTR *PFN_vkSetPerformanceHintQUASAR)(VkDevice device, VkQuasarSessionIdQUASAR sessionId, const VkPerformanceHintInfoQUASAR* pHint);
++#ifndef VK_NO_PROTOTYPES
++VKAPI_ATTR VkResult VKAPI_CALL vkSetPerformanceHintQUASAR(VkDevice device, VkQuasarSessionIdQUASAR sessionId, const VkPerformanceHintInfoQUASAR* pHint);
++#endif
++typedef VkResult (VKAPI_PTR *PFN_vkQueueSetPerfHintQUASAR)(VkQueue queue, VkQuasarPerformancePreferenceQUASAR preference);
++#ifndef VK_NO_PROTOTYPES
++VKAPI_ATTR VkResult VKAPI_CALL vkQueueSetPerfHintQUASAR(VkQueue queue, VkQuasarPerformancePreferenceQUASAR preference);
++#endif
++typedef VkResult (VKAPI_PTR *PFN_vkQueueSetExecutionHintQUASAR)(VkQueue queue, const VkExecutionHintInfoQUASAR* pHint);
++#ifndef VK_NO_PROTOTYPES
++VKAPI_ATTR VkResult VKAPI_CALL vkQueueSetExecutionHintQUASAR(VkQueue queue, const VkExecutionHintInfoQUASAR* pHint);
++#endif
++typedef VkResult (VKAPI_PTR *PFN_vkSetFrameTargetQUASAR)(VkDevice device, VkQuasarSessionIdQUASAR sessionId, const VkFrameTargetInfoQUASAR* pTarget);
++#ifndef VK_NO_PROTOTYPES
++VKAPI_ATTR VkResult VKAPI_CALL vkSetFrameTargetQUASAR(VkDevice device, VkQuasarSessionIdQUASAR sessionId, const VkFrameTargetInfoQUASAR* pTarget);
++#endif
++typedef VkResult (VKAPI_PTR *PFN_vkReportFrameWorkQUASAR)(VkDevice device, VkQuasarSessionIdQUASAR sessionId, const VkFrameWorkReportQUASAR* pReport);
++#ifndef VK_NO_PROTOTYPES
++VKAPI_ATTR VkResult VKAPI_CALL vkReportFrameWorkQUASAR(VkDevice device, VkQuasarSessionIdQUASAR sessionId, const VkFrameWorkReportQUASAR* pReport);
++#endif
++typedef VkResult (VKAPI_PTR *PFN_vkCancelFrameQUASAR)(VkDevice device, VkQuasarSessionIdQUASAR sessionId, uint64_t frameId);
++#ifndef VK_NO_PROTOTYPES
++VKAPI_ATTR VkResult VKAPI_CALL vkCancelFrameQUASAR(VkDevice device, VkQuasarSessionIdQUASAR sessionId, uint64_t frameId);
++#endif
++typedef VkResult (VKAPI_PTR *PFN_vkGetFramePacingAdviceQUASAR)(VkDevice device, VkQuasarSessionIdQUASAR sessionId, uint64_t frameId, VkFramePacingAdviceQUASAR* pAdvice);
++#ifndef VK_NO_PROTOTYPES
++VKAPI_ATTR VkResult VKAPI_CALL vkGetFramePacingAdviceQUASAR(VkDevice device, VkQuasarSessionIdQUASAR sessionId, uint64_t frameId, VkFramePacingAdviceQUASAR* pAdvice);
++#endif
++typedef VkResult (VKAPI_PTR *PFN_vkGetPerformanceTelemetryQUASAR)(VkDevice device, VkQuasarSessionIdQUASAR sessionId, VkPerformanceTelemetryQUASAR* pTelemetry);
++#ifndef VK_NO_PROTOTYPES
++VKAPI_ATTR VkResult VKAPI_CALL vkGetPerformanceTelemetryQUASAR(VkDevice device, VkQuasarSessionIdQUASAR sessionId, VkPerformanceTelemetryQUASAR* pTelemetry);
++#endif
++#define VK_QUASAR_performance_hints 1
++#define VK_QUASAR_PERFORMANCE_HINTS_SPEC_VERSION 1
++#define VK_QUASAR_PERFORMANCE_HINTS_EXTENSION_NAME "VK_QUASAR_performance_hints"
++#define VK_QUASAR_execution_hints 1
++#define VK_QUASAR_EXECUTION_HINTS_SPEC_VERSION 1
++#define VK_QUASAR_EXECUTION_HINTS_EXTENSION_NAME "VK_QUASAR_execution_hints"
++#define VK_QUASAR_frame_control 1
++#define VK_QUASAR_FRAME_CONTROL_SPEC_VERSION 1
++#define VK_QUASAR_FRAME_CONTROL_EXTENSION_NAME "VK_QUASAR_frame_control"
++#define VK_QUASAR_performance_telemetry 1
++#define VK_QUASAR_PERFORMANCE_TELEMETRY_SPEC_VERSION 1
++#define VK_QUASAR_PERFORMANCE_TELEMETRY_EXTENSION_NAME "VK_QUASAR_performance_telemetry"
++#ifdef __cplusplus
++}
++#endif
++#endif
+diff --git a/meson.options b/meson.options
+index 93a60e3..1bf9e67 100644
+--- a/meson.options
++++ b/meson.options
+@@ -915,3 +915,5 @@ option(
+   value : false,
+   description : 'Build panfrost Rust components.'
+ )
++
++option('quasar-source-dir', type : 'string', value : '', description : 'Optional Quasar compute module source directory')
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index de50e3b..2864e3f 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -1198,6 +1198,20 @@ radv_xclipse_hide_extensions(struct vk_device_extension_table *ext)
+    }
+ }
+ 
++static bool
++radv_quasar_extensions_enabled(const struct radv_physical_device *pdev)
++{
++   if (pdev->info.xclipse_model != AC_XCLIPSE_940)
++      return false;
++   const char *option = getenv("RADV_QUASAR_EXPERIMENTAL_EXTENSIONS");
++#ifdef __ANDROID__
++   char value[PROP_VALUE_MAX];
++   if (!option && __system_property_get("debug.radv_quasar_extensions", value) > 0)
++      return strcmp(value, "1") == 0;
++#endif
++   return option && strcmp(option, "1") == 0;
++}
++
+ static void
+ radv_physical_device_get_supported_extensions(const struct radv_physical_device *pdev,
+                                               struct vk_device_extension_table *out_ext)
+@@ -1507,6 +1521,10 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device
+       .SEC_amigo_profiling = pdev->info.xclipse_model == AC_XCLIPSE_940,
+       .SEC_pipeline_cache_incremental_mode = pdev->info.xclipse_model == AC_XCLIPSE_940,
+       .SEC_throttle_hint = pdev->info.xclipse_model == AC_XCLIPSE_940,
++      .QUASAR_performance_hints = radv_quasar_extensions_enabled(pdev),
++      .QUASAR_execution_hints = radv_quasar_extensions_enabled(pdev),
++      .QUASAR_frame_control = radv_quasar_extensions_enabled(pdev),
++      .QUASAR_performance_telemetry = radv_quasar_extensions_enabled(pdev),
+       .MESA_image_alignment_control = pdev->info.gfx_level >= GFX9,
+       .NV_compute_shader_derivatives = true,
+       .NV_cooperative_matrix2 = radv_cooperative_matrix2_nv_enabled(pdev),
+@@ -1546,6 +1564,11 @@ radv_physical_device_get_features(const struct radv_physical_device *pdev, struc
+    const bool enable_sparse = radv_sparse_enabled(pdev);
+ 
+    *features = (struct vk_features){
++      .quasarPerformanceHints = radv_quasar_extensions_enabled(pdev),
++      .quasarExecutionHints = radv_quasar_extensions_enabled(pdev),
++      .quasarFrameControl = radv_quasar_extensions_enabled(pdev),
++      .quasarFramePacingAdvice = radv_quasar_extensions_enabled(pdev),
++      .quasarPerformanceTelemetry = radv_quasar_extensions_enabled(pdev),
+       .frameBoundary = pdev->info.xclipse_model == AC_XCLIPSE_940,
+       .imageTilingControl = pdev->info.xclipse_model == AC_XCLIPSE_940,
+       .subpassMergeFeedback = pdev->info.xclipse_model == AC_XCLIPSE_940,
+@@ -2375,6 +2398,16 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
+       copy_memory_indirect_queues |= VK_QUEUE_COMPUTE_BIT;
+ 
+    pdev->vk.properties = (struct vk_properties){
++      .quasarAbiVersion = radv_quasar_extensions_enabled(pdev) ? 1 : 0,
++      .quasarMaxSessions = 16,
++      .quasarMaxFramesPerSession = 64,
++      .quasarMaxSessionThreads = 8,
++      .quasarMaxWorkDurationNs = 2000000000ull,
++      .quasarSupportedTelemetryMask = VK_QUASAR_TELEMETRY_POLICY_BIT | VK_QUASAR_TELEMETRY_COUNTERS_BIT |
++                                      VK_QUASAR_TELEMETRY_WORK_REPORT_BIT | VK_QUASAR_TELEMETRY_THERMAL_STATUS_BIT,
++      .quasarDirectFrequencyControl = false,
++      .quasarPresentationControl = false,
++      .quasarTimeDomain = VK_TIME_DOMAIN_CLOCK_MONOTONIC_KHR,
+       .underlyingAPI = VK_LAYERED_DRIVER_UNDERLYING_API_NONE_MSFT,
+ #ifdef ANDROID_STRICT
+       .apiVersion = RADV_API_VERSION,
+diff --git a/src/vulkan/registry/vk.xml b/src/vulkan/registry/vk.xml
+index ab31965..aad56f9 100644
+--- a/src/vulkan/registry/vk.xml
++++ b/src/vulkan/registry/vk.xml
+@@ -83,7 +83,8 @@ branch of the member gitlab server.
+         <tag name="MTK" author="Mediatek, Inc." contact="Samuel Huang @shengwenhuang" />
+         <tag name="OPENXR" author="OpenXR Working Group" contact="Ron Bessems @rbessems" />
+         <tag name="MWS" author="Mercurius Window System" contact="Christopher Ross, chris@tebibyte.org, mercurius@tebibyte.org" />
+-    </tags>
++    <tag name="QUASAR" author="Quasar private experimental ABI" contact="Local prototype"/>
++</tags>
+ 
+     <types comment="Vulkan type definitions">
+         <type category="include" name="vk_platform">#include "vk_platform.h"</type>
+@@ -12187,7 +12188,489 @@ typedef void* <name>MTLSharedEvent_id</name>;
+             <member limittype="noauto"><type>uint32_t</type>               <name>deviceIpVersionRelease</name></member>
+             <member limittype="noauto"><type>uint32_t</type>               <name>deviceIpVersionRevision</name></member>
+         </type>
+-    </types>
++    <!-- QUASAR private prototype; no Khronos allocations. -->
++<type category="basetype">typedef <type>uint64_t</type>
++      <name>VkQuasarSessionIdQUASAR</name>;</type>
++    
++<type category="enum" name="VkQuasarPerformancePreferenceQUASAR" />
++    
++<type category="enum" name="VkQuasarEnergyGoalQUASAR" />
++    
++<type category="enum" name="VkQuasarBackendOwnershipQUASAR" />
++    
++<type category="enum" name="VkQuasarExecutionGoalQUASAR" />
++    
++<type category="enum" name="VkQuasarFeedbackStatusQUASAR" />
++    
++<type category="enum" name="VkQuasarBottleneckQUASAR" />
++    
++<type category="struct" name="VkPhysicalDeviceQuasarPerformanceHintsFeaturesQUASAR" structextends="VkPhysicalDeviceFeatures2,VkDeviceCreateInfo">
++      <member values="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_PERFORMANCE_HINTS_FEATURES_QUASAR">
++        <type>VkStructureType</type>
++        <name>sType</name>
++      </member>
++      <member optional="true">
++        <type>void</type>* <name>pNext</name>
++      </member>
++      <member>
++        <type>VkBool32</type>
++        <name>quasarPerformanceHints</name>
++      </member>
++    </type>
++    
++<type category="struct" name="VkPhysicalDeviceQuasarExecutionHintsFeaturesQUASAR" structextends="VkPhysicalDeviceFeatures2,VkDeviceCreateInfo">
++      <member values="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_EXECUTION_HINTS_FEATURES_QUASAR">
++        <type>VkStructureType</type>
++        <name>sType</name>
++      </member>
++      <member optional="true">
++        <type>void</type>* <name>pNext</name>
++      </member>
++      <member>
++        <type>VkBool32</type>
++        <name>quasarExecutionHints</name>
++      </member>
++    </type>
++    
++<type category="struct" name="VkPhysicalDeviceQuasarFrameControlFeaturesQUASAR" structextends="VkPhysicalDeviceFeatures2,VkDeviceCreateInfo">
++      <member values="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_FRAME_CONTROL_FEATURES_QUASAR">
++        <type>VkStructureType</type>
++        <name>sType</name>
++      </member>
++      <member optional="true">
++        <type>void</type>* <name>pNext</name>
++      </member>
++      <member>
++        <type>VkBool32</type>
++        <name>quasarFrameControl</name>
++      </member>
++      <member>
++        <type>VkBool32</type>
++        <name>quasarFramePacingAdvice</name>
++      </member>
++    </type>
++    
++<type category="struct" name="VkPhysicalDeviceQuasarPerformanceTelemetryFeaturesQUASAR" structextends="VkPhysicalDeviceFeatures2,VkDeviceCreateInfo">
++      <member values="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_PERFORMANCE_TELEMETRY_FEATURES_QUASAR">
++        <type>VkStructureType</type>
++        <name>sType</name>
++      </member>
++      <member optional="true">
++        <type>void</type>* <name>pNext</name>
++      </member>
++      <member>
++        <type>VkBool32</type>
++        <name>quasarPerformanceTelemetry</name>
++      </member>
++    </type>
++    
++<type category="struct" name="VkPhysicalDeviceQuasarPropertiesQUASAR" structextends="VkPhysicalDeviceProperties2">
++      <member values="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_PROPERTIES_QUASAR">
++        <type>VkStructureType</type>
++        <name>sType</name>
++      </member>
++      <member optional="true">
++        <type>void</type>* <name>pNext</name>
++      </member>
++      <member>
++        <type>uint32_t</type>
++        <name>quasarAbiVersion</name>
++      </member>
++      <member>
++        <type>uint32_t</type>
++        <name>quasarMaxSessions</name>
++      </member>
++      <member>
++        <type>uint32_t</type>
++        <name>quasarMaxFramesPerSession</name>
++      </member>
++      <member>
++        <type>uint32_t</type>
++        <name>quasarMaxSessionThreads</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>quasarMaxWorkDurationNs</name>
++      </member>
++      <member>
++        <type>VkFlags</type>
++        <name>quasarSupportedTelemetryMask</name>
++      </member>
++      <member>
++        <type>VkBool32</type>
++        <name>quasarDirectFrequencyControl</name>
++      </member>
++      <member>
++        <type>VkBool32</type>
++        <name>quasarPresentationControl</name>
++      </member>
++      <member>
++        <type>VkTimeDomainKHR</type>
++        <name>quasarTimeDomain</name>
++      </member>
++    </type>
++    
++<type category="struct" name="VkPerformanceSessionCreateInfoQUASAR">
++      <member values="VK_STRUCTURE_TYPE_PERFORMANCE_SESSION_CREATE_INFO_QUASAR">
++        <type>VkStructureType</type>
++        <name>sType</name>
++      </member>
++      <member optional="true">const <type>void</type>* <name>pNext</name>
++      </member>
++      <member>
++        <type>VkQuasarPerformancePreferenceQUASAR</type>
++        <name>preference</name>
++      </member>
++      <member>
++        <type>VkQuasarEnergyGoalQUASAR</type>
++        <name>energyGoal</name>
++      </member>
++      <member>
++        <type>VkQuasarBackendOwnershipQUASAR</type>
++        <name>ownership</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>targetWorkDurationNs</name>
++      </member>
++    </type>
++    
++<type category="struct" name="VkPerformanceSessionAndroidInfoQUASAR" structextends="VkPerformanceSessionCreateInfoQUASAR">
++      <member values="VK_STRUCTURE_TYPE_PERFORMANCE_SESSION_ANDROID_INFO_QUASAR">
++        <type>VkStructureType</type>
++        <name>sType</name>
++      </member>
++      <member optional="true">const <type>void</type>* <name>pNext</name>
++      </member>
++      <member>
++        <type>uint32_t</type>
++        <name>threadCount</name>
++      </member>
++      <member len="threadCount">const <type>int32_t</type>* <name>pThreadIds</name>
++      </member>
++    </type>
++    
++<type category="struct" name="VkPerformanceHintInfoQUASAR">
++      <member values="VK_STRUCTURE_TYPE_PERFORMANCE_HINT_INFO_QUASAR">
++        <type>VkStructureType</type>
++        <name>sType</name>
++      </member>
++      <member optional="true">const <type>void</type>* <name>pNext</name>
++      </member>
++      <member>
++        <type>VkQuasarPerformancePreferenceQUASAR</type>
++        <name>preference</name>
++      </member>
++      <member>
++        <type>VkQuasarEnergyGoalQUASAR</type>
++        <name>energyGoal</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>targetWorkDurationNs</name>
++      </member>
++    </type>
++    
++<type category="struct" name="VkExecutionHintInfoQUASAR">
++      <member values="VK_STRUCTURE_TYPE_EXECUTION_HINT_INFO_QUASAR">
++        <type>VkStructureType</type>
++        <name>sType</name>
++      </member>
++      <member optional="true">const <type>void</type>* <name>pNext</name>
++      </member>
++      <member>
++        <type>VkQuasarExecutionGoalQUASAR</type>
++        <name>goal</name>
++      </member>
++      <member>
++        <type>VkFlags</type>
++        <name>workloadFlags</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>estimatedGpuDurationNs</name>
++      </member>
++    </type>
++    
++<type category="struct" name="VkFrameTargetInfoQUASAR">
++      <member values="VK_STRUCTURE_TYPE_FRAME_TARGET_INFO_QUASAR">
++        <type>VkStructureType</type>
++        <name>sType</name>
++      </member>
++      <member optional="true">const <type>void</type>* <name>pNext</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>frameId</name>
++      </member>
++      <member>
++        <type>VkTimeDomainKHR</type>
++        <name>timeDomain</name>
++      </member>
++      <member>
++        <type>VkFlags</type>
++        <name>validMask</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>productionStartNs</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>targetPeriodNs</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>targetWorkDurationNs</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>renderDeadlineNs</name>
++      </member>
++      <member>
++        <type>VkBool32</type>
++        <name>lowLatency</name>
++      </member>
++    </type>
++    
++<type category="struct" name="VkFrameSubmitInfoQUASAR" structextends="VkSubmitInfo2">
++      <member values="VK_STRUCTURE_TYPE_FRAME_SUBMIT_INFO_QUASAR">
++        <type>VkStructureType</type>
++        <name>sType</name>
++      </member>
++      <member optional="true">const <type>void</type>* <name>pNext</name>
++      </member>
++      <member>
++        <type>VkQuasarSessionIdQUASAR</type>
++        <name>sessionId</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>frameId</name>
++      </member>
++    </type>
++    
++<type category="struct" name="VkExecutionHintSubmitInfoQUASAR" structextends="VkSubmitInfo2">
++      <member values="VK_STRUCTURE_TYPE_EXECUTION_HINT_SUBMIT_INFO_QUASAR">
++        <type>VkStructureType</type>
++        <name>sType</name>
++      </member>
++      <member optional="true">const <type>void</type>* <name>pNext</name>
++      </member>
++      <member>
++        <type>VkQuasarSessionIdQUASAR</type>
++        <name>sessionId</name>
++      </member>
++      <member>
++        <type>VkQuasarExecutionGoalQUASAR</type>
++        <name>goal</name>
++      </member>
++      <member>
++        <type>VkFlags</type>
++        <name>workloadFlags</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>estimatedGpuDurationNs</name>
++      </member>
++    </type>
++    
++<type category="struct" name="VkFrameWorkReportQUASAR">
++      <member values="VK_STRUCTURE_TYPE_FRAME_WORK_REPORT_QUASAR">
++        <type>VkStructureType</type>
++        <name>sType</name>
++      </member>
++      <member optional="true">const <type>void</type>* <name>pNext</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>frameId</name>
++      </member>
++      <member>
++        <type>VkFlags</type>
++        <name>validMask</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>actualCriticalPathNs</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>actualCpuStageWallNs</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>actualGpuStageWallNs</name>
++      </member>
++      <member>
++        <type>VkQuasarBottleneckQUASAR</type>
++        <name>bottleneck</name>
++      </member>
++    </type>
++    
++<type category="struct" name="VkFramePacingAdviceQUASAR">
++      <member values="VK_STRUCTURE_TYPE_FRAME_PACING_ADVICE_QUASAR">
++        <type>VkStructureType</type>
++        <name>sType</name>
++      </member>
++      <member optional="true">const <type>void</type>* <name>pNext</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>frameId</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>recommendedStartNs</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>estimatedWorkDurationNs</name>
++      </member>
++      <member>
++        <type>VkBool32</type>
++        <name>deadlineAlreadyMissed</name>
++      </member>
++      <member>
++        <type>VkBool32</type>
++        <name>lowLatency</name>
++      </member>
++      <member>
++        <type>VkQuasarFeedbackStatusQUASAR</type>
++        <name>status</name>
++      </member>
++    </type>
++    
++<type category="struct" name="VkPerformanceTelemetryQUASAR">
++      <member values="VK_STRUCTURE_TYPE_PERFORMANCE_TELEMETRY_QUASAR">
++        <type>VkStructureType</type>
++        <name>sType</name>
++      </member>
++      <member optional="true">const <type>void</type>* <name>pNext</name>
++      </member>
++      <member>
++        <type>VkFlags</type>
++        <name>validMask</name>
++      </member>
++      <member>
++        <type>VkFlags</type>
++        <name>reasonFlags</name>
++      </member>
++      <member>
++        <type>VkQuasarFeedbackStatusQUASAR</type>
++        <name>status</name>
++      </member>
++      <member>
++        <type>VkQuasarPerformancePreferenceQUASAR</type>
++        <name>requestedPreference</name>
++      </member>
++      <member>
++        <type>VkQuasarPerformancePreferenceQUASAR</type>
++        <name>lastSubmitPreference</name>
++      </member>
++      <member>
++        <type>VkQuasarEnergyGoalQUASAR</type>
++        <name>energyGoal</name>
++      </member>
++      <member>
++        <type>VkQuasarExecutionGoalQUASAR</type>
++        <name>lastExecutionGoal</name>
++      </member>
++      <member>
++        <type>VkFlags</type>
++        <name>lastWorkloadFlags</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>queryTimestampNs</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>sampleTimestampNs</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>backendTimestampNs</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>requestSequence</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>forwardedCount</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>submitCount</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>criticalSubmitCount</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>expiredDeadlineCount</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>coalescedReportCount</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>lastFrameId</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>actualCriticalPathNs</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>actualCpuStageWallNs</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>actualGpuStageWallNs</name>
++      </member>
++      <member>
++        <type>int32_t</type>
++        <name>systemThermalStatus</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>gpuFrequencyHz</name>
++      </member>
++      <member>
++        <type>float</type>
++        <name>gpuUtilization</name>
++      </member>
++      <member>
++        <type>float</type>
++        <name>gpuPowerWatts</name>
++      </member>
++      <member>
++        <type>float</type>
++        <name>gpuTemperatureCelsius</name>
++      </member>
++      <member>
++        <type>VkFlags</type>
++        <name>workReportValidMask</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>workReportTimestampNs</name>
++      </member>
++      <member>
++        <type>uint64_t</type>
++        <name>thermalTimestampNs</name>
++      </member>
++      <member>
++        <type>VkQuasarBottleneckQUASAR</type>
++        <name>reportedBottleneck</name>
++      </member>
++    </type>
++  
++</types>
+ 
+ 
+     <comment>Vulkan enumerant (token) definitions</comment>
+@@ -19760,7 +20243,177 @@ endif::VK_KHR_internally_synchronized_queues[]
+             <param optional="false,true"><type>uint32_t</type>*                 <name>pFormatCount</name></param>
+             <param optional="true" len="pFormatCount"><type>VkDataGraphOpticalFlowImageFormatPropertiesARM</type>* <name>pImageFormatProperties</name></param>
+         </command>
+-    </commands>
++    <!-- QUASAR private prototype; no Khronos allocations. -->
++<command successcodes="VK_SUCCESS" errorcodes="VK_ERROR_OUT_OF_HOST_MEMORY,VK_ERROR_FEATURE_NOT_PRESENT,VK_ERROR_VALIDATION_FAILED,VK_ERROR_DEVICE_LOST,VK_ERROR_TOO_MANY_OBJECTS">
++      <proto>
++        <type>VkResult</type>
++        <name>vkCreatePerformanceSessionQUASAR</name>
++      </proto>
++      <param>
++        <type>VkDevice</type>
++        <name>device</name>
++      </param>
++      <param>const <type>VkPerformanceSessionCreateInfoQUASAR</type>* <name>pCreateInfo</name>
++      </param>
++      <param>
++        <type>VkQuasarSessionIdQUASAR</type>* <name>pSessionId</name>
++      </param>
++    </command>
++    
++<command successcodes="VK_SUCCESS" errorcodes="VK_ERROR_OUT_OF_HOST_MEMORY,VK_ERROR_FEATURE_NOT_PRESENT,VK_ERROR_VALIDATION_FAILED,VK_ERROR_DEVICE_LOST,VK_ERROR_TOO_MANY_OBJECTS">
++      <proto>
++        <type>VkResult</type>
++        <name>vkDestroyPerformanceSessionQUASAR</name>
++      </proto>
++      <param>
++        <type>VkDevice</type>
++        <name>device</name>
++      </param>
++      <param>
++        <type>VkQuasarSessionIdQUASAR</type>
++        <name>sessionId</name>
++      </param>
++    </command>
++    
++<command successcodes="VK_SUCCESS" errorcodes="VK_ERROR_OUT_OF_HOST_MEMORY,VK_ERROR_FEATURE_NOT_PRESENT,VK_ERROR_VALIDATION_FAILED,VK_ERROR_DEVICE_LOST,VK_ERROR_TOO_MANY_OBJECTS">
++      <proto>
++        <type>VkResult</type>
++        <name>vkSetPerformanceHintQUASAR</name>
++      </proto>
++      <param>
++        <type>VkDevice</type>
++        <name>device</name>
++      </param>
++      <param>
++        <type>VkQuasarSessionIdQUASAR</type>
++        <name>sessionId</name>
++      </param>
++      <param>const <type>VkPerformanceHintInfoQUASAR</type>* <name>pHint</name>
++      </param>
++    </command>
++    
++<command successcodes="VK_SUCCESS" errorcodes="VK_ERROR_OUT_OF_HOST_MEMORY,VK_ERROR_FEATURE_NOT_PRESENT,VK_ERROR_VALIDATION_FAILED,VK_ERROR_DEVICE_LOST,VK_ERROR_TOO_MANY_OBJECTS">
++      <proto>
++        <type>VkResult</type>
++        <name>vkQueueSetPerfHintQUASAR</name>
++      </proto>
++      <param>
++        <type>VkQueue</type>
++        <name>queue</name>
++      </param>
++      <param>
++        <type>VkQuasarPerformancePreferenceQUASAR</type>
++        <name>preference</name>
++      </param>
++    </command>
++    
++<command successcodes="VK_SUCCESS" errorcodes="VK_ERROR_OUT_OF_HOST_MEMORY,VK_ERROR_FEATURE_NOT_PRESENT,VK_ERROR_VALIDATION_FAILED,VK_ERROR_DEVICE_LOST,VK_ERROR_TOO_MANY_OBJECTS">
++      <proto>
++        <type>VkResult</type>
++        <name>vkQueueSetExecutionHintQUASAR</name>
++      </proto>
++      <param>
++        <type>VkQueue</type>
++        <name>queue</name>
++      </param>
++      <param>const <type>VkExecutionHintInfoQUASAR</type>* <name>pHint</name>
++      </param>
++    </command>
++    
++<command successcodes="VK_SUCCESS" errorcodes="VK_ERROR_OUT_OF_HOST_MEMORY,VK_ERROR_FEATURE_NOT_PRESENT,VK_ERROR_VALIDATION_FAILED,VK_ERROR_DEVICE_LOST,VK_ERROR_TOO_MANY_OBJECTS">
++      <proto>
++        <type>VkResult</type>
++        <name>vkSetFrameTargetQUASAR</name>
++      </proto>
++      <param>
++        <type>VkDevice</type>
++        <name>device</name>
++      </param>
++      <param>
++        <type>VkQuasarSessionIdQUASAR</type>
++        <name>sessionId</name>
++      </param>
++      <param>const <type>VkFrameTargetInfoQUASAR</type>* <name>pTarget</name>
++      </param>
++    </command>
++    
++<command successcodes="VK_SUCCESS" errorcodes="VK_ERROR_OUT_OF_HOST_MEMORY,VK_ERROR_FEATURE_NOT_PRESENT,VK_ERROR_VALIDATION_FAILED,VK_ERROR_DEVICE_LOST,VK_ERROR_TOO_MANY_OBJECTS">
++      <proto>
++        <type>VkResult</type>
++        <name>vkReportFrameWorkQUASAR</name>
++      </proto>
++      <param>
++        <type>VkDevice</type>
++        <name>device</name>
++      </param>
++      <param>
++        <type>VkQuasarSessionIdQUASAR</type>
++        <name>sessionId</name>
++      </param>
++      <param>const <type>VkFrameWorkReportQUASAR</type>* <name>pReport</name>
++      </param>
++    </command>
++    
++<command successcodes="VK_SUCCESS" errorcodes="VK_ERROR_OUT_OF_HOST_MEMORY,VK_ERROR_FEATURE_NOT_PRESENT,VK_ERROR_VALIDATION_FAILED,VK_ERROR_DEVICE_LOST,VK_ERROR_TOO_MANY_OBJECTS">
++      <proto>
++        <type>VkResult</type>
++        <name>vkCancelFrameQUASAR</name>
++      </proto>
++      <param>
++        <type>VkDevice</type>
++        <name>device</name>
++      </param>
++      <param>
++        <type>VkQuasarSessionIdQUASAR</type>
++        <name>sessionId</name>
++      </param>
++      <param>
++        <type>uint64_t</type>
++        <name>frameId</name>
++      </param>
++    </command>
++    
++<command successcodes="VK_SUCCESS" errorcodes="VK_ERROR_OUT_OF_HOST_MEMORY,VK_ERROR_FEATURE_NOT_PRESENT,VK_ERROR_VALIDATION_FAILED,VK_ERROR_DEVICE_LOST,VK_ERROR_TOO_MANY_OBJECTS">
++      <proto>
++        <type>VkResult</type>
++        <name>vkGetFramePacingAdviceQUASAR</name>
++      </proto>
++      <param>
++        <type>VkDevice</type>
++        <name>device</name>
++      </param>
++      <param>
++        <type>VkQuasarSessionIdQUASAR</type>
++        <name>sessionId</name>
++      </param>
++      <param>
++        <type>uint64_t</type>
++        <name>frameId</name>
++      </param>
++      <param>
++        <type>VkFramePacingAdviceQUASAR</type>* <name>pAdvice</name>
++      </param>
++    </command>
++    
++<command successcodes="VK_SUCCESS" errorcodes="VK_ERROR_OUT_OF_HOST_MEMORY,VK_ERROR_FEATURE_NOT_PRESENT,VK_ERROR_VALIDATION_FAILED,VK_ERROR_DEVICE_LOST,VK_ERROR_TOO_MANY_OBJECTS">
++      <proto>
++        <type>VkResult</type>
++        <name>vkGetPerformanceTelemetryQUASAR</name>
++      </proto>
++      <param>
++        <type>VkDevice</type>
++        <name>device</name>
++      </param>
++      <param>
++        <type>VkQuasarSessionIdQUASAR</type>
++        <name>sessionId</name>
++      </param>
++      <param>
++        <type>VkPerformanceTelemetryQUASAR</type>* <name>pTelemetry</name>
++      </param>
++    </command>
++  
++</commands>
+ 
+     <feature api="vulkan,vulkansc,vulkanbase" apitype="internal" name="VK_BASE_VERSION_1_0" number="1.0" comment="Vulkan base API interface definitions">
+         <require comment="Header boilerplate">
+@@ -32597,7 +33250,104 @@ endif::VK_KHR_internally_synchronized_queues[]
+                 <enum value="&quot;VK_KHR_extension_716&quot;" name="VK_KHR_EXTENSION_716_EXTENSION_NAME" />
+             </require>
+         </extension>
+-    </extensions>
++    <!-- QUASAR private prototype; no Khronos allocations. -->
++<extension name="VK_QUASAR_performance_hints" number="900001" type="device" author="QUASAR" contact="Quasar experimental local prototype" supported="vulkan" depends="VK_VERSION_1_3">
++      <require>
++        <enum value="1" name="VK_QUASAR_PERFORMANCE_HINTS_SPEC_VERSION" />
++        <enum value="&quot;VK_QUASAR_performance_hints&quot;" name="VK_QUASAR_PERFORMANCE_HINTS_EXTENSION_NAME" />
++        <type name="VkQuasarSessionIdQUASAR" />
++        <type name="VkQuasarPerformancePreferenceQUASAR" />
++        <type name="VkQuasarEnergyGoalQUASAR" />
++        <type name="VkQuasarBackendOwnershipQUASAR" />
++        <type name="VkQuasarExecutionGoalQUASAR" />
++        <type name="VkQuasarFeedbackStatusQUASAR" />
++        <type name="VkQuasarBottleneckQUASAR" />
++        <type name="VkPhysicalDeviceQuasarPerformanceHintsFeaturesQUASAR" />
++        <enum extends="VkStructureType" value="2147418112" name="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_PERFORMANCE_HINTS_FEATURES_QUASAR" />
++        <type name="VkPhysicalDeviceQuasarPropertiesQUASAR" />
++        <enum extends="VkStructureType" value="2147418116" name="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_PROPERTIES_QUASAR" />
++        <type name="VkPerformanceSessionCreateInfoQUASAR" />
++        <enum extends="VkStructureType" value="2147418117" name="VK_STRUCTURE_TYPE_PERFORMANCE_SESSION_CREATE_INFO_QUASAR" />
++        <type name="VkPerformanceSessionAndroidInfoQUASAR" />
++        <enum extends="VkStructureType" value="2147418118" name="VK_STRUCTURE_TYPE_PERFORMANCE_SESSION_ANDROID_INFO_QUASAR" />
++        <type name="VkPerformanceHintInfoQUASAR" />
++        <enum extends="VkStructureType" value="2147418119" name="VK_STRUCTURE_TYPE_PERFORMANCE_HINT_INFO_QUASAR" />
++        <command name="vkCreatePerformanceSessionQUASAR" />
++        <command name="vkDestroyPerformanceSessionQUASAR" />
++        <command name="vkSetPerformanceHintQUASAR" />
++        <command name="vkQueueSetPerfHintQUASAR" />
++      </require>
++    </extension>
++    
++<extension name="VK_QUASAR_execution_hints" number="900002" type="device" author="QUASAR" contact="Quasar experimental local prototype" supported="vulkan" depends="VK_VERSION_1_3+VK_QUASAR_performance_hints">
++      <require>
++        <enum value="1" name="VK_QUASAR_EXECUTION_HINTS_SPEC_VERSION" />
++        <enum value="&quot;VK_QUASAR_execution_hints&quot;" name="VK_QUASAR_EXECUTION_HINTS_EXTENSION_NAME" />
++        <type name="VkQuasarSessionIdQUASAR" />
++        <type name="VkQuasarPerformancePreferenceQUASAR" />
++        <type name="VkQuasarEnergyGoalQUASAR" />
++        <type name="VkQuasarBackendOwnershipQUASAR" />
++        <type name="VkQuasarExecutionGoalQUASAR" />
++        <type name="VkQuasarFeedbackStatusQUASAR" />
++        <type name="VkQuasarBottleneckQUASAR" />
++        <type name="VkPhysicalDeviceQuasarExecutionHintsFeaturesQUASAR" />
++        <enum extends="VkStructureType" value="2147418113" name="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_EXECUTION_HINTS_FEATURES_QUASAR" />
++        <type name="VkExecutionHintInfoQUASAR" />
++        <enum extends="VkStructureType" value="2147418120" name="VK_STRUCTURE_TYPE_EXECUTION_HINT_INFO_QUASAR" />
++        <type name="VkExecutionHintSubmitInfoQUASAR" />
++        <enum extends="VkStructureType" value="2147418123" name="VK_STRUCTURE_TYPE_EXECUTION_HINT_SUBMIT_INFO_QUASAR" />
++        <command name="vkQueueSetExecutionHintQUASAR" />
++      </require>
++    </extension>
++    
++<extension name="VK_QUASAR_frame_control" number="900003" type="device" author="QUASAR" contact="Quasar experimental local prototype" supported="vulkan" depends="VK_VERSION_1_3+VK_QUASAR_performance_hints">
++      <require>
++        <enum value="1" name="VK_QUASAR_FRAME_CONTROL_SPEC_VERSION" />
++        <enum value="&quot;VK_QUASAR_frame_control&quot;" name="VK_QUASAR_FRAME_CONTROL_EXTENSION_NAME" />
++        <type name="VkQuasarSessionIdQUASAR" />
++        <type name="VkQuasarPerformancePreferenceQUASAR" />
++        <type name="VkQuasarEnergyGoalQUASAR" />
++        <type name="VkQuasarBackendOwnershipQUASAR" />
++        <type name="VkQuasarExecutionGoalQUASAR" />
++        <type name="VkQuasarFeedbackStatusQUASAR" />
++        <type name="VkQuasarBottleneckQUASAR" />
++        <type name="VkPhysicalDeviceQuasarFrameControlFeaturesQUASAR" />
++        <enum extends="VkStructureType" value="2147418114" name="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_FRAME_CONTROL_FEATURES_QUASAR" />
++        <type name="VkFrameTargetInfoQUASAR" />
++        <enum extends="VkStructureType" value="2147418121" name="VK_STRUCTURE_TYPE_FRAME_TARGET_INFO_QUASAR" />
++        <type name="VkFrameSubmitInfoQUASAR" />
++        <enum extends="VkStructureType" value="2147418122" name="VK_STRUCTURE_TYPE_FRAME_SUBMIT_INFO_QUASAR" />
++        <type name="VkFrameWorkReportQUASAR" />
++        <enum extends="VkStructureType" value="2147418124" name="VK_STRUCTURE_TYPE_FRAME_WORK_REPORT_QUASAR" />
++        <type name="VkFramePacingAdviceQUASAR" />
++        <enum extends="VkStructureType" value="2147418125" name="VK_STRUCTURE_TYPE_FRAME_PACING_ADVICE_QUASAR" />
++        <command name="vkSetFrameTargetQUASAR" />
++        <command name="vkReportFrameWorkQUASAR" />
++        <command name="vkCancelFrameQUASAR" />
++        <command name="vkGetFramePacingAdviceQUASAR" />
++      </require>
++    </extension>
++    
++<extension name="VK_QUASAR_performance_telemetry" number="900004" type="device" author="QUASAR" contact="Quasar experimental local prototype" supported="vulkan" depends="VK_VERSION_1_3">
++      <require>
++        <enum value="1" name="VK_QUASAR_PERFORMANCE_TELEMETRY_SPEC_VERSION" />
++        <enum value="&quot;VK_QUASAR_performance_telemetry&quot;" name="VK_QUASAR_PERFORMANCE_TELEMETRY_EXTENSION_NAME" />
++        <type name="VkQuasarSessionIdQUASAR" />
++        <type name="VkQuasarPerformancePreferenceQUASAR" />
++        <type name="VkQuasarEnergyGoalQUASAR" />
++        <type name="VkQuasarBackendOwnershipQUASAR" />
++        <type name="VkQuasarExecutionGoalQUASAR" />
++        <type name="VkQuasarFeedbackStatusQUASAR" />
++        <type name="VkQuasarBottleneckQUASAR" />
++        <type name="VkPhysicalDeviceQuasarPerformanceTelemetryFeaturesQUASAR" />
++        <enum extends="VkStructureType" value="2147418115" name="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_PERFORMANCE_TELEMETRY_FEATURES_QUASAR" />
++        <type name="VkPerformanceTelemetryQUASAR" />
++        <enum extends="VkStructureType" value="2147418126" name="VK_STRUCTURE_TYPE_PERFORMANCE_TELEMETRY_QUASAR" />
++        <command name="vkGetPerformanceTelemetryQUASAR" />
++      </require>
++    </extension>
++  
++</extensions>
+     <formats>
+         <format name="VK_FORMAT_R4G4_UNORM_PACK8" class="8-bit" blockSize="1" texelsPerBlock="1" packed="8">
+             <component name="R" bits="4" numericFormat="UNORM" />
+diff --git a/src/vulkan/runtime/meson.build b/src/vulkan/runtime/meson.build
+index 2cbe2c4..f387af1 100644
+--- a/src/vulkan/runtime/meson.build
++++ b/src/vulkan/runtime/meson.build
+@@ -5,6 +5,9 @@
+ # dependency tracking.
+ 
+ vulkan_lite_runtime_files = files(
++  'vk_quasar.c',
++  'vk_quasar_policy.c',
++  'vk_quasar_android.c',
+   'rmv/vk_rmv_common.c',
+   'rmv/vk_rmv_exporter.c',
+   'vk_blend.c',
+diff --git a/src/vulkan/runtime/vk_device.c b/src/vulkan/runtime/vk_device.c
+index 2d471bf..478e597 100644
+--- a/src/vulkan/runtime/vk_device.c
++++ b/src/vulkan/runtime/vk_device.c
+@@ -22,6 +22,7 @@
+  */
+ 
+ #include "vk_device.h"
++#include "vk_quasar.h"
+ 
+ #include "vk_alloc.h"
+ #include "vk_common_entrypoints.h"
+@@ -308,7 +309,10 @@ vk_device_init(struct vk_device *device,
+ 
+    device->debug_output = stdout;
+ 
+-   return VK_SUCCESS;
++   result = vk_quasar_device_init(device);
++   if (result != VK_SUCCESS)
++      vk_device_finish(device);
++   return result;
+ }
+ 
+ static void
+@@ -320,6 +324,7 @@ vk_device_memory_report_finish(struct vk_device *device)
+ void
+ vk_device_finish(struct vk_device *device)
+ {
++   vk_quasar_device_finish(device);
+    /* Drivers should tear down their own queues */
+    assert(list_is_empty(&device->queues));
+ 
+diff --git a/src/vulkan/runtime/vk_device.h b/src/vulkan/runtime/vk_device.h
+index 6f3895e..c4d1a58 100644
+--- a/src/vulkan/runtime/vk_device.h
++++ b/src/vulkan/runtime/vk_device.h
+@@ -104,6 +104,7 @@ struct vk_device_memory_report {
+ struct vk_device {
+    struct vk_object_base base;
+    bool xclipse_adpf;
++   struct vk_quasar *quasar;
+ 
+    /** Allocator used to create this device
+     *
+diff --git a/src/vulkan/runtime/vk_quasar.c b/src/vulkan/runtime/vk_quasar.c
+new file mode 100644
+index 0000000..e859f47
+--- /dev/null
++++ b/src/vulkan/runtime/vk_quasar.c
+@@ -0,0 +1,290 @@
++/* Copyright 2026 Quasar. SPDX-License-Identifier: MIT */
++#include "vk_quasar.h"
++#include "vk_quasar_policy.h"
++#include "vk_quasar_android.h"
++#include "vk_common_entrypoints.h"
++#include "vk_device.h"
++#include "vk_queue.h"
++#include "vk_util.h"
++#include "vk_xclipse_adpf.h"
++#include "util/os_time.h"
++#include "util/timespec.h"
++#include <stdlib.h>
++#include <string.h>
++
++struct vk_quasar {
++   struct vk_device *device;
++   struct qs_android *backend;
++   mtx_t lock;
++   cnd_t wake;
++   thrd_t worker;
++   bool stop;
++   bool thermal_valid;
++   int32_t thermal_status;
++   uint64_t thermal_timestamp;
++   struct qs_policy policy;
++};
++static int worker(void *arg)
++{
++   struct vk_quasar *q = arg;
++   struct qs_android *android = qs_android_init();
++   q->backend = android;
++   uint64_t native_ids[QS_MAX_SESSIONS] = {0};
++   bool explicit_owner = false;
++   uint64_t thermal_at = 0;
++   mtx_lock(&q->lock);
++   while (!q->stop && !vk_device_is_lost(q->device)) {
++      struct qs_job jobs[QS_MAX_SESSIONS];
++      uint64_t live[QS_MAX_SESSIONS] = {0};
++      unsigned count = 0;
++      uint64_t now = os_time_get_nano();
++      for (unsigned i = 0; i < QS_MAX_SESSIONS; ++i) {
++         struct qs_session *s = &q->policy.sessions[i];
++         /* Bounded leases: an idle stream withdraws its platform request. */
++         if (s->id && now >= s->telemetry.sampleTimestampNs && now - s->telemetry.sampleTimestampNs >= QS_MAX_WORK_NS) {
++            s->dirty = false;
++            s->telemetry.status = VK_QUASAR_FEEDBACK_NO_ACTION;
++            s->telemetry.reasonFlags |= VK_QUASAR_REASON_INACTIVE_BIT;
++         } else {
++            live[i] = s->id;
++            if (qs_take_job(s, &jobs[count])) ++count;
++         }
++      }
++      mtx_unlock(&q->lock);
++      for (unsigned i = 0; i < QS_MAX_SESSIONS; ++i) {
++         bool present = false;
++         for (unsigned j = 0; j < QS_MAX_SESSIONS; ++j) present |= native_ids[i] && native_ids[i] == live[j];
++         if (native_ids[i] && !present) { qs_android_remove(android, native_ids[i]); native_ids[i] = 0; }
++      }
++      if (count && !explicit_owner) {
++         vk_xclipse_adpf_disable_inferred();
++         explicit_owner = true;
++      }
++      for (unsigned i = 0; i < count; ++i) {
++         VkFlags reasons = 0;
++         VkQuasarFeedbackStatusQUASAR status = qs_android_apply(android, &jobs[i], &reasons, now);
++         bool found = false;
++         for (unsigned j = 0; j < QS_MAX_SESSIONS; ++j) found |= native_ids[j] == jobs[i].id;
++         if (!found) for (unsigned j = 0; j < QS_MAX_SESSIONS; ++j) if (!native_ids[j]) { native_ids[j] = jobs[i].id; break; }
++         mtx_lock(&q->lock);
++         qs_backend_feedback(&q->policy, &jobs[i], status, reasons, os_time_get_nano());
++         mtx_unlock(&q->lock);
++      }
++      bool thermal_valid = false;
++      int32_t thermal_status = 0;
++      if (now - thermal_at >= UINT64_C(1000000000)) {
++         thermal_at = now;
++         thermal_valid = qs_android_thermal(android, &thermal_status);
++      }
++      mtx_lock(&q->lock);
++      if (thermal_at == now) {
++         q->thermal_valid = thermal_valid; q->thermal_status = thermal_status; q->thermal_timestamp = now;
++      }
++      bool pending = false;
++      for (unsigned i = 0; i < QS_MAX_SESSIONS; ++i) pending |= q->policy.sessions[i].dirty;
++      if (!q->stop && !pending) {
++         struct timespec timeout;
++         timespec_get(&timeout, TIME_UTC);
++         timespec_add_msec(&timeout, &timeout, 200);
++         cnd_timedwait(&q->wake, &q->lock, &timeout);
++      }
++   }
++   mtx_unlock(&q->lock);
++   /* Device teardown closes the backend after this thread's TLS destructors. */
++   return 0;
++}
++VkResult vk_quasar_device_init(struct vk_device *device)
++{
++   device->quasar = NULL;
++   if (!device->enabled_features.quasarPerformanceHints && !device->enabled_features.quasarExecutionHints &&
++       !device->enabled_features.quasarFramePacingAdvice &&
++       !device->enabled_features.quasarFrameControl && !device->enabled_features.quasarPerformanceTelemetry) return VK_SUCCESS;
++   if ((device->enabled_features.quasarPerformanceHints && !device->enabled_extensions.QUASAR_performance_hints) ||
++       (device->enabled_features.quasarExecutionHints && !device->enabled_extensions.QUASAR_execution_hints) ||
++       (device->enabled_features.quasarFrameControl && !device->enabled_extensions.QUASAR_frame_control) ||
++       (device->enabled_features.quasarPerformanceTelemetry && !device->enabled_extensions.QUASAR_performance_telemetry)) return VK_ERROR_EXTENSION_NOT_PRESENT;
++   if ((device->enabled_features.quasarExecutionHints || device->enabled_features.quasarFrameControl) &&
++       !device->enabled_features.quasarPerformanceHints) return VK_ERROR_FEATURE_NOT_PRESENT;
++   if (device->enabled_features.quasarFramePacingAdvice && !device->enabled_features.quasarFrameControl) return VK_ERROR_FEATURE_NOT_PRESENT;
++   struct vk_quasar *q = calloc(1, sizeof(*q));
++   if (!q) return VK_ERROR_OUT_OF_HOST_MEMORY;
++   if (mtx_init(&q->lock, mtx_plain) != thrd_success) { free(q); return VK_ERROR_OUT_OF_HOST_MEMORY; }
++   if (cnd_init(&q->wake) != thrd_success) { mtx_destroy(&q->lock); free(q); return VK_ERROR_OUT_OF_HOST_MEMORY; }
++   q->device = device; qs_init(&q->policy);
++   if (thrd_create(&q->worker, worker, q) != thrd_success) { cnd_destroy(&q->wake); mtx_destroy(&q->lock); free(q); return VK_ERROR_OUT_OF_HOST_MEMORY; }
++   device->quasar = q; return VK_SUCCESS;
++}
++void vk_quasar_device_finish(struct vk_device *device)
++{
++   struct vk_quasar *q = device->quasar;
++   if (!q) return;
++   mtx_lock(&q->lock); q->stop = true; cnd_signal(&q->wake); mtx_unlock(&q->lock);
++   thrd_join(q->worker, NULL);
++   qs_android_finish(q->backend);
++   cnd_destroy(&q->wake); mtx_destroy(&q->lock); free(q); device->quasar = NULL;
++}
++#define GET_DEVICE(name, feature) VK_FROM_HANDLE(vk_device, device, name); \
++   if (!device->enabled_features.feature || !device->quasar) return VK_ERROR_FEATURE_NOT_PRESENT; \
++   if (vk_device_is_lost(device)) return VK_ERROR_DEVICE_LOST; \
++   struct vk_quasar *q = device->quasar
++
++VKAPI_ATTR VkResult VKAPI_CALL
++vk_common_CreatePerformanceSessionQUASAR(VkDevice dev, const VkPerformanceSessionCreateInfoQUASAR *info, VkQuasarSessionIdQUASAR *id)
++{
++   GET_DEVICE(dev, quasarPerformanceHints);
++   if (!info || !id) return VK_ERROR_VALIDATION_FAILED_EXT;
++   const VkPerformanceSessionAndroidInfoQUASAR *android = vk_find_struct_const(info->pNext, PERFORMANCE_SESSION_ANDROID_INFO_QUASAR);
++   if (info->pNext && (!android || info->pNext != (const void *)android || android->pNext)) return VK_ERROR_VALIDATION_FAILED_EXT;
++   int32_t own = qs_android_current_thread();
++   uint32_t count = android ? android->threadCount : (own > 0 ? 1 : 0);
++   const int32_t *tids = android ? android->pThreadIds : &own;
++   if (count > QS_MAX_THREADS || (count && !tids)) return VK_ERROR_VALIDATION_FAILED_EXT;
++   for (unsigned i = 0; i < count; ++i) if (!qs_android_thread_owned(tids[i])) return VK_ERROR_NOT_PERMITTED_KHR;
++   mtx_lock(&q->lock);
++   /* One Quasar-owned controller per thread prevents conflicting sessions. */
++   if (info->ownership == VK_QUASAR_OWNERSHIP_QUASAR_MANAGED) {
++      for (unsigned i = 0; i < QS_MAX_SESSIONS; ++i) {
++         struct qs_session *s = &q->policy.sessions[i];
++         if (!s->id || s->config.ownership != VK_QUASAR_OWNERSHIP_QUASAR_MANAGED) continue;
++         for (unsigned j = 0; j < s->thread_count; ++j) for (unsigned k = 0; k < count; ++k) {
++            if (s->tids[j] == tids[k]) { mtx_unlock(&q->lock); return VK_ERROR_NOT_PERMITTED_KHR; }
++         }
++      }
++   }
++   VkResult result = qs_create(&q->policy, info, tids, count, id, os_time_get_nano());
++   cnd_signal(&q->wake); mtx_unlock(&q->lock); return result;
++}
++VKAPI_ATTR VkResult VKAPI_CALL
++vk_common_DestroyPerformanceSessionQUASAR(VkDevice dev, VkQuasarSessionIdQUASAR id)
++{
++   GET_DEVICE(dev, quasarPerformanceHints);
++   mtx_lock(&q->lock); VkResult r = qs_destroy(&q->policy, id); cnd_signal(&q->wake); mtx_unlock(&q->lock); return r;
++}
++VKAPI_ATTR VkResult VKAPI_CALL
++vk_common_SetPerformanceHintQUASAR(VkDevice dev, VkQuasarSessionIdQUASAR id, const VkPerformanceHintInfoQUASAR *hint)
++{
++   GET_DEVICE(dev, quasarPerformanceHints);
++   mtx_lock(&q->lock); VkResult r = qs_set_hint(&q->policy, id, hint, os_time_get_nano()); cnd_signal(&q->wake); mtx_unlock(&q->lock); return r;
++}
++VKAPI_ATTR VkResult VKAPI_CALL
++vk_common_QueueSetPerfHintQUASAR(VkQueue handle, VkQuasarPerformancePreferenceQUASAR pref)
++{
++   VK_FROM_HANDLE(vk_queue, queue, handle);
++   if (!queue->base.device->enabled_features.quasarPerformanceHints) return VK_ERROR_FEATURE_NOT_PRESENT;
++   if (pref < VK_QUASAR_PERFORMANCE_DEFAULT || pref > VK_QUASAR_PERFORMANCE_INHERIT) return VK_ERROR_VALIDATION_FAILED_EXT;
++   struct vk_quasar *q = queue->base.device->quasar;
++   if (!q) return VK_ERROR_FEATURE_NOT_PRESENT;
++   mtx_lock(&q->lock); queue->quasar_preference = pref; mtx_unlock(&q->lock); return VK_SUCCESS;
++}
++VKAPI_ATTR VkResult VKAPI_CALL
++vk_common_QueueSetExecutionHintQUASAR(VkQueue handle, const VkExecutionHintInfoQUASAR *hint)
++{
++   VK_FROM_HANDLE(vk_queue, queue, handle);
++   if (!queue->base.device->enabled_features.quasarExecutionHints) return VK_ERROR_FEATURE_NOT_PRESENT;
++   if (!hint || hint->sType != VK_STRUCTURE_TYPE_EXECUTION_HINT_INFO_QUASAR || hint->pNext ||
++       !qs_valid_execution(hint->goal, hint->workloadFlags, hint->estimatedGpuDurationNs)) return VK_ERROR_VALIDATION_FAILED_EXT;
++   struct vk_quasar *q = queue->base.device->quasar;
++   if (!q) return VK_ERROR_FEATURE_NOT_PRESENT;
++   mtx_lock(&q->lock); queue->quasar_execution = *hint; queue->quasar_execution.pNext = NULL; mtx_unlock(&q->lock); return VK_SUCCESS;
++}
++VKAPI_ATTR VkResult VKAPI_CALL
++vk_common_SetFrameTargetQUASAR(VkDevice dev, VkQuasarSessionIdQUASAR id, const VkFrameTargetInfoQUASAR *target)
++{
++   GET_DEVICE(dev, quasarFrameControl);
++   mtx_lock(&q->lock); VkResult r = qs_set_target(&q->policy, id, target, os_time_get_nano()); cnd_signal(&q->wake); mtx_unlock(&q->lock); return r;
++}
++VKAPI_ATTR VkResult VKAPI_CALL
++vk_common_ReportFrameWorkQUASAR(VkDevice dev, VkQuasarSessionIdQUASAR id, const VkFrameWorkReportQUASAR *report)
++{
++   GET_DEVICE(dev, quasarFrameControl);
++   mtx_lock(&q->lock); VkResult r = qs_report(&q->policy, id, report, os_time_get_nano()); cnd_signal(&q->wake); mtx_unlock(&q->lock); return r;
++}
++VKAPI_ATTR VkResult VKAPI_CALL
++vk_common_CancelFrameQUASAR(VkDevice dev, VkQuasarSessionIdQUASAR id, uint64_t frame)
++{
++   GET_DEVICE(dev, quasarFrameControl);
++   mtx_lock(&q->lock); VkResult r = qs_cancel(&q->policy, id, frame); mtx_unlock(&q->lock); return r;
++}
++VKAPI_ATTR VkResult VKAPI_CALL
++vk_common_GetFramePacingAdviceQUASAR(VkDevice dev, VkQuasarSessionIdQUASAR id, uint64_t frame, VkFramePacingAdviceQUASAR *out)
++{
++   GET_DEVICE(dev, quasarFramePacingAdvice);
++   mtx_lock(&q->lock); VkResult r = qs_advice(&q->policy, id, frame, os_time_get_nano(), out); mtx_unlock(&q->lock); return r;
++}
++VKAPI_ATTR VkResult VKAPI_CALL
++vk_common_GetPerformanceTelemetryQUASAR(VkDevice dev, VkQuasarSessionIdQUASAR id, VkPerformanceTelemetryQUASAR *out)
++{
++   GET_DEVICE(dev, quasarPerformanceTelemetry);
++   if (!out || out->sType != VK_STRUCTURE_TYPE_PERFORMANCE_TELEMETRY_QUASAR || out->pNext) return VK_ERROR_VALIDATION_FAILED_EXT;
++   mtx_lock(&q->lock);
++   struct qs_session *s = qs_find(&q->policy, id);
++   if (id && !s) { mtx_unlock(&q->lock); return VK_ERROR_VALIDATION_FAILED_EXT; }
++   VkStructureType stype = out->sType;
++   if (s) *out = s->telemetry;
++   else *out = (VkPerformanceTelemetryQUASAR){ .validMask = VK_QUASAR_TELEMETRY_COUNTERS_BIT,
++                                               .submitCount = q->policy.submit_count,
++                                               .status = VK_QUASAR_FEEDBACK_NO_ACTION };
++   out->sType = stype; out->pNext = NULL; out->queryTimestampNs = os_time_get_nano();
++   if (q->thermal_valid) {
++      out->validMask |= VK_QUASAR_TELEMETRY_THERMAL_STATUS_BIT;
++      out->systemThermalStatus = q->thermal_status;
++      out->thermalTimestampNs = q->thermal_timestamp;
++   }
++   if (out->coalescedReportCount) out->reasonFlags |= VK_QUASAR_REASON_COALESCED_REPORT_BIT;
++   mtx_unlock(&q->lock); return VK_SUCCESS;
++}
++static VkResult submit_info(struct vk_queue *queue, const VkSubmitInfo2 *submit, uint64_t *id, uint64_t *frame,
++                            VkQuasarExecutionGoalQUASAR *goal, VkFlags *flags, uint64_t *estimated)
++{
++   *id = *frame = 0; *goal = queue->quasar_execution.goal; *flags = queue->quasar_execution.workloadFlags;
++   *estimated = queue->quasar_execution.estimatedGpuDurationNs;
++   const VkFrameSubmitInfoQUASAR *f = vk_find_struct_const(submit->pNext, FRAME_SUBMIT_INFO_QUASAR);
++   const VkExecutionHintSubmitInfoQUASAR *e = vk_find_struct_const(submit->pNext, EXECUTION_HINT_SUBMIT_INFO_QUASAR);
++   if (f) {
++      if (!queue->base.device->enabled_features.quasarFrameControl) return VK_ERROR_FEATURE_NOT_PRESENT;
++      *id = f->sessionId; *frame = f->frameId;
++      if (!*id || !*frame) return VK_ERROR_VALIDATION_FAILED_EXT;
++   }
++   if (e) {
++      if (!queue->base.device->enabled_features.quasarExecutionHints) return VK_ERROR_FEATURE_NOT_PRESENT;
++      if (f && e->sessionId != f->sessionId) return VK_ERROR_VALIDATION_FAILED_EXT;
++      *id = e->sessionId; *goal = e->goal; *flags = e->workloadFlags;
++      *estimated = e->estimatedGpuDurationNs;
++      if (!*id || !qs_valid_execution(e->goal, e->workloadFlags, e->estimatedGpuDurationNs)) return VK_ERROR_VALIDATION_FAILED_EXT;
++   }
++   return VK_SUCCESS;
++}
++VkResult vk_quasar_prepare_submits(struct vk_queue *queue, uint32_t count, const VkSubmitInfo2 *submits,
++                                   struct vk_quasar_submit_snapshot **snapshot)
++{
++   *snapshot = NULL;
++   struct vk_quasar *q = queue->base.device->quasar;
++   if (!q || !count) return VK_SUCCESS;
++   struct vk_quasar_submit_snapshot *copy = calloc(count, sizeof(*copy));
++   if (!copy) return VK_ERROR_OUT_OF_HOST_MEMORY;
++   mtx_lock(&q->lock);
++   VkResult result = VK_SUCCESS;
++   for (unsigned i = 0; i < count; ++i) {
++      uint64_t id, frame, estimated; VkFlags flags; VkQuasarExecutionGoalQUASAR goal;
++      result = submit_info(queue, &submits[i], &id, &frame, &goal, &flags, &estimated);
++      if (result == VK_SUCCESS) result = qs_check_submit(&q->policy, id, frame);
++      if (result != VK_SUCCESS) break;
++      copy[i] = (struct vk_quasar_submit_snapshot){ .session_id = id, .frame_id = frame, .estimated = estimated,
++                                                  .preference = queue->quasar_preference, .goal = goal, .flags = flags };
++   }
++   mtx_unlock(&q->lock);
++   if (result != VK_SUCCESS) free(copy); else *snapshot = copy;
++   return result;
++}
++void vk_quasar_commit_submits(struct vk_queue *queue, uint32_t count, struct vk_quasar_submit_snapshot *snapshot)
++{
++   struct vk_quasar *q = queue->base.device->quasar;
++   if (!q || !snapshot) return;
++   mtx_lock(&q->lock);
++   for (unsigned i = 0; i < count; ++i) {
++      struct vk_quasar_submit_snapshot *s = &snapshot[i];
++      qs_record_submit(&q->policy, s->session_id, s->frame_id, s->preference, s->goal, s->flags, s->estimated, os_time_get_nano());
++   }
++   mtx_unlock(&q->lock);
++}
++void vk_quasar_discard_submits(struct vk_quasar_submit_snapshot *snapshot) { free(snapshot); }
+diff --git a/src/vulkan/runtime/vk_quasar.h b/src/vulkan/runtime/vk_quasar.h
+new file mode 100644
+index 0000000..f62ff9b
+--- /dev/null
++++ b/src/vulkan/runtime/vk_quasar.h
+@@ -0,0 +1,19 @@
++/* Copyright 2026 Quasar. SPDX-License-Identifier: MIT */
++#ifndef VK_QUASAR_H
++#define VK_QUASAR_H
++#include "vulkan/vulkan_core.h"
++struct vk_device;
++struct vk_queue;
++VkResult vk_quasar_device_init(struct vk_device *device);
++void vk_quasar_device_finish(struct vk_device *device);
++struct vk_quasar_submit_snapshot {
++   uint64_t session_id, frame_id, estimated;
++   VkQuasarPerformancePreferenceQUASAR preference;
++   VkQuasarExecutionGoalQUASAR goal;
++   VkFlags flags;
++};
++VkResult vk_quasar_prepare_submits(struct vk_queue *queue, uint32_t count, const VkSubmitInfo2 *submits,
++                                   struct vk_quasar_submit_snapshot **snapshot);
++void vk_quasar_commit_submits(struct vk_queue *queue, uint32_t count, struct vk_quasar_submit_snapshot *snapshot);
++void vk_quasar_discard_submits(struct vk_quasar_submit_snapshot *snapshot);
++#endif
+diff --git a/src/vulkan/runtime/vk_quasar_android.c b/src/vulkan/runtime/vk_quasar_android.c
+new file mode 100644
+index 0000000..33a777b
+--- /dev/null
++++ b/src/vulkan/runtime/vk_quasar_android.c
+@@ -0,0 +1,157 @@
++/* Copyright 2026 Quasar. SPDX-License-Identifier: MIT */
++/* Only the Quasar worker calls the service. No DVFS/sysfs writes or private HAL. */
++#include "vk_quasar_android.h"
++#include <stdlib.h>
++#include <string.h>
++#include <errno.h>
++#ifdef __ANDROID__
++#include <dlfcn.h>
++#include <stdio.h>
++#include <unistd.h>
++#include <sys/syscall.h>
++struct APerformanceHintManager;
++struct APerformanceHintSession;
++struct AWorkDuration;
++struct AThermalManager;
++struct qs_android_slot { uint64_t id; struct APerformanceHintSession *session; };
++struct qs_android {
++   void *library;
++   struct APerformanceHintManager *manager;
++   struct AThermalManager *thermal;
++   struct qs_android_slot slots[QS_MAX_SESSIONS];
++   struct APerformanceHintManager *(*get_manager)(void);
++   struct APerformanceHintSession *(*create)(struct APerformanceHintManager *, const int32_t *, size_t, int64_t);
++   void (*close)(struct APerformanceHintSession *);
++   int (*target)(struct APerformanceHintSession *, int64_t);
++   int (*efficiency)(struct APerformanceHintSession *, bool);
++   int (*report)(struct APerformanceHintSession *, int64_t);
++   int (*report2)(struct APerformanceHintSession *, struct AWorkDuration *);
++   struct AWorkDuration *(*work_create)(void);
++   void (*work_release)(struct AWorkDuration *);
++   void (*work_start)(struct AWorkDuration *, int64_t);
++   void (*work_total)(struct AWorkDuration *, int64_t);
++   void (*work_cpu)(struct AWorkDuration *, int64_t);
++   void (*work_gpu)(struct AWorkDuration *, int64_t);
++   struct AThermalManager *(*thermal_acquire)(void);
++   void (*thermal_release)(struct AThermalManager *);
++   int (*thermal_status)(struct AThermalManager *);
++};
++#define LOAD(field, symbol) a->field = dlsym(a->library, symbol)
++struct qs_android *qs_android_init(void)
++{
++   struct qs_android *a = calloc(1, sizeof(*a));
++   if (!a) return NULL;
++   /* Android/Binder may install TLS destructors on service-calling threads.
++    * Their code must remain mapped after the last session is closed. */
++   a->library = dlopen("libandroid.so", RTLD_NOW | RTLD_LOCAL | RTLD_NODELETE);
++   if (!a->library) return a;
++   LOAD(get_manager, "APerformanceHint_getManager");
++   LOAD(create, "APerformanceHint_createSession"); LOAD(close, "APerformanceHint_closeSession");
++   LOAD(target, "APerformanceHint_updateTargetWorkDuration");
++   LOAD(efficiency, "APerformanceHint_setPreferPowerEfficiency");
++   LOAD(report, "APerformanceHint_reportActualWorkDuration");
++   LOAD(report2, "APerformanceHint_reportActualWorkDuration2");
++   LOAD(work_create, "AWorkDuration_create"); LOAD(work_release, "AWorkDuration_release");
++   LOAD(work_start, "AWorkDuration_setWorkPeriodStartTimestampNanos");
++   LOAD(work_total, "AWorkDuration_setActualTotalDurationNanos");
++   LOAD(work_cpu, "AWorkDuration_setActualCpuDurationNanos");
++   LOAD(work_gpu, "AWorkDuration_setActualGpuDurationNanos");
++   LOAD(thermal_acquire, "AThermal_acquireManager"); LOAD(thermal_release, "AThermal_releaseManager");
++   LOAD(thermal_status, "AThermal_getCurrentThermalStatus");
++   if (a->get_manager && a->create && a->close && a->target && a->report) a->manager = a->get_manager();
++   if (a->thermal_acquire && a->thermal_release && a->thermal_status) a->thermal = a->thermal_acquire();
++   return a;
++}
++void qs_android_remove(struct qs_android *a, uint64_t id)
++{
++   if (!a) return;
++   for (unsigned i = 0; i < QS_MAX_SESSIONS; ++i) {
++      if (a->slots[i].id != id) continue;
++      if (a->slots[i].session) a->close(a->slots[i].session);
++      a->slots[i] = (struct qs_android_slot){0};
++   }
++}
++void qs_android_finish(struct qs_android *a)
++{
++   if (!a) return;
++   for (unsigned i = 0; i < QS_MAX_SESSIONS; ++i) if (a->slots[i].id) qs_android_remove(a, a->slots[i].id);
++   if (a->thermal) a->thermal_release(a->thermal);
++   if (a->library) dlclose(a->library);
++   free(a);
++}
++VkQuasarFeedbackStatusQUASAR qs_android_apply(struct qs_android *a, const struct qs_job *j, VkFlags *reasons, uint64_t now)
++{
++   (void)now;
++   *reasons = VK_QUASAR_REASON_PARTIAL_BACKEND_BIT; /* HIGH/MAX are not frequency setters. */
++   if (j->config.ownership == VK_QUASAR_OWNERSHIP_APPLICATION_MANAGED) {
++      *reasons = VK_QUASAR_REASON_APPLICATION_MANAGED_BIT; return VK_QUASAR_FEEDBACK_NO_ACTION;
++   }
++   if (!a || !a->manager) { *reasons |= VK_QUASAR_REASON_BACKEND_UNAVAILABLE_BIT; return VK_QUASAR_FEEDBACK_NO_ACTION; }
++   struct qs_android_slot *slot = NULL;
++   for (unsigned i = 0; i < QS_MAX_SESSIONS; ++i) if (a->slots[i].id == j->id) slot = &a->slots[i];
++   if (!slot) for (unsigned i = 0; i < QS_MAX_SESSIONS; ++i) if (!a->slots[i].id) { slot = &a->slots[i]; break; }
++   if (!slot || !j->thread_count) { *reasons |= VK_QUASAR_REASON_BACKEND_UNAVAILABLE_BIT; return VK_QUASAR_FEEDBACK_LIMITED; }
++   if (!slot->session) {
++      slot->session = a->create(a->manager, j->tids, j->thread_count, (int64_t)j->config.targetWorkDurationNs);
++      if (!slot->session) { *reasons |= VK_QUASAR_REASON_BACKEND_UNAVAILABLE_BIT; return VK_QUASAR_FEEDBACK_LIMITED; }
++      slot->id = j->id;
++   }
++   int result = a->target(slot->session, (int64_t)j->config.targetWorkDurationNs);
++   if (!result && a->efficiency)
++      result = a->efficiency(slot->session, j->config.energyGoal == VK_QUASAR_ENERGY_EFFICIENCY);
++   if (result) {
++      *reasons |= result == EPIPE ? VK_QUASAR_REASON_SERVICE_LOST_BIT :
++                  (result == EPERM ? VK_QUASAR_REASON_PERMISSION_BIT : VK_QUASAR_REASON_PARTIAL_BACKEND_BIT);
++      qs_android_remove(a, j->id); return VK_QUASAR_FEEDBACK_LIMITED;
++   }
++   if (j->report_pending) {
++      bool cpu_known = j->report.validMask & VK_QUASAR_REPORT_CPU_BIT;
++      bool gpu_known = j->report.validMask & VK_QUASAR_REPORT_GPU_BIT;
++      uint64_t cpu = cpu_known ? j->report.actualCpuStageWallNs : 0;
++      uint64_t gpu = gpu_known ? j->report.actualGpuStageWallNs : 0;
++      if ((cpu || gpu) && a->report2 && a->work_create && a->work_release && a->work_start && a->work_total && a->work_cpu && a->work_gpu) {
++         struct AWorkDuration *w = a->work_create();
++         if (!w) { *reasons |= VK_QUASAR_REASON_BACKEND_UNAVAILABLE_BIT; return VK_QUASAR_FEEDBACK_LIMITED; }
++         a->work_start(w, (int64_t)j->report_start_ns);
++         a->work_total(w, (int64_t)j->report.actualCriticalPathNs);
++         a->work_cpu(w, (int64_t)cpu); a->work_gpu(w, (int64_t)gpu);
++         result = a->report2(slot->session, w); a->work_release(w);
++      } else if (cpu && !gpu_known) {
++         result = a->report(slot->session, (int64_t)j->report.actualCriticalPathNs);
++      } else {
++         *reasons |= VK_QUASAR_REASON_UNMEASURED_BIT; return VK_QUASAR_FEEDBACK_LIMITED;
++      }
++      if (result) {
++         *reasons |= result == EPIPE ? VK_QUASAR_REASON_SERVICE_LOST_BIT : VK_QUASAR_REASON_PARTIAL_BACKEND_BIT;
++         if (result == EPIPE) qs_android_remove(a, j->id);
++         return VK_QUASAR_FEEDBACK_LIMITED;
++      }
++   }
++   return VK_QUASAR_FEEDBACK_FORWARDED;
++}
++bool qs_android_thermal(struct qs_android *a, int32_t *status)
++{
++   if (!a || !a->thermal) return false;
++   int value = a->thermal_status(a->thermal);
++   if (value < 0 || value > 6) return false;
++   *status = value; return true;
++}
++bool qs_android_thread_owned(int32_t tid)
++{
++   char path[80];
++   if (tid <= 0) return false;
++   snprintf(path, sizeof(path), "/proc/self/task/%d", tid);
++   return access(path, F_OK) == 0;
++}
++int32_t qs_android_current_thread(void) { return (int32_t)syscall(SYS_gettid); }
++#else
++struct qs_android { int unused; };
++struct qs_android *qs_android_init(void) { return NULL; }
++void qs_android_finish(struct qs_android *a) { (void)a; }
++void qs_android_remove(struct qs_android *a, uint64_t id) { (void)a; (void)id; }
++VkQuasarFeedbackStatusQUASAR qs_android_apply(struct qs_android *a, const struct qs_job *j, VkFlags *r, uint64_t n)
++{ (void)a; (void)n; *r = j->config.ownership == VK_QUASAR_OWNERSHIP_APPLICATION_MANAGED ? VK_QUASAR_REASON_APPLICATION_MANAGED_BIT : VK_QUASAR_REASON_BACKEND_UNAVAILABLE_BIT; return VK_QUASAR_FEEDBACK_NO_ACTION; }
++bool qs_android_thermal(struct qs_android *a, int32_t *s) { (void)a; (void)s; return false; }
++bool qs_android_thread_owned(int32_t t) { (void)t; return false; }
++int32_t qs_android_current_thread(void) { return 0; }
++#endif
+diff --git a/src/vulkan/runtime/vk_quasar_android.h b/src/vulkan/runtime/vk_quasar_android.h
+new file mode 100644
+index 0000000..a095fb8
+--- /dev/null
++++ b/src/vulkan/runtime/vk_quasar_android.h
+@@ -0,0 +1,14 @@
++/* Copyright 2026 Quasar. SPDX-License-Identifier: MIT */
++#ifndef VK_QUASAR_ANDROID_H
++#define VK_QUASAR_ANDROID_H
++#include "vk_quasar_policy.h"
++struct qs_android;
++struct qs_android *qs_android_init(void);
++void qs_android_finish(struct qs_android *a);
++void qs_android_remove(struct qs_android *a, uint64_t id);
++VkQuasarFeedbackStatusQUASAR qs_android_apply(struct qs_android *a, const struct qs_job *job,
++                                            VkFlags *reasons, uint64_t now);
++bool qs_android_thermal(struct qs_android *a, int32_t *status);
++bool qs_android_thread_owned(int32_t tid);
++int32_t qs_android_current_thread(void);
++#endif
+diff --git a/src/vulkan/runtime/vk_quasar_policy.c b/src/vulkan/runtime/vk_quasar_policy.c
+new file mode 100644
+index 0000000..3f3bb72
+--- /dev/null
++++ b/src/vulkan/runtime/vk_quasar_policy.c
+@@ -0,0 +1,214 @@
++/* Copyright 2026 Quasar. SPDX-License-Identifier: MIT */
++#include "vk_quasar_policy.h"
++#include <string.h>
++#include <limits.h>
++#define INVALID VK_ERROR_VALIDATION_FAILED_EXT
++
++static void increment(uint64_t *n) { if (*n != UINT64_MAX) ++*n; }
++static bool duration(uint64_t n) { return n > 0 && n <= QS_MAX_WORK_NS; }
++static bool preference(VkQuasarPerformancePreferenceQUASAR p) { return p >= VK_QUASAR_PERFORMANCE_DEFAULT && p <= VK_QUASAR_PERFORMANCE_MAX; }
++static bool energy(VkQuasarEnergyGoalQUASAR e) { return e >= VK_QUASAR_ENERGY_DEFAULT && e <= VK_QUASAR_ENERGY_SUSTAINED; }
++static struct qs_frame *find_frame(struct qs_session *s, uint64_t id)
++{
++   for (unsigned i = 0; i < QS_MAX_FRAMES; ++i)
++      if (s->frames[i].target.frameId == id && id) return &s->frames[i];
++   return NULL;
++}
++static void changed(struct qs_session *s, uint64_t now)
++{
++   increment(&s->sequence);
++   s->dirty = true;
++   s->telemetry.requestSequence = s->sequence;
++   s->telemetry.sampleTimestampNs = now;
++   s->telemetry.status = VK_QUASAR_FEEDBACK_RECEIVED;
++   s->telemetry.reasonFlags = 0;
++}
++void qs_init(struct qs_policy *p) { memset(p, 0, sizeof(*p)); p->next_id = 1; }
++struct qs_session *qs_find(struct qs_policy *p, uint64_t id)
++{
++   for (unsigned i = 0; i < QS_MAX_SESSIONS; ++i)
++      if (p->sessions[i].id == id && id) return &p->sessions[i];
++   return NULL;
++}
++VkResult qs_create(struct qs_policy *p, const VkPerformanceSessionCreateInfoQUASAR *info,
++                   const int32_t *tids, uint32_t count, uint64_t *id, uint64_t now)
++{
++   if (!info || !id || info->sType != VK_STRUCTURE_TYPE_PERFORMANCE_SESSION_CREATE_INFO_QUASAR ||
++       !preference(info->preference) || !energy(info->energyGoal) ||
++       info->ownership < VK_QUASAR_OWNERSHIP_QUASAR_MANAGED || info->ownership > VK_QUASAR_OWNERSHIP_APPLICATION_MANAGED ||
++       !duration(info->targetWorkDurationNs) || count > QS_MAX_THREADS || (count && !tids)) return INVALID;
++   for (unsigned i = 0; i < count; ++i) {
++      if (tids[i] <= 0) return INVALID;
++      for (unsigned j = 0; j < i; ++j) if (tids[i] == tids[j]) return INVALID;
++   }
++   for (unsigned i = 0; i < QS_MAX_SESSIONS; ++i) {
++      struct qs_session *s = &p->sessions[i];
++      if (s->id) continue;
++      if (p->next_id == UINT64_MAX) return VK_ERROR_TOO_MANY_OBJECTS;
++      memset(s, 0, sizeof(*s));
++      s->id = p->next_id++;
++      s->config = *info; s->config.pNext = NULL;
++      s->thread_count = count;
++      if (count) memcpy(s->tids, tids, count * sizeof(*tids));
++      s->telemetry.validMask = VK_QUASAR_TELEMETRY_POLICY_BIT | VK_QUASAR_TELEMETRY_COUNTERS_BIT;
++      s->telemetry.requestedPreference = info->preference;
++      s->telemetry.lastSubmitPreference = VK_QUASAR_PERFORMANCE_INHERIT;
++      s->telemetry.energyGoal = info->energyGoal;
++      changed(s, now); *id = s->id; return VK_SUCCESS;
++   }
++   return VK_ERROR_TOO_MANY_OBJECTS;
++}
++VkResult qs_destroy(struct qs_policy *p, uint64_t id)
++{
++   struct qs_session *s = qs_find(p, id);
++   if (!s) return INVALID;
++   memset(s, 0, sizeof(*s)); return VK_SUCCESS;
++}
++VkResult qs_set_hint(struct qs_policy *p, uint64_t id, const VkPerformanceHintInfoQUASAR *info, uint64_t now)
++{
++   struct qs_session *s = qs_find(p, id);
++   if (!s || !info || info->sType != VK_STRUCTURE_TYPE_PERFORMANCE_HINT_INFO_QUASAR ||
++       info->pNext || !preference(info->preference) || !energy(info->energyGoal) || !duration(info->targetWorkDurationNs)) return INVALID;
++   s->config.preference = info->preference; s->config.energyGoal = info->energyGoal;
++   s->config.targetWorkDurationNs = info->targetWorkDurationNs;
++   s->telemetry.requestedPreference = info->preference; s->telemetry.energyGoal = info->energyGoal;
++   changed(s, now); return VK_SUCCESS;
++}
++VkResult qs_set_target(struct qs_policy *p, uint64_t id, const VkFrameTargetInfoQUASAR *t, uint64_t now)
++{
++   struct qs_session *s = qs_find(p, id);
++   const VkFlags required = VK_QUASAR_FRAME_TARGET_PRODUCTION_BIT | VK_QUASAR_FRAME_TARGET_WORK_BUDGET_BIT;
++   if (!s || !t || t->sType != VK_STRUCTURE_TYPE_FRAME_TARGET_INFO_QUASAR || t->pNext ||
++       !t->frameId || t->frameId <= s->highest_frame || t->timeDomain != VK_TIME_DOMAIN_CLOCK_MONOTONIC_KHR ||
++       (t->validMask & required) != required || (t->validMask & ~15u) ||
++       !t->productionStartNs || t->productionStartNs > INT64_MAX ||
++       !duration(t->targetWorkDurationNs) || t->lowLatency > 1 ||
++       ((t->validMask & VK_QUASAR_FRAME_TARGET_PERIOD_BIT) && !duration(t->targetPeriodNs)) ||
++       ((t->validMask & VK_QUASAR_FRAME_TARGET_RENDER_DEADLINE_BIT) &&
++        (t->renderDeadlineNs <= t->productionStartNs || t->renderDeadlineNs > INT64_MAX))) return INVALID;
++   struct qs_frame *slot = NULL;
++   for (unsigned i = 0; i < QS_MAX_FRAMES; ++i) {
++      struct qs_frame *f = &s->frames[i];
++      if (!f->target.frameId) { slot = f; break; }
++      if (f->retired && (!slot || f->target.frameId < slot->target.frameId)) slot = f;
++   }
++   if (!slot) return VK_ERROR_TOO_MANY_OBJECTS;
++   slot->target = *t; slot->target.pNext = NULL; slot->retired = false; slot->estimated_gpu_ns = 0;
++   s->highest_frame = t->frameId;
++   s->config.targetWorkDurationNs = t->targetWorkDurationNs;
++   changed(s, now); return VK_SUCCESS;
++}
++VkResult qs_report(struct qs_policy *p, uint64_t id, const VkFrameWorkReportQUASAR *r, uint64_t now)
++{
++   struct qs_session *s = qs_find(p, id);
++   struct qs_frame *f = s && r ? find_frame(s, r->frameId) : NULL;
++   if (!f || f->retired || !r || r->sType != VK_STRUCTURE_TYPE_FRAME_WORK_REPORT_QUASAR || r->pNext ||
++       !(r->validMask & VK_QUASAR_REPORT_TOTAL_BIT) || (r->validMask & ~15u) ||
++       !duration(r->actualCriticalPathNs) ||
++       now < f->target.productionStartNs || r->actualCriticalPathNs > now - f->target.productionStartNs ||
++       ((r->validMask & VK_QUASAR_REPORT_BOTTLENECK_BIT) &&
++        (r->bottleneck < VK_QUASAR_BOTTLENECK_UNKNOWN || r->bottleneck > VK_QUASAR_BOTTLENECK_MIXED)) ||
++       ((r->validMask & VK_QUASAR_REPORT_CPU_BIT) && r->actualCpuStageWallNs > r->actualCriticalPathNs) ||
++       ((r->validMask & VK_QUASAR_REPORT_GPU_BIT) && r->actualGpuStageWallNs > r->actualCriticalPathNs)) return INVALID;
++   if (s->report_pending) increment(&s->telemetry.coalescedReportCount);
++   s->report = *r; s->report.pNext = NULL;
++   if (!(r->validMask & VK_QUASAR_REPORT_CPU_BIT)) s->report.actualCpuStageWallNs = 0;
++   if (!(r->validMask & VK_QUASAR_REPORT_GPU_BIT)) s->report.actualGpuStageWallNs = 0;
++   if (!(r->validMask & VK_QUASAR_REPORT_BOTTLENECK_BIT)) s->report.bottleneck = VK_QUASAR_BOTTLENECK_UNKNOWN;
++   s->report_start_ns = f->target.productionStartNs;
++   s->report_pending = true; f->retired = true;
++   increment(&s->report_sequence);
++   s->telemetry.lastFrameId = r->frameId;
++   s->telemetry.actualCriticalPathNs = s->report.actualCriticalPathNs;
++   s->telemetry.actualCpuStageWallNs = s->report.actualCpuStageWallNs;
++   s->telemetry.actualGpuStageWallNs = s->report.actualGpuStageWallNs;
++   s->telemetry.workReportValidMask = r->validMask;
++   s->telemetry.workReportTimestampNs = now;
++   s->telemetry.reportedBottleneck = s->report.bottleneck;
++   s->telemetry.validMask |= VK_QUASAR_TELEMETRY_WORK_REPORT_BIT;
++   changed(s, now); return VK_SUCCESS;
++}
++VkResult qs_cancel(struct qs_policy *p, uint64_t id, uint64_t frame_id)
++{
++   struct qs_session *s = qs_find(p, id);
++   struct qs_frame *f = s ? find_frame(s, frame_id) : NULL;
++   if (!f || f->retired) return INVALID;
++   f->retired = true; return VK_SUCCESS; /* Retires metadata, never GPU work. */
++}
++VkResult qs_advice(struct qs_policy *p, uint64_t id, uint64_t frame_id, uint64_t now, VkFramePacingAdviceQUASAR *out)
++{
++   struct qs_session *s = qs_find(p, id);
++   struct qs_frame *f = s ? find_frame(s, frame_id) : NULL;
++   if (!f || !out || out->sType != VK_STRUCTURE_TYPE_FRAME_PACING_ADVICE_QUASAR || out->pNext) return INVALID;
++   uint64_t cost = s->report.validMask & VK_QUASAR_REPORT_TOTAL_BIT ? s->report.actualCriticalPathNs : f->target.targetWorkDurationNs;
++   /* A GPU estimate is a lower bound on production, not a CPU+GPU sum. */
++   if (f->estimated_gpu_ns > cost) cost = f->estimated_gpu_ns;
++   out->frameId = frame_id; out->estimatedWorkDurationNs = cost;
++   out->lowLatency = f->target.lowLatency || s->telemetry.lastExecutionGoal == VK_QUASAR_EXECUTION_LATENCY;
++   out->recommendedStartNs = f->target.productionStartNs;
++   out->deadlineAlreadyMissed = false;
++   out->status = VK_QUASAR_FEEDBACK_NO_ACTION;
++   if (f->target.validMask & VK_QUASAR_FRAME_TARGET_RENDER_DEADLINE_BIT) {
++      uint64_t deadline = f->target.renderDeadlineNs;
++      out->recommendedStartNs = deadline > cost ? deadline - cost : 0;
++      out->deadlineAlreadyMissed = now >= deadline;
++      out->status = out->deadlineAlreadyMissed ? VK_QUASAR_FEEDBACK_EXPIRED : VK_QUASAR_FEEDBACK_RECEIVED;
++   }
++   return VK_SUCCESS;
++}
++bool qs_valid_execution(VkQuasarExecutionGoalQUASAR goal, VkFlags flags, uint64_t estimated)
++{
++   return goal >= VK_QUASAR_EXECUTION_DEFAULT && goal <= VK_QUASAR_EXECUTION_THROUGHPUT &&
++          !(flags & ~2047u) && estimated <= QS_MAX_WORK_NS &&
++          !((flags & VK_QUASAR_WORKLOAD_FRAME_CRITICAL_BIT) && (flags & VK_QUASAR_WORKLOAD_BACKGROUND_BIT)) &&
++          !((flags & VK_QUASAR_WORKLOAD_BURST_BIT) && (flags & VK_QUASAR_WORKLOAD_CONTINUOUS_BIT));
++}
++VkResult qs_check_submit(struct qs_policy *p, uint64_t id, uint64_t frame_id)
++{
++   if (!id) return frame_id ? INVALID : VK_SUCCESS;
++   struct qs_session *s = qs_find(p, id);
++   if (!s) return INVALID;
++   if (!frame_id) return VK_SUCCESS;
++   struct qs_frame *f = find_frame(s, frame_id);
++   return f && !f->retired ? VK_SUCCESS : INVALID;
++}
++void qs_record_submit(struct qs_policy *p, uint64_t id, uint64_t frame_id,
++                      VkQuasarPerformancePreferenceQUASAR pref,
++                      VkQuasarExecutionGoalQUASAR goal, VkFlags flags, uint64_t estimated, uint64_t now)
++{
++   increment(&p->submit_count);
++   struct qs_session *s = qs_find(p, id);
++   if (!s) return;
++   increment(&s->telemetry.submitCount);
++   if (flags & VK_QUASAR_WORKLOAD_FRAME_CRITICAL_BIT) increment(&s->telemetry.criticalSubmitCount);
++   s->telemetry.lastExecutionGoal = goal; s->telemetry.lastWorkloadFlags = flags;
++   s->telemetry.sampleTimestampNs = now;
++   s->telemetry.lastSubmitPreference = pref == VK_QUASAR_PERFORMANCE_INHERIT ? s->config.preference : pref;
++   s->telemetry.reasonFlags |= VK_QUASAR_REASON_SCHEDULER_UNAVAILABLE_BIT;
++   struct qs_frame *f = find_frame(s, frame_id);
++   if (f && estimated > f->estimated_gpu_ns) f->estimated_gpu_ns = estimated;
++   if (f && (f->target.validMask & VK_QUASAR_FRAME_TARGET_RENDER_DEADLINE_BIT) && now >= f->target.renderDeadlineNs) {
++      increment(&s->telemetry.expiredDeadlineCount);
++      s->telemetry.reasonFlags |= VK_QUASAR_REASON_EXPIRED_BIT;
++   }
++}
++bool qs_take_job(struct qs_session *s, struct qs_job *job)
++{
++   if (!s->id || !s->dirty) return false;
++   *job = (struct qs_job){ .id = s->id, .sequence = s->sequence, .report_sequence = s->report_sequence,
++                           .config = s->config, .thread_count = s->thread_count,
++                           .report_pending = s->report_pending, .report = s->report,
++                           .report_start_ns = s->report_start_ns };
++   memcpy(job->tids, s->tids, sizeof(job->tids));
++   s->dirty = s->report_pending = false;
++   return true;
++}
++void qs_backend_feedback(struct qs_policy *p, const struct qs_job *job,
++                         VkQuasarFeedbackStatusQUASAR status, VkFlags reasons, uint64_t now)
++{
++   struct qs_session *s = qs_find(p, job->id);
++   if (!s) return; /* A destroyed/reused slot cannot receive stale feedback. */
++   if (status == VK_QUASAR_FEEDBACK_FORWARDED) increment(&s->telemetry.forwardedCount);
++   s->telemetry.backendTimestampNs = now;
++   if (s->sequence == job->sequence) { s->telemetry.status = status; s->telemetry.reasonFlags |= reasons; }
++}
+diff --git a/src/vulkan/runtime/vk_quasar_policy.h b/src/vulkan/runtime/vk_quasar_policy.h
+new file mode 100644
+index 0000000..8393469
+--- /dev/null
++++ b/src/vulkan/runtime/vk_quasar_policy.h
+@@ -0,0 +1,58 @@
++/* Copyright 2026 Quasar. SPDX-License-Identifier: MIT */
++#ifndef VK_QUASAR_POLICY_H
++#define VK_QUASAR_POLICY_H
++#include "vulkan/vulkan_quasar.h"
++#include <stdbool.h>
++#define QS_MAX_SESSIONS 16
++#define QS_MAX_FRAMES 64
++#define QS_MAX_THREADS 8
++#define QS_MAX_WORK_NS UINT64_C(2000000000)
++
++struct qs_frame {
++   VkFrameTargetInfoQUASAR target;
++   uint64_t estimated_gpu_ns;
++   bool retired;
++};
++struct qs_session {
++   uint64_t id, highest_frame, sequence, report_sequence;
++   VkPerformanceSessionCreateInfoQUASAR config;
++   uint32_t thread_count;
++   int32_t tids[QS_MAX_THREADS];
++   struct qs_frame frames[QS_MAX_FRAMES];
++   VkFrameWorkReportQUASAR report;
++   uint64_t report_start_ns;
++   bool dirty, report_pending;
++   VkPerformanceTelemetryQUASAR telemetry;
++};
++struct qs_policy {
++   uint64_t next_id, submit_count;
++   struct qs_session sessions[QS_MAX_SESSIONS];
++};
++struct qs_job {
++   uint64_t id, sequence, report_sequence;
++   VkPerformanceSessionCreateInfoQUASAR config;
++   uint32_t thread_count;
++   int32_t tids[QS_MAX_THREADS];
++   bool report_pending;
++   VkFrameWorkReportQUASAR report;
++   uint64_t report_start_ns;
++};
++void qs_init(struct qs_policy *p);
++struct qs_session *qs_find(struct qs_policy *p, uint64_t id);
++VkResult qs_create(struct qs_policy *p, const VkPerformanceSessionCreateInfoQUASAR *info,
++                   const int32_t *tids, uint32_t count, uint64_t *id, uint64_t now);
++VkResult qs_destroy(struct qs_policy *p, uint64_t id);
++VkResult qs_set_hint(struct qs_policy *p, uint64_t id, const VkPerformanceHintInfoQUASAR *info, uint64_t now);
++VkResult qs_set_target(struct qs_policy *p, uint64_t id, const VkFrameTargetInfoQUASAR *target, uint64_t now);
++VkResult qs_report(struct qs_policy *p, uint64_t id, const VkFrameWorkReportQUASAR *report, uint64_t now);
++VkResult qs_cancel(struct qs_policy *p, uint64_t id, uint64_t frame_id);
++VkResult qs_advice(struct qs_policy *p, uint64_t id, uint64_t frame_id, uint64_t now, VkFramePacingAdviceQUASAR *out);
++bool qs_valid_execution(VkQuasarExecutionGoalQUASAR goal, VkFlags flags, uint64_t estimated);
++VkResult qs_check_submit(struct qs_policy *p, uint64_t id, uint64_t frame_id);
++void qs_record_submit(struct qs_policy *p, uint64_t id, uint64_t frame_id,
++                      VkQuasarPerformancePreferenceQUASAR preference,
++                      VkQuasarExecutionGoalQUASAR goal, VkFlags flags, uint64_t estimated_gpu_ns, uint64_t now);
++bool qs_take_job(struct qs_session *s, struct qs_job *job);
++void qs_backend_feedback(struct qs_policy *p, const struct qs_job *job,
++                         VkQuasarFeedbackStatusQUASAR status, VkFlags reasons, uint64_t now);
++#endif
+diff --git a/src/vulkan/runtime/vk_queue.c b/src/vulkan/runtime/vk_queue.c
+index 04b174d..a9ce1b5 100644
+--- a/src/vulkan/runtime/vk_queue.c
++++ b/src/vulkan/runtime/vk_queue.c
+@@ -22,6 +22,7 @@
+  */
+ 
+ #include "vk_queue.h"
++#include "vk_quasar.h"
+ 
+ #include "util/perf/cpu_trace.h"
+ #include "util/u_debug.h"
+@@ -57,6 +58,8 @@ vk_queue_init(struct vk_queue *queue, struct vk_device *device,
+ 
+    memset(queue, 0, sizeof(*queue));
+    vk_object_base_init(device, &queue->base, VK_OBJECT_TYPE_QUEUE);
++   queue->quasar_preference = VK_QUASAR_PERFORMANCE_INHERIT;
++   queue->quasar_execution = (VkExecutionHintInfoQUASAR){ .sType = VK_STRUCTURE_TYPE_EXECUTION_HINT_INFO_QUASAR };
+ 
+    simple_mtx_init(&queue->lock, mtx_plain);
+ 
+@@ -1289,6 +1292,11 @@ vk_common_QueueSubmit2(VkQueue _queue,
+    if (vk_device_is_lost(queue->base.device))
+       return VK_ERROR_DEVICE_LOST;
+ 
++   struct vk_quasar_submit_snapshot *quasar_snapshot = NULL;
++   result = vk_quasar_prepare_submits(queue, submitCount, pSubmits, &quasar_snapshot);
++   if (result != VK_SUCCESS)
++      return result;
++
+    /* Frame boundary under a layered WSI (Winlator Wrapper = Mesa WSI on top of this ICD):
+     * wsi_common_queue_present signals the swapchain's throttle fence with a submit that carries no
+     * command buffers, once per present. Games' own submits carry command buffers. */
+@@ -1323,20 +1331,28 @@ vk_common_QueueSubmit2(VkQueue _queue,
+       };
+       struct vk_queue_submit *submit;
+       result = vk_queue_submit_create(queue, &info, &submit);
+-      if (unlikely(result != VK_SUCCESS))
++      if (unlikely(result != VK_SUCCESS)) {
++         vk_quasar_discard_submits(quasar_snapshot);
+          return result;
++      }
+ 
+       result = vk_queue_merge_submit(queue, &last_submit, submit);
+-      if (unlikely(result != VK_SUCCESS))
++      if (unlikely(result != VK_SUCCESS)) {
++         vk_quasar_discard_submits(quasar_snapshot);
+          return result;
++      }
+    }
+ 
+    if (last_submit != NULL) {
+       result = vk_queue_submit(queue, last_submit);
+-      if (unlikely(result != VK_SUCCESS))
++      if (unlikely(result != VK_SUCCESS)) {
++         vk_quasar_discard_submits(quasar_snapshot);
+          return result;
++      }
+    }
+ 
++   vk_quasar_commit_submits(queue, submitCount, quasar_snapshot);
++   vk_quasar_discard_submits(quasar_snapshot);
+    return VK_SUCCESS;
+ }
+ 
+diff --git a/src/vulkan/runtime/vk_queue.h b/src/vulkan/runtime/vk_queue.h
+index 82b8d14..a4229bb 100644
+--- a/src/vulkan/runtime/vk_queue.h
++++ b/src/vulkan/runtime/vk_queue.h
+@@ -44,6 +44,8 @@ struct vk_sync_timeline_point;
+ 
+ struct vk_queue {
+    struct vk_object_base base;
++   VkQuasarPerformancePreferenceQUASAR quasar_preference;
++   VkExecutionHintInfoQUASAR quasar_execution;
+ 
+    /* Link in vk_device::queues */
+    struct list_head link;
+diff --git a/src/vulkan/runtime/vk_xclipse_adpf.c b/src/vulkan/runtime/vk_xclipse_adpf.c
+index 8760ac6..c719a74 100644
+--- a/src/vulkan/runtime/vk_xclipse_adpf.c
++++ b/src/vulkan/runtime/vk_xclipse_adpf.c
+@@ -435,6 +435,20 @@ vk_xclipse_adpf_frame(void)
+    pthread_mutex_unlock(&adpf_mtx);
+ }
+ 
++void
++vk_xclipse_adpf_disable_inferred(void)
++{
++   pthread_mutex_lock(&adpf_mtx);
++   p_atomic_set(&adpf_state, ADPF_OFF);
++   adpf_worker_stop = true;
++   pthread_cond_broadcast(&adpf_cond);
++   if (adpf_session) {
++      adpf.close_session(adpf_session);
++      adpf_session = NULL;
++   }
++   pthread_mutex_unlock(&adpf_mtx);
++}
++
+ #else /* !__ANDROID__ */
+ 
+ void
+@@ -453,3 +467,7 @@ vk_xclipse_adpf_frame(void)
+ }
+ 
+ #endif
++
++#ifndef __ANDROID__
++void vk_xclipse_adpf_disable_inferred(void) {}
++#endif
+diff --git a/src/vulkan/runtime/vk_xclipse_adpf.h b/src/vulkan/runtime/vk_xclipse_adpf.h
+index 336ac9e..430bf4f 100644
+--- a/src/vulkan/runtime/vk_xclipse_adpf.h
++++ b/src/vulkan/runtime/vk_xclipse_adpf.h
+@@ -36,6 +36,8 @@ extern "C" {
+ void vk_xclipse_adpf_frame(void);
+ void vk_xclipse_adpf_acquire(void);
+ void vk_xclipse_adpf_release(void);
++/* Explicit sessions take ownership; inferred session resumes on a fresh device lifecycle. */
++void vk_xclipse_adpf_disable_inferred(void);
+ 
+ #ifdef __cplusplus
+ }

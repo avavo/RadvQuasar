@@ -1,0 +1,201 @@
+{
+  "policy": "Separate sanitized derivatives; raw laboratory artifacts remain local",
+  "session": "2026-10-14-parity-fallback",
+  "entries": [
+    {
+      "path": "adrenotools-audit-v2.json",
+      "original_sha256": "e99d0db05e5c84477fc3d72824057dc641cd205d24a0a6d0722ce017a3bf603a",
+      "derivative_sha256": "1bd7d53e7b14ec2d8d5927fe8d065a7c00c2de70f1829e3ceadf37726cdd4c19"
+    },
+    {
+      "path": "adrenotools-audit-v3.json",
+      "original_sha256": "eafb3743d2b9b4966c7548fcb3780db823515b5b98dbe55e1fa1bffe11f3dbc6",
+      "derivative_sha256": "cc60bf6f3afb40c253baeb4e48d043d42f77ed4a29f84dbe4ba33cd4d6ab1ca4"
+    },
+    {
+      "path": "adrenotools-audit.json",
+      "original_sha256": "6fb5a4efd0984619327c30b078ace4b76f94a9070107cfccc7a4c824c00df08c",
+      "derivative_sha256": "f28cf39319dadb90461759dce85674a954c16b67737f52369f4434fe5917706b"
+    },
+    {
+      "path": "adrenotools-wsi-audit.json",
+      "original_sha256": "3b43314063220a177c1a75c8e0a84680e63154992cffce721bd377e41ba7704d",
+      "derivative_sha256": "770502be1c8215fa07d08025167aba98d40d830ae38f4effef5d1618b50bc355"
+    },
+    {
+      "path": "bc4-max.json",
+      "original_sha256": "0a3dffa5462c2c7abcf3b1d10b13c7996467e92798a9ae50ab3a964a7f4195b6",
+      "derivative_sha256": "fa5a05baf2ebe564a1fc43d88f89ff98aea712fdeb4c30424a1e9a9a9a6ee5b5"
+    },
+    {
+      "path": "bc4-min-sampler-debug.json",
+      "original_sha256": "6d75083610469bb3831fa8fe57dc00cd724d39e34a3b9fab3896d5c1614e9a4f",
+      "derivative_sha256": "6a440a626879d0e94aae7f441bda4ed08d7087623412a004744cb01f2bf96ba4"
+    },
+    {
+      "path": "bc4-min.json",
+      "original_sha256": "ba0cc5c1422884873dfe22955bd74b3bfef79c7977581d74a1a64362e4e02e9e",
+      "derivative_sha256": "f758444281e9e8e5c33a1024871ae07a32785a09d041fca87a4dd8b8e4122f43"
+    },
+    {
+      "path": "complete-native-audit.json",
+      "original_sha256": "10b2fc24c892fc0ef3d1e806c741517f1434d4f4f444f5a34b6e6725d5ac7045",
+      "derivative_sha256": "6e275d4ff3e1baa4ed2a8b025718372897ed09852ff0726e63b54c2837fbceb4"
+    },
+    {
+      "path": "gpa-command-reuse.json",
+      "original_sha256": "b49618edca5dd57bf04093a1a1150d8751c7ab095ea9029315f944807e3e3511",
+      "derivative_sha256": "f537d4880d44198b5718a7c7abb785702c183ec93cc404ef69c5544ca2aacc0a"
+    },
+    {
+      "path": "gpa-timing-clone.json",
+      "original_sha256": "fe258476544029d4b19f8b68db831b9cf4736d846065fb3d4a309ea2edc4e2bb",
+      "derivative_sha256": "448bf42c7c076051d580cd3270dd5b4056a6721965af7cea7695da9d68413772"
+    },
+    {
+      "path": "matrix-shuffle.json",
+      "original_sha256": "829434bd484fcc5fafba97f817357d82a54ef725aeecebf95a91e90114abc8e2",
+      "derivative_sha256": "000b81d63d1e5e266e991e3c12fdafa67943ffb7396b04e31dc3fec3b5c81ad1"
+    },
+    {
+      "path": "matrix.json",
+      "original_sha256": "12aab381f38617751ac909f37c46ce670d456e350697bc85b8b3fcf968df5527",
+      "derivative_sha256": "62f9f86b044aba854d0b108675670bcdce962895f8c140cfd7a32fdeed64b5a5"
+    },
+    {
+      "path": "matrix64-v2.json",
+      "original_sha256": "b1a053a442d69601a6d9e843358570ef485e975ad14b62c80ce33fb49dc11512",
+      "derivative_sha256": "1c48f23f0f8935bcea87767556c7216270132d0081afbc30407238ae17703048"
+    },
+    {
+      "path": "native-compression.json",
+      "original_sha256": "11966f155f8f9c840612324c120f1399b9a6ddb3d37b3c7da9e0cd5aa5a93a94",
+      "derivative_sha256": "2fb05b78095808ad963a61bea4d039122e2ed69c25f805c6d0ac61588bd12d48"
+    },
+    {
+      "path": "native-latest-ready.json",
+      "original_sha256": "1c4d78cbe52db12298f8dbfe6221348734e400fc405f24d7cd3482bb99c29cc7",
+      "derivative_sha256": "8c0a818d9ca315241efbe918d8fe25930ed84ef4cfe6f2a6f9022cfb1beb4387"
+    },
+    {
+      "path": "native-maintenance.json",
+      "original_sha256": "4b1f3783c3b740246056730f108c3b8b035c3b886ac3de488557960372b8bdc9",
+      "derivative_sha256": "97fee16c67046da404a6b8df851015b045eda07ece14f99d3e48fcd1cff2ae01"
+    },
+    {
+      "path": "native-surface-caps.json",
+      "original_sha256": "bb4284936e51e3f641d900fccc16e280f8d6f93916bd416ad7d81e496290e19c",
+      "derivative_sha256": "3bc283bce20910b9235252fa6722634f40445fec7cbd378815c101d68f48dcd9"
+    },
+    {
+      "path": "native-timing-detail.json",
+      "original_sha256": "ff34bd903d2f09e45d9b821ffa0624e0ffa4e1ca9c8117e7b1e439daf0366f41",
+      "derivative_sha256": "7c3f3537f84c590b0a4ab8810726c5834f8079b5950164deee709870381c3c50"
+    },
+    {
+      "path": "native-timing-spec.json",
+      "original_sha256": "2d81f19a460e4f9188ce3c0d3c5ff7bf864ffcd1b1c65c898e63185a2857f30b",
+      "derivative_sha256": "f89aaa4806c6523135079052e7ad5fa37584dafcb9d5ecbd1868d3b75c89b69a"
+    },
+    {
+      "path": "native-timing.json",
+      "original_sha256": "f2200ea9030c979dba66b6cf45283e2aebfec3fd556edb74e04ddd84faaa0b2c",
+      "derivative_sha256": "31d9a731cfec2843e4dcbb19d4e9352c5fe9408c261ed2fe18a982ab8d465bcf"
+    },
+    {
+      "path": "native-wait1-bridge.json",
+      "original_sha256": "cd506ffeafb6e823126a390d5b7d4c66e6b5c631e3a33274e2533b8eb6532a73",
+      "derivative_sha256": "9d6f4774adbbfa72025993ad4b911b9db08260da617dafa36c35c9201676ecc6"
+    },
+    {
+      "path": "native-wait1-lookup.json",
+      "original_sha256": "faf1ec90335d4a18e6e8f4dcec70ee3b0f526032b82f68379151591a3d2e4165",
+      "derivative_sha256": "b5bd12f84d662a311872618946fb28dae86123318fd920efe438731e184bf8be"
+    },
+    {
+      "path": "native-wait1-owner.json",
+      "original_sha256": "859c98c33f040639541050493242c7e90dc988400086f644e8d7edd0235df811",
+      "derivative_sha256": "9f9e281e08b434638b8ccd85324ebfbcc21f801f612b2da6d4b96e8bef507084"
+    },
+    {
+      "path": "native-wait1-resolved.json",
+      "original_sha256": "a46a4ad0c9951a8b836d990b6a1c26c97cfafac0442af1022d6ed3883e72231c",
+      "derivative_sha256": "8694044ee2c31e95a5ede84478cbdc73fa4ed4a54ad3a4d5d59f6ebb886a5304"
+    },
+    {
+      "path": "native-wait1.json",
+      "original_sha256": "1e59c6f8d8d7c7d5e7839470003fa89b89b0e6791572dd8c9ac459c8e9d25142",
+      "derivative_sha256": "2404d5683ed3589284eee0893f49b7f68fdcd856336a4dae450cc26266c5da9b"
+    },
+    {
+      "path": "native-wait2.json",
+      "original_sha256": "019fa1f972e9686e4ad2e75c6f124390fa94943bd76e18b5ba92917d707af539",
+      "derivative_sha256": "a14aca70eba57a1c3057ed7587e5a59c5ece1dcec428f5e8d022a6884cb00388"
+    },
+    {
+      "path": "quasar-secure-allocation-v2.json",
+      "original_sha256": "6a9505d97a4a2763d3d845d068f64cdbd3bd17950d8567aa81de94c38fdb47d7",
+      "derivative_sha256": "b87ad19e45fc0f526149481a4b7867a5a6e05b7ce4e2f4b6604dd678e09ab5e9"
+    },
+    {
+      "path": "quasar-secure-allocation-v3.json",
+      "original_sha256": "8ccad2329bbf956f2d03502fe6ca2d12f821f28e6dc3bec8f1a26bcb4c2967ba",
+      "derivative_sha256": "8cebf43946ee6ec9201e23956eabe2dd39197c10678c88536f641b9713d12a04"
+    },
+    {
+      "path": "quasar-secure-allocation.json",
+      "original_sha256": "3f132027be293658ca65b801916f6926596b2f68b7d5d66f21f894eb7c69de0a",
+      "derivative_sha256": "21685586d2bab629893d5ce6f1e756350b5be682405689f5b5e6ba0d3acf7683"
+    },
+    {
+      "path": "samsung-heap-cpu-denial.json",
+      "original_sha256": "7c02642950267f74d19353c22b49a863d1d057af02b795b9cc1598087f85feee",
+      "derivative_sha256": "32da1dc4ed2b22574a7c7d6cc25baad52317df0e1bbf015c058e74844f4b793a"
+    },
+    {
+      "path": "stock-audit-v2.json",
+      "original_sha256": "e9a8bb6bb66c3e774e160aa4153238575b3b85d2606758685bfb9e27ae866c8b",
+      "derivative_sha256": "8759db9f7d1b9b96445fae607c40db9ec8be374908544075f9651b625fbe3213"
+    },
+    {
+      "path": "stock-audit-v3.json",
+      "original_sha256": "7838c75b4b81b0be0511f2f333392c713934d8d1051160f8c43839742ace3cc2",
+      "derivative_sha256": "dd758ad672705597351c3aef07a31b070a02d0e80a2ab036d767a63c4ba4185a"
+    },
+    {
+      "path": "stock-audit-v4.json",
+      "original_sha256": "6367cd4283280800ae13190d66e669775aefe8667ab0fa9849043be4d1282c05",
+      "derivative_sha256": "6973500c1476c38d7f2492a479c4cb84005a9ffd254199d6bb5b4affcfca86a6"
+    },
+    {
+      "path": "stock-hal-audit.json",
+      "original_sha256": "9a5d70e5e72a847154cbfc5d7e4456d49701e7bba0a0c54d73ae35b05461e0c4",
+      "derivative_sha256": "69a586c82c66deb5d9d607239d3478871339f649ab04c62645d68e5473c45d3b"
+    },
+    {
+      "path": "stock-protected-allocation-8m.json",
+      "original_sha256": "b251e3894eca077a8621a9be54928aeeefa83cbb5aafd0798b7d26887c827909",
+      "derivative_sha256": "ce6b39870f2a637ae93911a275022f38a206b38530378929bd200fc49e6bb242"
+    },
+    {
+      "path": "stock-protected-allocation.json",
+      "original_sha256": "ce7b3e8f8926c543dc498461be7b18c69e5ed0e2a326a2ff4406bac562a11d54",
+      "derivative_sha256": "fa9724b9a0e31d2bbeb4e926d5673f406e2e70fc9f18dcbb5511965c7334b8d7"
+    },
+    {
+      "path": "stock-protected-dma-path.json",
+      "original_sha256": "12249c2ebab7f30ac4753e594b8831ce88cdfd8292296714ac5fb78f7af0ea4c",
+      "derivative_sha256": "d78e8c8399ff8d40eca0c98472ce9588c3fce098131808f96f54668e600acbdf"
+    },
+    {
+      "path": "stock-protected-submission.json",
+      "original_sha256": "fa8d7b0e73dda0cdd880fb6ad04ab6d5bbe116f14a4dc2d8d56e5bb04672d400",
+      "derivative_sha256": "71ea724409218b03cf5aff6bd12459be6712afebf17bbd491b07a12896157773"
+    },
+    {
+      "path": "unified-layouts.json",
+      "original_sha256": "2fa462aff4d47ac497c9d6dd5bda9af6304dbad21df4a3a25b7aec9f238f8e32",
+      "derivative_sha256": "d8f521e720d5021c7e4dafb0a80b625b8eae054743860ae5ed4abfddc0f562e3"
+    }
+  ]
+}

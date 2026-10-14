@@ -1,15 +1,15 @@
 # Pacotes Quasar adrenotools
 
-Atual: [r9 MAGELLAN](reengine-fix-r9-magellan/README.md), sondas PASS e partida pendente. R8 ainda selecionada. As entradas abaixo são histórico.
+Entrega atual: [Quasar v0.2.7 Paridade](quasar4-parity-20261014/README.md), 14/10/2026. ZIP no Download com hash conferido; seleção não alterada. [Perfil e limites](../../quasar/radv-integration/magellan-quasar4-parity/README.md).
 
 
-**Ativo: [perf-restored](perf-restored/README.md)**: 0001–0029 + 0033–0039,
+**Histórico: [perf-restored](perf-restored/README.md)**: 0001–0029 + 0033–0039,
 desempenho recolocado; BCn/ASTC 0030–0032 e addons fora. ID/nome preservados,
 replay/build PASS; título/tutorial do Cuphead limpos capturados e gameplay
 correto relatado. Validação ampla e culpado individual continuam OPEN.
 Rollback29 FAIL visual relatado pelo usuário; outras composições são histórico.
 
-**Candidato novo: [extensions250-r1](extensions250-r1/README.md)**, extensions250 +
+**Candidato histórico: [extensions250-r1](extensions250-r1/README.md)**, extensions250 +
 0045: corrige o erro de SRV BC7 do RE2 DX11 sob o Wrapper. BC1–BC3 inalterados;
 texturas BC4–BC7 no jogo ainda dependem da camada BCn do launcher.
 
@@ -23,12 +23,15 @@ lista do extensions3. ZIP no PC.
 barycentric GPU no escopo dos resultados. Não ativo: Wrapper final,
 comparação dos readbacks e Cuphead pendentes. ZIP pronto no PC.
 
-Atualizado em 2026-10-06. Cada pasta versiona metadados/instruções; ZIP/SO
+Histórico abaixo atualizado originalmente em 2026-10-06. Cada pasta versiona metadados/instruções; ZIP/SO
 de build não devem entrar automaticamente no Git. Importar um ZIP e selecionar
 o driver são ações distintas da sua existência em Downloads.
 
 | Variante | Papel / estado | Referência |
 | --- | --- | --- |
+| **Paridade / v0.2.7 — 14/10** | 23 patches, 13 extensões adicionais, proteção Samsung, integrada e quatro filas; BC4–BC7 por computação. 33 registros PASS, oito pares nativos exatos, dois SKIP; jogos/CTS pendentes | [Entrega](quasar4-parity-20261014/README.md) |
+| Integrada / v0.2.6 — 14/10 | Delta de classificação sobre Compat 9; antecessor da Paridade | [Entrega](quasar4-integrated-20261014/README.md) |
+| Quasar 4 / Throughput / Compat — 12–14/10 | Perfis e candidatos que compõem a sucessão da Paridade; resultados por build | [Histórico](../../docs/history/quasar4-parity-20261014.md) |
 | cuphead-upload1 DIAGNOSTIC | r2 + captura limitada de quatro uploads BC3 1024×512. Sonda de captura PASS; não fix visual | [Guia](cuphead-upload1/README.md) / [evidência](../../data/devices/SM-S926B/2026-10-06-cuphead-upload-36/RESULTS.md) |
 | **perf6-r2 EXPERIMENTAL** | r1 + 0039: identificação Xclipse 940 para camada BCn antiga por nome. A/B BC3/core corrigido; 24 pares exatos Samsung. **Cuphead/r2 TESTED / FAIL visual** | [Guia](perf6-r2/README.md) / [evidência](../../data/devices/SM-S926B/2026-10-06-cuphead-name-35/RESULTS.md) |
 | **perf6-r1 EXPERIMENTAL** | Perf6 + 0038: lifecycle/concorrência/escopo ADPF. Replay 38/114, build e lifecycle C com mock no S926B PASS; serviço real/GPU/jogos/FPS não revalidados | [Guia](perf6-r1/README.md) / [auditoria](../../data/devices/SM-S926B/2026-10-06-perf6-audit-34/RESULTS.md) |

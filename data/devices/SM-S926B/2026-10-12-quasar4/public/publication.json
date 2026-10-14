@@ -1,0 +1,11 @@
+{
+  "policy": "Separate sanitized derivatives; raw laboratory artifacts remain local",
+  "session": "2026-10-12-quasar4",
+  "entries": [
+    {
+      "path": "validation.json",
+      "original_sha256": "a634c4b78a402de2c7e581aab9ff0091f5345cfb776c082d523db84c318b76ed",
+      "derivative_sha256": "1190ad29b653878d40a014b31f989ee237c2fd121e614d6ec75c96bcf70776d6"
+    }
+  ]
+}

@@ -92,9 +92,13 @@ static VkPhysicalDeviceProperties props;
 static VkPhysicalDeviceFeatures feats; /* enabled = supported & wanted */
 static const char *const *probe_device_extensions;
 static uint32_t probe_device_extension_count;
+static const char *const *probe_instance_extensions;
+static uint32_t probe_instance_extension_count;
+static void *probe_loader_override;
 static void *probe_device_features;
 static uint32_t probe_api_version = VK_API_VERSION_1_1;
 static bool probe_clip_cull;
+static bool probe_filter_minmax;
 static const char *spv_dir, *out_dir, *scene_name;
 static int skipped_parts;
 
@@ -2558,7 +2562,7 @@ static void init_vulkan(const char *driver)
     const bool hal = !strncmp(driver, "hal:", 4);
     const char *path = !strncmp(driver, "loader:", 7) ? driver + 7 :
                        system ? "libvulkan.so" : hal ? driver + 4 : driver;
-    void *lib = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+    void *lib = probe_loader_override ? probe_loader_override : dlopen(path, RTLD_NOW | RTLD_LOCAL);
     if (!lib) { printf("FAIL dlopen %s: %s\n", driver, dlerror()); exit(1); }
     if (hal) {
         struct hal_module *hmi = dlsym(lib, "HMI");
@@ -2574,9 +2578,13 @@ static void init_vulkan(const char *driver)
     }
     if (!gipa) { printf("FAIL no entry point\n"); exit(1); }
     p_vkCreateInstance = (PFN_vkCreateInstance)gipa(NULL, "vkCreateInstance");
+    if (!p_vkCreateInstance && system)
+        p_vkCreateInstance = (PFN_vkCreateInstance)dlsym(lib, "vkCreateInstance");
+    if (!p_vkCreateInstance) { printf("FAIL missing vkCreateInstance\n"); exit(1); }
     VkApplicationInfo app = {.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
                              .pApplicationName = "quasar-scenes", .apiVersion = probe_api_version};
-    VkInstanceCreateInfo ici = {.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, .pApplicationInfo = &app};
+    VkInstanceCreateInfo ici = {.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, .pApplicationInfo = &app,
+        .enabledExtensionCount = probe_instance_extension_count, .ppEnabledExtensionNames = probe_instance_extensions};
     VKC(p_vkCreateInstance(&ici, NULL, &inst));
 #define LOADI(n) n = (PFN_##n)gipa(inst, #n); if (!n) { printf("FAIL missing %s\n", #n); exit(1); }
     INST_FUNCS(LOADI)
@@ -2621,6 +2629,27 @@ static void init_vulkan(const char *driver)
            feats.multiDrawIndirect, feats.drawIndirectFirstInstance, feats.depthClamp,
            feats.depthBiasClamp, feats.samplerAnisotropy, feats.textureCompressionBC);
 
+    VkPhysicalDeviceVulkan12Features minmax_features = {
+        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
+    if (probe_filter_minmax) {
+        if (probe_api_version < VK_API_VERSION_1_2 || props.apiVersion < VK_API_VERSION_1_2) {
+            printf("SKIP samplerFilterMinmax requires Vulkan 1.2\n");
+            exit(3);
+        }
+        PFN_vkGetPhysicalDeviceFeatures2 query_features =
+            (PFN_vkGetPhysicalDeviceFeatures2)gipa(inst, "vkGetPhysicalDeviceFeatures2");
+        if (!query_features) { printf("FAIL missing vkGetPhysicalDeviceFeatures2\n"); exit(1); }
+        VkPhysicalDeviceFeatures2 supported = {
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &minmax_features};
+        query_features(phys, &supported);
+        printf("CAP samplerFilterMinmax=%u\n", minmax_features.samplerFilterMinmax);
+        if (!minmax_features.samplerFilterMinmax) { printf("SKIP samplerFilterMinmax unsupported\n"); exit(3); }
+        /* Enable only the feature the reduction probe uses, preserving other test chains. */
+        minmax_features = (VkPhysicalDeviceVulkan12Features){
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES,
+            .pNext = probe_device_features, .samplerFilterMinmax = VK_TRUE};
+    }
+
     const float prio = 1.0f;
     VkDeviceQueueCreateInfo qi[2] = {
         {.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
@@ -2630,7 +2659,7 @@ static void init_vulkan(const char *driver)
     VkDeviceCreateInfo dci = {.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
                               .queueCreateInfoCount = probe_async_upload ? 2 : 1,
                               .pQueueCreateInfos = qi, .pEnabledFeatures = &feats,
-                              .pNext = probe_device_features,
+                              .pNext = probe_filter_minmax ? &minmax_features : probe_device_features,
                               .enabledExtensionCount = probe_device_extension_count,
                               .ppEnabledExtensionNames = probe_device_extensions};
     VKC(vkCreateDevice(phys, &dci, NULL, &dev));

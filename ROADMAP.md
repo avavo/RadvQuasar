@@ -1,9 +1,13 @@
 # Próximos resultados necessários
 
-1. Comparar r8/r9 na mesma cena RE2 DX11/DX12: frame time, picos de compilação, PSS e memória física, com temperatura semelhante.
-2. Validar a política de budget no S24 físico de 8 GB; a revisão usou aparelho de 12 GB.
-3. Capturar estado/shaders dos materiais molhados e plantas; readbacks BC4/BC7 corretos não encerram a falha. Validar BC6H em cubemap/streaming reais.
-4. Capturar o status que precede a assertion Wine vkQueuePresentKHR do amigo.
-5. Ampliar regressão de jogos/CTS antes de declarar conformidade.
+1. Validar jogos/CTS e estabilidade da Paridade; comparar frame time, PSS, picos de compilação e temperatura em cenas equivalentes.
+2. Validar a política de memória no S24 físico de 8 GB; as sondas desta entrega usaram SM-S926B de 12 GB.
+3. Investigar BC4–BC7 nativos com endpoints e seletores variados, controles negativos, valores finitos, código e logs reproduzíveis. O bloco BC4 constante não encerra essa investigação.
+4. Investigar os materiais molhados/plantas e sombras do RE2; readbacks sintéticos corretos não demonstram correção do jogo. Validar HDR BC6H em cubemap/streaming reais.
+5. Capturar o status anterior à assertion Wine de apresentação e testar timing no scanout físico. AImageReader não fornece essa medição.
 
-[Perfil atual](quasar/radv-integration/magellan-940/README.md). Não há meta de 40 FPS comprovada nesta revisão.
+Concluído nesta entrega: perfil Paridade, GPU integrada, família única de quatro
+filas, memória protegida pelo heap Samsung, união das 13 extensões e exportação
+dos 16 BCn, com testes por hash. Min/max em BC4–BC7 permanece desabilitado.
+[Perfil](quasar/radv-integration/magellan-quasar4-parity/README.md)
+· [Estado](docs/current-status.md). Não há meta de FPS comprovada nesta revisão.

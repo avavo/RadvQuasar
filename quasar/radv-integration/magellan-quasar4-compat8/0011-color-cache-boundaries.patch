@@ -1,0 +1,90 @@
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+index 0153f35..2627dfc 100644
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -2164,6 +2164,31 @@ enum {
+    RADV_XCLIPSE_HANG_WA_TS = 1u << 1,
+ };
+ 
++enum {
++   XCLIPSE_CBFLUSH_OFF = 0,
++   XCLIPSE_CBFLUSH_META = 1,
++   XCLIPSE_CBFLUSH_ALL = 2,
++   XCLIPSE_CBFLUSH_END = 3,
++};
++
++static int xclipse_cbflush_policy(void);
++
++static void
++radv_xclipse_color_pass_flush(struct radv_cmd_buffer *cmd_buffer)
++{
++   if (radv_device_physical(radv_cmd_buffer_device(cmd_buffer))->info.xclipse_model != AC_XCLIPSE_940 ||
++       !cmd_buffer->state.render.color_att_count)
++      return;
++
++   if (xclipse_cbflush_policy() != XCLIPSE_CBFLUSH_END)
++      return;
++
++   radeon_begin(cmd_buffer->cs);
++   radeon_event_write(V_028A90_FLUSH_AND_INV_CB_META);
++   radeon_event_write(V_028A90_FLUSH_AND_INV_CB_PIXEL_DATA);
++   radeon_end();
++}
++
+ static unsigned
+ radv_xclipse_hang_wa(const struct radv_physical_device *pdev)
+ {
+@@ -11705,6 +11730,8 @@ radv_cmd_buffer_end_rendering(struct radv_cmd_buffer *cmd_buffer, const VkRender
+    const struct radv_rendering_state *render = &cmd_buffer->state.render;
+    bool need_resolve = false;
+ 
++   radv_xclipse_color_pass_flush(cmd_buffer);
++
+    radv_mark_noncoherent_rb(cmd_buffer);
+ 
+    VkRenderingAttachmentInfo color_atts[MAX_RTS];
+@@ -14961,14 +14988,12 @@ radv_before_taskmesh_draw(struct radv_cmd_buffer *cmd_buffer, const struct radv_
+  *     meta (default) only after RADV's internal draws (clears, blits, resolves)
+  *     off            never (same as the older RADV_XCLIPSE_CBFLUSH_SKIP=1, still honoured)
+  */
+-enum { XCLIPSE_CBFLUSH_OFF = 0, XCLIPSE_CBFLUSH_META = 1, XCLIPSE_CBFLUSH_ALL = 2 };
+-
+ static int
+ xclipse_cbflush_policy(void)
+ {
+    static int cached = -1;
+    if (cached < 0) {
+-      int v = XCLIPSE_CBFLUSH_META;
++      int v = XCLIPSE_CBFLUSH_END;
+       const char *e = getenv("RADV_XCLIPSE_CBFLUSH");
+ #ifdef __ANDROID__
+       char p[PROP_VALUE_MAX] = {0};
+@@ -14978,6 +15003,8 @@ xclipse_cbflush_policy(void)
+       if (e && e[0]) {
+          if (!strcmp(e, "meta") || !strcmp(e, "1"))
+             v = XCLIPSE_CBFLUSH_META;
++         else if (!strcmp(e, "end") || !strcmp(e, "3"))
++            v = XCLIPSE_CBFLUSH_END;
+          else if (!strcmp(e, "off") || !strcmp(e, "0"))
+             v = XCLIPSE_CBFLUSH_OFF;
+          else
+@@ -14985,8 +15012,8 @@ xclipse_cbflush_policy(void)
+       }
+       if (getenv("RADV_XCLIPSE_CBFLUSH_SKIP") != NULL)
+          v = XCLIPSE_CBFLUSH_OFF;
+-      fprintf(stderr, "radv: Xclipse 940 CB flush after draw=%s (RADV_XCLIPSE_CBFLUSH)\n",
+-              v == XCLIPSE_CBFLUSH_ALL ? "all" : v == XCLIPSE_CBFLUSH_META ? "meta" : "off");
++      const char *names[] = {"off", "meta", "all", "end"};
++      fprintf(stderr, "radv: Xclipse 940 CB flush policy=%s (RADV_XCLIPSE_CBFLUSH)\n", names[v]);
+       cached = v;
+    }
+    return cached;
+@@ -15052,7 +15079,7 @@ radv_after_draw(struct radv_cmd_buffer *cmd_buffer)
+     * RADV_XCLIPSE_CBFLUSH=all retains the legacy per-draw workaround. */
+    if (gpu_info->xclipse_model == AC_XCLIPSE_940 &&
+        (xclipse_cbflush_policy() == XCLIPSE_CBFLUSH_ALL ||
+-        (xclipse_cbflush_policy() == XCLIPSE_CBFLUSH_META && cmd_buffer->state.meta.inside_meta_op))) {
++        (xclipse_cbflush_policy() != XCLIPSE_CBFLUSH_OFF && cmd_buffer->state.meta.inside_meta_op))) {
+       radeon_begin(cmd_buffer->cs);
+       radeon_event_write(V_028A90_FLUSH_AND_INV_CB_META);
+       radeon_event_write(V_028A90_FLUSH_AND_INV_CB_PIXEL_DATA);

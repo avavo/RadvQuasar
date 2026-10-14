@@ -1,0 +1,38 @@
+{
+  "utc": "2026-10-13T22:49:23.057246+00:00",
+  "command": [
+    "./mesh-task-probe",
+    "/data/user/0/com.winlator.vanilla/files/quasar-lab/compat6-20261013/vulkan.rgb32-fix.so",
+    ".",
+    "mesh"
+  ],
+  "exit_code": 1,
+  "counters_before": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 1,
+    "GPF_S": 0,
+    "GTO_S": 1,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_stable": false,
+  "driver_sha256": "1d7009720b178a25c6b3eb592a6454404ecb91feb721ebeecbdeca114c4051f8",
+  "_publication": {
+    "original_sha256": "607b5be0c8be434930c4645f5952af5967071ce6d8b3335f785ef5852ff4411f",
+    "original_local_name": "mesh-r2.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

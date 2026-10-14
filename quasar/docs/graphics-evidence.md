@@ -1,5 +1,7 @@
 # Graphics — resumo das provas e limites
 
+Entrega de 14/10: [validação Paridade](../../data/devices/SM-S926B/2026-10-14-parity-final/README.md), com layouts unificados, apresentação e BCn. [Revisão nativa BC1–BC3](../../docs/investigations/bc123-review-20261014.md): 232 pares históricos, oito adicionais no binário entregue. Jogos/CTS não foram revalidados. As matrizes anteriores permanecem delimitadas pelos seus hashes.
+
 Atualizado em 2026-10-04. Este é o índice de continuidade gráfica.
 As 1.926 linhas de rodadas anteriores estão preservadas no
 [histórico integral](../../archive/documentation/module/graphics-evidence-through-2026-10-02.md).

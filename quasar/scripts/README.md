@@ -1,9 +1,13 @@
 # Scripts ativos
 
-Build ativo: `build-magellan.ps1`; aplicação: `apply-magellan-profile.py`; replay: `verify-mesa-series.py --profile magellan`. Perfis anteriores abaixo são históricos.
+Entrega de paridade 14/10: `prepare-quasar4-parity.py`, `build-quasar4-parity.ps1`,
+`build-parity-probes.py`, `summarize-parity-device.py` e `package-quasar4-parity.py`.
+[Perfil, reprodução e limites](../radv-integration/magellan-quasar4-parity/README.md).
+
+Build da entrega: `build-quasar4-parity.ps1`; aplicação: `prepare-quasar4-parity.py`; replay: `verify-mesa-series.py --profile quasar4-parity`. O perfil MAGELLAN isolado continua disponível com seus helpers próprios.
 
 
-Perfil atual: [perf-restored](../../packages/quasar940-adrenotools/perf-restored/README.md),
+Perfil histórico: [perf-restored](../../packages/quasar940-adrenotools/perf-restored/README.md),
 verificar com `verify-mesa-series.py --profile perf-restored`. O empacotador
 assume `perf-restored`: desempenho/identidade mantidos, BCn/ASTC e addons fora.
 Outras variantes permanecem históricas e explícitas. Não executar sondas GPU
@@ -40,6 +44,7 @@ Novos builds usam `quasar/build-*`, ignorados; não sobrescrever sessão antiga.
 | gfx11-disasm.py | Leitura parcial de dumps via tabela ACO GFX11; não oracle de ISA |
 | run-bcn-layer-ab.sh / run-bcn-hardening-matrix.sh | Testes privados via run-as, isolam layer e param em mudança dos contadores GPU completos |
 | compare-bcn-hardening.py | Compara readbacks stock/Quasar; nativos exigem pixels idênticos, não tolerância ampliada do gabarito CPU |
+| review-bc123-device.py | BC1 RGB/RGBA, BC2 e BC3 UNORM/sRGB contra Samsung; verifica hashes, APIs de upload, pixels e alpha por operação num laboratório novo; resultados incompletos/recursos ausentes não viram PASS |
 | prepare-bcn-layer.ps1 | Replay pinado 20a3411 + 0001; 0002 só com `-ExperimentalHardening`, sem instalar |
 | build-geom3-package.ps1 | ICD geom2 + companion BCn opt-in; recusa sobrescrever saída e verifica bytes do ZIP, não é teste GPU nem ativação automática |
 
@@ -58,3 +63,9 @@ não repetir a bateria no visual5 conhecido por travar, nem
 executar com jogos abertos. [Limites](../radv-integration/mesa-26.3-devel/geometry-ngg-only-20261004/README.md).
 Cada addon tem ordem/base própria. [Probes](../tools/README.md),
 [testes](../tests/README.md), [evidência](../../docs/validation-and-evidence.md).
+
+Helpers de captura/instalação datados usam `QUASAR_ADB_SERIAL` em vez de um número de série no fonte. Definir a variável localmente para o aparelho desejado; os logs integrais ficam privados. A publicação usa derivados separados e hashes de origem.
+
+`publish-investigation-evidence.py SESSION` gera os JSON públicos e
+`public/publication.json`, preservando os originais. `--synthetic-logs` exige
+revisão prévia dos logs; não usar para capturas de jogos. [Política e escopo](../../docs/validation-and-evidence.md).

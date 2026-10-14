@@ -1,0 +1,42 @@
+{
+  "utc": "2026-10-13T23:32:30.062584+00:00",
+  "command": [
+    "./astc-ktx-probe8",
+    "loader:/system/lib64/libvulkan.so",
+    ".",
+    "sponza_fabric_diff.ktx",
+    "stock-sponza_fabric_diff-aniso",
+    "srgb",
+    "aniso"
+  ],
+  "diagnostic_environment": {},
+  "exit_code": 0,
+  "counters_before": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_stable": true,
+  "driver_sha256": null,
+  "_publication": {
+    "original_sha256": "6b983fe84891acc1d2d37e3ee1077f585bfe232a38ff7491c5b4e2ce6aac3245",
+    "original_local_name": "stock-sponza_fabric_diff-aniso.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

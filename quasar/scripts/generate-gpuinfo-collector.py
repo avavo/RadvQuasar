@@ -2,6 +2,7 @@ import argparse
 from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
+from gpuinfo_formats import collect_formats
 
 parser = argparse.ArgumentParser()
 parser.add_argument('registry', type=Path)
@@ -212,17 +213,7 @@ for name, stype, feature, exts in extensions:
         code += f'js("{m.findtext("name")}");fputs(",\\\"extension\\\":",out);js("{exts[0]}");fprintf(out,",\\\"supported\\\":%s}}",v.{m.findtext("name")}?"true":"false");\n'
     code += '}\n'
 code += 'fputs("]}",out);\n'
-formats = {}
-for enum in registry.findall('./enums[@name="VkFormat"]/enum'):
-    if enum.get('value') and enum.get('name') != 'VK_FORMAT_MAX_ENUM':
-        formats[int(enum.get('value'), 0)] = enum.get('name')
-for ext in registry.findall('./extensions/extension'):
-    if ext.get('protect') or ext.get('provisional') == 'true':
-        continue
-    for enum in ext.findall('./require/enum[@extends="VkFormat"]'):
-        if enum.get('offset'):
-            number = 1000000000 + (int(enum.get('extnumber') or ext.get('number')) - 1) * 1000 + int(enum.get('offset'))
-            formats[number] = enum.get('name')
+formats = collect_formats(registry)
 code += 'static const VkFormat formats[]={' + ','.join(str(f) for f in sorted(formats)) + '};\n'
 code += r'''
  PFN_vkGetPhysicalDeviceFormatProperties2 format_properties=(PFN_vkGetPhysicalDeviceFormatProperties2)get(instance,"vkGetPhysicalDeviceFormatProperties2");

@@ -1,9 +1,9 @@
 # Documentação Quasar
 
-**Estado vigente: [perf-restored](../packages/quasar940-adrenotools/perf-restored/README.md).**
-Desempenho recolocado, BCn/ASTC 0030–0032 e addons fora, identidade preservada.
-Título do Cuphead limpo em captura e driver confirmado; validação ampla pendente.
-Entradas de pacotes anteriores abaixo preservam o histórico, não a composição atual.
+**Estado vigente: [Quasar v0.2.7 Paridade](current-status.md), 14/10/2026.**
+GPU integrada, quatro filas, proteção Samsung e 13 extensões adicionais;
+BC1–BC7 exportados. [Registro e limites](history/quasar4-parity-20261014.md).
+Entradas datadas abaixo preservam o histórico de versões anteriores.
 
 Este diretório concentra informação vigente e índices. Relatos antigos ficam
 em `archive/documentation/`, separados da leitura do dia a dia.

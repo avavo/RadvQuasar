@@ -1,0 +1,43 @@
+diff --git a/src/vulkan/wrapper/wrapper_physical_device.c b/src/vulkan/wrapper/wrapper_physical_device.c
+--- a/src/vulkan/wrapper/wrapper_physical_device.c
++++ b/src/vulkan/wrapper/wrapper_physical_device.c
+@@ -544,6 +544,13 @@
+    pdevice->dispatch_table.GetPhysicalDeviceProperties2(
+       pdevice->dispatch_handle, pProperties);
+ 
++   /* Preserve actual subgroup capabilities for the Quasar Xclipse 940 ICD.
++    * Other drivers retain the existing compatibility policy. Never fabricate
++    * subgroup flags or modify the caller's pNext chain. */
++   const bool quasar_subgroups =
++      pProperties->properties.vendorID == 0x1002 &&
++      strstr(pProperties->properties.deviceName, "Quasar Xclipse 940") != NULL;
++
+    const char *eng = pdevice->instance->vk.app_info.engine_name;
+    bool is_d3d = eng && (strstr(eng, "DXVK") || strstr(eng, "vkd3d"));
+ 
+@@ -639,8 +646,10 @@
+       {
+          VkPhysicalDeviceVulkan11Properties *vk11_prop =
+               (VkPhysicalDeviceVulkan11Properties *)prop;
+-         vk11_prop->subgroupSupportedOperations = 0;
+-         vk11_prop->subgroupSupportedStages = 0;
++         if (!quasar_subgroups) {
++            vk11_prop->subgroupSupportedOperations = 0;
++            vk11_prop->subgroupSupportedStages = 0;
++         }
+          break;
+       }
+       case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_PROPERTIES:
+@@ -696,8 +705,10 @@
+       {
+          VkPhysicalDeviceSubgroupProperties *subgroup_prop =
+               (VkPhysicalDeviceSubgroupProperties *)prop;
+-         subgroup_prop->supportedOperations = 0;
+-         subgroup_prop->supportedStages = 0;
++         if (!quasar_subgroups) {
++            subgroup_prop->supportedOperations = 0;
++            subgroup_prop->supportedStages = 0;
++         }
+          break;
+       }
+       default:

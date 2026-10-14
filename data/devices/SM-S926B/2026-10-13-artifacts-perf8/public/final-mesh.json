@@ -1,0 +1,47 @@
+{
+  "utc": "2026-10-13T23:46:16.700348+00:00",
+  "command": [
+    "./mesh-task-probe",
+    "/data/user/0/com.winlator.vanilla/files/quasar-lab/artifacts8-20261013/vulkan.compat8.so",
+    ".",
+    "mesh"
+  ],
+  "diagnostic_environment": {},
+  "device_context_before": {
+    "gpu_clock": "0",
+    "gpu_tmu": "33.0"
+  },
+  "device_context_after": {
+    "gpu_clock": "0",
+    "gpu_tmu": "33.0"
+  },
+  "exit_code": 0,
+  "counters_before": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_stable": true,
+  "driver_sha256": "50784836f184f642555f8a7cec668c6c121d81afb803fd5270132053595abfd1",
+  "_publication": {
+    "original_sha256": "eda489c1c9a3a480e8fef1770bff045e6a8af15a016dd1c1151460c2c7283000",
+    "original_local_name": "final-mesh.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

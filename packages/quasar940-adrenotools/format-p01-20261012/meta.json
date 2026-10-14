@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar P0 P1 RGB8 MAGELLAN",
+  "description": "Xclipse 940: auditoria de formatos, correcao de host image copy e fallback RGB8 UNORM 2D sampled/transfer. Sondas ICD e Wrapper validadas; CTS, jogos e desempenho pendentes.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.6-format-p01-20261012",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

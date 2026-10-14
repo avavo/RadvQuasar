@@ -1,0 +1,12 @@
+{
+  "status": "ZIP_COPIED_DRIVER_SELECTED",
+  "container": 1,
+  "previous_version": "Quasar 4 Throughput 2",
+  "selected_version": "Quasar 4 Throughput 3",
+  "phone_zip": "/sdcard/Download/Quasar-v0.2.6-quasar4-throughput3-AdrenoTools.zip",
+  "zip_sha256": "cfa2b5eae00b1f6ef161c7742cd67977372db8edf41ce279d968321c3806de71",
+  "driver_sha256": "85ef8f1350eac1c3805cda00505a22e10d4d08562fc35b944d4538d11855fc12",
+  "container_backup": "files/imagefs/home/xuser-1/.container.quasar-before-throughput-1791839087",
+  "config_only_change": "graphicsDriverConfig.version",
+  "game_fps_measured": false
+}

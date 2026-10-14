@@ -1,0 +1,41 @@
+{
+  "utc": "2026-10-13T23:03:36.445213+00:00",
+  "command": [
+    "./astc-ktx-probe",
+    "/data/user/0/com.winlator.vanilla/files/quasar-lab/compat6-20261013/vulkan.compat6-r2.so",
+    ".",
+    "sponza_curtain_diff.ktx",
+    "curtain-r2-aniso",
+    "srgb",
+    "aniso"
+  ],
+  "exit_code": 0,
+  "counters_before": {
+    "GHG_S": 2,
+    "GPF_S": 0,
+    "GTO_S": 2,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 2,
+    "GPF_S": 0,
+    "GTO_S": 2,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_stable": true,
+  "driver_sha256": "ff2d1710052fbab7f853ee79bc4856137cd5159e2840c609b9d4f1826c39cc82",
+  "_publication": {
+    "original_sha256": "5312d8994e3d3e67b01a355413995144cc375b9b92a90e3930a435cb969a4ecb",
+    "original_local_name": "astc-r2-aniso.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

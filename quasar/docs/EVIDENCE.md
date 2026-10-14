@@ -1,5 +1,7 @@
 # Hardware evidence
 
+Em 14/10, o bloco externo BC4 com endpoints `80/80` e seletores zero foi invalidado como prova de decodificação nativa. O silício permanece inconclusivo para BC4–BC7. [Provas e limites da entrega](../radv-integration/magellan-quasar4-parity/README.md); exportação Vulkan usa computação na GPU para esses formatos.
+
 O alvo atual é SM-S926B (`e2s`), firmware `S926BXXSHDZH3`, Xclipse 940 /
 Exynos 2400. A consulta SGPU registra `device=0x73a0`,
 `chip_rev=0x02600200`, família 147 e `/dev/dri/renderD128`.

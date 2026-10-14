@@ -1,0 +1,21 @@
+{
+  "policy": "Separate sanitized derivatives; raw laboratory artifacts remain local",
+  "session": "2026-10-14-parity",
+  "entries": [
+    {
+      "path": "gfx4.json",
+      "original_sha256": "7a4120f45dc98be943d510b6efd0bbad288a357c857b12f7c4e62f399b8aff64",
+      "derivative_sha256": "4eb4c38cba43f4e11aed49cb1cd040115432751f45232c48e1a58c57144f913d"
+    },
+    {
+      "path": "protected-interrupted.json",
+      "original_sha256": "11354d3a9b3dbb921b1e805f2ecc6214a1d171fb7a0eddedb6365083ce4117fa",
+      "derivative_sha256": "a761345826f550d1b8d36d569bf9989f58dc098d2d687c70474d134e7c0401d7"
+    },
+    {
+      "path": "STOP_GPU_FAULT.json",
+      "original_sha256": "11354d3a9b3dbb921b1e805f2ecc6214a1d171fb7a0eddedb6365083ce4117fa",
+      "derivative_sha256": "d8cc035d0ab839de883478f603f4fcdcae78689e7cf72e8639cdcf4d5f9d5943"
+    }
+  ]
+}

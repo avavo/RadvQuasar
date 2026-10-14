@@ -92,6 +92,7 @@ static VkPipeline class_pipeline(const char *name, VkRenderPass rp)
     return pipe_new(&pd);
 }
 
+#ifndef QUASAR_ALU_NO_MAIN
 int main(int argc, char **argv)
 {
     if (argc < 3 || argc > 4) {
@@ -158,3 +159,4 @@ int main(int argc, char **argv)
     printf("alu_bench=DONE gpu_tested=1 game_tested=0\n");
     return 0;
 }
+#endif

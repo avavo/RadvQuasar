@@ -1,0 +1,151 @@
+diff --git a/src/amd/vulkan/radv_gpa.c b/src/amd/vulkan/radv_gpa.c
+index ad6c415..b88941f 100644
+--- a/src/amd/vulkan/radv_gpa.c
++++ b/src/amd/vulkan/radv_gpa.c
+@@ -33,6 +33,7 @@ struct radv_gpa_session {
+    struct radv_gpa_session *source;
+    struct radv_gpa_sample *samples, **tail;
+    uint32_t sample_count;
++   uint32_t record_count, next_sample;
+    VkQueryPool completion;
+    bool begun, ended;
+ };
+@@ -91,13 +92,16 @@ radv_CreateGpaSessionAMD(VkDevice _device, const VkGpaSessionCreateInfoAMD *info
+    session->source = radv_gpa_session_from_handle(info->secondaryCopySource);
+    VkResult result = gpa_pool(device, GPA_VIEWS, &session->completion);
+    if (result == VK_SUCCESS && session->source) {
+-      for (struct radv_gpa_sample *src = session->source->samples; src; src = src->next) {
++      unsigned copied = 0;
++      for (struct radv_gpa_sample *src = session->source->samples;
++           src && copied < session->source->record_count; src = src->next, copied++) {
+          struct radv_gpa_sample *sample;
+          result = gpa_add_sample(device, session, &sample);
+          if (result != VK_SUCCESS) break;
+          sample->post_stage = src->post_stage;
+          sample->flush = src->flush;
+       }
++      session->record_count = copied;
+    }
+    if (result != VK_SUCCESS) {
+       gpa_clear_samples(device, session);
+@@ -128,6 +132,7 @@ radv_CmdBeginGpaSessionAMD(VkCommandBuffer cb, VkGpaSessionAMD handle)
+    VK_FROM_HANDLE(radv_gpa_session, session, handle);
+    if (session->begun || session->ended) return VK_ERROR_VALIDATION_FAILED;
+    session->begun = true;
++   session->next_sample = session->record_count = 0;
+    radv_CmdResetQueryPool(cb, session->completion, 0, GPA_VIEWS);
+    return VK_SUCCESS;
+ }
+@@ -158,12 +163,16 @@ radv_CmdBeginGpaSampleAMD(VkCommandBuffer cb, VkGpaSessionAMD handle,
+    VK_FROM_HANDLE(radv_gpa_session, session, handle);
+    if (!session->begun || session->ended || info->sampleType != VK_GPA_SAMPLE_TYPE_TIMING_AMD)
+       return VK_ERROR_VALIDATION_FAILED;
+-   struct radv_gpa_sample *sample;
+-   VkResult result = gpa_add_sample(radv_cmd_buffer_device(cmd), session, &sample);
+-   if (result != VK_SUCCESS) return result;
++   struct radv_gpa_sample *sample = session->samples;
++   for (unsigned i=0; sample && i<session->next_sample; i++) sample=sample->next;
++   if (!sample) {
++      VkResult result = gpa_add_sample(radv_cmd_buffer_device(cmd), session, &sample);
++      if (result != VK_SUCCESS) return result;
++   }
+    sample->post_stage = info->timingPostSample;
+    sample->flush = info->cacheFlushOnCounterCollection;
+-   *id = session->sample_count - 1;
++   *id = session->next_sample++;
++   session->record_count = session->next_sample;
+    radv_CmdResetQueryPool(cb, sample->pool, 0, 2 * GPA_VIEWS);
+    if (sample->flush) gpa_flush(cb);
+    radv_CmdWriteTimestamp2(cb, info->timingPreSample, sample->pool, 0);
+@@ -192,7 +201,6 @@ VKAPI_ATTR VkResult VKAPI_CALL
+ radv_GetGpaSessionStatusAMD(VkDevice device, VkGpaSessionAMD handle)
+ {
+    VK_FROM_HANDLE(radv_gpa_session, session, handle);
+-   if (!session->ended) return VK_NOT_READY;
+    uint64_t timestamp;
+    return radv_GetQueryPoolResults(device, session->completion, 0, 1, sizeof(timestamp), &timestamp,
+                                    sizeof(timestamp), VK_QUERY_RESULT_64_BIT);
+@@ -204,7 +212,7 @@ radv_GetGpaSessionResultsAMD(VkDevice device, VkGpaSessionAMD handle, uint32_t i
+ {
+    VK_FROM_HANDLE(radv_gpa_session, session, handle);
+    struct radv_gpa_sample *sample = gpa_sample(session, id);
+-   if (!sample) return VK_ERROR_VALIDATION_FAILED;
++   if (!sample || id >= session->record_count) return VK_ERROR_VALIDATION_FAILED;
+    if (!data) { *size = 2 * sizeof(uint64_t); return VK_SUCCESS; }
+    if (*size < 2 * sizeof(uint64_t)) { *size = 0; return VK_INCOMPLETE; }
+    VkResult result = radv_GetGpaSessionStatusAMD(device, handle);
+@@ -227,9 +235,11 @@ radv_ResetGpaSessionAMD(VkDevice _device, VkGpaSessionAMD handle)
+    VK_FROM_HANDLE(radv_device, device, _device);
+    VK_FROM_HANDLE(radv_gpa_session, session, handle);
+    radv_ResetQueryPool(_device, session->completion, 0, GPA_VIEWS);
+-   if (!session->source) gpa_clear_samples(device, session);
+-   else for (struct radv_gpa_sample *sample = session->samples; sample; sample = sample->next)
++   /* Recorded command buffers retain query-pool addresses across a GPA reset.
++    * Reset the backing storage in place instead of freeing those addresses. */
++   for (struct radv_gpa_sample *sample = session->samples; sample; sample = sample->next)
+       radv_ResetQueryPool(_device, sample->pool, 0, 2 * GPA_VIEWS);
++   session->next_sample = 0;
+    session->begun = session->ended = false;
+    return VK_SUCCESS;
+ }
+diff --git a/src/amd/vulkan/radv_image.c b/src/amd/vulkan/radv_image.c
+index 7df0344..f88c74d 100644
+--- a/src/amd/vulkan/radv_image.c
++++ b/src/amd/vulkan/radv_image.c
+@@ -1325,6 +1325,15 @@ radv_image_create_layout(struct radv_device *device, struct radv_image_create_in
+          image->planes[plane].surface.flags |= RADEON_SURF_DISABLE_DCC | RADEON_SURF_NO_FMASK | RADEON_SURF_NO_HTILE;
+       }
+ 
++      /* The Xclipse CP still uses the pre-GFX11 layout-dependent metadata
++       * paths. When unifiedImageLayouts is enabled, give ordinary images one
++       * metadata-free representation for GENERAL and the optimal layouts.
++       * DRM modifiers carry an explicit representation that must be preserved. */
++      if (pdev->info.xclipse_model == AC_XCLIPSE_940 && device->vk.enabled_features.unifiedImageLayouts &&
++          image->vk.tiling != VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT) {
++         image->planes[plane].surface.flags |= RADEON_SURF_DISABLE_DCC | RADEON_SURF_NO_FMASK | RADEON_SURF_NO_HTILE;
++      }
++
+       if (radv_xclipse_compact_bc7(pdev, image, plane))
+          image->planes[plane].surface.flags |= RADEON_SURF_PREFER_4K_ALIGNMENT;
+ 
+@@ -1819,7 +1828,8 @@ radv_layout_can_fast_clear(const struct radv_device *device, const struct radv_i
+    if (image->support_comp_to_single && (pdev->info.gfx_level >= GFX11 || image->vk.samples == 1))
+       return true;
+ 
+-   if (layout != VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL && layout != VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL)
++   if (layout != VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL && layout != VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL &&
++       !(layout == VK_IMAGE_LAYOUT_GENERAL && device->vk.enabled_features.unifiedImageLayouts))
+       return false;
+ 
+    /* Exclusive images with CMASK or DCC can always be fast-cleared on the gfx queue. Concurrent
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index 30559c9..ad0a401 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -1377,7 +1377,7 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device
+ #endif
+       .KHR_synchronization2 = true,
+       .KHR_timeline_semaphore = pdev->info.has_timeline_syncobj,
+-      .KHR_unified_image_layouts = pdev->info.gfx_level >= GFX11,
++      .KHR_unified_image_layouts = pdev->info.gfx_level >= GFX11 || pdev->info.xclipse_model == AC_XCLIPSE_940,
+       .KHR_uniform_buffer_standard_layout = true,
+       .KHR_variable_pointers = true,
+       .KHR_vertex_attribute_divisor = true,
+@@ -2210,7 +2210,7 @@ radv_physical_device_get_features(const struct radv_physical_device *pdev, struc
+ 
+       /* VK_KHR_unified_layouts */
+       .unifiedImageLayouts = true,
+-      .unifiedImageLayoutsVideo = true,
++      .unifiedImageLayoutsVideo = pdev->info.xclipse_model != AC_XCLIPSE_940,
+ 
+       /* VK_EXT_shader_float8 */
+       .shaderFloat8 = true,
+@@ -3397,7 +3397,7 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
+    memcpy(&pdev->info, &winsys_info.base, sizeof(pdev->info));
+ #if DETECT_OS_ANDROID
+    if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
+-       debug_get_bool_option("RADV_XCLIPSE_SECURE_HEAP", false)) {
++       debug_get_bool_option("RADV_XCLIPSE_SECURE_HEAP", true)) {
+       int secure_fd = open("/dev/dma_heap/system-secure-gpu_buffer-secure", O_RDONLY | O_CLOEXEC);
+       pdev->xclipse_secure_heap = secure_fd >= 0;
+       if (secure_fd >= 0)

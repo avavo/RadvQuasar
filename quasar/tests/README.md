@@ -1,6 +1,8 @@
 # Testes ativos e auditorias
 
-Perfil atual: [perf-restored](../../packages/quasar940-adrenotools/perf-restored/README.md).
+Entrega atual: [Paridade](../radv-integration/magellan-quasar4-parity/README.md), com [resultados por hash](../../data/devices/SM-S926B/2026-10-14-parity-final/README.md). A bateria nativa anterior de 232 pares e os oito pares finais têm hashes distintos. Dois controles de min/max são SKIP, não PASS.
+
+Perfil histórico: [perf-restored](../../packages/quasar940-adrenotools/perf-restored/README.md).
 0033–0039 recolocados; contratos 0030–0032/addons abaixo continuam históricos.
 `test_rollback_profile.py` verifica a série ativa não contígua, defaults,
 retirada de BCn/ASTC e preservação dos resultados históricos do rollback.
@@ -21,6 +23,7 @@ Testes host não provam correção visual no Cuphead.
 | test_bcn_0030.py / test_bcn_0031.py | Roteamento/extent/planos, default 940, chave de especialização, estatísticas e LUT opcional; checks host, não prova GPU |
 | test_bcn_0032.py / astc_pack_host.cpp / astc_policy_host.c | Opt-in/carriers, funções reais de rota/swizzle e packer compartilhado com oráculo Arm independente; qualidade reportada separadamente, não teste GPU |
 | test_bcn_capability_regression.py | Recusa de diferenças em células antigas, CAP inesperada ou readback truncado; não flexibiliza o oracle dos formatos novos |
+| test_bc123_review.py | Rejeita driver/referência incorretos, guards, readbacks incompletos e alpha inválido; permite alpha interpolado ou swizzle somente nas operações que o alteram |
 | test_geom8_perf1_package.py | Metadados/escopo e addon de uma linha; estabilidade de jogo continua não comprovada |
 | test_capture_block.c | Três controles do interposer com fd=-1; verifica recusa de CS opt-in e passthrough padrão, sem GPU |
 | test_diag_blob.c / test_memsync_capture_paths.py | Gravação binária/checkpoint sem GPU; controle de caminhos/tamanhos privados do coletor, não prova de captura de TDR |

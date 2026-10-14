@@ -1,0 +1,20 @@
+{
+  "utc": "2026-10-14T11:14:00.394580+00:00",
+  "status": "CONNECTION_LOST_DURING_PROTECTED_SUBMISSION",
+  "driver_sha256": "69a2136148c7b50706b7329e366dcea064e24c12b4170fe833b5b29e6cdcdadc",
+  "test": "vk-parity-probe protected",
+  "phone_returned_with_uptime_seconds": 88.83,
+  "boot_reason": "reboot",
+  "protected_execution_validated": false,
+  "cause": "awaiting user context; reboot observed, exact fault not captured",
+  "_publication": {
+    "original_sha256": "11354d3a9b3dbb921b1e805f2ecc6214a1d171fb7a0eddedb6365083ce4117fa",
+    "original_local_name": "protected-interrupted.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

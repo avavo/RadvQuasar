@@ -1,0 +1,1275 @@
+diff --git a/src/amd/vulkan/meson.build b/src/amd/vulkan/meson.build
+index 6275028..495f44f 100644
+--- a/src/amd/vulkan/meson.build
++++ b/src/amd/vulkan/meson.build
+@@ -88,6 +88,7 @@ libradv_files = files(
+   'meta/radv_meta_dcc_retile.c',
+   'meta/radv_meta_decompress.c',
+   'meta/radv_meta_etc_decode.c',
++  'meta/radv_meta_pvrtc_decode.c',
+   'meta/radv_meta_fast_clear.c',
+   'meta/radv_meta_fmask_copy.c',
+   'meta/radv_meta_fmask_expand.c',
+@@ -263,6 +264,15 @@ foreach v : [['unorm8', 'BC_OUT_UNORM8'], ['snorm8', 'BC_OUT_SNORM8'], ['f16', '
+ endforeach
+ libradv_files += radv_bc_decoder_spv
+ 
++libradv_files += custom_target(
++  'pvrtc1_decoder_spv.h',
++  input : files('meta/pvrtc1_decoder.comp'),
++  output : 'pvrtc1_decoder_spv.h',
++  command : [prog_glslang, '-V', '-S', 'comp', '-x', '-o', '@OUTPUT@', '@INPUT@',
++             glslang_quiet, glslang_depfile],
++  depfile : 'pvrtc1_decoder_spv.h.d',
++)
++
+ radv_deps = []
+ radv_flags = cc.get_supported_arguments(['-Wimplicit-fallthrough', '-Wshadow'])
+ radv_include_dirs = [
+diff --git a/src/amd/vulkan/meta/pvrtc1_decode.LICENSE b/src/amd/vulkan/meta/pvrtc1_decode.LICENSE
+new file mode 100644
+index 0000000..6410c3f
+--- /dev/null
++++ b/src/amd/vulkan/meta/pvrtc1_decode.LICENSE
+@@ -0,0 +1,22 @@
++The MIT License (MIT)
++Copyright (c) Imagination Technologies Ltd.
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in
++all copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
++THE SOFTWARE.
++
++
+diff --git a/src/amd/vulkan/meta/pvrtc1_decode.glslinc b/src/amd/vulkan/meta/pvrtc1_decode.glslinc
+new file mode 100644
+index 0000000..f363330
+--- /dev/null
++++ b/src/amd/vulkan/meta/pvrtc1_decode.glslinc
+@@ -0,0 +1,108 @@
++ivec4 pvrtc_color_a(uint bits)
++{
++   if ((bits & 0x8000u) != 0u)
++      return ivec4((bits & 0x7c00u) >> 10, (bits & 0x3e0u) >> 5,
++                   (bits & 0x1eu) | ((bits & 0x1eu) >> 4), 15);
++   return ivec4(((bits & 0xf00u) >> 7) | ((bits & 0xf00u) >> 11),
++                ((bits & 0xf0u) >> 3) | ((bits & 0xf0u) >> 7),
++                ((bits & 0xeu) << 1) | ((bits & 0xeu) >> 2), (bits & 0x7000u) >> 11);
++}
++
++ivec4 pvrtc_color_b(uint bits)
++{
++   if ((bits & 0x80000000u) != 0u)
++      return ivec4((bits & 0x7c000000u) >> 26, (bits & 0x3e00000u) >> 21,
++                   (bits & 0x1f0000u) >> 16, 15);
++   return ivec4(((bits & 0xf000000u) >> 23) | ((bits & 0xf000000u) >> 27),
++                ((bits & 0xf00000u) >> 19) | ((bits & 0xf00000u) >> 23),
++                ((bits & 0xf0000u) >> 15) | ((bits & 0xf0000u) >> 19), (bits & 0x70000000u) >> 27);
++}
++
++uint pvrtc_morton(int x, int y, int nx, int ny)
++{
++   uint min_dim = uint(min(nx, ny));
++   uint result = 0u;
++   uint shift = 0u;
++   for (uint mask = 1u; mask < min_dim; mask <<= 1) {
++      result |= ((uint(y) & mask) | ((uint(x) & mask) << 1)) << shift;
++      ++shift;
++   }
++   result |= ((uint(x) | uint(y)) >> shift) << (2u * shift);
++   return result;
++}
++
++int pvrtc_weight(int code)
++{
++   return code == 0 ? 0 : code == 1 ? 3 : code == 2 ? 5 : 8;
++}
++
++int pvrtc_stored_weight(int x, int y, int nx, int ny)
++{
++   x = (x + nx * 8) % (nx * 8);
++   y = (y + ny * 4) % (ny * 4);
++   uvec2 word = pvrtc_word_at(x / 8, y / 4, nx, ny);
++   uint bits = word.x;
++   int xx = x % 8, yy = y % 4;
++   if ((word.y & 1u) == 0u)
++      return ((bits >> uint(yy * 8 + xx)) & 1u) == 0u ? 0 : 8;
++   if ((bits & 1u) != 0u)
++      bits = (bits & ~(1u << 20)) | (((bits >> 21) & 1u) << 20);
++   bits = (bits & ~1u) | ((bits >> 1) & 1u);
++   return pvrtc_weight(int((bits >> uint(2 * ((yy * 8 + xx) / 2))) & 3u));
++}
++
++int pvrtc_modulation(int x, int y, int nx, int ny, int bpp)
++{
++   int ww = bpp == 2 ? 8 : 4;
++   uvec2 word = pvrtc_word_at(x / ww, y / 4, nx, ny);
++   if (bpp == 4) {
++      int code = int((word.x >> uint(2 * ((y % 4) * 4 + x % 4))) & 3u);
++      if ((word.y & 1u) == 0u)
++         return pvrtc_weight(code);
++      return code == 0 ? 0 : code == 1 ? 4 : code == 2 ? 14 : 8;
++   }
++   if ((word.y & 1u) == 0u || ((x ^ y) & 1) == 0)
++      return pvrtc_stored_weight(x, y, nx, ny);
++   int mode = (word.x & 1u) == 0u ? 1 : (word.x & (1u << 20)) == 0u ? 2 : 3;
++   int sum = 0;
++   if (mode != 3)
++      sum += pvrtc_stored_weight(x - 1, y, nx, ny) + pvrtc_stored_weight(x + 1, y, nx, ny);
++   if (mode != 2)
++      sum += pvrtc_stored_weight(x, y - 1, nx, ny) + pvrtc_stored_weight(x, y + 1, nx, ny);
++   return mode == 1 ? (sum + 2) / 4 : (sum + 1) / 2;
++}
++
++ivec4 pvrtc_interpolate(ivec4 p, ivec4 q, ivec4 r, ivec4 s, int x, int y, int ww)
++{
++   ivec4 value = p * ((ww - x) * (4 - y)) + q * (x * (4 - y)) +
++                 r * ((ww - x) * y) + s * (x * y);
++   int rgb_shift = ww == 8 ? 7 : 6;
++   int rgb_low = ww == 8 ? 2 : 1;
++   int alpha_shift = ww == 8 ? 5 : 4;
++   int alpha_low = ww == 8 ? 1 : 0;
++   return ivec4((value.x >> rgb_shift) + (value.x >> rgb_low),
++                (value.y >> rgb_shift) + (value.y >> rgb_low),
++                (value.z >> rgb_shift) + (value.z >> rgb_low),
++                (value.w >> alpha_shift) + (value.w >> alpha_low));
++}
++
++ivec4 pvrtc_decode_pixel(int x, int y, int nx, int ny, int bpp)
++{
++   int ww = bpp == 2 ? 8 : 4;
++   int wx = ((x + ww / 2) / ww + nx - 1) % nx;
++   int wy = ((y + 2) / 4 + ny - 1) % ny;
++   uint p = pvrtc_word_at(wx, wy, nx, ny).y;
++   uint q = pvrtc_word_at((wx + 1) % nx, wy, nx, ny).y;
++   uint r = pvrtc_word_at(wx, (wy + 1) % ny, nx, ny).y;
++   uint s = pvrtc_word_at((wx + 1) % nx, (wy + 1) % ny, nx, ny).y;
++   int xx = (x + ww / 2) % ww, yy = (y + 2) % 4;
++   ivec4 a = pvrtc_interpolate(pvrtc_color_a(p), pvrtc_color_a(q), pvrtc_color_a(r), pvrtc_color_a(s), xx, yy, ww);
++   ivec4 b = pvrtc_interpolate(pvrtc_color_b(p), pvrtc_color_b(q), pvrtc_color_b(r), pvrtc_color_b(s), xx, yy, ww);
++   int modulation = pvrtc_modulation(x, y, nx, ny, bpp);
++   bool punch = modulation > 10;
++   modulation -= punch ? 10 : 0;
++   ivec4 color = (a * (8 - modulation) + b * modulation) / 8;
++   if (punch)
++      color.w = 0;
++   return color;
++}
+diff --git a/src/amd/vulkan/meta/pvrtc1_decoder.comp b/src/amd/vulkan/meta/pvrtc1_decoder.comp
+new file mode 100644
+index 0000000..7091cd7
+--- /dev/null
++++ b/src/amd/vulkan/meta/pvrtc1_decoder.comp
+@@ -0,0 +1,20 @@
++#version 450
++#extension GL_GOOGLE_include_directive : require
++layout(local_size_x=8,local_size_y=8) in;
++layout(set=0,binding=0,std430) readonly buffer Input { uvec2 words[]; } source_data;
++layout(set=0,binding=1,rgba8) uniform writeonly image2D output_image;
++layout(push_constant) uniform Params { int nx,ny,width,height,bpp; } params;
++uvec2 pvrtc_word_at(int x,int y,int nx,int ny);
++#include "pvrtc1_decode.glslinc"
++uvec2 pvrtc_word_at(int x,int y,int nx,int ny)
++{
++   return source_data.words[pvrtc_morton(x,y,nx,ny)];
++}
++void main()
++{
++   ivec2 pixel=ivec2(gl_GlobalInvocationID.xy);
++   if(pixel.x>=params.width||pixel.y>=params.height)
++      return;
++   ivec4 color=pvrtc_decode_pixel(pixel.x,pixel.y,params.nx,params.ny,params.bpp);
++   imageStore(output_image,pixel,vec4(color)/255.0);
++}
+diff --git a/src/amd/vulkan/meta/radv_meta.h b/src/amd/vulkan/meta/radv_meta.h
+index 36b96b8..1f5fcc6 100644
+--- a/src/amd/vulkan/meta/radv_meta.h
++++ b/src/amd/vulkan/meta/radv_meta.h
+@@ -110,6 +110,8 @@ enum radv_meta_object_key_type {
+    RADV_META_OBJECT_KEY_BVH_ENCODE_TRIANGLES_GFX12,
+    RADV_META_OBJECT_KEY_BVH_UPDATE,
+    RADV_META_OBJECT_KEY_BVH_HEADER,
++   RADV_META_OBJECT_KEY_PVRTC1_DECODE,
++   RADV_META_OBJECT_KEY_XCLIPSE_MESH_INDIRECT,
+ };
+ 
+ VkResult radv_device_init_meta(struct radv_device *device);
+@@ -350,6 +352,11 @@ void radv_update_memory(struct radv_cmd_buffer *cmd_buffer, uint64_t va, uint64_
+ 
+ void radv_meta_decode_bc(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image, VkImageLayout layout,
+                          const VkImageSubresourceLayers *subresource, VkOffset3D offset, VkExtent3D extent);
++void radv_meta_decode_pvrtc1(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
++                           const VkImageSubresourceLayers *subresource);
++void radv_meta_copy_pvrtc1_memory(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
++                                const VkDeviceMemoryImageCopyKHR *region, VkAddressCopyFlagsKHR flags,
++                                bool to_image);
+ /* Call once after a run of radv_meta_decode_bc() calls. n_regions feeds the [BCREGIONS] log. */
+ void radv_meta_decode_bc_flush(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image, uint32_t n_regions);
+ void radv_device_finish_meta_xclipse_bc(struct radv_device *device);
+diff --git a/src/amd/vulkan/meta/radv_meta_bufimage.c b/src/amd/vulkan/meta/radv_meta_bufimage.c
+index fcdeea1..84c5788 100644
+--- a/src/amd/vulkan/meta/radv_meta_bufimage.c
++++ b/src/amd/vulkan/meta/radv_meta_bufimage.c
+@@ -73,7 +73,7 @@ get_itob_pipeline(struct radv_device *device, const struct radv_image *image, Vk
+    memset(&key, 0, sizeof(key));
+    key.type = RADV_META_OBJECT_KEY_COPY_IMAGE_TO_BUFFER;
+    key.is_3d = is_3d;
+-   key.rgb8 = radv_xclipse_rgb8_format(radv_device_physical(device), image->vk.format);
++   key.rgb8 = radv_xclipse_rgb_image(radv_device_physical(device), &image->vk);
+ 
+    VkPipeline pipeline_from_cache = vk_meta_lookup_pipeline(&device->meta_state.device, &key, sizeof(key));
+    if (pipeline_from_cache != VK_NULL_HANDLE) {
+@@ -156,7 +156,7 @@ get_btoi_pipeline(struct radv_device *device, const struct radv_image *image, Vk
+    memset(&key, 0, sizeof(key));
+    key.type = RADV_META_OBJECT_KEY_COPY_BUFFER_TO_IMAGE;
+    key.is_3d = is_3d;
+-   key.rgb8 = radv_xclipse_rgb8_format(radv_device_physical(device), image->vk.format);
++   key.rgb8 = radv_xclipse_rgb_image(radv_device_physical(device), &image->vk);
+ 
+    VkPipeline pipeline_from_cache = vk_meta_lookup_pipeline(&device->meta_state.device, &key, sizeof(key));
+    if (pipeline_from_cache != VK_NULL_HANDLE) {
+@@ -611,7 +611,8 @@ radv_meta_buffer_to_image_cs(struct radv_cmd_buffer *cmd_buffer, struct radv_met
+    VkPipeline pipeline;
+    VkResult result;
+ 
+-   if (vk_format_is_96bit(dst->image->vk.format)) {
++   if (vk_format_is_96bit(dst->image->vk.format) &&
++       !radv_xclipse_rgb_image(radv_device_physical(device), &dst->image->vk)) {
+       src->format = radv_meta_get_96bit_channel_format(src->format);
+       dst->format = src->format;
+       texel_scale = 3;
+diff --git a/src/amd/vulkan/meta/radv_meta_clear.c b/src/amd/vulkan/meta/radv_meta_clear.c
+index d9d62c2..33a1657 100644
+--- a/src/amd/vulkan/meta/radv_meta_clear.c
++++ b/src/amd/vulkan/meta/radv_meta_clear.c
+@@ -1826,7 +1826,7 @@ radv_cmd_clear_image(struct radv_cmd_buffer *cmd_buffer, struct radv_image *imag
+    else
+       internal_clear_value.depthStencil = clear_value->depthStencil;
+ 
+-   if (radv_xclipse_rgb8_format(pdev, format)) {
++   if (radv_xclipse_rgb_image(pdev, &image->vk)) {
+       format = radv_xclipse_rgb8_backing_format(format);
+       if (vk_format_is_int(format))
+          internal_clear_value.color.uint32[3] = 1;
+diff --git a/src/amd/vulkan/meta/radv_meta_copy.c b/src/amd/vulkan/meta/radv_meta_copy.c
+index 2c86ae8..bd919b0 100644
+--- a/src/amd/vulkan/meta/radv_meta_copy.c
++++ b/src/amd/vulkan/meta/radv_meta_copy.c
+@@ -298,8 +298,8 @@ gfx_or_compute_copy_memory_to_image(struct radv_cmd_buffer *cmd_buffer, VkAddres
+       .pitch = buf_layout.row_stride_B / buf_layout.element_size_B,
+       .copy_flags = src_copy_flags,
+    };
+-   if (radv_xclipse_rgb8_format(pdev, image->vk.format))
+-      buf_bsurf.format = vk_format_for_size(radv_xclipse_rgb_component_bytes(image->vk.format));
++   if (radv_xclipse_rgb_image(pdev, &image->vk))
++      buf_bsurf.format = radv_xclipse_rgb_component_format(image->vk.format);
+ 
+    if (image->vk.image_type == VK_IMAGE_TYPE_3D)
+       img_bsurf.layer = img_offset_el.z;
+@@ -371,7 +371,9 @@ radv_CmdCopyBufferToImage2(VkCommandBuffer commandBuffer, const VkCopyBufferToIm
+          .imageExtent = region->imageExtent,
+       };
+ 
+-      if (cmd_buffer->qf == RADV_QUEUE_TRANSFER) {
++      if (radv_xclipse_pvrtc1_format(pdev, dst_image->vk.format)) {
++         radv_meta_copy_pvrtc1_memory(cmd_buffer, dst_image, &copy, src_copy_flags, true);
++      } else if (cmd_buffer->qf == RADV_QUEUE_TRANSFER) {
+          transfer_copy_memory_image(cmd_buffer, src_copy_flags, dst_image, &copy, true);
+       } else {
+          const bool use_compute = cmd_buffer->qf == RADV_QUEUE_COMPUTE || !radv_image_is_renderable(dst_image) ||
+@@ -439,7 +441,9 @@ radv_CmdCopyMemoryToImageKHR(VkCommandBuffer commandBuffer, const VkCopyDeviceMe
+ 
+       VkAddressCopyFlagsKHR copy_flags = radv_get_copy_flags_from_command_flags(region->addressFlags);
+ 
+-      if (cmd_buffer->qf == RADV_QUEUE_TRANSFER) {
++      if (radv_xclipse_pvrtc1_format(pdev, dst_image->vk.format)) {
++         radv_meta_copy_pvrtc1_memory(cmd_buffer, dst_image, region, copy_flags, true);
++      } else if (cmd_buffer->qf == RADV_QUEUE_TRANSFER) {
+          transfer_copy_memory_image(cmd_buffer, copy_flags, dst_image, region, true);
+       } else {
+          const bool use_compute = cmd_buffer->qf == RADV_QUEUE_COMPUTE || !radv_image_is_renderable(dst_image) ||
+@@ -545,9 +549,9 @@ compute_copy_image_to_memory(struct radv_cmd_buffer *cmd_buffer, VkAddressCopyFl
+       .pitch = buf_extent_el.width,
+       .copy_flags = dst_copy_flags,
+    };
+-   const bool rgb8 = radv_xclipse_rgb8_format(pdev, image->vk.format);
++   const bool rgb8 = radv_xclipse_rgb_image(pdev, &image->vk);
+    if (rgb8)
+-      buf_info.format = vk_format_for_size(radv_xclipse_rgb_component_bytes(image->vk.format));
++      buf_info.format = radv_xclipse_rgb_component_format(image->vk.format);
+ 
+    if (image->vk.image_type == VK_IMAGE_TYPE_3D)
+       img_info.layer = img_offset_el.z;
+@@ -605,7 +609,9 @@ radv_CmdCopyImageToBuffer2(VkCommandBuffer commandBuffer, const VkCopyImageToBuf
+          .imageExtent = region->imageExtent,
+       };
+ 
+-      if (cmd_buffer->qf == RADV_QUEUE_TRANSFER) {
++      if (radv_xclipse_pvrtc1_format(radv_device_physical(device), src_image->vk.format)) {
++         radv_meta_copy_pvrtc1_memory(cmd_buffer, src_image, &copy, dst_copy_flags, false);
++      } else if (cmd_buffer->qf == RADV_QUEUE_TRANSFER) {
+          RADV_LOGI("[COPY_IMG2BUF] route=SDMA qf=%u fmt=%u extent=%ux%ux%u",
+                    cmd_buffer->qf, src_image->vk.format,
+                    region->imageExtent.width, region->imageExtent.height, region->imageExtent.depth);
+@@ -644,7 +650,9 @@ radv_CmdCopyImageToMemoryKHR(VkCommandBuffer commandBuffer, const VkCopyDeviceMe
+ 
+       radv_cs_add_buffer(device->ws, cs->b, src_image->bindings[bind_idx].bo);
+ 
+-      if (cmd_buffer->qf == RADV_QUEUE_TRANSFER) {
++      if (radv_xclipse_pvrtc1_format(radv_device_physical(device), src_image->vk.format)) {
++         radv_meta_copy_pvrtc1_memory(cmd_buffer, src_image, region, copy_flags, false);
++      } else if (cmd_buffer->qf == RADV_QUEUE_TRANSFER) {
+          transfer_copy_memory_image(cmd_buffer, copy_flags, src_image, region, false);
+       } else {
+          compute_copy_image_to_memory(cmd_buffer, copy_flags, src_image, region);
+@@ -872,6 +880,78 @@ gfx_or_compute_copy_image(struct radv_cmd_buffer *cmd_buffer, struct radv_image
+    }
+ }
+ 
++static bool
++radv_copy_pvrtc1_image(struct radv_cmd_buffer *cmd_buffer, struct radv_image *src, VkImageLayout src_layout,
++                       struct radv_image *dst, VkImageLayout dst_layout, const VkImageCopy2 *region)
++{
++   const struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
++   const struct radv_physical_device *pdev = radv_device_physical(device);
++   const bool src_pvrtc = radv_xclipse_pvrtc1_format(pdev, src->vk.format);
++   const bool dst_pvrtc = radv_xclipse_pvrtc1_format(pdev, dst->vk.format);
++   if (!src_pvrtc && !dst_pvrtc)
++      return false;
++
++   const unsigned src_mip = region->srcSubresource.mipLevel;
++   const unsigned dst_mip = region->dstSubresource.mipLevel;
++   const unsigned src_ww = src_pvrtc ? vk_format_get_blockwidth(src->vk.format) : 1;
++   const unsigned dst_ww = dst_pvrtc ? vk_format_get_blockwidth(dst->vk.format) : 1;
++   const unsigned src_nx = src_pvrtc ? MAX2(DIV_ROUND_UP(u_minify(src->vk.extent.width, src_mip), src_ww), 2) : 0;
++   const unsigned dst_nx = dst_pvrtc ? MAX2(DIV_ROUND_UP(u_minify(dst->vk.extent.width, dst_mip), dst_ww), 2) : 0;
++   unsigned cols = DIV_ROUND_UP(region->extent.width, src_ww);
++   unsigned rows = DIV_ROUND_UP(region->extent.height, src_pvrtc ? 4 : 1);
++   if (src_pvrtc && dst_pvrtc && region->srcOffset.x == 0 && region->dstOffset.x == 0 &&
++       region->extent.width == u_minify(src->vk.extent.width, src_mip) &&
++       region->extent.width == u_minify(dst->vk.extent.width, dst_mip))
++      cols = MAX2(cols, 2);
++   if (src_pvrtc && dst_pvrtc && region->srcOffset.y == 0 && region->dstOffset.y == 0 &&
++       region->extent.height == u_minify(src->vk.extent.height, src_mip) &&
++       region->extent.height == u_minify(dst->vk.extent.height, dst_mip))
++      rows = MAX2(rows, 2);
++   const VkImageSubresourceLayers *sub = src_pvrtc ? &region->srcSubresource : &region->dstSubresource;
++   const unsigned layers = vk_image_subresource_layer_count(src_pvrtc ? &src->vk : &dst->vk, sub);
++   const VkAddressCopyFlagsKHR src_flags = radv_get_copy_flags_from_bo(src->bindings[0].bo);
++   const VkAddressCopyFlagsKHR dst_flags = radv_get_copy_flags_from_bo(dst->bindings[0].bo);
++   for (unsigned layer = 0; layer < layers; ++layer) {
++      for (unsigned row = 0; row < rows; ++row) {
++         uint64_t src_va = 0, dst_va = 0;
++         if (src_pvrtc)
++            src_va = src->bindings[0].addr + src->pvrtc_mip_offsets[src_mip] +
++                     (region->srcSubresource.baseArrayLayer + layer) * src->pvrtc_layer_stride +
++                     ((uint64_t)(region->srcOffset.y / 4 + row) * src_nx + region->srcOffset.x / src_ww) * 8;
++         if (dst_pvrtc)
++            dst_va = dst->bindings[0].addr + dst->pvrtc_mip_offsets[dst_mip] +
++                     (region->dstSubresource.baseArrayLayer + layer) * dst->pvrtc_layer_stride +
++                     ((uint64_t)(region->dstOffset.y / 4 + row) * dst_nx + region->dstOffset.x / dst_ww) * 8;
++         if (src_pvrtc && dst_pvrtc) {
++            radv_copy_memory(cmd_buffer, src_va, dst_va, (uint64_t)cols * 8, src_flags, dst_flags);
++         } else {
++            struct radv_image *other = src_pvrtc ? dst : src;
++            VkImageSubresourceLayers other_sub = src_pvrtc ? region->dstSubresource : region->srcSubresource;
++            VkOffset3D offset = src_pvrtc ? region->dstOffset : region->srcOffset;
++            offset.y += row;
++            if (other->vk.image_type == VK_IMAGE_TYPE_3D)
++               offset.z += layer;
++            else
++               other_sub.baseArrayLayer += layer;
++            other_sub.layerCount = 1;
++            const VkDeviceMemoryImageCopyKHR copy = {
++               .sType = VK_STRUCTURE_TYPE_DEVICE_MEMORY_IMAGE_COPY_KHR,
++               .addressRange = {.address = src_pvrtc ? src_va : dst_va, .size = (uint64_t)cols * 8},
++               .imageSubresource = other_sub, .imageOffset = offset, .imageExtent = {cols, 1, 1},
++               .imageLayout = src_pvrtc ? dst_layout : src_layout,
++            };
++            if (src_pvrtc)
++               gfx_or_compute_copy_memory_to_image(cmd_buffer, src_flags, other, &copy, true);
++            else
++               compute_copy_image_to_memory(cmd_buffer, dst_flags, other, &copy);
++         }
++      }
++   }
++   if (dst_pvrtc)
++      radv_meta_decode_pvrtc1(cmd_buffer, dst, &region->dstSubresource);
++   return true;
++}
++
+ VKAPI_ATTR void VKAPI_CALL
+ radv_CmdCopyImage2(VkCommandBuffer commandBuffer, const VkCopyImageInfo2 *pCopyImageInfo)
+ {
+@@ -896,6 +976,10 @@ radv_CmdCopyImage2(VkCommandBuffer commandBuffer, const VkCopyImageInfo2 *pCopyI
+       radv_cs_add_buffer(device->ws, cs->b, src_image->bindings[src_bind_idx].bo);
+       radv_cs_add_buffer(device->ws, cs->b, dst_image->bindings[dst_bind_idx].bo);
+ 
++      if (radv_copy_pvrtc1_image(cmd_buffer, src_image, pCopyImageInfo->srcImageLayout,
++                                dst_image, pCopyImageInfo->dstImageLayout, region))
++         continue;
++
+       if (cmd_buffer->qf == RADV_QUEUE_TRANSFER) {
+          transfer_copy_image(cmd_buffer, src_image, pCopyImageInfo->srcImageLayout, dst_image,
+                              pCopyImageInfo->dstImageLayout, region);
+diff --git a/src/amd/vulkan/meta/radv_meta_pvrtc_decode.c b/src/amd/vulkan/meta/radv_meta_pvrtc_decode.c
+new file mode 100644
+index 0000000..37dcc9b
+--- /dev/null
++++ b/src/amd/vulkan/meta/radv_meta_pvrtc_decode.c
+@@ -0,0 +1,173 @@
++#include "radv_formats.h"
++#include "radv_meta.h"
++#include "radv_cp_dma.h"
++#include "vk_format.h"
++
++static const uint32_t pvrtc1_decoder_spv[] = {
++#include "pvrtc1_decoder_spv.h"
++};
++
++static VkResult
++pvrtc1_pipeline(struct radv_device *device, VkPipeline *pipeline, VkPipelineLayout *layout)
++{
++   const enum radv_meta_object_key_type key = RADV_META_OBJECT_KEY_PVRTC1_DECODE;
++   const VkDescriptorSetLayoutBinding bindings[] = {
++      {.binding = 0, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1,
++       .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT},
++      {.binding = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, .descriptorCount = 1,
++       .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT},
++   };
++   const VkDescriptorSetLayoutCreateInfo desc = {
++      .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
++      .flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT,
++      .bindingCount = ARRAY_SIZE(bindings), .pBindings = bindings,
++   };
++   const VkPushConstantRange push = {.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT, .size = 20};
++   VkResult result = vk_meta_get_pipeline_layout(&device->vk, &device->meta_state.device, &desc, &push,
++                                               &key, sizeof(key), layout);
++   if (result != VK_SUCCESS)
++      return result;
++   *pipeline = vk_meta_lookup_pipeline(&device->meta_state.device, &key, sizeof(key));
++   if (*pipeline != VK_NULL_HANDLE)
++      return VK_SUCCESS;
++   const struct vk_device_dispatch_table *disp = &device->vk.dispatch_table;
++   VkShaderModule module;
++   const VkShaderModuleCreateInfo module_info = {
++      .sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
++      .codeSize = sizeof(pvrtc1_decoder_spv), .pCode = pvrtc1_decoder_spv,
++   };
++   result = disp->CreateShaderModule(radv_device_to_handle(device), &module_info, &device->meta_state.alloc, &module);
++   if (result != VK_SUCCESS)
++      return result;
++   const VkComputePipelineCreateInfo info = {
++      .sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
++      .stage = {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
++                .stage = VK_SHADER_STAGE_COMPUTE_BIT, .module = module, .pName = "main"},
++      .layout = *layout,
++   };
++   result = vk_meta_create_compute_pipeline(&device->vk, &device->meta_state.device, &info, &key, sizeof(key), pipeline);
++   disp->DestroyShaderModule(radv_device_to_handle(device), module, &device->meta_state.alloc);
++   return result;
++}
++
++static uint64_t
++pvrtc1_shadow_va(const struct radv_image *image, unsigned mip, unsigned layer)
++{
++   return image->bindings[0].addr + image->pvrtc_mip_offsets[mip] + layer * image->pvrtc_layer_stride;
++}
++
++void
++radv_meta_decode_pvrtc1(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
++                        const VkImageSubresourceLayers *subresource)
++{
++   struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
++   if (cmd_buffer->qf == RADV_QUEUE_TRANSFER) {
++      vk_command_buffer_set_error(&cmd_buffer->vk, VK_ERROR_FORMAT_NOT_SUPPORTED);
++      return;
++   }
++   VkPipeline pipeline;
++   VkPipelineLayout layout;
++   const VkResult result = pvrtc1_pipeline(device, &pipeline, &layout);
++   if (result != VK_SUCCESS) {
++      vk_command_buffer_set_error(&cmd_buffer->vk, result);
++      return;
++   }
++   radv_cp_dma_wait_for_idle(cmd_buffer);
++   cmd_buffer->state.flush_bits |= RADV_CMD_FLAG_CS_PARTIAL_FLUSH | RADV_CMD_FLAG_INV_VCACHE |
++                                   RADV_CMD_FLAG_INV_SCACHE | RADV_CMD_FLAG_WB_L2 | RADV_CMD_FLAG_INV_L2;
++   const unsigned mip = subresource->mipLevel;
++   const unsigned width = u_minify(image->vk.extent.width, mip);
++   const unsigned height = u_minify(image->vk.extent.height, mip);
++   const unsigned ww = vk_format_get_blockwidth(image->vk.format);
++   const unsigned nx = MAX2(DIV_ROUND_UP(width, ww), 2);
++   const unsigned ny = MAX2(DIV_ROUND_UP(height, 4), 2);
++   const unsigned layers = vk_image_subresource_layer_count(&image->vk, subresource);
++   radv_cs_add_buffer(device->ws, cmd_buffer->cs->b, image->bindings[0].bo);
++   for (unsigned l = 0; l < layers; ++l) {
++      const unsigned layer = subresource->baseArrayLayer + l;
++      const VkImageViewUsage2CreateInfoKHR usage = {
++         .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_2_CREATE_INFO_KHR,
++         .usage = VK_IMAGE_USAGE_2_STORAGE_BIT_KHR,
++      };
++      struct radv_image_view view;
++      radv_image_view_init(&view, device, &(VkImageViewCreateInfo){
++         .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO, .pNext = &usage,
++         .flags = VK_IMAGE_VIEW_CREATE_DRIVER_INTERNAL_BIT_MESA,
++         .image = radv_image_to_handle(image), .viewType = VK_IMAGE_VIEW_TYPE_2D,
++         .format = VK_FORMAT_R8G8B8A8_UNORM,
++         .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, mip, 1, layer, 1},
++      }, NULL);
++      const VkDescriptorAddressInfoEXT input = {
++         .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_ADDRESS_INFO_EXT,
++         .address = pvrtc1_shadow_va(image, mip, layer), .range = (uint64_t)nx * ny * 8,
++      };
++      const VkDescriptorImageInfo output = {
++         .imageView = radv_image_view_to_handle(&view), .imageLayout = VK_IMAGE_LAYOUT_GENERAL,
++      };
++      const VkDescriptorGetInfoEXT descriptors[] = {
++         {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_GET_INFO_EXT, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
++          .data.pStorageBuffer = &input},
++         {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_GET_INFO_EXT, .type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
++          .data.pStorageImage = &output},
++      };
++      radv_meta_bind_descriptors(cmd_buffer, VK_PIPELINE_BIND_POINT_COMPUTE, layout,
++                                 ARRAY_SIZE(descriptors), descriptors);
++      radv_meta_bind_compute_pipeline(cmd_buffer, pipeline);
++      const uint32_t constants[] = {nx, ny, width, height, ww == 8 ? 2 : 4};
++      radv_meta_push_constants(cmd_buffer, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(constants), constants);
++      const struct radv_dispatch_info dispatch = {
++         .blocks = {DIV_ROUND_UP(width, 8), DIV_ROUND_UP(height, 8), 1},
++      };
++      radv_compute_dispatch(cmd_buffer, &dispatch);
++      radv_image_view_finish(&view);
++   }
++   cmd_buffer->state.flush_bits |= RADV_CMD_FLAG_CS_PARTIAL_FLUSH | RADV_CMD_FLAG_INV_VCACHE |
++                                   RADV_CMD_FLAG_INV_SCACHE | RADV_CMD_FLAG_WB_L2 | RADV_CMD_FLAG_INV_L2 |
++      radv_src_access_flush(cmd_buffer, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
++                             VK_ACCESS_2_SHADER_WRITE_BIT, 0, image, NULL);
++}
++
++void
++radv_meta_copy_pvrtc1_memory(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
++                             const VkDeviceMemoryImageCopyKHR *region, VkAddressCopyFlagsKHR flags,
++                             bool to_image)
++{
++   const unsigned mip = region->imageSubresource.mipLevel;
++   const unsigned width = u_minify(image->vk.extent.width, mip);
++   const unsigned height = u_minify(image->vk.extent.height, mip);
++   const unsigned ww = vk_format_get_blockwidth(image->vk.format);
++   const unsigned nx = MAX2(DIV_ROUND_UP(width, ww), 2);
++   const unsigned ny = MAX2(DIV_ROUND_UP(height, 4), 2);
++   const unsigned x = region->imageOffset.x / ww;
++   const unsigned y = region->imageOffset.y / 4;
++   const unsigned cols = region->imageOffset.x == 0 && region->imageExtent.width == width
++                            ? nx : DIV_ROUND_UP(region->imageExtent.width, ww);
++   const unsigned rows = region->imageOffset.y == 0 && region->imageExtent.height == height
++                            ? ny : DIV_ROUND_UP(region->imageExtent.height, 4);
++   const uint64_t row_pitch = (uint64_t)(region->addressRowLength ?
++      MAX2(DIV_ROUND_UP(region->addressRowLength, ww), cols) : cols) * 8;
++   const uint64_t layer_pitch = row_pitch * (region->addressImageHeight ?
++      MAX2(DIV_ROUND_UP(region->addressImageHeight, 4), rows) : rows);
++   const unsigned layers = vk_image_subresource_layer_count(&image->vk, &region->imageSubresource);
++   const VkAddressCopyFlagsKHR image_flags = radv_get_copy_flags_from_bo(image->bindings[0].bo);
++   if (x + cols > nx || y + rows > ny) {
++      vk_command_buffer_set_error(&cmd_buffer->vk, VK_ERROR_FORMAT_NOT_SUPPORTED);
++      return;
++   }
++   const uint64_t required = (uint64_t)(layers - 1) * layer_pitch + (rows - 1) * row_pitch + cols * 8;
++   if (required > region->addressRange.size) {
++      vk_command_buffer_set_error(&cmd_buffer->vk, VK_ERROR_FORMAT_NOT_SUPPORTED);
++      return;
++   }
++   for (unsigned l = 0; l < layers; ++l) {
++      const uint64_t shadow = pvrtc1_shadow_va(image, mip, region->imageSubresource.baseArrayLayer + l);
++      for (unsigned row = 0; row < rows; ++row) {
++         const uint64_t memory = region->addressRange.address + l * layer_pitch + row * row_pitch;
++         const uint64_t address = shadow + ((uint64_t)(y + row) * nx + x) * 8;
++         radv_copy_memory(cmd_buffer, to_image ? memory : address, to_image ? address : memory,
++                            cols * 8, to_image ? flags : image_flags, to_image ? image_flags : flags);
++      }
++   }
++   if (to_image)
++      radv_meta_decode_pvrtc1(cmd_buffer, image, &region->imageSubresource);
++}
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+index 4418948..07f19df 100644
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -12569,10 +12569,17 @@ radv_emit_indirect_buffer(struct radv_cmd_stream *cs, uint64_t va, bool is_compu
+    radeon_end();
+ }
+ 
++static void radv_xclipse_emit_generated_mesh(struct radv_cmd_buffer *cmd_buffer, const struct radv_draw_info *info);
++
+ ALWAYS_INLINE static void
+ radv_emit_indirect_mesh_draw_packets(const struct radv_physical_device *pdev, struct radv_cmd_buffer *cmd_buffer,
+                                      const struct radv_draw_info *info)
+ {
++   if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
++      radv_xclipse_emit_generated_mesh(cmd_buffer, info);
++      return;
++   }
++
+    const struct radv_cmd_state *state = &cmd_buffer->state;
+    struct radv_cmd_stream *cs = cmd_buffer->cs;
+ 
+@@ -12635,11 +12642,20 @@ radv_emit_indirect_taskmesh_draw_packets(const struct radv_device *device, struc
+    const struct radv_physical_device *pdev = radv_device_physical(device);
+    const uint32_t view_mask = cmd_state->render.view_mask;
+    const unsigned num_views = MAX2(1, util_bitcount(view_mask));
+-   const unsigned ace_predication_size = num_views * 11; /* DISPATCH_TASKMESH_INDIRECT_MULTI_ACE size */
++   const bool guard_count = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
++                            pdev->info.has_taskmesh_indirect0_bug && info->count_va;
++   const unsigned ace_predication_size = num_views * 11 + (guard_count ? 5 : 0);
+ 
+    radv_cs_emit_compute_predication(device, cmd_state, ace_cs, cmd_state->cond_render.mec_inv_pred_va,
+                                     &cmd_state->cond_render.mec_inv_pred_emitted, ace_predication_size);
+ 
++   unsigned gfx_guard_dw = 0;
++   if (guard_count) {
++      ac_emit_cp_cond_exec(ace_cs->b, pdev->info.gfx_level, info->count_va, num_views * 11);
++      gfx_guard_dw = cs->b->cdw;
++      ac_emit_cp_cond_exec(cs->b, pdev->info.gfx_level, info->count_va, 0);
++   }
++
+    if (!view_mask) {
+       radv_cs_emit_dispatch_taskmesh_indirect_multi_ace_packet(device, cmd_state, ace_cs, info->indirect_va,
+                                                                info->count, info->count_va, info->stride);
+@@ -12653,6 +12669,9 @@ radv_emit_indirect_taskmesh_draw_packets(const struct radv_device *device, struc
+          radv_cs_emit_dispatch_taskmesh_gfx_packet(device, cmd_state, cs);
+       }
+    }
++
++   if (guard_count)
++      cs->b->buf[gfx_guard_dw + 4] = cs->b->cdw - gfx_guard_dw - 5;
+ }
+ 
+ static void
+@@ -15445,6 +15464,93 @@ radv_dgc_execute_ib(struct radv_cmd_buffer *cmd_buffer, const VkGeneratedCommand
+    }
+ }
+ 
++static void
++radv_xclipse_emit_generated_mesh(struct radv_cmd_buffer *cmd_buffer, const struct radv_draw_info *info)
++{
++   struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
++   const VkDevice handle = radv_device_to_handle(device);
++   const struct {
++      enum radv_meta_object_key_type type;
++      uint32_t stride;
++      VkShaderStageFlags stages;
++   } key = {RADV_META_OBJECT_KEY_XCLIPSE_MESH_INDIRECT, info->stride, cmd_buffer->state.active_stages};
++   VkIndirectCommandsLayoutEXT layout = (VkIndirectCommandsLayoutEXT)(uintptr_t)
++      vk_meta_lookup_object(&device->meta_state.device, VK_OBJECT_TYPE_INDIRECT_COMMANDS_LAYOUT_EXT, &key, sizeof(key));
++   if (layout == VK_NULL_HANDLE) {
++      const VkIndirectCommandsLayoutTokenEXT token = {
++         .sType = VK_STRUCTURE_TYPE_INDIRECT_COMMANDS_LAYOUT_TOKEN_EXT,
++         .type = VK_INDIRECT_COMMANDS_TOKEN_TYPE_DRAW_MESH_TASKS_EXT,
++      };
++      const VkIndirectCommandsLayoutCreateInfoEXT create = {
++         .sType = VK_STRUCTURE_TYPE_INDIRECT_COMMANDS_LAYOUT_CREATE_INFO_EXT,
++         .shaderStages = key.stages, .indirectStride = info->stride,
++         .tokenCount = 1, .pTokens = &token,
++      };
++      const VkResult result = radv_CreateIndirectCommandsLayoutEXT(handle, &create, NULL, &layout);
++      if (result != VK_SUCCESS) {
++         vk_command_buffer_set_error(&cmd_buffer->vk, result);
++         return;
++      }
++      layout = (VkIndirectCommandsLayoutEXT)(uintptr_t)
++         vk_meta_cache_object(&device->vk, &device->meta_state.device, &key, sizeof(key),
++                              VK_OBJECT_TYPE_INDIRECT_COMMANDS_LAYOUT_EXT, (uint64_t)(uintptr_t)layout);
++   }
++   VkShaderEXT shaders[MESA_VULKAN_SHADER_STAGES];
++   VkGeneratedCommandsShaderInfoEXT shader_info = {.sType = VK_STRUCTURE_TYPE_GENERATED_COMMANDS_SHADER_INFO_EXT};
++   VkGeneratedCommandsPipelineInfoEXT pipeline_info = {.sType = VK_STRUCTURE_TYPE_GENERATED_COMMANDS_PIPELINE_INFO_EXT};
++   const void *pipeline;
++   if (cmd_buffer->state.graphics_pipeline) {
++      pipeline_info.pipeline = radv_pipeline_to_handle(&cmd_buffer->state.graphics_pipeline->base);
++      pipeline = &pipeline_info;
++   } else {
++      radv_foreach_stage (s, key.stages) {
++         if (cmd_buffer->state.shader_objs[s])
++            shaders[shader_info.shaderCount++] = radv_shader_object_to_handle(cmd_buffer->state.shader_objs[s]);
++      }
++      shader_info.pShaders = shaders;
++      pipeline = &shader_info;
++   }
++   const VkGeneratedCommandsMemoryRequirementsInfoEXT requirements = {
++      .sType = VK_STRUCTURE_TYPE_GENERATED_COMMANDS_MEMORY_REQUIREMENTS_INFO_EXT, .pNext = pipeline,
++      .indirectCommandsLayout = layout, .maxSequenceCount = info->count, .maxDrawCount = 1,
++   };
++   VkMemoryRequirements2 memory = {.sType = VK_STRUCTURE_TYPE_MEMORY_REQUIREMENTS_2};
++   radv_GetGeneratedCommandsMemoryRequirementsEXT(handle, &requirements, &memory);
++   unsigned offset;
++   if (memory.memoryRequirements.size > UINT32_MAX ||
++       !radv_cmd_buffer_upload_alloc_aligned(cmd_buffer, memory.memoryRequirements.size,
++                                              memory.memoryRequirements.alignment, &offset, NULL)) {
++      vk_command_buffer_set_error(&cmd_buffer->vk, VK_ERROR_OUT_OF_DEVICE_MEMORY);
++      return;
++   }
++   const VkGeneratedCommandsInfoEXT generated = {
++      .sType = VK_STRUCTURE_TYPE_GENERATED_COMMANDS_INFO_EXT, .pNext = pipeline,
++      .shaderStages = key.stages, .indirectCommandsLayout = layout,
++      .indirectAddress = info->indirect_va, .indirectAddressSize = 12 + (uint64_t)(info->count - 1) * info->stride,
++      .preprocessAddress = radv_buffer_get_va(cmd_buffer->upload.upload_bo) + offset,
++      .preprocessSize = memory.memoryRequirements.size, .maxSequenceCount = info->count,
++      .sequenceCountAddress = info->count_va, .maxDrawCount = 1,
++   };
++   const bool predicating = cmd_buffer->state.cond_render.enabled;
++   cmd_buffer->state.cond_render.enabled = false;
++   radv_prepare_dgc(cmd_buffer, &generated, cmd_buffer, predicating);
++   cmd_buffer->state.cond_render.enabled = predicating;
++   cmd_buffer->state.flush_bits |= RADV_CMD_FLAG_CS_PARTIAL_FLUSH | RADV_CMD_FLAG_PFP_SYNC_ME |
++                                   RADV_CMD_FLAG_INV_VCACHE | RADV_CMD_FLAG_WB_L2 | RADV_CMD_FLAG_INV_L2;
++   if (!radv_before_taskmesh_draw(cmd_buffer, info, info->count, true))
++      return;
++   const uint32_t view_mask = cmd_buffer->state.render.view_mask;
++   if (!view_mask) {
++      radv_dgc_execute_ib(cmd_buffer, &generated);
++   } else {
++      u_foreach_bit (view, view_mask) {
++         radv_emit_view_index(radv_device_physical(device), &cmd_buffer->state, cmd_buffer->cs, view);
++         radv_dgc_execute_ib(cmd_buffer, &generated);
++      }
++   }
++   radv_invalidate_vertex_draw_state(cmd_buffer);
++}
++
+ VKAPI_ATTR void VKAPI_CALL
+ radv_CmdExecuteGeneratedCommandsEXT(VkCommandBuffer commandBuffer, VkBool32 isPreprocessed,
+                                     const VkGeneratedCommandsInfoEXT *pGeneratedCommandsInfo)
+diff --git a/src/amd/vulkan/radv_formats.c b/src/amd/vulkan/radv_formats.c
+index 385108e..588d529 100644
+--- a/src/amd/vulkan/radv_formats.c
++++ b/src/amd/vulkan/radv_formats.c
+@@ -402,6 +402,9 @@ radv_xclipse_rgb8_backing_format(VkFormat format)
+    case VK_FORMAT_R16G16B16_UINT: return VK_FORMAT_R16G16B16A16_UINT;
+    case VK_FORMAT_R16G16B16_SINT: return VK_FORMAT_R16G16B16A16_SINT;
+    case VK_FORMAT_R16G16B16_SFLOAT: return VK_FORMAT_R16G16B16A16_SFLOAT;
++   case VK_FORMAT_R32G32B32_UINT: return VK_FORMAT_R32G32B32A32_UINT;
++   case VK_FORMAT_R32G32B32_SINT: return VK_FORMAT_R32G32B32A32_SINT;
++   case VK_FORMAT_R32G32B32_SFLOAT: return VK_FORMAT_R32G32B32A32_SFLOAT;
+    default: return VK_FORMAT_UNDEFINED;
+    }
+ }
+@@ -419,28 +422,33 @@ radv_xclipse_rgb8_format(const struct radv_physical_device *pdev, VkFormat forma
+           radv_xclipse_rgb8_backing_format(format) != VK_FORMAT_UNDEFINED;
+ }
+ 
++VkFormat
++radv_xclipse_rgb_component_format(VkFormat format)
++{
++   switch (radv_xclipse_rgb_component_bytes(format)) {
++   case 1: return VK_FORMAT_R8_UINT;
++   case 2: return VK_FORMAT_R16_UINT;
++   case 4: return VK_FORMAT_R32_UINT;
++   default: return VK_FORMAT_UNDEFINED;
++   }
++}
++
++bool
++radv_xclipse_rgb_image(const struct radv_physical_device *pdev, const struct vk_image *image)
++{
++   return image->tiling == VK_IMAGE_TILING_OPTIMAL && radv_xclipse_rgb8_format(pdev, image->format);
++}
++
+ static void
+-radv_physical_device_get_format_properties(struct radv_physical_device *pdev, VkFormat format,
++radv_physical_device_get_native_format_properties(struct radv_physical_device *pdev, VkFormat format,
+                                            VkFormatProperties3 *out_properties)
+ {
+    VkFormatFeatureFlags2 linear = 0, tiled = 0, buffer = 0;
+    const struct util_format_description *desc = radv_format_description(format);
+    bool scaled = false;
+-   if (radv_xclipse_rgb8_format(pdev, format)) {
+-      out_properties->linearTilingFeatures = 0;
+-      out_properties->optimalTilingFeatures = VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_BIT |
+-         VK_FORMAT_FEATURE_2_TRANSFER_SRC_BIT | VK_FORMAT_FEATURE_2_TRANSFER_DST_BIT;
+-      if (!vk_format_is_int(format) && !radv_xclipse940_no_linear_filter(pdev, format))
+-         out_properties->optimalTilingFeatures |= VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT;
+-      if (radv_host_image_copy_enabled(pdev))
+-         out_properties->optimalTilingFeatures |= VK_FORMAT_FEATURE_2_HOST_IMAGE_TRANSFER_BIT;
+-      out_properties->bufferFeatures = radv_is_vertex_buffer_format_supported(format) ? VK_FORMAT_FEATURE_2_VERTEX_BUFFER_BIT : 0;
+-      if (vk_acceleration_struct_vtx_format_supported(format))
+-         out_properties->bufferFeatures |= VK_FORMAT_FEATURE_2_ACCELERATION_STRUCTURE_VERTEX_BUFFER_BIT_KHR;
+-      return;
+-   }
+    /* TODO: implement some software emulation of SUBSAMPLED formats. */
+-   if (desc->format == PIPE_FORMAT_NONE || desc->layout == UTIL_FORMAT_LAYOUT_SUBSAMPLED) {
++   if (desc->format == PIPE_FORMAT_NONE || desc->layout == UTIL_FORMAT_LAYOUT_SUBSAMPLED ||
++       desc->layout == UTIL_FORMAT_LAYOUT_PVRTC) {
+       out_properties->linearTilingFeatures = linear;
+       out_properties->optimalTilingFeatures = tiled;
+       out_properties->bufferFeatures = buffer;
+@@ -734,6 +742,48 @@ radv_physical_device_get_format_properties(struct radv_physical_device *pdev, Vk
+    }
+ }
+ 
++VkFormat
++radv_pvrtc1_backing_format(VkFormat format)
++{
++   switch (format) {
++   case VK_FORMAT_PVRTC1_2BPP_UNORM_BLOCK_IMG:
++   case VK_FORMAT_PVRTC1_4BPP_UNORM_BLOCK_IMG: return VK_FORMAT_R8G8B8A8_UNORM;
++   case VK_FORMAT_PVRTC1_2BPP_SRGB_BLOCK_IMG:
++   case VK_FORMAT_PVRTC1_4BPP_SRGB_BLOCK_IMG: return VK_FORMAT_R8G8B8A8_SRGB;
++   default: return VK_FORMAT_UNDEFINED;
++   }
++}
++
++bool
++radv_xclipse_pvrtc1_format(const struct radv_physical_device *pdev, VkFormat format)
++{
++   return pdev->xclipse_pvrtc1 && radv_pvrtc1_backing_format(format) != VK_FORMAT_UNDEFINED;
++}
++
++static void
++radv_physical_device_get_format_properties(struct radv_physical_device *pdev, VkFormat format,
++                                           VkFormatProperties3 *out_properties)
++{
++   radv_physical_device_get_native_format_properties(pdev, format, out_properties);
++   if (radv_xclipse_pvrtc1_format(pdev, format)) {
++      out_properties->optimalTilingFeatures = VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_BIT |
++         VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT | VK_FORMAT_FEATURE_2_TRANSFER_SRC_BIT |
++         VK_FORMAT_FEATURE_2_TRANSFER_DST_BIT;
++      return;
++   }
++   if (!radv_xclipse_rgb8_format(pdev, format))
++      return;
++
++   if (!vk_format_is_96bit(format))
++      out_properties->linearTilingFeatures = 0;
++   out_properties->optimalTilingFeatures = VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_BIT |
++      VK_FORMAT_FEATURE_2_TRANSFER_SRC_BIT | VK_FORMAT_FEATURE_2_TRANSFER_DST_BIT;
++   if (!vk_format_is_int(format) && !radv_xclipse940_no_linear_filter(pdev, format))
++      out_properties->optimalTilingFeatures |= VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT;
++   if (radv_host_image_copy_enabled(pdev))
++      out_properties->optimalTilingFeatures |= VK_FORMAT_FEATURE_2_HOST_IMAGE_TRANSFER_BIT;
++}
++
+ bool
+ radv_format_pack_clear_color(VkFormat format, uint32_t clear_vals[2], VkClearColorValue *value)
+ {
+@@ -1175,7 +1225,14 @@ radv_get_image_format_properties(struct radv_physical_device *pdev, const VkPhys
+    if (format_feature_flags == 0)
+       goto unsupported;
+ 
+-   if (radv_xclipse_rgb8_format(pdev, format)) {
++   if (radv_xclipse_pvrtc1_format(pdev, format)) {
++      const VkImageUsageFlags2KHR allowed = VK_IMAGE_USAGE_2_SAMPLED_BIT_KHR |
++         VK_IMAGE_USAGE_2_TRANSFER_SRC_BIT_KHR | VK_IMAGE_USAGE_2_TRANSFER_DST_BIT_KHR;
++      if (info->type != VK_IMAGE_TYPE_2D || tiling != VK_IMAGE_TILING_OPTIMAL ||
++          (image_flags & ~VK_IMAGE_CREATE_2_CUBE_COMPATIBLE_BIT_KHR) || (image_usage & ~allowed))
++         goto unsupported;
++   }
++   if (tiling == VK_IMAGE_TILING_OPTIMAL && radv_xclipse_rgb8_format(pdev, format)) {
+       const VkImageUsageFlags2KHR allowed = VK_IMAGE_USAGE_2_SAMPLED_BIT_KHR |
+          VK_IMAGE_USAGE_2_TRANSFER_SRC_BIT_KHR | VK_IMAGE_USAGE_2_TRANSFER_DST_BIT_KHR |
+          VK_IMAGE_USAGE_2_HOST_TRANSFER_BIT_KHR;
+@@ -1400,10 +1457,12 @@ get_external_image_format_properties(struct radv_physical_device *pdev,
+    VkExternalMemoryHandleTypeFlags export_flags = 0;
+    VkExternalMemoryHandleTypeFlags compat_flags = 0;
+ 
+-   if (radv_is_format_emulated(pdev, pImageFormatInfo->format))
++   if (radv_is_format_emulated(pdev, pImageFormatInfo->format) ||
++       radv_xclipse_pvrtc1_format(pdev, pImageFormatInfo->format))
+       return;
+ 
+-   if (radv_xclipse_rgb8_format(pdev, pImageFormatInfo->format))
++   if (pImageFormatInfo->tiling == VK_IMAGE_TILING_OPTIMAL &&
++       radv_xclipse_rgb8_format(pdev, pImageFormatInfo->format))
+       return;
+ 
+    const VkImageCreateFlags2KHR image_flags = vk_image_format_info_2_flags(pImageFormatInfo);
+diff --git a/src/amd/vulkan/radv_formats.h b/src/amd/vulkan/radv_formats.h
+index 8715610..c9dc481 100644
+--- a/src/amd/vulkan/radv_formats.h
++++ b/src/amd/vulkan/radv_formats.h
+@@ -155,8 +155,13 @@ bool radv_is_format_emulated(const struct radv_physical_device *pdev, VkFormat f
+ bool radv_xclipse_is_native_astc(const struct radv_physical_device *pdev, VkFormat format);
+ bool radv_xclipse_is_native_etc2(const struct radv_physical_device *pdev, VkFormat format);
+ bool radv_xclipse_rgb8_format(const struct radv_physical_device *pdev, VkFormat format);
++struct vk_image;
++bool radv_xclipse_rgb_image(const struct radv_physical_device *pdev, const struct vk_image *image);
+ VkFormat radv_xclipse_rgb8_backing_format(VkFormat format);
+ unsigned radv_xclipse_rgb_component_bytes(VkFormat format);
++VkFormat radv_xclipse_rgb_component_format(VkFormat format);
++VkFormat radv_pvrtc1_backing_format(VkFormat format);
++bool radv_xclipse_pvrtc1_format(const struct radv_physical_device *pdev, VkFormat format);
+ 
+ VkFormat radv_bc_emulation_format(VkFormat format);
+ VkFormat radv_bc_target_format(const struct radv_physical_device *pdev, VkFormat format, VkImageType type);
+diff --git a/src/amd/vulkan/radv_host_image_copy.c b/src/amd/vulkan/radv_host_image_copy.c
+index 2f1cec2..03b86e0 100644
+--- a/src/amd/vulkan/radv_host_image_copy.c
++++ b/src/amd/vulkan/radv_host_image_copy.c
+@@ -115,7 +115,7 @@ radv_CopyImageToMemoryEXT(VkDevice _device, const VkCopyImageToMemoryInfo *pCopy
+    for (uint32_t i = 0; i < pCopyImageToMemoryInfo->regionCount; i++) {
+       const VkImageToMemoryCopy *copy = &pCopyImageToMemoryInfo->pRegions[i];
+ 
+-      if (radv_xclipse_rgb8_format(pdev, image->vk.format) && !(pCopyImageToMemoryInfo->flags & VK_HOST_IMAGE_COPY_MEMCPY_BIT)) {
++      if (radv_xclipse_rgb_image(pdev, &image->vk) && !(pCopyImageToMemoryInfo->flags & VK_HOST_IMAGE_COPY_MEMCPY_BIT)) {
+          radv_host_copy_rgb8(device, image, copy->pHostPointer, copy->memoryRowLength, copy->memoryImageHeight,
+                             &copy->imageSubresource, copy->imageOffset, copy->imageExtent, false);
+          continue;
+@@ -148,7 +148,7 @@ radv_CopyMemoryToImageEXT(VkDevice _device, const VkCopyMemoryToImageInfo *pCopy
+    for (uint32_t i = 0; i < pCopyMemoryToImageInfo->regionCount; i++) {
+       const VkMemoryToImageCopy *copy = &pCopyMemoryToImageInfo->pRegions[i];
+ 
+-      if (radv_xclipse_rgb8_format(pdev, image->vk.format) && !(pCopyMemoryToImageInfo->flags & VK_HOST_IMAGE_COPY_MEMCPY_BIT)) {
++      if (radv_xclipse_rgb_image(pdev, &image->vk) && !(pCopyMemoryToImageInfo->flags & VK_HOST_IMAGE_COPY_MEMCPY_BIT)) {
+          radv_host_copy_rgb8(device, image, (void *)copy->pHostPointer, copy->memoryRowLength, copy->memoryImageHeight,
+                             &copy->imageSubresource, copy->imageOffset, copy->imageExtent, true);
+          continue;
+diff --git a/src/amd/vulkan/radv_image.c b/src/amd/vulkan/radv_image.c
+index 0514c33..8178d97 100644
+--- a/src/amd/vulkan/radv_image.c
++++ b/src/amd/vulkan/radv_image.c
+@@ -586,8 +586,10 @@ radv_patch_image_from_extra_info(struct radv_device *device, struct radv_image *
+ static VkFormat
+ radv_image_get_plane_format(const struct radv_physical_device *pdev, const struct radv_image *image, unsigned plane)
+ {
+-   if (radv_xclipse_rgb8_format(pdev, image->vk.format))
++   if (radv_xclipse_rgb_image(pdev, &image->vk))
+       return radv_xclipse_rgb8_backing_format(image->vk.format);
++   if (radv_xclipse_pvrtc1_format(pdev, image->vk.format))
++      return radv_pvrtc1_backing_format(image->vk.format);
+    if (radv_is_format_emulated(pdev, image->vk.format)) {
+       if (plane == 0)
+          return image->vk.format;
+@@ -734,7 +736,10 @@ radv_get_surface_flags(struct radv_device *device, struct radv_image *image, uns
+    if (image->vk.external_handle_types)
+       flags |= RADEON_SURF_SHAREABLE;
+ 
+-   if (radv_xclipse_rgb8_format(pdev, image->vk.format))
++   if (radv_xclipse_rgb_image(pdev, &image->vk))
++      flags |= RADEON_SURF_DISABLE_DCC | RADEON_SURF_NO_FMASK | RADEON_SURF_NO_HTILE |
++               RADEON_SURF_NO_RENDER_TARGET;
++   if (radv_xclipse_pvrtc1_format(pdev, image->vk.format))
+       flags |= RADEON_SURF_DISABLE_DCC | RADEON_SURF_NO_FMASK | RADEON_SURF_NO_HTILE |
+                RADEON_SURF_NO_RENDER_TARGET;
+ 
+@@ -1114,7 +1119,7 @@ radv_get_ac_surf_info(struct radv_device *device, const struct radv_image *image
+    info.storage_samples = image->vk.samples;
+    info.array_size = image->vk.array_layers;
+    info.levels = image->vk.mip_levels;
+-   info.num_channels = radv_xclipse_rgb8_format(radv_device_physical(device), image->vk.format)
++   info.num_channels = radv_xclipse_rgb_image(radv_device_physical(device), &image->vk)
+                           ? 4 : vk_format_get_nr_components(image->vk.format);
+ 
+    return info;
+@@ -1376,6 +1381,22 @@ radv_image_create_layout(struct radv_device *device, struct radv_image_create_in
+ 
+    radv_image_alloc_values(device, image);
+ 
++   if (radv_xclipse_pvrtc1_format(pdev, image->vk.format)) {
++      const uint32_t ww = vk_format_get_blockwidth(image->vk.format);
++      uint64_t stride = 0;
++      const uint64_t base = align64(image->size, 64);
++      if (image->vk.mip_levels > ARRAY_SIZE(image->pvrtc_mip_offsets))
++         return VK_ERROR_FORMAT_NOT_SUPPORTED;
++      for (unsigned mip = 0; mip < image->vk.mip_levels; ++mip) {
++         image->pvrtc_mip_offsets[mip] = base + stride;
++         const uint64_t nx = MAX2(DIV_ROUND_UP(u_minify(image->vk.extent.width, mip), ww), 2);
++         const uint64_t ny = MAX2(DIV_ROUND_UP(u_minify(image->vk.extent.height, mip), 4), 2);
++         stride += nx * ny * 8;
++      }
++      image->pvrtc_layer_stride = stride;
++      image->size = base + stride * image->vk.array_layers;
++   }
++
+    assert(image->planes[0].surface.surf_size);
+    assert(image->planes[0].surface.modifier == DRM_FORMAT_MOD_INVALID ||
+           ac_modifier_has_dcc(image->planes[0].surface.modifier) ==
+@@ -1501,7 +1522,21 @@ radv_image_create(VkDevice _device, const struct radv_image_create_info *create_
+    uint64_t modifier = DRM_FORMAT_MOD_INVALID;
+    struct radv_image *image = NULL;
+    VkFormat format = radv_select_android_external_format(pCreateInfo->pNext, pCreateInfo->format);
+-   if (!is_internal && radv_xclipse_rgb8_format(pdev, format)) {
++   if (!is_internal && radv_pvrtc1_backing_format(format) != VK_FORMAT_UNDEFINED) {
++      const VkImageUsageFlags2KHR allowed = VK_IMAGE_USAGE_2_SAMPLED_BIT_KHR |
++         VK_IMAGE_USAGE_2_TRANSFER_SRC_BIT_KHR | VK_IMAGE_USAGE_2_TRANSFER_DST_BIT_KHR;
++      const VkExternalMemoryImageCreateInfo *external =
++         vk_find_struct_const(pCreateInfo->pNext, EXTERNAL_MEMORY_IMAGE_CREATE_INFO);
++      if (!radv_xclipse_pvrtc1_format(pdev, format) || pCreateInfo->imageType != VK_IMAGE_TYPE_2D ||
++          pCreateInfo->tiling != VK_IMAGE_TILING_OPTIMAL ||
++          (vk_image_create_flags(pCreateInfo) & ~VK_IMAGE_CREATE_2_CUBE_COMPATIBLE_BIT_KHR) ||
++          (vk_image_usage_flags(pCreateInfo) & ~allowed) || pCreateInfo->samples != VK_SAMPLE_COUNT_1_BIT ||
++          (external && external->handleTypes) ||
++          !util_is_power_of_two_nonzero(pCreateInfo->extent.width) ||
++          !util_is_power_of_two_nonzero(pCreateInfo->extent.height))
++         return vk_error(device, VK_ERROR_FORMAT_NOT_SUPPORTED);
++   }
++   if (!is_internal && pCreateInfo->tiling == VK_IMAGE_TILING_OPTIMAL && radv_xclipse_rgb8_format(pdev, format)) {
+       const VkImageUsageFlags2KHR allowed = VK_IMAGE_USAGE_2_SAMPLED_BIT_KHR |
+          VK_IMAGE_USAGE_2_TRANSFER_SRC_BIT_KHR | VK_IMAGE_USAGE_2_TRANSFER_DST_BIT_KHR |
+          VK_IMAGE_USAGE_2_HOST_TRANSFER_BIT_KHR;
+@@ -1871,9 +1906,15 @@ radv_CreateImage(VkDevice _device, const VkImageCreateInfo *pCreateInfo, const V
+ #if DETECT_OS_ANDROID
+    const VkNativeBufferANDROID *gralloc_info = vk_find_struct_const(pCreateInfo->pNext, NATIVE_BUFFER_ANDROID);
+ 
++   if (gralloc_info && radv_pvrtc1_backing_format(pCreateInfo->format) != VK_FORMAT_UNDEFINED) {
++      VK_FROM_HANDLE(radv_device, device, _device);
++      return vk_error(device, VK_ERROR_FORMAT_NOT_SUPPORTED);
++   }
++
+    if (gralloc_info && radv_xclipse_rgb8_backing_format(pCreateInfo->format) != VK_FORMAT_UNDEFINED) {
+       VK_FROM_HANDLE(radv_device, device, _device);
+-      if (radv_xclipse_rgb8_format(radv_device_physical(device), pCreateInfo->format))
++      if (pCreateInfo->tiling == VK_IMAGE_TILING_OPTIMAL &&
++          radv_xclipse_rgb8_format(radv_device_physical(device), pCreateInfo->format))
+          return vk_error(device, VK_ERROR_FORMAT_NOT_SUPPORTED);
+    }
+    if (gralloc_info)
+diff --git a/src/amd/vulkan/radv_image.h b/src/amd/vulkan/radv_image.h
+index 6ff5d83..421f288 100644
+--- a/src/amd/vulkan/radv_image.h
++++ b/src/amd/vulkan/radv_image.h
+@@ -50,6 +50,8 @@ struct radv_image {
+    bool dcc_sign_reinterpret;
+    bool support_comp_to_single;
+    bool xclipse_memory_traced;
++   uint64_t pvrtc_mip_offsets[32];
++   uint64_t pvrtc_layer_stride;
+ 
+    struct radv_image_binding bindings[3];
+    bool tc_compatible_cmask;
+diff --git a/src/amd/vulkan/radv_image_view.c b/src/amd/vulkan/radv_image_view.c
+index 7e02686..23b6b71 100644
+--- a/src/amd/vulkan/radv_image_view.c
++++ b/src/amd/vulkan/radv_image_view.c
+@@ -125,7 +125,7 @@ radv_make_texture_descriptor(struct radv_device *device, struct radv_image *imag
+    radv_compose_swizzle(desc, mapping, swizzle);
+    /* Preserve numeric type and requested component mapping; logical RGB alpha is always one.
+     * Internal raw views also retain their own format, so transfers never normalize their bits. */
+-   if (radv_xclipse_rgb8_format(pdev, image->vk.format)) {
++   if (radv_xclipse_rgb_image(pdev, &image->vk)) {
+       for (unsigned c = 0; c < 4; ++c)
+          if (swizzle[c] == PIPE_SWIZZLE_W)
+             swizzle[c] = PIPE_SWIZZLE_1;
+@@ -171,7 +171,8 @@ radv_make_texture_descriptor(struct radv_device *device, struct radv_image *imag
+    const struct ac_texture_state tex_state = {
+       .surf = &image->planes[0].surface,
+       .format = format,
+-      .img_format = radv_format_to_pipe_format(radv_xclipse_rgb8_format(pdev, image->vk.format)
++      .img_format = radv_format_to_pipe_format((radv_xclipse_rgb_image(pdev, &image->vk) ||
++                                               radv_xclipse_pvrtc1_format(pdev, image->vk.format))
+                                                 ? image->planes[0].format : image->vk.format),
+       .width = width,
+       .height = height,
+@@ -588,7 +589,13 @@ radv_image_view_init(struct radv_image_view *iview, struct radv_device *device,
+    iview->plane_id = radv_plane_from_aspect(pCreateInfo->subresourceRange.aspectMask);
+    iview->nbc_view.valid = false;
+ 
+-   if (radv_xclipse_rgb8_format(pdev, iview->vk.format)) {
++   if (radv_xclipse_pvrtc1_format(pdev, iview->vk.format)) {
++      iview->vk.format = radv_pvrtc1_backing_format(iview->vk.format);
++      iview->vk.view_format = iview->vk.format;
++   }
++
++   if (radv_xclipse_rgb_image(pdev, &image->vk) &&
++       radv_xclipse_rgb8_backing_format(iview->vk.format) != VK_FORMAT_UNDEFINED) {
+       iview->vk.format = radv_xclipse_rgb8_backing_format(iview->vk.format);
+       iview->vk.view_format = iview->vk.format;
+    }
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index b9decb4..c36b10e 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -14,6 +14,7 @@
+ #include <sys/stat.h>
+ #include <strings.h>
+ #include "ac_xclipse_log.h"
++#include "radv_formats.h"
+ #include <unistd.h>
+ #include "util/os_file.h"
+ #include "util/os_time.h"
+@@ -257,7 +258,9 @@ radv_taskmesh_enabled(const struct radv_physical_device *pdev)
+       return false;
+ 
+    return pdev->use_ngg && !pdev->use_llvm && pdev->info.gfx_level >= GFX10_3 && radv_compute_queue_enabled(pdev) &&
+-          !pdev->info.has_taskmesh_indirect0_bug;
++          (!pdev->info.has_taskmesh_indirect0_bug || pdev->info.xclipse_model == AC_XCLIPSE_940) &&
++          (pdev->info.xclipse_model != AC_XCLIPSE_940 ||
++           debug_get_bool_option("RADV_XCLIPSE_TASKMESH", true));
+ }
+ 
+ bool
+@@ -680,6 +683,9 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
+    }
+ #endif
+ 
++   static const char format_abi[] = "quasar-format-abi-pvrtc1-rgb32-v1";
++   _mesa_blake3_update(&ctx, format_abi, sizeof(format_abi));
++
+ #if AMD_LLVM_AVAILABLE
+    if (pdev->use_llvm && !disk_cache_get_function_identifier(LLVMInitializeAMDGPUTargetInfo, &ctx))
+       return -1;
+@@ -1436,6 +1442,7 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device
+       .EXT_memory_budget = true,
+       .EXT_memory_priority = true,
+       .EXT_mesh_shader = radv_taskmesh_enabled(pdev),
++      .IMG_format_pvrtc = radv_xclipse_pvrtc1_format(pdev, VK_FORMAT_PVRTC1_4BPP_UNORM_BLOCK_IMG),
+       .EXT_multi_draw = true,
+       .EXT_multisampled_render_to_single_sampled = radv_msrtss_enabled(pdev),
+       .EXT_mutable_descriptor_type = true, /* Trivial promotion from VALVE. */
+@@ -1938,7 +1945,7 @@ radv_physical_device_get_features(const struct radv_physical_device *pdev, struc
+ 
+       /* VK_EXT_mesh_shader */
+       .meshShader = taskmesh_en,
+-      .taskShader = taskmesh_en,
++      .taskShader = taskmesh_en && pdev->info.xclipse_model != AC_XCLIPSE_940,
+       .multiviewMeshShader = taskmesh_en,
+       .primitiveFragmentShadingRateMeshShader = taskmesh_en,
+       .meshShaderQueries = false,
+@@ -2974,7 +2981,8 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
+       .supportedIndirectCommandsInputModes = VK_INDIRECT_COMMANDS_INPUT_MODE_VULKAN_INDEX_BUFFER_EXT |
+                                              VK_INDIRECT_COMMANDS_INPUT_MODE_DXGI_INDEX_BUFFER_EXT,
+       .supportedIndirectCommandsShaderStages =
+-         VK_SHADER_STAGE_ALL_GRAPHICS | VK_SHADER_STAGE_COMPUTE_BIT | taskmesh_stages | rt_stages,
++         VK_SHADER_STAGE_ALL_GRAPHICS | VK_SHADER_STAGE_COMPUTE_BIT |
++         (pdev->info.has_taskmesh_indirect0_bug ? 0 : taskmesh_stages) | rt_stages,
+       .supportedIndirectCommandsShaderStagesPipelineBinding = VK_SHADER_STAGE_COMPUTE_BIT,
+       .supportedIndirectCommandsShaderStagesShaderBinding = VK_SHADER_STAGE_COMPUTE_BIT,
+       .deviceGeneratedCommandsTransformFeedback = true,
+@@ -3479,6 +3487,8 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
+       pdev->emulate_bc = bc != 0;
+    }
+    pdev->xclipse_wrapper_bc_features = radv_xclipse_wrapper_bc_features(pdev);
++   pdev->xclipse_pvrtc1 = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
++                          !radv_transfer_queue_enabled(pdev) && debug_get_bool_option("RADV_XCLIPSE_PVRTC1", true);
+ 
+    const char *xclipse_name = radv_xclipse_display_name(pdev->info.xclipse_model);
+    const char *name = xclipse_name ? xclipse_name : ac_get_family_name(pdev->info.family);
+diff --git a/src/amd/vulkan/radv_physical_device.h b/src/amd/vulkan/radv_physical_device.h
+index e3dbe0a..e706743 100644
+--- a/src/amd/vulkan/radv_physical_device.h
++++ b/src/amd/vulkan/radv_physical_device.h
+@@ -149,6 +149,7 @@ struct radv_physical_device {
+ 
+    bool xclipse_native_astc;
+    bool xclipse_rgb8;
++   bool xclipse_pvrtc1;
+    bool xclipse_bc_astc;
+    bool xclipse_bc7_astc;
+    bool xclipse_memory_trace;
+diff --git a/src/util/format/u_format.h b/src/util/format/u_format.h
+index 2614a16..6cc4175 100644
+--- a/src/util/format/u_format.h
++++ b/src/util/format/u_format.h
+@@ -95,6 +95,7 @@ enum util_format_layout {
+     * Everything else that doesn't fit in any of the above layouts.
+     */
+    UTIL_FORMAT_LAYOUT_OTHER,
++   UTIL_FORMAT_LAYOUT_PVRTC,
+ };
+ 
+ 
+@@ -541,6 +542,7 @@ util_format_is_compressed(enum pipe_format format)
+    case UTIL_FORMAT_LAYOUT_ASTC:
+    case UTIL_FORMAT_LAYOUT_ATC:
+    case UTIL_FORMAT_LAYOUT_FXT1:
++   case UTIL_FORMAT_LAYOUT_PVRTC:
+       /* XXX add other formats in the future */
+       return true;
+    default:
+diff --git a/src/util/format/u_format.yaml b/src/util/format/u_format.yaml
+index b0b3136..984f707 100644
+--- a/src/util/format/u_format.yaml
++++ b/src/util/format/u_format.yaml
+@@ -1092,6 +1092,30 @@
+   swizzles: [X, Y, Z, 1]
+ 
+ 
++- name: PVRTC1_2BPP_UNORM
++  layout: pvrtc
++  colorspace: RGB
++  block: {width: 8, height: 4, depth: 1}
++  channels: [X64]
++  swizzles: [X, Y, Z, W]
++- name: PVRTC1_4BPP_UNORM
++  layout: pvrtc
++  colorspace: RGB
++  block: {width: 4, height: 4, depth: 1}
++  channels: [X64]
++  swizzles: [X, Y, Z, W]
++- name: PVRTC1_2BPP_SRGB
++  layout: pvrtc
++  colorspace: SRGB
++  block: {width: 8, height: 4, depth: 1}
++  channels: [X64]
++  swizzles: [X, Y, Z, W]
++- name: PVRTC1_4BPP_SRGB
++  layout: pvrtc
++  colorspace: SRGB
++  block: {width: 4, height: 4, depth: 1}
++  channels: [X64]
++  swizzles: [X, Y, Z, W]
+ - name: ASTC_4x4
+   layout: astc
+   colorspace: RGB
+diff --git a/src/util/format/u_format_table.py b/src/util/format/u_format_table.py
+index bed36d9..dcda05c 100644
+--- a/src/util/format/u_format_table.py
++++ b/src/util/format/u_format_table.py
+@@ -156,7 +156,7 @@ def has_access(format):
+     ]
+     if format.short_name() in noaccess_formats:
+         return False
+-    if format.layout in ('astc', 'atc'):
++    if format.layout in ('astc', 'atc', 'pvrtc'):
+         return False
+     if format.layout == 'etc' and format.short_name() != 'etc1_rgb8':
+         return False
+@@ -233,7 +233,7 @@ def collect_yuv_formats(formats):
+ 
+ def collect_compr_formats(formats):
+     compr_formats = []
+-    for compr_type in ['s3tc', 'rgtc', 'etc', 'bptc', 'astc', 'atc', 'fxt1']:
++    for compr_type in ['s3tc', 'rgtc', 'etc', 'bptc', 'astc', 'atc', 'fxt1', 'pvrtc']:
+         for cs in ['RGB', 'SRGB']:
+             for name, f in formats.items():
+                 if f.layout == compr_type and f.colorspace == cs:
+diff --git a/src/vulkan/runtime/vk_meta_object_list.c b/src/vulkan/runtime/vk_meta_object_list.c
+index ac05b5e..20a0e19 100644
+--- a/src/vulkan/runtime/vk_meta_object_list.c
++++ b/src/vulkan/runtime/vk_meta_object_list.c
+@@ -32,6 +32,9 @@ vk_meta_destroy_object(struct vk_device *device, struct vk_object_base *obj)
+    case VK_OBJECT_TYPE_PIPELINE:
+       disp->DestroyPipeline(_device, (VkPipeline)(uintptr_t)obj, NULL);
+       break;
++   case VK_OBJECT_TYPE_INDIRECT_COMMANDS_LAYOUT_EXT:
++      disp->DestroyIndirectCommandsLayoutEXT(_device, (VkIndirectCommandsLayoutEXT)(uintptr_t)obj, NULL);
++      break;
+    case VK_OBJECT_TYPE_SAMPLER:
+       disp->DestroySampler(_device, (VkSampler)(uintptr_t)obj, NULL);
+       break;
+diff --git a/src/vulkan/util/vk_format.c b/src/vulkan/util/vk_format.c
+index 3b80be6..7f5eff5 100644
+--- a/src/vulkan/util/vk_format.c
++++ b/src/vulkan/util/vk_format.c
+@@ -262,6 +262,10 @@ vk_format_to_pipe_format(VkFormat vkformat)
+ {
+    if (vkformat >= ARRAY_SIZE(vk_format_map)) {
+       switch (vkformat) {
++      case VK_FORMAT_PVRTC1_2BPP_UNORM_BLOCK_IMG: return PIPE_FORMAT_PVRTC1_2BPP_UNORM;
++      case VK_FORMAT_PVRTC1_4BPP_UNORM_BLOCK_IMG: return PIPE_FORMAT_PVRTC1_4BPP_UNORM;
++      case VK_FORMAT_PVRTC1_2BPP_SRGB_BLOCK_IMG: return PIPE_FORMAT_PVRTC1_2BPP_SRGB;
++      case VK_FORMAT_PVRTC1_4BPP_SRGB_BLOCK_IMG: return PIPE_FORMAT_PVRTC1_4BPP_SRGB;
+       case VK_FORMAT_R10X6_UNORM_PACK16:
+          return PIPE_FORMAT_X6R10_UNORM;
+       case VK_FORMAT_R12X4_UNORM_PACK16:

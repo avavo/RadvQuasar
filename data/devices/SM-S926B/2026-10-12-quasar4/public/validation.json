@@ -1,0 +1,33 @@
+{
+  "status": "PASS",
+  "date": "2026-10-12",
+  "device_model": "SM-S926B",
+  "gpu": "Xclipse 940",
+  "path": "direct ICD, isolated /data/local/tmp probe; no Wrapper",
+  "driver_sha256": "40285e7c62e11c7a39ee3fff5c5c633574f2817c897d3b19882518ed45807334",
+  "probe_sha256": "ffa3a2bcced3e37c064bfed05e2fa8bd431e3ccd8c457d8b233adf2fedf3d70c",
+  "remote_sha256_matches_local": true,
+  "modes": [
+    "absent",
+    "api",
+    "gpu"
+  ],
+  "gpu_error_counters_unchanged": true,
+  "backend_target_and_measured_cpu_gpu_report": "FORWARDED with PARTIAL_BACKEND reason; no DVFS or FPS guarantee",
+  "gpu_oracle": "vkCmdFillBuffer, host readback and guard words, wrong=0 guard_violations=0",
+  "policy_test": "PASS bounded_sessions frames expiry overlap stale_feedback validity",
+  "game_fps_validation": "not performed",
+  "eden_integration": "not performed",
+  "wrapper_validation": "not performed",
+  "cts_validation": "not performed",
+  "_publication": {
+    "original_sha256": "a634c4b78a402de2c7e581aab9ff0091f5345cfb776c082d523db84c318b76ed",
+    "original_local_name": "validation.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

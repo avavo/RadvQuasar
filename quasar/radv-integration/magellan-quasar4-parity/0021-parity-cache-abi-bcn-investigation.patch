@@ -1,0 +1,28 @@
+diff --git a/src/amd/vulkan/meta/radv_meta_bc_decode.c b/src/amd/vulkan/meta/radv_meta_bc_decode.c
+index d6c467f..8735c33 100644
+--- a/src/amd/vulkan/meta/radv_meta_bc_decode.c
++++ b/src/amd/vulkan/meta/radv_meta_bc_decode.c
+@@ -2,7 +2,9 @@
+  * Copyright 2026 JimVulkan
+  * SPDX-License-Identifier: MIT
+  *
+- * GPU decode of the BC formats the texture unit has no decoder for (BC4, BC5, BC6H, BC7).
++ * GPU decode of BC4, BC5, BC6H and BC7 for the validated Xclipse upload path.
++ * Native codec support remains under investigation; failed or degenerate
++ * descriptor probes do not establish the hardware's complete codec support.
+  *
+  * The image gets a hidden second plane (see radv_image_get_plane_format). The app uploads the
+  * compressed blocks into plane 0; a compute shader then reads plane 0 as a uint image (one texel
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index ad0a401..600f45c 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -688,7 +688,7 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
+    }
+ #endif
+ 
+-   static const char format_abi[] = "quasar-parity-abi-samsung-secure-v3";
++   static const char format_abi[] = "quasar-parity-abi-samsung-secure-unified-v4";
+    _mesa_blake3_update(&ctx, format_abi, sizeof(format_abi));
+ 
+ #if AMD_LLVM_AVAILABLE

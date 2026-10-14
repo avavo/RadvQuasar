@@ -1,0 +1,71 @@
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+index 24fc23e..e48014a 100644
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -2122,9 +2122,9 @@ radv_emit_thread_trace_marker(const struct radv_device *device, struct radv_cmd_
+  * every dispatch) ran 4.5 min / 38k CS without a single stall; a CPU wait-idle per submit did not
+  * prevent it (14 kernel timeouts in 3.5 min).
+  *
+- *   RADV_XCLIPSE_HANG_WA=1 (default on the 940): the validated syncshaders behaviour, 940 only.
+- *   RADV_XCLIPSE_HANG_WA=2: only drain VS/PS/CS right before each CB/DB timestamp flush. Much
+- *                           cheaper; NOT validated yet, kept to test as the optimisation.
++ *   RADV_XCLIPSE_HANG_WA=1: legacy drain after every draw/dispatch, retained as an override.
++ *   RADV_XCLIPSE_HANG_WA=2 (candidate default on the 940): drain VS/PS/CS before CB/DB
++ *                           timestamp flushes. Device probes pass; game validation pending.
+  *   RADV_XCLIPSE_HANG_WA=3: both.  RADV_XCLIPSE_HANG_WA=0: off (control, reproduces the hang).
+  * The Android property debug.radv_xclipse_hang_wa is read when the env var is unset. */
+ enum {
+@@ -2151,7 +2151,7 @@ radv_xclipse_hang_wa(const struct radv_physical_device *pdev)
+       }
+ #endif
+       if (v < 0 || v > 3)
+-         v = RADV_XCLIPSE_HANG_WA_DRAW;
++         v = RADV_XCLIPSE_HANG_WA_TS;
+       fprintf(stderr, "radv: Xclipse 940 hang workaround mode=%d (RADV_XCLIPSE_HANG_WA)\n", v);
+       cached = v;
+    }
+@@ -14889,10 +14889,10 @@ radv_before_taskmesh_draw(struct radv_cmd_buffer *cmd_buffer, const struct radv_
+  * The bring-up put it after *every* draw; the Samsung stream it was copied from does it after its
+  * clear draw only. Every-draw flushing writes the CB caches back to L2 between consecutive draws of
+  * a pass, so blending/overdraw on the same target refetch from L2 and DCC metadata is flushed draw
+- * by draw. Default unchanged until a game run validates `meta`.
++ * by draw. This candidate defaults to `meta`; game validation remains pending.
+  *   RADV_XCLIPSE_CBFLUSH / debug.radv_xclipse_cbflush:
+- *     all  (default) after every draw, as before
+- *     meta           only after RADV's internal draws (clears, blits, resolves), as the Samsung stream
++ *     all            legacy policy after every draw
++ *     meta (default) only after RADV's internal draws (clears, blits, resolves)
+  *     off            never (same as the older RADV_XCLIPSE_CBFLUSH_SKIP=1, still honoured)
+  */
+ enum { XCLIPSE_CBFLUSH_OFF = 0, XCLIPSE_CBFLUSH_META = 1, XCLIPSE_CBFLUSH_ALL = 2 };
+@@ -14902,7 +14902,7 @@ xclipse_cbflush_policy(void)
+ {
+    static int cached = -1;
+    if (cached < 0) {
+-      int v = XCLIPSE_CBFLUSH_ALL;
++      int v = XCLIPSE_CBFLUSH_META;
+       const char *e = getenv("RADV_XCLIPSE_CBFLUSH");
+ #ifdef __ANDROID__
+       char p[PROP_VALUE_MAX] = {0};
+@@ -14914,6 +14914,8 @@ xclipse_cbflush_policy(void)
+             v = XCLIPSE_CBFLUSH_META;
+          else if (!strcmp(e, "off") || !strcmp(e, "0"))
+             v = XCLIPSE_CBFLUSH_OFF;
++         else
++            v = XCLIPSE_CBFLUSH_ALL; /* all/2 and unknown explicit values stay conservative. */
+       }
+       if (getenv("RADV_XCLIPSE_CBFLUSH_SKIP") != NULL)
+          v = XCLIPSE_CBFLUSH_OFF;
+@@ -14979,9 +14981,9 @@ radv_after_draw(struct radv_cmd_buffer *cmd_buffer)
+       radeon_end();
+    }
+ 
+-   /* The Samsung M2 stream flushes CB metadata and pixel data after its clear
+-    * draw before programming the application draw.  Keep the bring-up path
+-    * conservative until the exact meta-draw boundary is modeled. */
++   /* Preserve CB metadata/pixel flushes after internal meta draws. Application
++    * draw dependencies still use the normal Vulkan cache-flush/barrier paths;
++    * RADV_XCLIPSE_CBFLUSH=all retains the legacy per-draw workaround. */
+    if (gpu_info->xclipse_model == AC_XCLIPSE_940 &&
+        (xclipse_cbflush_policy() == XCLIPSE_CBFLUSH_ALL ||
+         (xclipse_cbflush_policy() == XCLIPSE_CBFLUSH_META && cmd_buffer->state.meta.inside_meta_op))) {

@@ -1,0 +1,40 @@
+{
+  "utc": "2026-10-14T12:17:15.946499+00:00",
+  "exit_code": 0,
+  "counters_stable": true,
+  "command": [
+    "./vk-parity-probe",
+    "/data/user/0/com.winlator.vanilla/files/quasar-lab/parity-fallback-20261014/vulkan.quasar.so",
+    "gpa"
+  ],
+  "environment": {
+    "RADV_XCLIPSE_SECURE_HEAP": "1"
+  },
+  "driver_sha256": "c1a7c6d5e79e3bf70d3186ad9c3b2d6f7515da6b275a361a0f660a047248b910",
+  "counters_before": {
+    "GHG_S": 1,
+    "GPF_S": 1,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 1,
+    "GPF_S": 1,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "_publication": {
+    "original_sha256": "fe258476544029d4b19f8b68db831b9cf4736d846065fb3d4a309ea2edc4e2bb",
+    "original_local_name": "gpa-timing-clone.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

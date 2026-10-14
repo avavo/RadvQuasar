@@ -1,0 +1,88 @@
+{
+  "status": "GPU_TARGETED_PASS_RUNTIME_PASS_GAME_PENDING",
+  "driver_sha256": "f43ca4e29654a4e2460c9ebf9dc4abc1f4d8faaef39b09a6c419664b476de7ab",
+  "driver_bytes": 18429512,
+  "device": "SM-S926B Xclipse940",
+  "runtime_tested": true,
+  "gpu_tested": true,
+  "game_tested": false,
+  "fps_measured": false,
+  "fps_gain_measured": false,
+  "cts_tested": false,
+  "shader_inputs_vs_parent": "identical",
+  "quasar_sdk_inputs_vs_parent": "identical",
+  "command_emission_delta": "diagnostic predicate only; packet emission outside guards unchanged",
+  "cache_uuid_parent": "212e9ff8605d1c20a9249e693b81872e",
+  "cache_uuid_candidate": "212e9ff8605d1c20a9249e693b81872e",
+  "radv_build_id_override": "82f8f218bd4bb5fff31c9b4a250ab0f9fd8ef72a",
+  "loader_mock_cases": 10,
+  "real_adpf_session_accepted": true,
+  "real_adpf_report_return": 0,
+  "lifecycle_concurrency": "PASS",
+  "suites": {
+    "results-release4-bench-final1": [
+      "bench"
+    ],
+    "results-release4-sync-final1": [
+      "copy-barrier",
+      "dispatch-chain",
+      "host-stream"
+    ],
+    "results-release4-image-final1": [
+      "images"
+    ],
+    "results-release4-geo-final1": [
+      "compute-scratch",
+      "fs_scratch",
+      "gs_render",
+      "gs_streams",
+      "tess_render"
+    ],
+    "results-release4-api-final1": [
+      "api"
+    ],
+    "results-release4-formats-final1": [
+      "format-ops",
+      "p010-ahb",
+      "rgb8"
+    ],
+    "results-release4-wrapper-bench-final1": [
+      "bench"
+    ]
+  },
+  "wrapper_sha256": "fd7e6efc219b63017dab830ccfb58f36d141faaa45b81bf128c7a2e85d0de7dd",
+  "wrapper_bench_tested": true,
+  "wrapper_test_limit": "standalone loader used system crypto preload; actual Ghost ADPF is not confirmed",
+  "gpu_fault_counters": "unchanged during each probe",
+  "known_bc_failures": {
+    "bc5": {
+      "vs_cpu_reference": "FAIL, inherited lossy ASTC conversion",
+      "wrong_pixels_tolerance1": 260458,
+      "parent_vs_final2": "byte-identical",
+      "guards": 0,
+      "gpu_fault_counters": "unchanged"
+    },
+    "bc7": {
+      "vs_cpu_reference": "FAIL, inherited lossy ASTC conversion",
+      "wrong_pixels_tolerance1": 249087,
+      "parent_vs_final2": "byte-identical",
+      "guards": 0,
+      "gpu_fault_counters": "unchanged"
+    }
+  },
+  "stress_120s_repeated": false,
+  "alu_21_classes_repeated": false,
+  "gpu_timing_conclusion": "synthetic times comparable to parent; no GPU throughput or game FPS uplift claimed",
+  "direct_frequency_control": false,
+  "raw_results": "C:\\Users\\usuario\\Documents\\Quasar\\data\\devices\\SM-S926B\\2026-10-12-throughput4\\gpu-raw",
+  "_publication": {
+    "original_sha256": "7bb366c907163056499f18b8716006120de273cfda2660fbd04fa04c61728fbf",
+    "original_local_name": "validation.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

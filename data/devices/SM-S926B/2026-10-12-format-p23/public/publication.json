@@ -1,0 +1,36 @@
+{
+  "policy": "Separate sanitized derivatives; raw laboratory artifacts remain local",
+  "session": "2026-10-12-format-p23",
+  "entries": [
+    {
+      "path": "chroma-comparison.json",
+      "original_sha256": "df48c0dc2ab12f4351d2a04f3ee684aa048e76c67ca2ea8b7b6488bb262ceadd",
+      "derivative_sha256": "ee603eed32f6102ad36a84816b53a9bc5a7422f38e30239bc125f4f4a1792bae"
+    },
+    {
+      "path": "clean-replay.json",
+      "original_sha256": "8e60d0b5ba1388d9d4ab7ea485c83cb13679431e0eb0420e7cb102074a80f8a8",
+      "derivative_sha256": "5439a82e4e8601007ce8b3a64094240ca845c4bb8b88d661ecca6add6e3a895e"
+    },
+    {
+      "path": "format-delta.json",
+      "original_sha256": "25d4cc68eab0ac1f77bf4f84ac8acb1d01d64916a9a56ea4fe56ff0f72e4c7b2",
+      "derivative_sha256": "f4fefc65406050393a60a9efc3d3232f73c21f4ead06fce3bc69e6005b362359"
+    },
+    {
+      "path": "probe-build.json",
+      "original_sha256": "955c893d7e6aed03fe30180d932fb25b4a73f6f1dcc1f831651450b069af4c93",
+      "derivative_sha256": "c359231234157e6065137bb63056212dba827f3d595f18ed810049c6842ba939"
+    },
+    {
+      "path": "source-replay.json",
+      "original_sha256": "4f098e193317af7acf45c67bd7b341ade42300f562fbcdf7e5912b9f6fbe7459",
+      "derivative_sha256": "04d1b4e0bffa728e25751d7878602f0b57c69064f8d00240cbc468df66ec0fc5"
+    },
+    {
+      "path": "validation.json",
+      "original_sha256": "23a472886833eb5c0f19fa0fd2da7a8aee4230830317f425b09b0d89aefd8147",
+      "derivative_sha256": "071350dd07be28d4adbbedd6d9f4fa7ef5afd7ad9b9ed84aaa36f40c3e123018"
+    }
+  ]
+}

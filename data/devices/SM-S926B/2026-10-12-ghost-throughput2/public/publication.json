@@ -1,0 +1,21 @@
+{
+  "policy": "Separate sanitized derivatives; raw laboratory artifacts remain local",
+  "session": "2026-10-12-ghost-throughput2",
+  "entries": [
+    {
+      "path": "environment-selected.json",
+      "original_sha256": "b184605d3a15692adfdb483163a0b13b448310ce19b323bc1b3d36687f6c341b",
+      "derivative_sha256": "4187fa2d590750216b0ccc29da554cba6bb29711816f4a0727b7985f529d9d32"
+    },
+    {
+      "path": "opening-samples.json",
+      "original_sha256": "1c407fbddaee45bbdecc943f059847483143e9fa436feecc8deb44013a88e650",
+      "derivative_sha256": "932ee1cab810aefa1789f530a49aacfa533bdf71e36480a13df97731df7219d7"
+    },
+    {
+      "path": "scene-observation.json",
+      "original_sha256": "12b6820e49c1591013477c04da7c7ff955cf1a2d83c1ecd29d93bc4c1be0d73e",
+      "derivative_sha256": "9704e2a8a7931ad9000edc165f7aa1c6da5956c4b95510a94094d5065c01da51"
+    }
+  ]
+}

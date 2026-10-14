@@ -1,0 +1,45 @@
+{
+  "properties": {
+    "debug.radv_xclipse_nodcc": "1"
+  },
+  "original_properties_restored": {
+    "debug.radv_xclipse_nodcc": ""
+  },
+  "rotation_settings_restored": {
+    "accelerometer_rotation": "1",
+    "user_rotation": "0"
+  },
+  "counters_before": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_stable": true,
+  "gpu_clock_khz": "0",
+  "initial_settle_seconds": 3,
+  "burst_frames": 2,
+  "camera_path": true,
+  "motion_burst": true,
+  "benchmark": false,
+  "_publication": {
+    "original_sha256": "fce28c9ce026fa57b3983e4f2fca452e538f92f1e92297ef196e641617a7419e",
+    "original_local_name": "probe9-motion-nodcc.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

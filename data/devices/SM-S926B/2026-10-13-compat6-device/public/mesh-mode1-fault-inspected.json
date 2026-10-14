@@ -1,0 +1,39 @@
+{
+  "utc": "2026-10-13T22:53:38.038683+00:00",
+  "command": [
+    "./mesh-task-probe",
+    "/data/user/0/com.winlator.vanilla/files/quasar-lab/compat6-20261013/vulkan.mesh-mode1.so",
+    ".",
+    "mesh"
+  ],
+  "exit_code": 1,
+  "counters_before": {
+    "GHG_S": 1,
+    "GPF_S": 0,
+    "GTO_S": 1,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 2,
+    "GPF_S": 0,
+    "GTO_S": 2,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_stable": false,
+  "driver_sha256": "dd7ed4a67336b27b6ecd91e3fcdf59ad9eb37993d4e049ed545f3ac3d952bbd0",
+  "followup": "Device recovered. Extended packet hypothesis rejected and reverted. New candidate bypasses DISPATCH_MESH_INDIRECT_MULTI entirely on Xclipse 940; uses GPU DGC preprocessing of direct mode1 draws. Compiled successfully. One bounded trial, stop on counter change.",
+  "_publication": {
+    "original_sha256": "dc420be49fca1f012e6616a2185968ec62dafd5c58714f624f2dc51c032259e6",
+    "original_local_name": "mesh-mode1-fault-inspected.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

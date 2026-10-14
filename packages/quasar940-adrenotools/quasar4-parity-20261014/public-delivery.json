@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "utc": "2026-10-14T13:38:28.208131+00:00",
+  "serial": "[REDACTED_DEVICE_IDENTIFIER]",
+  "pc_download": "C:\\Users\\usuario\\Downloads\\Quasar-v0.2.7-parity-AdrenoTools.zip",
+  "phone_download": "/sdcard/Download/Quasar-v0.2.7-parity-AdrenoTools.zip",
+  "sha256": "274c71b1296dba9335e6bb557b7ba8cd475d76ee2f55c0b35f86b7a4b408f2bc",
+  "driver_sha256": "9ee251468de4fceda84a086a39ef7c2ec4afda0f8d57bce310132bcc3e7d44c5",
+  "driver_selected_or_installed": false,
+  "_publication": {
+    "original_sha256": "1654059a65c99ec59e38a4c11efac1b40fcf13478304dda0d3adf41834e81de2",
+    "derivative": true,
+    "sanitization": "Device identifier redacted"
+  }
+}

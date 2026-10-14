@@ -1,10 +1,14 @@
 {
   "base": "e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35",
   "series": [
-    "../magellan-940/quasar-magellan.patch"
+    "../magellan-940/quasar-magellan.patch",
+    "../magellan-940/format-p01-20261012.patch",
+    "../magellan-940/format-p23-20261012.patch",
+    "../magellan-940/device-type-integrated-20261014.patch"
   ],
   "status": "PASS",
   "files_lf_sha256": {
+    "meson.options": "e4f43f5aa0622abaf4d04d3e4f8356b3eda3317a8e1e5ae9b8fca2ed0c114789",
     "src/amd/addrlib/src/amdgpu_asic_addr.h": "bf339231cc5e652c7a6c5b292a04a4ddb2914f633503806d8e59d732c07941d8",
     "src/amd/common/ac_cmdbuf.c": "c6ca47f8ddb3c7e4c8e3d007d6a2da63133d7dcfdf657e2b66eddc65e685b9eb",
     "src/amd/common/ac_cmdbuf.h": "a0267b7f0f435f7b06408a1e41d2dda14d4d0aa8b2f122869054343f3e6c4844",
@@ -45,14 +49,18 @@
     "src/amd/vulkan/meta/radv_meta.c": "665aea1480e5f927fd4497ef71e32d1f430ddf6cf7812c879d147698c93f92c6",
     "src/amd/vulkan/meta/radv_meta.h": "da67d5888158fbcf33e44c760c4343339c119e91ba0c9c79297c05332138a61a",
     "src/amd/vulkan/meta/radv_meta_bc_decode.c": "1abb9e17073ef219c898a5a052ef9b79e3ebacfbab9b5d7c49160c2419a786cc",
-    "src/amd/vulkan/meta/radv_meta_copy.c": "6679079cdc230277c4839bcefa9d7ec39542a83e5ccfba1465c8cfc382fbaf40",
+    "src/amd/vulkan/meta/radv_meta_bufimage.c": "68491d6ce22e2f3366e82115cddbcba610f3b9fe042544a0c8c8757cb09300c0",
+    "src/amd/vulkan/meta/radv_meta_clear.c": "7f05a2f05d47004a7cbac2353c860bb9946fa0015e34844cee170b42334c6784",
+    "src/amd/vulkan/meta/radv_meta_copy.c": "4d0af070060030f88dd5620297c66053000ae591dee92abaebc7b1c119713f01",
+    "src/amd/vulkan/nir/radv_meta_nir.c": "d775c472352879d02680d94fbe7f899476e7340cbb33d21833dcf30631633add",
+    "src/amd/vulkan/nir/radv_meta_nir.h": "ba03b19e738710de94d410c3ac0e77a49b788b590fdd634ebde19fb6cc8075b5",
     "src/amd/vulkan/nir/radv_nir.h": "b4065f6f6fbc4dfbd792bf44f83a7b8a8b7f122e288da1a542749408ce78ae20",
     "src/amd/vulkan/nir/radv_nir_lower_abi.c": "e2224ff63acb001272664bb175c4e23babe8af2d9308f38f02c368ee7c327dd4",
     "src/amd/vulkan/nir/radv_nir_lower_descriptors.c": "9c514ee587e67c272f223fe82141884a12038a9e251703aff471da7c50cdb788",
     "src/amd/vulkan/nir/radv_nir_lower_passthrough_gs.c": "a21442ac64b67d61095e9745f379570a4ea732e1576ec680dddcbaea9f3b9efd",
     "src/amd/vulkan/nir/radv_nir_lower_viewport_mask.c": "1ba0269cad542a1404f4fe2b7228d995c698b0829c7ecf2dfcc36a3e971a7715",
     "src/amd/vulkan/nir/radv_nir_lower_viewport_swizzle.c": "70bb1377de2cf4e599d7bb5280d6f1a2640999d6939bfbd3b42ad43cbab98045",
-    "src/amd/vulkan/radv_android.c": "43bbc3c24b2f14f89bb10c96903a14c5f8748d54a980d62c2516455f146ef268",
+    "src/amd/vulkan/radv_android.c": "2a35b76f75f4e86bcee5eb70be5099072a1d0c4c0c740164057c4892c86e5ff7",
     "src/amd/vulkan/radv_buffer.c": "1513c32b5ad4a51e347b5326dfb8cbae640e27e4386ced8e46afa4b58aed37fd",
     "src/amd/vulkan/radv_buffer.h": "e6b5a11095dd79605b0ab60a876874051691591a7edff61bbcc3a1a21a232c52",
     "src/amd/vulkan/radv_buffer_view.c": "d0512cbf249744619f0db2b99975ebb97668804eadda2f810472d65d0d1fee5d",
@@ -68,17 +76,17 @@
     "src/amd/vulkan/radv_device.c": "cb28e994c36238ac0200521c7aaeaf571d572b52c7ca2493d5eca2147c5cde58",
     "src/amd/vulkan/radv_device.h": "38141525294920cb0ff9941a6065df3266954a9145c1f58653adb4b289263e29",
     "src/amd/vulkan/radv_device_memory.c": "4f72c10923beafd16055d50d98f222459df3e0cf18f66ebe02626328f64786a5",
-    "src/amd/vulkan/radv_formats.c": "81136dc1b60509ec802e0561a8f0b6aeef2fb8ce1caa9e6d907ce1aa5d1b855b",
-    "src/amd/vulkan/radv_formats.h": "9a15eee3c04a58d292aea3f7b4f6dc533f0f61edea5510a37a1d662561841f1a",
-    "src/amd/vulkan/radv_host_image_copy.c": "8e39fa5d10ef8200f908b81946bc588c292af9611ddf879834f0cfab6791c4b8",
-    "src/amd/vulkan/radv_image.c": "57287ae4303f5bf9a3d21bb4ebbc088f4e77ddd4f145472b1080a317eaccbafc",
+    "src/amd/vulkan/radv_formats.c": "f34f50d0a80ad7193aedb15933cbd0b25d0e535931a62bf42ff1e64e2380d7c6",
+    "src/amd/vulkan/radv_formats.h": "bf3021cbe6d510f964f0fc45adf1071751abc784f6c81e7c209f23a09d580aac",
+    "src/amd/vulkan/radv_host_image_copy.c": "0328701669c01b742e9cf476cbba030c1bd529dd314d0e9e22351bd67652d836",
+    "src/amd/vulkan/radv_image.c": "42aed150031f723fd3875fb88ba7a81c573f2b68cbaaefb131f6eec13eab9643",
     "src/amd/vulkan/radv_image.h": "a1914ff04d7d1c1c288af6d049e51dbf1f93cd7eabfcf45a0063ce3319539cb4",
-    "src/amd/vulkan/radv_image_view.c": "887b12ad0f74b3091ef02ae613a67d357f22c4e72acc1d664c34c8d31751bf01",
+    "src/amd/vulkan/radv_image_view.c": "998ec4e6c61554d664098252e9e601f9daf65bfc42c0f836819efab65b28ffb4",
     "src/amd/vulkan/radv_instance.c": "8de82c35ac7366181523a731aa2866a6fefc8894068ff4a332bba0ed2c138ab1",
     "src/amd/vulkan/radv_magellan_budget.h": "27c433180297f4292ffbba5e97853f73d3edda0d6881024fb51d857e96b6ee1c",
     "src/amd/vulkan/radv_magellan_compile.h": "6f508b170a8f32721fa93defd3d3c004babb6a8c486a00e8f04d1fb8f2e67738",
-    "src/amd/vulkan/radv_physical_device.c": "c7ce3be611d3481cb1f4967cb8c1afbacb3e7c9a65086f0692a712f5cb6c90d3",
-    "src/amd/vulkan/radv_physical_device.h": "5533119f45850d40802e8ce9a31ad9d81864a0e5ec9960689979b78ae2a3c7bc",
+    "src/amd/vulkan/radv_physical_device.c": "68b8a7b1310b5c52ea3cf9d5ab33796e8f5d777fb6382016e6932c6d7e5b8ad8",
+    "src/amd/vulkan/radv_physical_device.h": "48e5b92a6a1cb14285b3195e0b3959d6de2af384e86570cc6b3513bba7ba82e8",
     "src/amd/vulkan/radv_pipeline.c": "cb4208274812378fbb668a84809c05079147b7ef22eb54cac504d5ff3f7fe6d5",
     "src/amd/vulkan/radv_pipeline.h": "db5e141e25754f9da74a5585fb177b912472259a776a7f0f52c57b3992519fd2",
     "src/amd/vulkan/radv_pipeline_compute.c": "1c57046c5cc93868403439ad33523ee6a79ecb4963bbc44f1473a64bf8b94452",
@@ -108,7 +116,7 @@
     "src/util/disk_cache_os.c": "025e8b52e08dd55c6d7b9b24a0e2dd56baaca118378a10ced8a2d8fb2c3f96f0",
     "src/util/os_misc.c": "276b64e7bdb097e1e3c3620ac40bb45e7ab1290f89b9815eed0c473b8d6b2011",
     "src/util/u_gralloc/meson.build": "c498c2f299dac9ca5bbfba877bcc77edae2219aeb97b7ec64db2f715f2412042",
-    "src/util/u_gralloc/u_gralloc_fallback.c": "a288a517bb71edd39b2604fda71299f6242e82f17b06b503d86962efc18dc295",
+    "src/util/u_gralloc/u_gralloc_fallback.c": "a0654addbdc2630020bad82b5b257f2b53f8183f1c2dd569dc53228b50d74da5",
     "src/vulkan/runtime/meson.build": "7bc11c9069c9d8f154dec68541a4168d068ba9a9fa95b5bc29173c0d7a90e363",
     "src/vulkan/runtime/vk_device.h": "29aa78321427fadeaa63dfea3e9eaed686efdbd33ec7c94ef0dbcb32f8463bd6",
     "src/vulkan/runtime/vk_drm_syncobj.c": "449b8ad450f8a9537e1972b049e4b9006dd39eb6e8fe0deba75cfca2382a58c2",
@@ -128,10 +136,23 @@
     "src/vulkan/wsi/wsi_common.c": "107b303f1e2998c5f0ac5c347d54b5496055ad4777176816fb56e913be6874f5"
   },
   "tracked_build_input_coverage": "PASS",
-  "tracked_changed_build_inputs": 117,
+  "tracked_changed_build_inputs": 106,
   "patch_sha256": {
-    "../magellan-940/quasar-magellan.patch": "12f761276eaba809814ff50bb22a379228d186caa3302e2ed56df8cd9a792be5"
+    "../magellan-940/quasar-magellan.patch": "12f761276eaba809814ff50bb22a379228d186caa3302e2ed56df8cd9a792be5",
+    "../magellan-940/format-p01-20261012.patch": "9bdd2e123aaa955640d1bd342b62b65eb5445452c0786da8ae8d9b5fe45f4155",
+    "../magellan-940/format-p23-20261012.patch": "406de8edff208810b1f8e1269259935a6e5cf7418ef1b07817df7f9ae47153a5",
+    "../magellan-940/device-type-integrated-20261014.patch": "6f88c4780557e286ef42e22c4f8513bdd00027add5d4a0614318650b66056456"
   },
   "profile": "magellan-940",
-  "package": "reengine-fix-r9-magellan"
+  "disabled_patches": [
+    30,
+    31,
+    32
+  ],
+  "device_type": 1,
+  "device_type_name": "VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU",
+  "classification_only_change": true,
+  "device_type_runtime_validation": "PENDING",
+  "previous_package": "format-p23-20261012",
+  "previous_validation": "data/devices/SM-S926B/2026-10-12-format-p23/validation.json"
 }

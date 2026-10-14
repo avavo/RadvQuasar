@@ -1,0 +1,16 @@
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -2381,7 +2381,11 @@
+    size_t max_descriptor_set_size = radv_max_descriptor_set_size();
+ 
+    VkPhysicalDeviceType device_type;
+-   if (pdev->info.has_dedicated_vram) {
++   /* Xclipse 940 is integrated in the SoC. Keep the internal VRAM policy
++    * independent of the device classification exposed to applications. */
++   if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
++      device_type = VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU;
++   } else if (pdev->info.has_dedicated_vram) {
+       device_type = VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU;
+    } else {
+       device_type = VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU;

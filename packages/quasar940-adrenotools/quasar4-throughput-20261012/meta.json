@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 4 Throughput",
+  "description": "Xclipse 940 performance candidate: boundary drain and meta-only extra CB flushes. Four private QUASAR ABI v1 extensions plus RGB8/P010 compatibility. GPU probes passed on SM-S926B; game FPS not measured.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.6-quasar4-throughput-20261012",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

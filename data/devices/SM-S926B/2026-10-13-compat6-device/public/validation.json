@@ -1,0 +1,85 @@
+{
+  "status": "GPU_TARGETED_PASS_KNOWN_SCENE_ISSUES",
+  "driver_sha256": "ff2d1710052fbab7f853ee79bc4856137cd5159e2840c609b9d4f1826c39cc82",
+  "gpu_tested_this_binary": true,
+  "mesh_shader": true,
+  "task_shader": false,
+  "dx12_ultimate_certified": false,
+  "game_tested_this_binary": false,
+  "executions": {
+    "mesh": {
+      "status": "PASS",
+      "record_sha256": "c93098ea087caedecf60c42cbba16267f7852fee8a35b62381e9ec94540482c0",
+      "log_sha256": "799832488bfd06756264a8668ac56cb91e6a6f56d1990aff12bb3de2102e9b92"
+    },
+    "rgb": {
+      "status": "PASS",
+      "record_sha256": "cc6a491a4abd7698d89cc9602f24a2798233ca90002b4a1956321ae3cf43f852",
+      "log_sha256": "95c35c4f59b9a12fafa7387049aeb79790acf9edfcb2e3ebbf580227e04aedbb"
+    },
+    "rgb-host": {
+      "status": "PASS",
+      "record_sha256": "e6d74a64f6f3d67c861d01242f51b86976795cd5627c29ba581da88a8aa1ed74",
+      "log_sha256": "146142ec07389e1aab9ad8b96d86b3866ea662017f2991cc9893c441d2c8ee98"
+    },
+    "occlusion": {
+      "status": "PASS",
+      "record_sha256": "a5f9b0732161929613e3faa45726237580ef153a60c43547db2fb30d9e15ac2e",
+      "log_sha256": "70cff6e05aa2ff8c9789c978fd33f8bb7c2e747c3181b9bfebbf879ab25c6582"
+    },
+    "pvrtc-0": {
+      "status": "PASS",
+      "record_sha256": "941f4368d9a403de4c799799f5a4e9453eaed365c7b1fdb33cda4a29d6d536e8",
+      "log_sha256": "37066c6840a931970adc6f666058422b98c46527c51ed65af8272dd61fbd5197"
+    },
+    "pvrtc-1": {
+      "status": "PASS",
+      "record_sha256": "29e676e29bcdbac31ae8fb8c8d01581545ecec4031c4a667bad1216d2397f28f",
+      "log_sha256": "5cb3fcb99bf5aae258b8f2f86d495064417219c9331879d597889d848336fc1a"
+    },
+    "pvrtc-2": {
+      "status": "PASS",
+      "record_sha256": "8cbdcc7421e7a6a5aedf3ddb94b0d6da86c9b95c435de3b5adb7784f192a31eb",
+      "log_sha256": "49cb779027b512bee464926ad17ac2de48acde529ac8937a2a3927d30ba0a391"
+    },
+    "pvrtc-3": {
+      "status": "PASS",
+      "record_sha256": "3aa6509168d237ba9e9b60b8a8b9ecc5e58a5cc9f63e3a0dd2413df6eab9931a",
+      "log_sha256": "a034a81bf8932532c824bcee25047030246ca4f0b2a23634e04c5fb20f37531a"
+    },
+    "android-release": {
+      "status": "PASS",
+      "record_sha256": "f24cfecb07fe7a0f3cbace7f7bd512b0623cbd021b5679a5352c17dcd5eca881",
+      "log_sha256": "7244076d70430b7ed2a2c86fbbc7986047435f90f0076d249ea9e92c8e0164e6"
+    }
+  },
+  "stock_srgb_reference": {
+    "status": "PASS",
+    "entries": 256,
+    "stock_and_candidate_exact_equal": true,
+    "maximum_analytic_error": 0.00191217661,
+    "note": "GPU native RGBA8 sRGB reference, separately queried on stock and candidate; no widened tolerance for candidate formats."
+  },
+  "known_issues": [
+    "Faux Pipeline Barriers scene shows colored artifacts on the preceding Compat 6 binary; cause unresolved.",
+    "Faux comparison of preceding Compat 6 reports 15 percent slower across comparable scenes; final R2 benchmark pending.",
+    "Task shader gang submission rejected by SGPU with EINVAL; taskShader is disabled.",
+    "17 optional unsupported features and PVRTC2 remain unavailable."
+  ],
+  "failed_experiments_retained": [
+    "mesh-r2-fault-inspected.json",
+    "mesh-mode1-fault-inspected.json",
+    "task-generated.json"
+  ],
+  "fault_counters_note": "Earlier candidates incremented GHG_S and GTO_S from 0 to 2. Final binary targeted probes left both at 2; do not report zero faults for the session.",
+  "_publication": {
+    "original_sha256": "e3ae71cd84c939ea1411a1de04debf2bd5240705b7acf4d522e9c92e9fe66a7c",
+    "original_local_name": "validation.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

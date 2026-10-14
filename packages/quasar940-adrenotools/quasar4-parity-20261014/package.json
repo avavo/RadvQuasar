@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "driver_sha256": "9ee251468de4fceda84a086a39ef7c2ec4afda0f8d57bce310132bcc3e7d44c5",
+  "driver_bytes": 18471488,
+  "adrenotools_zip_sha256": "274c71b1296dba9335e6bb557b7ba8cd475d76ee2f55c0b35f86b7a4b408f2bc",
+  "source_evidence_zip_sha256": "230d6a86ca09bb531845e4ac722fbbe6b8620007cc1108025b46c01f0de711a1",
+  "release_profile_sha256": "e869575f13a5da7d9804703e5b1fdcf5d0ce67bf4064b9594d76a85b1f699a00",
+  "validation_sha256": "9dac172cfffb86e8ccb6d0a90017640dd944981424d5d6fa5bf11f5a6e9a5d97",
+  "archive_root_entries": [
+    "meta.json",
+    "vulkan.quasar.so"
+  ],
+  "gpu_tested": true,
+  "delivery": "PASS",
+  "pc_download": "C:\\Users\\usuario\\Downloads\\Quasar-v0.2.7-parity-AdrenoTools.zip",
+  "phone_download": "/sdcard/Download/Quasar-v0.2.7-parity-AdrenoTools.zip"
+}

@@ -1,0 +1,26 @@
+{
+  "status": "PASS",
+  "windows_api": "ARM64EC in Winlator, no GPU command buffers",
+  "baseline_count": 197,
+  "quasar_count": 201,
+  "existing_extension_set_preserved": true,
+  "added": [
+    "VK_QUASAR_execution_hints",
+    "VK_QUASAR_frame_control",
+    "VK_QUASAR_performance_hints",
+    "VK_QUASAR_performance_telemetry"
+  ],
+  "backup": "/data/user/0/com.winlator.vanilla/cache/quasar4-backup-20261012-122717",
+  "installed_default_route": "PASS container 1, selected RADV Quasar, four private names, experimental gate not set by probe",
+  "installed_default_count": 201,
+  "_publication": {
+    "original_sha256": "dd8743d21707c84c2c2c1b6fe54f6ac9ce8ae3dc990ce2856abd54e2aee11eea",
+    "original_local_name": "validation.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

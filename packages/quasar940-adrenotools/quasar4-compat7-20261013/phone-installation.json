@@ -1,0 +1,15 @@
+{
+  "status": "ZIP_COPIED_DRIVER_SELECTED",
+  "container": 1,
+  "previous_version": "Quasar 4 Compat 6 R2",
+  "selected_version": "Quasar 4 Compat 7",
+  "driver_sha256": "8065addcdd0fd3df1f4c19da4fff1bb8b1cdfe37958f7ec9961597c0cac35fd4",
+  "backup": "files/imagefs/home/xuser-1/.container.quasar-before-compat7-1791933656",
+  "known_issues": [
+    "Faux Pipeline Barriers scene shows colored artifacts on the preceding Compat 6 binary; cause unresolved.",
+    "Faux comparison of preceding Compat 6 reports 15 percent slower across comparable scenes; final R2 benchmark pending.",
+    "Task shader gang submission rejected by SGPU with EINVAL; taskShader is disabled.",
+    "15 optional features and PVRTC2 remain unsupported.",
+    "Compat 7 is not benchmarked or game-certified; the remaining scene/performance issues are not claimed fixed."
+  ]
+}

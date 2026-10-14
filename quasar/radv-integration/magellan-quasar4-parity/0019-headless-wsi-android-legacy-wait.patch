@@ -1,0 +1,141 @@
+diff --git a/src/amd/vulkan/radv_device.h b/src/amd/vulkan/radv_device.h
+index 1afcf01..e121fb1 100644
+--- a/src/amd/vulkan/radv_device.h
++++ b/src/amd/vulkan/radv_device.h
+@@ -149,6 +149,7 @@ struct radv_shader_abort_data {
+ 
+ struct radv_device {
+    struct vk_device vk;
++   PFN_vkGetInstanceProcAddr android_loader_gipa;
+ 
+    struct radeon_winsys *ws;
+ 
+diff --git a/src/amd/vulkan/radv_wsi.c b/src/amd/vulkan/radv_wsi.c
+index d862dad..2917a1f 100644
+--- a/src/amd/vulkan/radv_wsi.c
++++ b/src/amd/vulkan/radv_wsi.c
+@@ -20,6 +20,111 @@
+ 
+ #include "tools/radv_debug.h"
+ #include "wsi_common.h"
++#include "wsi_common_entrypoints.h"
++#if DETECT_OS_ANDROID
++#include <dlfcn.h>
++#include <elf.h>
++#include <string.h>
++
++/* Android AdrenoTools loads libvulkan from a memfd in a separate namespace.
++ * Resolve an exported symbol in the already loaded caller, without reopening
++ * a different loader or modifying executable memory. */
++static void *
++radv_loaded_elf_symbol(const void *base_pointer, const char *name)
++{
++   const uintptr_t base = (uintptr_t)base_pointer;
++   const Elf64_Ehdr *header = base_pointer;
++   if (memcmp(header->e_ident, ELFMAG, SELFMAG) || header->e_ident[EI_CLASS] != ELFCLASS64)
++      return NULL;
++   const Elf64_Phdr *phdr = (const void *)(base + header->e_phoff);
++   const Elf64_Dyn *dynamic = NULL;
++   for (unsigned i = 0; i < header->e_phnum; i++)
++      if (phdr[i].p_type == PT_DYNAMIC)
++         dynamic = (const void *)(base + phdr[i].p_vaddr);
++   if (!dynamic)
++      return NULL;
++   const Elf64_Sym *symbols = NULL;
++   const char *strings = NULL;
++   const uint32_t *hash = NULL, *gnu_hash = NULL;
++   size_t strings_size = 0;
++   for (const Elf64_Dyn *entry = dynamic; entry->d_tag != DT_NULL; entry++) {
++      const uintptr_t pointer = entry->d_un.d_ptr >= base ? entry->d_un.d_ptr : base + entry->d_un.d_ptr;
++      switch (entry->d_tag) {
++      case DT_SYMTAB: symbols = (const void *)pointer; break;
++      case DT_STRTAB: strings = (const void *)pointer; break;
++      case DT_STRSZ: strings_size = entry->d_un.d_val; break;
++      case DT_HASH: hash = (const void *)pointer; break;
++      case DT_GNU_HASH: gnu_hash = (const void *)pointer; break;
++      default: break;
++      }
++   }
++   if (!symbols || !strings || !strings_size)
++      return NULL;
++   unsigned count = hash ? hash[1] : 0;
++   if (!count && gnu_hash) {
++      const unsigned buckets_count = gnu_hash[0], first_symbol = gnu_hash[1], bloom_size = gnu_hash[2];
++      const uint32_t *buckets = (const void *)((const uint64_t *)(gnu_hash + 4) + bloom_size);
++      const uint32_t *chains = buckets + buckets_count;
++      count = first_symbol;
++      for (unsigned i = 0; i < buckets_count; i++) {
++         unsigned index = buckets[i];
++         if (index < first_symbol)
++            continue;
++         while (!(chains[index - first_symbol] & 1))
++            index++;
++         count = MAX2(count, index + 1);
++      }
++   }
++   for (unsigned i = 0; i < count; i++) {
++      if (symbols[i].st_shndx != SHN_UNDEF && symbols[i].st_name < strings_size &&
++          !strcmp(strings + symbols[i].st_name, name))
++         return (void *)(base + symbols[i].st_value);
++   }
++   return NULL;
++}
++#endif
++
++VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL
++radv_GetDeviceProcAddr(VkDevice _device, const char *name)
++{
++   VK_FROM_HANDLE(radv_device, device, _device);
++#if DETECT_OS_ANDROID
++   if (device && name && !strcmp(name, "vkWaitForPresentKHR")) {
++      simple_mtx_lock(&device->blit_queue_mtx);
++      Dl_info owner;
++      if (!device->android_loader_gipa && dladdr(__builtin_return_address(0), &owner) && owner.dli_fname &&
++          strstr(owner.dli_fname, "libvulkan")) {
++         PFN_vkGetInstanceProcAddr get = (PFN_vkGetInstanceProcAddr)radv_loaded_elf_symbol(owner.dli_fbase, "vkGetInstanceProcAddr");
++         if (get != radv_GetInstanceProcAddr)
++            device->android_loader_gipa = get;
++      }
++      simple_mtx_unlock(&device->blit_queue_mtx);
++   }
++#endif
++   return device ? vk_device_get_proc_addr(&device->vk, name) : NULL;
++}
++
++VKAPI_ATTR VkResult VKAPI_CALL
++radv_WaitForPresentKHR(VkDevice _device, VkSwapchainKHR swapchain, uint64_t present_id, uint64_t timeout)
++{
++#if DETECT_OS_ANDROID
++   VK_FROM_HANDLE(radv_device, device, _device);
++   /* Android replaces loaderMagic on dispatchable objects and owns its native
++    * swapchains. Their handles must never enter Mesa's headless WSI casts.
++    * Use Android's present-wait dispatcher, preserving the ID and timeout. */
++   if (device->vk.base._loader_data.loaderMagic != ICD_LOADER_MAGIC) {
++      VkInstance instance = radv_instance_to_handle(radv_physical_device_instance(radv_device_physical(device)));
++      PFN_vkWaitForPresent2KHR wait = device->android_loader_gipa ?
++         (PFN_vkWaitForPresent2KHR)device->android_loader_gipa(instance, "vkWaitForPresent2KHR") : NULL;
++      if (!wait)
++         return VK_ERROR_EXTENSION_NOT_PRESENT;
++      const VkPresentWait2InfoKHR info = {.sType = VK_STRUCTURE_TYPE_PRESENT_WAIT_2_INFO_KHR,
++                                          .presentId = present_id, .timeout = timeout};
++      return wait(_device, swapchain, &info);
++   }
++#endif
++   return wsi_WaitForPresentKHR(_device, swapchain, present_id, timeout);
++}
+ 
+ static VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL
+ radv_wsi_proc_addr(VkPhysicalDevice physicalDevice, const char *pName)
+diff --git a/src/amd/vulkan/radv_wsi.h b/src/amd/vulkan/radv_wsi.h
+index 2ab3107..8621400 100644
+--- a/src/amd/vulkan/radv_wsi.h
++++ b/src/amd/vulkan/radv_wsi.h
+@@ -14,7 +14,7 @@
+ #include "radv_physical_device.h"
+ 
+ #if defined(VK_USE_PLATFORM_WAYLAND_KHR) || defined(VK_USE_PLATFORM_XCB_KHR) || defined(VK_USE_PLATFORM_XLIB_KHR) ||   \
+-   defined(VK_USE_PLATFORM_DISPLAY_KHR)
++   defined(VK_USE_PLATFORM_DISPLAY_KHR) || !defined(VK_USE_PLATFORM_WIN32_KHR)
+ #define RADV_USE_WSI_PLATFORM
+ #endif
+ 

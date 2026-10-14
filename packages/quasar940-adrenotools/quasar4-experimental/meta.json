@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 4 extensions experimental",
+  "description": "Xclipse 940: four private VK_QUASAR extensions, ABI v1, opt-in. API/ADPF/GPU probes passed. Game FPS, Eden integration and Wrapper pending.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.6-quasar4-experimental",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

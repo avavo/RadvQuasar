@@ -1,0 +1,751 @@
+<registry>
+  <types>
+    <type category="basetype">typedef <type>uint64_t</type>
+      <name>VkQuasarSessionIdQUASAR</name>;</type>
+    <type category="enum" name="VkQuasarPerformancePreferenceQUASAR" />
+    <type category="enum" name="VkQuasarEnergyGoalQUASAR" />
+    <type category="enum" name="VkQuasarBackendOwnershipQUASAR" />
+    <type category="enum" name="VkQuasarExecutionGoalQUASAR" />
+    <type category="enum" name="VkQuasarFeedbackStatusQUASAR" />
+    <type category="enum" name="VkQuasarBottleneckQUASAR" />
+    <type category="struct" name="VkPhysicalDeviceQuasarPerformanceHintsFeaturesQUASAR" structextends="VkPhysicalDeviceFeatures2,VkDeviceCreateInfo">
+      <member values="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_PERFORMANCE_HINTS_FEATURES_QUASAR">
+        <type>VkStructureType</type>
+        <name>sType</name>
+      </member>
+      <member optional="true">
+        <type>void</type>* <name>pNext</name>
+      </member>
+      <member>
+        <type>VkBool32</type>
+        <name>quasarPerformanceHints</name>
+      </member>
+    </type>
+    <type category="struct" name="VkPhysicalDeviceQuasarExecutionHintsFeaturesQUASAR" structextends="VkPhysicalDeviceFeatures2,VkDeviceCreateInfo">
+      <member values="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_EXECUTION_HINTS_FEATURES_QUASAR">
+        <type>VkStructureType</type>
+        <name>sType</name>
+      </member>
+      <member optional="true">
+        <type>void</type>* <name>pNext</name>
+      </member>
+      <member>
+        <type>VkBool32</type>
+        <name>quasarExecutionHints</name>
+      </member>
+    </type>
+    <type category="struct" name="VkPhysicalDeviceQuasarFrameControlFeaturesQUASAR" structextends="VkPhysicalDeviceFeatures2,VkDeviceCreateInfo">
+      <member values="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_FRAME_CONTROL_FEATURES_QUASAR">
+        <type>VkStructureType</type>
+        <name>sType</name>
+      </member>
+      <member optional="true">
+        <type>void</type>* <name>pNext</name>
+      </member>
+      <member>
+        <type>VkBool32</type>
+        <name>quasarFrameControl</name>
+      </member>
+      <member>
+        <type>VkBool32</type>
+        <name>quasarFramePacingAdvice</name>
+      </member>
+    </type>
+    <type category="struct" name="VkPhysicalDeviceQuasarPerformanceTelemetryFeaturesQUASAR" structextends="VkPhysicalDeviceFeatures2,VkDeviceCreateInfo">
+      <member values="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_PERFORMANCE_TELEMETRY_FEATURES_QUASAR">
+        <type>VkStructureType</type>
+        <name>sType</name>
+      </member>
+      <member optional="true">
+        <type>void</type>* <name>pNext</name>
+      </member>
+      <member>
+        <type>VkBool32</type>
+        <name>quasarPerformanceTelemetry</name>
+      </member>
+    </type>
+    <type category="struct" name="VkPhysicalDeviceQuasarPropertiesQUASAR" structextends="VkPhysicalDeviceProperties2">
+      <member values="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_PROPERTIES_QUASAR">
+        <type>VkStructureType</type>
+        <name>sType</name>
+      </member>
+      <member optional="true">
+        <type>void</type>* <name>pNext</name>
+      </member>
+      <member>
+        <type>uint32_t</type>
+        <name>quasarAbiVersion</name>
+      </member>
+      <member>
+        <type>uint32_t</type>
+        <name>quasarMaxSessions</name>
+      </member>
+      <member>
+        <type>uint32_t</type>
+        <name>quasarMaxFramesPerSession</name>
+      </member>
+      <member>
+        <type>uint32_t</type>
+        <name>quasarMaxSessionThreads</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>quasarMaxWorkDurationNs</name>
+      </member>
+      <member>
+        <type>VkFlags</type>
+        <name>quasarSupportedTelemetryMask</name>
+      </member>
+      <member>
+        <type>VkBool32</type>
+        <name>quasarDirectFrequencyControl</name>
+      </member>
+      <member>
+        <type>VkBool32</type>
+        <name>quasarPresentationControl</name>
+      </member>
+      <member>
+        <type>VkTimeDomainKHR</type>
+        <name>quasarTimeDomain</name>
+      </member>
+    </type>
+    <type category="struct" name="VkPerformanceSessionCreateInfoQUASAR">
+      <member values="VK_STRUCTURE_TYPE_PERFORMANCE_SESSION_CREATE_INFO_QUASAR">
+        <type>VkStructureType</type>
+        <name>sType</name>
+      </member>
+      <member optional="true">const <type>void</type>* <name>pNext</name>
+      </member>
+      <member>
+        <type>VkQuasarPerformancePreferenceQUASAR</type>
+        <name>preference</name>
+      </member>
+      <member>
+        <type>VkQuasarEnergyGoalQUASAR</type>
+        <name>energyGoal</name>
+      </member>
+      <member>
+        <type>VkQuasarBackendOwnershipQUASAR</type>
+        <name>ownership</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>targetWorkDurationNs</name>
+      </member>
+    </type>
+    <type category="struct" name="VkPerformanceSessionAndroidInfoQUASAR" structextends="VkPerformanceSessionCreateInfoQUASAR">
+      <member values="VK_STRUCTURE_TYPE_PERFORMANCE_SESSION_ANDROID_INFO_QUASAR">
+        <type>VkStructureType</type>
+        <name>sType</name>
+      </member>
+      <member optional="true">const <type>void</type>* <name>pNext</name>
+      </member>
+      <member>
+        <type>uint32_t</type>
+        <name>threadCount</name>
+      </member>
+      <member len="threadCount">const <type>int32_t</type>* <name>pThreadIds</name>
+      </member>
+    </type>
+    <type category="struct" name="VkPerformanceHintInfoQUASAR">
+      <member values="VK_STRUCTURE_TYPE_PERFORMANCE_HINT_INFO_QUASAR">
+        <type>VkStructureType</type>
+        <name>sType</name>
+      </member>
+      <member optional="true">const <type>void</type>* <name>pNext</name>
+      </member>
+      <member>
+        <type>VkQuasarPerformancePreferenceQUASAR</type>
+        <name>preference</name>
+      </member>
+      <member>
+        <type>VkQuasarEnergyGoalQUASAR</type>
+        <name>energyGoal</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>targetWorkDurationNs</name>
+      </member>
+    </type>
+    <type category="struct" name="VkExecutionHintInfoQUASAR">
+      <member values="VK_STRUCTURE_TYPE_EXECUTION_HINT_INFO_QUASAR">
+        <type>VkStructureType</type>
+        <name>sType</name>
+      </member>
+      <member optional="true">const <type>void</type>* <name>pNext</name>
+      </member>
+      <member>
+        <type>VkQuasarExecutionGoalQUASAR</type>
+        <name>goal</name>
+      </member>
+      <member>
+        <type>VkFlags</type>
+        <name>workloadFlags</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>estimatedGpuDurationNs</name>
+      </member>
+    </type>
+    <type category="struct" name="VkFrameTargetInfoQUASAR">
+      <member values="VK_STRUCTURE_TYPE_FRAME_TARGET_INFO_QUASAR">
+        <type>VkStructureType</type>
+        <name>sType</name>
+      </member>
+      <member optional="true">const <type>void</type>* <name>pNext</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>frameId</name>
+      </member>
+      <member>
+        <type>VkTimeDomainKHR</type>
+        <name>timeDomain</name>
+      </member>
+      <member>
+        <type>VkFlags</type>
+        <name>validMask</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>productionStartNs</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>targetPeriodNs</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>targetWorkDurationNs</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>renderDeadlineNs</name>
+      </member>
+      <member>
+        <type>VkBool32</type>
+        <name>lowLatency</name>
+      </member>
+    </type>
+    <type category="struct" name="VkFrameSubmitInfoQUASAR" structextends="VkSubmitInfo2">
+      <member values="VK_STRUCTURE_TYPE_FRAME_SUBMIT_INFO_QUASAR">
+        <type>VkStructureType</type>
+        <name>sType</name>
+      </member>
+      <member optional="true">const <type>void</type>* <name>pNext</name>
+      </member>
+      <member>
+        <type>VkQuasarSessionIdQUASAR</type>
+        <name>sessionId</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>frameId</name>
+      </member>
+    </type>
+    <type category="struct" name="VkExecutionHintSubmitInfoQUASAR" structextends="VkSubmitInfo2">
+      <member values="VK_STRUCTURE_TYPE_EXECUTION_HINT_SUBMIT_INFO_QUASAR">
+        <type>VkStructureType</type>
+        <name>sType</name>
+      </member>
+      <member optional="true">const <type>void</type>* <name>pNext</name>
+      </member>
+      <member>
+        <type>VkQuasarSessionIdQUASAR</type>
+        <name>sessionId</name>
+      </member>
+      <member>
+        <type>VkQuasarExecutionGoalQUASAR</type>
+        <name>goal</name>
+      </member>
+      <member>
+        <type>VkFlags</type>
+        <name>workloadFlags</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>estimatedGpuDurationNs</name>
+      </member>
+    </type>
+    <type category="struct" name="VkFrameWorkReportQUASAR">
+      <member values="VK_STRUCTURE_TYPE_FRAME_WORK_REPORT_QUASAR">
+        <type>VkStructureType</type>
+        <name>sType</name>
+      </member>
+      <member optional="true">const <type>void</type>* <name>pNext</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>frameId</name>
+      </member>
+      <member>
+        <type>VkFlags</type>
+        <name>validMask</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>actualCriticalPathNs</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>actualCpuStageWallNs</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>actualGpuStageWallNs</name>
+      </member>
+      <member>
+        <type>VkQuasarBottleneckQUASAR</type>
+        <name>bottleneck</name>
+      </member>
+    </type>
+    <type category="struct" name="VkFramePacingAdviceQUASAR">
+      <member values="VK_STRUCTURE_TYPE_FRAME_PACING_ADVICE_QUASAR">
+        <type>VkStructureType</type>
+        <name>sType</name>
+      </member>
+      <member optional="true">const <type>void</type>* <name>pNext</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>frameId</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>recommendedStartNs</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>estimatedWorkDurationNs</name>
+      </member>
+      <member>
+        <type>VkBool32</type>
+        <name>deadlineAlreadyMissed</name>
+      </member>
+      <member>
+        <type>VkBool32</type>
+        <name>lowLatency</name>
+      </member>
+      <member>
+        <type>VkQuasarFeedbackStatusQUASAR</type>
+        <name>status</name>
+      </member>
+    </type>
+    <type category="struct" name="VkPerformanceTelemetryQUASAR">
+      <member values="VK_STRUCTURE_TYPE_PERFORMANCE_TELEMETRY_QUASAR">
+        <type>VkStructureType</type>
+        <name>sType</name>
+      </member>
+      <member optional="true">const <type>void</type>* <name>pNext</name>
+      </member>
+      <member>
+        <type>VkFlags</type>
+        <name>validMask</name>
+      </member>
+      <member>
+        <type>VkFlags</type>
+        <name>reasonFlags</name>
+      </member>
+      <member>
+        <type>VkQuasarFeedbackStatusQUASAR</type>
+        <name>status</name>
+      </member>
+      <member>
+        <type>VkQuasarPerformancePreferenceQUASAR</type>
+        <name>requestedPreference</name>
+      </member>
+      <member>
+        <type>VkQuasarPerformancePreferenceQUASAR</type>
+        <name>lastSubmitPreference</name>
+      </member>
+      <member>
+        <type>VkQuasarEnergyGoalQUASAR</type>
+        <name>energyGoal</name>
+      </member>
+      <member>
+        <type>VkQuasarExecutionGoalQUASAR</type>
+        <name>lastExecutionGoal</name>
+      </member>
+      <member>
+        <type>VkFlags</type>
+        <name>lastWorkloadFlags</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>queryTimestampNs</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>sampleTimestampNs</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>backendTimestampNs</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>requestSequence</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>forwardedCount</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>submitCount</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>criticalSubmitCount</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>expiredDeadlineCount</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>coalescedReportCount</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>lastFrameId</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>actualCriticalPathNs</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>actualCpuStageWallNs</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>actualGpuStageWallNs</name>
+      </member>
+      <member>
+        <type>int32_t</type>
+        <name>systemThermalStatus</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>gpuFrequencyHz</name>
+      </member>
+      <member>
+        <type>float</type>
+        <name>gpuUtilization</name>
+      </member>
+      <member>
+        <type>float</type>
+        <name>gpuPowerWatts</name>
+      </member>
+      <member>
+        <type>float</type>
+        <name>gpuTemperatureCelsius</name>
+      </member>
+      <member>
+        <type>VkFlags</type>
+        <name>workReportValidMask</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>workReportTimestampNs</name>
+      </member>
+      <member>
+        <type>uint64_t</type>
+        <name>thermalTimestampNs</name>
+      </member>
+      <member>
+        <type>VkQuasarBottleneckQUASAR</type>
+        <name>reportedBottleneck</name>
+      </member>
+    </type>
+  </types>
+  <enums name="VkQuasarPerformancePreferenceQUASAR" type="enum">
+    <enum value="0" name="VK_QUASAR_PERFORMANCE_DEFAULT" />
+    <enum value="1" name="VK_QUASAR_PERFORMANCE_HIGH" />
+    <enum value="2" name="VK_QUASAR_PERFORMANCE_MAX" />
+    <enum value="3" name="VK_QUASAR_PERFORMANCE_INHERIT" />
+  </enums>
+  <enums name="VkQuasarEnergyGoalQUASAR" type="enum">
+    <enum value="0" name="VK_QUASAR_ENERGY_DEFAULT" />
+    <enum value="1" name="VK_QUASAR_ENERGY_EFFICIENCY" />
+    <enum value="2" name="VK_QUASAR_ENERGY_SUSTAINED" />
+  </enums>
+  <enums name="VkQuasarBackendOwnershipQUASAR" type="enum">
+    <enum value="0" name="VK_QUASAR_OWNERSHIP_QUASAR_MANAGED" />
+    <enum value="1" name="VK_QUASAR_OWNERSHIP_APPLICATION_MANAGED" />
+  </enums>
+  <enums name="VkQuasarExecutionGoalQUASAR" type="enum">
+    <enum value="0" name="VK_QUASAR_EXECUTION_DEFAULT" />
+    <enum value="1" name="VK_QUASAR_EXECUTION_LATENCY" />
+    <enum value="2" name="VK_QUASAR_EXECUTION_THROUGHPUT" />
+  </enums>
+  <enums name="VkQuasarFeedbackStatusQUASAR" type="enum">
+    <enum value="0" name="VK_QUASAR_FEEDBACK_RECEIVED" />
+    <enum value="1" name="VK_QUASAR_FEEDBACK_FORWARDED" />
+    <enum value="2" name="VK_QUASAR_FEEDBACK_NO_ACTION" />
+    <enum value="3" name="VK_QUASAR_FEEDBACK_LIMITED" />
+    <enum value="4" name="VK_QUASAR_FEEDBACK_EXPIRED" />
+  </enums>
+  <enums name="VkQuasarBottleneckQUASAR" type="enum">
+    <enum value="0" name="VK_QUASAR_BOTTLENECK_UNKNOWN" />
+    <enum value="1" name="VK_QUASAR_BOTTLENECK_CPU_BOUND" />
+    <enum value="2" name="VK_QUASAR_BOTTLENECK_GPU_BOUND" />
+    <enum value="3" name="VK_QUASAR_BOTTLENECK_MIXED" />
+  </enums>
+  <commands>
+    <command successcodes="VK_SUCCESS" errorcodes="VK_ERROR_OUT_OF_HOST_MEMORY,VK_ERROR_FEATURE_NOT_PRESENT,VK_ERROR_VALIDATION_FAILED,VK_ERROR_DEVICE_LOST,VK_ERROR_TOO_MANY_OBJECTS">
+      <proto>
+        <type>VkResult</type>
+        <name>vkCreatePerformanceSessionQUASAR</name>
+      </proto>
+      <param>
+        <type>VkDevice</type>
+        <name>device</name>
+      </param>
+      <param>const <type>VkPerformanceSessionCreateInfoQUASAR</type>* <name>pCreateInfo</name>
+      </param>
+      <param>
+        <type>VkQuasarSessionIdQUASAR</type>* <name>pSessionId</name>
+      </param>
+    </command>
+    <command successcodes="VK_SUCCESS" errorcodes="VK_ERROR_OUT_OF_HOST_MEMORY,VK_ERROR_FEATURE_NOT_PRESENT,VK_ERROR_VALIDATION_FAILED,VK_ERROR_DEVICE_LOST,VK_ERROR_TOO_MANY_OBJECTS">
+      <proto>
+        <type>VkResult</type>
+        <name>vkDestroyPerformanceSessionQUASAR</name>
+      </proto>
+      <param>
+        <type>VkDevice</type>
+        <name>device</name>
+      </param>
+      <param>
+        <type>VkQuasarSessionIdQUASAR</type>
+        <name>sessionId</name>
+      </param>
+    </command>
+    <command successcodes="VK_SUCCESS" errorcodes="VK_ERROR_OUT_OF_HOST_MEMORY,VK_ERROR_FEATURE_NOT_PRESENT,VK_ERROR_VALIDATION_FAILED,VK_ERROR_DEVICE_LOST,VK_ERROR_TOO_MANY_OBJECTS">
+      <proto>
+        <type>VkResult</type>
+        <name>vkSetPerformanceHintQUASAR</name>
+      </proto>
+      <param>
+        <type>VkDevice</type>
+        <name>device</name>
+      </param>
+      <param>
+        <type>VkQuasarSessionIdQUASAR</type>
+        <name>sessionId</name>
+      </param>
+      <param>const <type>VkPerformanceHintInfoQUASAR</type>* <name>pHint</name>
+      </param>
+    </command>
+    <command successcodes="VK_SUCCESS" errorcodes="VK_ERROR_OUT_OF_HOST_MEMORY,VK_ERROR_FEATURE_NOT_PRESENT,VK_ERROR_VALIDATION_FAILED,VK_ERROR_DEVICE_LOST,VK_ERROR_TOO_MANY_OBJECTS">
+      <proto>
+        <type>VkResult</type>
+        <name>vkQueueSetPerfHintQUASAR</name>
+      </proto>
+      <param>
+        <type>VkQueue</type>
+        <name>queue</name>
+      </param>
+      <param>
+        <type>VkQuasarPerformancePreferenceQUASAR</type>
+        <name>preference</name>
+      </param>
+    </command>
+    <command successcodes="VK_SUCCESS" errorcodes="VK_ERROR_OUT_OF_HOST_MEMORY,VK_ERROR_FEATURE_NOT_PRESENT,VK_ERROR_VALIDATION_FAILED,VK_ERROR_DEVICE_LOST,VK_ERROR_TOO_MANY_OBJECTS">
+      <proto>
+        <type>VkResult</type>
+        <name>vkQueueSetExecutionHintQUASAR</name>
+      </proto>
+      <param>
+        <type>VkQueue</type>
+        <name>queue</name>
+      </param>
+      <param>const <type>VkExecutionHintInfoQUASAR</type>* <name>pHint</name>
+      </param>
+    </command>
+    <command successcodes="VK_SUCCESS" errorcodes="VK_ERROR_OUT_OF_HOST_MEMORY,VK_ERROR_FEATURE_NOT_PRESENT,VK_ERROR_VALIDATION_FAILED,VK_ERROR_DEVICE_LOST,VK_ERROR_TOO_MANY_OBJECTS">
+      <proto>
+        <type>VkResult</type>
+        <name>vkSetFrameTargetQUASAR</name>
+      </proto>
+      <param>
+        <type>VkDevice</type>
+        <name>device</name>
+      </param>
+      <param>
+        <type>VkQuasarSessionIdQUASAR</type>
+        <name>sessionId</name>
+      </param>
+      <param>const <type>VkFrameTargetInfoQUASAR</type>* <name>pTarget</name>
+      </param>
+    </command>
+    <command successcodes="VK_SUCCESS" errorcodes="VK_ERROR_OUT_OF_HOST_MEMORY,VK_ERROR_FEATURE_NOT_PRESENT,VK_ERROR_VALIDATION_FAILED,VK_ERROR_DEVICE_LOST,VK_ERROR_TOO_MANY_OBJECTS">
+      <proto>
+        <type>VkResult</type>
+        <name>vkReportFrameWorkQUASAR</name>
+      </proto>
+      <param>
+        <type>VkDevice</type>
+        <name>device</name>
+      </param>
+      <param>
+        <type>VkQuasarSessionIdQUASAR</type>
+        <name>sessionId</name>
+      </param>
+      <param>const <type>VkFrameWorkReportQUASAR</type>* <name>pReport</name>
+      </param>
+    </command>
+    <command successcodes="VK_SUCCESS" errorcodes="VK_ERROR_OUT_OF_HOST_MEMORY,VK_ERROR_FEATURE_NOT_PRESENT,VK_ERROR_VALIDATION_FAILED,VK_ERROR_DEVICE_LOST,VK_ERROR_TOO_MANY_OBJECTS">
+      <proto>
+        <type>VkResult</type>
+        <name>vkCancelFrameQUASAR</name>
+      </proto>
+      <param>
+        <type>VkDevice</type>
+        <name>device</name>
+      </param>
+      <param>
+        <type>VkQuasarSessionIdQUASAR</type>
+        <name>sessionId</name>
+      </param>
+      <param>
+        <type>uint64_t</type>
+        <name>frameId</name>
+      </param>
+    </command>
+    <command successcodes="VK_SUCCESS" errorcodes="VK_ERROR_OUT_OF_HOST_MEMORY,VK_ERROR_FEATURE_NOT_PRESENT,VK_ERROR_VALIDATION_FAILED,VK_ERROR_DEVICE_LOST,VK_ERROR_TOO_MANY_OBJECTS">
+      <proto>
+        <type>VkResult</type>
+        <name>vkGetFramePacingAdviceQUASAR</name>
+      </proto>
+      <param>
+        <type>VkDevice</type>
+        <name>device</name>
+      </param>
+      <param>
+        <type>VkQuasarSessionIdQUASAR</type>
+        <name>sessionId</name>
+      </param>
+      <param>
+        <type>uint64_t</type>
+        <name>frameId</name>
+      </param>
+      <param>
+        <type>VkFramePacingAdviceQUASAR</type>* <name>pAdvice</name>
+      </param>
+    </command>
+    <command successcodes="VK_SUCCESS" errorcodes="VK_ERROR_OUT_OF_HOST_MEMORY,VK_ERROR_FEATURE_NOT_PRESENT,VK_ERROR_VALIDATION_FAILED,VK_ERROR_DEVICE_LOST,VK_ERROR_TOO_MANY_OBJECTS">
+      <proto>
+        <type>VkResult</type>
+        <name>vkGetPerformanceTelemetryQUASAR</name>
+      </proto>
+      <param>
+        <type>VkDevice</type>
+        <name>device</name>
+      </param>
+      <param>
+        <type>VkQuasarSessionIdQUASAR</type>
+        <name>sessionId</name>
+      </param>
+      <param>
+        <type>VkPerformanceTelemetryQUASAR</type>* <name>pTelemetry</name>
+      </param>
+    </command>
+  </commands>
+  <extensions>
+    <extension name="VK_QUASAR_performance_hints" number="900001" type="device" author="QUASAR" contact="Quasar experimental local prototype" supported="vulkan" depends="VK_VERSION_1_3">
+      <require>
+        <enum value="1" name="VK_QUASAR_PERFORMANCE_HINTS_SPEC_VERSION" />
+        <enum value="&quot;VK_QUASAR_performance_hints&quot;" name="VK_QUASAR_PERFORMANCE_HINTS_EXTENSION_NAME" />
+        <type name="VkQuasarSessionIdQUASAR" />
+        <type name="VkQuasarPerformancePreferenceQUASAR" />
+        <type name="VkQuasarEnergyGoalQUASAR" />
+        <type name="VkQuasarBackendOwnershipQUASAR" />
+        <type name="VkQuasarExecutionGoalQUASAR" />
+        <type name="VkQuasarFeedbackStatusQUASAR" />
+        <type name="VkQuasarBottleneckQUASAR" />
+        <type name="VkPhysicalDeviceQuasarPerformanceHintsFeaturesQUASAR" />
+        <enum extends="VkStructureType" value="2147418112" name="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_PERFORMANCE_HINTS_FEATURES_QUASAR" />
+        <type name="VkPhysicalDeviceQuasarPropertiesQUASAR" />
+        <enum extends="VkStructureType" value="2147418116" name="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_PROPERTIES_QUASAR" />
+        <type name="VkPerformanceSessionCreateInfoQUASAR" />
+        <enum extends="VkStructureType" value="2147418117" name="VK_STRUCTURE_TYPE_PERFORMANCE_SESSION_CREATE_INFO_QUASAR" />
+        <type name="VkPerformanceSessionAndroidInfoQUASAR" />
+        <enum extends="VkStructureType" value="2147418118" name="VK_STRUCTURE_TYPE_PERFORMANCE_SESSION_ANDROID_INFO_QUASAR" />
+        <type name="VkPerformanceHintInfoQUASAR" />
+        <enum extends="VkStructureType" value="2147418119" name="VK_STRUCTURE_TYPE_PERFORMANCE_HINT_INFO_QUASAR" />
+        <command name="vkCreatePerformanceSessionQUASAR" />
+        <command name="vkDestroyPerformanceSessionQUASAR" />
+        <command name="vkSetPerformanceHintQUASAR" />
+        <command name="vkQueueSetPerfHintQUASAR" />
+      </require>
+    </extension>
+    <extension name="VK_QUASAR_execution_hints" number="900002" type="device" author="QUASAR" contact="Quasar experimental local prototype" supported="vulkan" depends="VK_VERSION_1_3+VK_QUASAR_performance_hints">
+      <require>
+        <enum value="1" name="VK_QUASAR_EXECUTION_HINTS_SPEC_VERSION" />
+        <enum value="&quot;VK_QUASAR_execution_hints&quot;" name="VK_QUASAR_EXECUTION_HINTS_EXTENSION_NAME" />
+        <type name="VkQuasarSessionIdQUASAR" />
+        <type name="VkQuasarPerformancePreferenceQUASAR" />
+        <type name="VkQuasarEnergyGoalQUASAR" />
+        <type name="VkQuasarBackendOwnershipQUASAR" />
+        <type name="VkQuasarExecutionGoalQUASAR" />
+        <type name="VkQuasarFeedbackStatusQUASAR" />
+        <type name="VkQuasarBottleneckQUASAR" />
+        <type name="VkPhysicalDeviceQuasarExecutionHintsFeaturesQUASAR" />
+        <enum extends="VkStructureType" value="2147418113" name="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_EXECUTION_HINTS_FEATURES_QUASAR" />
+        <type name="VkExecutionHintInfoQUASAR" />
+        <enum extends="VkStructureType" value="2147418120" name="VK_STRUCTURE_TYPE_EXECUTION_HINT_INFO_QUASAR" />
+        <type name="VkExecutionHintSubmitInfoQUASAR" />
+        <enum extends="VkStructureType" value="2147418123" name="VK_STRUCTURE_TYPE_EXECUTION_HINT_SUBMIT_INFO_QUASAR" />
+        <command name="vkQueueSetExecutionHintQUASAR" />
+      </require>
+    </extension>
+    <extension name="VK_QUASAR_frame_control" number="900003" type="device" author="QUASAR" contact="Quasar experimental local prototype" supported="vulkan" depends="VK_VERSION_1_3+VK_QUASAR_performance_hints">
+      <require>
+        <enum value="1" name="VK_QUASAR_FRAME_CONTROL_SPEC_VERSION" />
+        <enum value="&quot;VK_QUASAR_frame_control&quot;" name="VK_QUASAR_FRAME_CONTROL_EXTENSION_NAME" />
+        <type name="VkQuasarSessionIdQUASAR" />
+        <type name="VkQuasarPerformancePreferenceQUASAR" />
+        <type name="VkQuasarEnergyGoalQUASAR" />
+        <type name="VkQuasarBackendOwnershipQUASAR" />
+        <type name="VkQuasarExecutionGoalQUASAR" />
+        <type name="VkQuasarFeedbackStatusQUASAR" />
+        <type name="VkQuasarBottleneckQUASAR" />
+        <type name="VkPhysicalDeviceQuasarFrameControlFeaturesQUASAR" />
+        <enum extends="VkStructureType" value="2147418114" name="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_FRAME_CONTROL_FEATURES_QUASAR" />
+        <type name="VkFrameTargetInfoQUASAR" />
+        <enum extends="VkStructureType" value="2147418121" name="VK_STRUCTURE_TYPE_FRAME_TARGET_INFO_QUASAR" />
+        <type name="VkFrameSubmitInfoQUASAR" />
+        <enum extends="VkStructureType" value="2147418122" name="VK_STRUCTURE_TYPE_FRAME_SUBMIT_INFO_QUASAR" />
+        <type name="VkFrameWorkReportQUASAR" />
+        <enum extends="VkStructureType" value="2147418124" name="VK_STRUCTURE_TYPE_FRAME_WORK_REPORT_QUASAR" />
+        <type name="VkFramePacingAdviceQUASAR" />
+        <enum extends="VkStructureType" value="2147418125" name="VK_STRUCTURE_TYPE_FRAME_PACING_ADVICE_QUASAR" />
+        <command name="vkSetFrameTargetQUASAR" />
+        <command name="vkReportFrameWorkQUASAR" />
+        <command name="vkCancelFrameQUASAR" />
+        <command name="vkGetFramePacingAdviceQUASAR" />
+      </require>
+    </extension>
+    <extension name="VK_QUASAR_performance_telemetry" number="900004" type="device" author="QUASAR" contact="Quasar experimental local prototype" supported="vulkan" depends="VK_VERSION_1_3">
+      <require>
+        <enum value="1" name="VK_QUASAR_PERFORMANCE_TELEMETRY_SPEC_VERSION" />
+        <enum value="&quot;VK_QUASAR_performance_telemetry&quot;" name="VK_QUASAR_PERFORMANCE_TELEMETRY_EXTENSION_NAME" />
+        <type name="VkQuasarSessionIdQUASAR" />
+        <type name="VkQuasarPerformancePreferenceQUASAR" />
+        <type name="VkQuasarEnergyGoalQUASAR" />
+        <type name="VkQuasarBackendOwnershipQUASAR" />
+        <type name="VkQuasarExecutionGoalQUASAR" />
+        <type name="VkQuasarFeedbackStatusQUASAR" />
+        <type name="VkQuasarBottleneckQUASAR" />
+        <type name="VkPhysicalDeviceQuasarPerformanceTelemetryFeaturesQUASAR" />
+        <enum extends="VkStructureType" value="2147418115" name="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_QUASAR_PERFORMANCE_TELEMETRY_FEATURES_QUASAR" />
+        <type name="VkPerformanceTelemetryQUASAR" />
+        <enum extends="VkStructureType" value="2147418126" name="VK_STRUCTURE_TYPE_PERFORMANCE_TELEMETRY_QUASAR" />
+        <command name="vkGetPerformanceTelemetryQUASAR" />
+      </require>
+    </extension>
+  </extensions>
+</registry>

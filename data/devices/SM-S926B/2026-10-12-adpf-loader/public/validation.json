@@ -1,0 +1,50 @@
+{
+  "status": "RUNTIME_ADPF_PASS_GAME_PENDING",
+  "driver_sha256": "85ef8f1350eac1c3805cda00505a22e10d4d08562fc35b944d4538d11855fc12",
+  "runtime_tested": true,
+  "gpu_tested": false,
+  "game_tested": false,
+  "fps_measured": false,
+  "cts_tested": false,
+  "shader_gpu_inputs_vs_parent": "identical",
+  "quasar_sdk_inputs_vs_parent": "identical",
+  "cache_uuid_parent": "212e9ff8605d1c20a9249e693b81872e",
+  "cache_uuid_candidate": "212e9ff8605d1c20a9249e693b81872e",
+  "radv_build_id_override": "82f8f218bd4bb5fff31c9b4a250ab0f9fd8ef72a",
+  "real_adpf_session_accepted": true,
+  "real_adpf_report_return": 0,
+  "loader_mock_cases": 7,
+  "lifecycle_concurrency": "PASS",
+  "system_and_guest_crypto_coexist": "PASS, LOCAL handles and distinct SONAMEs",
+  "wrapper_empty_submits": 4,
+  "wrapper_test_limit": "CPU-only lifecycle; standalone loader required system crypto preload. Ghost without preload still pending.",
+  "parent_gpu_validation": "quasar4-throughput2 artifact.json",
+  "known_bc_failures": {
+    "bc5": {
+      "vs_cpu_reference": "FAIL, inherited lossy ASTC conversion",
+      "wrong_pixels_tolerance1": 260458,
+      "parent_vs_final2": "byte-identical",
+      "guards": 0,
+      "gpu_fault_counters": "unchanged"
+    },
+    "bc7": {
+      "vs_cpu_reference": "FAIL, inherited lossy ASTC conversion",
+      "wrong_pixels_tolerance1": 249087,
+      "parent_vs_final2": "byte-identical",
+      "guards": 0,
+      "gpu_fault_counters": "unchanged"
+    }
+  },
+  "direct_frequency_control": false,
+  "raw_results": "C:\\Users\\usuario\\Documents\\Quasar\\data\\devices\\SM-S926B\\2026-10-12-adpf-loader\\raw",
+  "_publication": {
+    "original_sha256": "b2b4432610f953aa86c60910afbd1b9a92a8d40e5227b2c535dd9b4c0cbc56cf",
+    "original_local_name": "validation.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

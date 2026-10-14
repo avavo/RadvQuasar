@@ -1,0 +1,40 @@
+{
+  "utc": "2026-10-13T22:48:53.562609+00:00",
+  "artifacts_sha256": {
+    "android-release-probe": "1a5e00b6ee829f7b9a7cb4f70e6c6b9c952c0a18fab07f465a359a39e54bb636",
+    "astc-ktx-probe": "3d89820c75fb9e624b2d209f6249ca2598644c9215e95e3cc40c904049fb0c10",
+    "cache-identity-probe": "db034381218d1bc2ebbd7a721b83245eb37ce9f9b2c4a6954f6c551e8a6476fc",
+    "compat6-mesh.frag.spv": "ef5ff66f2ccceea215d0c6deb5dfa23164009126acf8561cc2c326461c7add61",
+    "compat6-task.mesh.spv": "15b9b36b9e54823f747170cb15600656fdf2e08dfed530df72ff686e788990ad",
+    "compat6.mesh.spv": "dc403f1595087612b34a66f2f3be613d537ab8c296cbd03b3cfd3253199723ac",
+    "compat6.task.spv": "347c1e5f020554699560c7454f5ce189d8f6fdd544bcbb6f361756e687412307",
+    "compatibility-audit": "bf4fc8550703ee67f8cbec9c30ae636fa858e983afdc2e497c34f66ed7956eab",
+    "fstri.vert.spv": "c91a3d712a38644006019de9fe7bbd750e7584f3dbbb4ac1cbeebd7269810260",
+    "mesh-task-probe": "f76d6de4c618dcb6613242d9e54249e664d79feef4f5ed152ecf9a5794049479",
+    "occlusion-probe": "6dc0b55f69c7674eaf1dd258dc8e3033f808bb3561fcfd78429d029d3117fb87",
+    "pvrtc1-fixture-0.bin": "6bbade0a436441cc0b231273fec5a241465cd88a5af287fef62cbd9b2f9beb3f",
+    "pvrtc1-fixture-1.bin": "75079f0860d91f27f25bbf4aef3e50e65dbd9c1fdf7a75887703ce76177374c1",
+    "pvrtc1-fixture-2.bin": "9f4b65d28aac5677bfca525295226e8b5cca7c2a08b52328fc902bde32e16c1a",
+    "pvrtc1-fixture-3.bin": "c5d3e3a31d0d1d414c5962c9aaebfcdb68b8dccaf3e94ddcbf3a4b67637eb195",
+    "pvrtc1-probe": "7bab4737054540d306183abd0090175c7213265cbb5c963ddcac3d52c1186498",
+    "pvrtc1_decoder.spv": "dfde6a0d229b76acdece16f6ed02250215fe3d1db72710268f3b28eb093533c0",
+    "rgb-family-probe": "d56c4983f37d9bb7aae3debb28b34b0b3711b151cdc818f3a9badb6763e8936f",
+    "rgb8-family-float.frag.spv": "91998ad9c9b535db1283fc2235069235c6e31c47d3b924b83781a97e6c1e6dfd",
+    "rgb8-family-sint.frag.spv": "7adf86d3e9d50f3c0d593f225ef6be84c23992678dd1c92f5ef9f4408a3e2ff2",
+    "rgb8-family-uint.frag.spv": "0dc67ba4dcee38598f49c08f1bc4418404013aa6088fc9df7d0937d0e9ec70a8",
+    "rgb8-sample.frag.spv": "ca6f6b392d1f96e6b0ec5a84e4cd54b21d975d75003c04e81a03b8539957d4e7",
+    "shared-surface-probe": "891e29afefed77f296485aac55c627a1330ca3f34c5a0a4323ae0288543dd3b5",
+    "vulkan.quasar.so": "9e1fcaf76664ecaf5c6fd6a6186cbc928708db842f058fec91d17495855fa285"
+  },
+  "baseline_counters": "\"GHG_S\":\"0\",\"GPF_S\":\"0\",\"GTO_S\":\"0\",\"GCF_S\":\"0\",\"GRH_S\":\"0\",\"GRF_S\":\"0\",",
+  "_publication": {
+    "original_sha256": "18d4fd595718d3743d03942d2a9dddd45a531c8c339535a1546e7c04968a13c4",
+    "original_local_name": "staged.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

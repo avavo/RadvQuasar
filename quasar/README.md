@@ -1,7 +1,16 @@
 # Quasar — módulo ativo
 
-Graphics usa [MAGELLAN 940](radv-integration/magellan-940/README.md), aplicado à base Mesa oficial fixada em `profile.json`, com RADV/NIR/ACO. O backend próprio NIR → XIR → Quasar permanece compute restrito, opt-in e fail-closed.
+O perfil entregue é [Quasar 4 Paridade](radv-integration/magellan-quasar4-parity/README.md),
+baseado na adaptação MAGELLAN 940 e na série Quasar 4. Graphics e compute geral
+usam RADV/NIR/ACO; o backend próprio NIR → XIR → Quasar permanece restrito e opt-in.
 
-[Build](BUILDING.md) · [Estado](../docs/current-status.md) · [Validação](../docs/investigations/magellan-review-20261011.md) · [Scripts](scripts/README.md) · [Série histórica](radv-integration/mesa-26.3-devel/README.md)
+GPU integrada, quatro filas e proteção pelo heap DMA seguro Samsung foram
+validados no SM-S926B. Todos os 16 BCn são exportados; BC4–BC7 por computação.
+Matrizes cooperativas usam ALU de subgrupo, sem alegação de WMMA nativa.
 
-Mapas MGFX2 e preâmbulo 940 continuam necessários à GPU. ABI Samsung, nomes de registradores e licenças foram preservados.
+[Build](BUILDING.md) · [Estado](../docs/current-status.md) · [Scripts](scripts/README.md)
+· [Testes](tests/README.md) · [Ferramentas](tools/README.md)
+· [Integração e histórico](radv-integration/README.md).
+
+Mapas MGFX2, estado inicial 940, licenças e proveniência continuam preservados.
+O perfil MAGELLAN isolado e as séries anteriores não são substituídos em silêncio.

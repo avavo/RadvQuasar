@@ -1,0 +1,41 @@
+{
+  "policy": "Separate sanitized derivatives; raw laboratory artifacts remain local",
+  "session": "2026-10-14-parity-safe",
+  "entries": [
+    {
+      "path": "audit.json",
+      "original_sha256": "c11a539f20ccf4a87258bb98cd9a855c563408b04a4828edc6a8d5513390d1fa",
+      "derivative_sha256": "e23ee69f5fc2fc35fa22dfd6135188821530c21d397c424625eb6bd9b910e3f8"
+    },
+    {
+      "path": "bc4-desc14.json",
+      "original_sha256": "5937f162828d2612855c65234b81509bacc228fc846ab0b299f93a3632b11167",
+      "derivative_sha256": "bcc852b5dd881f86abe05c76d21f5604b77d014f37729e7b6fe2bc09fc0917a7"
+    },
+    {
+      "path": "bc4-fallback.json",
+      "original_sha256": "9aadfcd71cebc52738cbd2a70769a71c21675f331df1cb8005fe38aa5c70c7ba",
+      "derivative_sha256": "794d583fff0f97c77f6822bf2592f75598b074aac7c313953567616565981be2"
+    },
+    {
+      "path": "bc4-native115.json",
+      "original_sha256": "b8022c62ea8dee8db0135a3dfb30389ad17e6b8aea4492b9f48a57087767eb94",
+      "derivative_sha256": "c880d3e8fe77788ed36212cac7dad76bb5e99f715c59b05b293a07d18f3dc509"
+    },
+    {
+      "path": "gfx4.json",
+      "original_sha256": "187ec5a7827a9ec9be230b632af96af6f9dec8afa00a03c92b6938163def063f",
+      "derivative_sha256": "b2afc49a5a7415b789c5a51668811aadcee2ee6174e15dc9ebd574262272a25b"
+    },
+    {
+      "path": "matrix.json",
+      "original_sha256": "772a334d87e3aaf74c15d5226c16ee81096d17c441d19a0edf55b861552c4624",
+      "derivative_sha256": "5e37b73d546e574c9372c0ce406ab68764a56f1c650c0d8c0db9f77615bac1d5"
+    },
+    {
+      "path": "STOP_GPU_FAULT.json",
+      "original_sha256": "5937f162828d2612855c65234b81509bacc228fc846ab0b299f93a3632b11167",
+      "derivative_sha256": "3b03f08d722c483aca56aa129a44d5239691830913c0d986e25908fb748f9340"
+    }
+  ]
+}

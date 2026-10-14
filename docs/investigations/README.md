@@ -1,12 +1,22 @@
 # Investigações
 
-Atual: [revisão MAGELLAN / ACO / memória / BCn](magellan-review-20261011.md), sondas PASS e partida r9 pendente. [R8 e materiais](re2-r8-materials-20261011.md): defeitos ainda abertos, inclusive no controle BC7 sem ASTC.
+Atual: [Paridade Vulkan e contraprova BC4](../history/quasar4-parity-20261014.md), com [revisão BC1–BC3](bc123-review-20261014.md) separada por hash. [P2/P3 — vídeo, P010 Android e viabilidade PVRTC](format-p23-20261012.md), com correções de import/flags e conversor separado. [P0/P1 — auditoria e fallback RGB8](format-p01-20261012.md) revalidado no candidato. Jogos/CTS pendentes. [Revisão MAGELLAN / ACO / memória / BCn](magellan-review-20261011.md) preservada. [R8 e materiais](re2-r8-materials-20261011.md): defeitos ainda abertos, inclusive no controle BC7 sem ASTC.
 
 Investigações são separadas por objetivo e mantêm hipóteses, A/B, resultados
 e limites junto dos links para evidência. Código/patches continuam no módulo;
 logs e resultados permanecem por dispositivo/sessão.
 
 ## Concluída
+
+- **Paridade Vulkan, 14/10:** [Quasar 4 Paridade](../../quasar/radv-integration/magellan-quasar4-parity/README.md),
+  com as 13 extensões ausentes, quatro filas e memória protegida pelo heap Samsung.
+  BC1–BC7 exportados; BC4–BC7 por computação. A prova externa BC4 com endpoints
+  iguais foi invalidada pelo usuário; decodificação nativa no silício segue inconclusiva.
+
+- **BC1–BC3, revisão de 14/10:** [232 pares idênticos ao Samsung](bc123-review-20261014.md),
+  incluindo filtros, mipmaps, arrays/3D, views sRGB, gather/alpha e uploads
+  legacy/core/KHR. Corrigidos o tratamento da referência min/max e o gating
+  da sonda; decoder nativo preservado. Jogos/CTS e min/max GPU não validados.
 
 - [0.2.3 — corrupção visual do Cuphead](cuphead-0.2.3/README.md): **resolvida no
   driver**. A causa era a emulação BCn da camada e do Wrapper dos launchers, escolhida

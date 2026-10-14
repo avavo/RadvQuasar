@@ -1,0 +1,272 @@
+{
+  "date": "2026-10-12",
+  "device": {
+    "model": "SM-S926B",
+    "gpu": "Xclipse 940 MAGELLAN",
+    "physical_ram_class_gb": 12
+  },
+  "driver": {
+    "sha256": "3e8fa2dc6754dfdc501b9357e20265236884df63d083ff13d4c31e24eb5dd276",
+    "bytes": 18410400,
+    "default_rgb8": true,
+    "rollback_environment": "RADV_XCLIPSE_RGB8=0",
+    "baseline_sha256": "70aaeaab98e23a206a7dd0572fb94378fcd7db20a6de7802a967e57f2cfa7d4c",
+    "baseline_note": "Initial build of r9 review, not the final e4ac0828 r9 package."
+  },
+  "build": {
+    "status": "PASS",
+    "mesa_base": "e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35",
+    "ndk": "r29",
+    "android_api": 34,
+    "glslang": "16.6.0",
+    "patch_sha256": {
+      "../magellan-940/quasar-magellan.patch": "12f761276eaba809814ff50bb22a379228d186caa3302e2ed56df8cd9a792be5",
+      "../magellan-940/format-p01-20261012.patch": "9bdd2e123aaa955640d1bd342b62b65eb5445452c0786da8ae8d9b5fe45f4155"
+    },
+    "source_replay_files": 126,
+    "clean_checkout_replay": "PASS",
+    "root_meson_option_in_replay": true,
+    "probe_warnings_as_errors": true,
+    "probe_and_shader_rebuild_byte_identical": true,
+    "collector_generated_c_sha256": "20d8af27bbd665bfe476989447cc4dbe5f6ef638b424b1879d09063410de6bf9",
+    "collector_rebuilt_c_identical": true,
+    "quasar_module_sha256": {
+      "quasar/include/sgpu_backend.h": "2c26f6501513837c38cd952121d39d81f558151a9417d67f942d4a3dfcd0e816",
+      "quasar/include/sgpu_config.h": "afb63927c318d985867ee2be6a0c8351467374fbfab98e4cda10e069d6ce6530",
+      "quasar/include/sgpu_import_abi.h": "3725b10f94d7392646a1ec70724fd970752daf616ffbb348893c2f5ff9560927",
+      "quasar/include/sgpu_isa.h": "8544b726467933820ce109e5c0f6126a0a8a0f9b48bd5a466be9330fb5490837",
+      "quasar/include/sgpu_layout.h": "b9f51d258ea5ac946a678f903e2879389c6f0a153ed177fdcbc220b08410eab8",
+      "quasar/include/sgpu_memory.h": "d4cfb43c53f290163451d35b25d7e5ce29119d6ed94cc5509934920bead45a60",
+      "quasar/include/sgpu_nir.h": "acf07ecb8a8214211a2ef295d6a61d0f9ef9fa90e534d13a169caef25aabcfa9",
+      "quasar/include/sgpu_pipeline.h": "befe34b6406a2c3442ce4013957f582bd682af49ca58ae1fb4b0d7de5bd66d30",
+      "quasar/include/sgpu_program.h": "e7d234cf48154d495169dd1bda31b120e2bdb01f606d65ee9d93522cbc33452d",
+      "quasar/include/sgpu_shader.h": "82c1ac127a6cbadea6ffa52cb03c362efee0653ab46beba4c3a3381857430243",
+      "quasar/include/sgpu_submit.h": "9cef5b2c87d911afda48a9a236e121f4402299d5f0f164d85002a741a4c43115",
+      "quasar/include/sgpu_submit_multi.h": "260bc696ee3f0ee1f7fb91be25bef5068723e3b95f1739add2b99ba5c34020d8",
+      "quasar/include/sgpu_xir.h": "7a30a4bd0618407675e53b09eac04239645df2b7ca5302b0b1b0e6e1d1cb652d",
+      "quasar/include/sgpu_xir_prog.h": "0c2bdc4637036c77a8858b2e1d2c05bbf4e03355bb11ecb4c7a9168c32bde5da",
+      "quasar/include/xclipse_profile.h": "181d82d3fb67f92049f92f291a4ad78c045d6fdf82a2664f424ada4350acd1b3",
+      "quasar/src/sgpu_nir_lower.c": "b199938bc33eddb782b24639d87a7393109a3cf3746dfc18f044edb41434eeeb",
+      "quasar/src/sgpu_nir_bridge.c": "196fd1e12e50b6399a1133339aae9befc83a6c921412726240720292efbc8a08",
+      "quasar/src/sgpu_nir_explicit.c": "41594ec92d2a5d876dfbfcf134408619021edc621b7adad986427fd24ea07b1b",
+      "quasar/src/sgpu_xirp.c": "37c446b5df9274a14908ef4edc9a8b3ff051866e58187dad8c3b4fb2efe023a8",
+      "quasar/src/sgpu_xir.c": "1fb00f35bd992397e3e8cd3dfce089a8ca5f24d9ef597654cccdfc68dd40acb3",
+      "quasar/src/sgpu_program.c": "be24d1e3fe0aaa4391616c69dafb49a0985323d8ed49a6d6f21f4d28ac780c66",
+      "quasar/src/sgpu_config.c": "a3493211eb73d7d48ab01eb13f25554b3007d5d0d3728e00c7998b6a53e5c55b"
+    },
+    "delta_file_count": 13,
+    "probe_builder_sha256": "f9eb7763c6bfd2834ee5c9c3398b0abf31e6010879687fd7a997d9dbbcf251bc"
+  },
+  "executed_sha256": {
+    "vulkan.final.so": "3e8fa2dc6754dfdc501b9357e20265236884df63d083ff13d4c31e24eb5dd276",
+    "vk-format-audit-probe": "02035fa0fd36f586d3f200c04d0371e6021c0129543e5099b9da96696a0312c6",
+    "vk-rgb8-probe": "62b5bef44e87332ee87519c53de3a7da31c3255187506db23525da82d34ff96f",
+    "collector": "60f6e2a248a974139ecfebfe8d91a902ddda2e3610dcc0125fa836b3a77eb81c"
+  },
+  "shader_spirv_sha256": {
+    "format-flat.frag.spv": "4e9d3b6934cd96b60b516fd35e8ad8960aad69a903c1162dd84fa2a0478b3e11",
+    "format-shadow.frag.spv": "af62f60c03ed6b9b510ec9e2bee8fbf601d2f142435d11310324e9d9841f368c",
+    "format-stencil.frag.spv": "b6fe0aab69b8b62e5ea3801c054530a4dc82c01a511fa2b47bc1992644a4f78d",
+    "format-storage.comp.spv": "2c250007a16ab8415e380b29db80d20667f11c063784e2746af852c066c18abe",
+    "fstri.vert.spv": "c91a3d712a38644006019de9fe7bbd750e7584f3dbbb4ac1cbeebd7269810260",
+    "rgb8-sample.frag.spv": "ca6f6b392d1f96e6b0ec5a84e4cd54b21d975d75003c04e81a03b8539957d4e7"
+  },
+  "source_sha256": {
+    "quasar/tools/vk-scenes.c": "6d500a7369ebfc7af317b526868f54ebdb77d980b03b26586d917479df4a77b4",
+    "quasar/tools/vk-rgb8-probe.c": "21a4a126997fdbc93e56b7f58b503942ec4f801319ab8b8a3da5c343a92efe71",
+    "quasar/tools/vk-format-audit-probe.c": "1c752f16b5bd3bba2188093f134d3b887c6f45b30d6f98c67fc68a52db8c16ff",
+    "quasar/scripts/generate-gpuinfo-collector.py": "e37ab5946f407bc7c0a8fb42a0bbbf715aff90c1cc552d2916263c169b57786e",
+    "quasar/scripts/gpuinfo_formats.py": "de31dbfa6979735781ff35829e483d679ad1c20c67407bc1959b242e0cd81f05",
+    "quasar/scripts/run-format-p01-device.sh": "a6e90f37b8ac83a1e17c5f969dae88019a2bb4c4968d3f037ea49bf301772e75",
+    "quasar/tests/graphics/scenes/fstri.vert": "e7c8d9d5235dde8687ab71c91489b24994858e60adf2b5b2a11eaf944c2c94b5",
+    "quasar/tests/graphics/scenes/rgb8-sample.frag": "0c01079b6fc00103cb612d7ea35aacb8d614e928e5d62013c0b9e571c3833553",
+    "quasar/tests/graphics/scenes/format-flat.frag": "d48eb6887fc0f3e909d273b2e885ad0492e5bae7c58bc57293879c69b947c0e7",
+    "quasar/tests/graphics/scenes/format-storage.comp": "b66db3039348f2710526bfb44d4b05901e8dd3a857033000c00b97807a2a2efa",
+    "quasar/tests/graphics/scenes/format-shadow.frag": "309d01b651b78a4bd81428955cef4d1432ad11b764c4d155f36f87d1050c0218",
+    "quasar/tests/graphics/scenes/format-stencil.frag": "f60a1719810d520f26cfb69ea3fb9a1969d57f0066cee379eb7b76f79c6d7333"
+  },
+  "registry_sha256": "644c562d10ad207317ebeab9c292968eafd3a811f5f17e864b1d694bbc2126e1",
+  "collector": {
+    "previous_entries": 242,
+    "corrected_entries": 298,
+    "changed_format_entries_between_corrected_baseline_and_final": 64,
+    "public_report_url": "https://vulkan.gpuinfo.org/displayreport.php?id=52457",
+    "public_report_updated": false,
+    "web_reader_current_access": "FAILED; archived report and direct ICD collection used"
+  },
+  "runs": [
+    {
+      "name": "baseline-audit",
+      "log": "raw/baseline-audit.log",
+      "gpu_counters_unchanged": true,
+      "status": "PASS",
+      "formats": 18,
+      "queries": 252,
+      "created": 113,
+      "errors": 0,
+      "gpu_submit": 0
+    },
+    {
+      "name": "release-disabled-audit",
+      "log": "raw/release-disabled-audit.log",
+      "gpu_counters_unchanged": true,
+      "status": "PASS",
+      "formats": 18,
+      "queries": 252,
+      "created": 113,
+      "errors": 0,
+      "gpu_submit": 0
+    },
+    {
+      "name": "release-audit",
+      "log": "raw/release-audit.log",
+      "gpu_counters_unchanged": true,
+      "status": "PASS",
+      "formats": 18,
+      "queries": 252,
+      "created": 117,
+      "errors": 0,
+      "gpu_submit": 0
+    },
+    {
+      "name": "release-rgb8",
+      "log": "raw/release-rgb8.log",
+      "gpu_counters_unchanged": true,
+      "status": "PASS",
+      "checks": 46,
+      "errors": 0
+    },
+    {
+      "name": "release-ops",
+      "log": "raw/release-ops.log",
+      "gpu_counters_unchanged": true,
+      "status": "PASS",
+      "checks": 37,
+      "errors": 0
+    },
+    {
+      "name": "release-rgba",
+      "log": "raw/release-rgba.log",
+      "gpu_counters_unchanged": true,
+      "status": "PASS",
+      "checks": 12,
+      "errors": 0
+    },
+    {
+      "name": "wrapper-audit",
+      "log": "raw/wrapper-audit.log",
+      "gpu_counters_unchanged": true,
+      "status": "PASS",
+      "formats": 18,
+      "queries": 252,
+      "created": 117,
+      "errors": 0,
+      "gpu_submit": 0
+    },
+    {
+      "name": "wrapper-rgb8",
+      "log": "raw/wrapper-rgb8.log",
+      "gpu_counters_unchanged": true,
+      "status": "PASS",
+      "checks": 46,
+      "errors": 0
+    },
+    {
+      "name": "wrapper-ops",
+      "log": "raw/wrapper-ops.log",
+      "gpu_counters_unchanged": true,
+      "status": "PASS",
+      "checks": 37,
+      "errors": 0
+    },
+    {
+      "name": "stock-system-ops",
+      "log": "raw/stock-system-ops.log",
+      "gpu_counters_unchanged": true,
+      "status": "PASS",
+      "checks": 25,
+      "errors": 0
+    }
+  ],
+  "diagnostics": {
+    "baseline_host_rgba": "raw/baseline-host-rgba-diagnostic.log",
+    "cpu_roundtrip": "PASS",
+    "gpu_wrong_bytes_mip0": 244,
+    "gpu_wrong_bytes_mip1": 24,
+    "fixed_final": true
+  },
+  "confirmed_scope": {
+    "rgb8": "UNORM only; 2D optimal, one sample, create flags zero, sampled/transfer/host, mips and arrays",
+    "rgba16f": "Storage load/store/barrier, sampling of finite negative and HDR values, attachment and blending",
+    "rgb10a2": "Attachment/blending, conventional host upload and GPU transfer readback",
+    "d32s8": "Clear/transfer aspects, depth-stencil attachment writes, depth sampling/comparison and stencil sampling; storage query rejected"
+  },
+  "not_validated": [
+    "Vulkan CTS",
+    "validation layers",
+    "games/emulators",
+    "FPS/frametime/CPU overhead/PSS",
+    "all advertised format operations/extensions",
+    "host raw MEMCPY",
+    "host depth/stencil",
+    "Android Hardware Buffer/gralloc import-export",
+    "YCbCr sampling and video",
+    "PVRTC fallback",
+    "multi-queue and cross-queue synchronization",
+    "device RAM class 8 GB"
+  ],
+  "selected_launcher_driver_changed": false,
+  "package": "packages/quasar940-adrenotools/format-p01-20261012/RADV_Quasar_v0.2.6_format_p01_MAGELLAN.zip",
+  "raw_sha256": {
+    "baseline-audit.after": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "baseline-audit.before": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "baseline-audit.log": "7a003b5e7140c5d2699713850c2906464d1b50e19bb95ede9533db6ab14f0741",
+    "baseline-collector.after": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "baseline-collector.before": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "baseline-collector.log": "041500cadd16b71b41e9ede88b5a8fc10ea66ecf39a0e46536f8617fe2bd505e",
+    "baseline-host-rgba-diagnostic.log": "1ec5f2712227eeca8da37641abb76fd67bac936d5ad91ff1ea5965a2861e261b",
+    "baseline-report.json": "0cc972a417400b58731b1ea48d9b5bde7db197ae479a50e8f00b337634f945c3",
+    "release-audit.after": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "release-audit.before": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "release-audit.log": "0084e56810d2d242bbb551d5893f1c52c57cdd2782de1eeaabb2a21f63f66deb",
+    "release-collector.after": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "release-collector.before": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "release-collector.log": "041500cadd16b71b41e9ede88b5a8fc10ea66ecf39a0e46536f8617fe2bd505e",
+    "release-disabled-audit.after": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "release-disabled-audit.before": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "release-disabled-audit.log": "7d005009490caa06bd5451f8f94db37ece6c889970d28b353e5058c832a9f0ec",
+    "release-inputs.sha256": "7c4b504bf8a74e99be6ecaf4b267a1067ef99eb43423d7b75240f76af0b1d97d",
+    "release-ops.after": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "release-ops.before": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "release-ops.log": "fd84ce477fd52581c70f6e9eeed5548ae69dd82cc7d630f5b80124949e8c2b36",
+    "release-report.json": "af82bfb03367c0078c6dd4c9b9c521c62262c2b943af401bf87316131f48ea08",
+    "release-rgb8.after": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "release-rgb8.before": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "release-rgb8.log": "7c17db809fd210218b15b5a9a1c05ca80452d3a2d3e3755b43357906d782a5c9",
+    "release-rgba.after": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "release-rgba.before": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "release-rgba.log": "093645c9c3f0ce56a451e8c3d76768b8c671272c8c779b854073272660da8d1c",
+    "stock-system-ops.after": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "stock-system-ops.before": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "stock-system-ops.log": "2ca5f9518fe1e91ca71b6e74ce25b66596fba3c402a4483779404f718dc1fe9d",
+    "wrapper-audit.after": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "wrapper-audit.before": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "wrapper-audit.log": "4a67ad658ddcfe854bff75383ac56b5c9f1a02798875682698b83699d127cd39",
+    "wrapper-ops.after": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "wrapper-ops.before": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "wrapper-ops.log": "577f67eec69572fe575ec9566a9fa727707b30e9dc88ce3216cff6a73c9364c6",
+    "wrapper-rgb8.after": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "wrapper-rgb8.before": "dc7c5e741184b96a6326c72db4143298434a228f6e1d4b864de5973f4fbee11e",
+    "wrapper-rgb8.log": "326c28843e022788ccb5d6d4c26788376fb12fed1d6d0749b151c38b15a788bd"
+  },
+  "_publication": {
+    "original_sha256": "5494d2f109565c585d33f4d64655d166c7cdaaabb4892278903fbcb44292b727",
+    "original_local_name": "validation.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

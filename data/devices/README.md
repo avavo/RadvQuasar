@@ -1,5 +1,7 @@
 # Sessões por dispositivo
 
+14/10: [Paridade final](SM-S926B/2026-10-14-parity-final/README.md), 33 registros PASS, oito pares nativos exatos e dois SKIP; [232 pares BC1–BC3 anteriores](../../docs/investigations/bc123-review-20261014.md), de outro binário. [Tentativas e contraprova BC4](../../docs/history/quasar4-parity-20261014.md). As sessões abaixo são históricas.
+
 | Dispositivo | Evidência recente |
 | --- | --- |
 | SM-S926B | [BCn geom8: 540/540](SM-S926B/2026-10-05-bcn-0030-28/RESULTS.md), [desempenho/perf1](SM-S926B/2026-10-05-performance-0031-29/RESULTS.md), [RDR2/0029](SM-S926B/2026-10-05-rdr2-dispatch-26/RESULTS.md) |

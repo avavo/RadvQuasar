@@ -1,7 +1,14 @@
 # Pacotes Quasar
 
-Candidato atual: [reengine fix r9 MAGELLAN](quasar940-adrenotools/reengine-fix-r9-magellan/README.md), fonte consolidado 940, gate ACO e budget compartilhado. Sondas passam; FPS/RAM e materiais na partida pendentes. R8 ainda selecionada durante a revisão.
+Entrega atual: [Quasar v0.2.7 Paridade](quasar940-adrenotools/quasar4-parity-20261014/README.md).
+ZIP no Download do SM-S926B e no PC, com hashes conferidos; esta entrega não
+alterou a seleção do driver. Inclui proteção Samsung, quatro filas, GPU integrada,
+13 extensões adicionais e 16 BCn. Jogos/CTS e ganho de FPS não demonstrados.
 
-[Índice](quasar940-adrenotools/README.md) · [Build](../quasar/BUILDING.md) · [Estado](../docs/current-status.md)
+[Índice e versões anteriores](quasar940-adrenotools/README.md)
+· [Build](../quasar/BUILDING.md) · [Estado](../docs/current-status.md).
 
-Metadata/evidências ficam no Git; ZIPs em `dist/`/Downloads não são commitados. Pacotes antigos conservam nomes/hashes. `bcn-layer/` é referência alternativa, não dependência da r9; esta revisão não substitui camadas do Winlator.
+Metadados, patches e evidências públicas são versionados. ZIPs, bibliotecas de
+build, logs privados e o arquivo local de fonte/evidências não entram neste push.
+Os pacotes antigos conservam nomes e hashes. A camada `bcn-layer/` permanece
+uma referência alternativa; o pacote não substitui APKs/camadas do launcher.

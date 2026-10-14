@@ -1,0 +1,39 @@
+{
+  "source_profile_sha256": "71460d83cf3e8d9e2740db3ad5a1c83fd1634674b63d3510bdfc9732fb911531",
+  "probe_sha256": "35b64860c7bcd2259b275f9735ae90d15a0ee6c0dbd892413d0cb4b31e7dbcd6",
+  "utc": "2026-10-14T13:21:46.475600+00:00",
+  "exit_code": 0,
+  "counters_stable": true,
+  "command": [
+    "./sgpu-secure-heap-probe",
+    "/data/user/0/com.winlator.vanilla/files/quasar-lab/parity-final-20261014/vulkan.quasar.so"
+  ],
+  "environment": {},
+  "driver_sha256": "9ee251468de4fceda84a086a39ef7c2ec4afda0f8d57bce310132bcc3e7d44c5",
+  "counters_before": {
+    "GHG_S": 1,
+    "GPF_S": 1,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 1,
+    "GPF_S": 1,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "_publication": {
+    "original_sha256": "66f192ef8a89086f078c7df5249bff0c5030e51ae23a417258a16822eb6bf157",
+    "original_local_name": "secure-heap-cpu-denial.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

@@ -1,0 +1,618 @@
+{
+  "status": "SOURCE_COVERAGE_NOT_GPU_CERTIFICATION",
+  "format_categories": {
+    "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION": 26,
+    "RGB_BACKING_IMPLEMENTED_GPU_PENDING": 15,
+    "OTHER_UNSUPPORTED_IMAGE_FORMAT": 4,
+    "64BIT_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION": 12
+  },
+  "original_formats_without_optimal_sampling": [
+    {
+      "value": 11,
+      "name": "VK_FORMAT_R8_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 12,
+      "name": "VK_FORMAT_R8_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 18,
+      "name": "VK_FORMAT_R8G8_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 19,
+      "name": "VK_FORMAT_R8G8_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 24,
+      "name": "VK_FORMAT_R8G8B8_SNORM",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "RGB_BACKING_IMPLEMENTED_GPU_PENDING",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 25,
+      "name": "VK_FORMAT_R8G8B8_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 26,
+      "name": "VK_FORMAT_R8G8B8_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 27,
+      "name": "VK_FORMAT_R8G8B8_UINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "RGB_BACKING_IMPLEMENTED_GPU_PENDING",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 28,
+      "name": "VK_FORMAT_R8G8B8_SINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "RGB_BACKING_IMPLEMENTED_GPU_PENDING",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 30,
+      "name": "VK_FORMAT_B8G8R8_UNORM",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "RGB_BACKING_IMPLEMENTED_GPU_PENDING",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 31,
+      "name": "VK_FORMAT_B8G8R8_SNORM",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "RGB_BACKING_IMPLEMENTED_GPU_PENDING",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 32,
+      "name": "VK_FORMAT_B8G8R8_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 33,
+      "name": "VK_FORMAT_B8G8R8_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 34,
+      "name": "VK_FORMAT_B8G8R8_UINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "RGB_BACKING_IMPLEMENTED_GPU_PENDING",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 35,
+      "name": "VK_FORMAT_B8G8R8_SINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "RGB_BACKING_IMPLEMENTED_GPU_PENDING",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 39,
+      "name": "VK_FORMAT_R8G8B8A8_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 40,
+      "name": "VK_FORMAT_R8G8B8A8_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 46,
+      "name": "VK_FORMAT_B8G8R8A8_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 47,
+      "name": "VK_FORMAT_B8G8R8A8_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 53,
+      "name": "VK_FORMAT_A8B8G8R8_USCALED_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 54,
+      "name": "VK_FORMAT_A8B8G8R8_SSCALED_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 59,
+      "name": "VK_FORMAT_A2R10G10B10_SNORM_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "OTHER_UNSUPPORTED_IMAGE_FORMAT",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 60,
+      "name": "VK_FORMAT_A2R10G10B10_USCALED_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 61,
+      "name": "VK_FORMAT_A2R10G10B10_SSCALED_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 63,
+      "name": "VK_FORMAT_A2R10G10B10_SINT_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "OTHER_UNSUPPORTED_IMAGE_FORMAT",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 65,
+      "name": "VK_FORMAT_A2B10G10R10_SNORM_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "OTHER_UNSUPPORTED_IMAGE_FORMAT",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 66,
+      "name": "VK_FORMAT_A2B10G10R10_USCALED_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 67,
+      "name": "VK_FORMAT_A2B10G10R10_SSCALED_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 69,
+      "name": "VK_FORMAT_A2B10G10R10_SINT_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "OTHER_UNSUPPORTED_IMAGE_FORMAT",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 72,
+      "name": "VK_FORMAT_R16_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 73,
+      "name": "VK_FORMAT_R16_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 79,
+      "name": "VK_FORMAT_R16G16_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 80,
+      "name": "VK_FORMAT_R16G16_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 84,
+      "name": "VK_FORMAT_R16G16B16_UNORM",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "RGB_BACKING_IMPLEMENTED_GPU_PENDING",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 85,
+      "name": "VK_FORMAT_R16G16B16_SNORM",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "RGB_BACKING_IMPLEMENTED_GPU_PENDING",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 86,
+      "name": "VK_FORMAT_R16G16B16_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 87,
+      "name": "VK_FORMAT_R16G16B16_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 88,
+      "name": "VK_FORMAT_R16G16B16_UINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "RGB_BACKING_IMPLEMENTED_GPU_PENDING",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 89,
+      "name": "VK_FORMAT_R16G16B16_SINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "RGB_BACKING_IMPLEMENTED_GPU_PENDING",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 90,
+      "name": "VK_FORMAT_R16G16B16_SFLOAT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 536870976,
+      "compat6_category": "RGB_BACKING_IMPLEMENTED_GPU_PENDING",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 93,
+      "name": "VK_FORMAT_R16G16B16A16_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 94,
+      "name": "VK_FORMAT_R16G16B16A16_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80,
+      "compat6_category": "SCALED_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 104,
+      "name": "VK_FORMAT_R32G32B32_UINT",
+      "linear_flags": 49153,
+      "optimal_flags": 0,
+      "buffer_flags": 88,
+      "compat6_category": "RGB_BACKING_IMPLEMENTED_GPU_PENDING",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 105,
+      "name": "VK_FORMAT_R32G32B32_SINT",
+      "linear_flags": 49153,
+      "optimal_flags": 0,
+      "buffer_flags": 88,
+      "compat6_category": "RGB_BACKING_IMPLEMENTED_GPU_PENDING",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 106,
+      "name": "VK_FORMAT_R32G32B32_SFLOAT",
+      "linear_flags": 49153,
+      "optimal_flags": 0,
+      "buffer_flags": 536871000,
+      "compat6_category": "RGB_BACKING_IMPLEMENTED_GPU_PENDING",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 110,
+      "name": "VK_FORMAT_R64_UINT",
+      "linear_flags": 49158,
+      "optimal_flags": 49158,
+      "buffer_flags": 112,
+      "compat6_category": "64BIT_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 111,
+      "name": "VK_FORMAT_R64_SINT",
+      "linear_flags": 49158,
+      "optimal_flags": 49158,
+      "buffer_flags": 112,
+      "compat6_category": "64BIT_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 112,
+      "name": "VK_FORMAT_R64_SFLOAT",
+      "linear_flags": 49152,
+      "optimal_flags": 49152,
+      "buffer_flags": 64,
+      "compat6_category": "64BIT_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 113,
+      "name": "VK_FORMAT_R64G64_UINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "64BIT_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 114,
+      "name": "VK_FORMAT_R64G64_SINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "64BIT_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 115,
+      "name": "VK_FORMAT_R64G64_SFLOAT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "64BIT_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 116,
+      "name": "VK_FORMAT_R64G64B64_UINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "64BIT_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 117,
+      "name": "VK_FORMAT_R64G64B64_SINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "64BIT_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 118,
+      "name": "VK_FORMAT_R64G64B64_SFLOAT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "64BIT_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 119,
+      "name": "VK_FORMAT_R64G64B64A64_UINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "64BIT_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 120,
+      "name": "VK_FORMAT_R64G64B64A64_SINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "64BIT_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    },
+    {
+      "value": 121,
+      "name": "VK_FORMAT_R64G64B64A64_SFLOAT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64,
+      "compat6_category": "64BIT_FORMAT_NO_IMAGE_SAMPLING_IMPLEMENTATION",
+      "gpu_pass_inferred": false
+    }
+  ],
+  "original_format_execution_failures": null,
+  "original_untested_feature_bits": [
+    "robustBufferAccess",
+    "fullDrawIndexUint32",
+    "imageCubeArray",
+    "independentBlend",
+    "sampleRateShading",
+    "dualSrcBlend",
+    "logicOp",
+    "depthClamp",
+    "depthBiasClamp",
+    "fillModeNonSolid",
+    "depthBounds",
+    "wideLines",
+    "largePoints",
+    "alphaToOne",
+    "samplerAnisotropy",
+    "pipelineStatisticsQuery",
+    "vertexPipelineStoresAndAtomics",
+    "fragmentStoresAndAtomics",
+    "shaderTessellationAndGeometryPointSize",
+    "shaderImageGatherExtended",
+    "shaderStorageImageExtendedFormats",
+    "shaderStorageImageMultisample",
+    "shaderStorageImageReadWithoutFormat",
+    "shaderStorageImageWriteWithoutFormat",
+    "shaderUniformBufferArrayDynamicIndexing",
+    "shaderSampledImageArrayDynamicIndexing",
+    "shaderStorageBufferArrayDynamicIndexing",
+    "shaderStorageImageArrayDynamicIndexing",
+    "shaderClipDistance",
+    "shaderCullDistance",
+    "shaderFloat64",
+    "shaderInt64",
+    "shaderInt16",
+    "shaderResourceResidency",
+    "shaderResourceMinLod",
+    "sparseBinding",
+    "sparseResidencyBuffer",
+    "sparseResidencyImage2D",
+    "sparseResidencyImage3D",
+    "sparseResidencyAliased",
+    "variableMultisampleRate",
+    "inheritedQueries",
+    "extendedDynamicState2PatchControlPoints",
+    "extendedDynamicState3TessellationDomainOrigin",
+    "extendedDynamicState3RasterizationSamples",
+    "extendedDynamicState3SampleMask",
+    "extendedDynamicState3AlphaToCoverageEnable",
+    "extendedDynamicState3AlphaToOneEnable",
+    "extendedDynamicState3ConservativeRasterizationMode",
+    "extendedDynamicState3DepthClipEnable",
+    "extendedDynamicState3SampleLocationsEnable",
+    "extendedDynamicState3ProvokingVertexMode",
+    "extendedDynamicState3LineRasterizationMode",
+    "extendedDynamicState3LineStippleEnable",
+    "extendedDynamicState3DepthClipNegativeOneToOne",
+    "customBorderColorWithoutFormat",
+    "borderColorSwizzleFromImage",
+    "depthBiasControl",
+    "leastRepresentableValueForceUnormRepresentation",
+    "depthBiasExact",
+    "geometryStreams",
+    "descriptorBindingInlineUniformBlockUpdateAfterBind",
+    "shaderSharedInt64Atomics",
+    "nullDescriptor"
+  ],
+  "unchanged_unsupported_features": {
+    "sparseResidency2Samples": "Still unsupported in this build; no replacement backend has been implemented.",
+    "sparseResidency4Samples": "Still unsupported in this build; no replacement backend has been implemented.",
+    "sparseResidency8Samples": "Still unsupported in this build; no replacement backend has been implemented.",
+    "sparseResidency16Samples": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3RasterizationStream": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3ExtraPrimitiveOverestimationSize": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3ColorBlendAdvanced": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3ViewportWScalingEnable": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3ViewportSwizzle": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3CoverageToColorEnable": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3CoverageToColorLocation": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3CoverageModulationMode": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3CoverageModulationTableEnable": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3CoverageModulationTable": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3CoverageReductionMode": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3RepresentativeFragmentTestEnable": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3ShadingRateImageEnable": "Still unsupported in this build; no replacement backend has been implemented."
+  },
+  "added_backend_candidates": [
+    "VK_EXT_mesh_shader (mesh/task path with indirect-count guard)",
+    "VK_IMG_format_pvrtc (four PVRTC1 formats; PVRTC2 unavailable)",
+    "VK_KHR_shared_presentable_image (Android loader, conditional front-buffer capability)"
+  ],
+  "dx12_ultimate_certified": false,
+  "new_binary_fps_measured": false,
+  "warning": "Do not turn untested into pass, or format capability flags into execution failures."
+}

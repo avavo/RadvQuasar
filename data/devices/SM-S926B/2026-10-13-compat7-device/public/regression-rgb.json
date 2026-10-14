@@ -1,0 +1,37 @@
+{
+  "utc": "2026-10-13T23:18:20.544974+00:00",
+  "command": [
+    "./rgb-family-probe",
+    "/data/user/0/com.winlator.vanilla/files/quasar-lab/compat6-20261013/vulkan.compat7.so",
+    "."
+  ],
+  "exit_code": 0,
+  "counters_before": {
+    "GHG_S": 2,
+    "GPF_S": 0,
+    "GTO_S": 2,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 2,
+    "GPF_S": 0,
+    "GTO_S": 2,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_stable": true,
+  "driver_sha256": "8065addcdd0fd3df1f4c19da4fff1bb8b1cdfe37958f7ec9961597c0cac35fd4",
+  "_publication": {
+    "original_sha256": "9912a26339911ea39e4f5396268d740d34ff3f2e04def038a891d8ba8ce3ba6c",
+    "original_local_name": "regression-rgb.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

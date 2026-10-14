@@ -1,0 +1,108 @@
+{
+  "result": "PASS",
+  "date": "2026-10-14",
+  "device": "SM-S926B",
+  "native_formats": [
+    "bc1rgb",
+    "bc1",
+    "bc2",
+    "bc3",
+    "bc1rgbs",
+    "bc1s",
+    "bc2s",
+    "bc3s"
+  ],
+  "pairs": 232,
+  "gpu_executions": 464,
+  "exact_pairs": 232,
+  "max_delta": 0,
+  "core_variants": [
+    "tight",
+    "padded",
+    "tiny",
+    "mip",
+    "mipbatch",
+    "multiregion",
+    "unaligned",
+    "linear",
+    "mipfilter",
+    "viewalias",
+    "imagecopy",
+    "blockcopy",
+    "array",
+    "volume",
+    "swizzle",
+    "gather-r",
+    "gather-g",
+    "gather-b",
+    "gather-a",
+    "gather-swizzle",
+    "alpha-test",
+    "alpha-blend",
+    "alpha-derivative",
+    "sample-grad",
+    "sample-bias"
+  ],
+  "core_pairs": 200,
+  "legacy_khr_pairs": 32,
+  "cross_api_controls": 16,
+  "guard_violations": 0,
+  "gpu_counters_before": {
+    "GHG_S": 1,
+    "GPF_S": 1,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "gpu_counters_after": {
+    "GHG_S": 1,
+    "GPF_S": 1,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "gpu_counters_stable": true,
+  "artifacts_sha256": {
+    "vk-bcn-pattern-probe": "abd151a6c3db9b439b3b471e64860a0d9b7e3bcaa5211b8285cf392c7f22becc",
+    "fstri.vert.spv": "78476f3d36e4cb3a1d456d3d556e3b1687fbdf814cd4b8c9d83ae6049d6d8d8a",
+    "tex.frag.spv": "5b486520b917ea2fdbbadb0fcf623789479a2eb6b2302ce292e2e6301e72f1bb",
+    "tex-material.frag.spv": "129adcfd10eaf8dc6c5d11a7e389d0c8540dd36d997bb8a177f4954b93a0aa94",
+    "bcn-state.comp.spv": "9c943e2e1c9e4e9ae9d1e738d21ade91fc6817b83f2751c951b30fd4e88a1e80",
+    "bcn-array.frag.spv": "79af128e80887b5539b68f1278ed2e6a51030cfa334c009d22bb13e4fec9c403",
+    "bcn-volume.frag.spv": "5e1124e87f8191db23d6a969b192194392050b02fe13643afd1cd817a3351372",
+    "vulkan.quasar.so": "a1922a7f8ad2986a77183ccfcfa82e49c1ddcb8d4f2000cb70a72294930fa1b0"
+  },
+  "parser_host_tests": 16,
+  "real_reference_loop_host_cases": 8,
+  "native_decoder_changed": false,
+  "installed_driver_changed": false,
+  "gpu_tested": 1,
+  "game_tested": 0,
+  "cts_tested": 0,
+  "sampler_minmax_gpu_accuracy": "NOT_TESTED",
+  "stock_sampler_minmax_supported": false,
+  "corrections": [
+    "Do not reduce an already rendered GPU reference again",
+    "Query/enable Vulkan 1.2 minmax and format support before sampling",
+    "Preserve interrupted attempts and revalidate results on resume"
+  ],
+  "limitations": [
+    "Anisotropy",
+    "Concurrent uploads",
+    "Raw compressed image-to-buffer readback",
+    "Sampler min/max accuracy",
+    "Games and CTS"
+  ],
+  "_publication": {
+    "original_sha256": "bc3a33321385dc8ab19b33f6b0562d656f95dc7a62e300df3a7dc5f72f41cb2a",
+    "original_local_name": "validation.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

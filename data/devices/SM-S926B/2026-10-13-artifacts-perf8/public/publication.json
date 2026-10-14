@@ -1,0 +1,291 @@
+{
+  "policy": "Separate sanitized derivatives; raw laboratory artifacts remain local",
+  "session": "2026-10-13-artifacts-perf8",
+  "entries": [
+    {
+      "path": "astc-filter-comparison.json",
+      "original_sha256": "8725f34cd0522d25911d35b4aa308fc27ee6ea8a117168bc7df15d6e0593026a",
+      "derivative_sha256": "a97e8bd36b014fa837019ee927e508e570a169ac08d4df7b40691e721e9a1d50"
+    },
+    {
+      "path": "boundary-probe-optional.json",
+      "original_sha256": "2822ea7ea4b68b800ed6f9a5482ed32348dbde7eacc627ab07c36e3f553d684b",
+      "derivative_sha256": "71b2c00fba3a98c3ee0f7330c293cc9cfb84fa883e9d186314aca44710468e08"
+    },
+    {
+      "path": "compat7-cbflush-all.json",
+      "original_sha256": "3905284c65ca300dc85269e630da87b619c621f483165716d95dc29a24d8e6ec",
+      "derivative_sha256": "915a3ae2eea84cc46e0486cfee6564843983b66bef459f3db67dcf35e0daad4a"
+    },
+    {
+      "path": "compat7-landscape-all.json",
+      "original_sha256": "b436249fe9a5cf6db22f2ef49ea92d979ae92d20f531db380fae9656e1216edd",
+      "derivative_sha256": "931a24c9f977813e57aa9234d68f714b238a7384fdc5100a1b79b67084e3165f"
+    },
+    {
+      "path": "compat7-landscape-control.json",
+      "original_sha256": "937782b147ace1e0d44003c1bb3cf617075ce6a2cdf7ad88d1db4820a76a91c0",
+      "derivative_sha256": "f4167bf9a8ddf906f250196a27b28fdc3518c625b460d36869b8236707f09545"
+    },
+    {
+      "path": "compat7-landscape-depth.json",
+      "original_sha256": "277b1205d692cc150ac2b38e73d93a4c343decb9f7f51c9a4cf0d2db237cec7d",
+      "derivative_sha256": "25ef5b3c48f09504d8096cf0838c10cb70dfc6cebb20c008dc138c5376a030b7"
+    },
+    {
+      "path": "compat7-sponza_fabric_blue_diff-fetch.json",
+      "original_sha256": "16659177936205b94588ae5bae1bf1d38cccade59ef054140ef01572bf8d7ca9",
+      "derivative_sha256": "1c0e863da86325b84b2ebf3a987e9886ae4fd063b3c74bdb437e65567c15d0d1"
+    },
+    {
+      "path": "compat7-sponza_fabric_diff-aniso.json",
+      "original_sha256": "afbe69de620762ba71d5dacf49c55b55c73707464530a8d17240f6bd732c2e58",
+      "derivative_sha256": "8786d227eac85ba9d8daccc899279d93679034c4c16fe66dd23c2f6b5c807cc9"
+    },
+    {
+      "path": "compat7-sponza_fabric_diff-bilinear.json",
+      "original_sha256": "3af3b4a58e345041499562e60049c33009adf8d24aeda95d31f5a88ca861e04e",
+      "derivative_sha256": "0e5631ce5f5ee9bfa22b485e6ba0f09a0a152adae63d17aedb0b87bc512f84ee"
+    },
+    {
+      "path": "compat7-sponza_fabric_diff-fetch.json",
+      "original_sha256": "c4025fd05df7ba9ff669c5fd687e5dbbc9e5b508dfc94a37b7942ced73b3eb30",
+      "derivative_sha256": "faab48148adc6b06fa6692da84f4f52a4267b185d4d8a0b4878eedf6a27cca36"
+    },
+    {
+      "path": "compat7-sponza_fabric_diff-fullfetch.json",
+      "original_sha256": "6e69327c9349fdb8896e37c97eeada06850968d98e377645d07ec51f0b3a3a25",
+      "derivative_sha256": "ec9bbdd4e7c9efc9a7f8cb38baa7927bc892736626037213ef715539985c99ae"
+    },
+    {
+      "path": "compat7-sponza_fabric_diff-implicit.json",
+      "original_sha256": "fed18ee53844785ae6c7bed04f775fcb1fb659eb7a5062ccec851e668fd5a220",
+      "derivative_sha256": "7b14b9b039c2192594df5e2a24b22f83c5cda849462b4bb524505ccba7238507"
+    },
+    {
+      "path": "compat7-sponza_fabric_diff-linear.json",
+      "original_sha256": "4eb12005730a74c34b5610141cbfeb6d48d8acf5b4dd6e6e0d22d19e3659f3ba",
+      "derivative_sha256": "65cb75ac2f14db1e3cb5aeb5207067e0717ae7b2216e65e1b5215ae121307b76"
+    },
+    {
+      "path": "compat7-sponza_fabric_green_diff-fetch.json",
+      "original_sha256": "62d92fd569a148ba5925c2c027b71911d1df1dfad1bd11e7338a543880c2078d",
+      "derivative_sha256": "32f7551d982637d9eaf9bd53f780640d3a8499ad3458404db8c56d62a1f815c1"
+    },
+    {
+      "path": "compat7-vase_plant-aniso.json",
+      "original_sha256": "555a5833b386b721eaac9f17c2c707f0628afbe08c7bdc9977bf84676633db9a",
+      "derivative_sha256": "d282becb5bbe7caf12a122f1ba490cf44b4f9b2090aca1ad7b930d3bd5cbf4b4"
+    },
+    {
+      "path": "compat7-vase_plant-bilinear.json",
+      "original_sha256": "73c1f5003d0f82de9df29a2134e7434aad0a0f8beb52861fb18493a50700e89b",
+      "derivative_sha256": "54fcc4a445ba9e13c9b044b06e4c3defb84ebd9b52640960fd9ffae30efc2f99"
+    },
+    {
+      "path": "compat7-vase_plant-fetch.json",
+      "original_sha256": "21515b104bb2bac58eb25830d4b9201eac7def66d351d6a709494f43d1c9e6af",
+      "derivative_sha256": "087528e344fdafddda0bcd92ef597da04ecbe79630031471b2c72cd46db94420"
+    },
+    {
+      "path": "compat7-vase_plant-fullfetch.json",
+      "original_sha256": "42469dfdec238cac4f0106bd2bc0d0766df5f377ff1749a8a1b9de014452db4b",
+      "derivative_sha256": "c6cd8d1f9387efa68d1ac85ed215f281fa5dd3e4fe9d5f2a3c68cad4830335fb"
+    },
+    {
+      "path": "compat7-vase_plant-implicit.json",
+      "original_sha256": "a37d99783f906a09d9b45f320e7529b2af15f9b54451f2450586a897a97b495a",
+      "derivative_sha256": "90f7ae690a38a4602c7332ce393587aeb4c5fb62691743b6d6a9a8e7b691372b"
+    },
+    {
+      "path": "compat7-vase_plant-linear.json",
+      "original_sha256": "7d3fc2d176591033cb50b62c4da1a3329f736f7738ef2fffb337c0b14b3f8ce9",
+      "derivative_sha256": "3912350836976ea762949f88a46d9a216b63bf1c896576ceaca73f287e24b221"
+    },
+    {
+      "path": "compat8-temporal-end.json",
+      "original_sha256": "dcaa0753536feaa7590e16f90040b9f5b2a211f754444569a104dbab9c382374",
+      "derivative_sha256": "0ff3b985d048929f24bd5173c5af72c3a6594cb9bb428e6c81a5b188a2d2ade1"
+    },
+    {
+      "path": "draw-compat7-all.json",
+      "original_sha256": "e8df01e9e9095dd2a8682be003bd05f79ccdaa44a2a9faab349f9882b31a5dd6",
+      "derivative_sha256": "7b65b88a1b6e6a4f4ac10e817cee133403364b8c804f5947d733d4b97511b221"
+    },
+    {
+      "path": "draw-compat7-meta.json",
+      "original_sha256": "d2115cbe6a89bfe16419329ae8cbf57c7b651cc0b812f456132c5479cb7df6e5",
+      "derivative_sha256": "5f5a2a7e2d4a0327163ac6544923e74bd45a12321a3de138b48a60fc166ceefd"
+    },
+    {
+      "path": "draw-stock-control.json",
+      "original_sha256": "9e395a9afe70dd06ea1e19c28e6ad1d6e30064062f613b6dce4b79ab8dd95fda",
+      "derivative_sha256": "18d21d8073b82a2aec40cef76894ebae058341547d686d060d6f9ec9ff1e6616"
+    },
+    {
+      "path": "faux-compat8-adpf30.json",
+      "original_sha256": "5f219dc6a26285ebd343066a5ccc2b2f32bc95140a456378b350888b0320a6ec",
+      "derivative_sha256": "dc55defde9d14de47f2b77b33db1e4d4def5c7ce7d61172ef860ecedda401fcb"
+    },
+    {
+      "path": "final-android-release.json",
+      "original_sha256": "5c851b780a9f270eeeca2546eda3ab03333435364616c4bd0b52d2778ad1899e",
+      "derivative_sha256": "27da25614b97ac71c254e85698619eee0b089eeaa6f2871080177cc5fe6f0e02"
+    },
+    {
+      "path": "final-default-landscape.json",
+      "original_sha256": "937782b147ace1e0d44003c1bb3cf617075ce6a2cdf7ad88d1db4820a76a91c0",
+      "derivative_sha256": "d30b5494cc80facff189aa02edd6b6cceac54eeb0ff7fa276d4b2bd7ee03138c"
+    },
+    {
+      "path": "final-mesh.json",
+      "original_sha256": "eda489c1c9a3a480e8fef1770bff045e6a8af15a016dd1c1151460c2c7283000",
+      "derivative_sha256": "39b789a14c25c5d6f96763cb0674d16c95c19e25eb96bb03f4e4278b76338523"
+    },
+    {
+      "path": "final-occlusion.json",
+      "original_sha256": "0b8a32910d1ff250a1fb1148f5a374bff0073f2ee057719fee24ee3bd25379c0",
+      "derivative_sha256": "bd3fb01cc51921689d837ddb3d78b2ff62e8ac92906f562b4b291da77caa551f"
+    },
+    {
+      "path": "final-pvrtc-0.json",
+      "original_sha256": "394f10db3303aa78366f820d428f4cb918cf4f896f00aecdfc17e3b968383f84",
+      "derivative_sha256": "175f6c5be4822f991fb72ac5f884dfffc592bc08413a1582088c019c8cf8c8c9"
+    },
+    {
+      "path": "final-pvrtc-1.json",
+      "original_sha256": "60bc9aed4f23f2bb9ace37a36660f588728468b222d28d0bc03b06b1671bb680",
+      "derivative_sha256": "1c22ebf6ff3585f77e28485676f744345510a041e1d9ca3ee99590a30ddc9912"
+    },
+    {
+      "path": "final-pvrtc-2.json",
+      "original_sha256": "dee5003797c9e1d9bb2f7dd78e77b7f75a057e5563c19780013296514836dbc1",
+      "derivative_sha256": "540e140c152a965fe813d6fde65a2b0112e16ba65caa462296e50ab06f98c590"
+    },
+    {
+      "path": "final-pvrtc-3.json",
+      "original_sha256": "26b46346807e2db0581f181b539859c9c582e84088cae27f4c9c317359e7c10c",
+      "derivative_sha256": "342dbc83e35c4a0a2dde89d594f2d57a0f787eac3287a4f45476508ccb4a9856"
+    },
+    {
+      "path": "final-rgb-host.json",
+      "original_sha256": "fc4143a3f9751eb6a081ff9e03824c2ad63dd6a4d75acc1a5c170c0a11af19a3",
+      "derivative_sha256": "0857173ac32de60f87d3762f7c0e00b0c8ac01f0d39344a9e49c2f8cc99db5fd"
+    },
+    {
+      "path": "final-rgb.json",
+      "original_sha256": "77265d5ac1b115bb402f9f1300258ef4f1758a7f9003f44446adfb777f3bf02a",
+      "derivative_sha256": "31e5384d79b1df8c7c6c535dd512def192684d18927aa8b37e1e1ff720bd0e81"
+    },
+    {
+      "path": "probe8-meta-control.json",
+      "original_sha256": "132f748ad23bf80bfb86d07ec1829f4b30a97b6811b624f01c9bb841f9a7d389",
+      "derivative_sha256": "1b8410c2e505b10d8ba26bd497e2e35e489750ad77241d956147d69c735f4904"
+    },
+    {
+      "path": "probe8-pass-begin.json",
+      "original_sha256": "2aee2ca2599aad32571c202ef9823cba6fa3ccd74241d1712539b292eeb6d0cf",
+      "derivative_sha256": "0dbc99c4d5847cbc9e28631f3e30840c23c71bc9e0fe46bc5bba57046f366d0a"
+    },
+    {
+      "path": "probe8-pass-end.json",
+      "original_sha256": "e97a44b8fa4150de2a1e33c228dbe3e8ee0b9fc4d5ee3292727b462a81df3f5b",
+      "derivative_sha256": "008561f2728976222ba4daa4c78dada8119d6cb649c3a63ec72b7bf8b984bb5c"
+    },
+    {
+      "path": "probe9-motion-control.json",
+      "original_sha256": "a6ff0a2296076d1a6a48789d1d659074368ee7b2a97936181f287c3a88558403",
+      "derivative_sha256": "c6de09a0a5e5d4b1d8913ef023fbfa693a9dc4df42403be403328a032d1e5fbb"
+    },
+    {
+      "path": "probe9-motion-nodcc.json",
+      "original_sha256": "fce28c9ce026fa57b3983e4f2fca452e538f92f1e92297ef196e641617a7419e",
+      "derivative_sha256": "2104b7b07bbad3b1fda0dac242eeb3e815bd080dba3ca018f8555bb84f438e25"
+    },
+    {
+      "path": "probe9-mrt-optional.json",
+      "original_sha256": "ed26099ee7920e1e3f25320ed296009c10b52512409a5c94580cdf2b513cb370",
+      "derivative_sha256": "a52120f8963a57ed1bf1f386f48df519419e22d16db0507f0ad5d2779e055062"
+    },
+    {
+      "path": "probe9-nodcc-optional.json",
+      "original_sha256": "2eee2330de77ed1c22d5b4b908802cf5da5c5d7effbb847bc02973de37d2bd00",
+      "derivative_sha256": "71a71e0cc6df703036067952b873504f04b1d98c7e383ce1863a2b5f80c1c2b4"
+    },
+    {
+      "path": "session.json",
+      "original_sha256": "018b484fce3d6788211ceb7789d51fc37e165161fee7900271c916b157de88fa",
+      "derivative_sha256": "691e465b69b97d9516b31dd274b8047784bd1fb5cc5511fe9e9bd41d525ca1eb"
+    },
+    {
+      "path": "stock-sponza_fabric_blue_diff-fetch.json",
+      "original_sha256": "16ad6c031c4d59292b35e9d6480ed209d088a00c2c6c3f107e6854e986ed43f9",
+      "derivative_sha256": "f31742dc556fae8c1026c7f853c5620c4449b96c6042f93e28faca42f1996179"
+    },
+    {
+      "path": "stock-sponza_fabric_diff-aniso.json",
+      "original_sha256": "6b983fe84891acc1d2d37e3ee1077f585bfe232a38ff7491c5b4e2ce6aac3245",
+      "derivative_sha256": "c804b6237e3eca29a9ab044bb2bbe88365ad74be494bf6522a0f1e3ea5242639"
+    },
+    {
+      "path": "stock-sponza_fabric_diff-bilinear.json",
+      "original_sha256": "4810f0122004e14e31082de699b2885d49895262e1e4219808baf75c181780b5",
+      "derivative_sha256": "f4839a2dd69a937cf4d05467c477298a04ebc5c66db588979e4a20a891d233c3"
+    },
+    {
+      "path": "stock-sponza_fabric_diff-fetch.json",
+      "original_sha256": "24b76c389d96dd69007a6cf5da9c3a92a70dcc98905c931df4b7c84155bc59e0",
+      "derivative_sha256": "ea66df827d011a6670ba7be00f306fab3214568c8c260ca17e341aff04f22317"
+    },
+    {
+      "path": "stock-sponza_fabric_diff-fullfetch.json",
+      "original_sha256": "b391fd18cb23a0c2522fdc04cf93be2e2586d5c3a78822753fc5d5cb1e880e41",
+      "derivative_sha256": "5965cbf95095d9014c7f025b8ed0144a9ca31ba7bcfc0f58d24bd0a7b6b06bd6"
+    },
+    {
+      "path": "stock-sponza_fabric_diff-implicit.json",
+      "original_sha256": "ee1dea9f427f7ba4b272951ac2db5034f020104db4cc30e737e9ddf725a95f11",
+      "derivative_sha256": "6cf47c5eb8d2fb515c404c0dc147b5aa7082dc76c26c07c930f066bd8c6f2776"
+    },
+    {
+      "path": "stock-sponza_fabric_diff-linear.json",
+      "original_sha256": "82d7044961ef060e63cff057d3e08d6d995ecdfcc4f94a7c8a1451483bac7d2a",
+      "derivative_sha256": "ba2975ba1e7db0cd48e2586dc0993588879042199f48c90a43c9ce68820b3243"
+    },
+    {
+      "path": "stock-sponza_fabric_green_diff-fetch.json",
+      "original_sha256": "ecb8004bf66e2fbca5c21e05f9500fe054d74a313d33c698c94a00aee9e68890",
+      "derivative_sha256": "77873d4c96e50fa4b9177a2570537ec78d29f7420ee61491e51a7eb1e5e59dd7"
+    },
+    {
+      "path": "stock-vase_plant-aniso.json",
+      "original_sha256": "06423aa47b9ba7c3dc2347aa347d04f619912db3225085f0648b22c5e43ed3ff",
+      "derivative_sha256": "8a5710070df8efc569f360171f2cdc5a0076333ead731e01db97bd47114beb19"
+    },
+    {
+      "path": "stock-vase_plant-bilinear.json",
+      "original_sha256": "ceed133de5c3dec301708146076bd7d0097a2412be49418812cb3599cbd320c8",
+      "derivative_sha256": "71560bc69b0f49e5eba16d3e4588380f1bd40a76ea29e49d6b161ca0be03506d"
+    },
+    {
+      "path": "stock-vase_plant-fetch.json",
+      "original_sha256": "fa22fd05aa38b7eb49b6bd18de89074a8d10263e4e86e764fc1eb429635383c7",
+      "derivative_sha256": "8e93041b92939f80d8b4e84bd083580012c583159768433ebad5f5bfda6010d5"
+    },
+    {
+      "path": "stock-vase_plant-fullfetch.json",
+      "original_sha256": "bbb59c23fe37dddbc12919fac8f5511f9c93a60a490bb375e4c0d799a88baee4",
+      "derivative_sha256": "c6fa92c7d182194252e658a83f8713ec6ff7607244145f2d27023d75dae185b2"
+    },
+    {
+      "path": "stock-vase_plant-implicit.json",
+      "original_sha256": "b4f6bf4b0c903b4934ae937a2f319ceabc4330101a0894d5a721dc254f7c59de",
+      "derivative_sha256": "43d9f3ee6c5642063856fe5d85e7854b0a700da9f132cb61a6c0d42f211eed5f"
+    },
+    {
+      "path": "stock-vase_plant-linear.json",
+      "original_sha256": "37172d6e9eb6ae7653e4fad789a9c2bbdce14252e49fdda5473183902454270a",
+      "derivative_sha256": "804dcf781f33c1148b37d8653777ed0bc1f436cebc83b6fbba4c1b328cdda264"
+    }
+  ]
+}

@@ -1,6 +1,10 @@
-# Perfil ativo MAGELLAN 940
+# Perfil MAGELLAN 940 isolado
 
-Base oficial Mesa 26.3.0-devel: `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`. `quasar-magellan.patch` é a entrada consolidada; `profile.json` fixa seu hash e os 121 arquivos finais. Não reaplicar 0001–0057 sobre este perfil.
+A entrega atual é [Quasar 4 Paridade](../magellan-quasar4-parity/README.md). Este perfil isolado preserva a composição MAGELLAN/formats/integrada e seus defaults próprios; não contém todos os deltas da entrega.
+
+Base oficial Mesa 26.3.0-devel: `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`. A série ativa aplica `quasar-magellan.patch`, `format-p01-20261012.patch`, `format-p23-20261012.patch` e `device-type-integrated-20261014.patch`; `profile.json` fixa os quatro hashes e os 126 arquivos finais. Não reaplicar 0001–0057 sobre este perfil. Os manifests anteriores permanecem em `profile-r9.json` e `profile-format-p01.json`.
+
+A Xclipse 940 anuncia GPU integrada (`VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU`, valor 1). Essa classificação é independente da política interna de VRAM; heaps, filas e features não são modificados por esse delta. O [perfil Quasar 4 integrado](../magellan-quasar4-integrated/README.md) aplica a mesma correção sobre o Compat 9.
 
 ## Escopo e proveniência
 
@@ -30,4 +34,18 @@ BC1–BC3 ficam nativos. BC4 fica R8 exato; ASTC 4×4 não reduz seu storage amo
 
 No Wrapper que emula BCn, manter `DISABLE_BCN_COMPUTE=1 WRAPPER_EMULATE_BCN=0` para evitar emulação duplicada. Não é necessário forçar BC7_ASTC ou DRIVER_ID: defaults cuidam disso. O wrapper maior fornecido exige também `WRAPPER_ASTC_8x8=0`; essa exigência externa continua. O ICD não modifica APK, wrapper ou libbcn_layer.
 
-[Build](../../BUILDING.md) · [Validação e limites](../../../docs/investigations/magellan-review-20261011.md) · [GPUinfo](https://vulkan.gpuinfo.org/displayreport.php?id=52457)
+## Formatos P0/P1
+
+RGB8 UNORM usa backing RGBA8 no driver, mantendo buffers de três bytes por texel e alpha amostrado igual a um. Default ligado na 940; `RADV_XCLIPSE_RGB8=0` desliga. Escopo: imagem 2D optimal, uma amostra, flags de criação zero, sampled/transfer/host transfer. Arrays e mips passaram. Sem storage, attachment, blit, imagens externas/AHB, mutable, sparse ou cube-compatible. Esse fallback não se aplica a RGB sRGB, SNORM ou BGR.
+
+P0 condiciona COPY_IMAGE_INDIRECT_DST à capacidade TRANSFER_DST e corrige a divergência CPU/GPU nas imagens privadas de cor com HOST_TRANSFER usando backing linear. `optimalDeviceAccess` informa esse custo; imagens comuns RGB8 continuam tiled. Nenhuma capacidade de storage foi adicionada a depth/stencil.
+
+## Formatos P2/P3
+
+P010 AHB é mapeado para o formato Vulkan de dois planos de 10 bits. O parser valida offsets/strides/tamanhos dos dois planos no mesmo fd e o import recusa layouts não reconhecidos. Escopo validado: buffers Samsung P010 com acesso CPU, 16×8 até 1920×1080, import nativo e external format, nearest. P010 sem flags de acesso CPU é recusado; YUV420 Samsung com planos em fds distintos continua sem import. Propriedades AHB agora propagam erros em vez de devolver propriedades vazias com sucesso.
+
+Filtragem linear foi retirada de R10X6, R12X4 e dos dois formatos YCbCr 420 de dois planos com 10/12 bits, após erros reproduzidos com padrões variáveis. Nearest e transferências permanecem. Não inferir suporte a decode Vulkan Video, HDR de apresentação, AHB de 12 bits ou todos os layouts de câmera/codec.
+
+PVRTC permanece sem flags de imagem/extensão. O conversor separado `pvrtc-decode` demonstrou PVRTC1 → RGBA8/sRGB por software; não integra o ICD e não oferece PVRTC2.
+
+[Build](../../BUILDING.md) · [P2/P3: evidências e limites](../../../docs/investigations/format-p23-20261012.md) · [P0/P1](../../../docs/investigations/format-p01-20261012.md) · [Revisão r9](../../../docs/investigations/magellan-review-20261011.md) · [GPUinfo anterior](https://vulkan.gpuinfo.org/displayreport.php?id=52457)

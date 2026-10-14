@@ -1,0 +1,11 @@
+{
+  "policy": "Separate sanitized derivatives; raw laboratory artifacts remain local",
+  "session": "2026-10-12-throughput4",
+  "entries": [
+    {
+      "path": "validation.json",
+      "original_sha256": "7bb366c907163056499f18b8716006120de273cfda2660fbd04fa04c61728fbf",
+      "derivative_sha256": "cecf7b7d43eaf2dd03b346d7b657b93a3586a6f22e106876fb463aa5e6d3b29e"
+    }
+  ]
+}

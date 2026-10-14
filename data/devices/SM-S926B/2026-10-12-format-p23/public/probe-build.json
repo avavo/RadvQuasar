@@ -1,0 +1,35 @@
+{
+  "android_api": 34,
+  "ndk": "r29",
+  "glslang": "C:\\Users\\usuario/tools/glslang-16.6.0/bin/glslangValidator.exe",
+  "source_sha256": {
+    "quasar/tools/vk-scenes.c": "6d500a7369ebfc7af317b526868f54ebdb77d980b03b26586d917479df4a77b4",
+    "quasar/tools/vk-video-format-probe.c": "2f09b4a8c2a4c691866753975c85bbe58c8fb5335ca839e210d460ad417926f0",
+    "quasar/tools/pvrtc-decode.cpp": "9cfad115044587022d7c08ce47710da51910c01f1a69f5186c05c394a00ed990",
+    "quasar/tests/graphics/scenes/fstri.vert": "e7c8d9d5235dde8687ab71c91489b24994858e60adf2b5b2a11eaf944c2c94b5",
+    "quasar/tests/graphics/scenes/video-sample.frag": "d419150959ce41f5afb3023d55eca3fcfe6ca87ea4fce2cf973245e81099a55d",
+    "quasar/scripts/run-format-p23-device.sh": "35d99dfc7e4b36204c4118647c1e4064f131116318f60d3c0b110fd190573275",
+    "quasar/third_party/powervr-pvrtc/PVRTDecompress.cpp": "74559c5a4b8161aafce1ebe984bf8060896feaa81276b614491dbee755d6e4c7",
+    "quasar/third_party/powervr-pvrtc/PVRTDecompress.h": "67123a36b99df380af76a65f3dfa3a7f368a153f5401b36a9ff1ed233cee6f5f",
+    "quasar/third_party/powervr-pvrtc/LICENSE.md": "b1aea79afab593649ede742eccbb7feb74d216d52d120b99c4d349133871ba9f"
+  },
+  "artifacts_sha256": {
+    "fstri.vert.spv": "c91a3d712a38644006019de9fe7bbd750e7584f3dbbb4ac1cbeebd7269810260",
+    "pvrtc-decode": "ed6a048b6bd820e0bfce3fbc98050b3e16075c7747656eb7f188506773f817ea",
+    "PVRTC-LICENSE.md": "b1aea79afab593649ede742eccbb7feb74d216d52d120b99c4d349133871ba9f",
+    "run.sh": "35d99dfc7e4b36204c4118647c1e4064f131116318f60d3c0b110fd190573275",
+    "video-probe": "54172b831b656aeea539964a25b6f25df86b5aad8a2f7fddda04c6ff5413be38",
+    "video-sample.frag.spv": "cda1a243838dfb8857ed4f4a97653017e6551d7143764d00b816bb26426d19cf"
+  },
+  "gpu_tested": false,
+  "_publication": {
+    "original_sha256": "955c893d7e6aed03fe30180d932fb25b4a73f6f1dcc1f831651450b069af4c93",
+    "original_local_name": "probe-build.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

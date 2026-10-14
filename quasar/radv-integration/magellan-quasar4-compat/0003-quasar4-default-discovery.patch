@@ -1,0 +1,13 @@
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -1209,7 +1209,8 @@
+    if (!option && __system_property_get("debug.radv_quasar_extensions", value) > 0)
+       return strcmp(value, "1") == 0;
+ #endif
+-   return option && strcmp(option, "1") == 0;
++   /* This package explicitly opts in on Xclipse 940; explicit 0 still disables. */
++   return !option || strcmp(option, "1") == 0;
+ }
+ 
+ static void

@@ -1,0 +1,7 @@
+{
+  "base": "b8663654f7eacad900d2a23958422c64878fdf79",
+  "parent_private_patch_sha256": "457e3d8f423396fb668bc47256adfc37d61bf7adc6d561113602a5d2a11488d3",
+  "patch_sha256": "10f645ad555c104e75d0bb1cbd635de95ca03b2f3481a89e799e48b6db0f7991",
+  "subgroup_properties": "forward the real ICD values only for vendor 0x1002 and native Quasar Xclipse 940 name",
+  "other_driver_policy": "unchanged"
+}

@@ -1,0 +1,111 @@
+{
+  "status": "PASS",
+  "target": "aarch64-linux-android34",
+  "flags": [
+    "-std=c11",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-DHAVE_PTHREAD",
+    "-DHAVE_STRUCT_TIMESPEC",
+    "-DHAVE_ENDIAN_H",
+    "-DHAVE___BUILTIN_CLZ",
+    "-DHAVE___BUILTIN_CLZLL",
+    "-DHAVE___BUILTIN_CTZ",
+    "-DHAVE___BUILTIN_UNREACHABLE",
+    "-IC:\\Users\\usuario\\AppData\\Local\\Temp\\quasar-external-refs\\mesa263-quasar4-parity-20261014\\include",
+    "-IC:\\Users\\usuario\\AppData\\Local\\Temp\\quasar-external-refs\\mesa263-quasar4-parity-20261014\\include\\android_stub",
+    "-IC:\\Users\\usuario\\AppData\\Local\\Temp\\quasar-external-refs\\mesa263-quasar4-parity-20261014\\src"
+  ],
+  "inputs": [
+    {
+      "path": "C:\\Users\\usuario\\Documents\\Quasar\\quasar\\scripts\\build-parity-probes.py",
+      "sha256": "0d357b1cdf21ecbe74c77db972d86839c6fdfd692c30e6a23ce59a1cdcf2a2db"
+    },
+    {
+      "path": "C:\\Users\\usuario\\android-ndk-r29\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang.exe",
+      "sha256": "f2e1b93d9dd27b847773e7de61b00f1b49ae27eb20ba434297cc020f768a1dfb"
+    },
+    {
+      "path": "C:\\Users\\usuario\\tools\\glslang-16.6.0\\bin\\glslangValidator.exe",
+      "sha256": "9643709c02c83e26773f96b6a87f197ab2e84f78be0879ad8fb3619418b5d9ad"
+    },
+    {
+      "path": "C:\\Users\\usuario\\AppData\\Local\\Temp\\quasar-external-refs\\mesa263-quasar4-parity-20261014\\include\\vulkan\\vulkan_core.h",
+      "sha256": "e6bcf85d38b659bff27d50653d141a925c8df73da8cb578a37d5e9929c98c3c2"
+    },
+    {
+      "path": "C:\\Users\\usuario\\AppData\\Local\\Temp\\quasar-external-refs\\mesa263-quasar4-parity-20261014\\include\\android_stub\\hardware\\hwvulkan.h",
+      "sha256": "8f39b9dba5d354c055360a3c6149b646b44550811f3663644b87a5e40f98919d"
+    },
+    {
+      "path": "C:\\Users\\usuario\\Documents\\Quasar\\quasar\\tools\\vk-parity-probe.c",
+      "sha256": "80bcb3f62268e0903ffbb687896e8efb2d8aa7ad11e433d2999eaa70a6bfea71"
+    },
+    {
+      "path": "C:\\Users\\usuario\\Documents\\Quasar\\quasar\\tools\\vk-present-parity-probe.c",
+      "sha256": "d6469dfe4efc1e4e985d9ed6677f522bccc8440397a96b66734630fff59eb772"
+    },
+    {
+      "path": "C:\\Users\\usuario\\Documents\\Quasar\\quasar\\tools\\vk-unified-layouts-probe.c",
+      "sha256": "ef61d8df1a835748a7091bc6df4e77cd31986eb9101b282e87dcbf8b58913cd4"
+    },
+    {
+      "path": "C:\\Users\\usuario\\Documents\\Quasar\\quasar\\tools\\sgpu-secure-heap-probe.c",
+      "sha256": "2026785e2091e6f614d2554c9894d11a2f7fad3893c3fb6589827c56a3836ef1"
+    },
+    {
+      "path": "C:\\Users\\usuario\\Documents\\Quasar\\quasar\\tools\\vk-scenes.c",
+      "sha256": "6ca87d2f5b6bd1a8d4be027a56e0a2bb86c106dbdf65991eee8fbeb4412b80f2"
+    },
+    {
+      "path": "C:\\Users\\usuario\\Documents\\Quasar\\quasar\\tools\\vk-image-memory-probe.c",
+      "sha256": "a6860bb660dbf1fdb883744499b17eaaa50f1ae9c479c657bf1d6688b185de15"
+    },
+    {
+      "path": "C:\\Users\\usuario\\Documents\\Quasar\\quasar\\tools\\vk-async-upload.inc",
+      "sha256": "518d520009096f8abe92b2ba67ba8b5c847d544ba65596842b7a7038165aec59"
+    },
+    {
+      "path": "C:\\Users\\usuario\\Documents\\Quasar\\quasar\\tests\\graphics\\scenes\\parity-cooperative-matrix.comp",
+      "sha256": "e58f0a9e47a7148b5bd243a0d2e0f7e93bff21c118f72adc1edf64fc86719d77"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "vk-parity-probe",
+      "sha256": "d9490cd276afae1f0112b920d4263be16037541f21fdb24d2cf31c1755e4ce5e"
+    },
+    {
+      "name": "vk-present-parity-probe",
+      "sha256": "6a730f77e3384522166a01f479d44318dcc2c14808bae2577a6f882a97544293"
+    },
+    {
+      "name": "vk-unified-layouts-probe",
+      "sha256": "1cda1c23f04fe59ce747ba7cd1d7489781d9a01b5c0bb70e913e64bf7aacdcbe"
+    },
+    {
+      "name": "sgpu-secure-heap-probe",
+      "sha256": "35b64860c7bcd2259b275f9735ae90d15a0ee6c0dbd892413d0cb4b31e7dbcd6"
+    },
+    {
+      "name": "parity-cooperative-matrix.comp.spv",
+      "sha256": "2dd14719933f12fbba4d96310b8a5249db916cc6a703cfc5877e0be85b9327d9"
+    },
+    {
+      "name": "parity-cooperative-matrix64.comp.spv",
+      "sha256": "1bca9774c89581bebd112435c1efff5235644c4993f220bb143257f0f479e641"
+    }
+  ],
+  "_publication": {
+    "original_sha256": "1693f54208b50e721c20cee2b9c498b5c55816154739c52adc779d8687b1e73e",
+    "original_local_name": "parity-probes-build.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

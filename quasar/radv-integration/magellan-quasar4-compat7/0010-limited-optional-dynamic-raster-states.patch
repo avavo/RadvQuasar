@@ -1,0 +1,132 @@
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+index 07f19df..0153f35 100644
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -303,6 +303,28 @@ radv_cmd_set_conservative_rasterization_mode(struct radv_cmd_buffer *cmd_buffer,
+    state->dirty_dynamic |= RADV_DYNAMIC_CONSERVATIVE_RAST_MODE;
+ }
+ 
++ALWAYS_INLINE static void
++radv_cmd_set_rasterization_stream(struct radv_cmd_buffer *cmd_buffer, uint32_t stream)
++{
++   if (stream != 0) {
++      vk_command_buffer_set_error(&cmd_buffer->vk, VK_ERROR_FEATURE_NOT_PRESENT);
++      return;
++   }
++   cmd_buffer->state.dynamic.vk.rs.rasterization_stream = stream;
++   cmd_buffer->state.dirty_dynamic |= RADV_DYNAMIC_RASTERIZATION_STREAM;
++}
++
++ALWAYS_INLINE static void
++radv_cmd_set_extra_primitive_overestimation_size(struct radv_cmd_buffer *cmd_buffer, float size)
++{
++   if (size != 0.0f) {
++      vk_command_buffer_set_error(&cmd_buffer->vk, VK_ERROR_FEATURE_NOT_PRESENT);
++      return;
++   }
++   cmd_buffer->state.dynamic.vk.rs.extra_primitive_overestimation_size = size;
++   cmd_buffer->state.dirty_dynamic |= RADV_DYNAMIC_EXTRA_PRIMITIVE_OVERESTIMATION_SIZE;
++}
++
+ ALWAYS_INLINE static void
+ radv_cmd_set_provoking_vertex_mode(struct radv_cmd_buffer *cmd_buffer, VkProvokingVertexModeEXT provoking_vertex_mode)
+ {
+@@ -1076,6 +1098,16 @@ radv_bind_dynamic_state(struct radv_cmd_buffer *cmd_buffer, const struct radv_dy
+       }
+    }
+ 
++   if (copy_mask & RADV_DYNAMIC_RASTERIZATION_STREAM) {
++      if (dest->vk.rs.rasterization_stream != src->vk.rs.rasterization_stream)
++         radv_cmd_set_rasterization_stream(cmd_buffer, src->vk.rs.rasterization_stream);
++   }
++
++   if (copy_mask & RADV_DYNAMIC_EXTRA_PRIMITIVE_OVERESTIMATION_SIZE) {
++      if (dest->vk.rs.extra_primitive_overestimation_size != src->vk.rs.extra_primitive_overestimation_size)
++         radv_cmd_set_extra_primitive_overestimation_size(cmd_buffer, src->vk.rs.extra_primitive_overestimation_size);
++   }
++
+    if (copy_mask & RADV_DYNAMIC_PROVOKING_VERTEX_MODE) {
+       if (dest->vk.rs.provoking_vertex != src->vk.rs.provoking_vertex) {
+          radv_cmd_set_provoking_vertex_mode(cmd_buffer, src->vk.rs.provoking_vertex);
+@@ -10451,6 +10483,20 @@ radv_CmdSetDepthClipNegativeOneToOneEXT(VkCommandBuffer commandBuffer, VkBool32
+    radv_cmd_set_depth_clip_negative_one_to_one(cmd_buffer, negativeOneToOne);
+ }
+ 
++VKAPI_ATTR void VKAPI_CALL
++radv_CmdSetRasterizationStreamEXT(VkCommandBuffer commandBuffer, uint32_t rasterizationStream)
++{
++   VK_FROM_HANDLE(radv_cmd_buffer, cmd_buffer, commandBuffer);
++   radv_cmd_set_rasterization_stream(cmd_buffer, rasterizationStream);
++}
++
++VKAPI_ATTR void VKAPI_CALL
++radv_CmdSetExtraPrimitiveOverestimationSizeEXT(VkCommandBuffer commandBuffer, float extraPrimitiveOverestimationSize)
++{
++   VK_FROM_HANDLE(radv_cmd_buffer, cmd_buffer, commandBuffer);
++   radv_cmd_set_extra_primitive_overestimation_size(cmd_buffer, extraPrimitiveOverestimationSize);
++}
++
+ VKAPI_ATTR void VKAPI_CALL
+ radv_CmdSetProvokingVertexModeEXT(VkCommandBuffer commandBuffer, VkProvokingVertexModeEXT provokingVertexMode)
+ {
+diff --git a/src/amd/vulkan/radv_cmd_buffer.h b/src/amd/vulkan/radv_cmd_buffer.h
+index b36db8b..717c255 100644
+--- a/src/amd/vulkan/radv_cmd_buffer.h
++++ b/src/amd/vulkan/radv_cmd_buffer.h
+@@ -81,7 +81,9 @@ enum radv_dynamic_state_bits {
+    RADV_DYNAMIC_DEPTH_CLAMP_RANGE = 1ull << 53,
+    RADV_DYNAMIC_VIEWPORT_WITH_COUNT = 1ull << 54,
+    RADV_DYNAMIC_SCISSOR_WITH_COUNT = 1ull << 55,
+-   RADV_DYNAMIC_ALL = (1ull << 56) - 1,
++   RADV_DYNAMIC_RASTERIZATION_STREAM = 1ull << 56,
++   RADV_DYNAMIC_EXTRA_PRIMITIVE_OVERESTIMATION_SIZE = 1ull << 57,
++   RADV_DYNAMIC_ALL = (1ull << 58) - 1,
+ };
+ 
+ enum radv_cmd_dirty_bits {
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index c36b10e..7e3ecd0 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -2003,9 +2003,9 @@ radv_physical_device_get_features(const struct radv_physical_device *pdev, struc
+       .extendedDynamicState3ColorBlendEquation = !pdev->use_llvm,
+       .extendedDynamicState3SampleLocationsEnable = true,
+       .extendedDynamicState3LineRasterizationMode = true,
+-      .extendedDynamicState3ExtraPrimitiveOverestimationSize = false,
++      .extendedDynamicState3ExtraPrimitiveOverestimationSize = pdev->info.xclipse_model == AC_XCLIPSE_940,
+       .extendedDynamicState3AlphaToOneEnable = !pdev->use_llvm,
+-      .extendedDynamicState3RasterizationStream = false,
++      .extendedDynamicState3RasterizationStream = pdev->info.xclipse_model == AC_XCLIPSE_940,
+       .extendedDynamicState3ColorBlendAdvanced = false,
+       .extendedDynamicState3ViewportWScalingEnable = false,
+       .extendedDynamicState3ViewportSwizzle = false,
+diff --git a/src/amd/vulkan/radv_pipeline_graphics.c b/src/amd/vulkan/radv_pipeline_graphics.c
+index 2f1eef7..cb14e69 100644
+--- a/src/amd/vulkan/radv_pipeline_graphics.c
++++ b/src/amd/vulkan/radv_pipeline_graphics.c
+@@ -367,6 +367,10 @@ radv_dynamic_state_mask(VkDynamicState state)
+       return RADV_DYNAMIC_DEPTH_CLIP_ENABLE;
+    case VK_DYNAMIC_STATE_CONSERVATIVE_RASTERIZATION_MODE_EXT:
+       return RADV_DYNAMIC_CONSERVATIVE_RAST_MODE;
++   case VK_DYNAMIC_STATE_RASTERIZATION_STREAM_EXT:
++      return RADV_DYNAMIC_RASTERIZATION_STREAM;
++   case VK_DYNAMIC_STATE_EXTRA_PRIMITIVE_OVERESTIMATION_SIZE_EXT:
++      return RADV_DYNAMIC_EXTRA_PRIMITIVE_OVERESTIMATION_SIZE;
+    case VK_DYNAMIC_STATE_DEPTH_CLIP_NEGATIVE_ONE_TO_ONE_EXT:
+       return RADV_DYNAMIC_DEPTH_CLIP_NEGATIVE_ONE_TO_ONE;
+    case VK_DYNAMIC_STATE_PROVOKING_VERTEX_MODE_EXT:
+@@ -982,6 +986,14 @@ radv_pipeline_init_dynamic_state(const struct radv_device *device, struct radv_g
+       dynamic->vk.rs.conservative_mode = state->rs->conservative_mode;
+    }
+ 
++   if (states & RADV_DYNAMIC_RASTERIZATION_STREAM) {
++      dynamic->vk.rs.rasterization_stream = state->rs->rasterization_stream;
++   }
++
++   if (states & RADV_DYNAMIC_EXTRA_PRIMITIVE_OVERESTIMATION_SIZE) {
++      dynamic->vk.rs.extra_primitive_overestimation_size = state->rs->extra_primitive_overestimation_size;
++   }
++
+    if (states & RADV_DYNAMIC_PROVOKING_VERTEX_MODE) {
+       dynamic->vk.rs.provoking_vertex = state->rs->provoking_vertex;
+    }

@@ -16,6 +16,12 @@ data/devices/**/*.log -text
 data/devices/SM-S926B/2026-10-11-magellan-review/gpuinfo-report.json -text whitespace=cr-at-eol
 data/devices/SM-S926B/2026-10-11-magellan-review/gpuinfo-raw.json -text
 
+# Profile/publication manifests pin raw-byte hashes. Preserve their bytes.
+quasar/radv-integration/magellan*/**/*.json -text whitespace=cr-at-eol
+packages/quasar940-adrenotools/quasar4-*/**/*.json -text whitespace=cr-at-eol
+data/devices/**/public/** -text whitespace=cr-at-eol
+quasar/third_party/powervr-pvrtc/LICENSE.md -whitespace
+
 # Binary artifacts that may appear locally (all git-ignored, listed for safety).
 *.so binary
 *.ko binary

@@ -1,0 +1,31 @@
+{
+  "status": "IMPLEMENTATION_CANDIDATE_GPU_VALIDATION_PENDING",
+  "gpu_tested_this_binary": false,
+  "driver_sha256": "9e1fcaf76664ecaf5c6fd6a6186cbc928708db842f058fec91d17495855fa285",
+  "zip_sha256": "bc194b3f703790ec85109e4f3bbca0c3741fa1a9d55d2869c38f35f4d64e9d70",
+  "zip_bytes": 4274662,
+  "source_profile_sha256": "22492ebb3f89cbf3201cca23a9ac879df336351172be8018425b7a3b53526ad5",
+  "patches": 11,
+  "source_files": 148,
+  "host_cases": 733,
+  "host_reference_pixels": 186660,
+  "host_test_manifests": {
+    "quasar\\build-occlusion-20261013\\host-tests\\validation.json": "fb1d5e8eddcb96525629124b8b1ac92bdde50cdc7c270817d810a566bf6e6daa",
+    "quasar\\build-compat6-20261013\\host-tests\\taskmesh-count-guard.json": "577dd67131e698c438f88337ae75b348a955af81a3668094b8c3e450761fc168",
+    "quasar\\build-compat6-20261013\\host-tests\\rgb-components.json": "d9ab68f32651b4590f7a07327596bfc59a1c3e1ece90e8871760345d05546907",
+    "quasar\\build-compat6-20261013\\host-tests\\pvrtc1-validation.json": "32f6d5a3208278fcf1467c679a809577ea18ad9b0ad77289d6a1a6f82ac56210"
+  },
+  "private_extensions": 4,
+  "private_abi_version": 1,
+  "pipeline_cache_abi": "quasar-format-abi-pvrtc1-rgb32-v1",
+  "new_native_candidates": [
+    "VK_EXT_mesh_shader",
+    "VK_IMG_format_pvrtc"
+  ],
+  "conditional_android_loader_extension": "VK_KHR_shared_presentable_image",
+  "dx12_ultimate_certified": false,
+  "fps_gain_measured_this_binary": false,
+  "unchanged_unsupported_feature_count": 17,
+  "pvrtc2_supported": false,
+  "inherited_gpu_verified_binary_sha256": "4ecb9e5eea45bddb085d4b92f3f0623bb9b729533bc431a1b26f68c777d4a0a6"
+}

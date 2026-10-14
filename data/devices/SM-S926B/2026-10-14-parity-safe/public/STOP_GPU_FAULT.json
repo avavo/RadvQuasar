@@ -1,0 +1,43 @@
+{
+  "utc": "2026-10-14T11:20:50.211413+00:00",
+  "exit_code": 1,
+  "counters_stable": false,
+  "command": [
+    "./vk-bcn-pattern-probe",
+    "/data/user/0/com.winlator.vanilla/files/quasar-lab/parity-safe-20261014/vulkan.quasar.so",
+    ".",
+    "bc4",
+    "tight"
+  ],
+  "environment": {
+    "RADV_XCLIPSE_NATIVE_BC4": "1",
+    "RADV_XCLIPSE_BC4_DESC14": "1"
+  },
+  "driver_sha256": "284b1971aa0e8f32cb905056bdc6371415b2011c0499529d8152e871367f46fb",
+  "counters_before": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 1,
+    "GPF_S": 1,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "_publication": {
+    "original_sha256": "5937f162828d2612855c65234b81509bacc228fc846ab0b299f93a3632b11167",
+    "original_local_name": "STOP_GPU_FAULT.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

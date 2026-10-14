@@ -1,0 +1,30 @@
+{
+  "status": "DEVICE_TYPE_PASS",
+  "device": "SM-S926B",
+  "gpu": "Xclipse 940",
+  "api_checks": [
+    "vkGetPhysicalDeviceProperties",
+    "vkGetPhysicalDeviceProperties2"
+  ],
+  "before_device_type": 2,
+  "after_device_type": 1,
+  "device_creation_passed": true,
+  "reported_heaps_queues_and_cache_uuid_unchanged": true,
+  "gpu_fault_counters_unchanged": true,
+  "driver_sha256": "c7b3c3f343d64683c2df4117675735e0995538be6507f4975dc875e71091a33f",
+  "parent_driver_sha256": "a620b260ed792891ea9ee772e4dd880fecdca6977ad8fe1814343ef032034811",
+  "source_profile_sha256": "d3d8e4507ab7c0493d69c2e709d8afe7a0e2b58af10443c06cb8a9aabe071b9e",
+  "rendering_tested_this_binary": false,
+  "evidence_sha256": {
+    "parent.json": "ca21de6a90c0eab2863cdb10f27491cd8b921339940ece24539c677427b52dea",
+    "parent.log": "cbc6269eadbfe33b5ce723368430224c51f038ead05339e97930163c624fe122",
+    "candidate.json": "9179498156342850fa615b1d848a7320a4d7e435c1757b7bb848dcd267740b29",
+    "candidate.log": "9a7fa7642efd0a62c681698af4d7116e1ede42a49a50ebf38f48c0d44c9fd335"
+  },
+  "zip_name": "Quasar-v0.2.6-integrated-AdrenoTools.zip",
+  "zip_sha256": "e4414843ea4d6b9c3919366e3286a56f6b62ba96278da9752dd4f17025fe9ece",
+  "zip_bytes": 4246423,
+  "source_profile": "quasar\\radv-integration\\magellan-quasar4-integrated\\profile.json",
+  "validation": "data\\devices\\SM-S926B\\2026-10-14-integrated-device-type\\validation.json",
+  "validation_sha256": "3ed3f4f7ed2366781808a168df48a1e4a0e8ac712a5ec6c0c134f284c9ca2391"
+}

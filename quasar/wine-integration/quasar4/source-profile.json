@@ -1,0 +1,15 @@
+{
+  "wine_source": "wine-mirror/wine tag wine-10.0; ValveSoftware/wine Vulkan module 3e255b997c306b83745193775bc8e1ef96a00ca7",
+  "vulkan_registry": "Vulkan-Headers v1.4.318 with Proton additions",
+  "private_abi_version": 1,
+  "status": "GENERATED",
+  "generated_files_sha256": {
+    "include/wine/vulkan.h": "994cfcbdf6b9cf0a60a3ef509935cfe4615a90ba8a119080a52ed8b5e119e373",
+    "include/wine/vulkan_driver.h": "207a5399413c9051beee17b5d503a9701be41519ca210fdea3ae126258ac4e60",
+    "dlls/winevulkan/vulkan_thunks.c": "2ef13d79a8cb70deb5f6139d15302ab16fc3d379d63cad935e59ebc5aac83d9a",
+    "dlls/winevulkan/vulkan_thunks.h": "dae84b90e9ebe41cdfe1c7e2e47044d16da6ca18f1c3dd7ddf5f7e2869164ed2",
+    "dlls/winevulkan/loader_thunks.c": "7425da0be6eeedeaa06f67b9be9d396f472bc74d43ebfd1abebc09527b0c81fe",
+    "dlls/winevulkan/loader_thunks.h": "55dec1ff52b58cd3f2984862e59b2657a6d90ede88979af1ca86e3fde7527077",
+    "dlls/winevulkan/winevulkan.spec": "4e2f999aae44879a40624a29854b0fd3e983dd66a59753895d35b7a05d49becf"
+  }
+}

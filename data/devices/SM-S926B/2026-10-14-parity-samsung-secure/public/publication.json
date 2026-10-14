@@ -1,0 +1,26 @@
+{
+  "policy": "Separate sanitized derivatives; raw laboratory artifacts remain local",
+  "session": "2026-10-14-parity-samsung-secure",
+  "entries": [
+    {
+      "path": "protected-fill.json",
+      "original_sha256": "3832116a0b43aad10244795b41717b53d71234b91c6ffb848f461a8531f9ea9f",
+      "derivative_sha256": "72b49070eda2e5fedf84e981b0cfe28987d927598ad9555140c8896547fbd2d7"
+    },
+    {
+      "path": "protected-four-queues.json",
+      "original_sha256": "4a7c447cd69e9e0923fa78730997e3bf1b94b82811e0c66533cff7a2245f14ae",
+      "derivative_sha256": "b415f88879c329db9126c9e5a43bd0fd8b835ae861020bdf3f0eb1ee7605b609"
+    },
+    {
+      "path": "protected-matrix.json",
+      "original_sha256": "ad8782c241f9932e7837232adfe0eca7afe3c8071c2a42b448c02cd5b20f5037",
+      "derivative_sha256": "d42aaf042e9bfc1efd3e015dd646a64078d68b43ddca869f95da38f1cf89ec99"
+    },
+    {
+      "path": "secure-budget-allocation.json",
+      "original_sha256": "c15f7a4e2e9f2f8199722ba0433bd51eca5f308c4d9b5851fb7bc01eeb8aa96c",
+      "derivative_sha256": "cc7b58de49ea9dcb436f3799e9f44953ef844f3685d6950d6d7890f992c4be48"
+    }
+  ]
+}

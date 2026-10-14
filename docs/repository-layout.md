@@ -1,5 +1,7 @@
 # Estrutura do repositório
 
+Atualização de 14/10: perfil entregue em `quasar/radv-integration/magellan-quasar4-parity/`, metadados em `packages/quasar940-adrenotools/quasar4-parity-20261014/`, derivadas públicas de evidência em `data/devices/*/*/public/`. Builds, snapshots auxiliares de preparação e capturas privadas ficam locais e ignorados.
+
 ## Fonte ativo
 
 `quasar/radv-integration/magellan-940/`: `profile.json`, `quasar-magellan.patch` sobre Mesa oficial e helpers próprios de concorrência/orçamento. Não aplicar também os patches históricos.

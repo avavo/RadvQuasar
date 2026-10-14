@@ -1,0 +1,38 @@
+{
+  "utc": "2026-10-13T22:48:55.782069+00:00",
+  "command": [
+    "./rgb-family-probe",
+    "loader:/system/lib64/libvulkan.so",
+    ".",
+    "srgb"
+  ],
+  "exit_code": 0,
+  "counters_before": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_stable": true,
+  "driver_sha256": null,
+  "_publication": {
+    "original_sha256": "a1fd29f20a447d01253f47d5b0dc6fb855ef92ac0440777365ee8976d8f13c27",
+    "original_local_name": "srgb-reference-stock.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

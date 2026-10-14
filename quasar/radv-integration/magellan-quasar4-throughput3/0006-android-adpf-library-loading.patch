@@ -1,0 +1,153 @@
+diff --git a/src/vulkan/runtime/vk_android_performance_loader.h b/src/vulkan/runtime/vk_android_performance_loader.h
+new file mode 100644
+index 0000000..17bfe19
+--- /dev/null
++++ b/src/vulkan/runtime/vk_android_performance_loader.h
+@@ -0,0 +1,60 @@
++/* Copyright 2026 Quasar. SPDX-License-Identifier: MIT */
++#ifndef VK_ANDROID_PERFORMANCE_LOADER_H
++#define VK_ANDROID_PERFORMANCE_LOADER_H
++#include <dlfcn.h>
++#include <string.h>
++
++/* Normally only the public NDK library is needed. Some Wine/Bionic environments
++ * put OpenSSL 3's libcrypto.so symlink ahead of the Android dependency. Retry
++ * only the observed sqlite/OpenSSL failure, with the platform dependency LOCAL.
++ * Never change LD_LIBRARY_PATH, inject GLOBAL symbols, or replace a loaded lib.
++ * NODELETE keeps Android/Binder TLS destructors mapped after device teardown.
++ */
++static inline void *
++vk_android_performance_open(void **dependency)
++{
++   *dependency = NULL;
++   void *library = dlopen("libandroid.so", RTLD_NOW | RTLD_LOCAL | RTLD_NODELETE);
++   if (library)
++      return library;
++   const char *error = dlerror();
++   if (!error || !strstr(error, "OpenSSL_add_all_algorithms") || !strstr(error, "libsqlite.so"))
++      return NULL;
++
++   /* A foreign library with the platform SONAME is already loaded: leave the
++    * backend unavailable instead of mixing incompatible ABIs in that process. */
++   void *existing = dlopen("libcrypto.so", RTLD_NOW | RTLD_LOCAL | RTLD_NOLOAD);
++   if (existing) {
++      dlclose(existing);
++      return NULL;
++   }
++#ifdef __LP64__
++   const char *path = "/system/lib64/libcrypto.so";
++#else
++   const char *path = "/system/lib/libcrypto.so";
++#endif
++   void *platform = dlopen(path, RTLD_NOW | RTLD_LOCAL | RTLD_NODELETE);
++   if (!platform)
++      return NULL;
++   if (!dlsym(platform, "OpenSSL_add_all_algorithms")) {
++      dlclose(platform);
++      return NULL;
++   }
++   library = dlopen("libandroid.so", RTLD_NOW | RTLD_LOCAL | RTLD_NODELETE);
++   if (!library) {
++      dlclose(platform);
++      return NULL;
++   }
++   *dependency = platform;
++   return library;
++}
++
++static inline void
++vk_android_performance_close(void *library, void *dependency)
++{
++   if (library)
++      dlclose(library);
++   if (dependency)
++      dlclose(dependency);
++}
++#endif
+diff --git a/src/vulkan/runtime/vk_quasar_android.c b/src/vulkan/runtime/vk_quasar_android.c
+index 33a777b..6650808 100644
+--- a/src/vulkan/runtime/vk_quasar_android.c
++++ b/src/vulkan/runtime/vk_quasar_android.c
+@@ -9,6 +9,7 @@
+ #include <stdio.h>
+ #include <unistd.h>
+ #include <sys/syscall.h>
++#include "vk_android_performance_loader.h"
+ struct APerformanceHintManager;
+ struct APerformanceHintSession;
+ struct AWorkDuration;
+@@ -16,6 +17,7 @@ struct AThermalManager;
+ struct qs_android_slot { uint64_t id; struct APerformanceHintSession *session; };
+ struct qs_android {
+    void *library;
++   void *dependency;
+    struct APerformanceHintManager *manager;
+    struct AThermalManager *thermal;
+    struct qs_android_slot slots[QS_MAX_SESSIONS];
+@@ -43,7 +45,7 @@ struct qs_android *qs_android_init(void)
+    if (!a) return NULL;
+    /* Android/Binder may install TLS destructors on service-calling threads.
+     * Their code must remain mapped after the last session is closed. */
+-   a->library = dlopen("libandroid.so", RTLD_NOW | RTLD_LOCAL | RTLD_NODELETE);
++   a->library = vk_android_performance_open(&a->dependency);
+    if (!a->library) return a;
+    LOAD(get_manager, "APerformanceHint_getManager");
+    LOAD(create, "APerformanceHint_createSession"); LOAD(close, "APerformanceHint_closeSession");
+@@ -76,7 +78,7 @@ void qs_android_finish(struct qs_android *a)
+    if (!a) return;
+    for (unsigned i = 0; i < QS_MAX_SESSIONS; ++i) if (a->slots[i].id) qs_android_remove(a, a->slots[i].id);
+    if (a->thermal) a->thermal_release(a->thermal);
+-   if (a->library) dlclose(a->library);
++   vk_android_performance_close(a->library, a->dependency);
+    free(a);
+ }
+ VkQuasarFeedbackStatusQUASAR qs_android_apply(struct qs_android *a, const struct qs_job *j, VkFlags *reasons, uint64_t now)
+diff --git a/src/vulkan/runtime/vk_xclipse_adpf.c b/src/vulkan/runtime/vk_xclipse_adpf.c
+index c719a74..be0a057 100644
+--- a/src/vulkan/runtime/vk_xclipse_adpf.c
++++ b/src/vulkan/runtime/vk_xclipse_adpf.c
+@@ -26,6 +26,7 @@
+ 
+ #include "util/os_time.h"
+ #include "util/u_atomic.h"
++#include "vk_android_performance_loader.h"
+ 
+ /* NDK <android/performance_hint.h> (API 33+, setThreads 34, setPreferPowerEfficiency 35). Declared
+  * here and resolved with dlsym so the driver neither links libandroid nor needs a newer SDK. */
+@@ -59,6 +60,7 @@ static bool adpf_worker_stop;
+ static bool adpf_worker_started;
+ static pthread_t adpf_worker;
+ static void *adpf_library;
++static void *adpf_dependency;
+ static APerformanceHintSession *adpf_session;
+ static int64_t adpf_target_ns;
+ static uint64_t adpf_last_frame_ns;
+@@ -286,12 +288,14 @@ adpf_init(void)
+       fps = 30;
+    adpf_target_ns = 1000000000ll / fps;
+ 
+-   void *lib = dlopen("libandroid.so", RTLD_NOW | RTLD_LOCAL);
++   void *lib = vk_android_performance_open(&adpf_dependency);
+    if (!lib) {
+-      adpf_log("unavailable: libandroid.so not loadable (%s)", dlerror());
++      adpf_log("unavailable: native Android performance library/dependency not loadable");
+       return;
+    }
+    adpf_library = lib;
++   if (adpf_dependency)
++      adpf_log("using local Android crypto dependency after loader conflict");
+    adpf.get_manager = dlsym(lib, "APerformanceHint_getManager");
+    adpf.create_session = dlsym(lib, "APerformanceHint_createSession");
+    adpf.report_actual = dlsym(lib, "APerformanceHint_reportActualWorkDuration");
+@@ -376,9 +380,9 @@ vk_xclipse_adpf_release(void)
+    if (adpf_session)
+       adpf.close_session(adpf_session);
+    adpf_session = NULL;
+-   if (adpf_library)
+-      dlclose(adpf_library);
++   vk_android_performance_close(adpf_library, adpf_dependency);
+    adpf_library = NULL;
++   adpf_dependency = NULL;
+    memset(&adpf, 0, sizeof(adpf));
+    adpf_last_frame_ns = 0;
+    adpf_prev_count = 0;

@@ -1,5 +1,7 @@
 # Extensões Vulkan — suporte, utilidade e gates
 
+Atualização de 14/10/2026: a entrega [Paridade](../radv-integration/magellan-quasar4-parity/README.md) acrescenta a união de 13 extensões ausentes nos relatórios RADV/stock. A tabela do perfil identifica implementação e limites por extensão; GPA fornece timestamps, matrizes usam ALU de subgrupo e apresentação usa o loader Android. As contagens abaixo pertencem às versões datadas de 06/10.
+
 Atualizado em 2026-10-06. Baseline ativo: **perf-restored**. Candidatos
 separados: **extensions3** (0040–0042) e **extensions250** (0040–0044), sem
 reintroduzir BCn/ASTC retirados.

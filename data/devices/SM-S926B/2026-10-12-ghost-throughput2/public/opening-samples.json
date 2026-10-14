@@ -1,0 +1,63 @@
+{
+  "reported_data": [
+    {
+      "epoch": 1791836833.6319704,
+      "gpu_busy": "100",
+      "gpu_clock": "1095000",
+      "faults": "\"GHG_S\":\"0\",\"GPF_S\":\"0\",\"GTO_S\":\"0\",\"GCF_S\":\"0\",\"GRH_S\":\"0\",\"GRF_S\":\"0\",",
+      "memory_pressure": "some avg10=0.03 avg60=0.09 avg300=0.66 total=16400719\r\nfull avg10=0.03 avg60=0.08 avg300=0.55 total=13297265"
+    },
+    {
+      "epoch": 1791836838.9437559,
+      "gpu_busy": "82",
+      "gpu_clock": "252000",
+      "faults": "\"GHG_S\":\"0\",\"GPF_S\":\"0\",\"GTO_S\":\"0\",\"GCF_S\":\"0\",\"GRH_S\":\"0\",\"GRF_S\":\"0\",",
+      "memory_pressure": "some avg10=0.01 avg60=0.08 avg300=0.64 total=16409626\r\nfull avg10=0.01 avg60=0.07 avg300=0.53 total=13306168"
+    },
+    {
+      "epoch": 1791836844.1974342,
+      "gpu_busy": "0",
+      "gpu_clock": "800000",
+      "faults": "\"GHG_S\":\"0\",\"GPF_S\":\"0\",\"GTO_S\":\"0\",\"GCF_S\":\"0\",\"GRH_S\":\"0\",\"GRF_S\":\"0\",",
+      "memory_pressure": "some avg10=0.85 avg60=0.23 avg300=0.66 total=16535003\r\nfull avg10=0.33 avg60=0.13 avg300=0.54 total=13391858"
+    },
+    {
+      "epoch": 1791836849.635625,
+      "gpu_busy": "26",
+      "gpu_clock": "1095000",
+      "faults": "\"GHG_S\":\"0\",\"GPF_S\":\"0\",\"GTO_S\":\"0\",\"GCF_S\":\"0\",\"GRH_S\":\"0\",\"GRF_S\":\"0\",",
+      "memory_pressure": "some avg10=1.04 avg60=0.32 avg300=0.67 total=16648958\r\nfull avg10=0.52 avg60=0.18 avg300=0.54 total=13468302"
+    },
+    {
+      "epoch": 1791836854.976804,
+      "gpu_busy": "97",
+      "gpu_clock": "900000",
+      "faults": "\"GHG_S\":\"0\",\"GPF_S\":\"0\",\"GTO_S\":\"0\",\"GCF_S\":\"0\",\"GRH_S\":\"0\",\"GRF_S\":\"0\",",
+      "memory_pressure": "some avg10=0.87 avg60=0.35 avg300=0.67 total=16733139\r\nfull avg10=0.28 avg60=0.17 avg300=0.53 total=13493960"
+    },
+    {
+      "epoch": 1791836860.43382,
+      "gpu_busy": "68",
+      "gpu_clock": "600000",
+      "faults": "\"GHG_S\":\"0\",\"GPF_S\":\"0\",\"GTO_S\":\"0\",\"GCF_S\":\"0\",\"GRH_S\":\"0\",\"GRF_S\":\"0\",",
+      "memory_pressure": "some avg10=0.84 avg60=0.41 avg300=0.68 total=16773546\r\nfull avg10=0.27 avg60=0.18 avg300=0.53 total=13517991"
+    },
+    {
+      "epoch": 1791836865.8554513,
+      "gpu_busy": "0",
+      "gpu_clock": "900000",
+      "faults": "\"GHG_S\":\"0\",\"GPF_S\":\"0\",\"GTO_S\":\"0\",\"GCF_S\":\"0\",\"GRH_S\":\"0\",\"GRF_S\":\"0\",",
+      "memory_pressure": "some avg10=2.10 avg60=0.67 avg300=0.73 total=17218513\r\nfull avg10=1.38 avg60=0.40 avg300=0.57 total=13833923"
+    }
+  ],
+  "_publication": {
+    "original_sha256": "1c407fbddaee45bbdecc943f059847483143e9fa436feecc8deb44013a88e650",
+    "original_local_name": "opening-samples.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "status": "BLOCKED_BY_INSTALLED_WRAPPER",
+  "date": "2026-10-12",
+  "winlator": "7.1.4x-cmod",
+  "package": "com.winlator.vanilla",
+  "driver_sha256": "40285e7c62e11c7a39ee3fff5c5c633574f2817c897d3b19882518ed45807334",
+  "probe_sha256": "a80b51518c07a685acd1e6f923dd552c32c717fedb854674f80920b95cdae7a8",
+  "wrapper_sha256": "7610e1e40ced9e5359b11a8cee444280d551fc7b3fe4dfda1ef6ca98cd864b07",
+  "quasar_device_extension_counts": {
+    "direct-0": 0,
+    "direct-1": 4,
+    "wrapper-0": 0,
+    "wrapper-1": 0
+  },
+  "gpu_submits": 0,
+  "gpu_error_counters_unchanged": true,
+  "selected_driver_and_wrapper_changed": false,
+  "global_property_changed": false,
+  "windows_winevulkan_route_tested": false,
+  "_publication": {
+    "original_sha256": "fa7ecbefd4062c9bd35cefae2555839dbd8d50b461bb5757b15a3148c22e1137",
+    "original_local_name": "diagnosis.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

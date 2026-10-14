@@ -1,0 +1,177 @@
+diff --git a/src/amd/common/ac_descriptors.c b/src/amd/common/ac_descriptors.c
+index 6399e14..d606c63 100644
+--- a/src/amd/common/ac_descriptors.c
++++ b/src/amd/common/ac_descriptors.c
+@@ -519,10 +519,6 @@ ac_build_gfx10_texture_descriptor(const struct radeon_info *info, const struct a
+     * radeon_info::desc_gfx_level's own comment: "Use for descriptor (V#/T#) encoding."
+     */
+    uint32_t img_format = ac_get_gfx10_img_format(info->desc_gfx_level, state);
+-   /* Diagnostic comparison with the reported 0xC0E00000 descriptor. */
+-   if (info->xclipse_model == AC_XCLIPSE_940 && state->format == PIPE_FORMAT_RGTC1_UNORM &&
+-       debug_get_bool_option("RADV_XCLIPSE_BC4_DESC14", false))
+-      img_format = 14;
+    if (info->xclipse_astc_4x4) {
+       if (state->format == PIPE_FORMAT_ASTC_4x4)
+          img_format = 133;
+diff --git a/src/amd/vulkan/nir/radv_nir.h b/src/amd/vulkan/nir/radv_nir.h
+index 8f83cd4..2faa52d 100644
+--- a/src/amd/vulkan/nir/radv_nir.h
++++ b/src/amd/vulkan/nir/radv_nir.h
+@@ -83,7 +83,8 @@ void radv_nir_lower_io(nir_shader *nir);
+ 
+ bool radv_nir_lower_io_to_mem(const struct radv_compiler_info *compiler_info, struct radv_shader_stage *stage);
+ 
+-bool radv_nir_lower_cooperative_matrix(nir_shader *shader, enum amd_gfx_level gfx_level, unsigned wave_size);
++bool radv_nir_lower_cooperative_matrix(nir_shader *shader, enum amd_gfx_level gfx_level, unsigned wave_size,
++                                      bool software_muladd);
+ 
+ bool radv_nir_opt_cooperative_matrix(nir_shader *shader, enum amd_gfx_level gfx_level);
+ 
+diff --git a/src/amd/vulkan/nir/radv_nir_lower_cooperative_matrix.c b/src/amd/vulkan/nir/radv_nir_lower_cooperative_matrix.c
+index d36c762..299e161 100644
+--- a/src/amd/vulkan/nir/radv_nir_lower_cooperative_matrix.c
++++ b/src/amd/vulkan/nir/radv_nir_lower_cooperative_matrix.c
+@@ -44,6 +44,7 @@
+ typedef struct {
+    enum amd_gfx_level gfx_level;
+    unsigned wave_size;
++   bool software_muladd;
+ } lower_cmat_params;
+ 
+ static unsigned
+@@ -571,8 +572,30 @@ lower_cmat_muladd(nir_builder *b, nir_intrinsic_instr *intr, const lower_cmat_pa
+    enum glsl_base_type b_element_type =
+       glsl_apply_signedness_to_base_type(b_desc.element_type, cmat_signed_mask & NIR_CMAT_B_SIGNED);
+ 
+-   nir_def *ret = nir_cmat_muladd_amd(b, A, B, C, .saturate = nir_intrinsic_saturate(intr),
+-                                      .src_base_type = a_element_type, .src_base_type2 = b_element_type);
++   nir_def *ret;
++   if (params->software_muladd) {
++      /* GFX11 fragment layout: A is held by row, B by column; accumulator
++       * rows are lane/16 + component*(wave_size/16), columns are lane%16.
++       * Keep matrix arithmetic on the GPU without relying on unvalidated WMMA. */
++      assert(a_element_type == GLSL_TYPE_FLOAT16 && b_element_type == GLSL_TYPE_FLOAT16);
++      assert(A->num_components == 16 && B->num_components == 16 && C->bit_size == 32);
++      nir_def *lane = nir_load_subgroup_invocation(b);
++      nir_def *components[NIR_MAX_VEC_COMPONENTS];
++      for (unsigned i = 0; i < C->num_components; i++) {
++         nir_def *row = nir_iadd_imm(b, nir_udiv_imm(b, lane, 16), i * (params->wave_size / 16));
++         nir_def *acc = nir_channel(b, C, i);
++         for (unsigned k = 0; k < 16; k++) {
++            nir_def *a = nir_read_invocation(b, nir_channel(b, A, k), row);
++            nir_def *value_b = nir_channel(b, B, k);
++            acc = nir_ffma(b, nir_f2f32(b, a), nir_f2f32(b, value_b), acc);
++         }
++         components[i] = acc;
++      }
++      ret = nir_vec(b, components, C->num_components);
++   } else {
++      ret = nir_cmat_muladd_amd(b, A, B, C, .saturate = nir_intrinsic_saturate(intr),
++                                 .src_base_type = a_element_type, .src_base_type2 = b_element_type);
++   }
+ 
+    nir_deref_instr *dst_deref = nir_src_as_deref(intr->src[0]);
+    nir_store_deref(b, dst_deref, ret, nir_component_mask(ret->num_components));
+@@ -1264,7 +1287,8 @@ lower_cmat_get_coordinate(nir_builder *b, nir_intrinsic_instr *intr, const lower
+ }
+ 
+ bool
+-radv_nir_lower_cooperative_matrix(nir_shader *shader, enum amd_gfx_level gfx_level, unsigned wave_size)
++radv_nir_lower_cooperative_matrix(nir_shader *shader, enum amd_gfx_level gfx_level, unsigned wave_size,
++                                  bool software_muladd)
+ {
+    bool progress = false;
+ 
+@@ -1274,6 +1298,7 @@ radv_nir_lower_cooperative_matrix(nir_shader *shader, enum amd_gfx_level gfx_lev
+    const lower_cmat_params params = {
+       .gfx_level = gfx_level,
+       .wave_size = wave_size,
++      .software_muladd = software_muladd,
+    };
+ 
+    struct nir_function *func = (struct nir_function *)exec_list_get_head_const(&shader->functions);
+diff --git a/src/amd/vulkan/radv_formats.c b/src/amd/vulkan/radv_formats.c
+index fc1ba4d..f6f3aee 100644
+--- a/src/amd/vulkan/radv_formats.c
++++ b/src/amd/vulkan/radv_formats.c
+@@ -716,7 +716,7 @@ radv_physical_device_get_native_format_properties(struct radv_physical_device *p
+          /* Emulated: sampleable, never a storage or colour-attachment target. */
+          tiled &= VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_BIT | VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT |
+                   VK_FORMAT_FEATURE_2_TRANSFER_SRC_BIT | VK_FORMAT_FEATURE_2_TRANSFER_DST_BIT |
+-                  VK_FORMAT_FEATURE_2_BLIT_SRC_BIT;
++                  VK_FORMAT_FEATURE_2_BLIT_SRC_BIT | VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_MINMAX_BIT;
+       } else {
+          /* No hardware decoder and no emulation: sampling returns zeros. */
+          tiled = 0;
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index 75ce94b..f6360c3 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -688,7 +688,7 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
+    }
+ #endif
+ 
+-   static const char format_abi[] = "quasar-parity-abi-protected-queues-v1";
++   static const char format_abi[] = "quasar-parity-abi-coop-software-v2";
+    _mesa_blake3_update(&ctx, format_abi, sizeof(format_abi));
+ 
+ #if AMD_LLVM_AVAILABLE
+@@ -2085,10 +2085,10 @@ radv_physical_device_get_features(const struct radv_physical_device *pdev, struc
+ 
+       /* VK_EXT_cooperative_matrix_maintenance1 */
+       .cooperativeMatrixProperties2 = true,
+-      .cooperativeMatrixReductions = true,
+-      .cooperativeMatrixConversions = true,
+-      .cooperativeMatrixPerElementOperations = true,
+-      .cooperativeMatrixGetCoordinate = true,
++      .cooperativeMatrixReductions = pdev->info.xclipse_model != AC_XCLIPSE_940,
++      .cooperativeMatrixConversions = pdev->info.xclipse_model != AC_XCLIPSE_940,
++      .cooperativeMatrixPerElementOperations = pdev->info.xclipse_model != AC_XCLIPSE_940,
++      .cooperativeMatrixGetCoordinate = pdev->info.xclipse_model != AC_XCLIPSE_940,
+ 
+       /* VK_EXT_image_compression_control */
+       .imageCompressionControl = radv_compression_control_enabled(pdev),
+@@ -3508,8 +3508,8 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
+ #endif
+       pdev->emulate_bc = bc != 0;
+    }
+-   pdev->xclipse_native_bc4 = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
+-                              debug_get_bool_option("RADV_XCLIPSE_NATIVE_BC4", false);
++   /* Native BC4 probes failed; retain the validated upload decoder. */
++   pdev->xclipse_native_bc4 = false;
+    pdev->xclipse_wrapper_bc_features = radv_xclipse_wrapper_bc_features(pdev);
+    pdev->xclipse_pvrtc1 = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
+                           !radv_transfer_queue_enabled(pdev) && debug_get_bool_option("RADV_XCLIPSE_PVRTC1", true);
+@@ -4514,6 +4514,19 @@ fill_array_sizes_structs(const struct radv_physical_device *pdev, struct __vk_ou
+     */
+    struct matrix_prop prop;
+ 
++   /* Xclipse uses a subgroup ALU fallback, validated for FP16 x FP16 -> FP32. */
++   if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
++      prop = (struct matrix_prop){
++         .a_type = VK_COMPONENT_TYPE_FLOAT16_KHR,
++         .b_type = VK_COMPONENT_TYPE_FLOAT16_KHR,
++         .c_type = VK_COMPONENT_TYPE_FLOAT32_KHR,
++         .r_type = VK_COMPONENT_TYPE_FLOAT32_KHR,
++         .saturate = false,
++      };
++      (*array_size_cb)(base, &prop, fill_data);
++      return;
++   }
++
+    if (pdev->info.gfx_level >= GFX11_7) {
+       for (unsigned e5m2_a = 0; e5m2_a < 2; e5m2_a++) {
+          for (unsigned e5m2_b = 0; e5m2_b < 2; e5m2_b++) {
+diff --git a/src/amd/vulkan/radv_shader.c b/src/amd/vulkan/radv_shader.c
+index cb327c2..67ee7a2 100644
+--- a/src/amd/vulkan/radv_shader.c
++++ b/src/amd/vulkan/radv_shader.c
+@@ -635,7 +635,7 @@ radv_shader_spirv_to_nir(const struct radv_compiler_info *compiler_info, struct
+ 
+       NIR_PASS(progress, nir, radv_nir_lower_cooperative_matrix,
+                compiler_info->hw.gfx11_isa ? GFX11 : compiler_info->ac->gfx_level,
+-               nir->info.max_subgroup_size);
++               nir->info.max_subgroup_size, compiler_info->hw.xclipse940);
+       if (progress) {
+          NIR_PASS(_, nir, nir_opt_dce);
+          NIR_PASS(progress, nir, nir_inline_functions);

@@ -1,0 +1,82 @@
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+index 2627dfc..893f717 100644
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -2173,6 +2173,24 @@ enum {
+ 
+ static int xclipse_cbflush_policy(void);
+ 
++static bool
++radv_xclipse_disable_mrt_sharing(const struct radv_physical_device *pdev)
++{
++   if (pdev->info.xclipse_model != AC_XCLIPSE_940)
++      return false;
++   const char *value = getenv("RADV_XCLIPSE_MRT_SHARE_DISABLE");
++#ifdef __ANDROID__
++   char property[PROP_VALUE_MAX] = {0};
++   if (!(value && value[0]) && __system_property_get("debug.radv_xclipse_mrt_share_disable", property) > 0)
++      value = property;
++#endif
++   const bool disabled = value && !strcmp(value, "1");
++   static int reported;
++   if (disabled && p_atomic_cmpxchg(&reported, 0, 1) == 0)
++      fprintf(stderr, "radv: Xclipse overwrite combiner MRT sharing disabled for diagnosis\n");
++   return disabled;
++}
++
+ static void
+ radv_xclipse_color_pass_flush(struct radv_cmd_buffer *cmd_buffer)
+ {
+@@ -11711,7 +11729,8 @@ radv_cmd_buffer_begin_rendering(struct radv_cmd_buffer *cmd_buffer, const VkRend
+          const uint8_t watermark = pdev->info.gfx_level >= GFX10 ? 6 : 4;
+ 
+          radeon_set_context_reg(R_028424_CB_DCC_CONTROL,
+-                                S_028424_OVERWRITE_COMBINER_MRT_SHARING_DISABLE(pdev->info.gfx_level <= GFX9) |
++                                S_028424_OVERWRITE_COMBINER_MRT_SHARING_DISABLE(pdev->info.gfx_level <= GFX9 ||
++                                                                                 radv_xclipse_disable_mrt_sharing(pdev)) |
+                                    S_028424_OVERWRITE_COMBINER_WATERMARK(watermark) |
+                                    S_028424_DISABLE_CONSTANT_ENCODE_AC01(disable_constant_encode_ac01) |
+                                    S_028424_DISABLE_CONSTANT_ENCODE_REG(disable_constant_encode));
+diff --git a/src/amd/vulkan/radv_image.c b/src/amd/vulkan/radv_image.c
+index 8178d97..7df0344 100644
+--- a/src/amd/vulkan/radv_image.c
++++ b/src/amd/vulkan/radv_image.c
+@@ -31,6 +31,28 @@
+ #include "vk_render_pass.h"
+ #include "vk_util.h"
+ 
++#ifdef __ANDROID__
++#include <sys/system_properties.h>
++#endif
++
++static bool
++radv_xclipse_disable_dcc(const struct radv_physical_device *pdev)
++{
++   if (pdev->info.xclipse_model != AC_XCLIPSE_940)
++      return false;
++   const char *value = getenv("RADV_XCLIPSE_NODCC");
++#ifdef __ANDROID__
++   char property[PROP_VALUE_MAX] = {0};
++   if (!(value && value[0]) && __system_property_get("debug.radv_xclipse_nodcc", property) > 0)
++      value = property;
++#endif
++   const bool disabled = value && !strcmp(value, "1");
++   static int reported;
++   if (disabled && p_atomic_cmpxchg(&reported, 0, 1) == 0)
++      fprintf(stderr, "radv: Xclipse DCC disabled for diagnostic image allocations\n");
++   return disabled;
++}
++
+ static unsigned
+ radv_choose_tiling(struct radv_device *device, const struct radv_image *image, VkFormat format)
+ {
+@@ -265,7 +287,8 @@ radv_use_dcc_for_image_early(struct radv_device *device, struct radv_image *imag
+    if (pdev->info.gfx_level < GFX8)
+       return false;
+ 
+-   if (radv_is_dcc_disabled(pdev) || image->vk.compr_flags == VK_IMAGE_COMPRESSION_DISABLED_EXT) {
++   if (radv_is_dcc_disabled(pdev) || radv_xclipse_disable_dcc(pdev) ||
++       image->vk.compr_flags == VK_IMAGE_COMPRESSION_DISABLED_EXT) {
+       return false;
+    }
+ 

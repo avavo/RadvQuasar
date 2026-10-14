@@ -1,0 +1,11 @@
+{
+  "policy": "Separate sanitized derivatives; raw laboratory artifacts remain local",
+  "session": "2026-10-12-gpu-throughput",
+  "entries": [
+    {
+      "path": "validation.json",
+      "original_sha256": "1b7300abe988183498d4456ee99054e7463760cc95ec64f9e4b369a97007ce0e",
+      "derivative_sha256": "b5822dc495c72dfa24acc0b6650bef2d3ce7f500e0919b95ff4c643fb55b2fed"
+    }
+  ]
+}

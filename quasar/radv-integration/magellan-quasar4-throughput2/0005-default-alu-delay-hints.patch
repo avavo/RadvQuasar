@@ -1,0 +1,31 @@
+diff --git a/src/amd/vulkan/radv_shader.c b/src/amd/vulkan/radv_shader.c
+--- a/src/amd/vulkan/radv_shader.c
++++ b/src/amd/vulkan/radv_shader.c
+@@ -3606,7 +3606,8 @@
+             v = atoi(p);
+       }
+ #endif
+-      cached = v > 0;
++      /* Candidate default; explicit env/property 0 retains the legacy compiler policy. */
++      cached = v != 0;
+       fprintf(stderr, "radv: Xclipse s_delay_alu=%d (RADV_XCLIPSE_DELAY_ALU)\n", cached);
+    }
+    return cached != 0;
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -668,8 +668,13 @@
+ #endif
+ 
+ #if DETECT_OS_ANDROID
+-   if (pdev->info.pci_id == 0x73a0)
++   if (pdev->info.pci_id == 0x73a0) {
++      /* Default code generation changed. Keep this separate even when
++       * RADV_BUILD_ID_OVERRIDE pins the build identity across candidates. */
++      static const char policy[] = "quasar940-alu-delay-default-v1";
++      _mesa_blake3_update(&ctx, policy, sizeof(policy));
+       radv_xclipse_hash_knobs(&ctx);
++   }
+ #endif
+ 
+ #if AMD_LLVM_AVAILABLE

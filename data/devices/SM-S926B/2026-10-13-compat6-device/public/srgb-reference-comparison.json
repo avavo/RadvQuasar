@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "entries": 256,
+  "stock_and_candidate_exact_equal": true,
+  "maximum_analytic_error": 0.00191217661,
+  "note": "GPU native RGBA8 sRGB reference, separately queried on stock and candidate; no widened tolerance for candidate formats.",
+  "_publication": {
+    "original_sha256": "7448729be053c653430dac5ce1ccca7b34c6e86ea174d4159d3378b6ef55b46f",
+    "original_local_name": "srgb-reference-comparison.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

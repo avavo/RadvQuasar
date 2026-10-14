@@ -1,0 +1,41 @@
+{
+  "policy": "Separate sanitized derivatives; raw laboratory artifacts remain local",
+  "session": "2026-10-13-compat7-device",
+  "entries": [
+    {
+      "path": "compatibility-query.json",
+      "original_sha256": "c8f928eb54e4e24d87279dc6f6341d83b5ed9eb6291bff86f5903ba70b18dce3",
+      "derivative_sha256": "f0fb0da556e7a209182938f8b55b4e8a61e83fc8d31ca4ecfb2161620cc117f9"
+    },
+    {
+      "path": "optional-r2-baseline.json",
+      "original_sha256": "90e0e414df93d224d8cd6d403213dbe65301a9621a2e11dbdce686dd92c19bfb",
+      "derivative_sha256": "7dd7161a6c49a6cc4b2907ce936f8c90ee197ccc05a695a501fd93c8a8b5d203"
+    },
+    {
+      "path": "optional-raster.json",
+      "original_sha256": "b44bc27baf86768680e01f1776d770da60cd9c5f266f31d8eddafa36ccc626c2",
+      "derivative_sha256": "319c5ac5d689e2638e80061c9c7afb230e5274715ea83d50cbf2296933242b30"
+    },
+    {
+      "path": "regression-mesh.json",
+      "original_sha256": "102cbb5e8c8251fba2c2eb03dabb210363ff92f0d449205651d64b7501f48cef",
+      "derivative_sha256": "ef1643bf7912190d42628ffbb418b5a55161f0dd6588be445afc58b3c1fa6aa5"
+    },
+    {
+      "path": "regression-occlusion.json",
+      "original_sha256": "be7e909d72a1867c808ba9d38f34cfaab9c2f68f010cc15aa920d5ea23b3ce11",
+      "derivative_sha256": "c360c262919aa8933c8dded698ec42b2cb58c1f9623071e1b1a9418d4307e677"
+    },
+    {
+      "path": "regression-rgb.json",
+      "original_sha256": "9912a26339911ea39e4f5396268d740d34ff3f2e04def038a891d8ba8ce3ba6c",
+      "derivative_sha256": "588dc2f9c8bda519ab612fe20d5c87da334e437df04a92eec9279da80d62ba4a"
+    },
+    {
+      "path": "validation.json",
+      "original_sha256": "2146632741dc508de298bc51988812d66096ceac4bbe79b53e84da217a95608d",
+      "derivative_sha256": "bddca481ed5f11461c4e7a9f0dbc09a9be4a92bdd0e9c76c04f3e8c375e9de10"
+    }
+  ]
+}

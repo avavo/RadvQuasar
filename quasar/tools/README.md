@@ -1,5 +1,7 @@
 # Probes e ferramentas
 
+Paridade 14/10: `vk-parity-probe.c` cobre filas, proteção, matrizes e GPA; `vk-present-parity-probe.c` usa BufferQueue/AImageReader; `vk-unified-layouts-probe.c` cobre sete casos; `sgpu-secure-heap-probe.c` verifica recusa de mmap sem GPU. `build-parity-probes.py` fixa fontes, compilador e outputs. [Resultados e limites](../../data/devices/SM-S926B/2026-10-14-parity-final/README.md).
+
 Addons upload/draw retirados da build por pedido do usuário em 06/10.
 Sondas preservam a reprodução histórica; não executá-las com jogo aberto.
 Perfil [perf-restored](../../packages/quasar940-adrenotools/perf-restored/README.md):

@@ -218,6 +218,10 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
     bool imagecopy = !strcmp(variant, "imagecopy");
     bool blockcopy = !strcmp(variant, "blockcopy");
     bool floating = !strcmp(variant, "float");
+    bool reduction = !strcmp(variant, "min") || !strcmp(variant, "max");
+    bool reduce_max = !strcmp(variant, "max");
+    floating |= reduction && (pattern_signed(format) || format == VK_FORMAT_BC6H_UFLOAT_BLOCK ||
+                              format == VK_FORMAT_BC6H_SFLOAT_BLOCK);
     bool arraycase = !strcmp(variant, "array");
     bool volumecase = !strcmp(variant, "volume");
     bool swizzle = !strcmp(variant, "swizzle") || material == 5;
@@ -227,8 +231,8 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
     unsigned slices = arraycase || volumecase ? 3 : 1;
     if (floating && format != VK_FORMAT_BC6H_UFLOAT_BLOCK && format != VK_FORMAT_BC6H_SFLOAT_BLOCK && !pattern_signed(format)) exit(2);
     bool padded = strcmp(variant, "tight") != 0 && !cuphead_size;
-    uint32_t base_w = cuphead_size ? 1024 : !strcmp(variant, "tiny") ? 1 : (!strcmp(variant, "tight") || blockcopy || multi_region) ? 128 : mipmap ? 512 : 257;
-    uint32_t base_h = cuphead_size ? 512 : !strcmp(variant, "tiny") ? 1 : (!strcmp(variant, "tight") || blockcopy || multi_region) ? 128 : mipmap ? 256 : 129;
+    uint32_t base_w = cuphead_size ? 1024 : !strcmp(variant, "tiny") ? 1 : (!strcmp(variant, "tight") || blockcopy || multi_region || reduction) ? 128 : mipmap ? 512 : 257;
+    uint32_t base_h = cuphead_size ? 512 : !strcmp(variant, "tiny") ? 1 : (!strcmp(variant, "tight") || blockcopy || multi_region || reduction) ? 128 : mipmap ? 256 : 129;
     const char *asset_size = getenv("BCN_ASSET_SIZE");
     if (asset_size) {
         unsigned aw, ah; char tail;
@@ -492,6 +496,20 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
         filtered_mip ? smp_new((SmpDesc){.filter=VK_FILTER_LINEAR,
             .mip=VK_SAMPLER_MIPMAP_MODE_LINEAR, .addr=VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE}) :
         smp_simple(linear ? VK_FILTER_LINEAR : VK_FILTER_NEAREST);
+    if (reduction) {
+        vkDestroySampler(dev, sampler, NULL);
+        VkSamplerReductionModeCreateInfo mode = {
+            .sType = VK_STRUCTURE_TYPE_SAMPLER_REDUCTION_MODE_CREATE_INFO,
+            .reductionMode = reduce_max ? VK_SAMPLER_REDUCTION_MODE_MAX : VK_SAMPLER_REDUCTION_MODE_MIN};
+        VkSamplerCreateInfo ci = {.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO, .pNext = &mode,
+            .magFilter = VK_FILTER_LINEAR, .minFilter = VK_FILTER_LINEAR,
+            .mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST,
+            .addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+            .addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+            .addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+            .maxLod = VK_LOD_CLAMP_NONE};
+        VKC(vkCreateSampler(dev, &ci, NULL, &sampler));
+    }
     Target target = target_begin(floating ? VK_FORMAT_R32G32B32A32_SFLOAT : VK_FORMAT_R8G8B8A8_UNORM, w, h);
     PipeDesc pd = pipe_defaults(target.rp, "fstri.vert",
         material ? "tex-material.frag" : arraycase ? "bcn-array.frag" : volumecase ? "bcn-volume.frag" : "tex.frag", 1);
@@ -504,6 +522,7 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
     float pc[16] = {0, 0, 1.0f / w, 1.0f / h, linear ? 0.0031f : 0, linear ? 0.0023f : 0,
                    filtered_mip ? (float)selected - 0.5f : (float)selected, anisotropic ? 2 : 1};
     pc[8] = volumecase ? ((float)selected_slice + 0.5f) / slices : (float)selected_slice;
+    if (reduction) { pc[4] = 0.5f / w; pc[5] = 0.5f / h; }
     if (material) pc[7] = (float)material;
     if (material >= 1 && material <= 5) {
         pc[4] = 0.375f / w;
@@ -532,7 +551,65 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
         if (count != pixel_bytes || extra != EOF || error || closed) exit(1);
         native_tolerance = 0;
     }
+    /* The CPU decoder above produces texels. Apply the actual sampler's
+     * bilinear footprint before comparing a linear-filtered UNORM image.
+     * Trilinear, signed/HDR and sRGB filtering need another reference. */
+    if (linear && !stock_oracle) {
+        if (filtered_mip || floating || pattern_signed(format) || pattern_srgb(format) ||
+            format == VK_FORMAT_BC6H_UFLOAT_BLOCK || format == VK_FORMAT_BC6H_SFLOAT_BLOCK)
+            exit(2);
+        uint8_t *texels = malloc(pixel_bytes);
+        if (!texels) exit(1);
+        memcpy(texels, expected, pixel_bytes);
+        for (unsigned y = 0; y < h; y++) for (unsigned x = 0; x < w; x++) {
+            float sx = ((x + 0.5f) * pc[2] + pc[4]) * w - 0.5f;
+            float sy = ((y + 0.5f) * pc[3] + pc[5]) * h - 0.5f;
+            int ix = (int)floorf(sx), iy = (int)floorf(sy);
+            float fx = sx - ix, fy = sy - iy;
+            unsigned x0 = (unsigned)fminf(w - 1, fmaxf(0, ix));
+            unsigned x1 = (unsigned)fminf(w - 1, fmaxf(0, ix + 1));
+            unsigned y0 = (unsigned)fminf(h - 1, fmaxf(0, iy));
+            unsigned y1 = (unsigned)fminf(h - 1, fmaxf(0, iy + 1));
+            for (unsigned ch = 0; ch < 4; ch++) {
+                float a = texels[((size_t)y0 * w + x0) * 4 + ch];
+                float b = texels[((size_t)y0 * w + x1) * 4 + ch];
+                float c = texels[((size_t)y1 * w + x0) * 4 + ch];
+                float d = texels[((size_t)y1 * w + x1) * 4 + ch];
+                expected[((size_t)y * w + x) * 4 + ch] =
+                    (uint8_t)lroundf((a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy);
+            }
+        }
+        free(texels);
+    }
     unsigned hdr_above_one = 0, hdr_negative = 0;
+    if (reduction && !stock_oracle) {
+        uint8_t *source = malloc(pixel_bytes);
+        if (!source) exit(1);
+        memcpy(source, expected, pixel_bytes);
+        for (unsigned y = 0; y < h; y++) for (unsigned x = 0; x < w; x++) {
+            unsigned next_x = x + 1 < w ? x + 1 : x, next_y = y + 1 < h ? y + 1 : y;
+            size_t pixels[4] = {(size_t)y * w + x, (size_t)y * w + next_x,
+                                (size_t)next_y * w + x, (size_t)next_y * w + next_x};
+            for (unsigned ch = 0; ch < 4; ch++) {
+                if (floating) {
+                    float result; memcpy(&result, source + pixels[0] * 16 + ch * 4, 4);
+                    for (unsigned i = 1; i < 4; i++) {
+                        float value; memcpy(&value, source + pixels[i] * 16 + ch * 4, 4);
+                        result = reduce_max ? fmaxf(result, value) : fminf(result, value);
+                    }
+                    memcpy(expected + ((size_t)y * w + x) * 16 + ch * 4, &result, 4);
+                } else {
+                    unsigned result = source[pixels[0] * 4 + ch];
+                    for (unsigned i = 1; i < 4; i++) {
+                        unsigned value = source[pixels[i] * 4 + ch];
+                        if (reduce_max ? value > result : value < result) result = value;
+                    }
+                    expected[((size_t)y * w + x) * 4 + ch] = (uint8_t)result;
+                }
+            }
+        }
+        free(source);
+    }
     float max_float_delta = 0;
     uint32_t first_expected = 0, first_actual = 0;
     for (size_t p = 0; p < (size_t)w * h; p++) {
@@ -628,6 +705,7 @@ int main(int argc, char **argv)
         VK_FORMAT_BC6H_SFLOAT_BLOCK, VK_FORMAT_BC7_SRGB_BLOCK, VK_FORMAT_BC1_RGB_UNORM_BLOCK, VK_FORMAT_BC1_RGB_SRGB_BLOCK};
     if (argc != 5 && argc != 6) return 2;
     bool extended = !strcmp(argv[4], "linear") || !strcmp(argv[4], "aniso") ||
+        !strcmp(argv[4], "min") || !strcmp(argv[4], "max") ||
         !strcmp(argv[4], "mipfilter") || !strcmp(argv[4], "viewalias") ||
         !strcmp(argv[4], "gather-r") || !strcmp(argv[4], "gather-g") || !strcmp(argv[4], "gather-b") ||
         !strcmp(argv[4], "gather-a") || !strcmp(argv[4], "gather-swizzle") || !strcmp(argv[4], "alpha-test") ||
@@ -648,6 +726,12 @@ int main(int argc, char **argv)
     unsigned format;
     for (format = 0; format < ARRAY_LEN(names) && strcmp(argv[3], names[format]); format++) {}
     if (format == ARRAY_LEN(names)) return 2;
+    if (!strcmp(argv[4], "min") || !strcmp(argv[4], "max")) {
+        /* Vulkan 1.2 promotes minmax; Samsung need not enumerate its EXT name.
+         * The samplerFilterMinmax feature must still be queried and enabled. */
+        if (probe_api_version < VK_API_VERSION_1_2) probe_api_version = VK_API_VERSION_1_2;
+        probe_filter_minmax = true;
+    }
     const char *async_upload = getenv("BCN_UPLOAD_QUEUE");
     if (async_upload) {
         if (strcmp(async_upload, "compute") || strcmp(argv[4], "cuphead") || strcmp(argv[3], "bc3")) return 2;
@@ -676,6 +760,11 @@ int main(int argc, char **argv)
         queries_equal?"PASS":"FAIL",names[format],legacy.optimalTilingFeatures,modern.formatProperties.optimalTilingFeatures,
         (unsigned long long)modern3.optimalTilingFeatures);
     if (!queries_equal) return 1;
+    if (probe_filter_minmax &&
+        !(modern3.optimalTilingFeatures & VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_MINMAX_BIT)) {
+        printf("bcn_pattern=SKIP format=%s unsupported_minmax=1\n", names[format]);
+        return 3;
+    }
 #define BCN_LOAD(n) n = (PFN_##n)vkGetDeviceProcAddr(dev, #n); if (!n) return 1;
     EXTRA_FUNCS(BCN_LOAD)
     probe_upload_setup();

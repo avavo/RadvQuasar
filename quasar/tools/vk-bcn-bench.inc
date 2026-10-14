@@ -116,6 +116,15 @@ static void bcn_bench(VkFormat format, const char *name, bool draw)
         wrong += bad;
     }
     for (unsigned i = 0; i < 256; i++) guards += readback.map[i] != 0xa5 || readback.map[256+(size_t)w*h*4+i] != 0xa5;
+    const char *pixel_path = getenv("BCN_BENCH_PIXELS");
+    if (pixel_path) {
+        FILE *file = fopen(pixel_path, "wb");
+        if (!file || fwrite(readback.map + 256, 1, (size_t)w * h * 4, file) != (size_t)w * h * 4) exit(1);
+        fclose(file);
+    }
+    printf("bcn_bench_pixel0 actual=%u,%u,%u,%u expected=%u,%u,%u,%u\n",
+        readback.map[256], readback.map[257], readback.map[258], readback.map[259],
+        expected[0], expected[1], expected[2], expected[3]);
     printf("bcn_bench=%s mode=%s format=%s size=%ux%u repeats=%u gpu_ms=%.6f gpu_ms_per_operation=%.6f record_ms=%.6f submit_wait_ms=%.6f wrong=%u guard_violations=%u gpu_tested=1 game_tested=0\n",
         wrong || guards ? "FAIL" : "PASS", draw ? "draw" : "upload", name, w, h, repeats, gpu_ms, gpu_ms/repeats, record_ms, submit_ms, wrong, guards);
     total_wrong += wrong; total_guards += guards;

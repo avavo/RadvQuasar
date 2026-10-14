@@ -1,0 +1,23 @@
+#version 460
+#extension GL_KHR_cooperative_matrix : require
+#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_memory_scope_semantics : require
+#extension GL_EXT_shader_16bit_storage : require
+#ifndef LOCAL_SIZE
+#define LOCAL_SIZE 32
+#endif
+layout(local_size_x = LOCAL_SIZE) in;
+layout(set = 0, binding = 0, std430) readonly buffer Input { float16_t values[]; } input_data;
+layout(set = 0, binding = 1, std430) buffer Output { float values[]; } output_data;
+void main()
+{
+    coopmat<float16_t, gl_ScopeSubgroup, 16, 16, gl_MatrixUseA> a;
+    coopmat<float16_t, gl_ScopeSubgroup, 16, 16, gl_MatrixUseB> b;
+    coopMatLoad(a, input_data.values, 0, 16, gl_CooperativeMatrixLayoutRowMajor);
+    coopMatLoad(b, input_data.values, 256, 16, gl_CooperativeMatrixLayoutRowMajor);
+    coopmat<float, gl_ScopeSubgroup, 16, 16, gl_MatrixUseAccumulator> c =
+        coopmat<float, gl_ScopeSubgroup, 16, 16, gl_MatrixUseAccumulator>(4.0);
+    coopmat<float, gl_ScopeSubgroup, 16, 16, gl_MatrixUseAccumulator> d = coopMatMulAdd(a, b, c);
+    coopMatStore(d, output_data.values, 0, 16, gl_CooperativeMatrixLayoutRowMajor);
+}

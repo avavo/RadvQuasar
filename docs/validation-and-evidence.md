@@ -47,6 +47,21 @@ For a real execution claim, the report should prove that the intended target dev
 
 Raw logs may contain serial numbers, addresses, file paths, memory contents, or security-sensitive details. Preserve raw data locally with hashes. Commit only sanitized fixtures after review. Do not treat redaction as an edit to the raw artifact; keep a separate sanitized derivative with its own hash and provenance.
 
+The 2026-10-14 Parity publication follows this rule: `public/` contains separate
+derivatives, and `public/publication.json` pins each original and derivative
+hash. Unique device identifiers are redacted; GPU info strings are reduced to
+the six fault counters used by the checks. The original laboratory records
+remain local and are the inputs to the device validators. The Parity synthetic
+probe logs were reviewed separately; game captures, command-buffer dumps,
+build libraries and ZIPs are excluded from this publication.
+
+`quasar/scripts/publish-investigation-evidence.py SESSION` reproduces JSON
+derivatives. It discovers identifier values from the records; additional
+values can be passed through `--redact-device-identifier`. `--synthetic-logs`
+is only for logs already reviewed as synthetic probes. A derivative is not
+the original raw artifact, and an earlier binary's PASS is not transferred
+to a later binary. [Publication record](history/quasar4-parity-20261014.md).
+
 ## References
 
 [1]: https://registry.khronos.org/vulkan/specs/1.3-extensions/html/ "Vulkan API specification"

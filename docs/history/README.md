@@ -1,5 +1,7 @@
 # Histórico — índice, não documentação ativa
 
+Registro mais recente: [Quasar 4 Paridade — 14/10/2026](quasar4-parity-20261014.md), com sucessão dos perfis, hashes, negativos de proteção/BC4 e entrega ao Download. Histórico não transfere o PASS de um binário para outro.
+
 Os relatos antigos foram retirados de `docs/` e guardados em
 [archive/documentation](../../archive/documentation/README.md).
 Para trabalhar, use [estado vigente](../current-status.md).

@@ -1,0 +1,38 @@
+{
+  "utc": "2026-10-13T22:49:14.465314+00:00",
+  "command": [
+    "./pvrtc1-probe",
+    "/data/user/0/com.winlator.vanilla/files/quasar-lab/compat6-20261013/vulkan.rgb32-fix.so",
+    ".",
+    "pvrtc1-fixture-2.bin"
+  ],
+  "exit_code": 0,
+  "counters_before": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_stable": true,
+  "driver_sha256": "1d7009720b178a25c6b3eb592a6454404ecb91feb721ebeecbdeca114c4051f8",
+  "_publication": {
+    "original_sha256": "e6a6f1b47064a18a303be89444193e811ab78b2fadc5b3e674575c30c1fd4f04",
+    "original_local_name": "pvrtc1-r2-unorm4.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

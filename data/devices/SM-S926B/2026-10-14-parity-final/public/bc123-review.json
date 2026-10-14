@@ -1,0 +1,279 @@
+{
+  "result": "PASS",
+  "serial": "[REDACTED_DEVICE_IDENTIFIER]",
+  "lab": "/data/user/0/com.winlator.vanilla/files/quasar-lab/parity-final-bc123-20261014",
+  "artifacts_sha256": {
+    "vk-bcn-pattern-probe": "77f6a99f22b549353c3f3b908dcbd069de58853995945866724e5a2a379a49c0",
+    "fstri.vert.spv": "78476f3d36e4cb3a1d456d3d556e3b1687fbdf814cd4b8c9d83ae6049d6d8d8a",
+    "tex.frag.spv": "5b486520b917ea2fdbbadb0fcf623789479a2eb6b2302ce292e2e6301e72f1bb",
+    "tex-material.frag.spv": "129adcfd10eaf8dc6c5d11a7e389d0c8540dd36d997bb8a177f4954b93a0aa94",
+    "bcn-state.comp.spv": "9c943e2e1c9e4e9ae9d1e738d21ade91fc6817b83f2751c951b30fd4e88a1e80",
+    "bcn-array.frag.spv": "79af128e80887b5539b68f1278ed2e6a51030cfa334c009d22bb13e4fec9c403",
+    "bcn-volume.frag.spv": "5e1124e87f8191db23d6a969b192194392050b02fe13643afd1cd817a3351372",
+    "vulkan.quasar.so": "9ee251468de4fceda84a086a39ef7c2ec4afda0f8d57bce310132bcc3e7d44c5"
+  },
+  "formats": [
+    "bc1rgb",
+    "bc1",
+    "bc2",
+    "bc3",
+    "bc1rgbs",
+    "bc1s",
+    "bc2s",
+    "bc3s"
+  ],
+  "variants": [
+    "tight"
+  ],
+  "apis": [
+    "core"
+  ],
+  "counters_before": {
+    "GHG_S": 1,
+    "GPF_S": 1,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "gpu_tested": 1,
+  "game_tested": 0,
+  "details": [
+    {
+      "format": "bc1rgb",
+      "variant": "tight",
+      "api": "core",
+      "relative": "bc1rgb-tight/core",
+      "exact": true,
+      "stock": {
+        "size": [
+          128,
+          128
+        ],
+        "status": "PASS",
+        "wrong": 0,
+        "oracle": "cpu",
+        "rgba_sha256": "c6e63118ae9ffabf6307f5c9015bdeb196c0cdd220deb3cbdc1d0b07a12753b2"
+      },
+      "quasar": {
+        "size": [
+          128,
+          128
+        ],
+        "status": "PASS",
+        "wrong": 0,
+        "oracle": "stock",
+        "rgba_sha256": "c6e63118ae9ffabf6307f5c9015bdeb196c0cdd220deb3cbdc1d0b07a12753b2"
+      }
+    },
+    {
+      "format": "bc1",
+      "variant": "tight",
+      "api": "core",
+      "relative": "bc1-tight/core",
+      "exact": true,
+      "stock": {
+        "size": [
+          128,
+          128
+        ],
+        "status": "PASS",
+        "wrong": 0,
+        "oracle": "cpu",
+        "rgba_sha256": "1c8cd46ee57bcf46ad2467fcf9f9f34d7284a9757037158ef6c5afafbfd2ff39"
+      },
+      "quasar": {
+        "size": [
+          128,
+          128
+        ],
+        "status": "PASS",
+        "wrong": 0,
+        "oracle": "stock",
+        "rgba_sha256": "1c8cd46ee57bcf46ad2467fcf9f9f34d7284a9757037158ef6c5afafbfd2ff39"
+      }
+    },
+    {
+      "format": "bc2",
+      "variant": "tight",
+      "api": "core",
+      "relative": "bc2-tight/core",
+      "exact": true,
+      "stock": {
+        "size": [
+          128,
+          128
+        ],
+        "status": "PASS",
+        "wrong": 0,
+        "oracle": "cpu",
+        "rgba_sha256": "c4dd9d2a03db259651c70e1929076dad5c86baab4180b5b793219bd10a11e955"
+      },
+      "quasar": {
+        "size": [
+          128,
+          128
+        ],
+        "status": "PASS",
+        "wrong": 0,
+        "oracle": "stock",
+        "rgba_sha256": "c4dd9d2a03db259651c70e1929076dad5c86baab4180b5b793219bd10a11e955"
+      }
+    },
+    {
+      "format": "bc3",
+      "variant": "tight",
+      "api": "core",
+      "relative": "bc3-tight/core",
+      "exact": true,
+      "stock": {
+        "size": [
+          128,
+          128
+        ],
+        "status": "PASS",
+        "wrong": 0,
+        "oracle": "cpu",
+        "rgba_sha256": "8c7923205159d9c924eb34d1c4a9ab8fac191252db404120a161b5c0c55fe9d6"
+      },
+      "quasar": {
+        "size": [
+          128,
+          128
+        ],
+        "status": "PASS",
+        "wrong": 0,
+        "oracle": "stock",
+        "rgba_sha256": "8c7923205159d9c924eb34d1c4a9ab8fac191252db404120a161b5c0c55fe9d6"
+      }
+    },
+    {
+      "format": "bc1rgbs",
+      "variant": "tight",
+      "api": "core",
+      "relative": "bc1rgbs-tight/core",
+      "exact": true,
+      "stock": {
+        "size": [
+          128,
+          128
+        ],
+        "status": "FAIL",
+        "wrong": 131,
+        "oracle": "cpu",
+        "rgba_sha256": "13ba3b1de610eb7442dfea9a5cbb6865153ee41b516a212877a6d61d75d6a04f"
+      },
+      "quasar": {
+        "size": [
+          128,
+          128
+        ],
+        "status": "PASS",
+        "wrong": 0,
+        "oracle": "stock",
+        "rgba_sha256": "13ba3b1de610eb7442dfea9a5cbb6865153ee41b516a212877a6d61d75d6a04f"
+      }
+    },
+    {
+      "format": "bc1s",
+      "variant": "tight",
+      "api": "core",
+      "relative": "bc1s-tight/core",
+      "exact": true,
+      "stock": {
+        "size": [
+          128,
+          128
+        ],
+        "status": "FAIL",
+        "wrong": 131,
+        "oracle": "cpu",
+        "rgba_sha256": "17eac72f90e5477ef2f29cc4ec61726a436514c9f90c711596478715760f146f"
+      },
+      "quasar": {
+        "size": [
+          128,
+          128
+        ],
+        "status": "PASS",
+        "wrong": 0,
+        "oracle": "stock",
+        "rgba_sha256": "17eac72f90e5477ef2f29cc4ec61726a436514c9f90c711596478715760f146f"
+      }
+    },
+    {
+      "format": "bc2s",
+      "variant": "tight",
+      "api": "core",
+      "relative": "bc2s-tight/core",
+      "exact": true,
+      "stock": {
+        "size": [
+          128,
+          128
+        ],
+        "status": "FAIL",
+        "wrong": 274,
+        "oracle": "cpu",
+        "rgba_sha256": "fd7fbe071c831ac707b91d7a864325c06c36e159cb8c0bd61bf635fa97f0d125"
+      },
+      "quasar": {
+        "size": [
+          128,
+          128
+        ],
+        "status": "PASS",
+        "wrong": 0,
+        "oracle": "stock",
+        "rgba_sha256": "fd7fbe071c831ac707b91d7a864325c06c36e159cb8c0bd61bf635fa97f0d125"
+      }
+    },
+    {
+      "format": "bc3s",
+      "variant": "tight",
+      "api": "core",
+      "relative": "bc3s-tight/core",
+      "exact": true,
+      "stock": {
+        "size": [
+          128,
+          128
+        ],
+        "status": "FAIL",
+        "wrong": 274,
+        "oracle": "cpu",
+        "rgba_sha256": "5c099e7758ee8c6910fd979f95cd2ab9586b7baba59823fdb4dff477c9c1cb9f"
+      },
+      "quasar": {
+        "size": [
+          128,
+          128
+        ],
+        "status": "PASS",
+        "wrong": 0,
+        "oracle": "stock",
+        "rgba_sha256": "5c099e7758ee8c6910fd979f95cd2ab9586b7baba59823fdb4dff477c9c1cb9f"
+      }
+    }
+  ],
+  "skipped": [],
+  "pairs": 8,
+  "counters_after": {
+    "GHG_S": 1,
+    "GPF_S": 1,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "_publication": {
+    "original_sha256": "a6afd1c01380140d313069811c237d7cb2f7444dbb7e60e47c5c9eaa539f7bf3",
+    "original_local_name": "bc123-review.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

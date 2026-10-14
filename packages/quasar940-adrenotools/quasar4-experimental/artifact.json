@@ -1,0 +1,12 @@
+{
+  "status": "EXPERIMENTAL",
+  "private_abi_version": 1,
+  "zip": "Quasar-v0.2.6-quasar4-experimental.zip",
+  "zip_sha256": "fc6cfa531a92272d93fcd1dd2f25441027ff5903d5aa3899246a25d8f3bee382",
+  "library_sha256": "40285e7c62e11c7a39ee3fff5c5c633574f2817c897d3b19882518ed45807334",
+  "library_bytes": 18424712,
+  "validation": "data/devices/SM-S926B/2026-10-12-quasar4/validation.json",
+  "source_profile": "quasar/radv-integration/magellan-quasar-hints/profile.json",
+  "extension_opt_in": "RADV_QUASAR_EXPERIMENTAL_EXTENSIONS=1 or debug.radv_quasar_extensions=1",
+  "active_magellan_profile_changed": false
+}

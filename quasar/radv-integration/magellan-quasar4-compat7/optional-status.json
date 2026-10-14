@@ -1,0 +1,39 @@
+{
+  "profile": "quasar4-compat7",
+  "original_report_coverage_sha256": "bea4fb37658f6b3b164012b7625f6768996d73081991aea29a9bb73d18186693",
+  "implemented_optional_features": {
+    "extendedDynamicState3RasterizationStream": {
+      "rasterization_streams": [
+        0
+      ],
+      "transformFeedbackRasterizationStreamSelect": false
+    },
+    "extendedDynamicState3ExtraPrimitiveOverestimationSize": {
+      "maximum": 0.0,
+      "granularity": 0.0
+    }
+  },
+  "hardware_capability_increase": false,
+  "new_extension_names": 0,
+  "remaining_unsupported_features": {
+    "sparseResidency2Samples": "Still unsupported in this build; no replacement backend has been implemented.",
+    "sparseResidency4Samples": "Still unsupported in this build; no replacement backend has been implemented.",
+    "sparseResidency8Samples": "Still unsupported in this build; no replacement backend has been implemented.",
+    "sparseResidency16Samples": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3ColorBlendAdvanced": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3ViewportWScalingEnable": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3ViewportSwizzle": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3CoverageToColorEnable": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3CoverageToColorLocation": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3CoverageModulationMode": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3CoverageModulationTableEnable": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3CoverageModulationTable": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3CoverageReductionMode": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3RepresentativeFragmentTestEnable": "Still unsupported in this build; no replacement backend has been implemented.",
+    "extendedDynamicState3ShadingRateImageEnable": "Still unsupported in this build; no replacement backend has been implemented."
+  },
+  "remaining_count": 15,
+  "original_untested_features_preserved_count": 64,
+  "note": "Capability support is limited by queried properties. Untested features are not certified by this change.",
+  "device_validation": "data/devices/SM-S926B/2026-10-13-compat7-device/validation.json"
+}

@@ -1,5 +1,7 @@
 # Matriz de compute do Quasar — Xclipse 940 / SM-S926B
 
+A feature Vulkan de matriz cooperativa da [Paridade](../radv-integration/magellan-quasar4-parity/README.md) usa NIR/ACO e ALU de subgrupo FP16/FP32, validada em 32/64 lanes. Isso não amplia o subconjunto do backend próprio Quasar documentado abaixo, nem comprova WMMA nativa.
+
 Atualizada em 2026-10-01 (regressão; subconjunto do backend mantido desde P5.2).
 Base Mesa `26.3.0-devel`, commit
 `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`.

@@ -1,0 +1,39 @@
+{
+  "utc": "2026-10-14T12:34:00.060340+00:00",
+  "exit_code": 0,
+  "counters_stable": true,
+  "command": [
+    "./vk-present-parity-probe",
+    "/data/user/0/com.winlator.vanilla/files/quasar-lab/parity-fallback-20261014/vulkan.quasar.so",
+    ".",
+    "compression"
+  ],
+  "environment": {},
+  "driver_sha256": "c49813b26fe8f343dbad4036b547bc210726523d6c6aa6b8327fa56a29f729ec",
+  "counters_before": {
+    "GHG_S": 1,
+    "GPF_S": 1,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 1,
+    "GPF_S": 1,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "_publication": {
+    "original_sha256": "11966f155f8f9c840612324c120f1399b9a6ddb3d37b3c7da9e0cd5aa5a93a94",
+    "original_local_name": "native-compression.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

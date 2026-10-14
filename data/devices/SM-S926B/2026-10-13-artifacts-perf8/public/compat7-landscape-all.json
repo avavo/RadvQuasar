@@ -1,0 +1,42 @@
+{
+  "properties": {
+    "debug.radv_xclipse_cbflush": "all"
+  },
+  "original_properties_restored": {
+    "debug.radv_xclipse_cbflush": ""
+  },
+  "rotation_settings_restored": {
+    "accelerometer_rotation": "1",
+    "user_rotation": "0"
+  },
+  "counters_before": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_stable": true,
+  "gpu_clock_khz": "252000",
+  "sample_seconds": 3,
+  "benchmark": false,
+  "_publication": {
+    "original_sha256": "b436249fe9a5cf6db22f2ef49ea92d979ae92d20f531db380fae9656e1216edd",
+    "original_local_name": "compat7-landscape-all.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

@@ -1,5 +1,7 @@
 # Compatibilidade DXVK — matriz de continuidade
 
+Atualização de 14/10: [Quasar Paridade](../radv-integration/magellan-quasar4-parity/README.md) expõe BC1–BC7, proteção e extensões adicionais. A compatibilidade DXVK/vkd3d-proton e os materiais de jogos não foram promovidos a PASS pela bateria sintética. As descrições de pacote abaixo correspondem a versões históricas.
+
 Atualizado em 2026-10-04. Série consolidada 0001–0022; pacote atual v0.2.3/visual5
 (0022 + 0023 + 0024 propostos); pacote de teste v0.2.5-geom2 = visual5 + 0025 revisado. Narrativas e matrizes
 datadas da auditoria P7.2 permanecem no

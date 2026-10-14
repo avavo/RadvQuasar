@@ -1,0 +1,14 @@
+{
+  "base": "b8663654f7eacad900d2a23958422c64878fdf79",
+  "private_abi_version": 1,
+  "status": "PREPARED",
+  "patch_sha256": "457e3d8f423396fb668bc47256adfc37d61bf7adc6d561113602a5d2a11488d3",
+  "files_lf_sha256": {
+    "include/vulkan/vulkan_core.h": "90c8384d95f8c5cf1a88dac8c1aad1c8f9e99f422c38ec5b2606e705b4a3e974",
+    "src/vulkan/registry/vk.xml": "1cd510770decbb1c5fa941239662121d1ee2e7c87b6821703f62b6653f002ceb",
+    "include/vulkan/vulkan_quasar.h": "cf93263b47ac9945a727a191cd888c4f338017aebab7ccd95ed14ec4af99461b",
+    "src/vulkan/wrapper/wrapper_device.c": "79d9591aaa0dc8d91c2bcbe1a8235ee2bb6caa3eb865d1501db700ad6f2111ac",
+    "src/vulkan/wrapper/wrapper_instance.c": "fd7c60c2cfa6a12a65271b569ec41d59953a34cba22659ffa8bc03e68b849cb3"
+  },
+  "forwarding": "generated device/queue trampolines, underlying ICD sessions; no duplicate controller"
+}

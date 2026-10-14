@@ -1,0 +1,18 @@
+{
+  "result": "PASS",
+  "cases": 8,
+  "gpu_tested": 0,
+  "real_reduction_loop_sha256": "b849d09ded31df70a7458887bd0c47ee97b86a56bc87c5c91542f7d2ae0b8795",
+  "source_sha256": "7d8a0bea52441aa18bd4f98ff3fbec3f292982d30135914fdb88fa42318f1f2a",
+  "scope": "CPU min/max and unchanged GPU references, RGBA8 and RGBA32F; uses the actual probe loop",
+  "_publication": {
+    "original_sha256": "d08c89670da248083e6495922e9643ddb3476e210754ffcb2627d9402531f62e",
+    "original_local_name": "reference-loop.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

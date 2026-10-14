@@ -1,0 +1,16 @@
+{
+  "policy": "Separate sanitized derivatives; raw laboratory artifacts remain local",
+  "session": "2026-10-12-ghost-throughput",
+  "entries": [
+    {
+      "path": "game-environment-selected.json",
+      "original_sha256": "7834c65b51ed879450fa61898cbbdff60c59467dfceac17b92185b2922ffcbcf",
+      "derivative_sha256": "f08c5a03a085700bd4dd881553284d1ff9a5730f51970a813e0c3f367db34f4e"
+    },
+    {
+      "path": "startup-samples.json",
+      "original_sha256": "75dcfa813bd5fc9eab3bc1cdc8ebeb6c772c17b52cf7f74b4c11206d69c7f4ae",
+      "derivative_sha256": "1f00163ed3b95682dc4ee606e6397a9f87bbe815b71e5985328ef63209018817"
+    }
+  ]
+}

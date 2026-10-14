@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Quasar4 installed enum
+Exec=wine "/data/user/0/com.winlator.vanilla/cache/quasar4-wrapper-enum-20261012/vk-quasar-hints-probe.exe"
+Type=Application
+container_id:1
+
+[Extra Data]
+envVars=GUEST_PROGRAM_LAUNCHER_COMMAND=/system/bin/sh;/data/user/0/com.winlator.vanilla/cache/quasar4-wrapper-enum-20261012/check-quasar4-installed-wine.sh

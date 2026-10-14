@@ -1,0 +1,12 @@
+{
+  "status": "ZIP_COPIED_DRIVER_SELECTED",
+  "container": 1,
+  "previous_version": "Quasar 4 extensions fixed",
+  "selected_version": "Quasar 4 Throughput",
+  "phone_zip": "/sdcard/Download/Quasar-v0.2.6-quasar4-throughput-AdrenoTools.zip",
+  "zip_sha256": "b960c64e0cc526a7d32dfdeb10b7d329ae9e6c3448cea056b47f17d06a686d59",
+  "driver_sha256": "49787f1dafe2a02b1487bc5a0d6bc073c06905e32ad147fff8fe0a5beca0458d",
+  "container_backup": "files/imagefs/home/xuser-1/.container.quasar-before-throughput-1791835094",
+  "config_only_change": "graphicsDriverConfig.version",
+  "game_fps_measured": false
+}

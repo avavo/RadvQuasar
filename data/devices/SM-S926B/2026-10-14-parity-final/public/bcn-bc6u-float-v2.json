@@ -1,0 +1,42 @@
+{
+  "source_profile_sha256": "71460d83cf3e8d9e2740db3ad5a1c83fd1634674b63d3510bdfc9732fb911531",
+  "probe_sha256": "5e17bc7bffe1755d52658e9b2c79591aa3aa11af407a7ed26416dbb0fc08253f",
+  "utc": "2026-10-14T13:28:20.770068+00:00",
+  "exit_code": 0,
+  "counters_stable": true,
+  "command": [
+    "./vk-bcn-pattern-probe",
+    "/data/user/0/com.winlator.vanilla/files/quasar-lab/parity-final-20261014/vulkan.quasar.so",
+    "/data/user/0/com.winlator.vanilla/files/quasar-lab/parity-final-20261014",
+    "bc6u",
+    "float"
+  ],
+  "environment": {},
+  "driver_sha256": "9ee251468de4fceda84a086a39ef7c2ec4afda0f8d57bce310132bcc3e7d44c5",
+  "counters_before": {
+    "GHG_S": 1,
+    "GPF_S": 1,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 1,
+    "GPF_S": 1,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "_publication": {
+    "original_sha256": "d9871d0bb3a2f98d34c57502dee250e9b594208e5c8b14f8929fb6c20631ec4a",
+    "original_local_name": "bcn-bc6u-float-v2.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

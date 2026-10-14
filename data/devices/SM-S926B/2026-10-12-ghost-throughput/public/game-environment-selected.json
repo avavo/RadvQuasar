@@ -1,0 +1,16 @@
+{
+  "reported_data": [
+    "WRAPPER_EMULATE_BCN=0",
+    "VKD3D_SHADER_MODEL=6_6"
+  ],
+  "_publication": {
+    "original_sha256": "7834c65b51ed879450fa61898cbbdff60c59467dfceac17b92185b2922ffcbcf",
+    "original_local_name": "game-environment-selected.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

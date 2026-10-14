@@ -1,5 +1,7 @@
 # RADV integration overlay
 
+**Current delivery, 2026-10-14:** [Quasar 4 Paridade](magellan-quasar4-parity/README.md), a pinned 23-patch series on the same Mesa base. The sections below describe earlier overlays and their dated results. Apply one complete profile; do not combine the historical numbered series with the Parity manifest.
+
 The current integration target is the official Mesa main snapshot
 `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`, whose `VERSION` is
 `26.3.0-devel`. Mesa 26.3.0 has not been released/tagged; the exact commit,

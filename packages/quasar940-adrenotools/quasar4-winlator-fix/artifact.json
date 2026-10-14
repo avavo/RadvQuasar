@@ -1,0 +1,28 @@
+{
+  "package": "Quasar-v0.2.6-quasar4-fixed",
+  "private_abi": 1,
+  "files": {
+    "vulkan.quasar.so": {
+      "sha256": "40285e7c62e11c7a39ee3fff5c5c633574f2817c897d3b19882518ed45807334",
+      "bytes": 18424712
+    },
+    "winlator/libvulkan_wrapper.so": {
+      "sha256": "0b436a775ff315f7c9b73cd9fb94eafdea6fdd2839caba7dd7c7a15a64276908",
+      "bytes": 3370536
+    },
+    "winlator/winevulkan.dll": {
+      "sha256": "d14e456c85d75809fc4b3c1497669358e98a7f3b51f937a05b69f17c1b84adab",
+      "bytes": 160768
+    },
+    "winlator/winevulkan.so": {
+      "sha256": "795e36e8da9531f546cd268c5bec5029efce192a2d57f2436359bcb60158a18e",
+      "bytes": 806240
+    }
+  },
+  "validation": {
+    "icd": "PASS Android SM-S926B",
+    "wrapper": "PASS absent/api/gpu through Android Vulkan loader; counters stable",
+    "wine": "PASS Windows ARM64EC within Winlator: discovery 197 -> 201, existing list preserved, four QUASAR names and ten private commands; CPU/API validation without GPU command buffers"
+  },
+  "installed_by_packager": false
+}

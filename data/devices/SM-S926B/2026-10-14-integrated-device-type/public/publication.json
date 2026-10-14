@@ -1,0 +1,21 @@
+{
+  "policy": "Separate sanitized derivatives; raw laboratory artifacts remain local",
+  "session": "2026-10-14-integrated-device-type",
+  "entries": [
+    {
+      "path": "candidate.json",
+      "original_sha256": "9179498156342850fa615b1d848a7320a4d7e435c1757b7bb848dcd267740b29",
+      "derivative_sha256": "b057376027941c854b7984af68100b833fe6731b0f7db31663d99c3ce1bcc4e9"
+    },
+    {
+      "path": "parent.json",
+      "original_sha256": "ca21de6a90c0eab2863cdb10f27491cd8b921339940ece24539c677427b52dea",
+      "derivative_sha256": "f5124175f7e29b162814e8dc602948e0cbd80d840b40e0593ae9be9e8de72748"
+    },
+    {
+      "path": "validation.json",
+      "original_sha256": "3ed3f4f7ed2366781808a168df48a1e4a0e8ac712a5ec6c0c134f284c9ca2391",
+      "derivative_sha256": "b2d20627cdee4e68cad5a6f6a556b918971fa9731dfe6183201a29a4d3376fc7"
+    }
+  ]
+}

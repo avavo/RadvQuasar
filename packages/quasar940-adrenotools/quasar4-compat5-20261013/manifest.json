@@ -1,0 +1,34 @@
+{
+  "status": "HOST_READY_ADDITIONAL_GPU_VALIDATION_PENDING",
+  "gpu_validated_full_binary": false,
+  "driver_sha256": "8a3f7674879520f16f7236896d0f367379411d77b56796e19afa075f9345315d",
+  "zip_sha256": "e007cefdcb4c457a5fedb4771cf10b0614687751e2622b65923656b995b2fe62",
+  "zip_bytes": 4264293,
+  "source_profile_sha256": "3247b0a11dccca201f6e6333b13f1bd92e9c56e4560612a255d34240806d0cc5",
+  "host_tests_sha256": "fb1d5e8eddcb96525629124b8b1ac92bdde50cdc7c270817d810a566bf6e6daa",
+  "host_safety_cases": 29,
+  "private_extensions": 4,
+  "private_abi_version": 1,
+  "base_device_validated_binary_sha256": "4ecb9e5eea45bddb085d4b92f3f0623bb9b729533bc431a1b26f68c777d4a0a6",
+  "unimplemented": [
+    "mesh/task shader support",
+    "DX12 Ultimate certification",
+    "automatic PVRTC decoding"
+  ],
+  "source_changes": [
+    "src/amd/common/ac_cmdbuf.c",
+    "src/amd/common/ac_descriptors.c",
+    "src/amd/vulkan/meta/radv_meta_clear.c",
+    "src/amd/vulkan/meta/radv_meta_copy.c",
+    "src/amd/vulkan/radv_cmd_buffer.c",
+    "src/amd/vulkan/radv_formats.c",
+    "src/amd/vulkan/radv_formats.h",
+    "src/amd/vulkan/radv_host_image_copy.c",
+    "src/amd/vulkan/radv_image.c",
+    "src/amd/vulkan/radv_image_view.c",
+    "src/amd/vulkan/radv_physical_device.c",
+    "src/amd/vulkan/radv_query.c",
+    "src/vulkan/runtime/vk_android.c",
+    "src/vulkan/runtime/vk_drm_syncobj.c"
+  ]
+}

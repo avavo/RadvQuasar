@@ -1,0 +1,11 @@
+#version 460
+#extension GL_EXT_mesh_shader : require
+layout(local_size_x=1) in;
+struct Payload { uint draw_id; uvec3 grid; };
+taskPayloadSharedEXT Payload payload;
+void main()
+{
+   payload.draw_id=gl_DrawID;
+   payload.grid=gl_NumWorkGroups;
+   EmitMeshTasksEXT(1,1,1);
+}

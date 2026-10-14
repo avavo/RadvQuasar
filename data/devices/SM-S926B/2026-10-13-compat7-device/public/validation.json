@@ -1,0 +1,90 @@
+{
+  "status": "GPU_TARGETED_PASS_KNOWN_SCENE_ISSUES",
+  "driver_sha256": "8065addcdd0fd3df1f4c19da4fff1bb8b1cdfe37958f7ec9961597c0cac35fd4",
+  "gpu_tested_this_binary": true,
+  "game_tested_this_binary": false,
+  "fps_gain_measured_this_binary": false,
+  "dx12_ultimate_certified": false,
+  "optional_cases": 24,
+  "regression_mesh_cases": 45,
+  "regression_rgb_checks": 74,
+  "regression_occlusion_rounds": 40,
+  "executions": {
+    "optional-raster": {
+      "status": "PASS",
+      "record_sha256": "b44bc27baf86768680e01f1776d770da60cd9c5f266f31d8eddafa36ccc626c2",
+      "log_sha256": "4f722f7908babcbc1f8080600c523451c2ba3584656cbd7a0b5eeccad388fe9e"
+    },
+    "regression-mesh": {
+      "status": "PASS",
+      "record_sha256": "102cbb5e8c8251fba2c2eb03dabb210363ff92f0d449205651d64b7501f48cef",
+      "log_sha256": "799832488bfd06756264a8668ac56cb91e6a6f56d1990aff12bb3de2102e9b92"
+    },
+    "regression-rgb": {
+      "status": "PASS",
+      "record_sha256": "9912a26339911ea39e4f5396268d740d34ff3f2e04def038a891d8ba8ce3ba6c",
+      "log_sha256": "95c35c4f59b9a12fafa7387049aeb79790acf9edfcb2e3ebbf580227e04aedbb"
+    },
+    "regression-occlusion": {
+      "status": "PASS",
+      "record_sha256": "be7e909d72a1867c808ba9d38f34cfaab9c2f68f010cc15aa920d5ea23b3ce11",
+      "log_sha256": "70cff6e05aa2ff8c9789c978fd33f8bb7c2e747c3181b9bfebbf879ab25c6582"
+    },
+    "compatibility-query": {
+      "status": "COLLECTED",
+      "record_sha256": "c8f928eb54e4e24d87279dc6f6341d83b5ed9eb6291bff86f5903ba70b18dce3",
+      "log_sha256": "998b82577822d64e326d2df881ccca90c1b308e41096df07877b7f62325f5a07"
+    }
+  },
+  "probe_artifacts_sha256": {
+    "mesh-task-probe": "f76d6de4c618dcb6613242d9e54249e664d79feef4f5ed152ecf9a5794049479",
+    "occlusion-probe": "6dc0b55f69c7674eaf1dd258dc8e3033f808bb3561fcfd78429d029d3117fb87",
+    "rgb-family-probe": "d56c4983f37d9bb7aae3debb28b34b0b3711b151cdc818f3a9badb6763e8936f",
+    "compatibility-audit": "0f23cbed7b83a2d6859705e798e58c34871f507fa6be73d0903f31f0f7185f55",
+    "optional-raster-probe": "a4c19799cd39a93be52223ca81e2e99a9945a44b6fe7d4bd7f3ddeeb75c8a645",
+    "optional-stream0.geom.spv": "75fe447230bc43934efa3626b623979987961780e79657a6e724c3a21ced5df5"
+  },
+  "static_r2_control": {
+    "status": "PASS",
+    "cases": 3,
+    "images_equal": true,
+    "record_sha256": "90e0e414df93d224d8cd6d403213dbe65301a9621a2e11dbdce686dd92c19bfb",
+    "log_sha256": "0734deea822d32e47e24c50b80b5e1cbd9ae1cdffc9d120b4d019a943429ab0c"
+  },
+  "implemented_optional_features": {
+    "extendedDynamicState3RasterizationStream": {
+      "rasterization_streams": [
+        0
+      ],
+      "transformFeedbackRasterizationStreamSelect": false
+    },
+    "extendedDynamicState3ExtraPrimitiveOverestimationSize": {
+      "maximum": 0.0,
+      "granularity": 0.0
+    }
+  },
+  "remaining_optional_unsupported_count": 15,
+  "hardware_capability_increase": false,
+  "new_extension_names": 0,
+  "private_extensions": 4,
+  "task_shader_supported": false,
+  "inherited_validation_sha256": "e3ae71cd84c939ea1411a1de04debf2bd5240705b7acf4d522e9c92e9fe66a7c",
+  "known_issues": [
+    "Faux Pipeline Barriers scene shows colored artifacts on the preceding Compat 6 binary; cause unresolved.",
+    "Faux comparison of preceding Compat 6 reports 15 percent slower across comparable scenes; final R2 benchmark pending.",
+    "Task shader gang submission rejected by SGPU with EINVAL; taskShader is disabled.",
+    "15 optional features and PVRTC2 remain unsupported.",
+    "Compat 7 is not benchmarked or game-certified; the remaining scene/performance issues are not claimed fixed."
+  ],
+  "fault_counters_note": "Earlier candidates incremented GHG_S and GTO_S from 0 to 2. Final binary targeted probes left both at 2; do not report zero faults for the session.",
+  "_publication": {
+    "original_sha256": "2146632741dc508de298bc51988812d66096ceac4bbe79b53e84da217a95608d",
+    "original_local_name": "validation.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

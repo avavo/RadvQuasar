@@ -1,0 +1,177 @@
+diff --git a/src/amd/common/ac_descriptors.c b/src/amd/common/ac_descriptors.c
+index ba510f8..6399e14 100644
+--- a/src/amd/common/ac_descriptors.c
++++ b/src/amd/common/ac_descriptors.c
+@@ -16,6 +16,7 @@
+ #include "radv_logcat.h"
+ 
+ #include "util/u_math.h"
++#include "util/u_debug.h"
+ #include "util/format/u_format.h"
+ 
+ #define ZBOUND_TO_FLOAT(x) ((x) / (float)0x3FFF)
+@@ -518,6 +519,10 @@ ac_build_gfx10_texture_descriptor(const struct radeon_info *info, const struct a
+     * radeon_info::desc_gfx_level's own comment: "Use for descriptor (V#/T#) encoding."
+     */
+    uint32_t img_format = ac_get_gfx10_img_format(info->desc_gfx_level, state);
++   /* Diagnostic comparison with the reported 0xC0E00000 descriptor. */
++   if (info->xclipse_model == AC_XCLIPSE_940 && state->format == PIPE_FORMAT_RGTC1_UNORM &&
++       debug_get_bool_option("RADV_XCLIPSE_BC4_DESC14", false))
++      img_format = 14;
+    if (info->xclipse_astc_4x4) {
+       if (state->format == PIPE_FORMAT_ASTC_4x4)
+          img_format = 133;
+diff --git a/src/amd/common/ac_gpu_info.c b/src/amd/common/ac_gpu_info.c
+index 7c61983..22490b8 100644
+--- a/src/amd/common/ac_gpu_info.c
++++ b/src/amd/common/ac_gpu_info.c
+@@ -1531,8 +1531,7 @@ void ac_fill_feature_info(struct radeon_info *info, const struct drm_amdgpu_info
+    info->has_tmz_support = device_info->ids_flags & AMDGPU_IDS_FLAGS_TMZ;
+ 
+    
+-   if (device_info->device_id == 0x73a0)
+-      info->has_tmz_support = false;
++   /* SGPU reports TMZ in ids_flags; preserve the kernel capability. */
+ 
+    /* On GFX8, the TBA/TMA registers can be configured from the userspace.
+     * On GFX9+, they are privileged registers and they need to be configured
+diff --git a/src/amd/vulkan/radv_formats.c b/src/amd/vulkan/radv_formats.c
+index 588d529..fc1ba4d 100644
+--- a/src/amd/vulkan/radv_formats.c
++++ b/src/amd/vulkan/radv_formats.c
+@@ -367,7 +367,8 @@ radv_xclipse_is_native_etc2(const struct radv_physical_device *pdev, VkFormat fo
+ bool
+ radv_is_format_emulated(const struct radv_physical_device *pdev, VkFormat format)
+ {
+-   if (radv_xclipse_is_native_astc(pdev, format))
++   if ((pdev->xclipse_native_bc4 && format == VK_FORMAT_BC4_UNORM_BLOCK) ||
++       radv_xclipse_is_native_astc(pdev, format))
+       return false;
+    if (pdev->emulate_etc2 && vk_texcompress_etc2_emulation_format(format) != VK_FORMAT_UNDEFINED)
+       return true;
+@@ -709,7 +710,8 @@ radv_physical_device_get_native_format_properties(struct radv_physical_device *p
+    }
+ 
+    
+-   if (pdev->info.gfx11_shader_core && radv_bc_emulation_format(format) != VK_FORMAT_UNDEFINED) {
++   if (pdev->info.gfx11_shader_core && radv_bc_emulation_format(format) != VK_FORMAT_UNDEFINED &&
++       !(pdev->xclipse_native_bc4 && format == VK_FORMAT_BC4_UNORM_BLOCK)) {
+       if (pdev->emulate_bc) {
+          /* Emulated: sampleable, never a storage or colour-attachment target. */
+          tiled &= VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_BIT | VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT |
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index 59bdcd6..d07547b 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -376,7 +376,7 @@ radv_filter_minmax_enabled(const struct radv_physical_device *pdev)
+ static bool
+ radv_cooperative_matrix_enabled(const struct radv_physical_device *pdev)
+ {
+-   return pdev->info.gfx_level >= GFX11 && !pdev->use_llvm;
++   return pdev->info.compiler_info.gfx_level >= GFX11 && !pdev->use_llvm;
+ }
+ 
+ static bool
+@@ -683,7 +683,7 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
+    }
+ #endif
+ 
+-   static const char format_abi[] = "quasar-format-abi-pvrtc1-rgb32-v1";
++   static const char format_abi[] = "quasar-parity-abi-protected-queues-v1";
+    _mesa_blake3_update(&ctx, format_abi, sizeof(format_abi));
+ 
+ #if AMD_LLVM_AVAILABLE
+@@ -727,6 +727,13 @@ radv_get_optimal_tiling_layout_uuid(struct radv_physical_device *pdev, void *uui
+    memcpy(uuid, blake3, VK_UUID_SIZE);
+ }
+ 
++static bool
++radv_xclipse_single_queue_family(const struct radv_physical_device *pdev)
++{
++   return pdev->info.xclipse_model == AC_XCLIPSE_940 && radv_graphics_queue_enabled(pdev) &&
++          debug_get_bool_option("RADV_XCLIPSE_SINGLE_QUEUE_FAMILY", true);
++}
++
+ static void
+ radv_physical_device_init_queue_table(struct radv_physical_device *pdev)
+ {
+@@ -735,6 +742,12 @@ radv_physical_device_init_queue_table(struct radv_physical_device *pdev)
+    for (unsigned i = 0; i < RADV_MAX_QUEUE_FAMILIES; i++)
+       pdev->vk_queue_to_radv[i] = RADV_MAX_QUEUE_FAMILIES + 1;
+ 
++   if (radv_xclipse_single_queue_family(pdev)) {
++      pdev->vk_queue_to_radv[0] = RADV_QUEUE_GENERAL;
++      pdev->num_queues = 1;
++      return;
++   }
++
+    if (radv_graphics_queue_enabled(pdev)) {
+       pdev->vk_queue_to_radv[idx] = RADV_QUEUE_GENERAL;
+       idx++;
+@@ -802,7 +815,7 @@ radv_get_vram_size(struct radv_physical_device *pdev)
+  * heap-0 twins (same GEM_CREATE and VA maps), its size is not enforced, and PAL never steers
+  * memory there, so it only changes what apps see. The big heap keeps its full size; the new types
+  * are appended so no type index moves. The synthesized heap reports a 60 MB budget and no usage.
+- * Default on for 0x73a0. RADV_XCLIPSE_PAL_HEAPS=0 / debug.radv_xclipse_pal_heaps 0 restores the
++ * Default off for 0x73a0. RADV_XCLIPSE_PAL_HEAPS=1 / debug.radv_xclipse_pal_heaps 1 enables it; default uses the
+  * single heap. Both arms log [ARM]. */
+ static bool
+ radv_xclipse_pal_heaps(const struct radv_physical_device *pdev)
+@@ -811,7 +824,7 @@ radv_xclipse_pal_heaps(const struct radv_physical_device *pdev)
+       return false;
+ 
+    const char *src = "default";
+-   int v = 1;
++   int v = 0;
+    const char *e = getenv("RADV_XCLIPSE_PAL_HEAPS");
+    if (e) {
+       v = atoi(e);
+@@ -3490,6 +3503,8 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
+ #endif
+       pdev->emulate_bc = bc != 0;
+    }
++   pdev->xclipse_native_bc4 = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
++                              debug_get_bool_option("RADV_XCLIPSE_NATIVE_BC4", false);
+    pdev->xclipse_wrapper_bc_features = radv_xclipse_wrapper_bc_features(pdev);
+    pdev->xclipse_pvrtc1 = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
+                           !radv_transfer_queue_enabled(pdev) && debug_get_bool_option("RADV_XCLIPSE_PVRTC1", true);
+@@ -3758,6 +3773,23 @@ static void
+ radv_get_physical_device_queue_family_properties(struct radv_physical_device *pdev, uint32_t *pCount,
+                                                  VkQueueFamilyProperties **pQueueFamilyProperties)
+ {
++   if (radv_xclipse_single_queue_family(pdev)) {
++      if (!pQueueFamilyProperties) {
++         *pCount = 1;
++      } else if (*pCount) {
++         *pQueueFamilyProperties[0] = (VkQueueFamilyProperties){
++            .queueFlags = VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT | VK_QUEUE_TRANSFER_BIT |
++                          (radv_sparse_enabled(pdev) ? VK_QUEUE_SPARSE_BINDING_BIT : 0) |
++                          radv_queue_family_protected_flag(pdev, RADV_QUEUE_GENERAL),
++            .queueCount = pdev->info.ip[AMD_IP_GFX].num_queues,
++            .timestampValidBits = 64,
++            .minImageTransferGranularity = {1, 1, 1},
++         };
++         *pCount = 1;
++      }
++      return;
++   }
++
+    int num_queue_families = 0;
+    int idx;
+ 
+diff --git a/src/amd/vulkan/radv_physical_device.h b/src/amd/vulkan/radv_physical_device.h
+index e706743..1662930 100644
+--- a/src/amd/vulkan/radv_physical_device.h
++++ b/src/amd/vulkan/radv_physical_device.h
+@@ -138,8 +138,10 @@ struct radv_physical_device {
+ 
+    /* Whether to emulate ETC2 image support on HW without support. */
+    bool emulate_etc2;
+-   /* The texture unit has no BC4/BC5/BC6H/BC7 decoder; decode them on the GPU at upload. */
++   /* Decode BC formats whose native texture path has not been validated. */
+    bool emulate_bc;
++   /* Opt-in BC4 UNORM native validation, without the upload decoder. */
++   bool xclipse_native_bc4;
+    /* Xclipse 940 under the Winlator Wrapper, which emulates BC4-BC7: vkGetPhysicalDeviceFormatProperties2
+     * reports for them the features the Wrapper reports in the legacy query. */
+    bool xclipse_wrapper_bc_features;

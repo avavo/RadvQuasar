@@ -1,0 +1,39 @@
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index d07547b..75ce94b 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -280,6 +280,11 @@ radv_tmz_enabled(const struct radv_physical_device *pdev)
+    /* TODO: Fix GFX/SDMA rings hang on GFX9 APUs. */
+    const bool radv_supports_tmz = pdev->info.gfx_level >= GFX10 || pdev->info.family == CHIP_VEGA10;
+ 
++   /* Kernel TMZ allocation works on Xclipse 940, but secure execution rebooted
++    * the device in the 2026-10-14 probe. Do not expose protection until fixed. */
++   if (pdev->info.xclipse_model == AC_XCLIPSE_940)
++      return false;
++
+    return pdev->info.has_tmz_support && radv_supports_tmz && !(RADV_DEBUG(instance, NO_TMZ));
+ }
+ 
+@@ -376,7 +381,7 @@ radv_filter_minmax_enabled(const struct radv_physical_device *pdev)
+ static bool
+ radv_cooperative_matrix_enabled(const struct radv_physical_device *pdev)
+ {
+-   return pdev->info.compiler_info.gfx_level >= GFX11 && !pdev->use_llvm;
++   return (pdev->info.gfx_level >= GFX11 || pdev->info.gfx11_shader_core) && !pdev->use_llvm;
+ }
+ 
+ static bool
+diff --git a/src/amd/vulkan/radv_shader.c b/src/amd/vulkan/radv_shader.c
+index 664c6d3..cb327c2 100644
+--- a/src/amd/vulkan/radv_shader.c
++++ b/src/amd/vulkan/radv_shader.c
+@@ -633,7 +633,8 @@ radv_shader_spirv_to_nir(const struct radv_compiler_info *compiler_info, struct
+          NIR_PASS(_, nir, nir_remove_dead_variables, nir_var_function_temp | nir_var_shader_temp, NULL);
+       }
+ 
+-      NIR_PASS(progress, nir, radv_nir_lower_cooperative_matrix, compiler_info->ac->gfx_level,
++      NIR_PASS(progress, nir, radv_nir_lower_cooperative_matrix,
++               compiler_info->hw.gfx11_isa ? GFX11 : compiler_info->ac->gfx_level,
+                nir->info.max_subgroup_size);
+       if (progress) {
+          NIR_PASS(_, nir, nir_opt_dce);

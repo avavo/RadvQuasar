@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 4 extensions fixed",
+  "description": "Xclipse 940, private QUASAR ABI v1. Requires corrected Wrapper and Wine bridge in Winlator. Separate integration package; this driver ZIP contains only meta.json and vulkan.quasar.so.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.6-quasar4-fixed",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

@@ -1,0 +1,21 @@
+{
+  "policy": "Separate sanitized derivatives; raw laboratory artifacts remain local",
+  "session": "2026-10-12-shader-throughput",
+  "entries": [
+    {
+      "path": "runtime-comparison.json",
+      "original_sha256": "6c7094189d40e8801e47b2e96fccc2119fb0522f4eb5263727edcec6afa17761",
+      "derivative_sha256": "183ee21f33eac275ce97d5f621c12c89d29cb262c399da975d35632656e8c193"
+    },
+    {
+      "path": "shader-comparison.json",
+      "original_sha256": "7492c69120c6064588d4b59c61e9267b2ad408cbe9773fc59ef8bfb0d3e42814",
+      "derivative_sha256": "cea69f95c70d99dfdae61962ca2182aaad87823eaf51c6ae8ef733e767573f61"
+    },
+    {
+      "path": "validation.json",
+      "original_sha256": "3cdfd52ce5123cf8ae3b82d674f1499c6e56732e5b7c0b37956f61a4f2d49510",
+      "derivative_sha256": "705562855a258fe3c750aa9fe8c931442e399fac2ebeaa09cda87ae8b86adae8"
+    }
+  ]
+}

@@ -1,0 +1,478 @@
+diff --git a/src/amd/common/ac_cmdbuf.c b/src/amd/common/ac_cmdbuf.c
+index 4b5d14a..ecf8b75 100644
+--- a/src/amd/common/ac_cmdbuf.c
++++ b/src/amd/common/ac_cmdbuf.c
+@@ -739,7 +739,8 @@ gfx10_init_graphics_preamble_state(const struct ac_preamble_state *state,
+    ac_pm4_set_reg(pm4, R_030A00_PA_SU_LINE_STIPPLE_VALUE, 0);
+    ac_pm4_set_reg(pm4, R_030A04_PA_SC_LINE_STIPPLE_STATE, 0);
+ 
+-   if (info->gfx_level >= GFX11) {
++   /* Required before PIXEL_PIPE_STAT_DUMP, also on the Xclipse 940 hybrid. */
++   if (info->gfx_level >= GFX11 || info->xclipse_model == AC_XCLIPSE_940) {
+       uint64_t rb_mask = BITFIELD64_MASK(info->max_render_backends);
+ 
+       ac_pm4_cmd_add(pm4, PKT3(PKT3_EVENT_WRITE, 2, 0));
+diff --git a/src/amd/common/ac_descriptors.c b/src/amd/common/ac_descriptors.c
+index 108a076..ba510f8 100644
+--- a/src/amd/common/ac_descriptors.c
++++ b/src/amd/common/ac_descriptors.c
+@@ -523,6 +523,10 @@ ac_build_gfx10_texture_descriptor(const struct radeon_info *info, const struct a
+          img_format = 133;
+       else if (state->format == PIPE_FORMAT_ASTC_4x4_SRGB)
+          img_format = 161;
++      else if (state->format == PIPE_FORMAT_ASTC_8x8)
++         img_format = 140;
++      else if (state->format == PIPE_FORMAT_ASTC_8x8_SRGB)
++         img_format = 168;
+    }
+    const struct ac_surf_nbc_view *nbc_view = state->gfx10.nbc_view;
+    uint32_t num_samples;
+diff --git a/src/amd/vulkan/meta/radv_meta_clear.c b/src/amd/vulkan/meta/radv_meta_clear.c
+index 80fe889..d9d62c2 100644
+--- a/src/amd/vulkan/meta/radv_meta_clear.c
++++ b/src/amd/vulkan/meta/radv_meta_clear.c
+@@ -1827,12 +1827,15 @@ radv_cmd_clear_image(struct radv_cmd_buffer *cmd_buffer, struct radv_image *imag
+       internal_clear_value.depthStencil = clear_value->depthStencil;
+ 
+    if (radv_xclipse_rgb8_format(pdev, format)) {
+-      format = VK_FORMAT_R8G8B8A8_UNORM;
+-      internal_clear_value.color.float32[3] = 1.0f;
++      format = radv_xclipse_rgb8_backing_format(format);
++      if (vk_format_is_int(format))
++         internal_clear_value.color.uint32[3] = 1;
++      else
++         internal_clear_value.color.float32[3] = 1.0f;
+    }
+ 
+    if (cs && vk_format_is_srgb(image->vk.format)) {
+-      format = vk_format_no_srgb(image->vk.format);
++      format = vk_format_no_srgb(format);
+ 
+       for (unsigned i = 0; i < 3; i++) {
+          internal_clear_value.color.float32[i] =
+diff --git a/src/amd/vulkan/meta/radv_meta_copy.c b/src/amd/vulkan/meta/radv_meta_copy.c
+index acf72da..2c86ae8 100644
+--- a/src/amd/vulkan/meta/radv_meta_copy.c
++++ b/src/amd/vulkan/meta/radv_meta_copy.c
+@@ -38,7 +38,7 @@ radv_blit_surf_for_image_level_layer(struct radv_image *image, VkImageLayout lay
+ {
+    VkFormat format = radv_get_aspect_format(image, subres->aspectMask);
+ 
+-   if (image->vk.format == VK_FORMAT_R8G8B8_UNORM && image->planes[0].format == VK_FORMAT_R8G8B8A8_UNORM)
++   if (radv_xclipse_rgb8_backing_format(image->vk.format) == image->planes[0].format)
+       format = image->planes[0].format;
+ 
+    if (!radv_dcc_enabled(image, subres->mipLevel) && !(radv_tc_compat_htile_enabled(image, subres->mipLevel)))
+@@ -299,7 +299,7 @@ gfx_or_compute_copy_memory_to_image(struct radv_cmd_buffer *cmd_buffer, VkAddres
+       .copy_flags = src_copy_flags,
+    };
+    if (radv_xclipse_rgb8_format(pdev, image->vk.format))
+-      buf_bsurf.format = VK_FORMAT_R8_UINT;
++      buf_bsurf.format = vk_format_for_size(radv_xclipse_rgb_component_bytes(image->vk.format));
+ 
+    if (image->vk.image_type == VK_IMAGE_TYPE_3D)
+       img_bsurf.layer = img_offset_el.z;
+@@ -547,7 +547,7 @@ compute_copy_image_to_memory(struct radv_cmd_buffer *cmd_buffer, VkAddressCopyFl
+    };
+    const bool rgb8 = radv_xclipse_rgb8_format(pdev, image->vk.format);
+    if (rgb8)
+-      buf_info.format = VK_FORMAT_R8_UINT;
++      buf_info.format = vk_format_for_size(radv_xclipse_rgb_component_bytes(image->vk.format));
+ 
+    if (image->vk.image_type == VK_IMAGE_TYPE_3D)
+       img_info.layer = img_offset_el.z;
+@@ -560,7 +560,7 @@ compute_copy_image_to_memory(struct radv_cmd_buffer *cmd_buffer, VkAddressCopyFl
+       /* Perform Blit */
+       radv_meta_image_to_buffer(cmd_buffer, &img_info, &buf_info, &img_offset_el, &img_extent_el);
+ 
+-      buf_info.offset += (uint64_t)buf_extent_el.width * buf_extent_el.height * (rgb8 ? 3 : img_info.bs);
++      buf_info.offset += (uint64_t)buf_extent_el.width * buf_extent_el.height * (rgb8 ? 3 * radv_xclipse_rgb_component_bytes(image->vk.format) : img_info.bs);
+       img_info.layer++;
+       if (image->vk.image_type == VK_IMAGE_TYPE_3D)
+          slice_3d++;
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+index a1dcc13..4418948 100644
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -16614,8 +16614,10 @@ radv_image_need_retile(const struct radv_image *image, VkImageLayout src_layout,
+       return false;
+ 
+    /* Retile DCC for present and when the image is released to compositors. */
+-   return src_layout != VK_IMAGE_LAYOUT_PRESENT_SRC_KHR &&
+-          (dst_layout == VK_IMAGE_LAYOUT_PRESENT_SRC_KHR || (dst_queue_mask & (1u << RADV_QUEUE_FOREIGN)));
++   /* Shared images stay externally readable even across SHARED -> SHARED barriers. */
++   return dst_layout == VK_IMAGE_LAYOUT_SHARED_PRESENT_KHR ||
++          (src_layout != VK_IMAGE_LAYOUT_PRESENT_SRC_KHR &&
++           (dst_layout == VK_IMAGE_LAYOUT_PRESENT_SRC_KHR || (dst_queue_mask & (1u << RADV_QUEUE_FOREIGN))));
+ }
+ 
+ /**
+diff --git a/src/amd/vulkan/radv_formats.c b/src/amd/vulkan/radv_formats.c
+index 5fecca5..385108e 100644
+--- a/src/amd/vulkan/radv_formats.c
++++ b/src/amd/vulkan/radv_formats.c
+@@ -351,7 +351,8 @@ bool
+ radv_xclipse_is_native_astc(const struct radv_physical_device *pdev, VkFormat format)
+ {
+    return pdev->xclipse_native_astc &&
+-          (format == VK_FORMAT_ASTC_4x4_UNORM_BLOCK || format == VK_FORMAT_ASTC_4x4_SRGB_BLOCK);
++          (format == VK_FORMAT_ASTC_4x4_UNORM_BLOCK || format == VK_FORMAT_ASTC_4x4_SRGB_BLOCK ||
++           format == VK_FORMAT_ASTC_8x8_UNORM_BLOCK || format == VK_FORMAT_ASTC_8x8_SRGB_BLOCK);
+ }
+ 
+ /* Same for ETC2/EAC (see ac_xclipse_etc2_img_format): 10 contiguous formats, ETC2_R8G8B8_UNORM ..
+@@ -380,11 +381,42 @@ radv_is_format_emulated(const struct radv_physical_device *pdev, VkFormat format
+    return false;
+ }
+ 
++VkFormat
++radv_xclipse_rgb8_backing_format(VkFormat format)
++{
++   /* Three-component application pixels are copied as raw bytes into four-byte backing texels.
++    * Keep channel order, numeric type and sRGB conversion; scaled image formats stay unsupported. */
++   switch (format) {
++   case VK_FORMAT_R8G8B8_UNORM: return VK_FORMAT_R8G8B8A8_UNORM;
++   case VK_FORMAT_R8G8B8_SNORM: return VK_FORMAT_R8G8B8A8_SNORM;
++   case VK_FORMAT_R8G8B8_UINT: return VK_FORMAT_R8G8B8A8_UINT;
++   case VK_FORMAT_R8G8B8_SINT: return VK_FORMAT_R8G8B8A8_SINT;
++   case VK_FORMAT_R8G8B8_SRGB: return VK_FORMAT_R8G8B8A8_SRGB;
++   case VK_FORMAT_B8G8R8_UNORM: return VK_FORMAT_B8G8R8A8_UNORM;
++   case VK_FORMAT_B8G8R8_SNORM: return VK_FORMAT_B8G8R8A8_SNORM;
++   case VK_FORMAT_B8G8R8_UINT: return VK_FORMAT_B8G8R8A8_UINT;
++   case VK_FORMAT_B8G8R8_SINT: return VK_FORMAT_B8G8R8A8_SINT;
++   case VK_FORMAT_B8G8R8_SRGB: return VK_FORMAT_B8G8R8A8_SRGB;
++   case VK_FORMAT_R16G16B16_UNORM: return VK_FORMAT_R16G16B16A16_UNORM;
++   case VK_FORMAT_R16G16B16_SNORM: return VK_FORMAT_R16G16B16A16_SNORM;
++   case VK_FORMAT_R16G16B16_UINT: return VK_FORMAT_R16G16B16A16_UINT;
++   case VK_FORMAT_R16G16B16_SINT: return VK_FORMAT_R16G16B16A16_SINT;
++   case VK_FORMAT_R16G16B16_SFLOAT: return VK_FORMAT_R16G16B16A16_SFLOAT;
++   default: return VK_FORMAT_UNDEFINED;
++   }
++}
++
++unsigned
++radv_xclipse_rgb_component_bytes(VkFormat format)
++{
++   return radv_xclipse_rgb8_backing_format(format) != VK_FORMAT_UNDEFINED ? vk_format_get_blocksize(format) / 3 : 0;
++}
++
+ bool
+ radv_xclipse_rgb8_format(const struct radv_physical_device *pdev, VkFormat format)
+ {
+    return pdev->info.xclipse_model == AC_XCLIPSE_940 && pdev->xclipse_rgb8 &&
+-          format == VK_FORMAT_R8G8B8_UNORM;
++          radv_xclipse_rgb8_backing_format(format) != VK_FORMAT_UNDEFINED;
+ }
+ 
+ static void
+@@ -397,11 +429,14 @@ radv_physical_device_get_format_properties(struct radv_physical_device *pdev, Vk
+    if (radv_xclipse_rgb8_format(pdev, format)) {
+       out_properties->linearTilingFeatures = 0;
+       out_properties->optimalTilingFeatures = VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_BIT |
+-         VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT | VK_FORMAT_FEATURE_2_TRANSFER_SRC_BIT |
+-         VK_FORMAT_FEATURE_2_TRANSFER_DST_BIT;
++         VK_FORMAT_FEATURE_2_TRANSFER_SRC_BIT | VK_FORMAT_FEATURE_2_TRANSFER_DST_BIT;
++      if (!vk_format_is_int(format) && !radv_xclipse940_no_linear_filter(pdev, format))
++         out_properties->optimalTilingFeatures |= VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT;
+       if (radv_host_image_copy_enabled(pdev))
+          out_properties->optimalTilingFeatures |= VK_FORMAT_FEATURE_2_HOST_IMAGE_TRANSFER_BIT;
+-      out_properties->bufferFeatures = VK_FORMAT_FEATURE_2_VERTEX_BUFFER_BIT;
++      out_properties->bufferFeatures = radv_is_vertex_buffer_format_supported(format) ? VK_FORMAT_FEATURE_2_VERTEX_BUFFER_BIT : 0;
++      if (vk_acceleration_struct_vtx_format_supported(format))
++         out_properties->bufferFeatures |= VK_FORMAT_FEATURE_2_ACCELERATION_STRUCTURE_VERTEX_BUFFER_BIT_KHR;
+       return;
+    }
+    /* TODO: implement some software emulation of SUBSAMPLED formats. */
+diff --git a/src/amd/vulkan/radv_formats.h b/src/amd/vulkan/radv_formats.h
+index 133b80d..8715610 100644
+--- a/src/amd/vulkan/radv_formats.h
++++ b/src/amd/vulkan/radv_formats.h
+@@ -155,6 +155,8 @@ bool radv_is_format_emulated(const struct radv_physical_device *pdev, VkFormat f
+ bool radv_xclipse_is_native_astc(const struct radv_physical_device *pdev, VkFormat format);
+ bool radv_xclipse_is_native_etc2(const struct radv_physical_device *pdev, VkFormat format);
+ bool radv_xclipse_rgb8_format(const struct radv_physical_device *pdev, VkFormat format);
++VkFormat radv_xclipse_rgb8_backing_format(VkFormat format);
++unsigned radv_xclipse_rgb_component_bytes(VkFormat format);
+ 
+ VkFormat radv_bc_emulation_format(VkFormat format);
+ VkFormat radv_bc_target_format(const struct radv_physical_device *pdev, VkFormat format, VkImageType type);
+diff --git a/src/amd/vulkan/radv_host_image_copy.c b/src/amd/vulkan/radv_host_image_copy.c
+index 7c29545..2f1cec2 100644
+--- a/src/amd/vulkan/radv_host_image_copy.c
++++ b/src/amd/vulkan/radv_host_image_copy.c
+@@ -75,7 +75,9 @@ radv_host_copy_rgb8(struct radv_device *device, struct radv_image *image, void *
+ {
+    const struct radv_physical_device *pdev = radv_device_physical(device);
+    const struct ac_surf_info info = radv_get_ac_surf_info(device, image);
+-   const uint64_t row_stride = (uint64_t)(row_length ? row_length : extent.width) * 3;
++   const unsigned component_bytes = radv_xclipse_rgb_component_bytes(image->vk.format);
++   const unsigned application_bytes = 3 * component_bytes;
++   const uint64_t row_stride = (uint64_t)(row_length ? row_length : extent.width) * application_bytes;
+    const uint64_t layer_stride = (image_height ? image_height : extent.height) * row_stride;
+    uint8_t *surface = image->bindings[0].host_ptr;
+    uint8_t *host = host_ptr;
+@@ -85,12 +87,12 @@ radv_host_copy_rgb8(struct radv_device *device, struct radv_image *image, void *
+             const uint64_t address = ac_surface_addr_from_coord(pdev->addrlib, &pdev->info,
+                &image->planes[0].surface, &info, subresource->mipLevel, offset.x + x, offset.y + y,
+                subresource->baseArrayLayer + layer, false);
+-            uint8_t *texel = host + layer * layer_stride + y * row_stride + x * 3;
++            uint8_t *texel = host + layer * layer_stride + y * row_stride + x * application_bytes;
+             if (to_image) {
+-               memcpy(surface + address, texel, 3);
+-               surface[address + 3] = 255;
++               memcpy(surface + address, texel, application_bytes);
++               memset(surface + address + application_bytes, 0xff, component_bytes);
+             } else {
+-               memcpy(texel, surface + address, 3);
++               memcpy(texel, surface + address, application_bytes);
+             }
+          }
+       }
+diff --git a/src/amd/vulkan/radv_image.c b/src/amd/vulkan/radv_image.c
+index 7e8a5e3..0514c33 100644
+--- a/src/amd/vulkan/radv_image.c
++++ b/src/amd/vulkan/radv_image.c
+@@ -587,7 +587,7 @@ static VkFormat
+ radv_image_get_plane_format(const struct radv_physical_device *pdev, const struct radv_image *image, unsigned plane)
+ {
+    if (radv_xclipse_rgb8_format(pdev, image->vk.format))
+-      return VK_FORMAT_R8G8B8A8_UNORM;
++      return radv_xclipse_rgb8_backing_format(image->vk.format);
+    if (radv_is_format_emulated(pdev, image->vk.format)) {
+       if (plane == 0)
+          return image->vk.format;
+@@ -619,6 +619,12 @@ radv_get_surface_flags(struct radv_device *device, struct radv_image *image, uns
+    is_stencil = util_format_has_stencil(desc);
+ 
+    flags = RADEON_SURF_SET(array_mode, MODE);
++#if DETECT_OS_ANDROID
++   const VkSwapchainImageCreateInfoANDROID *android_swapchain =
++      vk_find_struct_const(pCreateInfo->pNext, SWAPCHAIN_IMAGE_CREATE_INFO_ANDROID);
++   if (android_swapchain && (android_swapchain->usage & VK_SWAPCHAIN_IMAGE_USAGE_SHARED_BIT_ANDROID))
++      flags |= RADEON_SURF_SCANOUT | RADEON_SURF_DISABLE_DCC | RADEON_SURF_NO_FMASK | RADEON_SURF_NO_HTILE;
++#endif
+ 
+    switch (image->vk.image_type) {
+    case VK_IMAGE_TYPE_1D:
+@@ -1692,6 +1698,8 @@ radv_layout_is_htile_compressed(const struct radv_device *device, const struct r
+    case VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL:
+       return radv_tc_compat_htile_enabled(image, level) ||
+              (radv_htile_enabled(image, level) && queue_mask == (1u << RADV_QUEUE_GENERAL));
++   case VK_IMAGE_LAYOUT_SHARED_PRESENT_KHR:
++      return false;
+    case VK_IMAGE_LAYOUT_GENERAL:
+       /* It should be safe to enable TC-compat HTILE with
+        * VK_IMAGE_LAYOUT_GENERAL if we are not in a render loop and
+@@ -1769,7 +1777,7 @@ radv_layout_dcc_compressed(const struct radv_device *device, const struct radv_i
+ {
+    const struct radv_physical_device *pdev = radv_device_physical(device);
+ 
+-   if (!radv_dcc_enabled(image, level))
++   if (!radv_dcc_enabled(image, level) || layout == VK_IMAGE_LAYOUT_SHARED_PRESENT_KHR)
+       return false;
+ 
+    if (image->vk.tiling == VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT && queue_mask & (1u << RADV_QUEUE_FOREIGN))
+@@ -1807,7 +1815,7 @@ radv_layout_fmask_compression(const struct radv_device *device, const struct rad
+    if (!radv_image_has_fmask(image))
+       return RADV_FMASK_COMPRESSION_NONE;
+ 
+-   if (layout == VK_IMAGE_LAYOUT_GENERAL)
++   if (layout == VK_IMAGE_LAYOUT_GENERAL || layout == VK_IMAGE_LAYOUT_SHARED_PRESENT_KHR)
+       return RADV_FMASK_COMPRESSION_NONE;
+ 
+    /* Don't compress compute transfer dst because image stores ignore FMASK and it needs to be
+@@ -1863,7 +1871,7 @@ radv_CreateImage(VkDevice _device, const VkImageCreateInfo *pCreateInfo, const V
+ #if DETECT_OS_ANDROID
+    const VkNativeBufferANDROID *gralloc_info = vk_find_struct_const(pCreateInfo->pNext, NATIVE_BUFFER_ANDROID);
+ 
+-   if (gralloc_info && pCreateInfo->format == VK_FORMAT_R8G8B8_UNORM) {
++   if (gralloc_info && radv_xclipse_rgb8_backing_format(pCreateInfo->format) != VK_FORMAT_UNDEFINED) {
+       VK_FROM_HANDLE(radv_device, device, _device);
+       if (radv_xclipse_rgb8_format(radv_device_physical(device), pCreateInfo->format))
+          return vk_error(device, VK_ERROR_FORMAT_NOT_SUPPORTED);
+diff --git a/src/amd/vulkan/radv_image_view.c b/src/amd/vulkan/radv_image_view.c
+index 2c5bbeb..7e02686 100644
+--- a/src/amd/vulkan/radv_image_view.c
++++ b/src/amd/vulkan/radv_image_view.c
+@@ -119,12 +119,17 @@ radv_make_texture_descriptor(struct radv_device *device, struct radv_image *imag
+    } else if (image->vk.format == VK_FORMAT_ETC2_R8G8B8_SRGB_BLOCK && format == PIPE_FORMAT_R8G8B8A8_SRGB) {
+       format = PIPE_FORMAT_R8G8B8X8_SRGB;
+    }
+-   if (radv_xclipse_rgb8_format(pdev, image->vk.format) && format == PIPE_FORMAT_R8G8B8A8_UNORM)
+-      format = PIPE_FORMAT_R8G8B8X8_UNORM;
+ 
+    desc = util_format_description(format);
+ 
+    radv_compose_swizzle(desc, mapping, swizzle);
++   /* Preserve numeric type and requested component mapping; logical RGB alpha is always one.
++    * Internal raw views also retain their own format, so transfers never normalize their bits. */
++   if (radv_xclipse_rgb8_format(pdev, image->vk.format)) {
++      for (unsigned c = 0; c < 4; ++c)
++         if (swizzle[c] == PIPE_SWIZZLE_W)
++            swizzle[c] = PIPE_SWIZZLE_1;
++   }
+ 
+    /* GFX6-8 supports 2D views of 3D images with 2D array. */
+    if (pdev->info.gfx_level >= GFX9 && create_2d_view_of_3d) {
+@@ -584,8 +589,8 @@ radv_image_view_init(struct radv_image_view *iview, struct radv_device *device,
+    iview->nbc_view.valid = false;
+ 
+    if (radv_xclipse_rgb8_format(pdev, iview->vk.format)) {
+-      iview->vk.format = VK_FORMAT_R8G8B8A8_UNORM;
+-      iview->vk.view_format = VK_FORMAT_R8G8B8A8_UNORM;
++      iview->vk.format = radv_xclipse_rgb8_backing_format(iview->vk.format);
++      iview->vk.view_format = iview->vk.format;
+    }
+ 
+    if (pCreateInfo->flags & VK_IMAGE_VIEW_CREATE_DRIVER_INTERNAL_BIT_MESA) {
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index be31e8f..b9decb4 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -25,6 +25,9 @@
+ #endif
+ 
+ #include "vk_drm_syncobj.h"
++#if DETECT_OS_ANDROID
++#include "vk_android.h"
++#endif
+ #include "vk_log.h"
+ #include "vk_shader_module.h"
+ 
+@@ -2404,6 +2407,11 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
+       copy_memory_indirect_queues |= VK_QUEUE_COMPUTE_BIT;
+ 
+    pdev->vk.properties = (struct vk_properties){
++#if DETECT_OS_ANDROID && ANDROID_API_LEVEL >= 33
++      .sharedImage = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
++                     debug_get_bool_option("RADV_XCLIPSE_SHARED_PRESENT", true) &&
++                     vk_android_get_front_buffer_usage() != 0,
++#endif
+       .quasarAbiVersion = radv_quasar_extensions_enabled(pdev) ? 1 : 0,
+       .quasarMaxSessions = 16,
+       .quasarMaxFramesPerSession = 64,
+@@ -3437,7 +3445,7 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
+       const char *bc7 = getenv("RADV_XCLIPSE_BC7_ASTC");
+       const char *memory_trace = getenv("RADV_XCLIPSE_MEMORY_TRACE");
+       const char *native = getenv("RADV_XCLIPSE_NATIVE_ASTC");
+-      pdev->xclipse_bc_astc = !astc || !strcmp(astc, "1");
++      pdev->xclipse_bc_astc = astc && !strcmp(astc, "1");
+       pdev->xclipse_bc7_astc = bc7 ? !strcmp(bc7, "1") : pdev->xclipse_bc_astc;
+ #if DETECT_OS_ANDROID
+       pdev->xclipse_memory_trace_fd = -1;
+@@ -3451,7 +3459,7 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
+          }
+       }
+ #endif
+-      pdev->xclipse_native_astc = pdev->xclipse_bc_astc || pdev->xclipse_bc7_astc || (native && !strcmp(native, "1"));
++      pdev->xclipse_native_astc = native ? !strcmp(native, "1") : true;
+       pdev->info.xclipse_astc_4x4 = pdev->xclipse_native_astc;
+    }
+ 
+diff --git a/src/amd/vulkan/radv_query.c b/src/amd/vulkan/radv_query.c
+index a0a4a20..05c859f 100644
+--- a/src/amd/vulkan/radv_query.c
++++ b/src/amd/vulkan/radv_query.c
+@@ -106,7 +106,8 @@ radv_emit_event_write(const struct radeon_info *info, struct radv_cmd_stream *cs
+          radeon_emit(PKT3(PKT3_EVENT_WRITE_ZPASS, 1, 0));
+       } else {
+          radeon_emit(PKT3(PKT3_EVENT_WRITE, 2, 0));
+-         if (info->gfx_level >= GFX11) {
++         /* Xclipse 940 uses configurable pixel-pipe counters despite its GFX10.3 register layout. */
++         if (info->gfx_level >= GFX11 || info->xclipse_model == AC_XCLIPSE_940) {
+             radeon_emit(EVENT_TYPE(V_028A90_PIXEL_PIPE_STAT_DUMP) | EVENT_INDEX(1));
+          } else {
+             radeon_emit(EVENT_TYPE(V_028A90_ZPASS_DONE) | EVENT_INDEX(1));
+diff --git a/src/vulkan/runtime/vk_android.c b/src/vulkan/runtime/vk_android.c
+index ca46ee1..608377e 100644
+--- a/src/vulkan/runtime/vk_android.c
++++ b/src/vulkan/runtime/vk_android.c
+@@ -574,11 +574,6 @@ vk_common_QueueSignalReleaseImageANDROID(VkQueue _queue,
+    struct vk_device *device = queue->base.device;
+    VkResult result;
+ 
+-   if (waitSemaphoreCount == 0) {
+-      *pNativeFenceFd = -1;
+-      return VK_SUCCESS;
+-   }
+-
+    result = vk_anb_semaphore_init_once(queue, device);
+    if (result != VK_SUCCESS)
+       return result;
+@@ -598,7 +593,9 @@ vk_common_QueueSignalReleaseImageANDROID(VkQueue _queue,
+       /* see wsi_common_queue_present for the rationale */
+       .stageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT,
+    };
+-   if (device->copy_sync_payloads != NULL) {
++   /* A zero-wait release must also include prior queue work. Copying zero payloads
++    * would signal immediately; the empty submit instead follows the queue's last fence. */
++   if (waitSemaphoreCount > 0 && device->copy_sync_payloads != NULL) {
+       result = vk_device_copy_semaphore_payloads(
+          device, waitSemaphoreCount, wait_infos, 1, &signal_info, 0, NULL);
+    } else {
+@@ -634,9 +631,19 @@ vk_android_get_front_buffer_usage(void)
+    if (gralloc) {
+       uint64_t usage = 0;
+       int ret = u_gralloc_get_front_rendering_usage(gralloc, &usage);
+-      if (!ret)
++      if (!ret && usage)
+          return usage;
+    }
++#if ANDROID_API_LEVEL >= 33
++   const AHardwareBuffer_Desc front = {
++      .width = 64, .height = 64, .layers = 1,
++      .format = AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM,
++      .usage = AHARDWAREBUFFER_USAGE_GPU_FRAMEBUFFER | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE |
++               AHARDWAREBUFFER_USAGE_COMPOSER_OVERLAY | AHARDWAREBUFFER_USAGE_FRONT_BUFFER,
++   };
++   if (AHardwareBuffer_isSupported(&front) > 0)
++      return AHARDWAREBUFFER_USAGE_FRONT_BUFFER;
++#endif
+    return 0;
+ }
+ 
+@@ -659,8 +666,12 @@ vk_common_GetSwapchainGrallocUsage2ANDROID(
+       *grallocConsumerUsage |= GRALLOC1_CONSUMER_USAGE_GPU_TEXTURE;
+ 
+    /* for front buffer rendering */
+-   if (swapchainImageUsage & VK_SWAPCHAIN_IMAGE_USAGE_SHARED_BIT_ANDROID)
+-      *grallocProducerUsage |= vk_android_get_front_buffer_usage();
++   if (swapchainImageUsage & VK_SWAPCHAIN_IMAGE_USAGE_SHARED_BIT_ANDROID) {
++      uint64_t front_usage = vk_android_get_front_buffer_usage();
++      if (!front_usage)
++         return VK_ERROR_FORMAT_NOT_SUPPORTED;
++      *grallocProducerUsage |= front_usage;
++   }
+ 
+    return VK_SUCCESS;
+ }
+diff --git a/src/vulkan/runtime/vk_drm_syncobj.c b/src/vulkan/runtime/vk_drm_syncobj.c
+index 823aaff..4993000 100644
+--- a/src/vulkan/runtime/vk_drm_syncobj.c
++++ b/src/vulkan/runtime/vk_drm_syncobj.c
+@@ -435,8 +435,23 @@ vk_drm_syncobj_export_sync_file(struct vk_device *device,
+     * timeout fail the export instead of exporting anyway. */
+    {
+       uint64_t abs_timeout_ns = os_time_get_absolute_timeout(5ull * 1000 * 1000 * 1000 /* 5s */);
+-      int werr = device->sync->wait(device->sync, &sobj->syncobj, 1, abs_timeout_ns,
+-                                    DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
++      /* WAIT_FOR_SUBMIT alone also waits for completion, serializing Android presentation.
++       * Materialization is enough for a safe export; preserve the old completion wait only
++       * when the provider/kernel cannot wait for availability. Never export after a timeout. */
++      int werr;
++      if (device->sync->timeline_wait) {
++         uint64_t point = 0;
++         errno = 0;
++         werr = device->sync->timeline_wait(device->sync, &sobj->syncobj, &point, 1, abs_timeout_ns,
++                     DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT | DRM_SYNCOBJ_WAIT_FLAGS_WAIT_AVAILABLE, NULL);
++         if (werr == -EINVAL || werr == -EOPNOTSUPP ||
++             (werr == -1 && (errno == EINVAL || errno == EOPNOTSUPP)))
++            werr = device->sync->wait(device->sync, &sobj->syncobj, 1, abs_timeout_ns,
++                                      DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
++      } else {
++         werr = device->sync->wait(device->sync, &sobj->syncobj, 1, abs_timeout_ns,
++                                   DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
++      }
+       if (werr) {
+          return vk_errorf(device, VK_ERROR_UNKNOWN,
+                           "sync_file export refused: fence not materialized after 5s "

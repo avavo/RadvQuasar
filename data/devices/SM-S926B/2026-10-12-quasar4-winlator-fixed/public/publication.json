@@ -1,0 +1,11 @@
+{
+  "policy": "Separate sanitized derivatives; raw laboratory artifacts remain local",
+  "session": "2026-10-12-quasar4-winlator-fixed",
+  "entries": [
+    {
+      "path": "validation.json",
+      "original_sha256": "dd8743d21707c84c2c2c1b6fe54f6ac9ce8ae3dc990ce2856abd54e2aee11eea",
+      "derivative_sha256": "32801be800dfeaf1aed4504181f92508d3d52edcbccaeb8ff1ef5841fe9c8fe9"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "exit_code": 0,
+  "counters_stable": true,
+  "driver_sha256": "c7b3c3f343d64683c2df4117675735e0995538be6507f4975dc875e71091a33f",
+  "expected_device_type": 1,
+  "counters_before": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "_publication": {
+    "original_sha256": "9179498156342850fa615b1d848a7320a4d7e435c1757b7bb848dcd267740b29",
+    "original_local_name": "candidate.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

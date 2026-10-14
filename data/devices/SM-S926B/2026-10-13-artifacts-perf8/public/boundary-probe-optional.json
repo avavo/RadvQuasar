@@ -1,0 +1,38 @@
+{
+  "utc": "2026-10-13T23:39:39.908974+00:00",
+  "command": [
+    "./optional-raster-probe",
+    "/data/user/0/com.winlator.vanilla/files/quasar-lab/artifacts8-20261013/vulkan.boundary-probe.so",
+    "."
+  ],
+  "diagnostic_environment": {},
+  "exit_code": 0,
+  "counters_before": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_stable": true,
+  "driver_sha256": "7ea806c92830eba5208575aac084482288db570bca6d4184f74e7abcade0ab45",
+  "_publication": {
+    "original_sha256": "2822ea7ea4b68b800ed6f9a5482ed32348dbde7eacc627ab07c36e3f553d684b",
+    "original_local_name": "boundary-probe-optional.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar P2 P3 MAGELLAN",
+  "description": "Xclipse 940: import P010 AHB em layouts verificaveis com acesso CPU, correcao de flags linear 10/12 bits, P0/P1 preservado. PVRTC nao habilitado no ICD; conversor separado. CTS/jogos pendentes.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.6-format-p23-20261012",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

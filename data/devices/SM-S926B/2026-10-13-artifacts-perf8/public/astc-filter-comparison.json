@@ -1,0 +1,678 @@
+{
+  "reported_data": [
+    {
+      "texture": "sponza_fabric_diff",
+      "mode": "bilinear",
+      "mips": [
+        {
+          "mip": 0,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 1,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 2,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 3,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 4,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 5,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 6,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 7,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 8,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 9,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 10,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        }
+      ]
+    },
+    {
+      "texture": "sponza_fabric_diff",
+      "mode": "linear",
+      "mips": [
+        {
+          "mip": 0,
+          "max": 27,
+          "mean": 0.99169921875,
+          "over_3": 1001,
+          "over_16": 9
+        },
+        {
+          "mip": 1,
+          "max": 18,
+          "mean": 0.5853271484375,
+          "over_3": 482,
+          "over_16": 2
+        },
+        {
+          "mip": 2,
+          "max": 11,
+          "mean": 0.251708984375,
+          "over_3": 234,
+          "over_16": 0
+        },
+        {
+          "mip": 3,
+          "max": 9,
+          "mean": 0.2159423828125,
+          "over_3": 168,
+          "over_16": 0
+        },
+        {
+          "mip": 4,
+          "max": 13,
+          "mean": 0.207275390625,
+          "over_3": 127,
+          "over_16": 0
+        },
+        {
+          "mip": 5,
+          "max": 9,
+          "mean": 0.261962890625,
+          "over_3": 181,
+          "over_16": 0
+        },
+        {
+          "mip": 6,
+          "max": 7,
+          "mean": 0.3424072265625,
+          "over_3": 335,
+          "over_16": 0
+        },
+        {
+          "mip": 7,
+          "max": 6,
+          "mean": 0.33074951171875,
+          "over_3": 130,
+          "over_16": 0
+        },
+        {
+          "mip": 8,
+          "max": 4,
+          "mean": 0.65667724609375,
+          "over_3": 79,
+          "over_16": 0
+        },
+        {
+          "mip": 9,
+          "max": 3,
+          "mean": 0.6964111328125,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 10,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        }
+      ]
+    },
+    {
+      "texture": "sponza_fabric_diff",
+      "mode": "implicit",
+      "mips": [
+        {
+          "mip": 0,
+          "max": 10,
+          "mean": 0.1632080078125,
+          "over_3": 63,
+          "over_16": 0
+        },
+        {
+          "mip": 1,
+          "max": 10,
+          "mean": 0.1632080078125,
+          "over_3": 63,
+          "over_16": 0
+        },
+        {
+          "mip": 2,
+          "max": 10,
+          "mean": 0.1632080078125,
+          "over_3": 63,
+          "over_16": 0
+        },
+        {
+          "mip": 3,
+          "max": 10,
+          "mean": 0.1632080078125,
+          "over_3": 63,
+          "over_16": 0
+        },
+        {
+          "mip": 4,
+          "max": 10,
+          "mean": 0.1632080078125,
+          "over_3": 63,
+          "over_16": 0
+        },
+        {
+          "mip": 5,
+          "max": 10,
+          "mean": 0.1632080078125,
+          "over_3": 63,
+          "over_16": 0
+        },
+        {
+          "mip": 6,
+          "max": 10,
+          "mean": 0.1632080078125,
+          "over_3": 63,
+          "over_16": 0
+        },
+        {
+          "mip": 7,
+          "max": 10,
+          "mean": 0.1632080078125,
+          "over_3": 63,
+          "over_16": 0
+        },
+        {
+          "mip": 8,
+          "max": 10,
+          "mean": 0.1632080078125,
+          "over_3": 63,
+          "over_16": 0
+        },
+        {
+          "mip": 9,
+          "max": 10,
+          "mean": 0.1632080078125,
+          "over_3": 63,
+          "over_16": 0
+        },
+        {
+          "mip": 10,
+          "max": 10,
+          "mean": 0.1632080078125,
+          "over_3": 63,
+          "over_16": 0
+        }
+      ]
+    },
+    {
+      "texture": "sponza_fabric_diff",
+      "mode": "aniso",
+      "mips": [
+        {
+          "mip": 0,
+          "max": 2,
+          "mean": 0.02490234375,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 1,
+          "max": 2,
+          "mean": 0.02490234375,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 2,
+          "max": 2,
+          "mean": 0.02490234375,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 3,
+          "max": 2,
+          "mean": 0.02490234375,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 4,
+          "max": 2,
+          "mean": 0.02490234375,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 5,
+          "max": 2,
+          "mean": 0.02490234375,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 6,
+          "max": 2,
+          "mean": 0.02490234375,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 7,
+          "max": 2,
+          "mean": 0.02490234375,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 8,
+          "max": 2,
+          "mean": 0.02490234375,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 9,
+          "max": 2,
+          "mean": 0.02490234375,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 10,
+          "max": 2,
+          "mean": 0.02490234375,
+          "over_3": 0,
+          "over_16": 0
+        }
+      ]
+    },
+    {
+      "texture": "vase_plant",
+      "mode": "bilinear",
+      "mips": [
+        {
+          "mip": 0,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 1,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 2,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 3,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 4,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 5,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 6,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 7,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 8,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 9,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 10,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        }
+      ]
+    },
+    {
+      "texture": "vase_plant",
+      "mode": "linear",
+      "mips": [
+        {
+          "mip": 0,
+          "max": 29,
+          "mean": 0.393798828125,
+          "over_3": 401,
+          "over_16": 13
+        },
+        {
+          "mip": 1,
+          "max": 24,
+          "mean": 0.540283203125,
+          "over_3": 567,
+          "over_16": 24
+        },
+        {
+          "mip": 2,
+          "max": 35,
+          "mean": 0.73370361328125,
+          "over_3": 783,
+          "over_16": 41
+        },
+        {
+          "mip": 3,
+          "max": 39,
+          "mean": 0.98834228515625,
+          "over_3": 1103,
+          "over_16": 28
+        },
+        {
+          "mip": 4,
+          "max": 26,
+          "mean": 1.289794921875,
+          "over_3": 1512,
+          "over_16": 26
+        },
+        {
+          "mip": 5,
+          "max": 31,
+          "mean": 1.72247314453125,
+          "over_3": 2245,
+          "over_16": 84
+        },
+        {
+          "mip": 6,
+          "max": 29,
+          "mean": 2.11236572265625,
+          "over_3": 3289,
+          "over_16": 40
+        },
+        {
+          "mip": 7,
+          "max": 15,
+          "mean": 1.39691162109375,
+          "over_3": 1675,
+          "over_16": 0
+        },
+        {
+          "mip": 8,
+          "max": 28,
+          "mean": 2.718505859375,
+          "over_3": 3497,
+          "over_16": 436
+        },
+        {
+          "mip": 9,
+          "max": 18,
+          "mean": 2.94097900390625,
+          "over_3": 3547,
+          "over_16": 306
+        },
+        {
+          "mip": 10,
+          "max": 0,
+          "mean": 0.0,
+          "over_3": 0,
+          "over_16": 0
+        }
+      ]
+    },
+    {
+      "texture": "vase_plant",
+      "mode": "implicit",
+      "mips": [
+        {
+          "mip": 0,
+          "max": 21,
+          "mean": 1.0269775390625,
+          "over_3": 959,
+          "over_16": 7
+        },
+        {
+          "mip": 1,
+          "max": 21,
+          "mean": 1.0269775390625,
+          "over_3": 959,
+          "over_16": 7
+        },
+        {
+          "mip": 2,
+          "max": 21,
+          "mean": 1.0269775390625,
+          "over_3": 959,
+          "over_16": 7
+        },
+        {
+          "mip": 3,
+          "max": 21,
+          "mean": 1.0269775390625,
+          "over_3": 959,
+          "over_16": 7
+        },
+        {
+          "mip": 4,
+          "max": 21,
+          "mean": 1.0269775390625,
+          "over_3": 959,
+          "over_16": 7
+        },
+        {
+          "mip": 5,
+          "max": 21,
+          "mean": 1.0269775390625,
+          "over_3": 959,
+          "over_16": 7
+        },
+        {
+          "mip": 6,
+          "max": 21,
+          "mean": 1.0269775390625,
+          "over_3": 959,
+          "over_16": 7
+        },
+        {
+          "mip": 7,
+          "max": 21,
+          "mean": 1.0269775390625,
+          "over_3": 959,
+          "over_16": 7
+        },
+        {
+          "mip": 8,
+          "max": 21,
+          "mean": 1.0269775390625,
+          "over_3": 959,
+          "over_16": 7
+        },
+        {
+          "mip": 9,
+          "max": 21,
+          "mean": 1.0269775390625,
+          "over_3": 959,
+          "over_16": 7
+        },
+        {
+          "mip": 10,
+          "max": 21,
+          "mean": 1.0269775390625,
+          "over_3": 959,
+          "over_16": 7
+        }
+      ]
+    },
+    {
+      "texture": "vase_plant",
+      "mode": "aniso",
+      "mips": [
+        {
+          "mip": 0,
+          "max": 3,
+          "mean": 0.16424560546875,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 1,
+          "max": 3,
+          "mean": 0.16424560546875,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 2,
+          "max": 3,
+          "mean": 0.16424560546875,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 3,
+          "max": 3,
+          "mean": 0.16424560546875,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 4,
+          "max": 3,
+          "mean": 0.16424560546875,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 5,
+          "max": 3,
+          "mean": 0.16424560546875,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 6,
+          "max": 3,
+          "mean": 0.16424560546875,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 7,
+          "max": 3,
+          "mean": 0.16424560546875,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 8,
+          "max": 3,
+          "mean": 0.16424560546875,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 9,
+          "max": 3,
+          "mean": 0.16424560546875,
+          "over_3": 0,
+          "over_16": 0
+        },
+        {
+          "mip": 10,
+          "max": 3,
+          "mean": 0.16424560546875,
+          "over_3": 0,
+          "over_16": 0
+        }
+      ]
+    }
+  ],
+  "_publication": {
+    "original_sha256": "8725f34cd0522d25911d35b4aa308fc27ee6ea8a117168bc7df15d6e0593026a",
+    "original_local_name": "astc-filter-comparison.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

@@ -1,0 +1,974 @@
+{
+  "reported_data": [
+    {
+      "vk_format": 11,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 12,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 18,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 19,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 23,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "70368744230913",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 24,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 25,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 26,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 27,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 28,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 29,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "0",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "0",
+        "supported": false
+      }
+    },
+    {
+      "vk_format": 30,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 31,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 32,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 33,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 34,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 35,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 36,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "0",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "0",
+        "supported": false
+      }
+    },
+    {
+      "vk_format": 39,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 40,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 46,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 47,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 53,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 54,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 59,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451008",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451008",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 60,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 61,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451008",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451008",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 63,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451008",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451008",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 65,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451008",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451008",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 66,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 67,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451008",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451008",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 69,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451008",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451008",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 72,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 73,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 79,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 80,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 84,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 85,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 86,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 87,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 88,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 89,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 90,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "536870976",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "536870976",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 93,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 94,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451024",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 104,
+      "before": {
+        "linearTilingFeatures": "576531121047650305",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451032",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "576531121047650305",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451032",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 105,
+      "before": {
+        "linearTilingFeatures": "576531121047650305",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6442451032",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "576531121047650305",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6442451032",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 106,
+      "before": {
+        "linearTilingFeatures": "576531121047650305",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "6979321944",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "576531121047650305",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "6979321944",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 113,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 114,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 115,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 116,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 117,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 118,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 119,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 120,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 121,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "64",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "64",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 124,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "599049127774506497",
+        "bufferFeatures": "0",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "599049127774506497",
+        "bufferFeatures": "0",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 125,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "0",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "0",
+        "supported": false
+      }
+    },
+    {
+      "vk_format": 126,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "599049127774506497",
+        "bufferFeatures": "0",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "599049127774506497",
+        "bufferFeatures": "0",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 127,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "599049119184571905",
+        "bufferFeatures": "0",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "599049119184571905",
+        "bufferFeatures": "0",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 128,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "599049127774504449",
+        "bufferFeatures": "0",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "599049127774504449",
+        "bufferFeatures": "0",
+        "supported": true
+      }
+    },
+    {
+      "vk_format": 129,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "576460752303423488",
+        "bufferFeatures": "0",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "0",
+        "bufferFeatures": "0",
+        "supported": false
+      }
+    },
+    {
+      "vk_format": 130,
+      "before": {
+        "linearTilingFeatures": "576460752303423488",
+        "optimalTilingFeatures": "599049127774504449",
+        "bufferFeatures": "0",
+        "supported": true
+      },
+      "after": {
+        "linearTilingFeatures": "0",
+        "optimalTilingFeatures": "599049127774504449",
+        "bufferFeatures": "0",
+        "supported": true
+      }
+    }
+  ],
+  "_publication": {
+    "original_sha256": "adfe494c0d25afcd6d0c9723d7dfe4e022327f234dc311a1e324b347c4dfc7cc",
+    "original_local_name": "format-delta.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

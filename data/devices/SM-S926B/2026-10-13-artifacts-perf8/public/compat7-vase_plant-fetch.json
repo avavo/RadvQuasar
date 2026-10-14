@@ -1,0 +1,41 @@
+{
+  "utc": "2026-10-13T23:27:59.274168+00:00",
+  "command": [
+    "./astc-ktx-probe8",
+    "/data/user/0/com.winlator.vanilla/files/quasar-lab/compat6-20261013/vulkan.compat7.so",
+    ".",
+    "vase_plant.ktx",
+    "unused",
+    "srgb",
+    "fetch-hash"
+  ],
+  "exit_code": 0,
+  "counters_before": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_stable": true,
+  "driver_sha256": "8065addcdd0fd3df1f4c19da4fff1bb8b1cdfe37958f7ec9961597c0cac35fd4",
+  "_publication": {
+    "original_sha256": "21515b104bb2bac58eb25830d4b9201eac7def66d351d6a709494f43d1c9e6af",
+    "original_local_name": "compat7-vase_plant-fetch.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

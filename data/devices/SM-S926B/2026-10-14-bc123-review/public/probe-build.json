@@ -1,0 +1,130 @@
+{
+  "target": "aarch64-linux-android34",
+  "flags": [
+    "-std=c11",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-DHAVE_PTHREAD",
+    "-DHAVE_STRUCT_TIMESPEC",
+    "-DHAVE_ENDIAN_H",
+    "-DHAVE___BUILTIN_CLZ",
+    "-DHAVE___BUILTIN_CLZLL",
+    "-DHAVE___BUILTIN_CTZ",
+    "-DHAVE___BUILTIN_UNREACHABLE",
+    "-IC:\\Users\\usuario\\AppData\\Local\\Temp\\quasar-external-refs\\mesa263-quasar4-parity-20261014\\include",
+    "-IC:\\Users\\usuario\\AppData\\Local\\Temp\\quasar-external-refs\\mesa263-quasar4-parity-20261014\\src"
+  ],
+  "compiler": "Android (13989888, based on r563880c) clang version 21.0.0 (https://android.googlesource.com/toolchain/llvm-project 5e96669f06077099aa41290cdb4c5e6fa0f59349)\r\nTarget: aarch64-unknown-linux-android34\r\nThread model: posix\r\nInstalledDir: C:/Users/usuario/android-ndk-r29/toolchains/llvm/prebuilt/windows-x86_64/bin",
+  "inputs": [
+    {
+      "path": "C:\\Users\\usuario\\Documents\\ChatGPT\\quasar\\quasar\\scripts\\build-bcn-pattern-probe.ps1",
+      "sha256": "8c7421844d05caf48c7e278b7f4131d8ccb6b1e095a60ba00f61a531b9f4b442"
+    },
+    {
+      "path": "C:\\Users\\usuario\\Documents\\ChatGPT\\quasar\\quasar\\tools\\vk-bcn-pattern-probe.c",
+      "sha256": "ebcfd5a39c8f6646dd463ecca76a6b2485f14829de8871aadf898a3ea50aae61"
+    },
+    {
+      "path": "C:\\Users\\usuario\\Documents\\ChatGPT\\quasar\\quasar\\tools\\vk-scenes.c",
+      "sha256": "15f843f815d7d7bdd067214069c5032ab56336d829a18d81c97c83274ed6481f"
+    },
+    {
+      "path": "C:\\Users\\usuario\\Documents\\ChatGPT\\quasar\\quasar\\tools\\vk-async-upload.inc",
+      "sha256": "518d520009096f8abe92b2ba67ba8b5c847d544ba65596842b7a7038165aec59"
+    },
+    {
+      "path": "C:\\Users\\usuario\\Documents\\ChatGPT\\quasar\\quasar\\tools\\vk-bcn-state.inc",
+      "sha256": "37812282eca54cb5536bdff3e7102c8ae5294316fe7df9a69b63eb639c3e2ca8"
+    },
+    {
+      "path": "C:\\Users\\usuario\\Documents\\ChatGPT\\quasar\\quasar\\tools\\vk-bcn-bench.inc",
+      "sha256": "eeaf1e02120e47184ab6d499028d29849025c08d84a92f8da6ab9e747fef3b87"
+    },
+    {
+      "path": "C:\\Users\\usuario\\Documents\\ChatGPT\\quasar\\quasar\\tests\\graphics\\scenes\\bcn-state.comp",
+      "sha256": "bce0c1410a9ab6270f3b4f76dba82a06648e7c89874ebac0aa735dc9f4e4367d"
+    },
+    {
+      "path": "C:\\Users\\usuario\\Documents\\ChatGPT\\quasar\\quasar\\tests\\graphics\\scenes\\bcn-array.frag",
+      "sha256": "742fc7b3ef7d068a32ed9b5b9cc7eee515dcf15aa943e6102fe86c8a6f23be40"
+    },
+    {
+      "path": "C:\\Users\\usuario\\Documents\\ChatGPT\\quasar\\quasar\\tests\\graphics\\scenes\\bcn-volume.frag",
+      "sha256": "3ca8225e993ad8d2af36c6060c13b64697c0f18fbf8cfa1d78a179ec06c5371d"
+    },
+    {
+      "path": "C:\\Users\\usuario\\Documents\\ChatGPT\\quasar\\quasar\\tools\\vk-image-memory-probe.c",
+      "sha256": "a6860bb660dbf1fdb883744499b17eaaa50f1ae9c479c657bf1d6688b185de15"
+    },
+    {
+      "path": "C:\\Users\\usuario\\Documents\\ChatGPT\\quasar\\quasar\\tests\\graphics\\scenes\\fstri.vert",
+      "sha256": "e7c8d9d5235dde8687ab71c91489b24994858e60adf2b5b2a11eaf944c2c94b5"
+    },
+    {
+      "path": "C:\\Users\\usuario\\Documents\\ChatGPT\\quasar\\quasar\\tests\\graphics\\scenes\\tex.frag",
+      "sha256": "18eaa31ba68c847709a22b003c36b398a85f669d291de46dbc36852ce524d7d2"
+    },
+    {
+      "path": "C:\\Users\\usuario\\Documents\\ChatGPT\\quasar\\quasar\\tests\\graphics\\scenes\\tex-material.frag",
+      "sha256": "3ff6a856a276a8abe9009be3341c21822efe1c90a996173500cb9e0fd96b9c34"
+    },
+    {
+      "path": "C:\\Users\\usuario\\AppData\\Local\\Temp\\quasar-external-refs\\mesa263-quasar4-parity-20261014\\src\\util\\format\\texcompress_bptc_tmp.h",
+      "sha256": "1aa4825a3017e19fd8c7c309250ff86f460e13689031e001c2ff6690b399999a"
+    },
+    {
+      "path": "C:\\Users\\usuario\\AppData\\Local\\Temp\\quasar-external-refs\\mesa263-quasar4-parity-20261014\\include\\vulkan\\vulkan_core.h",
+      "sha256": "e6bcf85d38b659bff27d50653d141a925c8df73da8cb578a37d5e9929c98c3c2"
+    },
+    {
+      "path": "C:\\Users\\usuario\\android-ndk-r29\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang.exe",
+      "sha256": "f2e1b93d9dd27b847773e7de61b00f1b49ae27eb20ba434297cc020f768a1dfb"
+    },
+    {
+      "path": "C:\\Users\\usuario\\tools\\glslang-16.6.0\\bin\\glslangValidator.exe",
+      "sha256": "9643709c02c83e26773f96b6a87f197ab2e84f78be0879ad8fb3619418b5d9ad"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "vk-bcn-pattern-probe",
+      "sha256": "abd151a6c3db9b439b3b471e64860a0d9b7e3bcaa5211b8285cf392c7f22becc"
+    },
+    {
+      "name": "fstri.vert.spv",
+      "sha256": "78476f3d36e4cb3a1d456d3d556e3b1687fbdf814cd4b8c9d83ae6049d6d8d8a"
+    },
+    {
+      "name": "tex.frag.spv",
+      "sha256": "5b486520b917ea2fdbbadb0fcf623789479a2eb6b2302ce292e2e6301e72f1bb"
+    },
+    {
+      "name": "tex-material.frag.spv",
+      "sha256": "129adcfd10eaf8dc6c5d11a7e389d0c8540dd36d997bb8a177f4954b93a0aa94"
+    },
+    {
+      "name": "bcn-state.comp.spv",
+      "sha256": "9c943e2e1c9e4e9ae9d1e738d21ade91fc6817b83f2751c951b30fd4e88a1e80"
+    },
+    {
+      "name": "bcn-array.frag.spv",
+      "sha256": "79af128e80887b5539b68f1278ed2e6a51030cfa334c009d22bb13e4fec9c403"
+    },
+    {
+      "name": "bcn-volume.frag.spv",
+      "sha256": "5e1124e87f8191db23d6a969b192194392050b02fe13643afd1cd817a3351372"
+    }
+  ],
+  "_publication": {
+    "original_sha256": "7d1f81895741bbb39b33c7ddc55c83d8a6d5ae68fdd1440bac58004f008ac645",
+    "original_local_name": "probe-build.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

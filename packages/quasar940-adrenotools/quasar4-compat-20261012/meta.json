@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 4 + RGB8 P010 compat",
+  "description": "Xclipse 940: four private QUASAR ABI v1 extensions, RGB8 sampled/transfer fallback, selected Samsung P010 AHB layouts, honest 10/12-bit filtering. Combined candidate: build/host checks passed; device retest pending. PVRTC conversion is external.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.6-quasar4-compat-20261012",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

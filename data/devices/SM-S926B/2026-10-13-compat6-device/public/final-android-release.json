@@ -1,0 +1,37 @@
+{
+  "utc": "2026-10-13T23:00:25.568767+00:00",
+  "command": [
+    "./android-release-probe",
+    "/data/user/0/com.winlator.vanilla/files/quasar-lab/compat6-20261013/vulkan.compat6-r2.so",
+    "."
+  ],
+  "exit_code": 0,
+  "counters_before": {
+    "GHG_S": 2,
+    "GPF_S": 0,
+    "GTO_S": 2,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 2,
+    "GPF_S": 0,
+    "GTO_S": 2,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_stable": true,
+  "driver_sha256": "ff2d1710052fbab7f853ee79bc4856137cd5159e2840c609b9d4f1826c39cc82",
+  "_publication": {
+    "original_sha256": "f24cfecb07fe7a0f3cbace7f7bd512b0623cbd021b5679a5352c17dcd5eca881",
+    "original_local_name": "final-android-release.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

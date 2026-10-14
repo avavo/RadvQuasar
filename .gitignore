@@ -68,3 +68,19 @@ vendor/SM-S926B-opensource/SM-S926B_16_Opensource/Kernel/kernel/include/soc/arc/
 *.pem
 *.key
 *.token
+
+# Local material from the 12-14 October investigation. Public derivatives
+# carry original hashes and publication metadata; raw records stay local.
+/data/devices/SM-S926B/2026-10-1[234]-*/*
+!/data/devices/SM-S926B/2026-10-1[234]-*/README.md
+!/data/devices/SM-S926B/2026-10-1[234]-*/RESULTS.md
+!/data/devices/SM-S926B/2026-10-1[234]-*/public/
+/data/devices/*/*/raw/
+/data/devices/*/*/references/
+/data/references/
+/quasar/radv-integration/magellan-quasar4-compat5/parent/
+/packages/quasar940-adrenotools/quasar4-*/**/*.so
+/packages/quasar940-adrenotools/quasar4-*/vulkan.quasar.so
+/packages/quasar940-adrenotools/quasar4-*/source/
+/packages/quasar940-adrenotools/quasar4-*/winlator/
+/packages/quasar940-adrenotools/quasar4-*/delivery.json

@@ -1,0 +1,180 @@
+diff --git a/src/amd/vulkan/radv_android.c b/src/amd/vulkan/radv_android.c
+index eccc0c4..fe94b6b 100644
+--- a/src/amd/vulkan/radv_android.c
++++ b/src/amd/vulkan/radv_android.c
+@@ -227,6 +227,8 @@ vk_format_from_android(unsigned android_format, unsigned android_usage)
+    switch (android_format) {
+    case AHARDWAREBUFFER_FORMAT_Y8Cb8Cr8_420:
+       return VK_FORMAT_G8_B8R8_2PLANE_420_UNORM;
++   case AHARDWAREBUFFER_FORMAT_YCbCr_P010:
++      return VK_FORMAT_G10X6_B10X6R10X6_2PLANE_420_UNORM_3PACK16;
+    case AHARDWAREBUFFER_FORMAT_IMPLEMENTATION_DEFINED:
+       if (android_usage & AHARDWAREBUFFER_USAGE_CAMERA_MASK)
+          return VK_FORMAT_G8_B8R8_2PLANE_420_UNORM;
+@@ -273,6 +275,8 @@ get_ahb_buffer_format_properties(VkDevice device_h, const struct AHardwareBuffer
+    VkAndroidHardwareBufferFormatPropertiesANDROID *p = pProperties;
+ 
+    p->format = vk_format_from_android(desc.format, desc.usage);
++   if (p->format == VK_FORMAT_UNDEFINED)
++      return VK_ERROR_INVALID_EXTERNAL_HANDLE;
+    p->externalFormat = (uint64_t)(uintptr_t)p->format;
+ 
+    VkFormatProperties2 format_properties = {.sType = VK_STRUCTURE_TYPE_FORMAT_PROPERTIES_2};
+@@ -347,6 +351,8 @@ get_ahb_buffer_format_properties2(VkDevice device_h, const struct AHardwareBuffe
+    VkAndroidHardwareBufferFormatProperties2ANDROID *p = pProperties;
+ 
+    p->format = vk_format_from_android(desc.format, desc.usage);
++   if (p->format == VK_FORMAT_UNDEFINED)
++      return VK_ERROR_INVALID_EXTERNAL_HANDLE;
+    p->externalFormat = (uint64_t)(uintptr_t)p->format;
+ 
+    VkFormatProperties2 format_properties = {.sType = VK_STRUCTURE_TYPE_FORMAT_PROPERTIES_2};
+@@ -403,17 +409,37 @@ radv_GetAndroidHardwareBufferPropertiesANDROID(VkDevice device_h, const struct A
+    VK_FROM_HANDLE(radv_device, dev, device_h);
+    struct radv_physical_device *pdev = radv_device_physical(dev);
+ 
++   AHardwareBuffer_Desc desc;
++   AHardwareBuffer_describe(buffer, &desc);
++   if (pdev->info.xclipse_model == AC_XCLIPSE_940 && desc.format == AHARDWAREBUFFER_FORMAT_YCbCr_P010 &&
++       !(desc.usage & (AHARDWAREBUFFER_USAGE_CPU_READ_MASK | AHARDWAREBUFFER_USAGE_CPU_WRITE_MASK)))
++      return VK_ERROR_INVALID_EXTERNAL_HANDLE;
++   if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
++       (desc.usage & (AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE | AHARDWAREBUFFER_USAGE_GPU_COLOR_OUTPUT))) {
++      VkImageDrmFormatModifierExplicitCreateInfoEXT mod_info;
++      VkSubresourceLayout layouts[RADV_ANDROID_MAX_PLANES];
++      VkResult result = vk_android_get_ahb_layout((struct AHardwareBuffer *)buffer, &mod_info, layouts, RADV_ANDROID_MAX_PLANES);
++      if (result != VK_SUCCESS)
++         return VK_ERROR_INVALID_EXTERNAL_HANDLE;
++   }
++
+    VkAndroidHardwareBufferFormatPropertiesANDROID *format_prop =
+       vk_find_struct(pProperties->pNext, ANDROID_HARDWARE_BUFFER_FORMAT_PROPERTIES_ANDROID);
+ 
+    /* Fill format properties of an Android hardware buffer. */
+-   if (format_prop)
+-      get_ahb_buffer_format_properties(device_h, buffer, format_prop);
++   if (format_prop) {
++      VkResult result = get_ahb_buffer_format_properties(device_h, buffer, format_prop);
++      if (result != VK_SUCCESS)
++         return result;
++   }
+ 
+    VkAndroidHardwareBufferFormatProperties2ANDROID *format_prop2 =
+       vk_find_struct(pProperties->pNext, ANDROID_HARDWARE_BUFFER_FORMAT_PROPERTIES_2_ANDROID);
+-   if (format_prop2)
+-      get_ahb_buffer_format_properties2(device_h, buffer, format_prop2);
++   if (format_prop2) {
++      VkResult result = get_ahb_buffer_format_properties2(device_h, buffer, format_prop2);
++      if (result != VK_SUCCESS)
++         return result;
++   }
+ 
+    /* NOTE - We support buffers with only one handle but do not error on
+     * multiple handle case. Reason is that we want to support YUV formats
+@@ -482,6 +508,12 @@ radv_import_ahb_memory(struct radv_device *device, struct radv_device_memory *me
+ {
+ #if RADV_SUPPORT_ANDROID_HARDWARE_BUFFER
+    /* Import from AHardwareBuffer to radv_device_memory. */
++   AHardwareBuffer_Desc desc;
++   AHardwareBuffer_describe(info->buffer, &desc);
++   if (radv_device_physical(device)->info.xclipse_model == AC_XCLIPSE_940 &&
++       desc.format == AHARDWAREBUFFER_FORMAT_YCbCr_P010 &&
++       !(desc.usage & (AHARDWAREBUFFER_USAGE_CPU_READ_MASK | AHARDWAREBUFFER_USAGE_CPU_WRITE_MASK)))
++      return VK_ERROR_INVALID_EXTERNAL_HANDLE;
+    const native_handle_t *handle = AHardwareBuffer_getNativeHandle(info->buffer);
+ 
+    /* NOTE - We support buffers with only one handle but do not error on
+@@ -513,6 +545,10 @@ radv_import_ahb_memory(struct radv_device *device, struct radv_device_memory *me
+             mem->image->planes[plane].surface.modifier = mod_info.drmFormatModifier;
+          }
+          mod_info_p = &mod_info;
++      } else if (radv_device_physical(device)->info.xclipse_model == AC_XCLIPSE_940) {
++         radv_bo_destroy(device, NULL, mem->bo);
++         mem->bo = NULL;
++         return VK_ERROR_INVALID_EXTERNAL_HANDLE;
+       }
+ 
+       result = radv_image_create_layout(device, create_info, mod_info_p, NULL, mem->image);
+diff --git a/src/amd/vulkan/radv_formats.c b/src/amd/vulkan/radv_formats.c
+index b2e8c52..5fecca5 100644
+--- a/src/amd/vulkan/radv_formats.c
++++ b/src/amd/vulkan/radv_formats.c
+@@ -465,6 +465,12 @@ radv_physical_device_get_format_properties(struct radv_physical_device *pdev, Vk
+       if (multiplanar)
+          tiling |= VK_FORMAT_FEATURE_2_DISJOINT_BIT;
+ 
++      if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
++          (format == VK_FORMAT_G10X6_B10X6R10X6_2PLANE_420_UNORM_3PACK16 ||
++           format == VK_FORMAT_G12X4_B12X4R12X4_2PLANE_420_UNORM_3PACK16))
++         tiling &= ~(VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT |
++                     VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_YCBCR_CONVERSION_LINEAR_FILTER_BIT);
++
+       /* Fails for unknown reasons with linear tiling & subsampled formats. */
+       if (desc->layout != UTIL_FORMAT_LAYOUT_SUBSAMPLED)
+          linear = tiling;
+@@ -674,6 +680,12 @@ radv_physical_device_get_format_properties(struct radv_physical_device *pdev, Vk
+       buffer = 0;
+    }
+ 
++   if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
++       (format == VK_FORMAT_R10X6_UNORM_PACK16 || format == VK_FORMAT_R12X4_UNORM_PACK16)) {
++      linear &= ~VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT;
++      tiled &= ~VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT;
++   }
++
+    out_properties->linearTilingFeatures = linear;
+    out_properties->optimalTilingFeatures = tiled;
+    out_properties->bufferFeatures = buffer;
+diff --git a/src/util/u_gralloc/u_gralloc_fallback.c b/src/util/u_gralloc/u_gralloc_fallback.c
+index f09c60f..b8689d6 100644
+--- a/src/util/u_gralloc/u_gralloc_fallback.c
++++ b/src/util/u_gralloc/u_gralloc_fallback.c
+@@ -18,6 +18,7 @@
+ #include <errno.h>
+ #include <inttypes.h>
+ #include <string.h>
++#include <sys/stat.h>
+ 
+ struct fallback_gralloc {
+    struct u_gralloc base;
+@@ -76,6 +77,40 @@ samsung_gralloc_get_buffer_info(struct u_gralloc_buffer_handle *hnd,
+ 
+    const int format = handle->data[SEC_HND_ALLOC_FORMAT];
+    const int num_planes = handle->data[SEC_HND_NUM_PLANES];
++   if (format == 0x36 && num_planes == 2) {
++      if (handle->numFds + handle->numInts < SEC_HND_PLANE0 + 2 * SEC_HND_PLANE_INTS ||
++          handle->numFds < 1)
++         return -EINVAL;
++      const uint64_t width = (uint32_t)handle->data[SEC_HND_WIDTH];
++      const uint64_t height = (uint32_t)handle->data[SEC_HND_HEIGHT];
++      struct stat stat_buf;
++      if (!width || !height || (width & 1) || (height & 1) || fstat(handle->data[0], &stat_buf) ||
++          stat_buf.st_size <= 0)
++         return -EINVAL;
++      memset(out, 0, sizeof(*out));
++      for (unsigned plane = 0; plane < 2; ++plane) {
++         const unsigned base = SEC_HND_PLANE0 + plane * SEC_HND_PLANE_INTS;
++         const uint64_t size = sec_hnd_u64(handle, base);
++         const uint64_t offset = sec_hnd_u64(handle, base + 2);
++         const uint64_t stride = sec_hnd_u64(handle, base + 4);
++         const uint64_t rows = plane ? height / 2 : height;
++         if (stride < width * 2 || stride > INT32_MAX || (stride & 1) || offset > INT32_MAX ||
++             size < stride * rows || offset > (uint64_t)stat_buf.st_size ||
++             size > (uint64_t)stat_buf.st_size - offset)
++            return -EINVAL;
++         out->fds[plane] = handle->data[0];
++         out->offsets[plane] = offset;
++         out->strides[plane] = stride;
++      }
++      const uint64_t plane0_end = sec_hnd_u64(handle, SEC_HND_PLANE0 + 2) +
++                                  sec_hnd_u64(handle, SEC_HND_PLANE0);
++      if (out->offsets[1] < plane0_end)
++         return -EINVAL;
++      out->drm_fourcc = DRM_FORMAT_P010;
++      out->modifier = DRM_FORMAT_MOD_LINEAR;
++      out->num_planes = 2;
++      return 0;
++   }
+    if (num_planes != 1 || is_hal_format_yuv(format)) {
+       mesa_loge("Samsung gralloc: unsupported format 0x%x (%d planes)", format, num_planes);
+       return -EINVAL;

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 4 Compat 5 Full Candidate",
+  "description": "Candidate: occlusion and asynchronous fence fixes previously device-tested; RGB/BGR8, RGB16, ASTC8x8, lossless BC5/BC7 and conditional shared presentation prepared. Expanded binary GPU validation pending. Mesh/task and DX12 Ultimate remain unavailable.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.6-quasar4-compat5-full-candidate-20261013",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

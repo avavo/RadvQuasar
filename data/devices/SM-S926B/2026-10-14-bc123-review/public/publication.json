@@ -1,0 +1,76 @@
+{
+  "policy": "Separate sanitized derivatives; raw laboratory artifacts remain local",
+  "session": "2026-10-14-bc123-review",
+  "entries": [
+    {
+      "path": "matrix-apis.json",
+      "original_sha256": "ef4a9a22231e6e432a23aa02b52ca2d9253622243ee922a6e942cbf024864eef",
+      "derivative_sha256": "4accb73e67ce434cf2d770457fb9368d22ad61ec11c458b7002e946f3aa6b530"
+    },
+    {
+      "path": "matrix-core.json",
+      "original_sha256": "936f7bb97bf9ad88b811e2fd3755f559350b8a9faf47f662744ebddffa3302f9",
+      "derivative_sha256": "bafefc8b47f4a145c1814e3062e15b4ef135302d8c02171e1335e001ea33fd5d"
+    },
+    {
+      "path": "minmax-skip.json",
+      "original_sha256": "d4fca8ade10b30ac49141610cf8d6fcfcf88edcbcc2ba32675ca5cb45635635a",
+      "derivative_sha256": "a468db860e3c4520890c46a17c4cb49c28e59723ccf6f108d8a5a71420148428"
+    },
+    {
+      "path": "probe-build.json",
+      "original_sha256": "7d1f81895741bbb39b33c7ddc55c83d8a6d5ae68fdd1440bac58004f008ac645",
+      "derivative_sha256": "dae977c1c2a7f0cb7d848acf44891ed4e1a41f826ed67a2ac256d0536e328c37"
+    },
+    {
+      "path": "quasar-bc1rgb-padded-execution.json",
+      "original_sha256": "d7ed466c82cb040f22ddaeb2c06edcac631fd2a4f8b8c5a3ab64f163d5adb403",
+      "derivative_sha256": "6465d08ec8016f144451e7a0e1fac4cfcc5f5ac227955dfe3adf0de63cc1109a"
+    },
+    {
+      "path": "quasar-bc1s-alpha-blend-execution.json",
+      "original_sha256": "55d0a66912618b56b3c11166852a70d879b0e03fcbb983dd4c8bea4fe8b681e8",
+      "derivative_sha256": "860fe6f171e5149316fecacecf0eedaf9a3617173fc71940c048dbc30edfa780"
+    },
+    {
+      "path": "quasar-bc2-tight-execution.json",
+      "original_sha256": "dd0f5e3de7b30ac5ca3a390fdb7a36023148d9917746ed6d3f2e90d89376e9a9",
+      "derivative_sha256": "de9245de7eeba4270ce5573d456999f92ed825e8f6d787149c0444f56de31d1f"
+    },
+    {
+      "path": "quasar-bc3s-gather-a-execution.json",
+      "original_sha256": "d6b9cba5e87f122b01bacc4f09003b5d6c9837f4fe75dae5a597a2e74cf6df93",
+      "derivative_sha256": "88c541f1e658c8cba3d1112d498e392e3384e6e63640e0b0eee894168790bee1"
+    },
+    {
+      "path": "reference-loop.json",
+      "original_sha256": "d08c89670da248083e6495922e9643ddb3476e210754ffcb2627d9402531f62e",
+      "derivative_sha256": "3d93223485230e66fa7667396deea68ab4edf2e9edfc2690182b0be927cbdea4"
+    },
+    {
+      "path": "stock-bc1rgb-padded-execution.json",
+      "original_sha256": "81dbdf08754731c0485dbe213a47f11aaa18c7344d5b87dc968c10c30ce0bcbe",
+      "derivative_sha256": "df0a512a965697fa38a6f4ba005185de2c8be60e86a0dca3f3f05c37fa7b0934"
+    },
+    {
+      "path": "stock-bc1s-alpha-blend-execution.json",
+      "original_sha256": "6554cee6737c4c6da9173d606c9770be09120044e9da0f6222054cdf8beba453",
+      "derivative_sha256": "382fb866cf60e881a298e2b829c19bfd4e6067feeecfa229b262200d8496defe"
+    },
+    {
+      "path": "stock-bc2-tight-execution.json",
+      "original_sha256": "dd60d574760304510b940545936d6552de3c80567923225d35d8b9e0eae60079",
+      "derivative_sha256": "07d5aa630d846485b518a7c3df19d6402cab26a998add207eeedad9d2b4cbd4b"
+    },
+    {
+      "path": "stock-bc3s-gather-a-execution.json",
+      "original_sha256": "9355dfb105c1fba87f3d027ffaaaf7aab132fa93bd0fc8ecb288d916594ea3b8",
+      "derivative_sha256": "4d8ffdd26a5244e1b675f9ac2437b7dbd8ced76835a6532b93df16b746e4ea88"
+    },
+    {
+      "path": "validation.json",
+      "original_sha256": "bc3a33321385dc8ab19b33f6b0562d656f95dc7a62e300df3a7dc5f72f41cb2a",
+      "derivative_sha256": "5d3819745fd132d655bb4f5810efdd5a5ccc6ea8cd76d1c35286eb63eeb8aa2b"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Quasar4 bridge test
+Exec=wine "/data/user/0/com.winlator.vanilla/cache/quasar4-wrapper-enum-20261012/vk-quasar-hints-probe.exe"
+Type=Application
+container_id:1
+
+[Extra Data]
+envVars=GUEST_PROGRAM_LAUNCHER_COMMAND=/system/bin/sh;/data/user/0/com.winlator.vanilla/cache/quasar4-wrapper-enum-20261012/run-quasar4-wine-api.sh;wine-final-api-app-06 QUASAR_TEST_EXISTING_PREFIX=1 QUASAR_API_ONLY=1

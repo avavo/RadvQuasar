@@ -1,0 +1,26 @@
+{
+  "policy": "Separate sanitized derivatives; raw laboratory artifacts remain local",
+  "session": "2026-10-12-format-p01",
+  "entries": [
+    {
+      "path": "clean-replay.json",
+      "original_sha256": "dd1d23d4051bc83d4a90b8eae8bd6c67de49393dd50d3c49065aa07ff9efd8df",
+      "derivative_sha256": "cc5967a10673677dd0974c5af062e4e3fbd6bc5f254001184a7fa8283430f1bd"
+    },
+    {
+      "path": "format-delta.json",
+      "original_sha256": "adfe494c0d25afcd6d0c9723d7dfe4e022327f234dc311a1e324b347c4dfc7cc",
+      "derivative_sha256": "f28b5f3b3707c5fe85e62276e747f9b565024e88a49efb9570d789b30cdae4bd"
+    },
+    {
+      "path": "source-replay.json",
+      "original_sha256": "4dd3eee09bb9bc7a43c363d1681b58651993165e028dfca44fe6535fc35e9c53",
+      "derivative_sha256": "64f73b927709820cf181074c29f514e9d59e2c54381b3829d5538de2caaae8b0"
+    },
+    {
+      "path": "validation.json",
+      "original_sha256": "5494d2f109565c585d33f4d64655d166c7cdaaabb4892278903fbcb44292b727",
+      "derivative_sha256": "534ad5b32715e339ffd2ac9001c1c53d9ccc4e3c053d347e9f4127c1d7757474"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 4 Throughput 2",
+  "description": "Xclipse 940: throughput1 plus ACO ALU delay hints and a new cache policy. Core GPU probes and 21 shader classes passed. Inherited BC5/BC7 lossy-pattern failures remain; output matches parent. Additional Ghost FPS gain not measured. Four private QUASAR ABI v1 extensions plus RGB8/P010.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.6-quasar4-throughput2-20261012",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

@@ -1,0 +1,21 @@
+{
+  "policy": "Separate sanitized derivatives; raw laboratory artifacts remain local",
+  "session": "2026-10-13-fauxvktest-throughput4",
+  "entries": [
+    {
+      "path": "analysis.json",
+      "original_sha256": "41d8315b9b3e9f91cc32d26e26f8c1a07d4dfec4de505f15a757ea70a7bc2b7e",
+      "derivative_sha256": "9cf56d9660dc15d1ca9dea31a4c22df5970048fe770a5305791dc8abf2df5c4e"
+    },
+    {
+      "path": "bench-f43ca4e29654-20261013T171002Z.json",
+      "original_sha256": "f2bce169f314535ab519a19251da84072f11fa029e5ec2836fada0a5ca174219",
+      "derivative_sha256": "aae54c6d064f35bf3803bdadaeb28097fea836a2e6331f2ecf9cfb686261d9ef"
+    },
+    {
+      "path": "report-f43ca4e29654-20261013T170903Z.json",
+      "original_sha256": "4998d83a4aebc5a1f7aef0f19cb78844f42bfdf789cd3396e426870a0025725e",
+      "derivative_sha256": "7a223b950f7fd105c49f540c1298139315a22c9586593077307c2e59995a3831"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "status": "GPU_TARGETED_PASS_KNOWN_SCENE_ISSUES",
+  "gpu_tested_this_binary": true,
+  "driver_sha256": "8065addcdd0fd3df1f4c19da4fff1bb8b1cdfe37958f7ec9961597c0cac35fd4",
+  "zip_sha256": "479ebfa5f8a582f85ca01aa0f85a0bdd37515fb2353c5f94d3565b0ef6b3f91f",
+  "zip_bytes": 4275987,
+  "zip_name": "Quasar-v0.2.6-quasar4-compat7-AdrenoTools.zip",
+  "source_profile_sha256": "89e0875342cfed78dc5e1bb195ee4b5e0fefaade5e133ea9a09ef5691e278fb4",
+  "patches": 12,
+  "source_files": 149,
+  "device_validation_path": "data\\devices\\SM-S926B\\2026-10-13-compat7-device\\validation.json",
+  "device_validation_sha256": "2146632741dc508de298bc51988812d66096ceac4bbe79b53e84da217a95608d",
+  "implemented_optional_features": {
+    "extendedDynamicState3RasterizationStream": {
+      "rasterization_streams": [
+        0
+      ],
+      "transformFeedbackRasterizationStreamSelect": false
+    },
+    "extendedDynamicState3ExtraPrimitiveOverestimationSize": {
+      "maximum": 0.0,
+      "granularity": 0.0
+    }
+  },
+  "remaining_optional_unsupported_count": 15,
+  "hardware_capability_increase": false,
+  "new_extension_names": 0,
+  "private_extensions": 4,
+  "private_abi_version": 1,
+  "pipeline_cache_abi": "quasar-format-abi-pvrtc1-rgb32-v1",
+  "fps_gain_measured_this_binary": false,
+  "dx12_ultimate_certified": false,
+  "task_shader_supported": false,
+  "known_issues": [
+    "Faux Pipeline Barriers scene shows colored artifacts on the preceding Compat 6 binary; cause unresolved.",
+    "Faux comparison of preceding Compat 6 reports 15 percent slower across comparable scenes; final R2 benchmark pending.",
+    "Task shader gang submission rejected by SGPU with EINVAL; taskShader is disabled.",
+    "15 optional features and PVRTC2 remain unsupported.",
+    "Compat 7 is not benchmarked or game-certified; the remaining scene/performance issues are not claimed fixed."
+  ]
+}

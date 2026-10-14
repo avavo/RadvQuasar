@@ -10,6 +10,7 @@ param(
     [string]$PythonPackages,
     [string]$Ninja,
     [ValidateRange(1,16)][int]$Jobs = 6,
+    [string]$RadvBuildId,
     [string]$ExpectedCommit = 'e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35',
     [string]$ExpectedMesaVersion = '26.3.0-devel',
     [string]$ExpectedGlslangSha256 = '82BF434E69B9BB4829DE7E2B4BC2C5E7A7861E53D66CF75E5CC70F5F694A8D9B'
@@ -163,6 +164,10 @@ $options = @(
 if ($QuasarSourceDirectory) {
     $quasarSource = (Resolve-Path $QuasarSourceDirectory).Path.Replace('\','/')
     $options += "-Dquasar-source-dir=$quasarSource"
+}
+if ($RadvBuildId) {
+    if ($RadvBuildId -notmatch '^[0-9a-fA-F]{40}$') { throw 'RADV build ID must contain 40 hexadecimal digits' }
+    $options += "-Dradv-build-id=$RadvBuildId"
 }
 
 & $pythonBinary -m mesonbuild.mesonmain setup $output $source @options 2>&1 |

@@ -1,0 +1,11 @@
+{
+  "policy": "Separate sanitized derivatives; raw laboratory artifacts remain local",
+  "session": "2026-10-12-adpf-loader",
+  "entries": [
+    {
+      "path": "validation.json",
+      "original_sha256": "b2b4432610f953aa86c60910afbd1b9a92a8d40e5227b2c535dd9b4c0cbc56cf",
+      "derivative_sha256": "81f626707b76ed7363af796f01113b5023e4c8177700fed36c1277e971b46cda"
+    }
+  ]
+}

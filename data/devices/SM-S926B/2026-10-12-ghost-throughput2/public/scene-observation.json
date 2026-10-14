@@ -1,0 +1,19 @@
+{
+  "epoch": 1791837059.2036145,
+  "observed_stage": "rendered cinematic/scene after shader compilation",
+  "screenshot_fps": 28.1,
+  "comparison_to_parent": "not paired; different scene",
+  "gpu_faults": "\"GHG_S\":\"0\",\"GPF_S\":\"0\",\"GTO_S\":\"0\",\"GCF_S\":\"0\",\"GRH_S\":\"0\",\"GRF_S\":\"0\",",
+  "gpu_busy": "66",
+  "gpu_clock": "900000",
+  "_publication": {
+    "original_sha256": "12b6820e49c1591013477c04da7c7ff955cf1a2d83c1ecd29d93bc4c1be0d73e",
+    "original_local_name": "scene-observation.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

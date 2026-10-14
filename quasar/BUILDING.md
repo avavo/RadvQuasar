@@ -1,6 +1,11 @@
-# Build MAGELLAN 940 — Android arm64
+# Build Quasar — Android arm64
 
-[Perfil ativo](radv-integration/magellan-940/README.md): base oficial Mesa `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`, 26.3.0-devel, com um patch consolidado. Não aplicar a série histórica em conjunto.
+Para a entrega de paridade de 14/10, usar [Quasar 4 Paridade](radv-integration/magellan-quasar4-parity/README.md):
+`build-quasar4-parity.ps1`, `prepare-quasar4-parity.py` e
+`verify-mesa-series.py --profile quasar4-parity`. Esse perfil inclui as extensões,
+memória protegida Samsung e quatro filas; a ABI de cache foi atualizada.
+
+[Perfil MAGELLAN isolado](radv-integration/magellan-940/README.md): base oficial Mesa `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`, 26.3.0-devel, com o patch consolidado, os deltas P0/P1 e P2/P3 e a classificação da Xclipse 940 como GPU integrada. Não aplicar a série histórica em conjunto. A opção Meson `quasar-source-dir` está incluída no delta P0/P1 e na cobertura do replay.
 
 Requisitos: Git, Python com Meson/Mako/PyYAML, Ninja, NDK r29 e glslang 16.6.0. Usar checkout limpo no commit base e output novos.
 
@@ -23,3 +28,25 @@ python quasar/scripts/verify-mesa-series.py C:/work/mesa-src C:/work/replay.json
 Replay compara bytes LF dos inputs alterados. No Windows, o helper materializa o stub sync Android somente quando contém o link upstream exato; o verificador aceita apenas os bytes do destino oficial. Essa adaptação não integra o patch do driver.
 
 Build PASS não equivale a validação GPU/partida. ZIP: `meta.json` e `vulkan.quasar.so` na raiz, com hash testado registrado. Builder antigo é wrapper de compatibilidade. `--profile reengine-r8` reproduz a série anterior.
+
+Para as sondas de formatos, incluindo coletor e seis shaders SPIR-V 1.6:
+
+```powershell
+./quasar/scripts/build-format-p01-probes.ps1 `
+  -MesaSource C:/work/mesa-src `
+  -Output C:/work/format-p01-probes
+```
+
+O diretório novo recebe os probes, `collector`, `run.sh` e `build.json` com hashes. Probes compilados com warnings como erros; testes de GPU exigem execução Android separada. [Procedimento e resultados P0/P1](../docs/investigations/format-p01-20261012.md).
+
+Para aplicar somente o fonte arquivado r9 num checkout limpo, usar `apply-magellan-profile.py SOURCE OUTPUT --manifest quasar/radv-integration/magellan-940/profile-r9.json`. Isso não reproduz automaticamente o ambiente de build antigo.
+
+Sondas P2/P3 e conversor PVRTC1 por software:
+
+```powershell
+./quasar/scripts/build-format-p23-probes.ps1 `
+  -MesaSource C:/work/mesa-src `
+  -Output C:/work/format-p23-probes
+```
+
+Saídas arm64 Android API 34: `video-probe`, `pvrtc-decode`, dois shaders, runner e hashes. O decoder oficial Imagination é distribuído sob MIT, com licença/proveniência em `third_party/powervr-pvrtc`. [Procedimento e escopo P2/P3](../docs/investigations/format-p23-20261012.md). Para reproduzir o fonte P0/P1 anterior, usar `--manifest quasar/radv-integration/magellan-940/profile-format-p01.json` num checkout limpo.

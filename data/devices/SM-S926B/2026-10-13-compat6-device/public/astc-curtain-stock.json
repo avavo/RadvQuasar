@@ -1,0 +1,40 @@
+{
+  "utc": "2026-10-13T22:46:30.075803+00:00",
+  "command": [
+    "./astc-ktx-probe",
+    "loader:/system/lib64/libvulkan.so",
+    ".",
+    "sponza_curtain_diff.ktx",
+    "curtain-stock",
+    "srgb"
+  ],
+  "exit_code": 0,
+  "counters_before": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_stable": true,
+  "driver_sha256": "9e1fcaf76664ecaf5c6fd6a6186cbc928708db842f058fec91d17495855fa285",
+  "_publication": {
+    "original_sha256": "f006f25ac4807d2c0ca98c7ca4311d5e50d25e6793ca47bd4166a15433b36f02",
+    "original_local_name": "astc-curtain-stock.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

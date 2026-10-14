@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 4 Throughput 3",
+  "description": "Xclipse 940 runtime candidate: fixes the observed Wine/Bionic ADPF library dependency conflict using LOCAL handles. Real ADPF session/report test passed; game FPS gain pending. GPU/shader inputs and cache UUID match Throughput2. Four private QUASAR extensions; inherited BC5/BC7 fidelity limits remain.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.6-quasar4-throughput3-20261012",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

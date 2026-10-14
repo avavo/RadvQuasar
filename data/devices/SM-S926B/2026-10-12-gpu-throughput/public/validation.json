@@ -1,0 +1,325 @@
+{
+  "status": "GPU_PROBES_PASS_GAME_PENDING",
+  "device": "SM-S926B Xclipse940",
+  "driver_sha256": "49787f1dafe2a02b1487bc5a0d6bc073c06905e32ad147fff8fe0a5beca0458d",
+  "suites": {
+    "bench": [
+      "bench"
+    ],
+    "sync": [
+      "copy-barrier",
+      "dispatch-chain",
+      "host-stream"
+    ],
+    "image": [
+      "images"
+    ],
+    "geo": [
+      "fs_scratch",
+      "gs_render",
+      "gs_streams",
+      "tess_render"
+    ],
+    "api": [
+      "api"
+    ],
+    "formats": [
+      "format-ops",
+      "p010-ahb",
+      "rgb8"
+    ],
+    "stress": [
+      "color-depth-barriers"
+    ]
+  },
+  "gpu_tested": true,
+  "game_tested": false,
+  "fps_measured": false,
+  "cts_tested": false,
+  "gpu_fault_counters": "unchanged during each probe",
+  "benchmarks": {
+    "results-all1-bench": [
+      {
+        "size": 128,
+        "draws": 512,
+        "blend": 0,
+        "gpu_median_ms": 2.529688
+      },
+      {
+        "size": 128,
+        "draws": 512,
+        "blend": 1,
+        "gpu_median_ms": 3.569727
+      },
+      {
+        "size": 512,
+        "draws": 64,
+        "blend": 0,
+        "gpu_median_ms": 3.53125
+      },
+      {
+        "size": 512,
+        "draws": 64,
+        "blend": 1,
+        "gpu_median_ms": 4.892344
+      }
+    ],
+    "results-all1-bench-repeat1": [
+      {
+        "size": 128,
+        "draws": 512,
+        "blend": 0,
+        "gpu_median_ms": 2.527969
+      },
+      {
+        "size": 128,
+        "draws": 512,
+        "blend": 1,
+        "gpu_median_ms": 3.568789
+      },
+      {
+        "size": 512,
+        "draws": 64,
+        "blend": 0,
+        "gpu_median_ms": 2.471836
+      },
+      {
+        "size": 512,
+        "draws": 64,
+        "blend": 1,
+        "gpu_median_ms": 4.496055
+      }
+    ],
+    "results-all1-bench-repeat2": [
+      {
+        "size": 128,
+        "draws": 512,
+        "blend": 0,
+        "gpu_median_ms": 2.527852
+      },
+      {
+        "size": 128,
+        "draws": 512,
+        "blend": 1,
+        "gpu_median_ms": 4.394766
+      },
+      {
+        "size": 512,
+        "draws": 64,
+        "blend": 0,
+        "gpu_median_ms": 2.474531
+      },
+      {
+        "size": 512,
+        "draws": 64,
+        "blend": 1,
+        "gpu_median_ms": 4.497422
+      }
+    ],
+    "results-all1-wrapper-bench-wrap1": [
+      {
+        "size": 128,
+        "draws": 512,
+        "blend": 0,
+        "gpu_median_ms": 2.023125
+      },
+      {
+        "size": 128,
+        "draws": 512,
+        "blend": 1,
+        "gpu_median_ms": 3.567891
+      },
+      {
+        "size": 512,
+        "draws": 64,
+        "blend": 0,
+        "gpu_median_ms": 2.474531
+      },
+      {
+        "size": 512,
+        "draws": 64,
+        "blend": 1,
+        "gpu_median_ms": 4.497891
+      }
+    ],
+    "results-meta1-bench": [
+      {
+        "size": 128,
+        "draws": 512,
+        "blend": 0,
+        "gpu_median_ms": 2.416719
+      },
+      {
+        "size": 128,
+        "draws": 512,
+        "blend": 1,
+        "gpu_median_ms": 2.417969
+      },
+      {
+        "size": 512,
+        "draws": 64,
+        "blend": 0,
+        "gpu_median_ms": 2.968594
+      },
+      {
+        "size": 512,
+        "draws": 64,
+        "blend": 1,
+        "gpu_median_ms": 6.691445
+      }
+    ],
+    "results-meta2-bench": [
+      {
+        "size": 128,
+        "draws": 512,
+        "blend": 0,
+        "gpu_median_ms": 1.060508
+      },
+      {
+        "size": 128,
+        "draws": 512,
+        "blend": 1,
+        "gpu_median_ms": 2.101797
+      },
+      {
+        "size": 512,
+        "draws": 64,
+        "blend": 0,
+        "gpu_median_ms": 2.153164
+      },
+      {
+        "size": 512,
+        "draws": 64,
+        "blend": 1,
+        "gpu_median_ms": 4.245938
+      }
+    ],
+    "results-meta2-bench-repeat1": [
+      {
+        "size": 128,
+        "draws": 512,
+        "blend": 0,
+        "gpu_median_ms": 1.057891
+      },
+      {
+        "size": 128,
+        "draws": 512,
+        "blend": 1,
+        "gpu_median_ms": 2.099805
+      },
+      {
+        "size": 512,
+        "draws": 64,
+        "blend": 0,
+        "gpu_median_ms": 2.172422
+      },
+      {
+        "size": 512,
+        "draws": 64,
+        "blend": 1,
+        "gpu_median_ms": 4.318945
+      }
+    ],
+    "results-meta2-bench-repeat2": [
+      {
+        "size": 128,
+        "draws": 512,
+        "blend": 0,
+        "gpu_median_ms": 1.058437
+      },
+      {
+        "size": 128,
+        "draws": 512,
+        "blend": 1,
+        "gpu_median_ms": 2.099766
+      },
+      {
+        "size": 512,
+        "draws": 64,
+        "blend": 0,
+        "gpu_median_ms": 2.173789
+      },
+      {
+        "size": 512,
+        "draws": 64,
+        "blend": 1,
+        "gpu_median_ms": 4.316094
+      }
+    ],
+    "results-release-bench": [
+      {
+        "size": 128,
+        "draws": 512,
+        "blend": 0,
+        "gpu_median_ms": 1.05875
+      },
+      {
+        "size": 128,
+        "draws": 512,
+        "blend": 1,
+        "gpu_median_ms": 2.099766
+      },
+      {
+        "size": 512,
+        "draws": 64,
+        "blend": 0,
+        "gpu_median_ms": 2.172656
+      },
+      {
+        "size": 512,
+        "draws": 64,
+        "blend": 1,
+        "gpu_median_ms": 4.307695
+      }
+    ],
+    "results-release-wrapper-bench-wrap1": [
+      {
+        "size": 128,
+        "draws": 512,
+        "blend": 0,
+        "gpu_median_ms": 1.058398
+      },
+      {
+        "size": 128,
+        "draws": 512,
+        "blend": 1,
+        "gpu_median_ms": 2.099648
+      },
+      {
+        "size": 512,
+        "draws": 64,
+        "blend": 0,
+        "gpu_median_ms": 2.134336
+      },
+      {
+        "size": 512,
+        "draws": 64,
+        "blend": 1,
+        "gpu_median_ms": 4.297969
+      }
+    ]
+  },
+  "raw_results": "C:\\Users\\usuario\\Documents\\Quasar\\data\\devices\\SM-S926B\\2026-10-12-gpu-throughput\\raw",
+  "wrapper_bench_tested": true,
+  "wrapper_runs": {
+    "all1": {
+      "driver_sha256": "67520667f6187c0ca59e31acd04390d2d0e005cb8fca811235e0274cf79c5d3e",
+      "wrapper_sha256": "fd7e6efc219b63017dab830ccfb58f36d141faaa45b81bf128c7a2e85d0de7dd"
+    },
+    "release": {
+      "driver_sha256": "49787f1dafe2a02b1487bc5a0d6bc073c06905e32ad147fff8fe0a5beca0458d",
+      "wrapper_sha256": "fd7e6efc219b63017dab830ccfb58f36d141faaa45b81bf128c7a2e85d0de7dd"
+    }
+  },
+  "measurement_limits": "GPU timestamps in synthetic cases; clocks vary under the system governor. Not game FPS.",
+  "_publication": {
+    "original_sha256": "1b7300abe988183498d4456ee99054e7463760cc95ec64f9e4b369a97007ce0e",
+    "original_local_name": "validation.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

@@ -1,24 +1,41 @@
 # Quasar — Xclipse 940 / MAGELLAN
 
-Driver Vulkan experimental para Samsung Xclipse 940 / Exynos 2400, desenvolvido com evidência no hardware. Graphics usa RADV + ACO; o backend próprio de compute é restrito e opt-in.
+Driver Vulkan experimental para Samsung Xclipse 940 / Exynos 2400. Graphics
+e os caminhos gerais de compute usam RADV/NIR/ACO sobre Mesa 26.3.0-devel.
+O backend próprio Quasar continua restrito e opt-in.
 
-## Estado em 2026-10-11
+## Entrega de 14/10/2026
 
-O fonte ativo é o [perfil MAGELLAN](quasar/radv-integration/magellan-940/README.md): um patch consolidado sobre Mesa 26.3.0-devel, sem suporte específico às outras Xclipses. O mapa compartilhado necessário à 940 e as licenças foram preservados.
+O perfil entregue é [Quasar 4 Paridade](quasar/radv-integration/magellan-quasar4-parity/README.md),
+versão v0.2.7. O ZIP foi copiado para o Download do SM-S926B e o SHA-256 foi
+conferido; essa entrega não alterou a seleção/instalação do driver.
 
-A [r9 MAGELLAN](packages/quasar940-adrenotools/reengine-fix-r9-magellan/README.md) acrescenta limite de compilações ACO por classe de RAM, orçamento físico compartilhado entre heaps e profiling CPU desligado por padrão. Build e sondas passaram; ganho de FPS e redução de RAM na partida ainda precisam ser medidos. A r8 permanece selecionada no telefone durante a revisão.
+- GPU classificada como integrada (`device_type=1`), uma família de quatro filas (`flags=31`).
+- Memória protegida e `pipelineProtectedAccess` pelo heap seguro Samsung de 64 MiB.
+- As 13 extensões ausentes na união dos relatórios RADV/stock foram incorporadas com implementação e testes delimitados.
+- Os 16 formatos BC1–BC7 são exportados. BC1–BC3 permanecem nativos; BC4–BC7 usam decodificação por computação na GPU.
 
-O Quasar está no [Vulkan GPUinfo, relatório 52457](https://vulkan.gpuinfo.org/displayreport.php?id=52457): Vulkan 1.4.363 e 250 extensões consultadas diretamente no ICD. Não representa certificação CTS.
+O suporte nativo BC4 no silício permanece inconclusivo: o teste externo de
+bloco constante com endpoints `80/80` foi invalidado como prova do codec.
+BC4–BC7 não anunciam filtragem min/max. ASTC continua opt-in neste perfil.
 
-Os defeitos de roupa molhada, cabelo, plantas e sombras do RE2 permanecem abertos. Os readbacks BC6H HDR, BC7 e BC4 passaram nos controles; a r8 também apresentou o defeito com BC7 sem ASTC. Não há causa única comprovada.
+[Validação final](data/devices/SM-S926B/2026-10-14-parity-final/public/validation.json):
+33 registros PASS, oito pares BC1–BC3 idênticos ao Samsung e dois controles
+min/max SKIP. A [revisão anterior de 232 pares](docs/investigations/bc123-review-20261014.md)
+corresponde a outro hash; não é a bateria completa do ZIP entregue.
+Não há resultado de jogos/CTS ou ganho de FPS demonstrado nesta entrega.
 
 | Área | Entrada |
 | --- | --- |
-| Estado e pendências | [docs/current-status.md](docs/current-status.md) |
-| Fonte ativo e defaults | [MAGELLAN](quasar/radv-integration/magellan-940/README.md) |
-| Build Android | [quasar/BUILDING.md](quasar/BUILDING.md) |
-| Validação desta revisão | [ACO / memória / BCn](docs/investigations/magellan-review-20261011.md) |
-| Entregas | [packages/](packages/README.md) |
-| Estrutura | [repository-layout](docs/repository-layout.md) |
+| Estado e pendências | [Estado vigente](docs/current-status.md) |
+| Implementação, defaults e limites | [Perfil Paridade](quasar/radv-integration/magellan-quasar4-parity/README.md) |
+| Build e reprodução | [Build Android](quasar/BUILDING.md) |
+| Evidência BC1–BC3 | [Revisão nativa](docs/investigations/bc123-review-20261014.md) |
+| Entregas e hashes | [Pacotes](packages/README.md) |
+| Evolução e resultados negativos | [Registro da entrega](docs/history/quasar4-parity-20261014.md) |
+| Estrutura e publicação | [Mapa](docs/repository-layout.md), [CONTRIBUTING](CONTRIBUTING.md) |
 
-A série antiga e os resultados datados continuam disponíveis para reprodução e bisseção. Texturas extraídas de jogos, decompilações proprietárias e dumps privados ficam fora das publicações. Veja [CONTRIBUTING](CONTRIBUTING.md).
+As versões anteriores, patches e resultados datados são preservados para
+reprodução e bisseção. Texturas de jogos, dumps privados, identificadores do
+aparelho e arquivos de build ficam locais. As evidências públicas são
+derivadas separadamente, com hashes dos originais e sanitização documentada.

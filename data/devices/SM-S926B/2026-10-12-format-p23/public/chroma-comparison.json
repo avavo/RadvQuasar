@@ -1,0 +1,49 @@
+{
+  "reported_data": [
+    {
+      "file": "sample-format1000156002-model2-range1-filter0-pattern1-ext0.f32",
+      "float_values": 192,
+      "max_absolute_difference": 1.1920928955078125e-07
+    },
+    {
+      "file": "sample-format1000156002-model2-range1-filter1-pattern1-ext0.f32",
+      "float_values": 192,
+      "max_absolute_difference": 1.1920928955078125e-07
+    },
+    {
+      "file": "sample-format1000156003-model2-range1-filter0-pattern1-ext0.f32",
+      "float_values": 192,
+      "max_absolute_difference": 1.1920928955078125e-07
+    },
+    {
+      "file": "sample-format1000156003-model2-range1-filter1-pattern1-ext0.f32",
+      "float_values": 192,
+      "max_absolute_difference": 1.1920928955078125e-07
+    },
+    {
+      "file": "sample-format1000156013-model2-range1-filter0-pattern1-ext0.f32",
+      "float_values": 192,
+      "max_absolute_difference": 0.0015617012977600098
+    },
+    {
+      "file": "sample-format1000156013-model2-range1-filter1-pattern1-ext0.f32",
+      "float_values": 192,
+      "max_absolute_difference": 0.017895087599754333
+    },
+    {
+      "file": "sample-format1000156023-model2-range1-filter0-pattern1-ext0.f32",
+      "float_values": 192,
+      "max_absolute_difference": 0.0003719329833984375
+    }
+  ],
+  "_publication": {
+    "original_sha256": "df48c0dc2ab12f4351d2a04f3ee684aa048e76c67ca2ea8b7b6488bb262ceadd",
+    "original_local_name": "chroma-comparison.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

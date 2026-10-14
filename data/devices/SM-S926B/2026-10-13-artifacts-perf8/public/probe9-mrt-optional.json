@@ -1,0 +1,48 @@
+{
+  "utc": "2026-10-14T00:01:35.353712+00:00",
+  "command": [
+    "./optional-raster-probe",
+    "/data/user/0/com.winlator.vanilla/files/quasar-lab/artifacts8-20261013/vulkan.dcc-probe.so",
+    "."
+  ],
+  "diagnostic_environment": {
+    "RADV_XCLIPSE_MRT_SHARE_DISABLE": "1"
+  },
+  "device_context_before": {
+    "gpu_clock": "0",
+    "gpu_tmu": "33.0"
+  },
+  "device_context_after": {
+    "gpu_clock": "0",
+    "gpu_tmu": "34.0"
+  },
+  "exit_code": 0,
+  "counters_before": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_stable": true,
+  "driver_sha256": "a620b260ed792891ea9ee772e4dd880fecdca6977ad8fe1814343ef032034811",
+  "_publication": {
+    "original_sha256": "ed26099ee7920e1e3f25320ed296009c10b52512409a5c94580cdf2b513cb370",
+    "original_local_name": "probe9-mrt-optional.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

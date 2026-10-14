@@ -1,0 +1,2016 @@
+{
+  "status": "ANALYZED_IMPLEMENTATION_AND_DEVICE_VALIDATION_SEPARATE",
+  "original_feature_verdicts": {
+    "untested": 64,
+    "pass": 29,
+    "fail": 1,
+    "unsupported": 17
+  },
+  "failed_features": [
+    {
+      "group": "VkPhysicalDeviceFeatures",
+      "name": "occlusionQueryPrecise",
+      "advertised": true,
+      "verdict": "fail",
+      "checks": [
+        {
+          "id": "core.query_copy_same_command_buffer",
+          "advertised": true,
+          "extension_listed": true,
+          "evidence": [
+            {
+              "what": "rounds of 40 with a wrong sample count",
+              "want": [
+                0
+              ],
+              "got": [
+                40
+              ],
+              "ok": false
+            },
+            {
+              "what": "samples counted for the left half (a wrong round's value, when there was one)",
+              "want": [
+                2048
+              ],
+              "got": [
+                -1
+              ],
+              "ok": false
+            }
+          ],
+          "verdict": "fail",
+          "feature": "VkPhysicalDeviceFeatures",
+          "bit": "occlusionQueryPrecise"
+        }
+      ]
+    }
+  ],
+  "unsupported_features": [
+    "sparseResidency2Samples",
+    "sparseResidency4Samples",
+    "sparseResidency8Samples",
+    "sparseResidency16Samples",
+    "extendedDynamicState3RasterizationStream",
+    "extendedDynamicState3ExtraPrimitiveOverestimationSize",
+    "extendedDynamicState3ColorBlendAdvanced",
+    "extendedDynamicState3ViewportWScalingEnable",
+    "extendedDynamicState3ViewportSwizzle",
+    "extendedDynamicState3CoverageToColorEnable",
+    "extendedDynamicState3CoverageToColorLocation",
+    "extendedDynamicState3CoverageModulationMode",
+    "extendedDynamicState3CoverageModulationTableEnable",
+    "extendedDynamicState3CoverageModulationTable",
+    "extendedDynamicState3CoverageReductionMode",
+    "extendedDynamicState3RepresentativeFragmentTestEnable",
+    "extendedDynamicState3ShadingRateImageEnable"
+  ],
+  "untested_features": [
+    "robustBufferAccess",
+    "fullDrawIndexUint32",
+    "imageCubeArray",
+    "independentBlend",
+    "sampleRateShading",
+    "dualSrcBlend",
+    "logicOp",
+    "depthClamp",
+    "depthBiasClamp",
+    "fillModeNonSolid",
+    "depthBounds",
+    "wideLines",
+    "largePoints",
+    "alphaToOne",
+    "samplerAnisotropy",
+    "pipelineStatisticsQuery",
+    "vertexPipelineStoresAndAtomics",
+    "fragmentStoresAndAtomics",
+    "shaderTessellationAndGeometryPointSize",
+    "shaderImageGatherExtended",
+    "shaderStorageImageExtendedFormats",
+    "shaderStorageImageMultisample",
+    "shaderStorageImageReadWithoutFormat",
+    "shaderStorageImageWriteWithoutFormat",
+    "shaderUniformBufferArrayDynamicIndexing",
+    "shaderSampledImageArrayDynamicIndexing",
+    "shaderStorageBufferArrayDynamicIndexing",
+    "shaderStorageImageArrayDynamicIndexing",
+    "shaderClipDistance",
+    "shaderCullDistance",
+    "shaderFloat64",
+    "shaderInt64",
+    "shaderInt16",
+    "shaderResourceResidency",
+    "shaderResourceMinLod",
+    "sparseBinding",
+    "sparseResidencyBuffer",
+    "sparseResidencyImage2D",
+    "sparseResidencyImage3D",
+    "sparseResidencyAliased",
+    "variableMultisampleRate",
+    "inheritedQueries",
+    "extendedDynamicState2PatchControlPoints",
+    "extendedDynamicState3TessellationDomainOrigin",
+    "extendedDynamicState3RasterizationSamples",
+    "extendedDynamicState3SampleMask",
+    "extendedDynamicState3AlphaToCoverageEnable",
+    "extendedDynamicState3AlphaToOneEnable",
+    "extendedDynamicState3ConservativeRasterizationMode",
+    "extendedDynamicState3DepthClipEnable",
+    "extendedDynamicState3SampleLocationsEnable",
+    "extendedDynamicState3ProvokingVertexMode",
+    "extendedDynamicState3LineRasterizationMode",
+    "extendedDynamicState3LineStippleEnable",
+    "extendedDynamicState3DepthClipNegativeOneToOne",
+    "customBorderColorWithoutFormat",
+    "borderColorSwizzleFromImage",
+    "depthBiasControl",
+    "leastRepresentableValueForceUnormRepresentation",
+    "depthBiasExact",
+    "geometryStreams",
+    "descriptorBindingInlineUniformBlockUpdateAfterBind",
+    "shaderSharedInt64Atomics",
+    "nullDescriptor"
+  ],
+  "formats": [
+    {
+      "value": 2,
+      "name": "VK_FORMAT_R4G4B4A4_UNORM_PACK16",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 0
+    },
+    {
+      "value": 3,
+      "name": "VK_FORMAT_B4G4R4A4_UNORM_PACK16",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 0
+    },
+    {
+      "value": 4,
+      "name": "VK_FORMAT_R5G6B5_UNORM_PACK16",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 0
+    },
+    {
+      "value": 5,
+      "name": "VK_FORMAT_B5G6R5_UNORM_PACK16",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 0
+    },
+    {
+      "value": 6,
+      "name": "VK_FORMAT_R5G5B5A1_UNORM_PACK16",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 0
+    },
+    {
+      "value": 7,
+      "name": "VK_FORMAT_B5G5R5A1_UNORM_PACK16",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 0
+    },
+    {
+      "value": 8,
+      "name": "VK_FORMAT_A1R5G5B5_UNORM_PACK16",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 0
+    },
+    {
+      "value": 9,
+      "name": "VK_FORMAT_R8_UNORM",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 88
+    },
+    {
+      "value": 10,
+      "name": "VK_FORMAT_R8_SNORM",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 88
+    },
+    {
+      "value": 11,
+      "name": "VK_FORMAT_R8_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 12,
+      "name": "VK_FORMAT_R8_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 13,
+      "name": "VK_FORMAT_R8_UINT",
+      "linear_flags": 117891,
+      "optimal_flags": 1073859715,
+      "buffer_flags": 88
+    },
+    {
+      "value": 14,
+      "name": "VK_FORMAT_R8_SINT",
+      "linear_flags": 117891,
+      "optimal_flags": 117891,
+      "buffer_flags": 88
+    },
+    {
+      "value": 15,
+      "name": "VK_FORMAT_R8_SRGB",
+      "linear_flags": 122241,
+      "optimal_flags": 122241,
+      "buffer_flags": 16
+    },
+    {
+      "value": 16,
+      "name": "VK_FORMAT_R8G8_UNORM",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 536871000
+    },
+    {
+      "value": 17,
+      "name": "VK_FORMAT_R8G8_SNORM",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 536871000
+    },
+    {
+      "value": 18,
+      "name": "VK_FORMAT_R8G8_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 19,
+      "name": "VK_FORMAT_R8G8_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 20,
+      "name": "VK_FORMAT_R8G8_UINT",
+      "linear_flags": 117891,
+      "optimal_flags": 117891,
+      "buffer_flags": 88
+    },
+    {
+      "value": 21,
+      "name": "VK_FORMAT_R8G8_SINT",
+      "linear_flags": 117891,
+      "optimal_flags": 117891,
+      "buffer_flags": 88
+    },
+    {
+      "value": 22,
+      "name": "VK_FORMAT_R8G8_SRGB",
+      "linear_flags": 122241,
+      "optimal_flags": 122241,
+      "buffer_flags": 16
+    },
+    {
+      "value": 23,
+      "name": "VK_FORMAT_R8G8B8_UNORM",
+      "linear_flags": 0,
+      "optimal_flags": 53249,
+      "buffer_flags": 64
+    },
+    {
+      "value": 24,
+      "name": "VK_FORMAT_R8G8B8_SNORM",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 25,
+      "name": "VK_FORMAT_R8G8B8_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 26,
+      "name": "VK_FORMAT_R8G8B8_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 27,
+      "name": "VK_FORMAT_R8G8B8_UINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 28,
+      "name": "VK_FORMAT_R8G8B8_SINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 30,
+      "name": "VK_FORMAT_B8G8R8_UNORM",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 31,
+      "name": "VK_FORMAT_B8G8R8_SNORM",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 32,
+      "name": "VK_FORMAT_B8G8R8_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 33,
+      "name": "VK_FORMAT_B8G8R8_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 34,
+      "name": "VK_FORMAT_B8G8R8_UINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 35,
+      "name": "VK_FORMAT_B8G8R8_SINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 37,
+      "name": "VK_FORMAT_R8G8B8A8_UNORM",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 536871000
+    },
+    {
+      "value": 38,
+      "name": "VK_FORMAT_R8G8B8A8_SNORM",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 536871000
+    },
+    {
+      "value": 39,
+      "name": "VK_FORMAT_R8G8B8A8_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 40,
+      "name": "VK_FORMAT_R8G8B8A8_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 41,
+      "name": "VK_FORMAT_R8G8B8A8_UINT",
+      "linear_flags": 117891,
+      "optimal_flags": 117891,
+      "buffer_flags": 88
+    },
+    {
+      "value": 42,
+      "name": "VK_FORMAT_R8G8B8A8_SINT",
+      "linear_flags": 117891,
+      "optimal_flags": 117891,
+      "buffer_flags": 88
+    },
+    {
+      "value": 43,
+      "name": "VK_FORMAT_R8G8B8A8_SRGB",
+      "linear_flags": 122241,
+      "optimal_flags": 122241,
+      "buffer_flags": 16
+    },
+    {
+      "value": 44,
+      "name": "VK_FORMAT_B8G8R8A8_UNORM",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 88
+    },
+    {
+      "value": 45,
+      "name": "VK_FORMAT_B8G8R8A8_SNORM",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 88
+    },
+    {
+      "value": 46,
+      "name": "VK_FORMAT_B8G8R8A8_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 47,
+      "name": "VK_FORMAT_B8G8R8A8_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 48,
+      "name": "VK_FORMAT_B8G8R8A8_UINT",
+      "linear_flags": 117891,
+      "optimal_flags": 117891,
+      "buffer_flags": 88
+    },
+    {
+      "value": 49,
+      "name": "VK_FORMAT_B8G8R8A8_SINT",
+      "linear_flags": 117891,
+      "optimal_flags": 117891,
+      "buffer_flags": 88
+    },
+    {
+      "value": 50,
+      "name": "VK_FORMAT_B8G8R8A8_SRGB",
+      "linear_flags": 122241,
+      "optimal_flags": 122241,
+      "buffer_flags": 16
+    },
+    {
+      "value": 51,
+      "name": "VK_FORMAT_A8B8G8R8_UNORM_PACK32",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 88
+    },
+    {
+      "value": 52,
+      "name": "VK_FORMAT_A8B8G8R8_SNORM_PACK32",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 88
+    },
+    {
+      "value": 53,
+      "name": "VK_FORMAT_A8B8G8R8_USCALED_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 54,
+      "name": "VK_FORMAT_A8B8G8R8_SSCALED_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 55,
+      "name": "VK_FORMAT_A8B8G8R8_UINT_PACK32",
+      "linear_flags": 117891,
+      "optimal_flags": 117891,
+      "buffer_flags": 88
+    },
+    {
+      "value": 56,
+      "name": "VK_FORMAT_A8B8G8R8_SINT_PACK32",
+      "linear_flags": 117891,
+      "optimal_flags": 117891,
+      "buffer_flags": 88
+    },
+    {
+      "value": 57,
+      "name": "VK_FORMAT_A8B8G8R8_SRGB_PACK32",
+      "linear_flags": 122241,
+      "optimal_flags": 122241,
+      "buffer_flags": 16
+    },
+    {
+      "value": 58,
+      "name": "VK_FORMAT_A2R10G10B10_UNORM_PACK32",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 88
+    },
+    {
+      "value": 59,
+      "name": "VK_FORMAT_A2R10G10B10_SNORM_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 60,
+      "name": "VK_FORMAT_A2R10G10B10_USCALED_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 61,
+      "name": "VK_FORMAT_A2R10G10B10_SSCALED_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 62,
+      "name": "VK_FORMAT_A2R10G10B10_UINT_PACK32",
+      "linear_flags": 117891,
+      "optimal_flags": 117891,
+      "buffer_flags": 88
+    },
+    {
+      "value": 63,
+      "name": "VK_FORMAT_A2R10G10B10_SINT_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 64,
+      "name": "VK_FORMAT_A2B10G10R10_UNORM_PACK32",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 536871000
+    },
+    {
+      "value": 65,
+      "name": "VK_FORMAT_A2B10G10R10_SNORM_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 66,
+      "name": "VK_FORMAT_A2B10G10R10_USCALED_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 67,
+      "name": "VK_FORMAT_A2B10G10R10_SSCALED_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 68,
+      "name": "VK_FORMAT_A2B10G10R10_UINT_PACK32",
+      "linear_flags": 117891,
+      "optimal_flags": 117891,
+      "buffer_flags": 88
+    },
+    {
+      "value": 69,
+      "name": "VK_FORMAT_A2B10G10R10_SINT_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 70,
+      "name": "VK_FORMAT_R16_UNORM",
+      "linear_flags": 118147,
+      "optimal_flags": 118147,
+      "buffer_flags": 88
+    },
+    {
+      "value": 71,
+      "name": "VK_FORMAT_R16_SNORM",
+      "linear_flags": 118147,
+      "optimal_flags": 118147,
+      "buffer_flags": 88
+    },
+    {
+      "value": 72,
+      "name": "VK_FORMAT_R16_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 73,
+      "name": "VK_FORMAT_R16_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 74,
+      "name": "VK_FORMAT_R16_UINT",
+      "linear_flags": 117891,
+      "optimal_flags": 117891,
+      "buffer_flags": 88
+    },
+    {
+      "value": 75,
+      "name": "VK_FORMAT_R16_SINT",
+      "linear_flags": 117891,
+      "optimal_flags": 117891,
+      "buffer_flags": 88
+    },
+    {
+      "value": 76,
+      "name": "VK_FORMAT_R16_SFLOAT",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 88
+    },
+    {
+      "value": 77,
+      "name": "VK_FORMAT_R16G16_UNORM",
+      "linear_flags": 118147,
+      "optimal_flags": 118147,
+      "buffer_flags": 536871000
+    },
+    {
+      "value": 78,
+      "name": "VK_FORMAT_R16G16_SNORM",
+      "linear_flags": 118147,
+      "optimal_flags": 118147,
+      "buffer_flags": 536871000
+    },
+    {
+      "value": 79,
+      "name": "VK_FORMAT_R16G16_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 80,
+      "name": "VK_FORMAT_R16G16_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 81,
+      "name": "VK_FORMAT_R16G16_UINT",
+      "linear_flags": 117891,
+      "optimal_flags": 117891,
+      "buffer_flags": 88
+    },
+    {
+      "value": 82,
+      "name": "VK_FORMAT_R16G16_SINT",
+      "linear_flags": 117891,
+      "optimal_flags": 117891,
+      "buffer_flags": 88
+    },
+    {
+      "value": 83,
+      "name": "VK_FORMAT_R16G16_SFLOAT",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 536871000
+    },
+    {
+      "value": 84,
+      "name": "VK_FORMAT_R16G16B16_UNORM",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 85,
+      "name": "VK_FORMAT_R16G16B16_SNORM",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 86,
+      "name": "VK_FORMAT_R16G16B16_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 87,
+      "name": "VK_FORMAT_R16G16B16_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 88,
+      "name": "VK_FORMAT_R16G16B16_UINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 89,
+      "name": "VK_FORMAT_R16G16B16_SINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 90,
+      "name": "VK_FORMAT_R16G16B16_SFLOAT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 536870976
+    },
+    {
+      "value": 91,
+      "name": "VK_FORMAT_R16G16B16A16_UNORM",
+      "linear_flags": 118147,
+      "optimal_flags": 118147,
+      "buffer_flags": 536871000
+    },
+    {
+      "value": 92,
+      "name": "VK_FORMAT_R16G16B16A16_SNORM",
+      "linear_flags": 118147,
+      "optimal_flags": 118147,
+      "buffer_flags": 536871000
+    },
+    {
+      "value": 93,
+      "name": "VK_FORMAT_R16G16B16A16_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 94,
+      "name": "VK_FORMAT_R16G16B16A16_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 95,
+      "name": "VK_FORMAT_R16G16B16A16_UINT",
+      "linear_flags": 117891,
+      "optimal_flags": 117891,
+      "buffer_flags": 88
+    },
+    {
+      "value": 96,
+      "name": "VK_FORMAT_R16G16B16A16_SINT",
+      "linear_flags": 117891,
+      "optimal_flags": 117891,
+      "buffer_flags": 88
+    },
+    {
+      "value": 97,
+      "name": "VK_FORMAT_R16G16B16A16_SFLOAT",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 536871000
+    },
+    {
+      "value": 98,
+      "name": "VK_FORMAT_R32_UINT",
+      "linear_flags": 117895,
+      "optimal_flags": 117895,
+      "buffer_flags": 120
+    },
+    {
+      "value": 99,
+      "name": "VK_FORMAT_R32_SINT",
+      "linear_flags": 117895,
+      "optimal_flags": 117895,
+      "buffer_flags": 120
+    },
+    {
+      "value": 100,
+      "name": "VK_FORMAT_R32_SFLOAT",
+      "linear_flags": 118151,
+      "optimal_flags": 118151,
+      "buffer_flags": 120
+    },
+    {
+      "value": 101,
+      "name": "VK_FORMAT_R32G32_UINT",
+      "linear_flags": 117891,
+      "optimal_flags": 117891,
+      "buffer_flags": 88
+    },
+    {
+      "value": 102,
+      "name": "VK_FORMAT_R32G32_SINT",
+      "linear_flags": 117891,
+      "optimal_flags": 117891,
+      "buffer_flags": 88
+    },
+    {
+      "value": 103,
+      "name": "VK_FORMAT_R32G32_SFLOAT",
+      "linear_flags": 118147,
+      "optimal_flags": 118147,
+      "buffer_flags": 536871000
+    },
+    {
+      "value": 104,
+      "name": "VK_FORMAT_R32G32B32_UINT",
+      "linear_flags": 49153,
+      "optimal_flags": 0,
+      "buffer_flags": 88
+    },
+    {
+      "value": 105,
+      "name": "VK_FORMAT_R32G32B32_SINT",
+      "linear_flags": 49153,
+      "optimal_flags": 0,
+      "buffer_flags": 88
+    },
+    {
+      "value": 106,
+      "name": "VK_FORMAT_R32G32B32_SFLOAT",
+      "linear_flags": 49153,
+      "optimal_flags": 0,
+      "buffer_flags": 536871000
+    },
+    {
+      "value": 107,
+      "name": "VK_FORMAT_R32G32B32A32_UINT",
+      "linear_flags": 117891,
+      "optimal_flags": 117891,
+      "buffer_flags": 88
+    },
+    {
+      "value": 108,
+      "name": "VK_FORMAT_R32G32B32A32_SINT",
+      "linear_flags": 117891,
+      "optimal_flags": 117891,
+      "buffer_flags": 88
+    },
+    {
+      "value": 109,
+      "name": "VK_FORMAT_R32G32B32A32_SFLOAT",
+      "linear_flags": 118147,
+      "optimal_flags": 118147,
+      "buffer_flags": 536871000
+    },
+    {
+      "value": 110,
+      "name": "VK_FORMAT_R64_UINT",
+      "linear_flags": 49158,
+      "optimal_flags": 49158,
+      "buffer_flags": 112
+    },
+    {
+      "value": 111,
+      "name": "VK_FORMAT_R64_SINT",
+      "linear_flags": 49158,
+      "optimal_flags": 49158,
+      "buffer_flags": 112
+    },
+    {
+      "value": 112,
+      "name": "VK_FORMAT_R64_SFLOAT",
+      "linear_flags": 49152,
+      "optimal_flags": 49152,
+      "buffer_flags": 64
+    },
+    {
+      "value": 113,
+      "name": "VK_FORMAT_R64G64_UINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 114,
+      "name": "VK_FORMAT_R64G64_SINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 115,
+      "name": "VK_FORMAT_R64G64_SFLOAT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 116,
+      "name": "VK_FORMAT_R64G64B64_UINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 117,
+      "name": "VK_FORMAT_R64G64B64_SINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 118,
+      "name": "VK_FORMAT_R64G64B64_SFLOAT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 119,
+      "name": "VK_FORMAT_R64G64B64A64_UINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 120,
+      "name": "VK_FORMAT_R64G64B64A64_SINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 121,
+      "name": "VK_FORMAT_R64G64B64A64_SFLOAT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 122,
+      "name": "VK_FORMAT_B10G11R11_UFLOAT_PACK32",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 88
+    },
+    {
+      "value": 123,
+      "name": "VK_FORMAT_E5B9G9R9_UFLOAT_PACK32",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 0
+    },
+    {
+      "value": 124,
+      "name": "VK_FORMAT_D16_UNORM",
+      "linear_flags": 0,
+      "optimal_flags": 118273,
+      "buffer_flags": 0
+    },
+    {
+      "value": 126,
+      "name": "VK_FORMAT_D32_SFLOAT",
+      "linear_flags": 0,
+      "optimal_flags": 118273,
+      "buffer_flags": 0
+    },
+    {
+      "value": 127,
+      "name": "VK_FORMAT_S8_UINT",
+      "linear_flags": 0,
+      "optimal_flags": 118273,
+      "buffer_flags": 0
+    },
+    {
+      "value": 128,
+      "name": "VK_FORMAT_D16_UNORM_S8_UINT",
+      "linear_flags": 0,
+      "optimal_flags": 116225,
+      "buffer_flags": 0
+    },
+    {
+      "value": 130,
+      "name": "VK_FORMAT_D32_SFLOAT_S8_UINT",
+      "linear_flags": 0,
+      "optimal_flags": 116225,
+      "buffer_flags": 0
+    },
+    {
+      "value": 131,
+      "name": "VK_FORMAT_BC1_RGB_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 132,
+      "name": "VK_FORMAT_BC1_RGB_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 133,
+      "name": "VK_FORMAT_BC1_RGBA_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 134,
+      "name": "VK_FORMAT_BC1_RGBA_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 135,
+      "name": "VK_FORMAT_BC2_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 136,
+      "name": "VK_FORMAT_BC2_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 137,
+      "name": "VK_FORMAT_BC3_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 138,
+      "name": "VK_FORMAT_BC3_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 139,
+      "name": "VK_FORMAT_BC4_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 54273,
+      "buffer_flags": 0
+    },
+    {
+      "value": 140,
+      "name": "VK_FORMAT_BC4_SNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 54273,
+      "buffer_flags": 0
+    },
+    {
+      "value": 141,
+      "name": "VK_FORMAT_BC5_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 54273,
+      "buffer_flags": 0
+    },
+    {
+      "value": 142,
+      "name": "VK_FORMAT_BC5_SNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 54273,
+      "buffer_flags": 0
+    },
+    {
+      "value": 143,
+      "name": "VK_FORMAT_BC6H_UFLOAT_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 54273,
+      "buffer_flags": 0
+    },
+    {
+      "value": 144,
+      "name": "VK_FORMAT_BC6H_SFLOAT_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 54273,
+      "buffer_flags": 0
+    },
+    {
+      "value": 145,
+      "name": "VK_FORMAT_BC7_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 54273,
+      "buffer_flags": 0
+    },
+    {
+      "value": 146,
+      "name": "VK_FORMAT_BC7_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 54273,
+      "buffer_flags": 0
+    },
+    {
+      "value": 147,
+      "name": "VK_FORMAT_ETC2_R8G8B8_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 148,
+      "name": "VK_FORMAT_ETC2_R8G8B8_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 149,
+      "name": "VK_FORMAT_ETC2_R8G8B8A1_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 150,
+      "name": "VK_FORMAT_ETC2_R8G8B8A1_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 151,
+      "name": "VK_FORMAT_ETC2_R8G8B8A8_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 152,
+      "name": "VK_FORMAT_ETC2_R8G8B8A8_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 153,
+      "name": "VK_FORMAT_EAC_R11_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 154,
+      "name": "VK_FORMAT_EAC_R11_SNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 155,
+      "name": "VK_FORMAT_EAC_R11G11_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 156,
+      "name": "VK_FORMAT_EAC_R11G11_SNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 157,
+      "name": "VK_FORMAT_ASTC_4x4_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 54273,
+      "buffer_flags": 0
+    },
+    {
+      "value": 158,
+      "name": "VK_FORMAT_ASTC_4x4_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 54273,
+      "buffer_flags": 0
+    },
+    {
+      "value": 159,
+      "name": "VK_FORMAT_ASTC_5x4_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 160,
+      "name": "VK_FORMAT_ASTC_5x4_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 161,
+      "name": "VK_FORMAT_ASTC_5x5_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 162,
+      "name": "VK_FORMAT_ASTC_5x5_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 163,
+      "name": "VK_FORMAT_ASTC_6x5_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 164,
+      "name": "VK_FORMAT_ASTC_6x5_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 165,
+      "name": "VK_FORMAT_ASTC_6x6_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 166,
+      "name": "VK_FORMAT_ASTC_6x6_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 167,
+      "name": "VK_FORMAT_ASTC_8x5_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 168,
+      "name": "VK_FORMAT_ASTC_8x5_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 169,
+      "name": "VK_FORMAT_ASTC_8x6_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 170,
+      "name": "VK_FORMAT_ASTC_8x6_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 171,
+      "name": "VK_FORMAT_ASTC_8x8_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 172,
+      "name": "VK_FORMAT_ASTC_8x8_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 173,
+      "name": "VK_FORMAT_ASTC_10x5_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 174,
+      "name": "VK_FORMAT_ASTC_10x5_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 175,
+      "name": "VK_FORMAT_ASTC_10x6_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 176,
+      "name": "VK_FORMAT_ASTC_10x6_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 177,
+      "name": "VK_FORMAT_ASTC_10x8_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 178,
+      "name": "VK_FORMAT_ASTC_10x8_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 179,
+      "name": "VK_FORMAT_ASTC_10x10_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 180,
+      "name": "VK_FORMAT_ASTC_10x10_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 181,
+      "name": "VK_FORMAT_ASTC_12x10_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 182,
+      "name": "VK_FORMAT_ASTC_12x10_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 183,
+      "name": "VK_FORMAT_ASTC_12x12_UNORM_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 184,
+      "name": "VK_FORMAT_ASTC_12x12_SRGB_BLOCK",
+      "linear_flags": 0,
+      "optimal_flags": 119809,
+      "buffer_flags": 0
+    },
+    {
+      "value": 1000156002,
+      "name": "VkFormat(1000156002)",
+      "linear_flags": 13029377,
+      "optimal_flags": 13029377,
+      "buffer_flags": 0
+    },
+    {
+      "value": 1000156003,
+      "name": "VkFormat(1000156003)",
+      "linear_flags": 13029377,
+      "optimal_flags": 13029377,
+      "buffer_flags": 0
+    },
+    {
+      "value": 1000156004,
+      "name": "VkFormat(1000156004)",
+      "linear_flags": 13029377,
+      "optimal_flags": 13029377,
+      "buffer_flags": 0
+    },
+    {
+      "value": 1000156005,
+      "name": "VkFormat(1000156005)",
+      "linear_flags": 13029377,
+      "optimal_flags": 13029377,
+      "buffer_flags": 0
+    },
+    {
+      "value": 1000156006,
+      "name": "VkFormat(1000156006)",
+      "linear_flags": 13029377,
+      "optimal_flags": 13029377,
+      "buffer_flags": 0
+    },
+    {
+      "value": 1000156007,
+      "name": "VkFormat(1000156007)",
+      "linear_flags": 118147,
+      "optimal_flags": 118147,
+      "buffer_flags": 88
+    },
+    {
+      "value": 1000156008,
+      "name": "VkFormat(1000156008)",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 88
+    },
+    {
+      "value": 1000156013,
+      "name": "VkFormat(1000156013)",
+      "linear_flags": 12763137,
+      "optimal_flags": 12763137,
+      "buffer_flags": 0
+    },
+    {
+      "value": 1000156015,
+      "name": "VkFormat(1000156015)",
+      "linear_flags": 13029377,
+      "optimal_flags": 13029377,
+      "buffer_flags": 0
+    },
+    {
+      "value": 1000156017,
+      "name": "VkFormat(1000156017)",
+      "linear_flags": 118147,
+      "optimal_flags": 118147,
+      "buffer_flags": 88
+    },
+    {
+      "value": 1000156018,
+      "name": "VkFormat(1000156018)",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 88
+    },
+    {
+      "value": 1000156023,
+      "name": "VkFormat(1000156023)",
+      "linear_flags": 12763137,
+      "optimal_flags": 12763137,
+      "buffer_flags": 0
+    },
+    {
+      "value": 1000156029,
+      "name": "VkFormat(1000156029)",
+      "linear_flags": 13029377,
+      "optimal_flags": 13029377,
+      "buffer_flags": 0
+    },
+    {
+      "value": 1000156030,
+      "name": "VkFormat(1000156030)",
+      "linear_flags": 13029377,
+      "optimal_flags": 13029377,
+      "buffer_flags": 0
+    },
+    {
+      "value": 1000156031,
+      "name": "VkFormat(1000156031)",
+      "linear_flags": 13029377,
+      "optimal_flags": 13029377,
+      "buffer_flags": 0
+    },
+    {
+      "value": 1000156032,
+      "name": "VkFormat(1000156032)",
+      "linear_flags": 13029377,
+      "optimal_flags": 13029377,
+      "buffer_flags": 0
+    },
+    {
+      "value": 1000156033,
+      "name": "VkFormat(1000156033)",
+      "linear_flags": 13029377,
+      "optimal_flags": 13029377,
+      "buffer_flags": 0
+    },
+    {
+      "value": 1000330000,
+      "name": "VkFormat(1000330000)",
+      "linear_flags": 13029377,
+      "optimal_flags": 13029377,
+      "buffer_flags": 0
+    },
+    {
+      "value": 1000330001,
+      "name": "VkFormat(1000330001)",
+      "linear_flags": 13029377,
+      "optimal_flags": 13029377,
+      "buffer_flags": 0
+    },
+    {
+      "value": 1000330002,
+      "name": "VkFormat(1000330002)",
+      "linear_flags": 13029377,
+      "optimal_flags": 13029377,
+      "buffer_flags": 0
+    },
+    {
+      "value": 1000330003,
+      "name": "VkFormat(1000330003)",
+      "linear_flags": 13029377,
+      "optimal_flags": 13029377,
+      "buffer_flags": 0
+    },
+    {
+      "value": 1000340000,
+      "name": "VkFormat(1000340000)",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 0
+    },
+    {
+      "value": 1000340001,
+      "name": "VkFormat(1000340001)",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 0
+    },
+    {
+      "value": 1000470000,
+      "name": "VkFormat(1000470000)",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 0
+    },
+    {
+      "value": 1000470001,
+      "name": "VkFormat(1000470001)",
+      "linear_flags": 122243,
+      "optimal_flags": 122243,
+      "buffer_flags": 88
+    }
+  ],
+  "listed_formats_without_optimal_sampling": [
+    {
+      "value": 11,
+      "name": "VK_FORMAT_R8_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 12,
+      "name": "VK_FORMAT_R8_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 18,
+      "name": "VK_FORMAT_R8G8_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 19,
+      "name": "VK_FORMAT_R8G8_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 24,
+      "name": "VK_FORMAT_R8G8B8_SNORM",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 25,
+      "name": "VK_FORMAT_R8G8B8_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 26,
+      "name": "VK_FORMAT_R8G8B8_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 27,
+      "name": "VK_FORMAT_R8G8B8_UINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 28,
+      "name": "VK_FORMAT_R8G8B8_SINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 30,
+      "name": "VK_FORMAT_B8G8R8_UNORM",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 31,
+      "name": "VK_FORMAT_B8G8R8_SNORM",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 32,
+      "name": "VK_FORMAT_B8G8R8_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 33,
+      "name": "VK_FORMAT_B8G8R8_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 34,
+      "name": "VK_FORMAT_B8G8R8_UINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 35,
+      "name": "VK_FORMAT_B8G8R8_SINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 39,
+      "name": "VK_FORMAT_R8G8B8A8_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 40,
+      "name": "VK_FORMAT_R8G8B8A8_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 46,
+      "name": "VK_FORMAT_B8G8R8A8_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 47,
+      "name": "VK_FORMAT_B8G8R8A8_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 53,
+      "name": "VK_FORMAT_A8B8G8R8_USCALED_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 54,
+      "name": "VK_FORMAT_A8B8G8R8_SSCALED_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 59,
+      "name": "VK_FORMAT_A2R10G10B10_SNORM_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 60,
+      "name": "VK_FORMAT_A2R10G10B10_USCALED_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 61,
+      "name": "VK_FORMAT_A2R10G10B10_SSCALED_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 63,
+      "name": "VK_FORMAT_A2R10G10B10_SINT_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 65,
+      "name": "VK_FORMAT_A2B10G10R10_SNORM_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 66,
+      "name": "VK_FORMAT_A2B10G10R10_USCALED_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 67,
+      "name": "VK_FORMAT_A2B10G10R10_SSCALED_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 69,
+      "name": "VK_FORMAT_A2B10G10R10_SINT_PACK32",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 72,
+      "name": "VK_FORMAT_R16_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 73,
+      "name": "VK_FORMAT_R16_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 79,
+      "name": "VK_FORMAT_R16G16_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 80,
+      "name": "VK_FORMAT_R16G16_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 84,
+      "name": "VK_FORMAT_R16G16B16_UNORM",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 85,
+      "name": "VK_FORMAT_R16G16B16_SNORM",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 86,
+      "name": "VK_FORMAT_R16G16B16_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 87,
+      "name": "VK_FORMAT_R16G16B16_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 88,
+      "name": "VK_FORMAT_R16G16B16_UINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 89,
+      "name": "VK_FORMAT_R16G16B16_SINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 90,
+      "name": "VK_FORMAT_R16G16B16_SFLOAT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 536870976
+    },
+    {
+      "value": 93,
+      "name": "VK_FORMAT_R16G16B16A16_USCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 94,
+      "name": "VK_FORMAT_R16G16B16A16_SSCALED",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 80
+    },
+    {
+      "value": 104,
+      "name": "VK_FORMAT_R32G32B32_UINT",
+      "linear_flags": 49153,
+      "optimal_flags": 0,
+      "buffer_flags": 88
+    },
+    {
+      "value": 105,
+      "name": "VK_FORMAT_R32G32B32_SINT",
+      "linear_flags": 49153,
+      "optimal_flags": 0,
+      "buffer_flags": 88
+    },
+    {
+      "value": 106,
+      "name": "VK_FORMAT_R32G32B32_SFLOAT",
+      "linear_flags": 49153,
+      "optimal_flags": 0,
+      "buffer_flags": 536871000
+    },
+    {
+      "value": 110,
+      "name": "VK_FORMAT_R64_UINT",
+      "linear_flags": 49158,
+      "optimal_flags": 49158,
+      "buffer_flags": 112
+    },
+    {
+      "value": 111,
+      "name": "VK_FORMAT_R64_SINT",
+      "linear_flags": 49158,
+      "optimal_flags": 49158,
+      "buffer_flags": 112
+    },
+    {
+      "value": 112,
+      "name": "VK_FORMAT_R64_SFLOAT",
+      "linear_flags": 49152,
+      "optimal_flags": 49152,
+      "buffer_flags": 64
+    },
+    {
+      "value": 113,
+      "name": "VK_FORMAT_R64G64_UINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 114,
+      "name": "VK_FORMAT_R64G64_SINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 115,
+      "name": "VK_FORMAT_R64G64_SFLOAT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 116,
+      "name": "VK_FORMAT_R64G64B64_UINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 117,
+      "name": "VK_FORMAT_R64G64B64_SINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 118,
+      "name": "VK_FORMAT_R64G64B64_SFLOAT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 119,
+      "name": "VK_FORMAT_R64G64B64A64_UINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 120,
+      "name": "VK_FORMAT_R64G64B64A64_SINT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    },
+    {
+      "value": 121,
+      "name": "VK_FORMAT_R64G64B64A64_SFLOAT",
+      "linear_flags": 0,
+      "optimal_flags": 0,
+      "buffer_flags": 64
+    }
+  ],
+  "format_execution_failures_in_supplied_json": null,
+  "format_note": "The JSON contains capability flags, not per-format execution results; absent entries must not be interpreted as failed benchmark scenes.",
+  "benchmark_conditions": {
+    "seconds_per_scene": 6,
+    "warmup_frames": 30,
+    "render_width": 1920,
+    "render_height": 1080,
+    "heavy_width": 3840,
+    "heavy_height": 2160,
+    "heavy_below_ms": 8,
+    "heavy_particles": 2,
+    "cool_rule": "status_below_2",
+    "cooling_pauses": 0,
+    "cooling_s": 0,
+    "cooling_capped": 0,
+    "test_budget_s": 180,
+    "test_s": 97,
+    "display_width": 1440,
+    "display_height": 3120,
+    "display_refresh_hz": 48,
+    "rounds": 3,
+    "scene_set": 5,
+    "vsync": "OFF"
+  },
+  "missing_heavy_scenes_reason": "4K subpasses/barriers are conditional on base frametime below 8 ms. Their absence is not a format failure.",
+  "stock_exclusive_extension": "VK_KHR_shared_presentable_image",
+  "faux_device_validated_before_disconnection": {
+    "feature_pass": 30,
+    "feature_fail": 0,
+    "untested": 64,
+    "total_executed_core_and_feature_checks_pass": 51,
+    "binary_sha256": "4ecb9e5eea45bddb085d4b92f3f0623bb9b729533bc431a1b26f68c777d4a0a6"
+  },
+  "prepared_additional_changes": [
+    "RGB/BGR8 typed and sRGB fallback",
+    "RGB16 typed fallback",
+    "native ASTC8x8 candidate",
+    "lossless BC5/BC7 default",
+    "conditional Android shared presentation and zero-wait release ordering"
+  ],
+  "remaining_hardware_validation": true,
+  "_publication": {
+    "original_sha256": "41d8315b9b3e9f91cc32d26e26f8c1a07d4dfec4de505f15a757ea70a7bc2b7e",
+    "original_local_name": "analysis.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

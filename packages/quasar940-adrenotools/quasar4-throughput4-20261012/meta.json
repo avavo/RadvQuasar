@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 4 Throughput 4",
+  "description": "Xclipse 940: skips CPU diagnostic formatting when driver logging is off; verified platform crypto reuse for ADPF and explicit failure stages. Targeted GPU and runtime probes passed. Shader/cache identity preserved. Actual game ADPF and FPS benefit unconfirmed; inherited BC5/BC7 limitations remain.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.2.6-quasar4-throughput4-20261012",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

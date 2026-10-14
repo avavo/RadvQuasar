@@ -1,0 +1,19 @@
+{
+  "driver_sha256": "3e8fa2dc6754dfdc501b9357e20265236884df63d083ff13d4c31e24eb5dd276",
+  "driver_bytes": 18410400,
+  "zip_sha256": "ad5be81782d01c0ff52732d0c39837a4f4a0f93d117d1fa90d0b18cc05c3e1a1",
+  "zip_bytes": 4220216,
+  "zip_name": "RADV_Quasar_v0.2.6_format_p01_MAGELLAN.zip",
+  "meta_sha256": "07c634496741b7986ad746a8d57d5d03a22c4e4edf7935dbad010104b31b9eb5",
+  "source_profile": "magellan-940",
+  "source_profile_sha256": "671c0bf0625fcd964731f491561d59796ad6798eb835e1c14c992907a2ebd591",
+  "patch_sha256": {
+    "../magellan-940/quasar-magellan.patch": "12f761276eaba809814ff50bb22a379228d186caa3302e2ed56df8cd9a792be5",
+    "../magellan-940/format-p01-20261012.patch": "9bdd2e123aaa955640d1bd342b62b65eb5445452c0786da8ae8d9b5fe45f4155"
+  },
+  "gpu_tested": true,
+  "game_tested": false,
+  "cts_tested": false,
+  "validation": "data/devices/SM-S926B/2026-10-12-format-p01/validation.json",
+  "source_profile_manifest": "quasar/radv-integration/magellan-940/profile-format-p01.json"
+}

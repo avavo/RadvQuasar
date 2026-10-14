@@ -1,0 +1,18 @@
+{
+  "reported_data": [
+    "VKD3D_SHADER_MODEL=6_6",
+    "VKD3D_DEBUG=trace",
+    "DXVK_LOG_LEVEL=debug",
+    "WINEDEBUG=+warn,+err,+fixme"
+  ],
+  "_publication": {
+    "original_sha256": "b184605d3a15692adfdb483163a0b13b448310ce19b323bc1b3d36687f6c341b",
+    "original_local_name": "environment-selected.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

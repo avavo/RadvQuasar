@@ -1,0 +1,71 @@
+{
+  "result": "INCOMPLETE",
+  "serial": "[REDACTED_DEVICE_IDENTIFIER]",
+  "lab": "/data/user/0/com.winlator.vanilla/files/quasar-lab/bc123-review-minmax-skip-20261014",
+  "artifacts_sha256": {
+    "vk-bcn-pattern-probe": "abd151a6c3db9b439b3b471e64860a0d9b7e3bcaa5211b8285cf392c7f22becc",
+    "fstri.vert.spv": "78476f3d36e4cb3a1d456d3d556e3b1687fbdf814cd4b8c9d83ae6049d6d8d8a",
+    "tex.frag.spv": "5b486520b917ea2fdbbadb0fcf623789479a2eb6b2302ce292e2e6301e72f1bb",
+    "tex-material.frag.spv": "129adcfd10eaf8dc6c5d11a7e389d0c8540dd36d997bb8a177f4954b93a0aa94",
+    "bcn-state.comp.spv": "9c943e2e1c9e4e9ae9d1e738d21ade91fc6817b83f2751c951b30fd4e88a1e80",
+    "bcn-array.frag.spv": "79af128e80887b5539b68f1278ed2e6a51030cfa334c009d22bb13e4fec9c403",
+    "bcn-volume.frag.spv": "5e1124e87f8191db23d6a969b192194392050b02fe13643afd1cd817a3351372",
+    "vulkan.quasar.so": "a1922a7f8ad2986a77183ccfcfa82e49c1ddcb8d4f2000cb70a72294930fa1b0"
+  },
+  "formats": [
+    "bc1"
+  ],
+  "variants": [
+    "min",
+    "max"
+  ],
+  "apis": [
+    "core"
+  ],
+  "counters_before": {
+    "GHG_S": 1,
+    "GPF_S": 1,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "gpu_tested": 1,
+  "game_tested": 0,
+  "details": [],
+  "skipped": [
+    {
+      "format": "bc1",
+      "variant": "min",
+      "api": "core",
+      "driver": "stock",
+      "reason": "device=\"Samsung Xclipse 940\" api=1.3.304 driver=0x6403003\r\nCAP features dualSrcBlend=1 independentBlend=1 sampleRateShading=1 logicOp=1 multiDrawIndirect=1 drawIndirectFirstInstance=1 depthClamp=1 depthBiasClamp=1 samplerAnisotropy=1 textureCompressionBC=0\r\nCAP samplerFilterMinmax=0\r\nSKIP samplerFilterMinmax unsupported\r\n"
+    },
+    {
+      "format": "bc1",
+      "variant": "max",
+      "api": "core",
+      "driver": "stock",
+      "reason": "device=\"Samsung Xclipse 940\" api=1.3.304 driver=0x6403003\r\nCAP features dualSrcBlend=1 independentBlend=1 sampleRateShading=1 logicOp=1 multiDrawIndirect=1 drawIndirectFirstInstance=1 depthClamp=1 depthBiasClamp=1 samplerAnisotropy=1 textureCompressionBC=0\r\nCAP samplerFilterMinmax=0\r\nSKIP samplerFilterMinmax unsupported\r\n"
+    }
+  ],
+  "pairs": 0,
+  "counters_after": {
+    "GHG_S": 1,
+    "GPF_S": 1,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "_publication": {
+    "original_sha256": "d4fca8ade10b30ac49141610cf8d6fcfcf88edcbcc2ba32675ca5cb45635635a",
+    "original_local_name": "minmax-skip.json",
+    "derivative": true,
+    "sanitization": [
+      "Device serial/Android ID redacted when present",
+      "GPU info strings reduced to six fault counters when present"
+    ],
+    "hashes_in_report": "Hashes refer to original laboratory artifacts, unless marked as derivative hashes"
+  }
+}

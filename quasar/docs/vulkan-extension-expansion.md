@@ -1,5 +1,7 @@
 # Expansão de extensões — lote de 20 candidatos
 
+A entrega atual é [Paridade, 14/10](../radv-integration/magellan-quasar4-parity/README.md). A triagem abaixo é histórica. Nome anunciado, feature opcional e execução são verificados separadamente; não copiar flags sem implementação.
+
 Pedido de 2026-10-06: buscar aproximadamente **20 acréscimos reais**, sem
 regredir o Cuphead. Na rodada extensions3, três. **Atualização:** o pedido
 seguinte (250, sem ADB) levou 0043/0044 ao extensions250; os itens 4–7, 9 e 10
