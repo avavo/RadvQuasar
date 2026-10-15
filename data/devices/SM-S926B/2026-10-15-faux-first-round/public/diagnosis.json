@@ -1,0 +1,59 @@
+{
+  "device": "SM-S926B",
+  "date_local": "2026-10-15",
+  "timezone": "America/Sao_Paulo",
+  "driver_label": "Quasar-v0.3.4-cpu",
+  "driver_sha256": "d470db3e437a5eb56691e8529b2b2b7fb7bc52eee58d15e05a662d6842d80710",
+  "status": "EXTERNAL_PROCESS_TERMINATION_CONFIRMED_UNDERLYING_TRIGGER_UNRESOLVED",
+  "events": [
+    {
+      "time_local": "08:33:20.046",
+      "actor": "native_sample",
+      "event": "OIT benchmark starts; 30 warmup frames"
+    },
+    {
+      "time_local": "08:33:21.664",
+      "actor": "launcher",
+      "event": "SESSION_PART done=1; elapsed_s=2; status=0"
+    },
+    {
+      "time_local": "08:33:21.665",
+      "actor": "launcher",
+      "event": "Process sends SIGKILL (9) to native sample PID"
+    },
+    {
+      "time_local": "08:33:21.708",
+      "actor": "android_zygote",
+      "event": "Native sample exits due to SIGKILL (9)"
+    },
+    {
+      "time_local": "08:33:21.840",
+      "actor": "next_native_sample",
+      "event": "Starts subpasses; OIT result absent"
+    }
+  ],
+  "first_native_log_bytes": 16384,
+  "first_native_log_contains_result": false,
+  "original_android_log_sha256": "1786dd46380e98939bcd339b957b3076b170e0de8d680b72516a95c079ea12da",
+  "original_native_log_sha256": "4c224840b27b19edfadc65efceec8ad99dcc234fb81491b4cc285aa32a02684e",
+  "selected_events_sha256": "01412c168ce9b6b0020beddc221678092d2536d83ab904702df388e9147b02e5",
+  "observed_ui": {
+    "validation_passed": 51,
+    "validation_total": 51,
+    "benchmark_valid": false,
+    "benchmark_missing_scene": "oit_linked_lists",
+    "rounds_reported": 2,
+    "rounds_required": 3,
+    "unstable_scenes": 1,
+    "variation_threshold_percent": 15,
+    "displayed_base_geometric_mean_ms": 5.58
+  },
+  "limitations": [
+    "The immediate terminator is confirmed; the launcher decision that triggers termination has not been located in source.",
+    "Absence of a GPU crash log does not prove every driver interaction correct.",
+    "A second interrupted run also includes Android remove-task termination of the launcher; it must not be treated as the same trigger.",
+    "No app installation, UI interaction, setting change, source modification or driver workaround performed during this investigation."
+  ],
+  "next_required": "Underlying launcher decision remains unresolved; no app change authorized and no driver correction established.",
+  "user_scope_decision": "Keep the app unchanged"
+}

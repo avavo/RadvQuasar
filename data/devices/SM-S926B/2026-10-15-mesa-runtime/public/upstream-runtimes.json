@@ -1,0 +1,75 @@
+{
+  "queried_utc": "2026-10-15T16:58:52.523443+00:00",
+  "repositories": [
+    {
+      "repository": "ptitSeb/box64",
+      "default_branch": "main",
+      "sha": "e296745e8252520ad17708ccb13a6b6a42182719",
+      "commit_date": "2026-10-15T11:06:52Z",
+      "commit_title": "[ARM64_DYNAREC] Fixes some opcode emitter and Special SIGBUS handler",
+      "latest_release": {
+        "tag_name": "v0.4.4",
+        "published_at": "2026-08-02T09:38:23Z",
+        "html_url": "https://github.com/ptitSeb/box64/releases/tag/v0.4.4"
+      },
+      "tree_truncated": false,
+      "tree_entries": 2688
+    },
+    {
+      "repository": "FEX-Emu/FEX",
+      "default_branch": "main",
+      "sha": "5285020de0b30dbdae7b44d0d83541af2d13d002",
+      "commit_date": "2026-10-13T20:02:50Z",
+      "commit_title": "Merge pull request #6037 from javelina-pkwy/fix/rpmalloc-vmdata",
+      "latest_release": {
+        "tag_name": "FEX-2610",
+        "published_at": "2026-10-07T19:19:40Z",
+        "html_url": "https://github.com/FEX-Emu/FEX/releases/tag/FEX-2610"
+      },
+      "tree_truncated": false,
+      "tree_entries": 3832
+    },
+    {
+      "repository": "ValveSoftware/Proton",
+      "default_branch": "proton_11.0",
+      "sha": "bc896217ffcd67f892f952b010f898fe7bd0f0a1",
+      "commit_date": "2026-10-09T15:21:45Z",
+      "commit_title": "proton: Copy some data in appcache instead of creating symbolic link.",
+      "latest_release": {
+        "tag_name": "proton-11.0-2",
+        "published_at": "2026-08-21T20:31:08Z",
+        "html_url": "https://github.com/ValveSoftware/Proton/releases/tag/proton-11.0-2"
+      },
+      "tree_truncated": false,
+      "tree_entries": 3764
+    },
+    {
+      "repository": "doitsujin/dxvk",
+      "default_branch": "master",
+      "sha": "a78a467cadb22bee928904290cf8e7921b121851",
+      "commit_date": "2026-10-14T08:23:18Z",
+      "commit_title": "[dxvk] Avoid requiring \"\" Vulkan extension in VR interop for empty extension string",
+      "latest_release": {
+        "tag_name": "v3.1.1",
+        "published_at": "2026-09-15T17:43:25Z",
+        "html_url": "https://github.com/doitsujin/dxvk/releases/tag/v3.1.1"
+      },
+      "tree_truncated": false,
+      "tree_entries": 627
+    },
+    {
+      "repository": "HansKristian-Work/vkd3d-proton",
+      "default_branch": "master",
+      "sha": "0bb64c56c8f0dcc11ecc0f6c56e00e4f7bd8d506",
+      "commit_date": "2026-10-14T09:30:55Z",
+      "commit_title": "dxil-spirv: Update submodule.",
+      "latest_release": {
+        "tag_name": "v3.0.1",
+        "published_at": "2026-05-06T11:35:27Z",
+        "html_url": "https://github.com/HansKristian-Work/vkd3d-proton/releases/tag/v3.0.1"
+      },
+      "tree_truncated": false,
+      "tree_entries": 2050
+    }
+  ]
+}

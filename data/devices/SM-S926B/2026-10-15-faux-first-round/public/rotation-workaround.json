@@ -1,0 +1,338 @@
+{
+  "date_local": "2026-10-15",
+  "device": "SM-S926B",
+  "driver": "Quasar-v0.3.4-cpu",
+  "driver_sha256": "d470db3e437a5eb56691e8529b2b2b7fb7bc52eee58d15e05a662d6842d80710",
+  "status": "FIRST_ROUND_WORKAROUND_NATIVE_COMPLETENESS_PASS",
+  "app_modified": false,
+  "app_ui_operated_by_agent": false,
+  "user_started_benchmark": true,
+  "app_apk_sha256": "d0f866477f7585bdf870219e249dc9c6035b16b1009fc0c9d40fedc58dc55f48",
+  "control_flow_findings": [
+    "SampleLauncherActivity does not handle orientation configuration changes in its manifest; the failed run logs its destruction/recreation on the initial rotation.",
+    "SampleLauncherActivity.onResume calls advanceQuickBenchmark.",
+    "advanceQuickBenchmark posts a callback after 1500 ms; the callback calls collectPending before scheduling the next native run.",
+    "collectPending can consume a started scene without a result and advances the session index; it resets running=false.",
+    "startNativeRun kills a previous :run process before starting the next one.",
+    "The failed session recreated the launcher at 08:33:19.536 and resumed it at 08:33:19.595; the native OIT started at 08:33:20.046 and the resumed launcher killed it at 08:33:21.665."
+  ],
+  "workaround": "Temporary Android fixed-to-user landscape orientation before manual benchmark start. Original rotation settings restored after the run.",
+  "native_rows": [
+    {
+      "scene": "oit_linked_lists",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "load": 1,
+      "frames": 562,
+      "mean_ms": 10.0975,
+      "median_ms": 9.8927,
+      "source": "2026-10-15_09-11-24_log.txt"
+    },
+    {
+      "scene": "subpasses",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "load": 1,
+      "frames": 1403,
+      "mean_ms": 4.1768,
+      "median_ms": 4.1407,
+      "source": "2026-10-15_09-11-24_log.txt"
+    },
+    {
+      "scene": "compute_nbody",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "load": 1,
+      "frames": 842,
+      "mean_ms": 6.872,
+      "median_ms": 6.6528,
+      "source": "2026-10-15_09-11-24_log.txt"
+    },
+    {
+      "scene": "pipeline_barriers",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "load": 1,
+      "frames": 1669,
+      "mean_ms": 3.5318,
+      "median_ms": 2.9104,
+      "source": "2026-10-15_09-11-24_log.txt"
+    },
+    {
+      "scene": "oit_linked_lists",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "load": 1,
+      "frames": 509,
+      "mean_ms": 11.1251,
+      "median_ms": 11.2359,
+      "source": "2026-10-15_09-11-24_log.txt"
+    },
+    {
+      "scene": "subpasses",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "load": 1,
+      "frames": 1405,
+      "mean_ms": 4.1762,
+      "median_ms": 4.1277,
+      "source": "2026-10-15_09-11-24_log.txt"
+    },
+    {
+      "scene": "compute_nbody",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "load": 1,
+      "frames": 854,
+      "mean_ms": 6.7673,
+      "median_ms": 6.6314,
+      "source": "2026-10-15_09-11-24_log.txt"
+    },
+    {
+      "scene": "pipeline_barriers",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "load": 1,
+      "frames": 1630,
+      "mean_ms": 3.6034,
+      "median_ms": 3.1631,
+      "source": "2026-10-15_09-11-24_log.txt"
+    },
+    {
+      "scene": "oit_linked_lists",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "load": 1,
+      "frames": 505,
+      "mean_ms": 11.2096,
+      "median_ms": 11.2529,
+      "source": "2026-10-15_09-11-24_log.txt"
+    },
+    {
+      "scene": "subpasses",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "load": 1,
+      "frames": 1397,
+      "mean_ms": 4.202,
+      "median_ms": 4.1451,
+      "source": "2026-10-15_09-11-24_log.txt"
+    },
+    {
+      "scene": "compute_nbody",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "load": 1,
+      "frames": 842,
+      "mean_ms": 6.8286,
+      "median_ms": 6.7006,
+      "source": "2026-10-15_09-11-24_log.txt"
+    },
+    {
+      "scene": "pipeline_barriers",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "load": 1,
+      "frames": 1465,
+      "mean_ms": 4.006,
+      "median_ms": 3.366,
+      "source": "2026-10-15_09-11-24_log.txt"
+    },
+    {
+      "scene": "subpasses",
+      "resolution": [
+        3840,
+        2160
+      ],
+      "load": 1,
+      "frames": 328,
+      "mean_ms": 16.7398,
+      "median_ms": 16.746,
+      "source": "2026-10-15_09-12-39_log.txt"
+    },
+    {
+      "scene": "pipeline_barriers",
+      "resolution": [
+        3840,
+        2160
+      ],
+      "load": 1,
+      "frames": 506,
+      "mean_ms": 11.1127,
+      "median_ms": 11.2433,
+      "source": "2026-10-15_09-12-39_log.txt"
+    },
+    {
+      "scene": "hdr",
+      "resolution": [
+        3840,
+        2160
+      ],
+      "load": 1,
+      "frames": 156,
+      "mean_ms": 31.8254,
+      "median_ms": 31.6994,
+      "source": "2026-10-15_09-12-39_log.txt"
+    },
+    {
+      "scene": "subpasses",
+      "resolution": [
+        3840,
+        2160
+      ],
+      "load": 1,
+      "frames": 325,
+      "mean_ms": 16.9422,
+      "median_ms": 16.8212,
+      "source": "2026-10-15_09-12-39_log.txt"
+    },
+    {
+      "scene": "pipeline_barriers",
+      "resolution": [
+        3840,
+        2160
+      ],
+      "load": 1,
+      "frames": 504,
+      "mean_ms": 11.1673,
+      "median_ms": 11.2169,
+      "source": "2026-10-15_09-12-39_log.txt"
+    },
+    {
+      "scene": "hdr",
+      "resolution": [
+        3840,
+        2160
+      ],
+      "load": 1,
+      "frames": 152,
+      "mean_ms": 32.5396,
+      "median_ms": 31.7377,
+      "source": "2026-10-15_09-12-39_log.txt"
+    },
+    {
+      "scene": "subpasses",
+      "resolution": [
+        3840,
+        2160
+      ],
+      "load": 1,
+      "frames": 323,
+      "mean_ms": 17.0396,
+      "median_ms": 16.8952,
+      "source": "2026-10-15_09-12-39_log.txt"
+    },
+    {
+      "scene": "pipeline_barriers",
+      "resolution": [
+        3840,
+        2160
+      ],
+      "load": 1,
+      "frames": 503,
+      "mean_ms": 11.1901,
+      "median_ms": 11.2975,
+      "source": "2026-10-15_09-12-39_log.txt"
+    },
+    {
+      "scene": "hdr",
+      "resolution": [
+        3840,
+        2160
+      ],
+      "load": 1,
+      "frames": 149,
+      "mean_ms": 32.9625,
+      "median_ms": 33.5713,
+      "source": "2026-10-15_09-12-39_log.txt"
+    },
+    {
+      "scene": "compute_nbody",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "load": 2,
+      "frames": 307,
+      "mean_ms": 17.7716,
+      "median_ms": 17.7642,
+      "source": "2026-10-15_09-13-37_log.txt"
+    },
+    {
+      "scene": "compute_nbody",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "load": 2,
+      "frames": 305,
+      "mean_ms": 17.8164,
+      "median_ms": 17.7885,
+      "source": "2026-10-15_09-13-37_log.txt"
+    },
+    {
+      "scene": "compute_nbody",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "load": 2,
+      "frames": 309,
+      "mean_ms": 17.6297,
+      "median_ms": 17.6583,
+      "source": "2026-10-15_09-13-37_log.txt"
+    }
+  ],
+  "sources": [
+    {
+      "name": "2026-10-15_09-11-24_log.txt",
+      "original_sha256": "6ad8015de8a46405b84008ac54413947c77989b0da08671a471280d5a561d39d"
+    },
+    {
+      "name": "2026-10-15_09-12-39_log.txt",
+      "original_sha256": "8f197a969c5cecd140a847622e1b4486c986655ba5a949addb9f2f1a83fcf091"
+    },
+    {
+      "name": "2026-10-15_09-13-37_log.txt",
+      "original_sha256": "fff437b7a9214e6d1d094f3a8f1b851f526a38c96fe8255720699f5353d098d7"
+    }
+  ],
+  "completed_rows": 24,
+  "case_families": 8,
+  "rounds_per_case": 3,
+  "oit_rounds_completed": 3,
+  "app_report_validity": "NOT_CAPTURED_FOR_0911_RUN",
+  "rotation_restored_and_verified": true,
+  "rotation_original_record_sha256": "90d24b7e9c9ab327e2997ed3f34ab102a950ccc8f6174393e6e28072d2f19c10",
+  "static_analysis_original_sha256": "fd2d93421c6cc9341bd86b865c598b33ef0f0a81fb1d3a280537c2c224d50373",
+  "limitations": [
+    "Native round completeness is confirmed; it does not independently establish app report validity or benchmark stability.",
+    "Later user-run comparisons include capped and unstable timings, and must not be treated as controlled GPU/thermal A/B.",
+    "The app decision flow is unchanged. Starting a benchmark after a fresh orientation transition can still trigger launcher recreation.",
+    "Starting with the display already in landscape avoids the identified transition; this is a workaround, not an APK correction."
+  ]
+}

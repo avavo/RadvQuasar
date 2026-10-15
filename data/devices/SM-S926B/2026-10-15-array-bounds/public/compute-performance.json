@@ -1,0 +1,142 @@
+{
+  "status": "PASS",
+  "driver_sha256": "889b1e439b69b3ac57f09bfae729c73d135c97f4be19ba935b92a96ac7e15c2d",
+  "baseline_driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+  "particles": 36864,
+  "group": 256,
+  "shared_elements_declared": 1024,
+  "runs_per_variant": 3,
+  "samples_per_run": 7,
+  "dispatches_per_batch": 8,
+  "warmup_batches_per_run": 1,
+  "shader_cache_disabled": true,
+  "normalization": "GPU timestamp duration divided by 8, including barriers between dependent dispatches; CPU setup/readback excluded.",
+  "order": "baseline/candidate, candidate/baseline, baseline/candidate, with regression probes between some runs.",
+  "phone_idle_confirmed_by_user": true,
+  "system_dvfs_active": true,
+  "system_settings_changed": false,
+  "all_measured_samples_gpu_clock_raw": 800000,
+  "all_measured_samples_gpu_max_clock_raw": 800000,
+  "observed_gpu_clock_unit": "kHz as exported by this Samsung sysfs interface; no frequency was forced.",
+  "baseline_runs_ms": [
+    10.245869,
+    10.257339,
+    10.209507
+  ],
+  "candidate_runs_ms": [
+    9.109272,
+    9.112065,
+    9.109819
+  ],
+  "baseline_median_ms": 10.245869,
+  "candidate_median_ms": 9.109819,
+  "reduction_percent": 11.08788332156112,
+  "records": [
+    {
+      "name": "idle-v036-1",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "probe_sha256": "9f20c39e9043c5ef06105e10e7041d9a7f46c3e241ef3746895ccd0fff8a4880",
+      "exit_code": 0,
+      "counters_stable": true,
+      "record_sha256": "6af22ce4fa5edc9c0c2aea6d26fe7a94e1221ee5d479d551aa3485e11ec2f384",
+      "log_sha256": "58151e0d4793e55695fc4ab2c99e32088fa00cb40f69d0cb89752a870eeefae9",
+      "observed": [
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=8 gpu_ms=10.245869 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ],
+      "temperature_before": "45.0",
+      "temperature_after": "49.0",
+      "concurrent_faux": false,
+      "gpu_work_submitted": true
+    },
+    {
+      "name": "idle-bounds-1",
+      "driver_sha256": "889b1e439b69b3ac57f09bfae729c73d135c97f4be19ba935b92a96ac7e15c2d",
+      "probe_sha256": "9f20c39e9043c5ef06105e10e7041d9a7f46c3e241ef3746895ccd0fff8a4880",
+      "exit_code": 0,
+      "counters_stable": true,
+      "record_sha256": "851e599be7de33aa51f63bdab3457c102189d15fb1d22104ee6d70a2c3114d2d",
+      "log_sha256": "a8f8636914d3d02ece6562218bdc4ebcb7f8b35d39d259179dc71dee11261412",
+      "observed": [
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=8 gpu_ms=9.109272 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ],
+      "temperature_before": "46.0",
+      "temperature_after": "50.0",
+      "concurrent_faux": false,
+      "gpu_work_submitted": true
+    },
+    {
+      "name": "idle-v036-2",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "probe_sha256": "9f20c39e9043c5ef06105e10e7041d9a7f46c3e241ef3746895ccd0fff8a4880",
+      "exit_code": 0,
+      "counters_stable": true,
+      "record_sha256": "068df322c0bcb4b70e5ed1c18a53251a5db29b09420c8281e662e51cd7fa9732",
+      "log_sha256": "84e6897163062a3a0cc865ca3419a4a3d0b5e920abb8926eecfd1da2d13c167d",
+      "observed": [
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=8 gpu_ms=10.257339 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ],
+      "temperature_before": "45.0",
+      "temperature_after": "49.0",
+      "concurrent_faux": false,
+      "gpu_work_submitted": true
+    },
+    {
+      "name": "idle-bounds-2",
+      "driver_sha256": "889b1e439b69b3ac57f09bfae729c73d135c97f4be19ba935b92a96ac7e15c2d",
+      "probe_sha256": "9f20c39e9043c5ef06105e10e7041d9a7f46c3e241ef3746895ccd0fff8a4880",
+      "exit_code": 0,
+      "counters_stable": true,
+      "record_sha256": "8f7054e79d5a410247cf4c8c2891a4f39bdb5accef577dcf1a0ee38681d165a5",
+      "log_sha256": "45b6883ffb010af6c59f154160033f1855ec1478143cd48d987ff4b5f2722e18",
+      "observed": [
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=8 gpu_ms=9.112065 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ],
+      "temperature_before": "44.0",
+      "temperature_after": "48.0",
+      "concurrent_faux": false,
+      "gpu_work_submitted": true
+    },
+    {
+      "name": "idle-v036-3",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "probe_sha256": "9f20c39e9043c5ef06105e10e7041d9a7f46c3e241ef3746895ccd0fff8a4880",
+      "exit_code": 0,
+      "counters_stable": true,
+      "record_sha256": "e38b617b58a1ac6ab91733fd4c138201ec0f815faeb56f0c4eae81e77393352e",
+      "log_sha256": "a051253160f068ceb5d4b306e5fe4fe3d0f9fe5e2b7d4a26509a877a689fbcc3",
+      "observed": [
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=8 gpu_ms=10.209507 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ],
+      "temperature_before": "46.0",
+      "temperature_after": "49.0",
+      "concurrent_faux": false,
+      "gpu_work_submitted": true
+    },
+    {
+      "name": "idle-bounds-3",
+      "driver_sha256": "889b1e439b69b3ac57f09bfae729c73d135c97f4be19ba935b92a96ac7e15c2d",
+      "probe_sha256": "9f20c39e9043c5ef06105e10e7041d9a7f46c3e241ef3746895ccd0fff8a4880",
+      "exit_code": 0,
+      "counters_stable": true,
+      "record_sha256": "6e4c0ec73d66719b0a35782d75008b1337f94cc3227427e707b58960d0d94dd1",
+      "log_sha256": "30691dd07d30f6c99aa04eb92e5d89d1ca2999a849c3598833e281ac30163723",
+      "observed": [
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=8 gpu_ms=9.109819 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ],
+      "temperature_before": "46.0",
+      "temperature_after": "49.0",
+      "concurrent_faux": false,
+      "gpu_work_submitted": true
+    }
+  ],
+  "scope": "Isolated N-body velocity compute using the original shader subset semantics. Not whole-frame Faux timing or game FPS.",
+  "excluded": "Earlier exploratory/aborted runs, all timing runs before the user confirmed the phone idle, and heavy-bounds-2 at a different GPU clock are excluded.",
+  "fauxvktest": "PENDING_USER_TEST",
+  "game_tested": false
+}

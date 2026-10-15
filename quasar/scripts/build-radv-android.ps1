@@ -11,6 +11,7 @@ param(
     [string]$Ninja,
     [ValidateRange(1,16)][int]$Jobs = 6,
     [string]$RadvBuildId,
+    [string]$SourceProfile,
     [string]$ExpectedCommit = 'e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35',
     [string]$ExpectedMesaVersion = '26.3.0-devel',
     [string]$ExpectedGlslangSha256 = '82BF434E69B9BB4829DE7E2B4BC2C5E7A7861E53D66CF75E5CC70F5F694A8D9B'
@@ -37,9 +38,29 @@ if (!(Test-Path -LiteralPath $versionFile) -or
     ((Get-Content -LiteralPath $versionFile -Raw).Trim() -ne $ExpectedMesaVersion)) {
     throw "Unexpected Mesa version; expected $ExpectedMesaVersion"
 }
-$sourceCommit = (& git -C $source rev-parse HEAD).Trim()
-if ($LASTEXITCODE -or $sourceCommit -ne $ExpectedCommit) {
-    throw "Unexpected source commit: $sourceCommit"
+if ($SourceProfile) {
+    $profilePath = (Resolve-Path $SourceProfile).Path
+    $profile = Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json
+    $sourceCommit = $profile.base
+    if ($sourceCommit -ne $ExpectedCommit) { throw "Unexpected profile base: $sourceCommit" }
+    foreach ($entry in $profile.files_lf_sha256.PSObject.Properties) {
+        $entryPath = Join-Path $source $entry.Name
+        if ($null -eq $entry.Value) {
+            if (Test-Path -LiteralPath $entryPath) { throw "Unexpected source file: $($entry.Name)" }
+            continue
+        }
+        $content = [IO.File]::ReadAllText($entryPath).Replace("`r`n", "`n")
+        $hash = [Security.Cryptography.SHA256]::Create()
+        try {
+            $actual = [BitConverter]::ToString($hash.ComputeHash([Text.Encoding]::UTF8.GetBytes($content))).Replace('-', '').ToLowerInvariant()
+        } finally { $hash.Dispose() }
+        if ($actual -ne $entry.Value) { throw "Source profile mismatch: $($entry.Name)" }
+    }
+} else {
+    $sourceCommit = (& git -C $source rev-parse HEAD).Trim()
+    if ($LASTEXITCODE -or $sourceCommit -ne $ExpectedCommit) {
+        throw "Unexpected source commit: $sourceCommit"
+    }
 }
 if ($QuasarSourceDirectory) {
     if ($ApplyQuasarOverlay) {
@@ -189,6 +210,9 @@ $artifactItem = Get-Item -LiteralPath $artifact
 @{
     source = $source
     sourceCommit = $sourceCommit
+    sourceProfileSha256 = if ($SourceProfile) {
+        (Get-FileHash -Algorithm SHA256 -LiteralPath $profilePath).Hash.ToLowerInvariant()
+    } else { $null }
     mesaVersion = $ExpectedMesaVersion
     ndk = $ndkRoot
     target = 'aarch64-linux-android34'

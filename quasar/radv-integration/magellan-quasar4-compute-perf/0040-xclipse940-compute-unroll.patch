@@ -1,0 +1,23 @@
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -526,7 +526,7 @@
+    }
+ #endif
+ 
+-   static const char format_abi[] = "quasar-owned-bc-abi-v4";
++   static const char format_abi[] = "quasar-compute-unroll-abi-v5";
+    _mesa_blake3_update(&ctx, format_abi, sizeof(format_abi));
+ 
+ #if AMD_LLVM_AVAILABLE
+--- a/src/amd/vulkan/radv_shader.c
++++ b/src/amd/vulkan/radv_shader.c
+@@ -84,7 +84,8 @@
+       options->float_mul_add64 |= nir_float_muladd_support_prefers_split;
+    }
+    options->max_unroll_iterations = 32;
+-   options->max_unroll_iterations_aggressive = 128;
++   options->max_unroll_iterations_aggressive =
++      compiler_info->hw.xclipse940 && stage == MESA_SHADER_COMPUTE ? 256 : 128;
+    options->lower_doubles_options = nir_lower_drcp | nir_lower_dsqrt | nir_lower_drsq | nir_lower_ddiv;
+    options->frag_coord_form = nir_frag_coord_xy_z_w_separate | nir_frag_coord_use_w_rcp;
+    options->io_options |= nir_io_mediump_is_32bit | nir_io_radv_intrinsic_component_workaround;

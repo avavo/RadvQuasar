@@ -1,0 +1,162 @@
+{
+  "device": "SM-S926B",
+  "scope": "Native gralloc allocation/import, acquire/release, fences and CPU pixel readback; no compositor/Faux execution",
+  "records": [
+    {
+      "utc": "2026-10-15T09:42:23.401537+00:00",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe_sha256": "8434604eadcde90e49ca924e4a10d6f6ee85cea2c679e364c180d085e5a2e656",
+      "width": 1440,
+      "height": 3120,
+      "srgb": 1,
+      "protected": 0,
+      "linear_option": "1",
+      "exit_code": 1,
+      "counters_stable": true,
+      "name": "baseline-1440x3120-srgb1-protected0-linear1",
+      "original_record_sha256": "abc9a0cb9f5403ec43e0524051eb1ab16543cdaa31815fc45894b19fb183c766",
+      "original_log_sha256": "5bd346b38687528b33983c1e39215cd081c81f94aa09d89c1d8221511ab1253e",
+      "observed": [
+        "gralloc_query width=1440 height=3120 format=43 protected=0 consumer=0x100 producer=0x200",
+        "FAIL vkCreateImage(dev,&ci,NULL,&image) = -1000158000 (line 53)"
+      ]
+    },
+    {
+      "utc": "2026-10-15T09:42:22.550040+00:00",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe_sha256": "8434604eadcde90e49ca924e4a10d6f6ee85cea2c679e364c180d085e5a2e656",
+      "width": 64,
+      "height": 64,
+      "srgb": 0,
+      "protected": 0,
+      "linear_option": "1",
+      "exit_code": 0,
+      "counters_stable": true,
+      "name": "baseline-64x64-srgb0-protected0-linear1",
+      "original_record_sha256": "3f49e25de6cd459143fd9cfedd5affe50558025ff6fcd957fd49ce70bccb3ba7",
+      "original_log_sha256": "1ec08f42e8f46d9c71f66291cbe6edb3e2fa1224e174cf5d6d659956ea26941f",
+      "observed": [
+        "gralloc_query width=64 height=64 format=37 protected=0 consumer=0x100 producer=0x200",
+        "android_release_frame=15 waits=1 fd=11 wrong=0",
+        "swapchain_gralloc_probe=PASS frames=16 compositor_tested=0"
+      ]
+    },
+    {
+      "utc": "2026-10-15T09:42:24.706439+00:00",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe_sha256": "8434604eadcde90e49ca924e4a10d6f6ee85cea2c679e364c180d085e5a2e656",
+      "width": 64,
+      "height": 64,
+      "srgb": 0,
+      "protected": 1,
+      "linear_option": "1",
+      "exit_code": 0,
+      "counters_stable": true,
+      "name": "baseline-64x64-srgb0-protected1-linear1",
+      "original_record_sha256": "350ca170671934ee6aaa19c991ee9ae4d627d7fb0fd1fd9f30d23f0e91931546",
+      "original_log_sha256": "9442a709cb8be1b6db2ad733562059f6a3854f6ebbc9799ae89be2e30cc61e74",
+      "observed": [
+        "gralloc_query width=64 height=64 format=37 protected=1 consumer=0x100 producer=0x200",
+        "protected_usage_cpu_bits=0"
+      ]
+    },
+    {
+      "utc": "2026-10-15T09:42:24.062657+00:00",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe_sha256": "8434604eadcde90e49ca924e4a10d6f6ee85cea2c679e364c180d085e5a2e656",
+      "width": 64,
+      "height": 64,
+      "srgb": 1,
+      "protected": 0,
+      "linear_option": "0",
+      "exit_code": 0,
+      "counters_stable": true,
+      "name": "baseline-64x64-srgb1-protected0-linear0",
+      "original_record_sha256": "b27bb1c598fcb27cf7d674541e6bb580452ef51c434cac0209a192a888156f2f",
+      "original_log_sha256": "7ec22274797b80a3678af181aeea85bc7ca2d5fa9fd89a56cf7d846955785328",
+      "observed": [
+        "gralloc_query width=64 height=64 format=43 protected=0 consumer=0x100 producer=0x200",
+        "android_release_frame=15 waits=1 fd=11 wrong=0",
+        "swapchain_gralloc_probe=PASS frames=16 compositor_tested=0"
+      ]
+    },
+    {
+      "utc": "2026-10-15T09:43:46.073720+00:00",
+      "driver_sha256": "8917dc613b5d0469e763d7ccaffbdeed675de2eb1eb5aaf51ffd23fc08dd6314",
+      "probe_sha256": "8434604eadcde90e49ca924e4a10d6f6ee85cea2c679e364c180d085e5a2e656",
+      "width": 1440,
+      "height": 3120,
+      "srgb": 1,
+      "protected": 0,
+      "linear_option": "0",
+      "exit_code": 1,
+      "counters_stable": true,
+      "name": "fixed-1440x3120-srgb1-protected0-linear0",
+      "original_record_sha256": "910bf985636c3cb8b0e3f334bd68cbde1d6b0088d2cfce77ed8213c9ba43bf03",
+      "original_log_sha256": "5bd346b38687528b33983c1e39215cd081c81f94aa09d89c1d8221511ab1253e",
+      "observed": [
+        "gralloc_query width=1440 height=3120 format=43 protected=0 consumer=0x100 producer=0x200",
+        "FAIL vkCreateImage(dev,&ci,NULL,&image) = -1000158000 (line 53)"
+      ]
+    },
+    {
+      "utc": "2026-10-15T09:43:45.524791+00:00",
+      "driver_sha256": "8917dc613b5d0469e763d7ccaffbdeed675de2eb1eb5aaf51ffd23fc08dd6314",
+      "probe_sha256": "8434604eadcde90e49ca924e4a10d6f6ee85cea2c679e364c180d085e5a2e656",
+      "width": 1440,
+      "height": 3120,
+      "srgb": 1,
+      "protected": 0,
+      "linear_option": "1",
+      "exit_code": 0,
+      "counters_stable": true,
+      "name": "fixed-1440x3120-srgb1-protected0-linear1",
+      "original_record_sha256": "6f31592fe71622d9cff7f936f7d6a9950055ad2c858f2481fc2dc0b1acaa7563",
+      "original_log_sha256": "608c836b34ddff46efefcfe36dd982cd4d24c143766f3f6b2a3c93c4356dc2f7",
+      "observed": [
+        "gralloc_query width=1440 height=3120 format=43 protected=0 consumer=0x102 producer=0x220",
+        "android_release_frame=15 waits=1 fd=11 wrong=0",
+        "swapchain_gralloc_probe=PASS frames=16 compositor_tested=0"
+      ]
+    },
+    {
+      "utc": "2026-10-15T09:43:44.814081+00:00",
+      "driver_sha256": "8917dc613b5d0469e763d7ccaffbdeed675de2eb1eb5aaf51ffd23fc08dd6314",
+      "probe_sha256": "8434604eadcde90e49ca924e4a10d6f6ee85cea2c679e364c180d085e5a2e656",
+      "width": 64,
+      "height": 64,
+      "srgb": 0,
+      "protected": 0,
+      "linear_option": "1",
+      "exit_code": 0,
+      "counters_stable": true,
+      "name": "fixed-64x64-srgb0-protected0-linear1",
+      "original_record_sha256": "dacaa20e8ca626176acc180abfb65ed18264d59214440c595704224d69771efc",
+      "original_log_sha256": "878a1f83877dd42ef94300da05e0ea17290f94e57a94e1627d30285e98d0a6f5",
+      "observed": [
+        "gralloc_query width=64 height=64 format=37 protected=0 consumer=0x102 producer=0x220",
+        "android_release_frame=15 waits=1 fd=11 wrong=0",
+        "swapchain_gralloc_probe=PASS frames=16 compositor_tested=0"
+      ]
+    },
+    {
+      "utc": "2026-10-15T09:43:46.607832+00:00",
+      "driver_sha256": "8917dc613b5d0469e763d7ccaffbdeed675de2eb1eb5aaf51ffd23fc08dd6314",
+      "probe_sha256": "8434604eadcde90e49ca924e4a10d6f6ee85cea2c679e364c180d085e5a2e656",
+      "width": 64,
+      "height": 64,
+      "srgb": 0,
+      "protected": 1,
+      "linear_option": "1",
+      "exit_code": 0,
+      "counters_stable": true,
+      "name": "fixed-64x64-srgb0-protected1-linear1",
+      "original_record_sha256": "8eb94767f1c49e067a9e2a5e49f91513c2b7070ad7f41ae980751d48c316dc2a",
+      "original_log_sha256": "9442a709cb8be1b6db2ad733562059f6a3854f6ebbc9799ae89be2e30cc61e74",
+      "observed": [
+        "gralloc_query width=64 height=64 format=37 protected=1 consumer=0x100 producer=0x200",
+        "protected_usage_cpu_bits=0"
+      ]
+    }
+  ]
+}

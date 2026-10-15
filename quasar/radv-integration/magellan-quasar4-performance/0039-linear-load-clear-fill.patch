@@ -1,0 +1,68 @@
+--- a/src/amd/vulkan/meta/radv_meta_clear.c
++++ b/src/amd/vulkan/meta/radv_meta_clear.c
+@@ -1565,6 +1565,55 @@
+    return false;
+ }
+ 
++static bool
++radv_try_linear_fill_clear(struct radv_cmd_buffer *cmd_buffer, const VkClearAttachment *clear_att,
++                           const VkClearRect *clear_rect, enum radv_cmd_flush_bits *pre_flush,
++                           enum radv_cmd_flush_bits *post_flush)
++{
++   const struct radv_rendering_state *render = &cmd_buffer->state.render;
++   struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
++   if (radv_device_physical(device)->info.xclipse_model != AC_XCLIPSE_940 ||
++       clear_att->aspectMask != VK_IMAGE_ASPECT_COLOR_BIT || render->view_mask)
++      return false;
++   const struct radv_image_view *iview = render->color_att[clear_att->colorAttachment].iview;
++   if (!iview)
++      return false;
++   const struct radv_image *image = iview->image;
++   if (!image->planes[0].surface.is_linear || image->vk.image_type != VK_IMAGE_TYPE_2D ||
++       image->vk.samples != 1 || image->vk.mip_levels != 1 || image->vk.array_layers != 1 ||
++       image->plane_count != 1 || image->disjoint ||
++       (image->vk.create_flags & (VK_IMAGE_CREATE_PROTECTED_BIT | VK_IMAGE_CREATE_SPARSE_BINDING_BIT)))
++      return false;
++   if (radv_image_has_dcc(image) || radv_image_has_cmask(image) || radv_image_has_fmask(image) ||
++       !radv_is_clear_rect_full(iview, clear_rect, 0) ||
++       vk_format_get_blocksizebits(iview->vk.format) != vk_format_get_blocksizebits(image->vk.format))
++      return false;
++   unsigned bits_per_pixel = vk_format_get_blocksizebits(iview->vk.format);
++   if (bits_per_pixel != 8 && bits_per_pixel != 16 && bits_per_pixel != 32 && bits_per_pixel != 64)
++      return false;
++   VkClearColorValue value = clear_att->clearValue.color;
++   uint32_t packed[2] = {0, 0};
++   if (!radv_format_pack_clear_color(iview->vk.format, packed, &value))
++      return false;
++   uint32_t pattern = packed[0];
++   if (bits_per_pixel == 8)
++      pattern = (packed[0] & 0xff) * 0x01010101u;
++   else if (bits_per_pixel == 16)
++      pattern = (packed[0] & 0xffff) | (packed[0] << 16);
++   else if (bits_per_pixel == 64 && packed[0] != packed[1])
++      return false;
++   uint64_t size = image->planes[0].surface.surf_size;
++   if (size < 1048576 || (size & 3) || !quasar_cached_integer("QUASAR_LINEAR_FILL_CLEAR", NULL, 10, 1))
++      return false;
++   enum radv_cmd_flush_bits bits = RADV_CMD_FLAG_PS_PARTIAL_FLUSH |
++      radv_src_access_flush(cmd_buffer, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
++                            VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, 0, image, NULL);
++   cmd_buffer->state.flush_bits |= bits & ~*pre_flush;
++   *pre_flush |= cmd_buffer->state.flush_bits;
++   *post_flush |= radv_fill_image(cmd_buffer, image, 0, size, pattern);
++   return true;
++}
++
+ static void
+ radv_subpass_clear_attachment(struct radv_cmd_buffer *cmd_buffer, const VkClearAttachment *clear_att,
+                               enum radv_cmd_flush_bits *pre_flush, enum radv_cmd_flush_bits *post_flush)
+@@ -1579,7 +1628,8 @@
+ 
+    radv_describe_begin_render_pass_clear(cmd_buffer, clear_att->aspectMask);
+ 
+-   emit_clear(cmd_buffer, clear_att, &clear_rect, pre_flush, post_flush, render->view_mask);
++   if (!radv_try_linear_fill_clear(cmd_buffer, clear_att, &clear_rect, pre_flush, post_flush))
++      emit_clear(cmd_buffer, clear_att, &clear_rect, pre_flush, post_flush, render->view_mask);
+ 
+    radv_describe_end_render_pass_clear(cmd_buffer);
+ }

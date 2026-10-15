@@ -1,0 +1,18 @@
+{
+  "mesa_base": "3c51dc0c602d6370e18ac1bfe7e6f6c68416fbbf",
+  "mesa_version": "26.3.0-devel",
+  "source_profile_sha256": "7e0674aa384db814e1274e605b4193050799a5db64f6b5928fe9bb8f3df4a20e",
+  "tested_driver_sha256": "328115ded14b163d6ab64e42c0dfb46704e7b0472c1cff543b4f5a068f554389",
+  "clean_build_driver_sha256": "1b24923290e2a2b716a3e62cee1bc18ff6f686ca336d67953a7426e34c545916",
+  "clean_build_succeeded": true,
+  "sections_different": [
+    ".note.gnu.build-id"
+  ],
+  "runtime_code_and_data_sections_equal": true,
+  "pipeline_cache_uuid_default": "bb7959bc9d550fc1a44f287d753b1146",
+  "pipeline_cache_uuid_wave64_fallback": "419b719fdffdfb164731385480dce6a8",
+  "pipeline_cache_uuid_compressed_carriers": "b27fcc3390cffd4f9a34650121f83295",
+  "host_isa_policy_assertions": "PASS",
+  "host_options_assertions": "PASS",
+  "host_assertions_enabled": true
+}

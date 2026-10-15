@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: MIT
+#version 450
+layout(local_size_x_id = 0) in;
+layout(constant_id = 1) const uint MODE = 0;
+layout(set = 0, binding = 0, std430) buffer Output { uvec4 values[]; } outputData;
+layout(set = 0, binding = 1) uniform Params { uint salt; } params;
+shared uvec4 sharedData[1024];
+shared uvec4 nestedData[4][256];
+shared uint totals[16];
+
+uvec4 seeded(uint i, uint group)
+{
+    return uvec4(i ^ (params.salt + group * 131u), i * 17u + group,
+                 ~(i + params.salt), i * 41u + params.salt * 3u);
+}
+
+void main()
+{
+    uvec3 shuffled = gl_LocalInvocationID.zyx;
+    uint lane = shuffled.z;
+    uint group = gl_WorkGroupID.x;
+    uint size = gl_WorkGroupSize.x;
+    if (lane < 16u) totals[lane] = 0u;
+    if (MODE == 4u) {
+        nestedData[lane & 3u][lane >> 2u] = seeded(lane, group);
+    } else if (MODE == 1u || MODE == 2u) {
+        for (uint i = lane; i < 1024u; i += size)
+            sharedData[i] = seeded(i, group);
+    } else {
+        sharedData[lane] = seeded(lane, group);
+    }
+    barrier();
+    atomicAdd(totals[lane & 15u], lane + 1u);
+    barrier();
+    uvec4 value;
+    if (MODE == 0u) {
+        value = sharedData[(lane + 1u) % size];
+    } else if (MODE == 1u) {
+        value = sharedData[(lane ^ params.salt) & 1023u];
+    } else if (MODE == 2u) {
+        value = sharedData[1023];
+    } else if (MODE == 3u) {
+        uvec4 temporary[8];
+        for (uint i = 0u; i < 8u; ++i)
+            temporary[i] = uvec4(i * 3u + lane, i ^ params.salt, i + group, ~i);
+        value = sharedData[lane] + temporary[(lane ^ params.salt) & 7u];
+    } else {
+        uint peer = size - lane - 1u;
+        value = nestedData[peer & 3u][peer >> 2u];
+    }
+    value.w ^= totals[lane & 15u];
+    outputData.values[gl_GlobalInvocationID.x] = value;
+}

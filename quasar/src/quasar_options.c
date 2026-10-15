@@ -85,20 +85,54 @@ struct option_entry {
    const char *value;
    char name[];
 };
-static struct option_entry *option_entries;
+#define OPTION_BUCKETS 64
+static _Atomic(struct option_entry *) option_entries[OPTION_BUCKETS];
+
+static unsigned
+option_bucket(const char *name)
+{
+   size_t length = strlen(name);
+   uint64_t first = 0, last = 0;
+   if (length >= sizeof(first)) {
+      memcpy(&first, name, sizeof(first));
+      memcpy(&last, name + length - sizeof(last), sizeof(last));
+   } else {
+      memcpy(&first, name, length);
+   }
+   uint64_t hash = first ^ ((last << 23) | (last >> 41)) ^ length;
+   hash ^= hash >> 33;
+   hash *= UINT64_C(0xff51afd7ed558ccd);
+   hash ^= hash >> 33;
+   hash *= UINT64_C(0xc4ceb9fe1a85ec53);
+   hash ^= hash >> 33;
+   return (unsigned)hash & (OPTION_BUCKETS - 1);
+}
+
+static struct option_entry *
+find_option(struct option_entry *entry, const char *name, const char *(*query)(const char *))
+{
+   for (; entry; entry = entry->next)
+      if (entry->query == query && strcmp(entry->name, name) == 0)
+         return entry;
+   return NULL;
+}
 
 const char *
 quasar_cache_option(const char *name, const char *(*query)(const char *))
 {
    if (!name || !query)
       return NULL;
+   unsigned bucket = option_bucket(name);
+   struct option_entry *head = atomic_load_explicit(&option_entries[bucket], memory_order_acquire);
+   struct option_entry *found = find_option(head, name, query);
+   if (found)
+      return found->value;
    lock_options();
-   for (struct option_entry *entry = option_entries; entry; entry = entry->next) {
-      if (entry->query == query && strcmp(entry->name, name) == 0) {
-         const char *result = entry->value;
-         unlock_options();
-         return result;
-      }
+   head = atomic_load_explicit(&option_entries[bucket], memory_order_relaxed);
+   found = find_option(head, name, query);
+   if (found) {
+      unlock_options();
+      return found->value;
    }
    const char *answer = query(name);
    size_t name_bytes = strlen(name) + 1;
@@ -113,8 +147,8 @@ quasar_cache_option(const char *name, const char *(*query)(const char *))
    entry->value = answer ? entry->name + name_bytes : NULL;
    if (answer)
       memcpy(entry->name + name_bytes, answer, value_bytes);
-   entry->next = option_entries;
-   option_entries = entry;
+   entry->next = head;
+   atomic_store_explicit(&option_entries[bucket], entry, memory_order_release);
    unlock_options();
    return entry->value;
 }
@@ -130,7 +164,17 @@ struct integer_entry {
    int base, fallback, value;
    char environment[];
 };
-static struct integer_entry *integer_entries;
+static _Atomic(struct integer_entry *) integer_entries[OPTION_BUCKETS];
+
+static struct integer_entry *
+find_integer(struct integer_entry *entry, const char *environment, const char *property, int base, int fallback)
+{
+   for (; entry; entry = entry->next)
+      if (entry->base == base && entry->fallback == fallback &&
+          !strcmp(entry->environment, environment) && !strcmp(entry->property, property))
+         return entry;
+   return NULL;
+}
 
 int
 quasar_cached_integer(const char *environment, const char *property, int base, int fallback)
@@ -139,14 +183,17 @@ quasar_cached_integer(const char *environment, const char *property, int base, i
       return fallback;
    if (!property)
       property = "";
+   unsigned bucket = option_bucket(environment);
+   struct integer_entry *head = atomic_load_explicit(&integer_entries[bucket], memory_order_acquire);
+   struct integer_entry *found = find_integer(head, environment, property, base, fallback);
+   if (found)
+      return found->value;
    lock_options();
-   for (struct integer_entry *entry = integer_entries; entry; entry = entry->next) {
-      if (entry->base == base && entry->fallback == fallback &&
-          !strcmp(entry->environment, environment) && !strcmp(entry->property, property)) {
-         int value = entry->value;
-         unlock_options();
-         return value;
-      }
+   head = atomic_load_explicit(&integer_entries[bucket], memory_order_relaxed);
+   found = find_integer(head, environment, property, base, fallback);
+   if (found) {
+      unlock_options();
+      return found->value;
    }
    int value = quasar_option_integer(environment, property[0] ? property : NULL, base, fallback, NULL);
    size_t names = strlen(environment) + 1;
@@ -158,8 +205,8 @@ quasar_cached_integer(const char *environment, const char *property, int base, i
       entry->base = base;
       entry->fallback = fallback;
       entry->value = value;
-      entry->next = integer_entries;
-      integer_entries = entry;
+      entry->next = head;
+      atomic_store_explicit(&integer_entries[bucket], entry, memory_order_release);
    }
    unlock_options();
    return value;

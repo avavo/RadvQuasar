@@ -1,0 +1,350 @@
+{
+  "status": "PASS",
+  "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+  "records": [
+    {
+      "probe_sha256": "4baea8994f56ee1f6fe49f6e5f33a75e24c480eb1beaadb37dddc40b07fd4279",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "temperature_before": "44.0",
+      "temperature_after": "45.0",
+      "name": "final-linear",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": true,
+      "record_sha256": "2c9b7f63f54dc4c19f50084b2e6ac93ac35726cd649055270fc0eea297417a7a",
+      "log_sha256": "3e0b52844e49d5d72affd561c4a65b739aa75e895307e70c2f70befb37a1d415",
+      "observed": [
+        "linear_clear=PASS format=9 bytes=1 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear=PASS format=70 bytes=2 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear=PASS format=37 bytes=4 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear=PASS format=44 bytes=4 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear=PASS format=43 bytes=4 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear=PASS format=50 bytes=4 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear=PASS format=98 bytes=4 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear=PASS format=103 bytes=8 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear=PASS format=97 bytes=8 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear=PASS format=97 bytes=8 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear=PASS format=109 bytes=16 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "probe_sha256": "1bc5a2ec03c471d054f74af142018fc921ab329148625018207ceca9fde6c82b",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "temperature_before": "43.0",
+      "temperature_after": "44.0",
+      "name": "final-full-draw",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": true,
+      "record_sha256": "6aa58d8f0cc0ea7117af64ca4c627a27faa4f9f7be8c570d07d989b69bc00f44",
+      "log_sha256": "691d7048ca72fe7ae804ad5865bd45758674eb54af15b5f02509bf450c10afd6",
+      "observed": [
+        "render_bench=PASS width=128 height=128 passes=256 draws=1 linear=0 gpu_median_ms=5.442812 record_median_ms=0.838086 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=8 linear=0 gpu_median_ms=11.664023 record_median_ms=0.399961 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=4 linear=0 gpu_median_ms=4.400977 record_median_ms=0.218906 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=2 linear=0 gpu_median_ms=4.268867 record_median_ms=0.127617 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=128 height=128 passes=256 draws=1 linear=1 gpu_median_ms=8.206680 record_median_ms=2.636875 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=8 linear=1 gpu_median_ms=16.526641 record_median_ms=1.167695 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=4 linear=1 gpu_median_ms=8.791406 record_median_ms=0.281133 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=2 linear=1 gpu_median_ms=19.213086 record_median_ms=0.163164 samples=7 wrong=0 guards=0",
+        "renderpass_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "probe_sha256": "1bc5a2ec03c471d054f74af142018fc921ab329148625018207ceca9fde6c82b",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "temperature_before": "43.0",
+      "temperature_after": "44.0",
+      "name": "final-inset",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": true,
+      "record_sha256": "3194c5be80ce775ae42e2b50847057db6fdcdc013f94ccb5364398c8f84d87e5",
+      "log_sha256": "25f3ad9af86eb56c3e5eaac30cde67e3b986b60cd06475c52715ac00810a197a",
+      "observed": [
+        "render_bench=PASS width=128 height=128 passes=256 draws=1 linear=0 gpu_median_ms=5.455664 record_median_ms=0.777382 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=8 linear=0 gpu_median_ms=9.953008 record_median_ms=0.446250 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=4 linear=0 gpu_median_ms=4.399961 record_median_ms=0.219375 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=2 linear=0 gpu_median_ms=4.276602 record_median_ms=0.107266 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=128 height=128 passes=256 draws=1 linear=1 gpu_median_ms=8.089648 record_median_ms=3.064960 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=8 linear=1 gpu_median_ms=14.036055 record_median_ms=1.636796 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=4 linear=1 gpu_median_ms=8.072461 record_median_ms=0.316171 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=2 linear=1 gpu_median_ms=19.171289 record_median_ms=0.201211 samples=7 wrong=0 guards=0",
+        "renderpass_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "probe_sha256": "6cd78bfdb45a9e8598d29e471f313aa50ea580e64fbd0094c7c5f4a48d531a9f",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "temperature_before": "44.0",
+      "temperature_after": "46.0",
+      "name": "final-hdr",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": true,
+      "record_sha256": "05c54fc8ddb0e190723233aafc7addf3d24bfe67239cbc8e521b8b0714d7ae3f",
+      "log_sha256": "6f291d992907fe84653ce38bf7e7f34080e4333ea03b13e3d86bbf6be60313c1",
+      "observed": [
+        "hdr_bench=PASS width=512 height=512 format=97 gpu_ms=0.950664 mrt_ms=0.329688 blur_x_ms=0.314336 blur_y_ms=0.306719 record_ms=0.026679 hash=29efd586 samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0",
+        "hdr_bench=PASS width=1920 height=1080 format=109 gpu_ms=6.739570 mrt_ms=2.134570 blur_x_ms=2.399023 blur_y_ms=2.208398 record_ms=0.031484 hash=040bcb2e samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0",
+        "hdr_bench=PASS width=3840 height=2160 format=109 gpu_ms=21.417188 mrt_ms=6.692734 blur_x_ms=7.944805 blur_y_ms=6.497930 record_ms=0.051289 hash=df12b829 samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0",
+        "hdr_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "probe_sha256": "d3a5850dffbc0fe51eff87d740d28ee62369aa363ee80039c113176ed4dc32cf",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "temperature_before": "42.0",
+      "temperature_after": "44.0",
+      "name": "final-nbody",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": true,
+      "record_sha256": "905f64f6f9bb6729a8a5c85da7482f617990b962d5c2bd15bd39e86974880983",
+      "log_sha256": "28d166c5029e4e23cfedd1af3e6d09d2d971a2592432d06d17220da5c3bbe5e5",
+      "observed": [
+        "nbody_bench=PASS count=4096 group=128 shared=128 batch=1 gpu_ms=1.713711 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=4096 group=256 shared=256 batch=1 gpu_ms=1.936328 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=8192 group=256 shared=256 batch=1 gpu_ms=4.592187 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "probe_sha256": "d3a5850dffbc0fe51eff87d740d28ee62369aa363ee80039c113176ed4dc32cf",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "temperature_before": "43.0",
+      "temperature_after": "44.0",
+      "name": "final-nbody-1024-cache",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": true,
+      "record_sha256": "ee9fe186730ad994662bf00fe7fe1a28b84910e17f8d2f93ff412bc7064b4b21",
+      "log_sha256": "64fc58844b0eb9258d6f3ab057276d73dc174c54e6031535523f5d245feb41f6",
+      "observed": [
+        "nbody_bench=PASS count=18432 group=128 shared=1024 batch=1 gpu_ms=4.885429 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=18432 group=256 shared=1024 batch=1 gpu_ms=6.276562 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=1 gpu_ms=12.595195 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "probe_sha256": "d3a5850dffbc0fe51eff87d740d28ee62369aa363ee80039c113176ed4dc32cf",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "temperature_before": "42.0",
+      "temperature_after": "61.0",
+      "name": "dense-candidate",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": true,
+      "record_sha256": "f8b5413cbae842abd0fd7f51e8f689697ab14905c844a64f282f2eff5373affe",
+      "log_sha256": "0a3a6b2d44e80c4a15b6149f3b1c692857ef13b2672655deb90116f400fd330a",
+      "observed": [
+        "nbody_bench=PASS count=18432 group=128 shared=128 batch=8 gpu_ms=6.757915 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=18432 group=256 shared=256 batch=8 gpu_ms=6.669448 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=36864 group=256 shared=256 batch=8 gpu_ms=26.466534 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "temperature_before": "44.0",
+      "temperature_after": "46.0",
+      "name": "final-oit",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": true,
+      "record_sha256": "cc5ec548aa134e4012fd9631658936ad4139897538921b0f1bfcf55a401f4903",
+      "log_sha256": "02fdff716fe9f6608e8dd95720b741717dec17a8c78ece51a8188838490b2a8d",
+      "observed": [
+        "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=1 gpu_median_ms=0.246055 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=1 gpu_median_ms=0.366406 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=1 gpu_median_ms=0.889141 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=1 gpu_median_ms=2.920977 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_resolve_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "temperature_before": "43.0",
+      "temperature_after": "44.0",
+      "name": "final-oit-uniform",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": true,
+      "record_sha256": "46f1984d8b013e856e5875cc8d9c2268b785f6aa9db37de4e7c55f50dd0c54e9",
+      "log_sha256": "0b59828391c5e6530ce4182f8bd6443943517f30bc92c7c4902ff9d4bd604738",
+      "observed": [
+        "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.444570 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.375820 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=2.533594 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=8.655000 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_resolve_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "probe_sha256": "7ae27f53e286c22d54bb41acdc1250a02853c5e7a9e0d8a3595984e30a519c9f",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "temperature_before": "43.0",
+      "temperature_after": "45.0",
+      "name": "final-swapchain-1440",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": true,
+      "record_sha256": "f1208572aa783aeea71aba1be12e6ea267cc3cf7c67765b3b6dfd78f92442cbf",
+      "log_sha256": "7595d57abecfb1d0f7b8021255c007af8a3cbea2c361bf6b58cbd4f225e9e5df",
+      "observed": [
+        "ahb_query protected=0 usage=0x222 cpu_bits=0x22",
+        "ahb_query protected=1 usage=0x4200 cpu_bits=0x0",
+        "gpu_only_frame=0 wrong=0 consumer=PASS",
+        "gpu_only_frame=1 wrong=0 consumer=PASS",
+        "gpu_only_frame=2 wrong=0 consumer=PASS",
+        "gpu_only_frame=3 wrong=0 consumer=PASS",
+        "gpu_only_frame=4 wrong=0 consumer=PASS",
+        "gpu_only_frame=5 wrong=0 consumer=PASS",
+        "gpu_only_frame=6 wrong=0 consumer=PASS",
+        "gpu_only_frame=7 wrong=0 consumer=PASS",
+        "gpu_only_swapchain=PASS width=1440 height=3120 format=43 frames=8 readback_before_present=1 physical_scanout_tested=0"
+      ]
+    },
+    {
+      "probe_sha256": "7ae27f53e286c22d54bb41acdc1250a02853c5e7a9e0d8a3595984e30a519c9f",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "temperature_before": "43.0",
+      "temperature_after": "43.0",
+      "name": "final-swapchain-64",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": true,
+      "record_sha256": "907818bad4cd7f4ef07487a9357d4812cc8c399be9054b26b6da5de1452b8e61",
+      "log_sha256": "153b66cdb67eb865d05c3b3e7fa7c91ee02d7833b4016ec5b518a407b7cbaca5",
+      "observed": [
+        "ahb_query protected=0 usage=0x222 cpu_bits=0x22",
+        "ahb_query protected=1 usage=0x4200 cpu_bits=0x0",
+        "gpu_only_frame=0 wrong=0 consumer=PASS",
+        "gpu_only_frame=1 wrong=0 consumer=PASS",
+        "gpu_only_frame=2 wrong=0 consumer=PASS",
+        "gpu_only_frame=3 wrong=0 consumer=PASS",
+        "gpu_only_frame=4 wrong=0 consumer=PASS",
+        "gpu_only_frame=5 wrong=0 consumer=PASS",
+        "gpu_only_frame=6 wrong=0 consumer=PASS",
+        "gpu_only_frame=7 wrong=0 consumer=PASS",
+        "gpu_only_swapchain=PASS width=64 height=64 format=43 frames=8 readback_before_present=1 physical_scanout_tested=0"
+      ]
+    },
+    {
+      "probe_sha256": "4adcd5caafd0c6324437b48d36e634f19c4c10e67372549652be23576a95e3af",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "temperature_before": "42.0",
+      "temperature_after": "43.0",
+      "name": "cache-candidate",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": false,
+      "record_sha256": "05233b1399117506397876bca714a9bd91060159cadc5ae81b7f8276d1e9a8cc",
+      "log_sha256": "ebb4403aca4564deba1064d7ddfafaf4ee7f0ef7f8d4e7fc50ce0300a3fbe52c",
+      "observed": [
+        "cache_uuid=970162cdf90ecf2b544b73025a4a6f07",
+        "cache_identity_probe=PASS gpu=none"
+      ]
+    },
+    {
+      "probe_sha256": "d3a5850dffbc0fe51eff87d740d28ee62369aa363ee80039c113176ed4dc32cf",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "temperature_before": "46.0",
+      "temperature_after": "62.0",
+      "name": "batch-1024-candidate-1",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": true,
+      "record_sha256": "baa0fee03d0d7fafa855e500bdc9c94ed7d2b4105dab93bbb09117e215e1a758",
+      "log_sha256": "d5f4ed704c06010c5ac17af888036240cc2cb24b6c441a9435d15b02a7ca9d29",
+      "observed": [
+        "nbody_bench=PASS count=18432 group=128 shared=1024 batch=32 gpu_ms=1.503229 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=18432 group=256 shared=1024 batch=32 gpu_ms=1.979451 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=32 gpu_ms=7.485296 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "probe_sha256": "d3a5850dffbc0fe51eff87d740d28ee62369aa363ee80039c113176ed4dc32cf",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "temperature_before": "47.0",
+      "temperature_after": "63.0",
+      "name": "batch-1024-candidate-2",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": true,
+      "record_sha256": "2127c48be10f92f93a81bcb05195645c2be0ac20b744fbee28d1218f4db6fa37",
+      "log_sha256": "35249494bc29b996b18b295c4479c9c71d3140be35cdbac313ff1a98a24e410f",
+      "observed": [
+        "nbody_bench=PASS count=18432 group=128 shared=1024 batch=32 gpu_ms=1.504126 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=18432 group=256 shared=1024 batch=32 gpu_ms=1.973250 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=32 gpu_ms=7.490810 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "probe_sha256": "d3a5850dffbc0fe51eff87d740d28ee62369aa363ee80039c113176ed4dc32cf",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "temperature_before": "42.0",
+      "temperature_after": "59.0",
+      "name": "batch-1024-candidate-3",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": true,
+      "record_sha256": "11aabfa6803c29e95df5633b688b6ff01ec885b025a2953f3fb5181ac8978b5d",
+      "log_sha256": "be85e195297dcd11ee54bf501b7a2badab7cb272f06a391977e3c0f82de44095",
+      "observed": [
+        "nbody_bench=PASS count=18432 group=128 shared=1024 batch=32 gpu_ms=1.503003 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=18432 group=256 shared=1024 batch=32 gpu_ms=1.980994 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=32 gpu_ms=7.482357 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ]
+    }
+  ],
+  "test_inputs": {
+    "quasar/tools/vk-nbody-throughput-bench.c": "1136b1038812db6cdc33808077acb67f681ffbf747e5e8ba90a8e14dcd816a6e",
+    "quasar/tools/vk-oit-resolve-bench.c": "2d12ed95a37abedaa075b1b3c1f7f9cdda0b355fea00e7baa0050ba7d27f9110",
+    "quasar/tools/vk-scenes.c": "d7e3c53cb28dc2544d9a7cb63cce392db1a77515b324f3cb04a212c1c68167ed",
+    "quasar/tools/vk-image-memory-probe.c": "a6860bb660dbf1fdb883744499b17eaaa50f1ae9c479c657bf1d6688b185de15",
+    "quasar/tools/vk-cache-identity-probe.c": "6f8e642b60ac81e55a43a119603e89c8682337b433e3c87e0601b900b8f82289",
+    "quasar/tools/vk-gpu-only-swapchain-probe.c": "92353b219b63d7b969d5bf94ad493c229d652f04edafe534a96c5ceb68647177",
+    "quasar/tools/vk-hdr-throughput-bench.c": "cb006df1b1105e98b79409cd825e7abea4cacc8c31471a02e5bd81b915c3da16",
+    "quasar/tools/vk-renderpass-throughput-bench.c": "34286a435f2233e97044ba85faac8f9b55abe8d50a34e5323f30ff21e4631758",
+    "quasar/tools/vk-linear-clear-probe.c": "ae94f5aedaaab23534724603e045ad9bcadda677eb5d3c692da0d0c259339dae"
+  },
+  "linear_cases": 11,
+  "linear_reference_pixels": 23068672,
+  "render_families": 8,
+  "render_variants": [
+    "full",
+    "inset"
+  ],
+  "hdr_cases": 3,
+  "oit_cases": 8,
+  "nbody_configurations": 9,
+  "gpu_only_frames": 16,
+  "protected_ahb_cpu_bits": 0,
+  "game_tested": false,
+  "fauxvktest": "PENDING_USER_TEST",
+  "cts_tested": false,
+  "physical_scanout_tested": false
+}

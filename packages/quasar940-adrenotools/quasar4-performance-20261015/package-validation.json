@@ -1,0 +1,21 @@
+{
+  "version": "v0.3.5",
+  "status": "NATIVE_PERFORMANCE_PASS_FAUX_PENDING",
+  "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+  "driver_bytes": 17703424,
+  "source_profile_sha256": "0e0e209a3b5f473b0bf1e231ff753cdae1b36f26addcc5e561372dbfc729115b",
+  "adrenotools_zip_sha256": "3d4ad40a5cdcd11b98dc6e726976a501a14ef37b7a387369a54f1c09dc7b9e4f",
+  "source_evidence_zip_sha256": "c265bb58248aa9115b8b2ed375e6b6c171baf87c90fbd337f9ce9f1f8405676b",
+  "patches_verified": 39,
+  "source_entries_verified": 156,
+  "external_inputs_verified": 65,
+  "rebuilt_equals_tested_binary": true,
+  "native_records_verified": 13,
+  "fauxvktest": "PENDING_USER_TEST",
+  "overall_fps_gain_established": false,
+  "game_tested": false,
+  "cts_tested": false,
+  "physical_scanout_tested": false,
+  "delivery": "DEVICE_DOWNLOAD_HASH_VERIFIED",
+  "selected_by_agent": false
+}

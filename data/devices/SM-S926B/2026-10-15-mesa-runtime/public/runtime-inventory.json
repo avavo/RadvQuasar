@@ -1,0 +1,31 @@
+{
+  "scope": "container snapshot before deployment",
+  "wine": "Wine-10-arm64ec-0",
+  "emulator": "fexcore",
+  "fex_version": "2610-0",
+  "fex_preset": "INTERMEDIATE",
+  "box64_version": "0.4.1",
+  "dxvk_version": "3.1.1-1-gplasync-arm64ec-0",
+  "vkd3d_selected": "2.8",
+  "fex_disk_cache_explicit_before": false,
+  "fex_and_dxvk_installed_content_hashes_match": true,
+  "raw_pe_machine_field_alone_used_for_architecture": false,
+  "windows_probe": {
+    "host_cpu_x86": "PASS",
+    "host_cpu_x64": "PASS",
+    "android": "NOT_EXECUTED_WINE_INITIALIZATION_FAILED",
+    "observed_errno": 13,
+    "dx11_game_tested": false,
+    "dx12_game_tested": false
+  },
+  "vkd3d_candidate": {
+    "version": "3.0.1-arm64ec",
+    "sha256": "b07ffea99eaddf50ff7aa4873a7e478c03aa9c66279571b090fbd8340b24b86e",
+    "url": "https://github.com/Arihany/WinlatorWCPHub/releases/download/VKD3D-PROTON-ARM64EC/vkd3d-proton-arm64ec-3.0.1.wcp",
+    "github_digest_verified": true,
+    "system32_architecture": "ARM64EC",
+    "activated": false
+  },
+  "wine_reported_version": "wine-10.0",
+  "wine_version_obtained_by": "selected Wine binary --version"
+}

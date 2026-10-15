@@ -1,0 +1,20 @@
+{
+  "version": "v0.3.4",
+  "status": "NATIVE_CPU_MAP_PASS_FAUX_PENDING",
+  "driver_sha256": "d470db3e437a5eb56691e8529b2b2b7fb7bc52eee58d15e05a662d6842d80710",
+  "driver_bytes": 17702416,
+  "source_profile_sha256": "81451328f13e6179cdb4e572dc53df06dfb01fcf029eea24ca7203357d5b2d95",
+  "adrenotools_zip_sha256": "636b5539bfe2ad823309a7abe12d92301ada951f1b8a89d14a53e08770544277",
+  "source_evidence_zip_sha256": "7550ccb7a05962ad3a9a33b41f3be53feba38f69eefc3eda1df8fcf9a8c0f957",
+  "patches_verified": 38,
+  "source_entries_verified": 156,
+  "external_inputs_verified": 65,
+  "rebuilt_equals_tested_binary": true,
+  "fauxvktest": "USER_UI_VALIDATION_PASS_51_OF_51_BENCHMARK_INVALID_MISSING_OIT_ROUND",
+  "overall_fps_gain_established": false,
+  "physical_scanout_tested": false,
+  "game_tested": false,
+  "cts_tested": false,
+  "delivery": "COPIED_TO_DOWNLOAD_HASH_VERIFIED",
+  "faux_observation_evidence": "data/devices/SM-S926B/2026-10-15-faux-first-round/public/diagnosis.json"
+}

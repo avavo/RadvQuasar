@@ -1,0 +1,20 @@
+{
+  "status": "GPU_ONLY_SWAPCHAIN_PASS_FAUX_PENDING",
+  "version": "v0.3.3",
+  "driver_sha256": "046e44e5abe7abd2580e50a25235c70ad16685bd677ac8db11daf37fd03728a6",
+  "driver_bytes": 17744944,
+  "source_profile_sha256": "2d1b164004b067e5c7b78faa0e300bf85a70844d88ab6dc9c84458725a4deb0e",
+  "adrenotools_zip_sha256": "a3f042f4dc419db0cf3b461c2b29e8f9c26304c5bd8fdac28589631b800d9de1",
+  "source_evidence_zip_sha256": "6fc947bad0f5e606abeb256a148d5b15950850bd08f368c182c65ba864c384d6",
+  "source_files_verified": 156,
+  "external_inputs_verified": 65,
+  "patches_verified": 38,
+  "rebuilt_equals_tested_binary": true,
+  "native_tests": "GPU-only swapchain PASS, eight frames per size; v0.3.2 and disabled controls reproduced error",
+  "fauxvktest": "PENDING_USER_TEST",
+  "physical_scanout_tested": false,
+  "game_tested": false,
+  "cts_tested": false,
+  "delivery": "TRANSFERRED_HASH_VERIFIED",
+  "delivery_record": "device-delivery-public.json"
+}

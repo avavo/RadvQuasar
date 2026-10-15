@@ -4,6 +4,10 @@ Driver Vulkan experimental para Samsung Xclipse 940 / Exynos 2400. Graphics
 e os caminhos gerais de compute usam RADV/NIR/ACO sobre Mesa 26.3.0-devel.
 O backend próprio Quasar continua restrito e opt-in.
 
+Versão atual: [Quasar v0.4.0 — Mesa no repositório](packages/quasar940-adrenotools/quasar4-mesa-runtime-20261015/README.md). A fonte principal está em [`mesa/`](mesa/), atualizada para `3c51dc0c` (26.3.0-devel). A referência BCn do Jim foi integrada; BC4/BC5 exatos já usam um novo shader Quasar. Passaram 158 registros nativos, incluindo 120 casos BCn e 18 cópias pelo Wrapper instalado. Carriers com perdas ficam opt-in. [Build sem checkout externo](quasar/radv-integration/vendored-mesa-20261015/README.md) · [Runtimes de jogos](docs/investigations/runtime-audit-20261015.md) · [Estado e limites](docs/current-status.md).
+
+As versões descritas a seguir são históricas; as contagens de coincidências e as validações delas não descrevem a nova integração BCn.
+
 Versão local mais recente: [Quasar 4 — revisão dos resíduos](quasar/radv-integration/magellan-quasar4-own-residual/README.md), v0.3.1. A [segunda auditoria](reports/audits/jimvulkan-residual-review-20261014/README.md) corrige a classificação anterior: foram reimplementados oito grupos de política em nove fontes; restam 206 linhas coincidentes, incluindo código executável de compatibilidade. A biblioteca passou em 20 cenários raster, 26 BC, 15 controles, nove pares MSAA e quatro ASTC. Dois modos MSAA 8× ficaram SKIP; jogos e CTS não testados. [Pacote local](packages/quasar940-adrenotools/quasar4-owned-residual-20261014/README.md).
 
 A v0.3.0 e sua revisão inicial permanecem preservadas como histórico.

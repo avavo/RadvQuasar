@@ -1,0 +1,41 @@
+{
+  "version": "v0.3.5",
+  "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+  "observed_from_screenshot": {
+    "overall_percent_slower": 5,
+    "nbody_2x": {
+      "stock_ms": 13.01,
+      "quasar_ms": 15.76,
+      "percent_slower": 17
+    },
+    "hdr_2160": {
+      "stock_ms": 43.16,
+      "quasar_ms": 40.87,
+      "percent_faster": 6
+    },
+    "oit": {
+      "stock_ms": 7.52,
+      "quasar_ms": 8.33,
+      "percent_slower": 10
+    },
+    "barriers_2160": {
+      "stock_ms": 12.2,
+      "quasar_ms": 12.72,
+      "percent_slower": 4
+    },
+    "subpasses_2160": {
+      "stock_ms": 14.55,
+      "quasar_ms": 14.56,
+      "percent_difference": 0
+    }
+  },
+  "screenshot_sha256": "5e9b0b7127df6bbdd43a5594a35dfc8402a193876b9f49fc7ac401fc5dbad9df",
+  "scope": "User-run app display, captured read-only. Private report JSON not accessed; overall percentage not recomputed. Not a result for v0.3.6.",
+  "logs_sha256": {
+    "2026-10-15_10-59-16_log.txt": "7b1e499c073e2d237723918d86d15b054fcbbe6ec051e66d05dcb15644274596",
+    "2026-10-15_11-00-42_log.txt": "4f9083dc776d7e6ee161b6aa214d4c0588d2166dcc19197e08bf5066cb44f4a7",
+    "2026-10-15_11-01-49_log.txt": "14625aa67d466b584fe0b23302a8eacc6d8c533b88f7bbe6db69b6da94a930c1"
+  },
+  "app_operated": false,
+  "app_modified": false
+}

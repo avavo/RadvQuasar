@@ -1,0 +1,80 @@
+{
+  "status": "PASS",
+  "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+  "same_binary_toggle": true,
+  "runs_per_policy": 3,
+  "samples_per_run": 7,
+  "one_warmup_per_run": true,
+  "order": "off/on, on/off, off/on",
+  "cases": [
+    {
+      "width": 128,
+      "linear": true,
+      "gpu_ms_off_runs": [
+        5.073242,
+        5.342617,
+        5.028711
+      ],
+      "gpu_ms_on_runs": [
+        4.934961,
+        4.948437,
+        5.174883
+      ],
+      "off_median_ms": 5.073242,
+      "on_median_ms": 4.948437,
+      "reduction_percent": 2.460063998524009
+    },
+    {
+      "width": 512,
+      "linear": true,
+      "gpu_ms_off_runs": [
+        5.701133,
+        6.415547,
+        6.128555
+      ],
+      "gpu_ms_on_runs": [
+        3.702812,
+        3.70707,
+        3.706289
+      ],
+      "off_median_ms": 6.128555,
+      "on_median_ms": 3.706289,
+      "reduction_percent": 39.52425979696683
+    },
+    {
+      "width": 1920,
+      "linear": true,
+      "gpu_ms_off_runs": [
+        4.448203,
+        4.456719,
+        4.383047
+      ],
+      "gpu_ms_on_runs": [
+        3.287305,
+        3.292773,
+        3.287031
+      ],
+      "off_median_ms": 4.448203,
+      "on_median_ms": 3.287305,
+      "reduction_percent": 26.098134460140432
+    },
+    {
+      "width": 3840,
+      "linear": true,
+      "gpu_ms_off_runs": [
+        8.426406,
+        8.424141,
+        8.388555
+      ],
+      "gpu_ms_on_runs": [
+        6.505,
+        6.555078,
+        6.497461
+      ],
+      "off_median_ms": 8.424141,
+      "on_median_ms": 6.505,
+      "reduction_percent": 22.78144442264203
+    }
+  ],
+  "scope": "Complete uncompressed linear attachment loadOp clears, not whole-frame FPS. System DVFS remains active; command recording and GPU execution vary with scheduling/frequency."
+}

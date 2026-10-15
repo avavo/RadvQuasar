@@ -1,0 +1,21 @@
+{
+  "status": "FAUX_AND_GPU_ONLY_SWAPCHAIN_FAIL",
+  "version": "v0.3.2",
+  "driver_sha256": "8917dc613b5d0469e763d7ccaffbdeed675de2eb1eb5aaf51ffd23fc08dd6314",
+  "driver_bytes": 17744768,
+  "source_profile_sha256": "843ff095c1fc2b7773f42d9c0fdb2cea530e186f1c19f426484cb1ed5ba03970",
+  "adrenotools_zip_sha256": "76b6f462cc3b16684aba7cdd95a79cb7f9af541e38534c21a8f0ed24483b5817",
+  "source_evidence_zip_sha256": "ae561385cea27046dcf19549c918886e119245b5982907c01508db1d176e0d42",
+  "source_files_verified": 156,
+  "external_inputs_verified": 65,
+  "patches_verified": 37,
+  "rebuilt_equals_tested_binary": true,
+  "native_tests": "PASS; failing controls reproduced original error",
+  "fauxvktest": "FAIL: Command Buffer Usage; same swapchain error; loaded label Quasar-v0.3.2-swapchain",
+  "physical_scanout_tested": false,
+  "game_tested": false,
+  "cts_tested": false,
+  "delivery": "TRANSFERRED_HASH_VERIFIED",
+  "delivery_record": "device-delivery-public.json",
+  "native_scope_correction": "Direct import passed; GPU-only BufferQueue CreateSwapchainKHR fails at 1440x3120 sRGB"
+}

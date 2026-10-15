@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: MIT
+#version 450
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_shader_subgroup_shuffle : require
+#extension GL_KHR_shader_subgroup_shuffle_relative : require
+layout(local_size_x_id = 0) in;
+layout(constant_id = 1) const uint mode = 0;
+layout(set = 0, binding = 0, std430) buffer Output { uvec4 result[]; } output_data;
+layout(set = 0, binding = 1, std140) uniform Parameters { uint salt; } params;
+void main()
+{
+    uint lane = gl_SubgroupInvocationID;
+    uint size = gl_SubgroupSize;
+    uint group = gl_WorkGroupID.x;
+    uint value = (lane * 17u + group * 131u) ^ params.salt;
+    uvec4 result = uvec4(value);
+    bool participating = mode == 0 || (mode == 1 ? (lane & 1u) == 0u : (lane & 3u) != 1u);
+    if (participating) {
+        uint target = mode == 0 ? (lane + params.salt) & (size - 1u) : lane ^ (size / 2u);
+        result.x = subgroupShuffle(value, target);
+        result.y = subgroupShuffleXor(value, size / 2u);
+        result.z = subgroupShuffle(value, lane);
+        result.w = subgroupShuffle(value, (lane + size / 2u) & (size - 1u));
+    }
+    output_data.result[group * size + lane] = result;
+}

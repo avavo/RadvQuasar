@@ -14,6 +14,10 @@ static const char *query(const char *name)
    atomic_fetch_add(&queries, 1);
    return name[0] == 'x' ? "value" : NULL;
 }
+static const char *alternate_query(const char *name)
+{
+   return name[0] == 'x' ? "alternate" : NULL;
+}
 static DWORD WINAPI worker(void *argument)
 {
    (void)argument;
@@ -65,6 +69,23 @@ int main(void)
    assert(WaitForMultipleObjects(8, threads, TRUE, INFINITE) == WAIT_OBJECT_0);
    for (unsigned i = 0; i < 8; ++i) CloseHandle(threads[i]);
    assert(atomic_load(&queries) == 1000);
+   const char *collisions[] = {"xxxxxxxx-middle-A-suffix00", "xxxxxxxx-middle-B-suffix00", "xxxxxxxx-middle-C-suffix00"};
+   for (unsigned i = 0; i < 3; ++i) {
+      assert(!strcmp(quasar_cache_option(collisions[i], query), "value"));
+      assert(!strcmp(quasar_cache_option(collisions[i], alternate_query), "alternate"));
+   }
+   for (unsigned i = 0; i < 3; ++i)
+      assert(!strcmp(quasar_cache_option(collisions[i], query), "value"));
+   assert(atomic_load(&queries) == 1003);
+   _putenv_s("QUASAR_TEST_PROPERTY_KEY", "11");
+   assert(quasar_cached_integer("QUASAR_TEST_PROPERTY_KEY", "property-a", 10, -1) == 11);
+   _putenv_s("QUASAR_TEST_PROPERTY_KEY", "22");
+   assert(quasar_cached_integer("QUASAR_TEST_PROPERTY_KEY", "property-b", 10, -1) == 22);
+   assert(quasar_cached_integer("QUASAR_TEST_PROPERTY_KEY", "property-a", 10, -1) == 11);
+   _putenv_s("QUASAR_TEST_PROPERTY_KEY", "33");
+   assert(quasar_cached_integer("QUASAR_TEST_PROPERTY_KEY", "property-b", 10, -2) == 33);
+   assert(quasar_cached_integer(NULL, NULL, 10, -7) == -7);
+   assert(!quasar_cache_option(NULL, query) && !quasar_cache_option("x", NULL));
    quasar_cache_set_path("/data/user/0/test/cache");
    const char *snapshot = quasar_cache_path();
    assert(snapshot && !strcmp(snapshot, "/data/user/0/test/cache"));
@@ -73,6 +94,6 @@ int main(void)
    char long_path[513]; memset(long_path, 'x', 512); long_path[512] = 0;
    quasar_cache_set_path(long_path);
    assert(!quasar_cache_path());
-   puts("PASS options concurrent_lookups=8000 distinct_cached=1000 queries=1000 negative_cache=PASS numeric_limits=PASS path_limits=PASS");
+   puts("PASS options concurrent_lookups=8000 distinct_cached=1003 queries=1003 negative_cache=PASS numeric_limits=PASS path_limits=PASS hash_collisions=PASS query_identity=PASS integer_key_identity=PASS");
    return 0;
 }

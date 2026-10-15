@@ -1,0 +1,35 @@
+{
+  "version": "v0.3.6",
+  "status": "NATIVE_COMPUTE_PERFORMANCE_PASS_FAUX_PENDING",
+  "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+  "driver_bytes": 17703456,
+  "source_profile_sha256": "39f7c73eeda1a690ec71061b134c7b5f05d432d9df9ab8f39a7e6a8471d28a01",
+  "adrenotools_zip_sha256": "33557822abc75452cb2747a16010dd1fa46d3f17a95a81a1029f9b45a73ece2d",
+  "source_evidence_zip_sha256": "fbe46c18c8e667de0b9135fea0c8490d7ac871455e85fa84218b2d858f75501d",
+  "patches_verified": 40,
+  "source_entries_verified": 156,
+  "external_inputs_verified": 65,
+  "rebuilt_equals_tested_binary": true,
+  "native_records_verified": 15,
+  "unique_raw_records_verified": 20,
+  "last_patch_replay_verified": true,
+  "cache_uuid": {
+    "baseline": "56028febab77aba6e1f8b4a7800a2d0f",
+    "candidate": "970162cdf90ecf2b544b73025a4a6f07"
+  },
+  "elf_needed": [
+    "libhardware.so",
+    "liblog.so",
+    "libnativewindow.so",
+    "libsync.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+  ],
+  "fauxvktest": "PENDING_USER_TEST",
+  "overall_fps_gain_established": false,
+  "game_tested": false,
+  "cts_tested": false,
+  "physical_scanout_tested": false,
+  "delivery": "LOCAL_ONLY"
+}

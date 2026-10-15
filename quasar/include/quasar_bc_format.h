@@ -23,6 +23,25 @@ quasar_bc_codec(VkFormat compressed)
 }
 
 static inline VkFormat
+quasar_bc_storage(VkFormat compressed, unsigned mode)
+{
+   if (mode == 1 && compressed == VK_FORMAT_BC4_UNORM_BLOCK)
+      return VK_FORMAT_BC3_UNORM_BLOCK;
+   if (mode == 2) {
+      switch (compressed) {
+      case VK_FORMAT_BC4_UNORM_BLOCK:
+      case VK_FORMAT_BC7_UNORM_BLOCK: return VK_FORMAT_BC3_UNORM_BLOCK;
+      case VK_FORMAT_BC7_SRGB_BLOCK: return VK_FORMAT_BC3_SRGB_BLOCK;
+      case VK_FORMAT_BC5_UNORM_BLOCK: return VK_FORMAT_EAC_R11G11_UNORM_BLOCK;
+      case VK_FORMAT_BC4_SNORM_BLOCK: return VK_FORMAT_EAC_R11_SNORM_BLOCK;
+      case VK_FORMAT_BC5_SNORM_BLOCK: return VK_FORMAT_EAC_R11G11_SNORM_BLOCK;
+      default: break;
+      }
+   }
+   return quasar_bc_decoded_format(compressed);
+}
+
+static inline VkFormat
 quasar_bc_carrier(VkFormat compressed, bool astc_bc5, bool astc_bc7)
 {
    const struct { VkFormat source, target; bool enabled; } alternatives[] = {

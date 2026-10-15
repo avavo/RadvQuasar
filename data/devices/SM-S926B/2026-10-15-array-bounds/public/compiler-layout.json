@@ -1,0 +1,95 @@
+{
+  "status": "PASS",
+  "configurations": [
+    [
+      18432,
+      128,
+      1024
+    ],
+    [
+      18432,
+      256,
+      1024
+    ],
+    [
+      36864,
+      256,
+      1024
+    ]
+  ],
+  "baseline": {
+    "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+    "shared_size_bytes": [
+      16384,
+      16384,
+      16384
+    ],
+    "estimated_resident_waves": [
+      4,
+      8,
+      8
+    ],
+    "record": {
+      "name": "quasar-shaders",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "probe_sha256": "d3a5850dffbc0fe51eff87d740d28ee62369aa363ee80039c113176ed4dc32cf",
+      "exit_code": 0,
+      "counters_stable": true,
+      "record_sha256": "67d878f1c9c69092be73bcf00c8ceb58014c48568dc3d3d10a2ded50fd17fcdf",
+      "log_sha256": "67d37d9058056253f998136c3c3363f038879538143418b70c5bddaf29e06c86",
+      "observed": [
+        "nbody_bench=PASS count=18432 group=128 shared=1024 batch=1 gpu_ms=3.599102 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=18432 group=256 shared=1024 batch=1 gpu_ms=6.044141 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=1 gpu_ms=13.318320 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ],
+      "temperature_before": "41.0",
+      "temperature_after": "45.0",
+      "concurrent_faux": false,
+      "gpu_work_submitted": true
+    }
+  },
+  "candidate": {
+    "driver_sha256": "889b1e439b69b3ac57f09bfae729c73d135c97f4be19ba935b92a96ac7e15c2d",
+    "shared_size_bytes": [
+      2048,
+      4096,
+      4096
+    ],
+    "estimated_resident_waves": [
+      16,
+      16,
+      16
+    ],
+    "record": {
+      "name": "final-layout",
+      "driver_sha256": "889b1e439b69b3ac57f09bfae729c73d135c97f4be19ba935b92a96ac7e15c2d",
+      "probe_sha256": "9f20c39e9043c5ef06105e10e7041d9a7f46c3e241ef3746895ccd0fff8a4880",
+      "exit_code": 0,
+      "counters_stable": true,
+      "record_sha256": "75f36b840d58814b6924f9afcc6a9c2094bd92b3531dda30c0877db9c0e34bbb",
+      "log_sha256": "cd35ead07a4c67a8a42f529d0749c04400fd8af6af20c080e833d697ef81632f",
+      "observed": [
+        "nbody_bench=PASS count=18432 group=128 shared=1024 batch=1 gpu_ms=3.708242 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=18432 group=256 shared=1024 batch=1 gpu_ms=5.596367 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=1 gpu_ms=13.045508 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ],
+      "temperature_before": "42.0",
+      "temperature_after": "46.0",
+      "concurrent_faux": false,
+      "gpu_work_submitted": true
+    }
+  },
+  "cache_uuid": {
+    "baseline": "970162cdf90ecf2b544b73025a4a6f07",
+    "candidate": "f18ff440dcda06bfcb2146271c9d9713"
+  },
+  "upstream_original": {
+    "url": "https://raw.githubusercontent.com/chaotic-cx/mesa-mirror/e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35/src/compiler/nir/nir_split_vars.c",
+    "commit": "e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35",
+    "path": "src/compiler/nir/nir_split_vars.c",
+    "lf_sha256": "b7c3555ae383ba7d3e74a4c1ed0257c9ff8d2fa80350e4b1f58ac1534d1f78ad",
+    "matches_original_build_input": true
+  }
+}

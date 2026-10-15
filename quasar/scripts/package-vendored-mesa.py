@@ -1,0 +1,116 @@
+"""Package the tested vendored Mesa build with complete source and public evidence."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[2]
+parser = argparse.ArgumentParser(description=__doc__)
+for name in ['driver', 'unstripped', 'llvm_bin', 'private_evidence', 'output']:
+    parser.add_argument('--' + name.replace('_', '-'), type=Path, required=True)
+parser.add_argument('--refresh-evidence', action='store_true')
+args = parser.parse_args()
+sha = lambda data: hashlib.sha256(data).hexdigest()
+subprocess.run([sys.executable, str(ROOT / 'quasar/scripts/mesa-source.py')], check=True)
+profile_path = ROOT / 'quasar/radv-integration/vendored-mesa-20261015/source.json'
+profile = json.loads(profile_path.read_bytes())
+public = ROOT / 'data/devices/SM-S926B/2026-10-15-mesa-runtime/public'
+native = json.loads((public / 'native-results.json').read_bytes())
+performance = json.loads((public / 'upload-performance.json').read_bytes())
+experiments = json.loads((public / 'compressed-carriers.json').read_bytes())
+driver_sha = sha(args.driver.read_bytes())
+if native['status'] != 'PASS' or native['driver_sha256'] != driver_sha or native['bcn_matrix_cases'] != 120 or native['wrapper_imagecopy_cases'] != 18:
+    raise SystemExit('Native validation differs from this driver')
+if performance['driver_sha256'] != driver_sha:
+    raise SystemExit('Performance validation differs')
+for name, digest in native['test_inputs_sha256'].items():
+    if sha((ROOT / name).read_bytes()) != digest:
+        raise SystemExit('Test source changed: ' + name)
+rows = {r['name']: r for r in native['records'] + performance['records'] + experiments['records']}
+for name, row in rows.items():
+    original_json = args.private_evidence / (name + '.json')
+    original_log = args.private_evidence / (name + '.log')
+    if sha(original_json.read_bytes()) != row['source_record_sha256'] or sha(original_log.read_bytes()) != row['source_log_sha256']:
+        raise SystemExit('Original evidence changed: ' + name)
+    original = json.loads(original_json.read_bytes())
+    if original['driver_sha256'] != row['driver_sha256'] or original['probe_sha256'] != row['probe_sha256'] or original['exit'] != row['exit_code']:
+        raise SystemExit('Evidence identity differs: ' + name)
+    if not row['fault_counters_stable'] or row['concurrent_faux']:
+        raise SystemExit('Fault/concurrent evidence: ' + name)
+    if name in {r['name'] for r in native['records']} and row['exit_code']:
+        raise SystemExit('Failed default validation: ' + name)
+with tempfile.TemporaryDirectory(prefix='quasar-vendored-package-') as temp:
+    stripped = Path(temp) / 'stripped.so'
+    subprocess.run([str(args.llvm_bin / 'llvm-strip.exe'), '--strip-unneeded', '-o', str(stripped), str(args.unstripped)], check=True)
+    if stripped.read_bytes() != args.driver.read_bytes():
+        raise SystemExit('Unstripped source binary differs from the tested artifact')
+header = subprocess.check_output([str(args.llvm_bin / 'llvm-readelf.exe'), '-h', str(args.driver)], text=True)
+dynamic = subprocess.check_output([str(args.llvm_bin / 'llvm-readelf.exe'), '-d', str(args.driver)], text=True)
+if not re.search(r'Machine:\s+AArch64', header) or not re.search(r'Type:\s+DYN', header):
+    raise SystemExit('Expected AArch64 shared library')
+needed = re.findall(r'\(NEEDED\).*?\[(.*?)\]', dynamic)
+if set(needed) != {'libhardware.so','liblog.so','libnativewindow.so','libsync.so','libm.so','libdl.so','libc.so'}:
+    raise SystemExit('Unexpected ELF dependencies: ' + str(needed))
+if profile['pipeline_cache_abi'].encode() + b'\0' not in args.driver.read_bytes():
+    raise SystemExit('Cache ABI absent')
+prior = ROOT / 'packages/quasar940-adrenotools/quasar4-array-bounds-20261015'
+meta = json.loads((prior / 'meta.json').read_bytes())
+attribution = meta['description'].partition('PVRTC1 decoder/reference attribution:')[2]
+meta.update(name='Quasar-v0.4.0-mesa', packageVersion='Quasar-v0.4.0-mesa-20261015',
+    description='Xclipse 940. Mesa 3c51dc0c, source maintained in the Quasar repository. Jim BCn reference integrated with exact Quasar BC4/BC5 shaders; exact BC6H/BC7 by default. Compressed BC3/EAC experiments remain opt-in. Preserves PWS barriers and v0.3.7 NIR bounds. 120 BCn matrix cases and 18 Wrapper copy cases passed, plus general native validation. Upload timings are synthetic; games/CTS pending. Contains Mesa and JimVulkan code, MIT and original notices preserved.\n\nPVRTC1 decoder/reference attribution:' + attribution)
+meta_bytes = (json.dumps(meta, indent=2, ensure_ascii=False) + '\n').encode()
+notices = (prior / 'THIRD_PARTY_NOTICES.txt').read_bytes() + b'\nQuasar v0.4.0: full Mesa source at commit 3c51dc0c602d6370e18ac1bfe7e6f6c68416fbbf, with local changes. BCn decoder/meta/EAC tables and CPU diagnostics incorporate JimVulkan/radv-xclipse e4b202ed06e1cf0170d436e01b0ff633036de7d6 (Copyright 2026 JimVulkan, MIT). Original notices and licenses are preserved in source. Quasar storage policy and exact RGTC shader are separate local implementations; no clean-room or exclusive-authorship claim is made.\n'
+args.output.mkdir(parents=True, exist_ok=True)
+if (args.output / 'package-validation.json').exists():
+    existing = json.loads((args.output / 'package-validation.json').read_bytes())
+    if not args.refresh_evidence or existing['driver_sha256'] != driver_sha:
+        raise SystemExit('Refusing to overwrite an existing package')
+    if sha((args.output / 'Quasar-v0.4.0-mesa.zip').read_bytes()) != existing['adrenotools_zip_sha256']:
+        raise SystemExit('Existing driver package changed')
+for name, data in [('meta.json', meta_bytes), ('THIRD_PARTY_NOTICES.txt', notices), ('source-profile.json', profile_path.read_bytes())]:
+    (args.output / name).write_bytes(data)
+shutil.copyfile(args.driver, args.output / 'vulkan.quasar.so')
+def archive(path, entries):
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as out:
+        for name, file_or_bytes in sorted(entries.items()):
+            data = file_or_bytes.read_bytes() if isinstance(file_or_bytes, Path) else file_or_bytes
+            info = zipfile.ZipInfo(name, date_time=(2026,10,15,0,0,0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            out.writestr(info, data)
+    with zipfile.ZipFile(path) as check:
+        if check.testzip():
+            raise SystemExit('ZIP CRC verification failed')
+driver_zip = args.output / 'Quasar-v0.4.0-mesa.zip'
+archive(driver_zip, {'meta.json':meta_bytes, 'vulkan.quasar.so':args.driver,
+                     'THIRD_PARTY_NOTICES.txt':notices})
+entries = {'repository/' + name: ROOT / name for name in profile['repository_inputs_sha256']}
+entries['source-profile.json'] = profile_path
+entries['THIRD_PARTY_NOTICES.txt'] = notices
+for file in public.glob('*.json'):
+    entries['evidence/' + file.name] = file
+for name in list(native['test_inputs_sha256']) + [
+    'quasar/scripts/build-vendored-mesa.ps1','quasar/scripts/build-radv-android.ps1',
+    'quasar/scripts/mesa-source.py','quasar/scripts/package-vendored-mesa.py',
+    'quasar/scripts/install-vendored-runtime.py','quasar/scripts/build-bcn-pattern-probe.ps1',
+    'quasar/tools/d3d-runtime-probe.c','docs/investigations/runtime-audit-20261015.md',
+    'quasar/radv-integration/vendored-mesa-20261015/README.md',
+    'data/devices/SM-S926B/2026-10-15-mesa-runtime/README.md']:
+    entries['repository/' + name] = ROOT / name
+source_zip = args.output / 'Quasar-v0.4.0-mesa-source-evidence.zip'
+archive(source_zip, entries)
+result = {'version':'v0.4.0','driver_sha256':driver_sha,'driver_bytes':args.driver.stat().st_size,
+ 'native_validation_passed':True,'native_records':len(native['records']),'private_records_verified':len(rows),
+ 'bcn_matrix_cases':120,'wrapper_imagecopy_cases':18,
+ 'source_profile_sha256':sha(profile_path.read_bytes()),'mesa_source_inputs_verified':len(profile['repository_inputs_sha256']),
+ 'adrenotools_zip_sha256':sha(driver_zip.read_bytes()),'source_evidence_zip_sha256':sha(source_zip.read_bytes()),
+ 'elf_needed':needed,'games_tested':False,'cts_tested':False,'physical_scanout_tested':False,
+ 'delivery':'LOCAL_PACKAGE'}
+(args.output / 'package-validation.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8',newline='\n')
+print(json.dumps(result,indent=2))

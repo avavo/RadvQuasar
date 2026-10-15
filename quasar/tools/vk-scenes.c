@@ -98,6 +98,7 @@ static void *probe_loader_override;
 static void *probe_device_features;
 static uint32_t probe_api_version = VK_API_VERSION_1_1;
 static bool probe_clip_cull;
+static bool probe_fragment_stores;
 static bool probe_filter_minmax;
 static const char *spv_dir, *out_dir, *scene_name;
 static int skipped_parts;
@@ -2617,6 +2618,7 @@ static void init_vulkan(const char *driver)
     WANT(dualSrcBlend) WANT(independentBlend) WANT(sampleRateShading) WANT(logicOp)
     WANT(multiDrawIndirect) WANT(drawIndirectFirstInstance) WANT(depthClamp)
     WANT(depthBiasClamp) WANT(samplerAnisotropy) WANT(textureCompressionBC)
+    if (probe_fragment_stores) { WANT(fragmentStoresAndAtomics) }
     if (probe_astc_ldr) { WANT(textureCompressionASTC_LDR) }
     if (probe_clip_cull) {
         WANT(shaderClipDistance) WANT(shaderCullDistance)

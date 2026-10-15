@@ -1,0 +1,488 @@
+[
+  {
+    "repository": "ptitSeb/box64",
+    "commit": "e296745e8252520ad17708ccb13a6b6a42182719",
+    "path": "README.md",
+    "url": "https://raw.githubusercontent.com/ptitSeb/box64/e296745e8252520ad17708ccb13a6b6a42182719/README.md",
+    "sha256": "fd9668dd5dfa487cc12cb49822920e815babf0e06418f9499ebf3afaff0a6035",
+    "bytes": 7152,
+    "lines": 118
+  },
+  {
+    "repository": "ptitSeb/box64",
+    "commit": "e296745e8252520ad17708ccb13a6b6a42182719",
+    "path": "docs/USAGE.md",
+    "url": "https://raw.githubusercontent.com/ptitSeb/box64/e296745e8252520ad17708ccb13a6b6a42182719/docs/USAGE.md",
+    "sha256": "a4e3900ee57215f289b035e4d303a98b2db4431178e316a08ff1b6a2fcb8596a",
+    "bytes": 30779,
+    "lines": 924
+  },
+  {
+    "repository": "ptitSeb/box64",
+    "commit": "e296745e8252520ad17708ccb13a6b6a42182719",
+    "path": "docs/WINE.md",
+    "url": "https://raw.githubusercontent.com/ptitSeb/box64/e296745e8252520ad17708ccb13a6b6a42182719/docs/WINE.md",
+    "sha256": "5c37c42089ef43d880af159a4bb539f9ba5b0f7d23a80e5ad895c1e5ed650c92",
+    "bytes": 3116,
+    "lines": 55
+  },
+  {
+    "repository": "ptitSeb/box64",
+    "commit": "e296745e8252520ad17708ccb13a6b6a42182719",
+    "path": "docs/CHANGELOG.md",
+    "url": "https://raw.githubusercontent.com/ptitSeb/box64/e296745e8252520ad17708ccb13a6b6a42182719/docs/CHANGELOG.md",
+    "sha256": "b9d935c01eac014f10aae871e246aa6fcff60ab4ff2e6b7e1d2116fc02e5aefe",
+    "bytes": 35471,
+    "lines": 592
+  },
+  {
+    "repository": "ptitSeb/box64",
+    "commit": "e296745e8252520ad17708ccb13a6b6a42182719",
+    "path": "src/wrapped/wrappedvulkan.c",
+    "url": "https://raw.githubusercontent.com/ptitSeb/box64/e296745e8252520ad17708ccb13a6b6a42182719/src/wrapped/wrappedvulkan.c",
+    "sha256": "23729c730764a1fc9c18227532729f45d3d4e0f6453f9bea2766e8ff3af5b62e",
+    "bytes": 35305,
+    "lines": 891
+  },
+  {
+    "repository": "ptitSeb/box64",
+    "commit": "e296745e8252520ad17708ccb13a6b6a42182719",
+    "path": "src/wrapped/wrappedvulkan_private.h",
+    "url": "https://raw.githubusercontent.com/ptitSeb/box64/e296745e8252520ad17708ccb13a6b6a42182719/src/wrapped/wrappedvulkan_private.h",
+    "sha256": "bb5cdfe80656a45e3d9e74efe4b61377c93581fff882d70a73d8f7e655a17466",
+    "bytes": 38969,
+    "lines": 1184
+  },
+  {
+    "repository": "ptitSeb/box64",
+    "commit": "e296745e8252520ad17708ccb13a6b6a42182719",
+    "path": "wine/box64ec/box64ec_init.c",
+    "url": "https://raw.githubusercontent.com/ptitSeb/box64/e296745e8252520ad17708ccb13a6b6a42182719/wine/box64ec/box64ec_init.c",
+    "sha256": "e56c5b5840edee67924d075000c5edf20493acd658418eaada97209d3b40afb8",
+    "bytes": 2084,
+    "lines": 69
+  },
+  {
+    "repository": "ptitSeb/box64",
+    "commit": "e296745e8252520ad17708ccb13a6b6a42182719",
+    "path": "wine/wow64/wowbox64.c",
+    "url": "https://raw.githubusercontent.com/ptitSeb/box64/e296745e8252520ad17708ccb13a6b6a42182719/wine/wow64/wowbox64.c",
+    "sha256": "6cf4e6c65c3ad801df9bee1d2d7c5c452a9527461cbb52765c8e34053a9230aa",
+    "bytes": 15963,
+    "lines": 517
+  },
+  {
+    "repository": "FEX-Emu/FEX",
+    "commit": "5285020de0b30dbdae7b44d0d83541af2d13d002",
+    "path": "Readme.md",
+    "url": "https://raw.githubusercontent.com/FEX-Emu/FEX/5285020de0b30dbdae7b44d0d83541af2d13d002/Readme.md",
+    "sha256": "53d982507eae49e959e24a8d718f21cade7fcfd0cc3dee487e157064705bd8aa",
+    "bytes": 1892,
+    "lines": 38
+  },
+  {
+    "repository": "FEX-Emu/FEX",
+    "commit": "5285020de0b30dbdae7b44d0d83541af2d13d002",
+    "path": "FEXCore/Source/Interface/Config/Config.json.in",
+    "url": "https://raw.githubusercontent.com/FEX-Emu/FEX/5285020de0b30dbdae7b44d0d83541af2d13d002/FEXCore/Source/Interface/Config/Config.json.in",
+    "sha256": "9e3f33a5a3284d9d7d3f83854c6119292538b130ca65d1d58b11971300b452a5",
+    "bytes": 28365,
+    "lines": 784
+  },
+  {
+    "repository": "FEX-Emu/FEX",
+    "commit": "5285020de0b30dbdae7b44d0d83541af2d13d002",
+    "path": "FEXCore/Source/Interface/Core/DiskCache.cpp",
+    "url": "https://raw.githubusercontent.com/FEX-Emu/FEX/5285020de0b30dbdae7b44d0d83541af2d13d002/FEXCore/Source/Interface/Core/DiskCache.cpp",
+    "sha256": "740ecc232e18b6a31278d0291f2a357eda5308d5f9e045e17c41a5e5d4dcf5d8",
+    "bytes": 50495,
+    "lines": 1254
+  },
+  {
+    "repository": "FEX-Emu/FEX",
+    "commit": "5285020de0b30dbdae7b44d0d83541af2d13d002",
+    "path": "Source/Common/Config.cpp",
+    "url": "https://raw.githubusercontent.com/FEX-Emu/FEX/5285020de0b30dbdae7b44d0d83541af2d13d002/Source/Common/Config.cpp",
+    "sha256": "53e63adb74437b4bca09337fb4ead28681cfabdd95adf768a1ad0a163ebf1a66",
+    "bytes": 25987,
+    "lines": 747
+  },
+  {
+    "repository": "FEX-Emu/FEX",
+    "commit": "5285020de0b30dbdae7b44d0d83541af2d13d002",
+    "path": "Source/Windows/Common/TSOHandlerConfig.h",
+    "url": "https://raw.githubusercontent.com/FEX-Emu/FEX/5285020de0b30dbdae7b44d0d83541af2d13d002/Source/Windows/Common/TSOHandlerConfig.h",
+    "sha256": "88a2daeea537dd33e04c4b47c2f547b2f0e4b602c3e5c4871a113370f03dd7e7",
+    "bytes": 1605,
+    "lines": 44
+  },
+  {
+    "repository": "FEX-Emu/FEX",
+    "commit": "5285020de0b30dbdae7b44d0d83541af2d13d002",
+    "path": "Source/Windows/ARM64EC/Module.cpp",
+    "url": "https://raw.githubusercontent.com/FEX-Emu/FEX/5285020de0b30dbdae7b44d0d83541af2d13d002/Source/Windows/ARM64EC/Module.cpp",
+    "sha256": "383a41f309a7d2e35d016eb3367cfe3a7e188ce82d3affd5eb11472db3b0db96",
+    "bytes": 48622,
+    "lines": 1141
+  },
+  {
+    "repository": "FEX-Emu/FEX",
+    "commit": "5285020de0b30dbdae7b44d0d83541af2d13d002",
+    "path": "ThunkLibs/README.md",
+    "url": "https://raw.githubusercontent.com/FEX-Emu/FEX/5285020de0b30dbdae7b44d0d83541af2d13d002/ThunkLibs/README.md",
+    "sha256": "69b187654b70c6c6b601189377ed6b51fe45e8b21ecdc87a70f982a3dd858480",
+    "bytes": 6142,
+    "lines": 79
+  },
+  {
+    "repository": "ValveSoftware/Proton",
+    "commit": "bc896217ffcd67f892f952b010f898fe7bd0f0a1",
+    "path": "README.md",
+    "url": "https://raw.githubusercontent.com/ValveSoftware/Proton/bc896217ffcd67f892f952b010f898fe7bd0f0a1/README.md",
+    "sha256": "658deba79398c78d292d7095457ffa290881186c30967f9f6b771c24a581a041",
+    "bytes": 16877,
+    "lines": 349
+  },
+  {
+    "repository": "ValveSoftware/Proton",
+    "commit": "bc896217ffcd67f892f952b010f898fe7bd0f0a1",
+    "path": "configure.sh",
+    "url": "https://raw.githubusercontent.com/ValveSoftware/Proton/bc896217ffcd67f892f952b010f898fe7bd0f0a1/configure.sh",
+    "sha256": "fc13fd14db85acaa69b32547d1894e28f2e68120b780f4baff80fcc6b64c8621",
+    "bytes": 10253,
+    "lines": 331
+  },
+  {
+    "repository": "ValveSoftware/Proton",
+    "commit": "bc896217ffcd67f892f952b010f898fe7bd0f0a1",
+    "path": "Makefile.in",
+    "url": "https://raw.githubusercontent.com/ValveSoftware/Proton/bc896217ffcd67f892f952b010f898fe7bd0f0a1/Makefile.in",
+    "sha256": "25d1250ece9fe6d406784237242e1f01548ac7449ba67e316d314356f3b5d1f5",
+    "bytes": 52398,
+    "lines": 1542
+  },
+  {
+    "repository": "ValveSoftware/Proton",
+    "commit": "bc896217ffcd67f892f952b010f898fe7bd0f0a1",
+    "path": "toolmanifest_arm64.vdf",
+    "url": "https://raw.githubusercontent.com/ValveSoftware/Proton/bc896217ffcd67f892f952b010f898fe7bd0f0a1/toolmanifest_arm64.vdf",
+    "sha256": "872df60e3900b6f3f195faefa0cdbbf12c0f7dc388362aa9a4d5838be1c366bf",
+    "bytes": 156,
+    "lines": 8
+  },
+  {
+    "repository": "ValveSoftware/Proton",
+    "commit": "bc896217ffcd67f892f952b010f898fe7bd0f0a1",
+    "path": "toolmanifest_x86_64.vdf",
+    "url": "https://raw.githubusercontent.com/ValveSoftware/Proton/bc896217ffcd67f892f952b010f898fe7bd0f0a1/toolmanifest_x86_64.vdf",
+    "sha256": "bb81d44a687cc6f4ea7ae05fa9f0502f35c48e462051809dce3b2a58492e3498",
+    "bytes": 156,
+    "lines": 8
+  },
+  {
+    "repository": "ValveSoftware/Proton",
+    "commit": "bc896217ffcd67f892f952b010f898fe7bd0f0a1",
+    "path": ".gitmodules",
+    "url": "https://raw.githubusercontent.com/ValveSoftware/Proton/bc896217ffcd67f892f952b010f898fe7bd0f0a1/.gitmodules",
+    "sha256": "7905a38a8ee54b21d4c7989a6274658595aaa3dd3e80e9d7204884a09e936ba6",
+    "bytes": 2198,
+    "lines": 77
+  },
+  {
+    "repository": "doitsujin/dxvk",
+    "commit": "a78a467cadb22bee928904290cf8e7921b121851",
+    "path": "README.md",
+    "url": "https://raw.githubusercontent.com/doitsujin/dxvk/a78a467cadb22bee928904290cf8e7921b121851/README.md",
+    "sha256": "cddb299b327467c04f9d6f70e12be5b0db87c605a1d6a6cc705ffa7a1d871c6e",
+    "bytes": 11305,
+    "lines": 184
+  },
+  {
+    "repository": "doitsujin/dxvk",
+    "commit": "a78a467cadb22bee928904290cf8e7921b121851",
+    "path": "src/dxvk/dxvk_adapter.cpp",
+    "url": "https://raw.githubusercontent.com/doitsujin/dxvk/a78a467cadb22bee928904290cf8e7921b121851/src/dxvk/dxvk_adapter.cpp",
+    "sha256": "999e19a4d7b34355361de6231865e0bfe82cfa0eee514acf7130fcd90af49702",
+    "bytes": 13553,
+    "lines": 385
+  },
+  {
+    "repository": "doitsujin/dxvk",
+    "commit": "a78a467cadb22bee928904290cf8e7921b121851",
+    "path": "src/dxvk/dxvk_adapter.h",
+    "url": "https://raw.githubusercontent.com/doitsujin/dxvk/a78a467cadb22bee928904290cf8e7921b121851/src/dxvk/dxvk_adapter.h",
+    "sha256": "1730cab2c1230869c5ca825525ac55387c011d005dd8a667908b8f868e596878",
+    "bytes": 8947,
+    "lines": 337
+  },
+  {
+    "repository": "doitsujin/dxvk",
+    "commit": "a78a467cadb22bee928904290cf8e7921b121851",
+    "path": "src/dxvk/dxvk_options.cpp",
+    "url": "https://raw.githubusercontent.com/doitsujin/dxvk/a78a467cadb22bee928904290cf8e7921b121851/src/dxvk/dxvk_options.cpp",
+    "sha256": "911b1266e2006b046668f7092147c9816e05dd1d9cfa13d3e0e607df7bb7654a",
+    "bytes": 2692,
+    "lines": 36
+  },
+  {
+    "repository": "doitsujin/dxvk",
+    "commit": "a78a467cadb22bee928904290cf8e7921b121851",
+    "path": "src/dxvk/dxvk_device.cpp",
+    "url": "https://raw.githubusercontent.com/doitsujin/dxvk/a78a467cadb22bee928904290cf8e7921b121851/src/dxvk/dxvk_device.cpp",
+    "sha256": "297931bf9d10b4d3212917d930c1145b258d9a68fc6ee78454e951938ef25b15",
+    "bytes": 36050,
+    "lines": 910
+  },
+  {
+    "repository": "doitsujin/dxvk",
+    "commit": "a78a467cadb22bee928904290cf8e7921b121851",
+    "path": "src/d3d11/d3d11_options.cpp",
+    "url": "https://raw.githubusercontent.com/doitsujin/dxvk/a78a467cadb22bee928904290cf8e7921b121851/src/d3d11/d3d11_options.cpp",
+    "sha256": "417f0a1c430eb11ccbd222a81e957ec27513c79626c305d6ad887d76cd4af844",
+    "bytes": 3233,
+    "lines": 63
+  },
+  {
+    "repository": "doitsujin/dxvk",
+    "commit": "a78a467cadb22bee928904290cf8e7921b121851",
+    "path": "src/dxgi/dxgi_options.cpp",
+    "url": "https://raw.githubusercontent.com/doitsujin/dxvk/a78a467cadb22bee928904290cf8e7921b121851/src/dxgi/dxgi_options.cpp",
+    "sha256": "0ddb3ee278b482f7552b5f185cc7cfc1f4b27752d52094fdc03b60f5a47bbb71",
+    "bytes": 7657,
+    "lines": 210
+  },
+  {
+    "repository": "doitsujin/dxvk",
+    "commit": "a78a467cadb22bee928904290cf8e7921b121851",
+    "path": "src/util/config/config.cpp",
+    "url": "https://raw.githubusercontent.com/doitsujin/dxvk/a78a467cadb22bee928904290cf8e7921b121851/src/util/config/config.cpp",
+    "sha256": "fce60b1682befe074b45a5503740f22299727cafaa53f6ed3c1e621fb55e45f9",
+    "bytes": 68596,
+    "lines": 1816
+  },
+  {
+    "repository": "doitsujin/dxvk",
+    "commit": "a78a467cadb22bee928904290cf8e7921b121851",
+    "path": "meson.build",
+    "url": "https://raw.githubusercontent.com/doitsujin/dxvk/a78a467cadb22bee928904290cf8e7921b121851/meson.build",
+    "sha256": "2cb2a60f2d03266595b0b529d25de68ca4725bd6ba8e4a49156dc5bec94f0bb5",
+    "bytes": 6416,
+    "lines": 238
+  },
+  {
+    "repository": "HansKristian-Work/vkd3d-proton",
+    "commit": "0bb64c56c8f0dcc11ecc0f6c56e00e4f7bd8d506",
+    "path": "README.md",
+    "url": "https://raw.githubusercontent.com/HansKristian-Work/vkd3d-proton/0bb64c56c8f0dcc11ecc0f6c56e00e4f7bd8d506/README.md",
+    "sha256": "145943a08dbff08b4b615e6abb63c6049a968d3e07aae720f98358147334f523",
+    "bytes": 23568,
+    "lines": 505
+  },
+  {
+    "repository": "HansKristian-Work/vkd3d-proton",
+    "commit": "0bb64c56c8f0dcc11ecc0f6c56e00e4f7bd8d506",
+    "path": "include/private/config_flag_decl.h",
+    "url": "https://raw.githubusercontent.com/HansKristian-Work/vkd3d-proton/0bb64c56c8f0dcc11ecc0f6c56e00e4f7bd8d506/include/private/config_flag_decl.h",
+    "sha256": "119a753f3326632bc583494366833054b284cd681e51c5d9225a0a770feb16a4",
+    "bytes": 4823,
+    "lines": 76
+  },
+  {
+    "repository": "HansKristian-Work/vkd3d-proton",
+    "commit": "0bb64c56c8f0dcc11ecc0f6c56e00e4f7bd8d506",
+    "path": "libs/vkd3d/device.c",
+    "url": "https://raw.githubusercontent.com/HansKristian-Work/vkd3d-proton/0bb64c56c8f0dcc11ecc0f6c56e00e4f7bd8d506/libs/vkd3d/device.c",
+    "sha256": "54921e455b3f123476a05bf9c1d2693bb708ef198a33619cb2f5812e7a47d1cd",
+    "bytes": 497216,
+    "lines": 11316
+  },
+  {
+    "repository": "HansKristian-Work/vkd3d-proton",
+    "commit": "0bb64c56c8f0dcc11ecc0f6c56e00e4f7bd8d506",
+    "path": "libs/vkd3d/resource.c",
+    "url": "https://raw.githubusercontent.com/HansKristian-Work/vkd3d-proton/0bb64c56c8f0dcc11ecc0f6c56e00e4f7bd8d506/libs/vkd3d/resource.c",
+    "sha256": "40cbf9ef36e0ebde46ee6497abd1be9571a098752d57125fb6979657efb501ac",
+    "bytes": 476394,
+    "lines": 11449
+  },
+  {
+    "repository": "HansKristian-Work/vkd3d-proton",
+    "commit": "0bb64c56c8f0dcc11ecc0f6c56e00e4f7bd8d506",
+    "path": "libs/vkd3d/cache.c",
+    "url": "https://raw.githubusercontent.com/HansKristian-Work/vkd3d-proton/0bb64c56c8f0dcc11ecc0f6c56e00e4f7bd8d506/libs/vkd3d/cache.c",
+    "sha256": "5a39e73ba99dcfaf44a98f890111fe83b7bb017286b4128e3d06a29dbb19adad",
+    "bytes": 140354,
+    "lines": 3555
+  },
+  {
+    "repository": "HansKristian-Work/vkd3d-proton",
+    "commit": "0bb64c56c8f0dcc11ecc0f6c56e00e4f7bd8d506",
+    "path": "libs/vkd3d/vkd3d_main.c",
+    "url": "https://raw.githubusercontent.com/HansKristian-Work/vkd3d-proton/0bb64c56c8f0dcc11ecc0f6c56e00e4f7bd8d506/libs/vkd3d/vkd3d_main.c",
+    "sha256": "6bfb02d4810ead54614cabd151012e16040a595387f8055476bcbdfcaee5d3c9",
+    "bytes": 18944,
+    "lines": 540
+  },
+  {
+    "repository": "HansKristian-Work/vkd3d-proton",
+    "commit": "0bb64c56c8f0dcc11ecc0f6c56e00e4f7bd8d506",
+    "path": "build-arm64x.txt",
+    "url": "https://raw.githubusercontent.com/HansKristian-Work/vkd3d-proton/0bb64c56c8f0dcc11ecc0f6c56e00e4f7bd8d506/build-arm64x.txt",
+    "sha256": "d52da022e91cf42f5f82ffefb1fe51fcd8b7af262287e7524c96d987638904c2",
+    "bytes": 524,
+    "lines": 22
+  },
+  {
+    "repository": "doitsujin/dxvk",
+    "commit": "a78a467cadb22bee928904290cf8e7921b121851",
+    "path": "src/dxvk/dxvk_instance.cpp",
+    "url": "https://raw.githubusercontent.com/doitsujin/dxvk/a78a467cadb22bee928904290cf8e7921b121851/src/dxvk/dxvk_instance.cpp",
+    "sha256": "5a9accea9a9d26b7d611d77851ce4126955b15d909a820130c348ad19f889da8",
+    "bytes": 14929,
+    "lines": 431
+  },
+  {
+    "repository": "doitsujin/dxvk",
+    "commit": "a78a467cadb22bee928904290cf8e7921b121851",
+    "path": "src/dxvk/dxvk_barrier.cpp",
+    "url": "https://raw.githubusercontent.com/doitsujin/dxvk/a78a467cadb22bee928904290cf8e7921b121851/src/dxvk/dxvk_barrier.cpp",
+    "sha256": "e48908c15f5736bb3be312d7fb289b8cc350d29c87cbf753d89481336042412e",
+    "bytes": 15585,
+    "lines": 525
+  },
+  {
+    "repository": "FEX-Emu/FEX",
+    "commit": "5285020de0b30dbdae7b44d0d83541af2d13d002",
+    "path": "Source/Windows/Common/EnvironmentVariablesHandling.cpp",
+    "url": "https://raw.githubusercontent.com/FEX-Emu/FEX/5285020de0b30dbdae7b44d0d83541af2d13d002/Source/Windows/Common/EnvironmentVariablesHandling.cpp",
+    "sha256": "0f2ee310761999d90fba8d4a7cb31a360f361bbf89c612fc9e7c7ec654f97c5c",
+    "bytes": 1829,
+    "lines": 32
+  },
+  {
+    "repository": "FEX-Emu/FEX",
+    "commit": "5285020de0b30dbdae7b44d0d83541af2d13d002",
+    "path": "FEXCore/Source/Interface/Config/Config.cpp",
+    "url": "https://raw.githubusercontent.com/FEX-Emu/FEX/5285020de0b30dbdae7b44d0d83541af2d13d002/FEXCore/Source/Interface/Config/Config.cpp",
+    "sha256": "f0075e95475bf4e969b353f1941db8f34868dedbdf841ebb6da90f6d5f08f251",
+    "bytes": 20402,
+    "lines": 561
+  },
+  {
+    "repository": "FEX-Emu/FEX",
+    "commit": "5285020de0b30dbdae7b44d0d83541af2d13d002",
+    "path": "Source/Windows/Common/ImageTracker.cpp",
+    "url": "https://raw.githubusercontent.com/FEX-Emu/FEX/5285020de0b30dbdae7b44d0d83541af2d13d002/Source/Windows/Common/ImageTracker.cpp",
+    "sha256": "8794b016a8e728ec6efbbd65fb0e634a8b4528443b3392700cd6d62c3c7472c9",
+    "bytes": 12209,
+    "lines": 275
+  },
+  {
+    "repository": "ptitSeb/box64",
+    "commit": "e296745e8252520ad17708ccb13a6b6a42182719",
+    "path": "src/tools/env.c",
+    "url": "https://raw.githubusercontent.com/ptitSeb/box64/e296745e8252520ad17708ccb13a6b6a42182719/src/tools/env.c",
+    "sha256": "04d67515e870f2768c43c6517c4dc34e03cb4e9e8b577c3ea02f7be56b92611e",
+    "bytes": 37750,
+    "lines": 1063
+  },
+  {
+    "repository": "ptitSeb/box64",
+    "commit": "e296745e8252520ad17708ccb13a6b6a42182719",
+    "path": "src/tools/env_private.h",
+    "url": "https://raw.githubusercontent.com/ptitSeb/box64/e296745e8252520ad17708ccb13a6b6a42182719/src/tools/env_private.h",
+    "sha256": "5cebd449ce63380dbac84b268eeddf107d8cb4dad70f21ea3f6a86104e0b2cf9",
+    "bytes": 390,
+    "lines": 19
+  },
+  {
+    "repository": "ptitSeb/box64",
+    "commit": "e296745e8252520ad17708ccb13a6b6a42182719",
+    "path": "wine/box64ec/box64ec_private.h",
+    "url": "https://raw.githubusercontent.com/ptitSeb/box64/e296745e8252520ad17708ccb13a6b6a42182719/wine/box64ec/box64ec_private.h",
+    "sha256": "c0ec1d596d1f18c24fb65a7b1a237e5f6800c3f152e17254dea4bc1c162257b2",
+    "bytes": 1732,
+    "lines": 54
+  },
+  {
+    "repository": "ptitSeb/box64",
+    "commit": "e296745e8252520ad17708ccb13a6b6a42182719",
+    "path": "wine/box64ec/CMakeLists.txt",
+    "url": "https://raw.githubusercontent.com/ptitSeb/box64/e296745e8252520ad17708ccb13a6b6a42182719/wine/box64ec/CMakeLists.txt",
+    "sha256": "db37aaa82884609bb143ea3337c0d2188d3400fb3ef72484e72b7454f681504d",
+    "bytes": 3639,
+    "lines": 99
+  },
+  {
+    "repository": "doitsujin/dxvk",
+    "commit": "a78a467cadb22bee928904290cf8e7921b121851",
+    "path": "src/dxvk/dxvk_device_info.cpp",
+    "url": "https://raw.githubusercontent.com/doitsujin/dxvk/a78a467cadb22bee928904290cf8e7921b121851/src/dxvk/dxvk_device_info.cpp",
+    "sha256": "ba514cb2c2e40b3345f97ddf81c4682ab3073e2b6aac26becda32375805a3fb1",
+    "bytes": 49123,
+    "lines": 1150
+  },
+  {
+    "repository": "doitsujin/dxvk",
+    "commit": "a78a467cadb22bee928904290cf8e7921b121851",
+    "path": "src/dxvk/dxvk_device_info.h",
+    "url": "https://raw.githubusercontent.com/doitsujin/dxvk/a78a467cadb22bee928904290cf8e7921b121851/src/dxvk/dxvk_device_info.h",
+    "sha256": "116798cbdf3b0133a78398fae845f01af681b550e0966117a053c8ac66bb5d6e",
+    "bytes": 32583,
+    "lines": 508
+  },
+  {
+    "repository": "ptitSeb/box64",
+    "commit": "e296745e8252520ad17708ccb13a6b6a42182719",
+    "path": "CMakeLists.txt",
+    "url": "https://raw.githubusercontent.com/ptitSeb/box64/e296745e8252520ad17708ccb13a6b6a42182719/CMakeLists.txt",
+    "sha256": "d7d956673a63ffd4f0cc3ccfc909611cb8883162288879a0fbdf12fce9314960",
+    "bytes": 79472,
+    "lines": 1742
+  },
+  {
+    "repository": "doitsujin/dxvk",
+    "commit": "a78a467cadb22bee928904290cf8e7921b121851",
+    "path": "src/dxvk/dxvk_limits.h",
+    "url": "https://raw.githubusercontent.com/doitsujin/dxvk/a78a467cadb22bee928904290cf8e7921b121851/src/dxvk/dxvk_limits.h",
+    "sha256": "82ec4214330e7aa6cc1fbd2f5f863efef2d6c59c378fe1f6c32b11e7aa32da9b",
+    "bytes": 838,
+    "lines": 28
+  },
+  {
+    "repository": "doitsujin/dxvk",
+    "commit": "a78a467cadb22bee928904290cf8e7921b121851",
+    "path": "src/dxvk/dxvk_include.h",
+    "url": "https://raw.githubusercontent.com/doitsujin/dxvk/a78a467cadb22bee928904290cf8e7921b121851/src/dxvk/dxvk_include.h",
+    "sha256": "4b32741c2145e170adbb88890938cf0f988424cb246e42e0d4a432a691692692",
+    "bytes": 645,
+    "lines": 25
+  },
+  {
+    "repository": "FEX-Emu/FEX",
+    "commit": "5285020de0b30dbdae7b44d0d83541af2d13d002",
+    "path": "Source/Windows/WOW64/Module.cpp",
+    "url": "https://raw.githubusercontent.com/FEX-Emu/FEX/5285020de0b30dbdae7b44d0d83541af2d13d002/Source/Windows/WOW64/Module.cpp",
+    "sha256": "29671cc59c3e4effd6f827df9197e075819b1df4aeef48076e8feacd3aa269ef",
+    "bytes": 33844,
+    "lines": 905
+  },
+  {
+    "repository": "FEX-Emu/FEX",
+    "commit": "5285020de0b30dbdae7b44d0d83541af2d13d002",
+    "path": "Source/Windows/Common/FEXUnixLib.cpp",
+    "url": "https://raw.githubusercontent.com/FEX-Emu/FEX/5285020de0b30dbdae7b44d0d83541af2d13d002/Source/Windows/Common/FEXUnixLib.cpp",
+    "sha256": "ded96c55879a7a7f537022910efa7e94462c0c078f7376467c3eb1ce2e3ef182",
+    "bytes": 5422,
+    "lines": 213
+  },
+  {
+    "repository": "FEX-Emu/FEX",
+    "commit": "5285020de0b30dbdae7b44d0d83541af2d13d002",
+    "path": "Source/Windows/Common/FEXUnixLib.h",
+    "url": "https://raw.githubusercontent.com/FEX-Emu/FEX/5285020de0b30dbdae7b44d0d83541af2d13d002/Source/Windows/Common/FEXUnixLib.h",
+    "sha256": "70e818c830a31c3dd3941602788eca927eaa7291135c7575dc8a171c0195c553",
+    "bytes": 1525,
+    "lines": 56
+  }
+]

@@ -8,6 +8,7 @@ enum quasar_isa_permission {
    QUASAR_ISA_PAIR_VALU = 1u << 0,
    QUASAR_ISA_DELAY_HINT = 1u << 1,
    QUASAR_ISA_LEGACY_MESSAGE = 1u << 2,
+   QUASAR_ISA_SPLIT_WAVE64 = 1u << 3,
    QUASAR_ISA_EXPLICIT = 1u << 30,
 };
 
@@ -35,6 +36,12 @@ quasar_isa_resolve(uint32_t requested, bool modern_encoding, bool legacy_message
    if (legacy_message)
       result |= QUASAR_ISA_LEGACY_MESSAGE;
    return result;
+}
+
+static inline bool
+quasar_isa_full_wave_permute_allowed(uint32_t permissions)
+{
+   return !(permissions & QUASAR_ISA_SPLIT_WAVE64);
 }
 
 static inline bool

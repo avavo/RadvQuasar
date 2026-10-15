@@ -15,6 +15,8 @@ int main(void)
       }
       if (!!(policy & QUASAR_ISA_DELAY_HINT) != (modern && (!hybrid || delay))) return 2;
       if (!!(policy & QUASAR_ISA_LEGACY_MESSAGE) != (modern && hybrid)) return 3;
+      if (!quasar_isa_full_wave_permute_allowed(policy) ||
+          quasar_isa_full_wave_permute_allowed(policy | QUASAR_ISA_SPLIT_WAVE64)) return 7;
       if (quasar_isa_resolve(policy, modern, modern && hybrid) != policy) return 4;
    }
    if (quasar_isa_resolve(0, false, false) != 0) return 5;

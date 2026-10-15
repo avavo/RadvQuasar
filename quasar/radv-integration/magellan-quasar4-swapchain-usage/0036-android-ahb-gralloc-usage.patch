@@ -1,0 +1,46 @@
+diff --git a/src/vulkan/runtime/vk_android.c b/src/vulkan/runtime/vk_android.c
+index 2422b6235..16a3124ae 100644
+--- a/src/vulkan/runtime/vk_android.c
++++ b/src/vulkan/runtime/vk_android.c
+@@ -434,11 +434,8 @@ vk_android_init_deferred_image(struct vk_device *device,
+ }
+ 
+ static bool
+-vk_android_gralloc_linear(VkDevice device)
++vk_android_gralloc_linear(void)
+ {
+-   if (vk_device_from_handle(device)->enabled_features.protectedMemory)
+-      return false;
+-
+    char property[PROP_VALUE_MAX] = {0};
+    const bool samsung = __system_property_get("ro.hardware.vulkan", property) > 0 &&
+                         !strcmp(property, "samsung");
+@@ -483,7 +480,7 @@ vk_common_GetSwapchainGrallocUsageANDROID(VkDevice device, VkFormat format,
+                                           int *grallocUsage)
+ {
+    VkResult result = setup_gralloc0_usage(format, imageUsage, grallocUsage);
+-   if (result == VK_SUCCESS && vk_android_gralloc_linear(device))
++   if (result == VK_SUCCESS && (vk_android_gralloc_linear() && !vk_device_from_handle(device)->enabled_features.protectedMemory))
+       *grallocUsage |= GRALLOC_USAGE_SW_READ_RARELY | GRALLOC_USAGE_SW_WRITE_RARELY;
+    return result;
+ }
+@@ -696,7 +693,7 @@ vk_common_GetSwapchainGrallocUsage2ANDROID(
+       *grallocProducerUsage |= front_usage;
+    }
+ 
+-   if (vk_android_gralloc_linear(device)) {
++   if ((vk_android_gralloc_linear() && !vk_device_from_handle(device)->enabled_features.protectedMemory)) {
+       *grallocConsumerUsage |= GRALLOC1_CONSUMER_USAGE_CPU_READ;
+       *grallocProducerUsage |= GRALLOC1_PRODUCER_USAGE_CPU_WRITE;
+    }
+@@ -861,6 +858,10 @@ vk_image_usage_to_ahb_usage(const VkImageCreateFlags2KHR vk_create,
+    if (ahb_usage == 0)
+       ahb_usage = AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE;
+ 
++   if (!(vk_create & VK_IMAGE_CREATE_PROTECTED_BIT) &&
++       !(vk_usage & VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT) && vk_android_gralloc_linear())
++      ahb_usage |= AHARDWAREBUFFER_USAGE_CPU_READ_RARELY | AHARDWAREBUFFER_USAGE_CPU_WRITE_RARELY;
++
+    return ahb_usage;
+ }
+ 

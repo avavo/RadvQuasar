@@ -1,0 +1,96 @@
+{
+  "device": "SM-S926B",
+  "driver_sha256": "046e44e5abe7abd2580e50a25235c70ad16685bd677ac8db11daf37fd03728a6",
+  "driver_label": "Quasar-v0.3.3-swapchain",
+  "capture_date": "2026-10-15",
+  "ui_was_operated_by_agent": false,
+  "observed_compare_screen": {
+    "relative_performance": "23% slower",
+    "faster_scenes": 2,
+    "slower_scenes": 3,
+    "tied_scenes": 0,
+    "system_checks": 48,
+    "quasar_checks": 51,
+    "higher_load_compared_scenes": 2
+  },
+  "screenshot_original_sha256": "781edb4f64d78217d0cc2d87a61afa63e5df23653edb237c210c28287a8b0100",
+  "native_log_sources": [
+    {
+      "file": "2026-10-15_08-03-27_log.txt",
+      "original_sha256": "35448c2273b0d618e5c9d3784452dfff67c5c2657586a5d5240b3c29f625acd9",
+      "observed": [
+        "[info] Render resolution set to 1920x1080 (panel is 1440x3120)",
+        "[info] DRIVERBENCH_RESULT sample=Order-independent transparency (ordered linked lists) driver=Quasar-v0.3.3-swapchain frames=449 mean_ms=12.4968 median_ms=12.6567 p95_ms=13.5276 best_ms=8.0599 fps=80.0205 id=oit_linked_lists",
+        "[info] Render resolution set to 1920x1080 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_RESULT sample=Subpasses driver=Quasar-v0.3.3-swapchain frames=974 mean_ms=5.9361 median_ms=6.4468 p95_ms=6.8615 best_ms=3.8002 fps=168.4604 id=subpasses",
+        "[info] Render resolution set to 1920x1080 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_LOAD sample=compute_nbody load=1 particles=18432",
+        "[info] DRIVERBENCH_RESULT sample=Compute N-Body simulation driver=Quasar-v0.3.3-swapchain frames=743 mean_ms=7.7567 median_ms=7.7859 p95_ms=8.6403 best_ms=5.6788 fps=128.9211 id=compute_nbody",
+        "[info] Render resolution set to 1920x1080 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_RESULT sample=Pipeline Barriers driver=Quasar-v0.3.3-swapchain frames=1436 mean_ms=4.0809 median_ms=3.5164 p95_ms=5.2345 best_ms=0.7456 fps=245.0428 id=pipeline_barriers",
+        "[info] Render resolution set to 1920x1080 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_RESULT sample=Order-independent transparency (ordered linked lists) driver=Quasar-v0.3.3-swapchain frames=435 mean_ms=12.8865 median_ms=12.9296 p95_ms=13.3892 best_ms=8.2128 fps=77.6006 id=oit_linked_lists",
+        "[info] Render resolution set to 1920x1080 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_RESULT sample=Subpasses driver=Quasar-v0.3.3-swapchain frames=981 mean_ms=5.9416 median_ms=6.4764 p95_ms=6.8389 best_ms=4.2379 fps=168.3054 id=subpasses",
+        "[info] Render resolution set to 1920x1080 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_LOAD sample=compute_nbody load=1 particles=18432",
+        "[info] DRIVERBENCH_RESULT sample=Compute N-Body simulation driver=Quasar-v0.3.3-swapchain frames=743 mean_ms=7.7608 median_ms=7.8059 p95_ms=8.6423 best_ms=5.6419 fps=128.8530 id=compute_nbody",
+        "[info] Render resolution set to 1920x1080 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_RESULT sample=Pipeline Barriers driver=Quasar-v0.3.3-swapchain frames=1442 mean_ms=4.0870 median_ms=3.5272 p95_ms=5.2171 best_ms=1.2254 fps=244.6786 id=pipeline_barriers",
+        "[info] Render resolution set to 1920x1080 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_RESULT sample=Order-independent transparency (ordered linked lists) driver=Quasar-v0.3.3-swapchain frames=432 mean_ms=13.0083 median_ms=13.0500 p95_ms=13.5733 best_ms=8.3743 fps=76.8741 id=oit_linked_lists",
+        "[info] Render resolution set to 1920x1080 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_RESULT sample=Subpasses driver=Quasar-v0.3.3-swapchain frames=978 mean_ms=5.9630 median_ms=6.4804 p95_ms=6.9064 best_ms=3.8991 fps=167.7002 id=subpasses",
+        "[info] Render resolution set to 1920x1080 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_LOAD sample=compute_nbody load=1 particles=18432",
+        "[info] DRIVERBENCH_RESULT sample=Compute N-Body simulation driver=Quasar-v0.3.3-swapchain frames=744 mean_ms=7.7421 median_ms=7.7586 p95_ms=8.6123 best_ms=5.6614 fps=129.1645 id=compute_nbody",
+        "[info] Render resolution set to 1920x1080 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_RESULT sample=Pipeline Barriers driver=Quasar-v0.3.3-swapchain frames=1431 mean_ms=4.1026 median_ms=3.5210 p95_ms=5.2895 best_ms=1.9486 fps=243.7497 id=pipeline_barriers"
+      ]
+    },
+    {
+      "file": "2026-10-15_08-04-43_log.txt",
+      "original_sha256": "2e2d2e2d8c2673e588e6b28c7ef92b0a30ab4f2d7d3c03c4d8d88b4993ad87a0",
+      "observed": [
+        "[info] Render resolution set to 3840x2160 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_RESULT sample=Subpasses driver=Quasar-v0.3.3-swapchain frames=291 mean_ms=18.7384 median_ms=18.4195 p95_ms=20.5140 best_ms=15.4323 fps=53.3664 id=subpasses",
+        "[info] Render resolution set to 3840x2160 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_RESULT sample=Pipeline Barriers driver=Quasar-v0.3.3-swapchain frames=418 mean_ms=13.3571 median_ms=13.0756 p95_ms=17.3380 best_ms=0.9296 fps=74.8667 id=pipeline_barriers",
+        "[info] Render resolution set to 3840x2160 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_RESULT sample=HDR driver=Quasar-v0.3.3-swapchain frames=136 mean_ms=36.0089 median_ms=35.9395 p95_ms=37.1047 best_ms=29.2931 fps=27.7709 id=hdr",
+        "[info] Render resolution set to 3840x2160 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_RESULT sample=Subpasses driver=Quasar-v0.3.3-swapchain frames=283 mean_ms=19.2385 median_ms=18.6770 p95_ms=24.4269 best_ms=13.9176 fps=51.9792 id=subpasses",
+        "[info] Render resolution set to 3840x2160 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_RESULT sample=Pipeline Barriers driver=Quasar-v0.3.3-swapchain frames=423 mean_ms=13.2392 median_ms=12.8735 p95_ms=16.8821 best_ms=1.0096 fps=75.5330 id=pipeline_barriers",
+        "[info] Render resolution set to 3840x2160 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_RESULT sample=HDR driver=Quasar-v0.3.3-swapchain frames=136 mean_ms=35.9534 median_ms=36.0773 p95_ms=36.4791 best_ms=31.0153 fps=27.8137 id=hdr",
+        "[info] Render resolution set to 3840x2160 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_RESULT sample=Subpasses driver=Quasar-v0.3.3-swapchain frames=290 mean_ms=18.8832 median_ms=18.7048 p95_ms=20.6508 best_ms=15.6572 fps=52.9570 id=subpasses",
+        "[info] Render resolution set to 3840x2160 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_RESULT sample=Pipeline Barriers driver=Quasar-v0.3.3-swapchain frames=411 mean_ms=13.5402 median_ms=13.5756 p95_ms=15.3099 best_ms=1.3275 fps=73.8539 id=pipeline_barriers",
+        "[info] Render resolution set to 3840x2160 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_RESULT sample=HDR driver=Quasar-v0.3.3-swapchain frames=137 mean_ms=35.6319 median_ms=35.5744 p95_ms=36.3395 best_ms=31.1316 fps=28.0648 id=hdr"
+      ]
+    },
+    {
+      "file": "2026-10-15_08-05-41_log.txt",
+      "original_sha256": "c7922faba92c72743a89936c5e977382058bbcd86a8093d58f0212fd6a804879",
+      "observed": [
+        "[info] Render resolution set to 1920x1080 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_LOAD sample=compute_nbody load=2 particles=36864",
+        "[info] DRIVERBENCH_RESULT sample=Compute N-Body simulation driver=Quasar-v0.3.3-swapchain frames=301 mean_ms=17.9980 median_ms=17.9917 p95_ms=18.5968 best_ms=17.0744 fps=55.5618 id=compute_nbody",
+        "[info] Render resolution set to 1920x1080 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_LOAD sample=compute_nbody load=2 particles=36864",
+        "[info] DRIVERBENCH_RESULT sample=Compute N-Body simulation driver=Quasar-v0.3.3-swapchain frames=303 mean_ms=17.9784 median_ms=17.9471 p95_ms=18.5224 best_ms=17.2827 fps=55.6224 id=compute_nbody",
+        "[info] Render resolution set to 1920x1080 (panel is 3120x1440)",
+        "[info] DRIVERBENCH_LOAD sample=compute_nbody load=2 particles=36864",
+        "[info] DRIVERBENCH_RESULT sample=Compute N-Body simulation driver=Quasar-v0.3.3-swapchain frames=302 mean_ms=18.0209 median_ms=17.9991 p95_ms=18.6620 best_ms=17.1209 fps=55.4912 id=compute_nbody"
+      ]
+    }
+  ],
+  "limitations": [
+    "Private report JSON was unavailable; displayed aggregate was not independently recomputed.",
+    "Historical system run and current Quasar run differ in panel resolution and date; render resolutions in native logs match 1920x1080 and 3840x2160.",
+    "Not a controlled thermal or GPU-clock A/B."
+  ]
+}

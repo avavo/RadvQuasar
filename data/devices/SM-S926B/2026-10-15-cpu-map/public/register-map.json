@@ -1,0 +1,17 @@
+{
+  "device": "SM-S926B",
+  "status": "PASS",
+  "addresses_checked": 332800,
+  "calls_per_sample": 10240000,
+  "alternating_order": true,
+  "samples_per_implementation": 8,
+  "reference_median_ns": 74990664.0,
+  "direct_median_ns": 7783183.0,
+  "isolated_translation_speedup": 9.634960915090907,
+  "original_log_sha256": "19fae78fb4f12d27151be697edc98cdec779225e225eb5523334e17919f7eb83",
+  "reference_header_sha256": "8b69b3d7b23f7f4904ae82d5f15f26608edc38af5d1ab0f60f19f1b99a3028ef",
+  "production_header_sha256": "b16d0fe64d8c9c3f13c501d54749905bdd976a73db647b017cb29f1088e7c494",
+  "test_source_sha256": "126edde705008a7a4c78972d8298814e928861d43ae272880be99d3996cf5784",
+  "test_binary_sha256": "f137de1c629f981af9180fe9bb0c79dcdb69f51e4631627192291784b363e5f1",
+  "scope": "CPU address-translation microbenchmark; not total driver speedup or game FPS"
+}

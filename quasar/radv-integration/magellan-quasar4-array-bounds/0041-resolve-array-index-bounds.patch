@@ -1,0 +1,22 @@
+--- a/src/compiler/nir/nir_split_vars.c
++++ b/src/compiler/nir/nir_split_vars.c
+@@ -1189,7 +1189,7 @@
+       if (deref->deref_type == nir_deref_type_array) {
+          indirect = !nir_src_is_const(deref->arr.index);
+          nir_shader *shader = deref->instr.block->impl->function->shader;
+-         max_used = nir_unsigned_upper_bound(shader, range_ht, nir_get_scalar(deref->arr.index.ssa, 0));
++         max_used = nir_unsigned_upper_bound(shader, range_ht, nir_scalar_resolved(deref->arr.index.ssa, 0));
+       } else {
+          /* For wildcards, we read or wrote the whole thing. */
+          assert(deref->deref_type == nir_deref_type_array_wildcard);
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -526,7 +526,7 @@
+    }
+ #endif
+ 
+-   static const char format_abi[] = "quasar-compute-unroll-abi-v5";
++   static const char format_abi[] = "quasar-array-bounds-abi-v6";
+    _mesa_blake3_update(&ctx, format_abi, sizeof(format_abi));
+ 
+ #if AMD_LLVM_AVAILABLE

@@ -1,0 +1,274 @@
+{
+  "status": "PASS",
+  "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+  "records": [
+    {
+      "name": "final-linear",
+      "exit_code": 0,
+      "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+      "probe_sha256": "4baea8994f56ee1f6fe49f6e5f33a75e24c480eb1beaadb37dddc40b07fd4279",
+      "record_sha256": "b782ee9712bc74cf3d61cf2880a161665e60997f034166313fc6b4df451c1736",
+      "log_sha256": "3e0b52844e49d5d72affd561c4a65b739aa75e895307e70c2f70befb37a1d415",
+      "counters_stable": true,
+      "observed": [
+        "linear_clear=PASS format=9 bytes=1 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear=PASS format=70 bytes=2 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear=PASS format=37 bytes=4 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear=PASS format=44 bytes=4 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear=PASS format=43 bytes=4 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear=PASS format=50 bytes=4 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear=PASS format=98 bytes=4 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear=PASS format=103 bytes=8 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear=PASS format=97 bytes=8 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear=PASS format=97 bytes=8 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear=PASS format=109 bytes=16 full_and_partial=1 pixels_checked=2097152 wrong=0 image_guards=0",
+        "linear_clear_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "name": "final-inset",
+      "exit_code": 0,
+      "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+      "probe_sha256": "6254b065ba467c325b6057862e6eafe403307bc1e1958d4749bb9c848a7f837c",
+      "record_sha256": "17ea1d14cd379d263954bf0460fcb6c3dbe79cd8167378375f9b5232a84b8042",
+      "log_sha256": "870b3ea277268a820e267d1ebc092a50e3d2c26371b049a9ce36f5cc530e4a7b",
+      "counters_stable": true,
+      "observed": [
+        "render_bench=PASS width=128 height=128 passes=256 draws=1 linear=0 gpu_median_ms=5.503516 record_median_ms=0.983594 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=8 linear=0 gpu_median_ms=10.131484 record_median_ms=0.415196 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=4 linear=0 gpu_median_ms=4.140898 record_median_ms=0.075195 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=2 linear=0 gpu_median_ms=4.096758 record_median_ms=0.037578 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=128 height=128 passes=256 draws=1 linear=1 gpu_median_ms=6.761719 record_median_ms=0.883711 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=8 linear=1 gpu_median_ms=14.165156 record_median_ms=0.855000 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=4 linear=1 gpu_median_ms=8.776992 record_median_ms=0.090430 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=2 linear=1 gpu_median_ms=16.757773 record_median_ms=0.035703 samples=7 wrong=0 guards=0",
+        "renderpass_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "name": "final-full-draw",
+      "exit_code": 0,
+      "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+      "probe_sha256": "6254b065ba467c325b6057862e6eafe403307bc1e1958d4749bb9c848a7f837c",
+      "record_sha256": "3a94cbbb6cb5e98c12e4ac8fc44381497e5dcfca05270030e609b923b4ce8773",
+      "log_sha256": "90471f16b9a18abcbe343b1fed02cd4b1c39ef134779cc92a1120311f0b921e7",
+      "counters_stable": true,
+      "observed": [
+        "render_bench=PASS width=128 height=128 passes=256 draws=1 linear=0 gpu_median_ms=5.460664 record_median_ms=0.912774 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=8 linear=0 gpu_median_ms=11.952305 record_median_ms=0.448281 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=4 linear=0 gpu_median_ms=4.402109 record_median_ms=0.156797 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=2 linear=0 gpu_median_ms=4.257656 record_median_ms=0.106992 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=128 height=128 passes=256 draws=1 linear=1 gpu_median_ms=8.055234 record_median_ms=2.320469 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=8 linear=1 gpu_median_ms=14.011875 record_median_ms=1.401484 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=4 linear=1 gpu_median_ms=8.062422 record_median_ms=0.167344 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=2 linear=1 gpu_median_ms=19.201445 record_median_ms=0.116679 samples=7 wrong=0 guards=0",
+        "renderpass_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "name": "final-hdr",
+      "exit_code": 0,
+      "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+      "probe_sha256": "6cd78bfdb45a9e8598d29e471f313aa50ea580e64fbd0094c7c5f4a48d531a9f",
+      "record_sha256": "0184e4c9f1df7c6e10d40d257e701a7d636f4982d0ccc1f903baa278f49abc86",
+      "log_sha256": "e221df0fb503f961c9c8c3974475f4caa54acc73999bf753bcee4e41e79b02ec",
+      "counters_stable": true,
+      "observed": [
+        "hdr_bench=PASS width=512 height=512 format=97 gpu_ms=0.948867 mrt_ms=0.328594 blur_x_ms=0.311602 blur_y_ms=0.307617 record_ms=0.012265 hash=29efd586 samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0",
+        "hdr_bench=PASS width=1920 height=1080 format=109 gpu_ms=7.082070 mrt_ms=2.135547 blur_x_ms=2.730273 blur_y_ms=2.217227 record_ms=0.020274 hash=040bcb2e samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0",
+        "hdr_bench=PASS width=3840 height=2160 format=109 gpu_ms=20.822266 mrt_ms=6.268750 blur_x_ms=9.118633 blur_y_ms=5.713281 record_ms=0.051406 hash=df12b829 samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0",
+        "hdr_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "name": "final-nbody",
+      "exit_code": 0,
+      "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+      "probe_sha256": "a903fa19b2c51e6e491942073c447754691a5979772ea9f6db5b6d1dd5736037",
+      "record_sha256": "ff7e97bab5b40440703d83aca43b9c0b5ee0d8b38cc773363cd96141ac7f0069",
+      "log_sha256": "91bba9265398d940192e59d478bfec29d72a8a3d8345e1c039e415ca78edf0c5",
+      "counters_stable": true,
+      "observed": [
+        "nbody_bench=PASS count=4096 group=128 gpu_ms=1.970156 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=4096 group=256 gpu_ms=2.649922 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=8192 group=256 gpu_ms=4.584844 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "name": "swapchain-final-1440",
+      "exit_code": 0,
+      "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+      "probe_sha256": "7ae27f53e286c22d54bb41acdc1250a02853c5e7a9e0d8a3595984e30a519c9f",
+      "record_sha256": "32f05ad4594567dc5ab11640131c2e6ae0aae11b7b8f6792af2437378d415499",
+      "log_sha256": "7595d57abecfb1d0f7b8021255c007af8a3cbea2c361bf6b58cbd4f225e9e5df",
+      "counters_stable": true,
+      "observed": [
+        "ahb_query protected=0 usage=0x222 cpu_bits=0x22",
+        "ahb_query protected=1 usage=0x4200 cpu_bits=0x0",
+        "gpu_only_frame=0 wrong=0 consumer=PASS",
+        "gpu_only_frame=1 wrong=0 consumer=PASS",
+        "gpu_only_frame=2 wrong=0 consumer=PASS",
+        "gpu_only_frame=3 wrong=0 consumer=PASS",
+        "gpu_only_frame=4 wrong=0 consumer=PASS",
+        "gpu_only_frame=5 wrong=0 consumer=PASS",
+        "gpu_only_frame=6 wrong=0 consumer=PASS",
+        "gpu_only_frame=7 wrong=0 consumer=PASS",
+        "gpu_only_swapchain=PASS width=1440 height=3120 format=43 frames=8 readback_before_present=1 physical_scanout_tested=0"
+      ]
+    },
+    {
+      "name": "swapchain-final-64",
+      "exit_code": 0,
+      "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+      "probe_sha256": "7ae27f53e286c22d54bb41acdc1250a02853c5e7a9e0d8a3595984e30a519c9f",
+      "record_sha256": "cbe6e13a05ef334d9bcc1871f576733ddf85ecc170a2b3ac4eccb9e0048ac27d",
+      "log_sha256": "153b66cdb67eb865d05c3b3e7fa7c91ee02d7833b4016ec5b518a407b7cbaca5",
+      "counters_stable": true,
+      "observed": [
+        "ahb_query protected=0 usage=0x222 cpu_bits=0x22",
+        "ahb_query protected=1 usage=0x4200 cpu_bits=0x0",
+        "gpu_only_frame=0 wrong=0 consumer=PASS",
+        "gpu_only_frame=1 wrong=0 consumer=PASS",
+        "gpu_only_frame=2 wrong=0 consumer=PASS",
+        "gpu_only_frame=3 wrong=0 consumer=PASS",
+        "gpu_only_frame=4 wrong=0 consumer=PASS",
+        "gpu_only_frame=5 wrong=0 consumer=PASS",
+        "gpu_only_frame=6 wrong=0 consumer=PASS",
+        "gpu_only_frame=7 wrong=0 consumer=PASS",
+        "gpu_only_swapchain=PASS width=64 height=64 format=43 frames=8 readback_before_present=1 physical_scanout_tested=0"
+      ]
+    },
+    {
+      "name": "final-clear-on-1",
+      "exit_code": 0,
+      "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+      "probe_sha256": "6254b065ba467c325b6057862e6eafe403307bc1e1958d4749bb9c848a7f837c",
+      "record_sha256": "42fc53d8cb3ddaaadac39c4b4f0fa7f27dbc24b8841275b92b777fc84343bbf2",
+      "log_sha256": "75bdf0df7f8880a29a93b9cdf32afabeb62f38b03716327bf264eaeb0a915fd5",
+      "counters_stable": true,
+      "observed": [
+        "render_bench=PASS width=128 height=128 passes=256 draws=0 linear=0 gpu_median_ms=4.206758 record_median_ms=0.719414 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=0 linear=0 gpu_median_ms=3.643867 record_median_ms=0.252383 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=0 linear=0 gpu_median_ms=0.148125 record_median_ms=0.049727 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=0 linear=0 gpu_median_ms=0.060312 record_median_ms=0.029258 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=128 height=128 passes=256 draws=0 linear=1 gpu_median_ms=4.934961 record_median_ms=1.224882 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=0 linear=1 gpu_median_ms=3.702812 record_median_ms=0.202578 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=0 linear=1 gpu_median_ms=3.287305 record_median_ms=0.092031 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=0 linear=1 gpu_median_ms=6.505000 record_median_ms=0.054492 samples=7 wrong=0 guards=0",
+        "renderpass_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "name": "final-clear-off-1",
+      "exit_code": 0,
+      "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+      "probe_sha256": "6254b065ba467c325b6057862e6eafe403307bc1e1958d4749bb9c848a7f837c",
+      "record_sha256": "50e75b04a747a9e00845fc5d78f5463a5b682efef96afb49d6a652d815324bc0",
+      "log_sha256": "36d09d6025c92cb91a7d966393ba0456ce92208778b11c8881167325b43ff115",
+      "counters_stable": true,
+      "observed": [
+        "render_bench=PASS width=128 height=128 passes=256 draws=0 linear=0 gpu_median_ms=4.127344 record_median_ms=0.669180 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=0 linear=0 gpu_median_ms=3.352734 record_median_ms=0.197539 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=0 linear=0 gpu_median_ms=0.148086 record_median_ms=0.046406 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=0 linear=0 gpu_median_ms=0.058594 record_median_ms=0.026836 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=128 height=128 passes=256 draws=0 linear=1 gpu_median_ms=5.073242 record_median_ms=0.971953 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=0 linear=1 gpu_median_ms=5.701133 record_median_ms=0.351290 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=0 linear=1 gpu_median_ms=4.448203 record_median_ms=0.164961 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=0 linear=1 gpu_median_ms=8.426406 record_median_ms=0.094727 samples=7 wrong=0 guards=0",
+        "renderpass_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "name": "final-clear-on-2",
+      "exit_code": 0,
+      "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+      "probe_sha256": "6254b065ba467c325b6057862e6eafe403307bc1e1958d4749bb9c848a7f837c",
+      "record_sha256": "849551450df871dfe39b2184feb2a51353f5da8fb6b460f8dd9a50cd75c382b3",
+      "log_sha256": "3b5ec00bddd379b8d263c46237fe72c0fcab2411f9c35bedafb83d387a8eeaca",
+      "counters_stable": true,
+      "observed": [
+        "render_bench=PASS width=128 height=128 passes=256 draws=0 linear=0 gpu_median_ms=4.118984 record_median_ms=0.656133 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=0 linear=0 gpu_median_ms=3.563320 record_median_ms=0.172305 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=0 linear=0 gpu_median_ms=0.143594 record_median_ms=0.044531 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=0 linear=0 gpu_median_ms=0.059492 record_median_ms=0.025000 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=128 height=128 passes=256 draws=0 linear=1 gpu_median_ms=4.948437 record_median_ms=1.229180 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=0 linear=1 gpu_median_ms=3.707070 record_median_ms=0.186015 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=0 linear=1 gpu_median_ms=3.292773 record_median_ms=0.107110 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=0 linear=1 gpu_median_ms=6.555078 record_median_ms=0.063867 samples=7 wrong=0 guards=0",
+        "renderpass_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "name": "final-clear-off-2",
+      "exit_code": 0,
+      "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+      "probe_sha256": "6254b065ba467c325b6057862e6eafe403307bc1e1958d4749bb9c848a7f837c",
+      "record_sha256": "939857c4d04a178724707b2e028013f89fc1ac242eb11a19a0c6ce8324a7bc07",
+      "log_sha256": "4bdc2161b953bf8e3b78d8efa5f741325047e50d58d7414fcec86e8830087d5a",
+      "counters_stable": true,
+      "observed": [
+        "render_bench=PASS width=128 height=128 passes=256 draws=0 linear=0 gpu_median_ms=4.102383 record_median_ms=0.767852 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=0 linear=0 gpu_median_ms=3.583047 record_median_ms=0.173672 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=0 linear=0 gpu_median_ms=0.144336 record_median_ms=0.046485 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=0 linear=0 gpu_median_ms=0.058633 record_median_ms=0.023828 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=128 height=128 passes=256 draws=0 linear=1 gpu_median_ms=5.342617 record_median_ms=1.052227 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=0 linear=1 gpu_median_ms=6.415547 record_median_ms=0.347226 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=0 linear=1 gpu_median_ms=4.456719 record_median_ms=0.165703 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=0 linear=1 gpu_median_ms=8.424141 record_median_ms=0.099336 samples=7 wrong=0 guards=0",
+        "renderpass_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "name": "final-clear-on-3",
+      "exit_code": 0,
+      "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+      "probe_sha256": "6254b065ba467c325b6057862e6eafe403307bc1e1958d4749bb9c848a7f837c",
+      "record_sha256": "cd389b9b524e5aead95861d02f8aa86be3de613d232be34b0667f80e02512c6b",
+      "log_sha256": "b07fa36917cca7be050f67186678c10ca5f4f9464eb9386dedd12f73b8f9aaa1",
+      "counters_stable": true,
+      "observed": [
+        "render_bench=PASS width=128 height=128 passes=256 draws=0 linear=0 gpu_median_ms=3.928633 record_median_ms=0.608399 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=0 linear=0 gpu_median_ms=2.227344 record_median_ms=0.166875 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=0 linear=0 gpu_median_ms=0.141758 record_median_ms=0.044726 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=0 linear=0 gpu_median_ms=0.059062 record_median_ms=0.029649 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=128 height=128 passes=256 draws=0 linear=1 gpu_median_ms=5.174883 record_median_ms=0.876875 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=0 linear=1 gpu_median_ms=3.706289 record_median_ms=0.199492 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=0 linear=1 gpu_median_ms=3.287031 record_median_ms=0.095937 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=0 linear=1 gpu_median_ms=6.497461 record_median_ms=0.063789 samples=7 wrong=0 guards=0",
+        "renderpass_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "name": "final-clear-off-3",
+      "exit_code": 0,
+      "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+      "probe_sha256": "6254b065ba467c325b6057862e6eafe403307bc1e1958d4749bb9c848a7f837c",
+      "record_sha256": "f35909bcd04eba9615318f68cbf42a33939218d13613a8d43072d9150200bc1b",
+      "log_sha256": "4fd6d7abecaae51f1b460660c854def22eb8fef895282fb5e25b7a2e2632e965",
+      "counters_stable": true,
+      "observed": [
+        "render_bench=PASS width=128 height=128 passes=256 draws=0 linear=0 gpu_median_ms=4.058281 record_median_ms=0.673438 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=0 linear=0 gpu_median_ms=3.422578 record_median_ms=0.188711 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=0 linear=0 gpu_median_ms=0.143711 record_median_ms=0.045157 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=0 linear=0 gpu_median_ms=0.063125 record_median_ms=0.038008 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=128 height=128 passes=256 draws=0 linear=1 gpu_median_ms=5.028711 record_median_ms=0.969648 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=0 linear=1 gpu_median_ms=6.128555 record_median_ms=0.356679 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=0 linear=1 gpu_median_ms=4.383047 record_median_ms=0.160547 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=0 linear=1 gpu_median_ms=8.388555 record_median_ms=0.117891 samples=7 wrong=0 guards=0",
+        "renderpass_throughput_probe=PASS game_tested=0"
+      ]
+    }
+  ],
+  "linear_format_cases": 11,
+  "linear_reference_pixels": 23068672,
+  "render_case_families": 8,
+  "hdr_cases": 3,
+  "nbody_cases": 3,
+  "gpu_only_frames": 16,
+  "protected_ahb_cpu_bits": 0,
+  "game_tested": false,
+  "fauxvktest": "PENDING_USER_TEST",
+  "physical_scanout_tested": false,
+  "cts_tested": false
+}

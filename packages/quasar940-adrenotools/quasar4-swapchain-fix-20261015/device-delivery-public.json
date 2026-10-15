@@ -1,0 +1,12 @@
+{
+  "recorded_utc": "2026-10-15T10:45:10.268135+00:00",
+  "device_model": "SM-S926B",
+  "remote_path": "/sdcard/Download/Quasar-v0.3.2-swapchain.zip",
+  "zip_sha256": "76b6f462cc3b16684aba7cdd95a79cb7f9af541e38534c21a8f0ed24483b5817",
+  "remote_sha256": "76b6f462cc3b16684aba7cdd95a79cb7f9af541e38534c21a8f0ed24483b5817",
+  "bytes": 4179113,
+  "status": "TRANSFERRED_HASH_VERIFIED",
+  "driver_imported_or_selected_by_this_delivery": false,
+  "app_validation": "PENDING_USER_TEST",
+  "user_app_control": "User requested no app interaction; no further app automation"
+}

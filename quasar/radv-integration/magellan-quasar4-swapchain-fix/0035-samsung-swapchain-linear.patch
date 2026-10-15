@@ -1,0 +1,67 @@
+diff --git a/src/vulkan/runtime/vk_android.c b/src/vulkan/runtime/vk_android.c
+index 608377ec3..2422b6235 100644
+--- a/src/vulkan/runtime/vk_android.c
++++ b/src/vulkan/runtime/vk_android.c
+@@ -1,4 +1,6 @@
+ /*
++ * Copyright 2026 JimVulkan
++ * Copyright 2026 Quasar
+  * Copyright © 2026 NXP
+  * Copyright © 2022 Intel Corporation
+  *
+@@ -52,6 +54,7 @@
+ #endif
+ 
+ #include <unistd.h>
++#include <sys/system_properties.h>
+ 
+ static struct u_gralloc *_gralloc;
+ 
+@@ -430,6 +433,23 @@ vk_android_init_deferred_image(struct vk_device *device,
+    return VK_SUCCESS;
+ }
+ 
++static bool
++vk_android_gralloc_linear(VkDevice device)
++{
++   if (vk_device_from_handle(device)->enabled_features.protectedMemory)
++      return false;
++
++   char property[PROP_VALUE_MAX] = {0};
++   const bool samsung = __system_property_get("ro.hardware.vulkan", property) > 0 &&
++                        !strcmp(property, "samsung");
++   const char *option = getenv("MESA_GRALLOC_LINEAR");
++   if (option && option[0])
++      return samsung && option[0] != '0';
++   if (__system_property_get("debug.mesa_gralloc_linear", property) > 0 && property[0])
++      return samsung && property[0] != '0';
++   return samsung;
++}
++
+ static VkResult
+ setup_gralloc0_usage(VkFormat format, VkImageUsageFlags image_usage,
+                      int *out_gralloc_usage)
+@@ -462,7 +482,10 @@ vk_common_GetSwapchainGrallocUsageANDROID(VkDevice device, VkFormat format,
+                                           VkImageUsageFlags imageUsage,
+                                           int *grallocUsage)
+ {
+-   return setup_gralloc0_usage(format, imageUsage, grallocUsage);
++   VkResult result = setup_gralloc0_usage(format, imageUsage, grallocUsage);
++   if (result == VK_SUCCESS && vk_android_gralloc_linear(device))
++      *grallocUsage |= GRALLOC_USAGE_SW_READ_RARELY | GRALLOC_USAGE_SW_WRITE_RARELY;
++   return result;
+ }
+ 
+ 
+@@ -673,6 +696,11 @@ vk_common_GetSwapchainGrallocUsage2ANDROID(
+       *grallocProducerUsage |= front_usage;
+    }
+ 
++   if (vk_android_gralloc_linear(device)) {
++      *grallocConsumerUsage |= GRALLOC1_CONSUMER_USAGE_CPU_READ;
++      *grallocProducerUsage |= GRALLOC1_PRODUCER_USAGE_CPU_WRITE;
++   }
++
+    return VK_SUCCESS;
+ }
+ 

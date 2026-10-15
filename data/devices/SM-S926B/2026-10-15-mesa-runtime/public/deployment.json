@@ -1,0 +1,21 @@
+{
+  "checked_utc": "2026-10-15T19:37:16.489488+00:00",
+  "driver_download_name": "Quasar-v0.4.0-mesa.zip",
+  "driver_zip_sha256": "ff595920d7fcf324bb037f4574b5d83a15416c87132af7e9e17711687f02ad96",
+  "driver_download_sha256_verified": true,
+  "winlator_driver_name": "Quasar-v0.4.0-mesa",
+  "winlator_driver_sha256": "328115ded14b163d6ab64e42c0dfb46704e7b0472c1cff543b4f5a068f554389",
+  "winlator_container_selected": true,
+  "previous_configuration_backed_up": true,
+  "container_before_sha256": "0766d9adfea14ddc12c5771234279cb0313b9c25110b5ec1374a1f9fb404ca81",
+  "container_after_sha256": "7277d0fca059c39c82542b90feafe0c04be71c81c4c542a76bf62a0f5e10bca9",
+  "fex_disk_cache_enabled": true,
+  "vkd3d_candidate_installed_side_by_side": true,
+  "vkd3d_candidate_sha256": "b07ffea99eaddf50ff7aa4873a7e478c03aa9c66279571b090fbd8340b24b86e",
+  "vkd3d_candidate_download_sha256_verified": true,
+  "vkd3d_selected_version": "2.8",
+  "vkd3d_candidate_activated": false,
+  "wine_dlls_replaced": false,
+  "faux_modified": false,
+  "games_tested": false
+}

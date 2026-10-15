@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "scope": "156 entries tracked by the frozen source profile; not an exhaustive upstream-tree comparison",
+  "compared_entries": 156,
+  "changed_from_v031": [
+    "src/vulkan/runtime/vk_android.c"
+  ],
+  "single_patch_replay_equals_prepared_source_lf": true,
+  "patch_sha256": "2543c858e2acfab96d73de1e1066b6d2cd1aae7542963f80c952f51ce75ae059"
+}

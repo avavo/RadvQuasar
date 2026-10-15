@@ -1,0 +1,19 @@
+{
+  "repository": "https://github.com/JimVulkan/radv-xclipse",
+  "commit": "e4b202ed06e1cf0170d436e01b0ff633036de7d6",
+  "original_sha256": {
+    "src/compiler/glsl/bc_decoder.glsl": "8b652d72f138e2e7c585b3f04b1dea197a338f2289fb9bf2733e7c362bd33fa1",
+    "src/amd/vulkan/meta/radv_meta_bc_decode.c": "83b56feb334f37f9fd8dd3c84d0b942dc1411984c3b2c92b16d25f1b2ab8d18c",
+    "src/amd/vulkan/meta/eac_lut.h": "4238a382966af9d5df09979aee1fa147bd2308020f8a098054ce7fbf08f15e89",
+    "src/amd/vulkan/radv_cpushare.h": "a784411cdbec91c2eba0174f11bc5e5cf4a27f84143fd669845e9873c1261dce"
+  },
+  "integrated_sha256": {
+    "src/compiler/glsl/bc_decoder.glsl": "c91210b5d84121e0bcc639ef131aad157289b28d8dc36bf8f31323f1a7c38e62",
+    "src/amd/vulkan/meta/radv_meta_bc_decode.c": "e863847cce063410a42ec685a405cc8f502f1242977d863efba6a4991b93e978",
+    "src/amd/vulkan/meta/eac_lut.h": "dfc6db622363034cf3e1f6f0455f5a31f834c321f66932a6276189cb4be41bf0",
+    "src/amd/vulkan/radv_cpushare.h": "ab2dd897a8c6a97e744935f41b1b9ffa4a406f2505aac07742c9cba3f977468b"
+  },
+  "own_default_rgtc_source": "quasar/shaders/quasar_rgtc_decode.comp",
+  "own_default_rgtc_sha256": "9ffaad72ccb8600e2b48ed6b17fe07eb6e5fd48b61b5531405e1e803b688619c",
+  "clean_room_claim": false
+}

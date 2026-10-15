@@ -1,0 +1,59 @@
+{
+  "status": "PASS",
+  "host_result": "PASS options concurrent_lookups=8000 distinct_cached=1003 queries=1003 negative_cache=PASS numeric_limits=PASS path_limits=PASS hash_collisions=PASS query_identity=PASS integer_key_identity=PASS",
+  "host_validation_sha256": "2632b6e06b08123b14c621b5ee675bb2331065f9779bca146294d3dc12bb64b3",
+  "gpu_tested": false,
+  "inputs": {
+    "quasar/src/quasar_options.c": "aa7ef9e09456a7db3d295c210e117f2e7871f8441e03888fdc31355f895f3f4e",
+    "quasar/include/quasar_options.h": "e1d1fc1a7fa0f592851450f072a7159f2897c4b47073ec35c4d2e5522a133d89",
+    "quasar/tests/options-perf.c": "ecbbe2b08403de6a30467098ea3c860297546a0279244782973c7e93070b6fe0",
+    "quasar/tests/options-host.c": "f9cfc2665ce6de3717614d0b3bb59b2229ddd12ac483ac7d70036972e13a4f44",
+    "quasar/tests/fixtures/options-v034.c": "123e7e50bfffe4400e79a3d61bdff7d1afe52b70fdc2fa93437d8a88eaafbfcc"
+  },
+  "runs": [
+    {
+      "name": "final-options-4",
+      "probe_sha256": "e969bd5d95944c4393ca4edf0c20e9dd490c9469bd3c0727bd6e444d773c38f7",
+      "record_sha256": "2c714901365d27fbc494d0afa986ef0428320f020457bae63f2bcb99b214a978",
+      "log_sha256": "23aa32aaba9f9170b432dd54e2cfa9fdc1784103a3387fe04bc5200b1ad369d0",
+      "context": "option_context populated=4 pin_threads=1",
+      "results": [
+        {
+          "threads": 1,
+          "v034": 47.05308599999999,
+          "candidate": 48.553495999999996,
+          "speedup": 0.9690977967889274
+        },
+        {
+          "threads": 4,
+          "v034": 438.5638475,
+          "candidate": 91.670723,
+          "speedup": 4.784121180106761
+        }
+      ]
+    },
+    {
+      "name": "final-options-32",
+      "probe_sha256": "e969bd5d95944c4393ca4edf0c20e9dd490c9469bd3c0727bd6e444d773c38f7",
+      "record_sha256": "223ce19658d9f513d29b71d4f80ac516d5338e8509d023acf59570b5f4afc257",
+      "log_sha256": "455bd1135a163ad38cd9c357b14a271081b99523e25dc8f3c4674928e059e1c7",
+      "context": "option_context populated=32 pin_threads=1",
+      "results": [
+        {
+          "threads": 1,
+          "v034": 137.180371,
+          "candidate": 43.941055,
+          "speedup": 3.1219180103891455
+        },
+        {
+          "threads": 4,
+          "v034": 1018.2657225,
+          "candidate": 96.18951200000001,
+          "speedup": 10.58603689038364
+        }
+      ]
+    }
+  ],
+  "affinity": "Only isolated test workers: CPU9 for one worker, CPUs6/7/8/9 for four workers. Never part of driver or app.",
+  "scope": "Warm option-cache hits only, includes positive/negative strings and integers; not command recording or whole-frame FPS."
+}

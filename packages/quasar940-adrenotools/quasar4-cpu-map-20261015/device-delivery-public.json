@@ -1,0 +1,13 @@
+{
+  "utc": "2026-10-15T11:30:39.683720+00:00",
+  "device_model": "SM-S926B",
+  "file": "Quasar-v0.3.4-cpu.zip",
+  "destination": "/sdcard/Download/Quasar-v0.3.4-cpu.zip",
+  "bytes": 4165434,
+  "local_sha256": "636b5539bfe2ad823309a7abe12d92301ada951f1b8a89d14a53e08770544277",
+  "device_sha256": "636b5539bfe2ad823309a7abe12d92301ada951f1b8a89d14a53e08770544277",
+  "hash_verified": true,
+  "app_ui_operated": false,
+  "imported_or_selected_by_agent": false,
+  "source": "local verified package"
+}

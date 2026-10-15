@@ -1,0 +1,266 @@
+{
+  "status": "PASS",
+  "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+  "baseline_driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+  "runs_per_variant": 3,
+  "samples_per_run": 7,
+  "warmup_batches_per_run": 1,
+  "dispatches_per_batch": 32,
+  "normalization": "GPU timestamp duration divided by 32; includes barriers between dependent dispatches. CPU preparation/readback excluded. Same original SPIR-V, input and specialization per pair.",
+  "order": "baseline/candidate, candidate/baseline, baseline/candidate, with cooldown and regression probes between some runs.",
+  "shader_cache_disable": true,
+  "system_dvfs_active": true,
+  "faux_process_absent_before_after": true,
+  "gpu_temperature_before_range_c": [
+    42,
+    48
+  ],
+  "cases": [
+    {
+      "particles": 18432,
+      "group": 128,
+      "shared_elements": 1024,
+      "baseline_runs_ms": [
+        1.504282,
+        1.505712,
+        1.504762
+      ],
+      "candidate_runs_ms": [
+        1.503229,
+        1.504126,
+        1.503003
+      ],
+      "baseline_median_ms": 1.504762,
+      "candidate_median_ms": 1.503229,
+      "reduction_percent": 0.10187657583059506,
+      "performance_claim": false
+    },
+    {
+      "particles": 18432,
+      "group": 256,
+      "shared_elements": 1024,
+      "baseline_runs_ms": [
+        2.346229,
+        2.332339,
+        2.340715
+      ],
+      "candidate_runs_ms": [
+        1.979451,
+        1.97325,
+        1.980994
+      ],
+      "baseline_median_ms": 2.340715,
+      "candidate_median_ms": 1.979451,
+      "reduction_percent": 15.43391655968368,
+      "performance_claim": true
+    },
+    {
+      "particles": 36864,
+      "group": 256,
+      "shared_elements": 1024,
+      "baseline_runs_ms": [
+        9.173973,
+        9.122528,
+        9.132339
+      ],
+      "candidate_runs_ms": [
+        7.485296,
+        7.49081,
+        7.482357
+      ],
+      "baseline_median_ms": 9.132339,
+      "candidate_median_ms": 7.485296,
+      "reduction_percent": 18.035280994277592,
+      "performance_claim": true
+    }
+  ],
+  "dense_controls": [
+    {
+      "particles": 18432,
+      "group": 128,
+      "shared_elements": 128,
+      "baseline": 6.75685,
+      "candidate": 6.757915,
+      "reduction_percent": -0.01576178248738902,
+      "scope": "One pair only; correctness/control, not a repeated performance claim."
+    },
+    {
+      "particles": 18432,
+      "group": 256,
+      "shared_elements": 256,
+      "baseline": 7.324527,
+      "candidate": 6.669448,
+      "reduction_percent": 8.943635541243822,
+      "scope": "One pair only; correctness/control, not a repeated performance claim."
+    },
+    {
+      "particles": 36864,
+      "group": 256,
+      "shared_elements": 256,
+      "baseline": 26.712788,
+      "candidate": 26.466534,
+      "reduction_percent": 0.9218581003225923,
+      "scope": "One pair only; correctness/control, not a repeated performance claim."
+    }
+  ],
+  "cache_uuid": {
+    "baseline": "56028febab77aba6e1f8b4a7800a2d0f",
+    "candidate": "970162cdf90ecf2b544b73025a4a6f07"
+  },
+  "records": [
+    {
+      "probe_sha256": "d3a5850dffbc0fe51eff87d740d28ee62369aa363ee80039c113176ed4dc32cf",
+      "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+      "temperature_before": "42.0",
+      "temperature_after": "60.0",
+      "name": "dense-baseline",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": true,
+      "record_sha256": "a802c5a3a36515b6c7d55d4f432d65131397fa127d8d00f410bac56d4f2fc736",
+      "log_sha256": "93d108d301f9d73a90ac1f886cc46be22b365b37be37a08161f5e2796817f14a",
+      "observed": [
+        "nbody_bench=PASS count=18432 group=128 shared=128 batch=8 gpu_ms=6.756850 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=18432 group=256 shared=256 batch=8 gpu_ms=7.324527 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=36864 group=256 shared=256 batch=8 gpu_ms=26.712788 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "probe_sha256": "4adcd5caafd0c6324437b48d36e634f19c4c10e67372549652be23576a95e3af",
+      "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+      "temperature_before": "42.0",
+      "temperature_after": "42.0",
+      "name": "cache-baseline",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": false,
+      "record_sha256": "dfbed6aad364876491f7f1062fb2e1ef28b589a42e2314b12f2dcbade0392fc1",
+      "log_sha256": "afabc6c7cf2bdf94d6aceb537c01f8e0bb330c2583b4bf3a61028798294fdc3d",
+      "observed": [
+        "cache_uuid=56028febab77aba6e1f8b4a7800a2d0f",
+        "cache_identity_probe=PASS gpu=none"
+      ]
+    },
+    {
+      "probe_sha256": "d3a5850dffbc0fe51eff87d740d28ee62369aa363ee80039c113176ed4dc32cf",
+      "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+      "temperature_before": "45.0",
+      "temperature_after": "59.0",
+      "name": "batch-1024-baseline-1",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": true,
+      "record_sha256": "96f9202e6e055193171eaabd37f593dbe4b2830789aa71dc6283399998fd1a4c",
+      "log_sha256": "c25c1ad854a7cbca407ff17a9df6dcdb102b64cba320940581757a4b7b843320",
+      "observed": [
+        "nbody_bench=PASS count=18432 group=128 shared=1024 batch=32 gpu_ms=1.504282 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=18432 group=256 shared=1024 batch=32 gpu_ms=2.346229 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=32 gpu_ms=9.173973 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "probe_sha256": "d3a5850dffbc0fe51eff87d740d28ee62369aa363ee80039c113176ed4dc32cf",
+      "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+      "temperature_before": "45.0",
+      "temperature_after": "59.0",
+      "name": "batch-1024-baseline-2",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": true,
+      "record_sha256": "a14d77b1fce0952a276f01e860611c8b2413333b498caa71f9161576460d5568",
+      "log_sha256": "767a3c99308b3c8f4464fe6f5bc1199ba4395d6da363102b4efbaf397e4fa98a",
+      "observed": [
+        "nbody_bench=PASS count=18432 group=128 shared=1024 batch=32 gpu_ms=1.505712 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=18432 group=256 shared=1024 batch=32 gpu_ms=2.332339 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=32 gpu_ms=9.122528 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "probe_sha256": "d3a5850dffbc0fe51eff87d740d28ee62369aa363ee80039c113176ed4dc32cf",
+      "driver_sha256": "61093c84743a15ea0e2bd98e99230718226f048156708ad3c6092123bd61a7c1",
+      "temperature_before": "43.0",
+      "temperature_after": "58.0",
+      "name": "batch-1024-baseline-3",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": true,
+      "record_sha256": "da52577fdf315e48f96a891c3c4fd270e7aec17d6af35cce4dee54b8553185d5",
+      "log_sha256": "6d6bbb485381f57c68c375530ada42a41c928d846bf195982c9321975a023f84",
+      "observed": [
+        "nbody_bench=PASS count=18432 group=128 shared=1024 batch=32 gpu_ms=1.504762 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=18432 group=256 shared=1024 batch=32 gpu_ms=2.340715 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=32 gpu_ms=9.132339 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "probe_sha256": "d3a5850dffbc0fe51eff87d740d28ee62369aa363ee80039c113176ed4dc32cf",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "temperature_before": "46.0",
+      "temperature_after": "62.0",
+      "name": "batch-1024-candidate-1",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": true,
+      "record_sha256": "baa0fee03d0d7fafa855e500bdc9c94ed7d2b4105dab93bbb09117e215e1a758",
+      "log_sha256": "d5f4ed704c06010c5ac17af888036240cc2cb24b6c441a9435d15b02a7ca9d29",
+      "observed": [
+        "nbody_bench=PASS count=18432 group=128 shared=1024 batch=32 gpu_ms=1.503229 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=18432 group=256 shared=1024 batch=32 gpu_ms=1.979451 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=32 gpu_ms=7.485296 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "probe_sha256": "d3a5850dffbc0fe51eff87d740d28ee62369aa363ee80039c113176ed4dc32cf",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "temperature_before": "47.0",
+      "temperature_after": "63.0",
+      "name": "batch-1024-candidate-2",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": true,
+      "record_sha256": "2127c48be10f92f93a81bcb05195645c2be0ac20b744fbee28d1218f4db6fa37",
+      "log_sha256": "35249494bc29b996b18b295c4479c9c71d3140be35cdbac313ff1a98a24e410f",
+      "observed": [
+        "nbody_bench=PASS count=18432 group=128 shared=1024 batch=32 gpu_ms=1.504126 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=18432 group=256 shared=1024 batch=32 gpu_ms=1.973250 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=32 gpu_ms=7.490810 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ]
+    },
+    {
+      "probe_sha256": "d3a5850dffbc0fe51eff87d740d28ee62369aa363ee80039c113176ed4dc32cf",
+      "driver_sha256": "ad3e5a480fe89dcd34d6dc51439c6d4a96b524e6e7a06e4e162e16826007636e",
+      "temperature_before": "42.0",
+      "temperature_after": "59.0",
+      "name": "batch-1024-candidate-3",
+      "exit_code": 0,
+      "counters_stable": true,
+      "concurrent_faux": false,
+      "gpu_work_submitted": true,
+      "record_sha256": "11aabfa6803c29e95df5633b688b6ff01ec885b025a2953f3fb5181ac8978b5d",
+      "log_sha256": "be85e195297dcd11ee54bf501b7a2badab7cb272f06a391977e3c0f82de44095",
+      "observed": [
+        "nbody_bench=PASS count=18432 group=128 shared=1024 batch=32 gpu_ms=1.503003 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=18432 group=256 shared=1024 batch=32 gpu_ms=1.980994 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=32 gpu_ms=7.482357 samples=7 reference_particles=16 wrong=0 guards=0 modified=0",
+        "nbody_throughput_probe=PASS game_tested=0"
+      ]
+    }
+  ],
+  "scope": "Isolated velocity compute dispatch with group 256 and shared array 1024; no whole-frame or game FPS claim. The original shader advances the outer loop by shared size but reads only group-sized blocks; CPU reference preserves this exact subset. Dense shared=group controls retain all-pairs coverage.",
+  "excluded": "Single-dispatch exploratory timings are too sensitive to DVFS. Measurements heavy-1024-baseline-a and heavy-1024-unroll256-a overlapped a user-started Faux round and are excluded. The first divergent OIT reference used a mismatched CPU pattern and was corrected before final validation.",
+  "fauxvktest": "PENDING_USER_TEST",
+  "game_tested": false
+}

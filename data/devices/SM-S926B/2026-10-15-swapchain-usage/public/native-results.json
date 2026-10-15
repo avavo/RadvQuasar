@@ -1,0 +1,102 @@
+{
+  "device": "SM-S926B",
+  "scope": "GPU-only BufferQueue swapchain, render-pass clears, CPU readback before present, acquire/present and consumer acquisition; no Faux UI automation or physical scanout",
+  "records": [
+    {
+      "utc": "2026-10-15T10:58:26.055793+00:00",
+      "device": "SM-S926B",
+      "driver_sha256": "8917dc613b5d0469e763d7ccaffbdeed675de2eb1eb5aaf51ffd23fc08dd6314",
+      "probe_sha256": "ef180fdfd7e4d4d6db8454047281369758a1936f6a391ce4a03fd22cdcacc302",
+      "width": 1440,
+      "height": 3120,
+      "linear_option": null,
+      "linear_property": "",
+      "exit_code": 1,
+      "counters_stable": true,
+      "name": "v032-1440x3120-lineardefault",
+      "original_record_sha256": "6d26bfa8ec783496a1bb0f2015b8c8dd7a85e56942c0a226a0cef14a11b25088",
+      "original_log_sha256": "c0174069f26387de5720f63d41f00c9ba09a470ce00d6d5a13ef0acd9c0e772c",
+      "observed": [
+        "ahb_query protected=0 usage=0x200 cpu_bits=0x0",
+        "ahb_query protected=1 usage=0x4200 cpu_bits=0x0",
+        "FAIL create_swapchain(dev,&ci,NULL,&chain) = -1000158000 (line 114)"
+      ]
+    },
+    {
+      "utc": "2026-10-15T10:58:27.270868+00:00",
+      "device": "SM-S926B",
+      "driver_sha256": "046e44e5abe7abd2580e50a25235c70ad16685bd677ac8db11daf37fd03728a6",
+      "probe_sha256": "ef180fdfd7e4d4d6db8454047281369758a1936f6a391ce4a03fd22cdcacc302",
+      "width": 1440,
+      "height": 3120,
+      "linear_option": "0",
+      "linear_property": "",
+      "exit_code": 1,
+      "counters_stable": true,
+      "name": "v033-1440x3120-linear0",
+      "original_record_sha256": "b7c27cf0d43c0b852dae3c89593a669df8c5522f4fd1803a6bc7f69f56e20aed",
+      "original_log_sha256": "c0174069f26387de5720f63d41f00c9ba09a470ce00d6d5a13ef0acd9c0e772c",
+      "observed": [
+        "ahb_query protected=0 usage=0x200 cpu_bits=0x0",
+        "ahb_query protected=1 usage=0x4200 cpu_bits=0x0",
+        "FAIL create_swapchain(dev,&ci,NULL,&chain) = -1000158000 (line 114)"
+      ]
+    },
+    {
+      "utc": "2026-10-15T10:58:26.713750+00:00",
+      "device": "SM-S926B",
+      "driver_sha256": "046e44e5abe7abd2580e50a25235c70ad16685bd677ac8db11daf37fd03728a6",
+      "probe_sha256": "ef180fdfd7e4d4d6db8454047281369758a1936f6a391ce4a03fd22cdcacc302",
+      "width": 1440,
+      "height": 3120,
+      "linear_option": null,
+      "linear_property": "",
+      "exit_code": 0,
+      "counters_stable": true,
+      "name": "v033-1440x3120-lineardefault",
+      "original_record_sha256": "8b5e8b622de496aaf5a61d99e981cb5c218686230c96994aca86ebed793ac3b0",
+      "original_log_sha256": "663c9433179a9489a3b7292181fb3645c82a81734c8a1e68fdc57a8be46a5c0f",
+      "observed": [
+        "ahb_query protected=0 usage=0x222 cpu_bits=0x22",
+        "ahb_query protected=1 usage=0x4200 cpu_bits=0x0",
+        "gpu_only_frame=0 wrong=0 consumer=PASS",
+        "gpu_only_frame=1 wrong=0 consumer=PASS",
+        "gpu_only_frame=2 wrong=0 consumer=PASS",
+        "gpu_only_frame=3 wrong=0 consumer=PASS",
+        "gpu_only_frame=4 wrong=0 consumer=PASS",
+        "gpu_only_frame=5 wrong=0 consumer=PASS",
+        "gpu_only_frame=6 wrong=0 consumer=PASS",
+        "gpu_only_frame=7 wrong=0 consumer=PASS",
+        "gpu_only_swapchain=PASS width=1440 height=3120 format=43 frames=8 readback_before_present=1 physical_scanout_tested=0"
+      ]
+    },
+    {
+      "utc": "2026-10-15T10:58:27.801915+00:00",
+      "device": "SM-S926B",
+      "driver_sha256": "046e44e5abe7abd2580e50a25235c70ad16685bd677ac8db11daf37fd03728a6",
+      "probe_sha256": "ef180fdfd7e4d4d6db8454047281369758a1936f6a391ce4a03fd22cdcacc302",
+      "width": 64,
+      "height": 64,
+      "linear_option": null,
+      "linear_property": "",
+      "exit_code": 0,
+      "counters_stable": true,
+      "name": "v033-64x64-lineardefault",
+      "original_record_sha256": "1ee33d3d06d11bbe59354ed0b022f1a30d092384673c6e61e66cc3910b5b1485",
+      "original_log_sha256": "153b66cdb67eb865d05c3b3e7fa7c91ee02d7833b4016ec5b518a407b7cbaca5",
+      "observed": [
+        "ahb_query protected=0 usage=0x222 cpu_bits=0x22",
+        "ahb_query protected=1 usage=0x4200 cpu_bits=0x0",
+        "gpu_only_frame=0 wrong=0 consumer=PASS",
+        "gpu_only_frame=1 wrong=0 consumer=PASS",
+        "gpu_only_frame=2 wrong=0 consumer=PASS",
+        "gpu_only_frame=3 wrong=0 consumer=PASS",
+        "gpu_only_frame=4 wrong=0 consumer=PASS",
+        "gpu_only_frame=5 wrong=0 consumer=PASS",
+        "gpu_only_frame=6 wrong=0 consumer=PASS",
+        "gpu_only_frame=7 wrong=0 consumer=PASS",
+        "gpu_only_swapchain=PASS width=64 height=64 format=43 frames=8 readback_before_present=1 physical_scanout_tested=0"
+      ]
+    }
+  ]
+}

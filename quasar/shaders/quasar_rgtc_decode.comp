@@ -1,0 +1,79 @@
+/* SPDX-License-Identifier: MIT */
+#version 460
+#extension GL_EXT_samplerless_texture_functions : require
+layout(local_size_x=8, local_size_y=8, local_size_z=1) in;
+#ifdef QRGTC_3D
+#define INPUT_TEXTURE utexture3D
+#define OUTPUT_IMAGE image3D
+#else
+#define INPUT_TEXTURE utexture2DArray
+#define OUTPUT_IMAGE image2DArray
+#endif
+layout(set=0, binding=0) uniform INPUT_TEXTURE blocks;
+#if QRGTC_CHANNELS == 1
+#if QRGTC_SIGNED
+layout(set=0, binding=1, r8_snorm) uniform writeonly OUTPUT_IMAGE pixels;
+#else
+layout(set=0, binding=1, r8) uniform writeonly OUTPUT_IMAGE pixels;
+#endif
+#else
+#if QRGTC_SIGNED
+layout(set=0, binding=1, rg8_snorm) uniform writeonly OUTPUT_IMAGE pixels;
+#else
+layout(set=0, binding=1, rg8) uniform writeonly OUTPUT_IMAGE pixels;
+#endif
+#endif
+layout(push_constant) uniform Upload {
+   ivec3 origin;
+   int codec;
+   int image_type;
+   int width;
+   int height;
+} upload;
+
+float channel_value(uvec2 data, uint pixel)
+{
+#if QRGTC_SIGNED
+   int a = max(-127, bitfieldExtract(int(data.x), 0, 8));
+   int b = max(-127, bitfieldExtract(int(data.x), 8, 8));
+   const float scale = 127.0;
+   const float minimum = -1.0;
+#else
+   int a = int(data.x & 255u);
+   int b = int((data.x >> 8) & 255u);
+   const float scale = 255.0;
+   const float minimum = 0.0;
+#endif
+   uint bit = 16u + 3u * pixel;
+   uint shift = bit & 31u;
+   uint selector = data[bit >> 5] >> shift;
+   if (shift > 29u)
+      selector |= data.y << (32u - shift);
+   selector &= 7u;
+   if (selector < 2u)
+      return float(selector == 0u ? a : b) / scale;
+   int steps = a > b ? 7 : 5;
+   if (steps == 5 && selector >= 6u)
+      return selector == 6u ? minimum : 1.0;
+   int weight = int(selector) - 1;
+   return float((steps - weight) * a + weight * b) / (float(steps) * scale);
+}
+
+void main()
+{
+   ivec2 block = ivec2(gl_GlobalInvocationID.xy);
+   if (any(greaterThanEqual(block * 4, ivec2(upload.width, upload.height))))
+      return;
+   ivec3 origin = upload.origin + ivec3(block * 4, int(gl_GlobalInvocationID.z));
+   uvec4 data = texelFetch(blocks, ivec3(origin.xy / 4, origin.z), 0);
+   for (uint pixel = 0; pixel < 16u; ++pixel) {
+      ivec2 delta = ivec2(pixel & 3u, pixel >> 2);
+      if (any(greaterThanEqual(block * 4 + delta, ivec2(upload.width, upload.height))))
+         continue;
+      vec4 value = vec4(channel_value(data.xy, pixel), 0.0, 0.0, 1.0);
+#if QRGTC_CHANNELS == 2
+      value.g = channel_value(data.zw, pixel);
+#endif
+      imageStore(pixels, origin + ivec3(delta, 0), value);
+   }
+}

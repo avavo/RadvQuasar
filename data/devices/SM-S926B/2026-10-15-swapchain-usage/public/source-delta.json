@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "scope": "156 source-profile entries",
+  "changed_from_v032": [
+    "src/vulkan/runtime/vk_android.c"
+  ],
+  "incremental_patch_replay_equals_prepared_source_lf": true
+}

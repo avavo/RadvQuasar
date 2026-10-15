@@ -1,0 +1,28 @@
+{
+  "version": "v0.4.0",
+  "driver_sha256": "328115ded14b163d6ab64e42c0dfb46704e7b0472c1cff543b4f5a068f554389",
+  "driver_bytes": 18075032,
+  "native_validation_passed": true,
+  "native_records": 158,
+  "private_records_verified": 182,
+  "bcn_matrix_cases": 120,
+  "wrapper_imagecopy_cases": 18,
+  "source_profile_sha256": "7e0674aa384db814e1274e605b4193050799a5db64f6b5928fe9bb8f3df4a20e",
+  "mesa_source_inputs_verified": 13007,
+  "adrenotools_zip_sha256": "ff595920d7fcf324bb037f4574b5d83a15416c87132af7e9e17711687f02ad96",
+  "source_evidence_zip_sha256": "9cc83ad5c57ef880b50fff70afd33fd8975219a6034f79781135b1c0fef94b55",
+  "elf_needed": [
+    "libhardware.so",
+    "liblog.so",
+    "libnativewindow.so",
+    "libsync.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+  ],
+  "games_tested": false,
+  "cts_tested": false,
+  "physical_scanout_tested": false,
+  "delivery": "PHONE_DOWNLOAD_VERIFIED_AND_WINLATOR_CONTAINER_SELECTED",
+  "deployment_evidence": "data/devices/SM-S926B/2026-10-15-mesa-runtime/public/deployment.json"
+}

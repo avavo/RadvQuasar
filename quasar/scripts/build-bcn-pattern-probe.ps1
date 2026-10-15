@@ -1,5 +1,5 @@
 param(
-    [string]$MesaSource='C:\Users\usuario\AppData\Local\Temp\quasar-external-refs\mesa263-p71b-src',
+    [string]$MesaSource="$PSScriptRoot/../../mesa",
     [string]$Ndk='C:\Users\usuario\android-ndk-r29',
     [string]$Glslang='C:\Users\usuario\tools\glslang-16.6.0\bin\glslangValidator.exe',
     [Parameter(Mandatory=$true)][string]$Output
