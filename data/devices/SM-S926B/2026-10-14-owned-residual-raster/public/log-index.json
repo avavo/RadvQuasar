@@ -1,0 +1,10 @@
+{
+  "original_local_logs": [
+    {
+      "path": "new1.log",
+      "sha256": "421483315cdbec6bfd37b609ca618f515f3feb6aa4a9bc4434240f8295689eda",
+      "bytes": 2756,
+      "content_published": false
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "scene": "msaa_2x",
+  "status": "PASS",
+  "reason": "Exact resolved and per-sample bytes",
+  "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+  "buffers": 2,
+  "_publication": {
+    "derivative": true,
+    "original_local_name": "msaa_2x.json",
+    "original_sha256": "fd8c0c7e574ab3f80cd03881c09ba42c45af97f2e5223fc9d80667aaa969813f",
+    "hashes_in_report": "References retain hashes of original local artifacts unless explicitly marked derivative.",
+    "sanitization": [
+      "Device identifiers redacted",
+      "Machine paths replaced by placeholders",
+      "GPU info strings reduced to fault counters where applicable"
+    ]
+  }
+}

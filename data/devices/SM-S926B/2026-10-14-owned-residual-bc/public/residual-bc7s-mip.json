@@ -1,0 +1,48 @@
+{
+  "utc": "2026-10-14T23:41:27.241024+00:00",
+  "exit_code": 0,
+  "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+  "source_profile_sha256": "2ec33a403507c793736f7bcb572e1cc857f6207b0d3fdd5b3c00c9fcf15c0aa4",
+  "probe_sha256": "86b727629e4ae9f0b342a8d0b89ca8bd1d4e56a5b210275e5794f01b1275028b",
+  "command": [
+    "./vk-bcn-pattern-probe",
+    "<APP_FILES>/quasar-lab/own-residual-20261014/vulkan.quasar.so",
+    ".",
+    "bc7s",
+    "mip"
+  ],
+  "environment": {
+    "LD_LIBRARY_PATH": "<APP_FILES>/imagefs/usr/lib:/system/lib64",
+    "LD_PRELOAD": "/system/lib64/libcrypto.so",
+    "RADV_XCLIPSE_ADPF": "0",
+    "QUASAR_LOG": "0"
+  },
+  "counters_before": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_stable": true,
+  "_publication": {
+    "derivative": true,
+    "original_local_name": "residual-bc7s-mip.json",
+    "original_sha256": "73ca4f87baf6756858fce8ef8625103350eb1bcdf363353d7264670ed03ec616",
+    "hashes_in_report": "References retain hashes of original local artifacts unless explicitly marked derivative.",
+    "sanitization": [
+      "Device identifiers redacted",
+      "Machine paths replaced by placeholders",
+      "GPU info strings reduced to fault counters where applicable"
+    ]
+  }
+}

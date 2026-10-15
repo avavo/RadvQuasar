@@ -1,0 +1,100 @@
+{
+  "status": "PASS",
+  "pairs": [
+    {
+      "scene": "msaa_2x",
+      "status": "PASS",
+      "reason": "Exact resolved and per-sample bytes",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "buffers": 2
+    },
+    {
+      "scene": "msaa_4x",
+      "status": "PASS",
+      "reason": "Exact resolved and per-sample bytes",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "buffers": 2
+    },
+    {
+      "scene": "msaa_8x",
+      "status": "SKIP",
+      "reason": "Unsupported on both drivers",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "buffers": 0
+    },
+    {
+      "scene": "msaa_depth_4x",
+      "status": "PASS",
+      "reason": "Exact resolved and per-sample bytes",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "buffers": 2
+    },
+    {
+      "scene": "msaa_shading_4x",
+      "status": "PASS",
+      "reason": "Exact resolved and per-sample bytes",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "buffers": 2
+    },
+    {
+      "scene": "msaa_mask_4x",
+      "status": "PASS",
+      "reason": "Exact resolved and per-sample bytes",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "buffers": 2
+    },
+    {
+      "scene": "msaa_cmdresolve_4x",
+      "status": "PASS",
+      "reason": "Exact resolved and per-sample bytes",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "buffers": 2
+    },
+    {
+      "scene": "msaa_f16_4x",
+      "status": "PASS",
+      "reason": "Exact resolved and per-sample bytes",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "buffers": 2
+    },
+    {
+      "scene": "msaa_rgbx_2x",
+      "status": "PASS",
+      "reason": "Exact resolved and per-sample bytes",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "buffers": 2,
+      "attempt": "attempt2"
+    },
+    {
+      "scene": "msaa_rgbx_4x",
+      "status": "PASS",
+      "reason": "Exact resolved and per-sample bytes",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "buffers": 2,
+      "attempt": ""
+    },
+    {
+      "scene": "msaa_rgbx_8x",
+      "status": "SKIP",
+      "reason": "Unsupported on both drivers",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "buffers": 0,
+      "attempt": ""
+    }
+  ],
+  "passed_pairs": 9,
+  "skipped_pairs": 2,
+  "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+  "counters_stable": true,
+  "_publication": {
+    "derivative": true,
+    "original_local_name": "validation.json",
+    "original_sha256": "16950aa72c583870ad77241662ce85aef14768dbfec3a2af6528f851f6d8bd76",
+    "hashes_in_report": "References retain hashes of original local artifacts unless explicitly marked derivative.",
+    "sanitization": [
+      "Device identifiers redacted",
+      "Machine paths replaced by placeholders",
+      "GPU info strings reduced to fault counters where applicable"
+    ]
+  }
+}

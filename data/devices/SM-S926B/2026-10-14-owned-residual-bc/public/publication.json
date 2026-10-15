@@ -1,0 +1,136 @@
+{
+  "policy": "Separate public derivatives; raw logs, readbacks and rebuilt binaries remain local.",
+  "session": "data/devices/SM-S926B/2026-10-14-owned-residual-bc",
+  "entries": [
+    {
+      "path": "residual-bc1-tight.json",
+      "original_sha256": "fc8a5fed09da9b0e2d4c076bf107ea2a29585c8f3852487a102a66616314b33c",
+      "derivative_sha256": "feb5cc6aeb3e476f094078fb752339df1dcfc0ecdccb6e2a725b8c6bbf0a0d2d"
+    },
+    {
+      "path": "residual-bc2-tight.json",
+      "original_sha256": "e22c031c5a0d16b51e3a67a1d94d5792e172d6f2943ebace66feccdede4e11f5",
+      "derivative_sha256": "ca128d32054c9cf512cf3a8ab8c6eda01ce92009e8b5e8f0136227e06b076d13"
+    },
+    {
+      "path": "residual-bc3-tight.json",
+      "original_sha256": "c9886a6acaaeae26321857f9024368f988d594669dd9681d098bfc77d02445e7",
+      "derivative_sha256": "c7ae8d13d1618718dbdfb773cee8ce477163c7d5b56c35185dedfbef1eabc1e4"
+    },
+    {
+      "path": "residual-bc4-padded.json",
+      "original_sha256": "4eda5a72ab128aae1565c568b79b6ac85664fd1a8bff68507c85cb81e2753ad3",
+      "derivative_sha256": "1d5902e0254495ed34f96f8247c8ac3781aad4ffdd1ef75a7e615f54d30c7f1e"
+    },
+    {
+      "path": "residual-bc4-tight.json",
+      "original_sha256": "47844195f41919aede8f9efe8562f8af92ef5b24710cd8c2831f8defa120e384",
+      "derivative_sha256": "1aa320a2753ed755c2cdafd151fed6ae649c39b0fe4ddfc9603798c21917ca79"
+    },
+    {
+      "path": "residual-bc4sn-float.json",
+      "original_sha256": "4b95479914c08379cccf97ca789da29330ac33d94b6219f72220202a6df1e0d4",
+      "derivative_sha256": "5a5e22ff6ee5ff9c7593f93046f955d6b1f67c09377b3b12cfd1a306365cbc77"
+    },
+    {
+      "path": "residual-bc4sn-tight.json",
+      "original_sha256": "b86d3410bf7ce148f22f53f4380c3bb781dfa7a23954a7546dbd14faac1c1b4d",
+      "derivative_sha256": "0f842c40352ae773f31e7d1e8adf2f30bfaa1140007d1a07e6f4e1469576e626"
+    },
+    {
+      "path": "residual-bc5-imagecopy.json",
+      "original_sha256": "155c2259a451180e857adda20b38b9d9331cd872283f3bb0681fd5ea1bf8a7bb",
+      "derivative_sha256": "90f2df9ea836fb4406c1450ca867d385363cd0bd2d700f10ae241d12f614220d"
+    },
+    {
+      "path": "residual-bc5-mip.json",
+      "original_sha256": "ce5bbd4b37b89e7590e2489d763045575903309e99e80565386d32ffe99adf8d",
+      "derivative_sha256": "6bb1f018000ec6c1f01000c5cf8f4b227a15c1b9405ee8262f4cd9cf868901fc"
+    },
+    {
+      "path": "residual-bc5-tight.json",
+      "original_sha256": "f3d7ad43eb16dda73fb1e282174c38372e2c845fcef6d96bb8a93f682a8a566e",
+      "derivative_sha256": "18e58e4606cc5d47c39a1bb46a67085c1c0eb96462546a9b8e99889c5c461320"
+    },
+    {
+      "path": "residual-bc5sn-float.json",
+      "original_sha256": "179a28a0a82a1533ef506b9762f7f0fe9bdbf825fe9b4c36d7c13ac5c0f30906",
+      "derivative_sha256": "f1e2f171f4107320eaecdd56a4005ad224b5a87c588d4098318c842f44a197d7"
+    },
+    {
+      "path": "residual-bc5sn-tight.json",
+      "original_sha256": "3cd1cf01511afd8499f6e17a14976f2ea745f55e9c1d20d4f55ef806410a4842",
+      "derivative_sha256": "6bcc00f902ae039739dc5a9e861302e7b9dbcdb8978b4b202c810d4d8f7ebb78"
+    },
+    {
+      "path": "residual-bc6s-float.json",
+      "original_sha256": "8e0d25eea4c3755e66ef86ec968a40bd8f940a5b699c289e50b88fff77da028b",
+      "derivative_sha256": "5ee2b81dcd60ba3c28b067540cf59a6abf3213018ce19cd28416a24e6ac2566d"
+    },
+    {
+      "path": "residual-bc6s-tight.json",
+      "original_sha256": "411b543b24bb23f15576c6643fcebc9affca1cb717913d0c644677d90d248e62",
+      "derivative_sha256": "0d6f1f5229382ffd97d5fc86e11f7e3a8ac3da9bdc560c0610008ae913d85749"
+    },
+    {
+      "path": "residual-bc6u-float.json",
+      "original_sha256": "5b939cd8e0fdbf101e1057a8ab99a06b736c8c23b92f38cac2ef46eceecbea02",
+      "derivative_sha256": "8cec34acfaed3a2df37a9dac317cb71c162ad78673b64812f4b2f52831d9a511"
+    },
+    {
+      "path": "residual-bc6u-tight.json",
+      "original_sha256": "cb617b971cedc14fd41a2451f746df04f4b1826246234a2e8a2a8e14df5303cb",
+      "derivative_sha256": "01560d27e27e57662918e890055533cf7dce67748e8c7ba6356d2105e3ee4b4e"
+    },
+    {
+      "path": "residual-bc6u-volume.json",
+      "original_sha256": "b210a7bcb4b76323b8c1b343bc3dd82b92e8253849e03dbd7ccc08cbc7c38c5f",
+      "derivative_sha256": "c7b33ce0f8219d49229c92799388d720662053b6c63b5b72e5da5fbfecd51831"
+    },
+    {
+      "path": "residual-bc7-array.json",
+      "original_sha256": "efcac6d3dfc6dc79b3b88b179ea6030e9538c52be56d4494caf06965cfc97295",
+      "derivative_sha256": "11c99f723c72c510568163dbe7e727fead7bdfb58c728f439323560b1cd598f2"
+    },
+    {
+      "path": "residual-bc7-blockcopy.json",
+      "original_sha256": "d6ba9a8fb1719dcbb5e9bff2a1b157379226566a6f6abb789691b4b96d9727a2",
+      "derivative_sha256": "c04706c63e2cff60aa3e6e71894223c33833cd5662767a38cfe605e67068e73a"
+    },
+    {
+      "path": "residual-bc7-mip.json",
+      "original_sha256": "deaac2c37c9a70639afd0117192d7e1781551a8278d56d1d9b499c414bd42536",
+      "derivative_sha256": "56e8ad073ea8a9dc0a415e7ca6aadf205bf0023c6baa95fb15542f6d1d6d35ac"
+    },
+    {
+      "path": "residual-bc7-mipbatch.json",
+      "original_sha256": "809d19427d78d38ee2e8ac6e9cb37008cafda7dce2128167d51503dacb705e7d",
+      "derivative_sha256": "6b69f88b91b0a6d8d9798d507437d82820159e5e4f18a6233aa41599a05f4348"
+    },
+    {
+      "path": "residual-bc7-multiregion.json",
+      "original_sha256": "97cde1d6820085bd4f3555081eb7a86376bffe7f0a89cb2b56185748f5d1c68b",
+      "derivative_sha256": "3fc373fd6d660bb577f906de3609a481a3146f00f6efef876cbd5e520fa14ac4"
+    },
+    {
+      "path": "residual-bc7-state.json",
+      "original_sha256": "a78a1ac29833f0c5353c9f187066188d9670622fba5301e6f1281e812e5ea9dc",
+      "derivative_sha256": "7950c723020961688379dc79916d98ed0ad96a1c64bc7f0cced917a6a447379c"
+    },
+    {
+      "path": "residual-bc7-tight.json",
+      "original_sha256": "4a8d6e27ff675b8ae6a38fe39818ada18c3a45fb9cb9995ba270f119e03182bb",
+      "derivative_sha256": "614071ee24fcbe51666eeccbc407f03c13e5d393d26acdea1e0b39db96e6d099"
+    },
+    {
+      "path": "residual-bc7s-mip.json",
+      "original_sha256": "73ca4f87baf6756858fce8ef8625103350eb1bcdf363353d7264670ed03ec616",
+      "derivative_sha256": "6c5030c8d55f7b0f8606f6f72f3c415f4b6c5c8088c2374a64fe93a4fd1515fc"
+    },
+    {
+      "path": "residual-bc7s-tight.json",
+      "original_sha256": "e4881c00bb9795ba18ef1d881c842cb64216167c8f32aa27e53d32a74738ec1c",
+      "derivative_sha256": "5300af2bdd2323e2bee3d993098e3c531ed0091bc55ddd5ab2ad41dcdfe06bd4"
+    }
+  ]
+}

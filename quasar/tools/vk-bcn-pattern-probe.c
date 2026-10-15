@@ -695,6 +695,7 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
 #include "vk-bcn-state.inc"
 #include "vk-bcn-bench.inc"
 
+#ifndef QUASAR_BCN_PATTERN_NO_MAIN
 int main(int argc, char **argv)
 {
     const char *names[] = {"bc1","bc2","bc3","bc4","bc5","bc7","bc1s","bc2s","bc3s","bc4sn","bc5sn","bc6u","bc6s","bc7s","bc1rgb","bc1rgbs"};
@@ -785,3 +786,5 @@ int main(int argc, char **argv)
     vkDestroyDevice(dev, NULL);
     return total_wrong || total_guards ? 1 : 0;
 }
+
+#endif

@@ -1,12 +1,12 @@
 # Estrutura do repositório
 
-Atualização de 14/10: perfil entregue em `quasar/radv-integration/magellan-quasar4-parity/`, metadados em `packages/quasar940-adrenotools/quasar4-parity-20261014/`, derivadas públicas de evidência em `data/devices/*/*/public/`. Builds, snapshots auxiliares de preparação e capturas privadas ficam locais e ignorados.
+Atualização de 14/10: v0.3.1 entregue ao celular, perfil em `quasar/radv-integration/magellan-quasar4-own-residual/`, metadados em `packages/quasar940-adrenotools/quasar4-owned-residual-20261014/`. Derivadas públicas ficam em `reports/audits/*/public/`, `data/devices/*/*/public/` e `packages/*/*/public/`. Builds, snapshots auxiliares, logs brutos e capturas privadas ficam locais e ignorados. [Registro da entrega](history/quasar-v031-delivery-20261014.md).
 
 ## Fonte ativo
 
-`quasar/radv-integration/magellan-940/`: `profile.json`, `quasar-magellan.patch` sobre Mesa oficial e helpers próprios de concorrência/orçamento. Não aplicar também os patches históricos.
+`quasar/radv-integration/magellan-quasar4-own-residual/`: `profile.json` fixa 36 patches, 156 entradas de fonte e 65 inputs Quasar sobre Mesa oficial. Os perfis anteriores permanecem históricos. O plano da próxima sessão é manter a fonte Mesa diretamente no repositório e atualizar a base; essa migração ainda não foi executada.
 
-`apply-magellan-profile.py` aplica/verifica; `build-magellan.ps1` é a entrada de build. `build-radv-android.ps1` contém a configuração NDK/Meson comum; `build-jim-radv-reference.ps1` é wrapper de compatibilidade.
+`prepare-quasar4-own-residual.py` aplica/verifica; `build-quasar4-own-residual.ps1` é a entrada de build. `build-radv-android.ps1` contém a configuração NDK/Meson comum; `verify-owned-residual.py` confere o binário e os registros brutos locais. Derivadas públicas mantêm os hashes dos originais e não substituem esses registros na verificação local.
 
 ## Ferramentas e entregas
 

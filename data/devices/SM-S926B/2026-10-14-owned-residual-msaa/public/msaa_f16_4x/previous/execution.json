@@ -1,0 +1,48 @@
+{
+  "utc": "2026-10-14T23:42:26.361488+00:00",
+  "exit_code": 0,
+  "driver_sha256": "38ec13781b6bbdd238552d5ffdef3ce7aba95ea34ba4f701d38644ad1c4bcb23",
+  "source_profile_sha256": null,
+  "probe_sha256": "1cc7dbe9ed923e5efcae3c9030e0a8d13f5182d877f0be6a184e8eed5c12521e",
+  "command": [
+    "./vkscenes",
+    "<APP_FILES>/quasar-lab/own-residual-20261014/previous.quasar.so",
+    "<APP_FILES>/quasar-lab/own-residual-20261014",
+    "<APP_FILES>/quasar-lab/own-residual-20261014/msaa/msaa_f16_4x/previous",
+    "msaa_f16_4x"
+  ],
+  "environment": {
+    "LD_LIBRARY_PATH": "<APP_FILES>/imagefs/usr/lib:/system/lib64",
+    "LD_PRELOAD": "/system/lib64/libcrypto.so",
+    "RADV_XCLIPSE_ADPF": "0",
+    "QUASAR_LOG": "0"
+  },
+  "counters_before": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_stable": true,
+  "_publication": {
+    "derivative": true,
+    "original_local_name": "msaa_f16_4x/previous/execution.json",
+    "original_sha256": "14cf9f017e6fd508e41394c8affb11fa32bef0202afef19aa85a777d5d899633",
+    "hashes_in_report": "References retain hashes of original local artifacts unless explicitly marked derivative.",
+    "sanitization": [
+      "Device identifiers redacted",
+      "Machine paths replaced by placeholders",
+      "GPU info strings reduced to fault counters where applicable"
+    ]
+  }
+}

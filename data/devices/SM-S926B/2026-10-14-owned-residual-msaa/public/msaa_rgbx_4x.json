@@ -1,0 +1,19 @@
+{
+  "scene": "msaa_rgbx_4x",
+  "status": "PASS",
+  "reason": "Exact resolved and per-sample bytes",
+  "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+  "buffers": 2,
+  "attempt": "",
+  "_publication": {
+    "derivative": true,
+    "original_local_name": "msaa_rgbx_4x.json",
+    "original_sha256": "637edd521d91e78724a56931a7cc9033420523b53b6f5b97129a4a166e7d8956",
+    "hashes_in_report": "References retain hashes of original local artifacts unless explicitly marked derivative.",
+    "sanitization": [
+      "Device identifiers redacted",
+      "Machine paths replaced by placeholders",
+      "GPU info strings reduced to fault counters where applicable"
+    ]
+  }
+}

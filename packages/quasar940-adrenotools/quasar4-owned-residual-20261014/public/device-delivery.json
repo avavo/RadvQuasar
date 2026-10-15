@@ -1,0 +1,23 @@
+{
+  "status": "PASS",
+  "recorded_at_utc": "2026-10-15T00:23:57.7234674+00:00",
+  "device_model": "SM-S926B",
+  "local_package": "<WORKSPACE>\\packages\\quasar940-adrenotools\\quasar4-owned-residual-20261014\\Quasar-v0.3.1-residual-AdrenoTools.zip",
+  "device_path": "/sdcard/Download/Quasar-v0.3.1-residual-AdrenoTools.zip",
+  "bytes": 4179482,
+  "zip_sha256": "299f3e7dfb4775a96b46b0638ab04f262eda75c2ad54f68af0d3532784583ac0",
+  "remote_sha256": "299f3e7dfb4775a96b46b0638ab04f262eda75c2ad54f68af0d3532784583ac0",
+  "driver_installed": false,
+  "launcher_selection_changed": false,
+  "_publication": {
+    "derivative": true,
+    "original_local_name": "device-delivery.json",
+    "original_sha256": "8e826feaaf4a1a73d6ba783d19eaed97dbb3e5effb715210b3a24df89450ad20",
+    "hashes_in_report": "References retain hashes of original local artifacts unless explicitly marked derivative.",
+    "sanitization": [
+      "Device identifiers redacted",
+      "Machine paths replaced by placeholders",
+      "GPU info strings reduced to fault counters where applicable"
+    ]
+  }
+}

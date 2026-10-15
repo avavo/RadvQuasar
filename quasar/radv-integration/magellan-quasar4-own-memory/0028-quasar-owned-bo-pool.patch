@@ -1,0 +1,519 @@
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
+index d2a3f49..e183ead 100644
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
+@@ -1,10 +1,11 @@
++#include "quasar_bo_pool.h"
+ /*
+- * Copyright © 2016 Red Hat.
+- * Copyright © 2016 Bas Nieuwenhuizen
++ * Copyright Â© 2016 Red Hat.
++ * Copyright Â© 2016 Bas Nieuwenhuizen
+  *
+  * based on amdgpu winsys.
+- * Copyright © 2011 Marek Olšák <maraeo@gmail.com>
+- * Copyright © 2015 Advanced Micro Devices, Inc.
++ * Copyright Â© 2011 Marek OlÅ¡Ã¡k <maraeo@gmail.com>
++ * Copyright Â© 2015 Advanced Micro Devices, Inc.
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -41,134 +42,11 @@
+ 
+ static void radv_amdgpu_winsys_bo_destroy(struct radeon_winsys *_ws, struct radeon_winsys_bo *_bo);
+ 
+-/* BO churn accounting. No SDMA here, so every kernel TLB flush takes the raw MMIO ENG17 path; each
+- * GART bind/unbind is one flush. Reported with debug.radv_xclipse_log 1. */
+-
+-/* Size histogram of created BOs, powers of 4 from 16KB. */
+-static uint32_t radv_xclipse_bo_hist[8];
+-static const char *const radv_xclipse_bo_hist_name[8] = {"<16K", "<64K", "<256K", "<1M",
+-                                                         "<4M",  "<16M", "<64M",  ">=64M"};
+-
+-static unsigned
+-radv_xclipse_size_bucket(uint64_t size)
+-{
+-   unsigned b = 0;
+-   uint64_t lim = 16 * 1024;
+-   while (b < 7 && size >= lim) {
+-      lim *= 4;
+-      b++;
+-   }
+-   return b;
+-}
+-
+-static void
+-radv_xclipse_bo_churn(struct radv_amdgpu_winsys *ws, uint64_t size, bool created)
+-{
+-   static uint32_t n_create, n_destroy;
+-   static uint64_t bytes_created;
+-   /* Live footprint (bytes_created is cumulative). */
+-   static uint64_t live_bytes;
+-   static int64_t t_last;
+-
+-   if (created) {
+-      p_atomic_inc(&radv_xclipse_bo_hist[radv_xclipse_size_bucket(size)]);
+-      p_atomic_inc(&n_create);
+-      p_atomic_add(&bytes_created, size);
+-      p_atomic_add(&live_bytes, size);
+-   } else {
+-      p_atomic_inc(&n_destroy);
+-      p_atomic_add(&live_bytes, -(int64_t)size);
+-   }
+-
+-   /* Count create and destroy events: both GART bind and unbind flush the TLB, so events/s
+-    * approximates the flush rate. Report the first event, then every 64. */
+-   uint32_t nc = p_atomic_read(&n_create), nd = p_atomic_read(&n_destroy);
+-   uint32_t ev = nc + nd;
+-   if (ev != 1 && (ev & 0x3f))
+-      return;
+-   /* The report queries the kernel three times; only when logging. */
+-   if (quasar_diag_level() < 1)
+-      return;
+-
+-   int64_t now = os_time_get_nano();
+-   int64_t dt = t_last ? now - t_last : 0;
+-   t_last = now;
+-
+-   /* Kernel counters:
+-    *   gtt_usage  - bytes resident in GTT (the whole budget, no VRAM)
+-    *   evictions  - BOs evicted (monotonic)
+-    *   moved      - bytes moved by evictions
+-    * Failed queries report 0. */
+-   uint64_t gtt_usage = 0, evictions = 0, moved = 0;
+-   if (ws && ws->dev) {
+-      struct amdgpu_heap_info heap = {0};
+-      if (ac_drm_query_heap_info(ws->dev, AMDGPU_GEM_DOMAIN_GTT, 0, &heap) == 0)
+-         gtt_usage = heap.heap_usage;
+-      ac_drm_query_info(ws->dev, AMDGPU_INFO_NUM_EVICTIONS, 8, &evictions);
+-      ac_drm_query_info(ws->dev, AMDGPU_INFO_NUM_BYTES_MOVED, 8, &moved);
+-   }
+-   /* allocMB is cumulative, liveMB is resident, gttMB is the kernel's number.
+-    * Filter: adb shell logcat -s RADV_CHURN:I */
+-   QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_CHURN",
+-                       "[BO_CHURN] ev=%u creates=%u destroys=%u live=%d allocMB=%" PRIu64 " liveMB=%" PRIu64
+-                       " gttMB=%" PRIu64 " evict=%" PRIu64 " movedMB=%" PRIu64
+-                       " last64_in=%.1fms (%.0f events/s ~= flushes/s)",
+-                       ev, nc, nd, (int)nc - (int)nd, bytes_created >> 20, live_bytes >> 20, gtt_usage >> 20,
+-                       evictions, moved >> 20, dt / 1e6, dt ? 64.0 / (dt / 1e9) : 0.0);
+-   QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_CHURN",
+-                       "[BO_SIZES] %s=%u %s=%u %s=%u %s=%u %s=%u %s=%u %s=%u %s=%u",
+-                       radv_xclipse_bo_hist_name[0], radv_xclipse_bo_hist[0],
+-                       radv_xclipse_bo_hist_name[1], radv_xclipse_bo_hist[1],
+-                       radv_xclipse_bo_hist_name[2], radv_xclipse_bo_hist[2],
+-                       radv_xclipse_bo_hist_name[3], radv_xclipse_bo_hist[3],
+-                       radv_xclipse_bo_hist_name[4], radv_xclipse_bo_hist[4],
+-                       radv_xclipse_bo_hist_name[5], radv_xclipse_bo_hist[5],
+-                       radv_xclipse_bo_hist_name[6], radv_xclipse_bo_hist[6],
+-                       radv_xclipse_bo_hist_name[7], radv_xclipse_bo_hist[7]);
+-}
+-
+-/* Memory guard: the sgpu kernel hard-locks the phone when GPU-pinned GTT across all processes
+- * reaches ~9-10GB (vendor ICD too). Allocations of 2 MB or more fail with OUT_OF_DEVICE_MEMORY
+- * once the total would pass the advertised 8 GB heap. Usage comes from mem_info_gtt_used, or a
+- * process-local total if that is unreadable. Heap sizes stay honest. */
+-#define XCLIPSE_MEMGUARD_SYSFS "/sys/devices/platform/16e00000.sgpu/mem_info_gtt_used"
+-#define XCLIPSE_MEMGUARD_LIMIT (8192ull << 20)
+-
+ static bool
+-xclipse_memguard_reject(struct radv_amdgpu_winsys *ws, uint64_t size)
++xclipse_memguard_reject(struct radv_amdgpu_winsys *ws, uint64_t requested)
+ {
+-   if (!ws->info.gfx11_shader_core || size < (2ull << 20))
+-      return false;
+-
+-   static int sysfs_ok = -1;
+-   uint64_t used = 0;
+-   if (sysfs_ok != 0) {
+-      FILE *f = fopen(XCLIPSE_MEMGUARD_SYSFS, "r");
+-      if (f) {
+-         sysfs_ok = fscanf(f, "%" PRIu64, &used) == 1;
+-         fclose(f);
+-      } else {
+-         sysfs_ok = 0;
+-      }
+-   }
+-   if (sysfs_ok != 1)
+-      used = p_atomic_read(&ws->alloc_tracker->allocated_gtt);
+-
+-   if (used + size > XCLIPSE_MEMGUARD_LIMIT) {
+-      /* 0037: always visible. The refusal reaches the game as VK_ERROR_OUT_OF_DEVICE_MEMORY with no
+-       * GPU fault/hang counter moving (RDR2 reports it as ERR_GFX_STATE); at log level 2 only, it was
+-       * indistinguishable from a GPU problem. First 8 refusals, then every 64th. */
+-      static uint32_t refused;
+-      const uint32_t n = p_atomic_inc_return(&refused);
+-      if (n <= 8 || !(n & 0x3f))
+-         fprintf(stderr,
+-                 "radv: Xclipse MEMGUARD refused %" PRIu64 " MB allocation #%u: GPU memory in use %" PRIu64
+-                 " MB system-wide, limit %" PRIu64 " MB (%s)\n",
+-                 size >> 20, n, used >> 20, (uint64_t)(XCLIPSE_MEMGUARD_LIMIT >> 20),
+-                 sysfs_ok == 1 ? "sysfs" : "process-local");
+-      return true;
+-   }
+-   return false;
++   return ws->info.gfx11_shader_core &&
++          quasar_memory_guard(p_atomic_read(&ws->alloc_tracker->allocated_gtt), requested);
+ }
+ 
+ static int
+@@ -505,163 +383,40 @@ radv_amdgpu_winsys_virtual_bo_destroy(struct radeon_winsys *_ws, struct radeon_w
+    FREE(bo);
+ }
+ 
+-/* IB / command BO reuse cache.
+- *
+- * Plain GTT BOs never reach amdgpu_gart_bind() (lpfn = 0), so they cost no TLB flush. IBs do:
+- * amdgpu_cs_find_mapping() -> amdgpu_ttm_alloc_gart() binds them, and that bind (and the unbind on
+- * destroy) runs the raw MMIO ENG17 flush. amdgpu_ttm_alloc_gart() returns early when the BO already
+- * has a GART address, so a reused IB BO costs no flush.
+- *
+- * It creates nothing up front; it only declines to destroy.
+- * Scope: RADEON_FLAG_XCLIPSE_CACHEABLE + NO_INTERPROCESS_SHARING only; never sparse, replayable,
+- * imported or exported.
+- */
+-#define RADV_XCLIPSE_IBCACHE_BUCKETS 64
+-#define RADV_XCLIPSE_IBCACHE_CAP (64ull << 20)
+-
+-struct radv_xclipse_ibcache_entry {
+-   struct radv_amdgpu_winsys_bo *bo;
+-   struct radv_amdgpu_winsys *ws;
+-   uint64_t size;
+-   unsigned alignment;
+-   uint32_t flags;
+-   enum radeon_bo_domain domain;
+-};
+-
+-static simple_mtx_t radv_xclipse_ibcache_lock = SIMPLE_MTX_INITIALIZER;
+-static struct radv_xclipse_ibcache_entry radv_xclipse_ibcache[RADV_XCLIPSE_IBCACHE_BUCKETS];
+-static unsigned radv_xclipse_ibcache_count;
+-static uint64_t radv_xclipse_ibcache_bytes;
+-/* Winsys being torn down, or NULL. park() refuses its BOs. */
+-static struct radv_amdgpu_winsys *radv_xclipse_ibcache_dying;
+-
+-/* Is this BO safe to keep alive and hand back later? */
+-static bool
+-radv_xclipse_ibcache_cacheable(const struct radv_amdgpu_winsys_bo *bo)
+-{
+-   if (bo->base.is_virtual || bo->base.imported)
+-      return false;
+-   /* Shared BOs live in more than one VM. */
+-   if (!(bo->flags & RADEON_FLAG_NO_INTERPROCESS_SHARING))
+-      return false;
+-   /* Only the classes tagged as cacheable. */
+-   if (!(bo->flags & RADEON_FLAG_XCLIPSE_CACHEABLE))
+-      return false;
+-   if (bo->flags & (RADEON_FLAG_VIRTUAL | RADEON_FLAG_REPLAYABLE))
+-      return false;
+-   if (bo->emulate_sparse_residency)
+-      return false;
+-   return true;
+-}
+-
+-/* Destroy path: park instead of freeing. Returns true if the cache took the BO.
+- * The kernel BO, VA mapping and GART binding stay intact, so trackers are not decremented. */
+ static bool
+-radv_xclipse_ibcache_park(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsys_bo *bo, unsigned alignment)
++quasar_park_command_bo(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsys_bo *bo)
+ {
+-   if (!radv_xclipse_ibcache_cacheable(bo))
+-      return false;
+-
+-   simple_mtx_lock(&radv_xclipse_ibcache_lock);
+-   if (ws == radv_xclipse_ibcache_dying) {
+-      simple_mtx_unlock(&radv_xclipse_ibcache_lock);
++   const uint32_t required = RADEON_FLAG_XCLIPSE_CACHEABLE | RADEON_FLAG_NO_INTERPROCESS_SHARING;
++   if (!ws->quasar_pool || bo->base.is_virtual || bo->base.imported || bo->emulate_sparse_residency ||
++       (bo->flags & required) != required || (bo->flags & (RADEON_FLAG_VIRTUAL | RADEON_FLAG_REPLAYABLE)))
+       return false;
+-   }
+-   if (radv_xclipse_ibcache_count >= RADV_XCLIPSE_IBCACHE_BUCKETS ||
+-       radv_xclipse_ibcache_bytes + bo->base.size > RADV_XCLIPSE_IBCACHE_CAP) {
+-      simple_mtx_unlock(&radv_xclipse_ibcache_lock);
+-      return false;
+-   }
+-
+-   /* Drop the CPU mapping so buffer_map() sees a fresh BO. munmap does not touch the GART binding. */
+    if (bo->cpu_map) {
+       munmap(bo->cpu_map, bo->base.size);
+       bo->cpu_map = NULL;
+    }
+-
+-   struct radv_xclipse_ibcache_entry *e = &radv_xclipse_ibcache[radv_xclipse_ibcache_count++];
+-   e->bo = bo;
+-   e->ws = ws;
+-   e->size = bo->base.size;
+-   e->alignment = alignment;
+-   e->flags = bo->flags;
+-   e->domain = bo->base.initial_domain;
+-   radv_xclipse_ibcache_bytes += bo->base.size;
+-   simple_mtx_unlock(&radv_xclipse_ibcache_lock);
+-   return true;
++   struct quasar_bo_key key = {bo->base.size, bo->quasar_alignment, bo->flags, bo->base.initial_domain};
++   return quasar_bo_pool_put(ws->quasar_pool, key, bo);
+ }
+ 
+-/* Create path: return an exact match (size, alignment, flags, domain) or NULL. */
+ static struct radv_amdgpu_winsys_bo *
+-radv_xclipse_ibcache_reuse(struct radv_amdgpu_winsys *ws, uint64_t size, unsigned alignment,
+-                           enum radeon_bo_domain domain, uint32_t flags)
++quasar_reuse_command_bo(struct radv_amdgpu_winsys *ws, uint64_t bytes, unsigned alignment,
++                        enum radeon_bo_domain domain, uint32_t flags)
+ {
+-   if (!(flags & RADEON_FLAG_XCLIPSE_CACHEABLE) || !(flags & RADEON_FLAG_NO_INTERPROCESS_SHARING))
++   const uint32_t required = RADEON_FLAG_XCLIPSE_CACHEABLE | RADEON_FLAG_NO_INTERPROCESS_SHARING;
++   if ((flags & required) != required)
+       return NULL;
+-
+-   /* Normalise the domain like bo_create (VRAM->GTT): park() records the post-downgrade domain. */
+-   if (ws->info.vram_size_kb == 0 && (domain & RADEON_DOMAIN_VRAM))
++   if (!ws->info.vram_size_kb && (domain & RADEON_DOMAIN_VRAM))
+       domain = (domain & ~RADEON_DOMAIN_VRAM) | RADEON_DOMAIN_GTT;
+-
+-   struct radv_amdgpu_winsys_bo *bo = NULL;
+-   simple_mtx_lock(&radv_xclipse_ibcache_lock);
+-   for (unsigned i = 0; i < radv_xclipse_ibcache_count; i++) {
+-      struct radv_xclipse_ibcache_entry *e = &radv_xclipse_ibcache[i];
+-      if (e->ws != ws || e->size != size || e->alignment != alignment || e->flags != flags || e->domain != domain)
+-         continue;
+-      bo = e->bo;
+-      radv_xclipse_ibcache_bytes -= e->size;
+-      radv_xclipse_ibcache[i] = radv_xclipse_ibcache[--radv_xclipse_ibcache_count];
+-      break;
+-   }
+-   simple_mtx_unlock(&radv_xclipse_ibcache_lock);
+-   return bo;
+-}
+-
+-static void radv_amdgpu_winsys_bo_destroy(struct radeon_winsys *_ws, struct radeon_winsys_bo *_bo);
+-
+-/* Free every BO a winsys parked when it is destroyed. Entries are keyed on the winsys pointer; a
+- * new winsys at the same address would otherwise get BOs with stale GEM handles from a closed fd. */
+-static void
+-radv_xclipse_ibcache_purge_ws(struct radv_amdgpu_winsys *ws)
+-{
+-   for (;;) {
+-      struct radv_amdgpu_winsys_bo *bo = NULL;
+-      simple_mtx_lock(&radv_xclipse_ibcache_lock);
+-      for (unsigned i = 0; i < radv_xclipse_ibcache_count; i++) {
+-         if (radv_xclipse_ibcache[i].ws != ws)
+-            continue;
+-         bo = radv_xclipse_ibcache[i].bo;
+-         radv_xclipse_ibcache_bytes -= radv_xclipse_ibcache[i].size;
+-         radv_xclipse_ibcache[i] = radv_xclipse_ibcache[--radv_xclipse_ibcache_count];
+-         break;
+-      }
+-      simple_mtx_unlock(&radv_xclipse_ibcache_lock);
+-      if (!bo)
+-         return;
+-      radv_amdgpu_winsys_bo_destroy(&ws->base, &bo->base); /* park() refuses: ws is dying */
+-   }
+-}
+-
+-/* First thing in radv_amdgpu_winsys_destroy(): stop parking this winsys' BOs and free them. */
+-void
+-radv_xclipse_ibcache_winsys_begin_destroy(struct radv_amdgpu_winsys *ws)
+-{
+-   simple_mtx_lock(&radv_xclipse_ibcache_lock);
+-   radv_xclipse_ibcache_dying = ws;
+-   simple_mtx_unlock(&radv_xclipse_ibcache_lock);
+-   radv_xclipse_ibcache_purge_ws(ws);
++   struct quasar_bo_key key = {bytes, alignment, flags, domain};
++   return quasar_bo_pool_take(ws->quasar_pool, key);
+ }
+ 
+-/* Before the winsys' device goes away: check nothing is left, then clear the marker. */
+ void
+-radv_xclipse_ibcache_winsys_end_destroy(struct radv_amdgpu_winsys *ws)
++radv_quasar_release_cached_bo(void *object, void *context)
+ {
+-   radv_xclipse_ibcache_purge_ws(ws);
+-   simple_mtx_lock(&radv_xclipse_ibcache_lock);
+-   if (radv_xclipse_ibcache_dying == ws)
+-      radv_xclipse_ibcache_dying = NULL;
+-   simple_mtx_unlock(&radv_xclipse_ibcache_lock);
++   struct radv_amdgpu_winsys *ws = context;
++   struct radv_amdgpu_winsys_bo *bo = object;
++   radv_amdgpu_winsys_bo_destroy(&ws->base, &bo->base);
+ }
+ 
+ static void
+@@ -672,13 +427,13 @@ radv_amdgpu_winsys_bo_destroy(struct radeon_winsys *_ws, struct radeon_winsys_bo
+ 
+    /* Park an IB/command BO instead of destroying it. Before churn accounting, so [BO_CHURN] still
+     * counts only real kernel create/destroy events. */
+-   if (radv_xclipse_ibcache_park(ws, bo, bo->xclipse_alignment))
++   if (quasar_park_command_bo(ws, bo))
+       return;
+ 
+    radv_amdgpu_log_bo(ws, bo, true);
+    /* Only un-count what was counted: imports never passed through the allocate path. */
+-   if (bo->churn_counted)
+-      radv_xclipse_bo_churn(ws, bo->base.size, false);
++   if (bo->quasar_tracked_alloc)
++      quasar_memory_track(bo->base.size, false);
+ 
+    if (bo->base.is_virtual) {
+       radv_amdgpu_winsys_virtual_bo_destroy(_ws, _bo);
+@@ -880,7 +635,7 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned
+    /* Reuse a parked exact match: still GART-bound, so the next submit costs no flush. No churn
+     * accounting: no kernel BO was created. */
+    if (!replay_address) {
+-      struct radv_amdgpu_winsys_bo *reused = radv_xclipse_ibcache_reuse(ws, size, alignment, initial_domain, flags);
++      struct radv_amdgpu_winsys_bo *reused = quasar_reuse_command_bo(ws, size, alignment, initial_domain, flags);
+       if (reused) {
+          reused->priority = priority;
+          *out_bo = &reused->base;
+@@ -1025,8 +780,8 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned
+       }
+    }
+ 
+-   radv_xclipse_bo_churn(ws, size, true);
+-   bo->churn_counted = true;
++   quasar_memory_track(size, true);
++   bo->quasar_tracked_alloc = true;
+ 
+    bo->bo = buf_handle;
+    bo->bo_handle = kms_handle;
+@@ -1036,7 +791,7 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned
+    bo->cpu_map = NULL;
+    bo->base.obj_id = (uintptr_t)(buf_handle.abo);
+    bo->flags = flags;
+-   bo->xclipse_alignment = alignment; /* matched by the IB reuse cache */
++   bo->quasar_alignment = alignment; /* matched by the IB reuse cache */
+ 
+    if (initial_domain & RADEON_DOMAIN_VRAM) {
+       /* Buffers allocated in VRAM with the NO_CPU_ACCESS flag
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.h b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.h
+index 5a216a0..45c5683 100644
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.h
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.h
+@@ -1,10 +1,10 @@
+ /*
+- * Copyright © 2016 Red Hat.
+- * Copyright © 2016 Bas Nieuwenhuizen
++ * Copyright Â© 2016 Red Hat.
++ * Copyright Â© 2016 Bas Nieuwenhuizen
+  *
+  * based on amdgpu winsys.
+- * Copyright © 2011 Marek Olšák <maraeo@gmail.com>
+- * Copyright © 2015 Advanced Micro Devices, Inc.
++ * Copyright Â© 2011 Marek OlÅ¡Ã¡k <maraeo@gmail.com>
++ * Copyright Â© 2015 Advanced Micro Devices, Inc.
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -39,11 +39,11 @@ struct radv_amdgpu_winsys_bo {
+    bool emulate_sparse_residency;
+ 
+    /* The alignment this BO was created with (the IB reuse cache matches on it at destroy). */
+-   unsigned xclipse_alignment;
++   unsigned quasar_alignment;
+ 
+    /* Counted by radv_xclipse_bo_churn() at create? Read back at destroy, so imports (never counted)
+     * are not subtracted. */
+-   bool churn_counted;
++   bool quasar_tracked_alloc;
+ };
+ 
+ static inline struct radv_amdgpu_winsys_bo *
+@@ -54,8 +54,6 @@ radv_amdgpu_winsys_bo(struct radeon_winsys_bo *bo)
+ 
+ void radv_amdgpu_bo_init_functions(struct radv_amdgpu_winsys *ws);
+ 
+-/* The process-wide IB cache must not outlive the winsys that parked into it. */
+-void radv_xclipse_ibcache_winsys_begin_destroy(struct radv_amdgpu_winsys *ws);
+-void radv_xclipse_ibcache_winsys_end_destroy(struct radv_amdgpu_winsys *ws);
++void radv_quasar_release_cached_bo(void *object, void *context);
+ 
+ #endif /* RADV_AMDGPU_BO_H */
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c
+index a1116cc..a672a10 100644
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c
+@@ -1,9 +1,9 @@
+ /*
+- * Copyright © 2016 Red Hat.
+- * Copyright © 2016 Bas Nieuwenhuizen
++ * Copyright Â© 2016 Red Hat.
++ * Copyright Â© 2016 Bas Nieuwenhuizen
+  * based on amdgpu winsys.
+- * Copyright © 2011 Marek Olšák <maraeo@gmail.com>
+- * Copyright © 2015 Advanced Micro Devices, Inc.
++ * Copyright Â© 2011 Marek OlÅ¡Ã¡k <maraeo@gmail.com>
++ * Copyright Â© 2015 Advanced Micro Devices, Inc.
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -167,7 +167,7 @@ radv_amdgpu_winsys_destroy(struct radeon_winsys *rws)
+ 
+    /* Nothing freed below may park in the IB cache, and what this winsys parked goes now
+     * (radv_xclipse_ibcache_purge_ws()). */
+-   radv_xclipse_ibcache_winsys_begin_destroy(ws);
++   quasar_bo_pool_close(ws->quasar_pool, radv_quasar_release_cached_bo, ws);
+ 
+    if (ws->info.compiler_info.has_smem_with_null_prt_bug) {
+       simple_mtx_destroy(&ws->null_prt_bug.lock);
+@@ -186,7 +186,7 @@ radv_amdgpu_winsys_destroy(struct radeon_winsys *rws)
+ 
+    u_rwlock_destroy(&ws->log_bo_list_lock);
+ 
+-   radv_xclipse_ibcache_winsys_end_destroy(ws);
++   quasar_bo_pool_destroy(ws->quasar_pool, radv_quasar_release_cached_bo, ws);
+ 
+    radv_amdgpu_alloc_tracker_release(ws->alloc_tracker);
+ 
+@@ -294,6 +294,8 @@ radv_amdgpu_winsys_create(int fd, const struct radeon_info *info, const BITSET_W
+    if (ws->info.compiler_info.has_smem_with_null_prt_bug)
+       simple_mtx_init(&ws->null_prt_bug.lock, mtx_plain);
+ 
++   ws->quasar_pool = quasar_bo_pool_create(UINT64_C(64) << 20, 64);
++
+    *winsys = &ws->base;
+ 
+    return result;
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.h b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.h
+index b8a38b3..0da8982 100644
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.h
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.h
+@@ -1,9 +1,10 @@
++#include "quasar_bo_pool.h"
+ /*
+- * Copyright © 2016 Red Hat.
+- * Copyright © 2016 Bas Nieuwenhuizen
++ * Copyright Â© 2016 Red Hat.
++ * Copyright Â© 2016 Bas Nieuwenhuizen
+  * based on amdgpu winsys.
+- * Copyright © 2011 Marek Olšák <maraeo@gmail.com>
+- * Copyright © 2015 Advanced Micro Devices, Inc.
++ * Copyright Â© 2011 Marek OlÅ¡Ã¡k <maraeo@gmail.com>
++ * Copyright Â© 2015 Advanced Micro Devices, Inc.
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -41,6 +42,7 @@ struct radv_amdgpu_alloc_tracker {
+ struct radv_amdgpu_winsys {
+    struct radeon_winsys base;
+    ac_drm_device *dev;
++   struct quasar_bo_pool *quasar_pool;
+    int fd;
+ 
+    struct radeon_info info;
+diff --git a/src/util/meson.build b/src/util/meson.build
+index 97f9548..928894e 100644
+--- a/src/util/meson.build
++++ b/src/util/meson.build
+@@ -1,4 +1,4 @@
+-# Copyright Â© 2017 Intel Corporation
++# Copyright Ã‚Â© 2017 Intel Corporation
+ # SPDX-License-Identifier: MIT
+ 
+ # inc_util only depends inc_include, this folder and nothing else under src
+@@ -370,7 +370,7 @@ libmesa_util_simd = static_library(
+ )
+ libmesa_util_links += libmesa_util_simd
+ 
+-files_mesa_util += files(get_option('quasar-source-dir') / 'src/quasar_android_layout.c', get_option('quasar-source-dir') / 'src/quasar_options.c')
++files_mesa_util += files(get_option('quasar-source-dir') / 'src/quasar_android_layout.c', get_option('quasar-source-dir') / 'src/quasar_options.c', get_option('quasar-source-dir') / 'src/quasar_bo_pool.c')
+ 
+ _libmesa_util = static_library(
+   'mesa_util',

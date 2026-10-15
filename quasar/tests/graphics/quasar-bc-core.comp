@@ -1,0 +1,26 @@
+/* SPDX-License-Identifier: MIT */
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "quasar_bc_decode.h"
+layout(local_size_x=8, local_size_y=8) in;
+layout(constant_id=0) const int codec=4;
+#ifdef QBC_CORE_TEXTURE
+#extension GL_EXT_samplerless_texture_functions : require
+layout(set=0,binding=0) uniform utexture2DArray source;
+#else
+layout(set=0,binding=0,std430) readonly buffer Input { uint words[]; } source;
+#endif
+layout(set=0,binding=1,std430) writeonly buffer Output { int values[]; } destination;
+layout(push_constant) uniform Params { uint count; } params;
+void main() {
+   uint block=gl_GlobalInvocationID.x+256u*gl_GlobalInvocationID.y;
+   if(block>=params.count)return;
+#ifdef QBC_CORE_TEXTURE
+   uvec4 loaded=texelFetch(source,ivec3(int(block%32u),int(block/32u),0),0);
+   uint words[4]=uint[4](loaded.x,loaded.y,loaded.z,loaded.w);
+#else
+   uint words[4]=uint[4](source.words[block*4],source.words[block*4+1],source.words[block*4+2],source.words[block*4+3]);
+#endif
+   int decoded[64]; quasar_bc_decode(words,codec,decoded);
+   for(uint i=0;i<64;i++)destination.values[block*64+i]=decoded[i];
+}

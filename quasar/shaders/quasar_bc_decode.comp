@@ -1,0 +1,84 @@
+/* SPDX-License-Identifier: MIT */
+#version 460
+#extension GL_EXT_samplerless_texture_functions : require
+#extension GL_GOOGLE_include_directive : require
+#include "quasar_bc_decode.h"
+#ifdef QBC_ASTC
+#include "bc_astc_pack.h"
+#endif
+layout(local_size_x=8, local_size_y=8, local_size_z=1) in;
+layout(constant_id=0) const int codec = 6;
+layout(set=0, binding=0) uniform utexture2DArray compressed_blocks;
+#ifdef QBC_ASTC
+layout(set=0, binding=1, rgba32ui) uniform writeonly uimage2DArray decoded_image;
+#elif defined(QBC_F16)
+layout(set=0, binding=1, rgba16ui) uniform writeonly uimage2DArray decoded_image;
+#elif defined(QBC_R8S)
+layout(set=0, binding=1, r8_snorm) uniform writeonly image2DArray decoded_image;
+#elif defined(QBC_RG8S)
+layout(set=0, binding=1, rg8_snorm) uniform writeonly image2DArray decoded_image;
+#elif defined(QBC_R8)
+layout(set=0, binding=1, r8) uniform writeonly image2DArray decoded_image;
+#elif defined(QBC_RG8)
+layout(set=0, binding=1, rg8) uniform writeonly image2DArray decoded_image;
+#else
+layout(set=0, binding=1, rgba8) uniform writeonly image2DArray decoded_image;
+#endif
+layout(push_constant) uniform Upload {
+   layout(offset=0) ivec3 origin;
+   layout(offset=12) int width;
+   layout(offset=16) int height;
+} upload;
+
+void main()
+{
+#ifdef QBC_F16
+   ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+   if (pixel.x >= upload.width || pixel.y >= upload.height) return;
+   ivec3 location = upload.origin + ivec3(pixel, int(gl_GlobalInvocationID.z));
+   uvec4 fetched = texelFetch(compressed_blocks, ivec3(location.xy / 4, location.z), 0);
+   uint words[4] = uint[4](fetched.x, fetched.y, fetched.z, fetched.w);
+   int rgb[3];
+   quasar_bc6_pixel(words, codec == 5, (location.x % 4) + 4 * (location.y % 4), rgb);
+   imageStore(decoded_image, location, uvec4(rgb[0], rgb[1], rgb[2], 15360));
+#else
+   ivec2 block = ivec2(gl_GlobalInvocationID.xy);
+   if (block.x >= (upload.width + 3) / 4 || block.y >= (upload.height + 3) / 4)
+      return;
+   ivec3 pixel_origin = upload.origin + ivec3(block * 4, int(gl_GlobalInvocationID.z));
+   uvec4 fetched = texelFetch(compressed_blocks, ivec3(pixel_origin.xy / 4, pixel_origin.z), 0);
+   uint words[4] = uint[4](fetched.x, fetched.y, fetched.z, fetched.w);
+   int decoded[64];
+   quasar_bc_decode(words, codec, decoded);
+#ifdef QBC_ASTC
+   uint pixels[64];
+   for (int pixel = 0; pixel < 16; ++pixel) {
+      int x = min(pixel % 4, min(4, upload.width - block.x * 4) - 1);
+      int y = min(pixel / 4, min(4, upload.height - block.y * 4) - 1);
+      for (int channel = 0; channel < 4; ++channel) {
+         int value = decoded[(y * 4 + x) * 4 + channel];
+         pixels[pixel * 4 + channel] = uint(codec < 4 ? (value + 17) / 35 : value);
+      }
+   }
+   AstcBlock encoded;
+   if (codec == 6)
+      encoded = astc_encode_bc7(pixels, words[0]);
+   else
+      encoded = astc_encode_ldr(pixels, codec == 0 ? 1u : 2u);
+   imageStore(decoded_image, ivec3(pixel_origin.xy / 4, pixel_origin.z),
+              uvec4(encoded.word[0], encoded.word[1], encoded.word[2], encoded.word[3]));
+#else
+   for (int pixel = 0; pixel < 16; ++pixel) {
+      ivec2 relative = block * 4 + ivec2(pixel % 4, pixel / 4);
+      if (relative.x >= upload.width || relative.y >= upload.height)
+         continue;
+      vec4 rgba;
+      for (int channel = 0; channel < 4; ++channel) {
+         int value = decoded[pixel * 4 + channel];
+         rgba[channel] = float(value) / (codec < 4 ? ((codec & 1) != 0 ? 4445.0 : 8925.0) : 255.0);
+      }
+      imageStore(decoded_image, pixel_origin + ivec3(pixel % 4, pixel / 4, 0), rgba);
+   }
+#endif
+#endif
+}

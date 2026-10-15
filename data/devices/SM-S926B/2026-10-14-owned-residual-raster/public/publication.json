@@ -1,0 +1,11 @@
+{
+  "policy": "Separate public derivatives; raw logs, readbacks and rebuilt binaries remain local.",
+  "session": "data/devices/SM-S926B/2026-10-14-owned-residual-raster",
+  "entries": [
+    {
+      "path": "new1.json",
+      "original_sha256": "b56e1d8918295cc24bd1165f598d518d1ae752f1f6d285b3a85d9decab82fb99",
+      "derivative_sha256": "4287f7ebc254c0cf4180a553c10bc11f858e0757c96b116f11a4cc7b720d3ea9"
+    }
+  ]
+}

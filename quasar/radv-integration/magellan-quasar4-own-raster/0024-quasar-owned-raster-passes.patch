@@ -1,0 +1,637 @@
+diff --git a/src/amd/vulkan/meson.build b/src/amd/vulkan/meson.build
+index cdd3fb5..ab89065 100644
+--- a/src/amd/vulkan/meson.build
++++ b/src/amd/vulkan/meson.build
+@@ -113,9 +113,6 @@ libradv_files = files(
+   'nir/radv_nir_lower_primitive_shading_rate.c',
+   'nir/radv_nir_lower_printf.c',
+   'nir/radv_nir_lower_ray_queries.c',
+-  'nir/radv_nir_lower_passthrough_gs.c',
+-  'nir/radv_nir_lower_viewport_mask.c',
+-  'nir/radv_nir_lower_viewport_swizzle.c',
+   'nir/radv_nir_lower_vs_inputs.c',
+   'nir/radv_nir_opt_fs_builtins.c',
+   'nir/radv_nir_opt_tid_function.c',
+@@ -291,6 +288,7 @@ if quasar_source_dir != ''
+     quasar_source_dir / 'src/sgpu_xir.c',
+     quasar_source_dir / 'src/sgpu_program.c',
+     quasar_source_dir / 'src/sgpu_config.c',
++    quasar_source_dir / 'src/quasar_nir_raster.c',
+   )
+   radv_include_dirs += include_directories(quasar_source_dir / 'include')
+   radv_flags += ['-DRADV_QUASAR_SHADOW=1', '-DSGPU_MESA_MAJOR=26']
+diff --git a/src/amd/vulkan/nir/radv_nir.h b/src/amd/vulkan/nir/radv_nir.h
+index 2faa52d..0563013 100644
+--- a/src/amd/vulkan/nir/radv_nir.h
++++ b/src/amd/vulkan/nir/radv_nir.h
+@@ -47,24 +47,6 @@ bool radv_nir_optimize_vs_inputs_to_const(nir_shader *shader, const struct radv_
+ 
+ bool radv_nir_lower_primitive_shading_rate(nir_shader *nir, enum amd_gfx_level gfx_level);
+ 
+-/* VK_NV_viewport_swizzle. `swizzles` holds VkViewportCoordinateSwizzleNV values, 4 per viewport.
+- * `incomplete` is set when a position store had to fall back to viewport 0's swizzle.
+- */
+-bool radv_nir_lower_viewport_swizzle(nir_shader *nir, const uint8_t (*swizzles)[4], unsigned count,
+-                                     bool *incomplete);
+-
+-bool radv_nir_viewport_swizzle_is_identity(const uint8_t (*swizzles)[4], unsigned count);
+-
+-/* VK_NV_viewport_array2: lower gl_ViewportMask[] to gl_ViewportIndex. Exact for single-bit masks
+- * (the Maxwell-native case); sets *multi_bit when a provably multi-bit constant mask was lowered
+- * approximately, because real broadcast needs primitive amplification we do not implement. */
+-bool radv_nir_lower_viewport_mask(nir_shader *nir, bool *multi_bit);
+-
+-/* VK_NV_geometry_shader_passthrough: no AMD hardware has a passthrough geometry stage, so rebuild
+- * the equivalent ordinary GS (copy each passthrough input to its output per vertex, then
+- * EmitVertex/EndPrimitive). Adjacency primitives emit only the non-adjacent vertices. */
+-bool radv_nir_lower_passthrough_gs(nir_shader *nir);
+-
+ bool radv_nir_lower_fs_intrinsics(nir_shader *nir, const struct radv_shader_stage *fs_stage,
+                                   const struct radv_graphics_state_key *gfx_state);
+ 
+diff --git a/src/amd/vulkan/nir/radv_nir_lower_passthrough_gs.c b/src/amd/vulkan/nir/radv_nir_lower_passthrough_gs.c
+deleted file mode 100644
+index f67a1c8..0000000
+--- a/src/amd/vulkan/nir/radv_nir_lower_passthrough_gs.c
++++ /dev/null
+@@ -1,144 +0,0 @@
+-/*
+- * VK_NV_geometry_shader_passthrough: rebuild a passthrough GS as an ordinary one.
+- *
+- * Copyright 2026 JimVulkan
+- * SPDX-License-Identifier: MIT
+- *
+- * A passthrough GS runs once per primitive with no EmitVertex/EndPrimitive: passthrough inputs are
+- * copied to their outputs for each vertex, and the body only computes per-primitive outputs
+- * (gl_Layer, gl_ViewportMask, gl_ViewportIndex). AMD has no passthrough mode, so append after the
+- * body:
+- *
+- *     for each vertex v of the primitive:
+- *         out_x = in_x[v]   (for every passthrough input)
+- *         EmitVertex()
+- *     EndPrimitive()
+- *
+- * Adjacency primitives emit only the non-adjacent vertices:
+- *
+- *     lines_adjacency     (4 in) -> vertices 1,2   as a line       (0 and 3 are the neighbours)
+- *     triangles_adjacency (6 in) -> vertices 0,2,4 as a triangle   (1,3,5 are the neighbours)
+- */
+-
+-#include "nir.h"
+-#include "nir_builder.h"
+-#include "radv_nir.h"
+-
+-struct pt_prim {
+-   unsigned count;
+-   unsigned idx[3];
+-   enum mesa_prim out_prim;
+-};
+-
+-/* Vertex selection per input primitive. See the adjacency warning above. */
+-static bool
+-passthrough_prim_info(enum mesa_prim in_prim, struct pt_prim *out)
+-{
+-   switch (in_prim) {
+-   case MESA_PRIM_POINTS:
+-      *out = (struct pt_prim){1, {0}, MESA_PRIM_POINTS};
+-      return true;
+-   case MESA_PRIM_LINES:
+-      *out = (struct pt_prim){2, {0, 1}, MESA_PRIM_LINE_STRIP};
+-      return true;
+-   case MESA_PRIM_LINES_ADJACENCY:
+-      *out = (struct pt_prim){2, {1, 2}, MESA_PRIM_LINE_STRIP};
+-      return true;
+-   case MESA_PRIM_TRIANGLES:
+-      *out = (struct pt_prim){3, {0, 1, 2}, MESA_PRIM_TRIANGLE_STRIP};
+-      return true;
+-   case MESA_PRIM_TRIANGLES_ADJACENCY:
+-      *out = (struct pt_prim){3, {0, 2, 4}, MESA_PRIM_TRIANGLE_STRIP};
+-      return true;
+-   default:
+-      return false;
+-   }
+-}
+-
+-#define PT_MAX_VARS 32
+-
+-bool
+-radv_nir_lower_passthrough_gs(nir_shader *nir)
+-{
+-   if (nir->info.stage != MESA_SHADER_GEOMETRY)
+-      return false;
+-
+-   nir_variable *in_vars[PT_MAX_VARS];
+-   unsigned n_vars = 0;
+-   bool overflow = false;
+-
+-   nir_foreach_shader_in_variable (var, nir) {
+-      if (!var->data.passthrough)
+-         continue;
+-      if (n_vars < PT_MAX_VARS)
+-         in_vars[n_vars++] = var;
+-      else
+-         overflow = true;
+-   }
+-
+-   if (!n_vars)
+-      return false;
+-
+-   /* Refuse rather than silently drop varyings. */
+-   if (overflow) {
+-      fprintf(stderr, "radv: VK_NV_geometry_shader_passthrough - more than %d passthrough inputs; "
+-                      "not lowering.\n",
+-              PT_MAX_VARS);
+-      return false;
+-   }
+-
+-   struct pt_prim prim;
+-   if (!passthrough_prim_info(nir->info.gs.input_primitive, &prim))
+-      return false;
+-
+-   nir_function_impl *impl = nir_shader_get_entrypoint(nir);
+-   nir_builder b = nir_builder_at(nir_after_impl(impl));
+-
+-   /* One output per passthrough input. A GS input is arrayed by vertex, so the output is the element
+-    * type. */
+-   nir_variable *out_vars[PT_MAX_VARS];
+-   for (unsigned i = 0; i < n_vars; i++) {
+-      nir_variable *in = in_vars[i];
+-      const struct glsl_type *out_type;
+-
+-      /* Passthrough inputs may be declared non-arrayed; re-type them into arrays, since the
+-       * synthesised GS reads each vertex. Don't detect this with glsl_get_array_element(): it
+-       * returns FLOAT for a vec4. */
+-      if (glsl_type_is_array(in->type)) {
+-         out_type = glsl_get_array_element(in->type);
+-      } else {
+-         out_type = in->type;
+-         in->type = glsl_array_type(in->type, nir->info.gs.vertices_in, 0);
+-      }
+-
+-      nir_variable *out = nir_variable_create(nir, nir_var_shader_out, out_type, in->name);
+-      out->data.location = in->data.location;
+-      out->data.location_frac = in->data.location_frac;
+-      out->data.interpolation = in->data.interpolation;
+-      out->data.driver_location = 0;
+-      out_vars[i] = out;
+-
+-      nir->info.outputs_written |= BITFIELD64_BIT(in->data.location);
+-   }
+-
+-   /* Fully unrolled: 1..3 vertices, and adjacency indices (0,2,4) need the table anyway. */
+-   for (unsigned v = 0; v < prim.count; v++) {
+-      for (unsigned i = 0; i < n_vars; i++) {
+-         nir_deref_instr *in_arr = nir_build_deref_var(&b, in_vars[i]);
+-         nir_deref_instr *in_elem = nir_build_deref_array_imm(&b, in_arr, prim.idx[v]);
+-         nir_deref_instr *out_deref = nir_build_deref_var(&b, out_vars[i]);
+-         nir_copy_deref(&b, out_deref, in_elem);
+-      }
+-      nir_emit_vertex(&b, .stream_id = 0);
+-   }
+-   nir_end_primitive(&b, .stream_id = 0);
+-
+-   nir->info.gs.vertices_out = prim.count;
+-   nir->info.gs.output_primitive = prim.out_prim;
+-   if (nir->info.gs.invocations == 0)
+-      nir->info.gs.invocations = 1;
+-   nir->info.gs.active_stream_mask |= 1;
+-
+-   /* Instructions and variables were added, so no metadata survives. */
+-   return nir_progress(true, impl, nir_metadata_none);
+-}
+diff --git a/src/amd/vulkan/nir/radv_nir_lower_viewport_mask.c b/src/amd/vulkan/nir/radv_nir_lower_viewport_mask.c
+deleted file mode 100644
+index 244efc7..0000000
+--- a/src/amd/vulkan/nir/radv_nir_lower_viewport_mask.c
++++ /dev/null
+@@ -1,126 +0,0 @@
+-/*
+- * VK_NV_viewport_array2: lower gl_ViewportMask[] to gl_ViewportIndex.
+- *
+- * Copyright 2026 JimVulkan
+- * SPDX-License-Identifier: MIT
+- *
+- * Writing ViewportIndex/Layer from vertex and tessellation stages already works in RADV. This pass
+- * handles ViewportMaskNV, which AMD does not consume (the output was silently dropped). Maxwell
+- * recompilers emit it even for a single viewport, so single-bit masks are the common case.
+- *
+- *   one bit  -> exact: gl_ViewportIndex = find_lsb(mask), constant or dynamic
+- *   mask 0   -> should draw nothing; not handled
+- *   2+ bits  -> should broadcast; needs primitive amplification, not implemented. Renders to the
+- *               lowest set viewport, with a one-shot warning when provable statically.
+- */
+-
+-#include "nir.h"
+-#include "nir_builder.h"
+-#include "radv_nir.h"
+-
+-struct lower_state {
+-   nir_variable *viewport; /* gl_ViewportIndex output; created on demand */
+-   bool multi_bit_seen;    /* a provably >1-bit constant mask was lowered approximately */
+-   bool progress;
+-};
+-
+-static nir_variable *
+-get_viewport_output(nir_shader *nir, struct lower_state *s)
+-{
+-   if (s->viewport)
+-      return s->viewport;
+-
+-   /* Writing both gl_ViewportIndex and gl_ViewportMask is ill-formed; reuse an existing index
+-    * variable (the last store wins). */
+-   s->viewport = nir_find_variable_with_location(nir, nir_var_shader_out, VARYING_SLOT_VIEWPORT);
+-   if (!s->viewport) {
+-      s->viewport = nir_variable_create(nir, nir_var_shader_out, glsl_int_type(), "gl_ViewportIndex");
+-      s->viewport->data.location = VARYING_SLOT_VIEWPORT;
+-      s->viewport->data.interpolation = INTERP_MODE_FLAT;
+-   }
+-   return s->viewport;
+-}
+-
+-static bool
+-deref_is_viewport_mask(nir_deref_instr *deref)
+-{
+-   nir_variable *var = nir_deref_instr_get_variable(deref);
+-   return var && var->data.mode == nir_var_shader_out && var->data.location == VARYING_SLOT_VIEWPORT_MASK;
+-}
+-
+-/* gl_ViewportMask is sized ceil(maxViewports/32); with 16 viewports only element 0 matters. Other
+- * elements are skipped explicitly rather than folded into element 0. */
+-static bool
+-mask_element_is_zero(nir_deref_instr *deref)
+-{
+-   if (deref->deref_type != nir_deref_type_array)
+-      return true; /* scalar/whole-variable store */
+-
+-   if (!nir_src_is_const(deref->arr.index))
+-      return false;
+-
+-   return nir_src_as_uint(deref->arr.index) == 0;
+-}
+-
+-static bool
+-lower_instr(nir_builder *b, nir_intrinsic_instr *intr, void *data)
+-{
+-   struct lower_state *s = data;
+-
+-   if (intr->intrinsic != nir_intrinsic_store_deref)
+-      return false;
+-
+-   nir_deref_instr *deref = nir_src_as_deref(intr->src[0]);
+-   if (!deref || !deref_is_viewport_mask(deref))
+-      return false;
+-
+-   if (!mask_element_is_zero(deref))
+-      return false;
+-
+-   nir_def *mask = intr->src[1].ssa;
+-
+-   /* Static check, only to warn about the multi-bit approximation. */
+-   if (nir_src_is_const(intr->src[1])) {
+-      uint64_t v = nir_src_as_uint(intr->src[1]);
+-      if (util_bitcount64(v) > 1)
+-         s->multi_bit_seen = true;
+-   }
+-
+-   b->cursor = nir_before_instr(&intr->instr);
+-
+-   /* find_lsb(mask): exact for single-bit masks, lowest viewport otherwise; -1 for 0. */
+-   nir_def *index = nir_find_lsb(b, mask);
+-
+-   nir_store_var(b, get_viewport_output(b->shader, s), index, 0x1);
+-
+-   nir_instr_remove(&intr->instr);
+-   s->progress = true;
+-   return true;
+-}
+-
+-bool
+-radv_nir_lower_viewport_mask(nir_shader *nir, bool *multi_bit)
+-{
+-   if (multi_bit)
+-      *multi_bit = false;
+-
+-   if (!(nir->info.outputs_written & VARYING_BIT_VIEWPORT_MASK))
+-      return false;
+-
+-   struct lower_state s = {0};
+-
+-   nir_shader_intrinsics_pass(nir, lower_instr, nir_metadata_control_flow, &s);
+-
+-   if (!s.progress)
+-      return false;
+-
+-   /* Update outputs_written: skip_viewport_state_culling keys on VARYING_BIT_VIEWPORT_MASK and the
+-    * export path on VARYING_BIT_VIEWPORT. */
+-   nir->info.outputs_written &= ~VARYING_BIT_VIEWPORT_MASK;
+-   nir->info.outputs_written |= VARYING_BIT_VIEWPORT;
+-
+-   if (multi_bit)
+-      *multi_bit = s.multi_bit_seen;
+-
+-   return true;
+-}
+diff --git a/src/amd/vulkan/nir/radv_nir_lower_viewport_swizzle.c b/src/amd/vulkan/nir/radv_nir_lower_viewport_swizzle.c
+deleted file mode 100644
+index 198ca77..0000000
+--- a/src/amd/vulkan/nir/radv_nir_lower_viewport_swizzle.c
++++ /dev/null
+@@ -1,219 +0,0 @@
+-/*
+- * Copyright 2026 JimVulkan
+- *
+- * SPDX-License-Identifier: MIT
+- */
+-
+-/*
+- * VK_NV_viewport_swizzle for AMD hardware.
+- *
+- * The clip coordinate components are swapped/negated per viewport before clipping. AMD's PA has no
+- * such block, so every gl_Position store in the last VGT stage is rewritten; clipping, culling and
+- * the viewport transform see the result. Clip/cull distances are unaffected, per the spec.
+- *
+- * Per-viewport swizzles use the gl_ViewportIndex store when it dominates the position store, else
+- * viewport 0's swizzle; the pass reports that case through *incomplete.
+- */
+-
+-#include <string.h>
+-#include "nir.h"
+-#include "nir_builder.h"
+-#include "radv_nir.h"
+-
+-/* VkViewportCoordinateSwizzleNV: value >> 1 selects x/y/z/w, value & 1 negates. */
+-#define SWIZZLE_CHAN(v)   ((v) >> 1)
+-#define SWIZZLE_NEGATE(v) ((v) & 1)
+-
+-static bool
+-swizzle_is_identity(const uint8_t sw[4])
+-{
+-   return sw[0] == 0 && sw[1] == 2 && sw[2] == 4 && sw[3] == 6;
+-}
+-
+-bool
+-radv_nir_viewport_swizzle_is_identity(const uint8_t (*swizzles)[4], unsigned count)
+-{
+-   for (unsigned i = 0; i < count; i++) {
+-      if (!swizzle_is_identity(swizzles[i]))
+-         return false;
+-   }
+-   return true;
+-}
+-
+-static bool
+-swizzles_are_uniform(const uint8_t (*swizzles)[4], unsigned count)
+-{
+-   for (unsigned i = 1; i < count; i++) {
+-      if (memcmp(swizzles[i], swizzles[0], 4))
+-         return false;
+-   }
+-   return true;
+-}
+-
+-static nir_def *
+-apply_swizzle(nir_builder *b, nir_def *pos, const uint8_t sw[4])
+-{
+-   nir_def *comps[4];
+-
+-   for (unsigned i = 0; i < 4; i++) {
+-      nir_def *c = nir_channel(b, pos, SWIZZLE_CHAN(sw[i]));
+-      comps[i] = SWIZZLE_NEGATE(sw[i]) ? nir_fneg(b, c) : c;
+-   }
+-
+-   return nir_vec(b, comps, 4);
+-}
+-
+-static bool
+-is_output_store(const nir_intrinsic_instr *intr, gl_varying_slot slot)
+-{
+-   if (intr->intrinsic != nir_intrinsic_store_deref)
+-      return false;
+-
+-   const nir_variable *var = nir_intrinsic_get_var((nir_intrinsic_instr *)intr, 0);
+-   return var && var->data.mode == nir_var_shader_out && var->data.location == slot;
+-}
+-
+-/* True if the value stored by `def_instr` is usable at `use_instr`. Requires
+- * dominance metadata and instruction indices to be up to date.
+- */
+-static bool
+-store_dominates(const nir_instr *def_instr, const nir_instr *use_instr)
+-{
+-   if (def_instr->block == use_instr->block)
+-      return def_instr->index < use_instr->index;
+-
+-   return nir_block_dominates(def_instr->block, use_instr->block);
+-}
+-
+-struct lower_state {
+-   const uint8_t (*swizzles)[4];
+-   unsigned count;
+-   bool uniform;
+-   /* The single store to gl_ViewportIndex, if there is exactly one. */
+-   nir_intrinsic_instr *vp_store;
+-   bool fell_back;
+-};
+-
+-static nir_def *
+-build_swizzled_pos(nir_builder *b, struct lower_state *s, nir_def *pos, nir_instr *pos_store)
+-{
+-   if (s->uniform)
+-      return apply_swizzle(b, pos, s->swizzles[0]);
+-
+-   /* Per-viewport swizzles: select on the viewport index the shader wrote. */
+-   if (s->vp_store && store_dominates(&s->vp_store->instr, pos_store)) {
+-      nir_def *vp_idx = s->vp_store->src[1].ssa;
+-
+-      /* gl_ViewportIndex is a scalar int output; a partial/vector store here
+-       * would mean something unexpected, so be conservative.
+-       */
+-      if (vp_idx->num_components == 1 && vp_idx->bit_size == 32) {
+-         nir_def *acc = apply_swizzle(b, pos, s->swizzles[0]);
+-
+-         for (unsigned i = 1; i < s->count; i++) {
+-            if (!memcmp(s->swizzles[i], s->swizzles[0], 4))
+-               continue;
+-            acc = nir_bcsel(b, nir_ieq_imm(b, vp_idx, i), apply_swizzle(b, pos, s->swizzles[i]), acc);
+-         }
+-
+-         return acc;
+-      }
+-   }
+-
+-   /* No usable viewport index. Viewport 0's swizzle is the best guess. */
+-   s->fell_back = true;
+-   return apply_swizzle(b, pos, s->swizzles[0]);
+-}
+-
+-bool
+-radv_nir_lower_viewport_swizzle(nir_shader *nir, const uint8_t (*swizzles)[4], unsigned count, bool *incomplete)
+-{
+-   if (incomplete)
+-      *incomplete = false;
+-
+-   if (!count || radv_nir_viewport_swizzle_is_identity(swizzles, count))
+-      return false;
+-
+-   /* nir_lower_io can't see through an array deref of a vector, and neither can
+-    * we -- flatten first so every gl_Position store is a whole vec4.
+-    */
+-   NIR_PASS(_, nir, nir_lower_array_deref_of_vec, nir_var_shader_out, NULL,
+-            nir_lower_direct_array_deref_of_vec_load | nir_lower_indirect_array_deref_of_vec_load |
+-               nir_lower_direct_array_deref_of_vec_store | nir_lower_indirect_array_deref_of_vec_store);
+-
+-   nir_function_impl *impl = nir_shader_get_entrypoint(nir);
+-
+-   struct lower_state s = {
+-      .swizzles = swizzles,
+-      .count = count,
+-      .uniform = swizzles_are_uniform(swizzles, count),
+-   };
+-
+-   nir_metadata_require(impl, nir_metadata_dominance);
+-   nir_index_instrs(impl);
+-
+-   /* Locate the viewport index store. More than one and we can't tell which
+-    * value is live at a given position store, so don't guess.
+-    */
+-   if (!s.uniform) {
+-      unsigned num_vp_stores = 0;
+-
+-      nir_foreach_block (block, impl) {
+-         nir_foreach_instr (instr, block) {
+-            if (instr->type != nir_instr_type_intrinsic)
+-               continue;
+-
+-            nir_intrinsic_instr *intr = nir_instr_as_intrinsic(instr);
+-            if (is_output_store(intr, VARYING_SLOT_VIEWPORT)) {
+-               s.vp_store = intr;
+-               num_vp_stores++;
+-            }
+-         }
+-      }
+-
+-      if (num_vp_stores != 1)
+-         s.vp_store = NULL;
+-
+-      /* Mesh shaders write per-primitive outputs into arrays, so a dominating
+-       * store tells us nothing about which primitive this position belongs to.
+-       */
+-      if (nir->info.stage == MESA_SHADER_MESH)
+-         s.vp_store = NULL;
+-   }
+-
+-   nir_builder b = nir_builder_create(impl);
+-   bool progress = false;
+-
+-   nir_foreach_block (block, impl) {
+-      nir_foreach_instr_safe (instr, block) {
+-         if (instr->type != nir_instr_type_intrinsic)
+-            continue;
+-
+-         nir_intrinsic_instr *intr = nir_instr_as_intrinsic(instr);
+-         if (!is_output_store(intr, VARYING_SLOT_POS))
+-            continue;
+-
+-         nir_def *pos = intr->src[1].ssa;
+-         if (pos->num_components != 4) {
+-            /* A partial write leaves components we can't source from. */
+-            s.fell_back = true;
+-            continue;
+-         }
+-
+-         b.cursor = nir_before_instr(instr);
+-         nir_src_rewrite(&intr->src[1], build_swizzled_pos(&b, &s, pos, instr));
+-         progress = true;
+-      }
+-   }
+-
+-   if (incomplete)
+-      *incomplete = s.fell_back;
+-
+-   if (progress) {
+-      nir_progress(true, impl, nir_metadata_control_flow);
+-   } else {
+-      nir_no_progress(impl);
+-   }
+-
+-   return progress;
+-}
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index 943cf7e..8e5dce9 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -666,7 +666,7 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
+    }
+ #endif
+ 
+-   static const char format_abi[] = "quasar-minimal-abi-bcn-diagnostics-v1";
++   static const char format_abi[] = "quasar-owned-raster-abi-v1";
+    _mesa_blake3_update(&ctx, format_abi, sizeof(format_abi));
+ 
+ #if AMD_LLVM_AVAILABLE
+diff --git a/src/amd/vulkan/radv_pipeline_graphics.c b/src/amd/vulkan/radv_pipeline_graphics.c
+index 186f211..c57e922 100644
+--- a/src/amd/vulkan/radv_pipeline_graphics.c
++++ b/src/amd/vulkan/radv_pipeline_graphics.c
+@@ -10,6 +10,7 @@
+ 
+ #include "meta/radv_meta.h"
+ #include "quasar_diagnostics.h"
++#include "quasar_nir_raster.h"
+ #include "nir/nir.h"
+ #include "nir/nir_serialize.h"
+ #include "nir/nir_xfb_info.h"
+@@ -1846,6 +1847,14 @@ radv_generate_graphics_state_key(const struct radv_compiler_info *compiler_info,
+                                   state->rs->rasterizer_discard_enable;
+    }
+ 
++   if (state->vp && !quasar_nir_swizzles_identity(state->vp->swizzles, state->vp->swizzle_count)) {
++      key.vp.swizzle_count = state->vp->swizzle_count;
++      for (unsigned v = 0; v < key.vp.swizzle_count; v++) {
++         for (unsigned c = 0; c < 4; c++)
++            key.vp.swizzles[v][c] = state->vp->swizzles[v][c];
++      }
++   }
++
+    key.dynamic_rasterization_samples = BITSET_TEST(state->dynamic, MESA_VK_DYNAMIC_MS_RASTERIZATION_SAMPLES) ||
+                                        (!!(state->shader_stages & VK_SHADER_STAGE_FRAGMENT_BIT) && !state->ms);
+ 
+@@ -2665,7 +2674,7 @@ radv_graphics_shaders_compile(const struct radv_compiler_info *compiler_info, st
+ 
+       bool multi_bit = false;
+       bool lowered = false;
+-      NIR_PASS(lowered, stages[i].nir, radv_nir_lower_viewport_mask, &multi_bit);
++      NIR_PASS(lowered, stages[i].nir, quasar_nir_resolve_viewport_mask, &multi_bit);
+ 
+       /* Log once per process whether the title uses gl_ViewportMask. */
+       if (lowered) {
+@@ -2701,7 +2710,7 @@ radv_graphics_shaders_compile(const struct radv_compiler_info *compiler_info, st
+             continue;
+ 
+          bool incomplete = false;
+-         NIR_PASS(_, stages[i].nir, radv_nir_lower_viewport_swizzle, gfx_state->vp.swizzles,
++         NIR_PASS(_, stages[i].nir, quasar_nir_apply_viewport_swizzles, gfx_state->vp.swizzles,
+                   gfx_state->vp.swizzle_count, &incomplete);
+ 
+          if (incomplete) {
+diff --git a/src/amd/vulkan/radv_shader.c b/src/amd/vulkan/radv_shader.c
+index f08aba9..551cb2e 100644
+--- a/src/amd/vulkan/radv_shader.c
++++ b/src/amd/vulkan/radv_shader.c
+@@ -11,6 +11,7 @@
+ #include "radv_shader.h"
+ #include "radv_magellan_compile.h"
+ #include "quasar_diagnostics.h"
++#include "quasar_nir_raster.h"
+ #include "meta/radv_meta.h"
+ #include "nir/nir.h"
+ #include "nir/nir_builder.h"
+@@ -660,7 +661,7 @@ radv_shader_spirv_to_nir(const struct radv_compiler_info *compiler_info, struct
+        * nir_split_per_member_structs carries the passthrough bit down to the members. */
+       if (nir->info.stage == MESA_SHADER_GEOMETRY) {
+          bool pt = false;
+-         NIR_PASS(pt, nir, radv_nir_lower_passthrough_gs);
++         NIR_PASS(pt, nir, quasar_nir_expand_passthrough);
+          if (pt) {
+             static bool announced = false;
+             if (!announced) {

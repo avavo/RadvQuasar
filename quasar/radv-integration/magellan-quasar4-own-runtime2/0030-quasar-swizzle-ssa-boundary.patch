@@ -1,0 +1,34 @@
+diff --git a/src/amd/vulkan/radv_pipeline_graphics.c b/src/amd/vulkan/radv_pipeline_graphics.c
+index bcc1eec..5e99cb8 100644
+--- a/src/amd/vulkan/radv_pipeline_graphics.c
++++ b/src/amd/vulkan/radv_pipeline_graphics.c
+@@ -1,9 +1,9 @@
+ /*
+- * Copyright Â© 2016 Red Hat.
+- * Copyright Â© 2016 Bas Nieuwenhuizen
++ * Copyright Ã‚Â© 2016 Red Hat.
++ * Copyright Ã‚Â© 2016 Bas Nieuwenhuizen
+  *
+  * based in part on anv driver which is:
+- * Copyright Â© 2015 Intel Corporation
++ * Copyright Ã‚Â© 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -2707,8 +2707,15 @@ radv_graphics_shaders_compile(const struct radv_compiler_info *compiler_info, st
+             continue;
+ 
+          bool incomplete = false;
+-         NIR_PASS(_, stages[i].nir, quasar_nir_apply_viewport_swizzles, quasar_swizzles,
++         bool transformed = false;
++         NIR_PASS(transformed, stages[i].nir, quasar_nir_apply_viewport_swizzles, quasar_swizzles,
+                   gfx_state->viewport_transform.count, &incomplete);
++         if (transformed) {
++            NIR_PASS(_, stages[i].nir, nir_lower_global_vars_to_local);
++            NIR_PASS(_, stages[i].nir, nir_split_var_copies);
++            NIR_PASS(_, stages[i].nir, nir_lower_var_copies);
++            NIR_PASS(_, stages[i].nir, nir_lower_vars_to_ssa);
++         }
+ 
+          if (incomplete) {
+             static bool warned = false;

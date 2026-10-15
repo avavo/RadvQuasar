@@ -1,0 +1,18 @@
+{
+  "scene": "msaa_shading_4x",
+  "status": "PASS",
+  "reason": "Exact resolved and per-sample bytes",
+  "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+  "buffers": 2,
+  "_publication": {
+    "derivative": true,
+    "original_local_name": "msaa_shading_4x.json",
+    "original_sha256": "33c5a30645101a5c2b4110da9fb7ec576316d4896e5f19f8e34574ea49166a13",
+    "hashes_in_report": "References retain hashes of original local artifacts unless explicitly marked derivative.",
+    "sanitization": [
+      "Device identifiers redacted",
+      "Machine paths replaced by placeholders",
+      "GPU info strings reduced to fault counters where applicable"
+    ]
+  }
+}

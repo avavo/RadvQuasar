@@ -1,6 +1,6 @@
 # RADV integration overlay
 
-**Current delivery, 2026-10-14:** [Quasar 4 Paridade](magellan-quasar4-parity/README.md), a pinned 23-patch series on the same Mesa base. The sections below describe earlier overlays and their dated results. Apply one complete profile; do not combine the historical numbered series with the Parity manifest.
+**Current delivery, 2026-10-14:** [Quasar v0.3.1 — residual review](magellan-quasar4-own-residual/README.md), a pinned 36-patch series with 65 external Quasar inputs on the same Mesa base. The ZIP was transferred to the SM-S926B Download folder with matching hashes. [Delivery record](../../docs/history/quasar-v031-delivery-20261014.md). The sections below describe earlier overlays and their dated results. Apply one complete profile; do not combine historical series with the current manifest.
 
 The current integration target is the official Mesa main snapshot
 `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`, whose `VERSION` is
@@ -82,7 +82,7 @@ viewport path, a 9-dword-per-MRT `CB_COLOR0_*` emission path, two Xclipse-940
 existed only in a source tree left in a local temp cache
 (`%TEMP%/quasar-external-refs/mesa263-patch-verify-01`) from an earlier
 session and were never committed. Recovered and merged back in; see
-[`mesa-26.3-devel/recovered-20260922/`](mesa-26.3-devel/recovered-20260922/)
+`mesa-26.3-devel/recovered-20260922/` (local recovery snapshot, outside Git)
 for the diff against what was tracked, and
 [`../docs/graphics-evidence.md`](../docs/graphics-evidence.md) §0i for the
 full account. A binary is not reproducible from a repository that does not

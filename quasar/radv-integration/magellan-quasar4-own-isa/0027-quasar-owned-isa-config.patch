@@ -1,0 +1,399 @@
+diff --git a/src/amd/compiler/aco_insert_waitcnt.cpp b/src/amd/compiler/aco_insert_waitcnt.cpp
+index 4896a2d..00ee3d1 100644
+--- a/src/amd/compiler/aco_insert_waitcnt.cpp
++++ b/src/amd/compiler/aco_insert_waitcnt.cpp
+@@ -1,5 +1,5 @@
+ /*
+- * Copyright © 2018 Valve Corporation
++ * Copyright Â© 2018 Valve Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -946,7 +946,7 @@ deallocate_vgprs(wait_ctx& ctx, std::vector<aco_ptr<Instruction>>& instructions)
+       return;
+ 
+    
+-   if (ctx.program->gfx10_sendmsg)
++   if (ctx.program->dev.isa_contract & QUASAR_ISA_LEGACY_MESSAGE)
+       return;
+ 
+    /* New waves are likely not vgpr limited. */
+diff --git a/src/amd/compiler/aco_interface.cpp b/src/amd/compiler/aco_interface.cpp
+index acaa0d5..af4d448 100644
+--- a/src/amd/compiler/aco_interface.cpp
++++ b/src/amd/compiler/aco_interface.cpp
+@@ -1,5 +1,5 @@
+ /*
+- * Copyright © 2018 Google
++ * Copyright Â© 2018 Google
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -165,13 +165,13 @@ aco_postprocess_shader(const struct aco_compiler_options* options,
+ 
+    insert_waitcnt(program.get());
+    insert_NOPs(program.get());
+-   if (program->gfx_level >= GFX11 && !program->dev.no_delay_alu)
++   if (program->dev.isa_contract & QUASAR_ISA_DELAY_HINT)
+       insert_delay_alu(program.get());
+ 
+    if (program->gfx_level >= GFX10)
+       form_hard_clauses(program.get());
+ 
+-   if (program->gfx_level >= GFX11 && !program->dev.no_delay_alu)
++   if (program->dev.isa_contract & QUASAR_ISA_DELAY_HINT)
+       combine_delay_alu(program.get());
+ 
+    if (program->collect_statistics || (debug_flags & DEBUG_PERF_INFO))
+diff --git a/src/amd/compiler/aco_ir.cpp b/src/amd/compiler/aco_ir.cpp
+index 2a7e2aa..3bd82ca 100644
+--- a/src/amd/compiler/aco_ir.cpp
++++ b/src/amd/compiler/aco_ir.cpp
+@@ -1,5 +1,5 @@
+ /*
+- * Copyright © 2020 Valve Corporation
++ * Copyright Â© 2020 Valve Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -74,7 +74,7 @@ init_program(Program* program, Stage stage, const struct aco_shader_info* info,
+    program->gfx10_export_encoding =
+       options->gfx_level >= GFX11 && options->family == CHIP_VANGOGH;
+    program->gfx10_4_fmask = program->gfx10_export_encoding; 
+-   program->gfx10_sendmsg = program->gfx10_export_encoding; 
++
+    program->wave_size = info->wave_size;
+    program->lane_mask = program->wave_size == 32 ? s1 : s2;
+    program->preserve_s2 = info->vs.preserve_s2;
+@@ -127,8 +127,8 @@ init_program(Program* program, Stage stage, const struct aco_shader_info* info,
+    program->dev.has_mad32 = options->compiler_info->has_mad32;
+ 
+    program->dev.has_desc_resource_level = options->compiler_info->has_desc_resource_level;
+-   program->dev.has_vopd = options->has_vopd;
+-   program->dev.no_delay_alu = options->no_delay_alu;
++   program->dev.isa_contract = quasar_isa_resolve(options->isa_contract, program->gfx_level >= GFX11,
++                                                  program->gfx10_export_encoding);
+    program->dev.xclipse_fp16_unpacked_export = options->xclipse_fp16_unpacked_export;
+ 
+    if (program->gfx_level >= GFX12) {
+diff --git a/src/amd/compiler/aco_ir.h b/src/amd/compiler/aco_ir.h
+index 8445a52..52fc658 100644
+--- a/src/amd/compiler/aco_ir.h
++++ b/src/amd/compiler/aco_ir.h
+@@ -1,5 +1,6 @@
++#include "quasar_isa_policy.h"
+ /*
+- * Copyright © 2018 Valve Corporation
++ * Copyright Â© 2018 Valve Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -2308,8 +2309,7 @@ struct DeviceInfo {
+    bool has_point_sample_accel = false;
+    bool has_gfx6_mrt_export_bug = false;
+    bool has_desc_resource_level = false;
+-   bool has_vopd = false;
+-   bool no_delay_alu = false;
++   uint32_t isa_contract = 0;
+    bool xclipse_fp16_unpacked_export = false;
+ 
+    int32_t scratch_global_offset_min;
+@@ -2354,7 +2354,7 @@ public:
+    
+    bool gfx10_4_fmask = false;
+    
+-   bool gfx10_sendmsg = false;
++
+    bool is_prolog = false;
+    bool is_epilog = false;
+ 
+diff --git a/src/amd/compiler/aco_scheduler_ilp.cpp b/src/amd/compiler/aco_scheduler_ilp.cpp
+index 83afd32..4744213 100644
+--- a/src/amd/compiler/aco_scheduler_ilp.cpp
++++ b/src/amd/compiler/aco_scheduler_ilp.cpp
+@@ -1035,7 +1035,7 @@ schedule_ilp(Program* program)
+ void
+ schedule_vopd(Program* program)
+ {
+-   if (program->gfx_level < GFX11 || !program->dev.has_vopd || program->wave_size != 32)
++   if (!quasar_isa_pairing_allowed(program->dev.isa_contract, program->wave_size))
+       return;
+ 
+    SchedILPContext ctx = {program};
+diff --git a/src/amd/compiler/aco_shader_info.h b/src/amd/compiler/aco_shader_info.h
+index 6899ee5..f14192d 100644
+--- a/src/amd/compiler/aco_shader_info.h
++++ b/src/amd/compiler/aco_shader_info.h
+@@ -1,9 +1,10 @@
++#include "quasar_isa_policy.h"
+ /*
+- * Copyright © 2016 Red Hat.
+- * Copyright © 2016 Bas Nieuwenhuizen
++ * Copyright Â© 2016 Red Hat.
++ * Copyright Â© 2016 Bas Nieuwenhuizen
+  *
+  * based in part on anv driver which is:
+- * Copyright © 2015 Intel Corporation
++ * Copyright Â© 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -161,9 +162,9 @@ struct aco_compiler_options {
+    
+    enum amd_gfx_level gfx_level;
+    /* Dual-issue VALU (v_dual_*): RDNA3 hardware only; an RDNA2 core decoding GFX11 faults on it. */
+-   bool has_vopd;
++   uint32_t isa_contract;
+    /* Do not emit s_delay_alu: an RDNA3 hardware feature. The vendor compiler emits none here. */
+-   bool no_delay_alu;
++
+    /* Xclipse 940 (P7.0): FP16_ABGR colour targets are exported like the vendor compiler does,
+     * four unpacked f32 channels with EXP bit 23 set, while SPI_SHADER_COL_FORMAT keeps saying
+     * FP16_ABGR. A packed export only has its first VGPR read on this chip, and a 32_ABGR export
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+index 779e200..e8baaef 100644
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -1,9 +1,10 @@
++#include "quasar_options.h"
+ /*
+- * Copyright © 2016 Red Hat.
+- * Copyright © 2016 Bas Nieuwenhuizen
++ * Copyright Â© 2016 Red Hat.
++ * Copyright Â© 2016 Bas Nieuwenhuizen
+  *
+  * based in part on anv driver which is:
+- * Copyright © 2015 Intel Corporation
++ * Copyright Â© 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -3644,55 +3645,19 @@ radv_emit_hw_ls(struct radv_cmd_buffer *cmd_buffer, const struct radv_shader *sh
+ static int
+ radv_xclipse_stages_at(void)
+ {
+-   static int cached = -1;
+-   if (cached < 0) {
+-      int n = 0;
+-      const char *e = getenv("RADV_XCLIPSE_STAGES_AT");
+-      if (e && e[0]) {
+-         n = (int)strtol(e, NULL, 0);
+-      }
+-#if DETECT_OS_ANDROID
+-      else {
+-         char v[PROP_VALUE_MAX] = {0};
+-         if (__system_property_get("debug.radv_xclipse_stages_at", v) > 0 && v[0])
+-            n = (int)strtol(v, NULL, 0);
+-      }
+-#endif
+-      if (n < 0 || n > 0x7fff)
+-         n = 0;
+-      cached = n;
+-      QUASAR_TRACE("[XCLIPSE] stages_at = 0x%x%s", cached, cached ? "" : " (off, upstream)");
+-   }
+-   return cached;
++   int offset = quasar_cached_integer("RADV_XCLIPSE_STAGES_AT", "debug.radv_xclipse_stages_at", 0, 0);
++   return offset >= 0 && offset <= 0x7fff ? offset : 0;
+ }
+ 
+ 
++
+ static int
+ radv_xclipse_ngg_reuse_depth(void)
+ {
+-   static int cached = -2;
+-   if (cached == -2) {
+-      int n = -1;
+-      const char *e = getenv("RADV_XCLIPSE_NGGREUSE");
+-      if (e && e[0]) {
+-         n = atoi(e);
+-      }
+-#if DETECT_OS_ANDROID
+-      else {
+-         char v[PROP_VALUE_MAX] = {0};
+-         if (__system_property_get("debug.radv_xclipse_nggreuse", v) > 0 && v[0])
+-            n = atoi(v);
+-      }
+-#endif
+-      if (n > 255)
+-         n = 255; /* VERTEX_REUSE_DEPTH is bits [9:2] */
+-      cached = n;
+-      QUASAR_TRACE("[XCLIPSE] ngg_reuse_depth = %d%s", cached,
+-                cached < 0 ? " (upstream: register never written)" : "");
+-   }
+-   return cached;
++   return MIN2(quasar_cached_integer("RADV_XCLIPSE_NGGREUSE", "debug.radv_xclipse_nggreuse", 10, -1), 255);
+ }
+ 
++
+ static void
+ radv_emit_hw_ngg(struct radv_cmd_buffer *cmd_buffer, const struct radv_shader *es, const struct radv_shader *shader)
+ {
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index 9b80c28..da8b358 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -1,10 +1,10 @@
+ #include "quasar_options.h"
+ /*
+- * Copyright Â© 2016 Red Hat.
+- * Copyright Â© 2016 Bas Nieuwenhuizen
++ * Copyright Ãƒâ€šÃ‚Â© 2016 Red Hat.
++ * Copyright Ãƒâ€šÃ‚Â© 2016 Bas Nieuwenhuizen
+  *
+  * based in part on anv driver which is:
+- * Copyright Â© 2015 Intel Corporation
++ * Copyright Ãƒâ€šÃ‚Â© 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -667,7 +667,7 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
+    }
+ #endif
+ 
+-   static const char format_abi[] = "quasar-owned-raster-abi-v1";
++   static const char format_abi[] = "quasar-owned-isa-abi-v2";
+    _mesa_blake3_update(&ctx, format_abi, sizeof(format_abi));
+ 
+ #if AMD_LLVM_AVAILABLE
+@@ -804,30 +804,11 @@ radv_get_vram_size(struct radv_physical_device *pdev)
+ static bool
+ radv_xclipse_pal_heaps(const struct radv_physical_device *pdev)
+ {
+-   if (pdev->info.pci_id != 0x73a0)
+-      return false;
+-
+-   const char *src = "default";
+-   int v = 0;
+-   const char *e = getenv("RADV_XCLIPSE_PAL_HEAPS");
+-   if (e) {
+-      v = atoi(e);
+-      src = "env";
+-   }
+-#ifdef __ANDROID__
+-   else {
+-      char pbuf[PROP_VALUE_MAX] = {0};
+-      if (__system_property_get("debug.radv_xclipse_pal_heaps", pbuf) > 0 && pbuf[0]) {
+-         v = atoi(pbuf);
+-         src = "prop";
+-      }
+-   }
+-   QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_ARM", "[ARM] pal_heaps=%d (%s) -- %s", v, src,
+-                       v ? "8192MB heap + synthesized 64MB heap, like PAL" : "single heap (v193 layout)");
+-#endif
+-   return v != 0;
++   return pdev->info.pci_id == 0x73a0 &&
++          quasar_cached_integer("RADV_XCLIPSE_PAL_HEAPS", "debug.radv_xclipse_pal_heaps", 10, 0) != 0;
+ }
+ 
++
+ static void
+ radv_physical_device_init_mem_types(struct radv_physical_device *pdev)
+ {
+diff --git a/src/amd/vulkan/radv_queue.c b/src/amd/vulkan/radv_queue.c
+index 897d5f0..e40682b 100644
+--- a/src/amd/vulkan/radv_queue.c
++++ b/src/amd/vulkan/radv_queue.c
+@@ -1,9 +1,10 @@
++#include "quasar_options.h"
+ /*
+- * Copyright © 2016 Red Hat.
+- * Copyright © 2016 Bas Nieuwenhuizen
++ * Copyright Â© 2016 Red Hat.
++ * Copyright Â© 2016 Bas Nieuwenhuizen
+  *
+  * based in part on anv driver which is:
+- * Copyright © 2015 Intel Corporation
++ * Copyright Â© 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -649,31 +650,11 @@ radv_emit_ge_rings(struct radv_device *device, struct radv_cmd_stream *cs, struc
+ static int
+ radv_xclipse_ctxinit_mode(const struct radv_physical_device *pdev)
+ {
+-   static int cached = -1;
+-   if (cached < 0) {
+-      int want = -1;
+-      const char *e = getenv("RADV_XCLIPSE_CTXINIT");
+-      if (e && e[0])
+-         want = atoi(e);
+-#ifdef __ANDROID__
+-      if (want < 0) {
+-         char v[PROP_VALUE_MAX] = {0};
+-         if (__system_property_get("debug.radv_xclipse_ctxinit", v) > 0 && v[0])
+-            want = atoi(v);
+-      }
+-#endif
+-      
+-      cached = want >= 0 ? want
+-               : (pdev->info.xclipse_model == AC_XCLIPSE_940)
+-                  ? 1
+-                  : 0;
+-      QUASAR_TRACE("[XCLIPSE] ctx_init=%d (model=%d, %u/%u regs)", cached,
+-                pdev->info.xclipse_model, (unsigned)ARRAY_SIZE(radv_xclipse_ctx_init_940),
+-                (unsigned)ARRAY_SIZE(radv_xclipse_ctx_init_940));
+-   }
+-   return cached;
++   int selected = quasar_cached_integer("RADV_XCLIPSE_CTXINIT", "debug.radv_xclipse_ctxinit", 10, -1);
++   return selected >= 0 ? selected : pdev->info.xclipse_model == AC_XCLIPSE_940;
+ }
+ 
++
+ static bool
+ radv_xclipse_needs_ctx_init(const struct radv_physical_device *pdev)
+ {
+@@ -684,22 +665,10 @@ radv_xclipse_needs_ctx_init(const struct radv_physical_device *pdev)
+ static bool
+ radv_xclipse_cb_gl2(void)
+ {
+-   static int cached = -1;
+-   if (cached < 0) {
+-      const char *e = getenv("RADV_XCLIPSE_CBGL2");
+-      cached = (e && e[0]) ? (atoi(e) != 0) : 0;
+-#ifdef __ANDROID__
+-      if (!e || !e[0]) {
+-         char v[PROP_VALUE_MAX] = {0};
+-         if (__system_property_get("debug.radv_xclipse_cbgl2", v) > 0 && v[0])
+-            cached = atoi(v) != 0;
+-      }
+-#endif
+-      QUASAR_TRACE("[XCLIPSE] cache_cb_gl2=%d", cached);
+-   }
+-   return cached == 1;
++   return quasar_cached_integer("RADV_XCLIPSE_CBGL2", "debug.radv_xclipse_cbgl2", 10, 0) != 0;
+ }
+ 
++
+ static void
+ radv_emit_compute(struct radv_device *device, struct radv_cmd_stream *cs, bool is_compute_queue)
+ {
+diff --git a/src/amd/vulkan/radv_shader.c b/src/amd/vulkan/radv_shader.c
+index 551cb2e..62eee0e 100644
+--- a/src/amd/vulkan/radv_shader.c
++++ b/src/amd/vulkan/radv_shader.c
+@@ -1,9 +1,9 @@
+ /*
+- * Copyright © 2016 Red Hat.
+- * Copyright © 2016 Bas Nieuwenhuizen
++ * Copyright Â© 2016 Red Hat.
++ * Copyright Â© 2016 Bas Nieuwenhuizen
+  *
+  * based in part on anv driver which is:
+- * Copyright © 2015 Intel Corporation
++ * Copyright Â© 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -3601,8 +3601,9 @@ radv_aco_fill_compiler_options(struct aco_compiler_options *aco_info, const stru
+     * features (dual-issue VALU) stay off. */
+    if (compiler_info->hw.gfx11_isa)
+       aco_info->gfx_level = GFX11;
+-   aco_info->has_vopd = aco_info->gfx_level >= GFX11 && !compiler_info->hw.gfx11_isa;
+-   aco_info->no_delay_alu = compiler_info->hw.gfx11_isa && !radv_xclipse_delay_alu();
++   aco_info->isa_contract = quasar_isa_policy(aco_info->gfx_level >= GFX11,
++                                               compiler_info->hw.gfx11_isa,
++                                               radv_xclipse_delay_alu());
+    /* P7.0, see radv_xclipse_color32_mode() in radv_pipeline_graphics.c. */
+    aco_info->xclipse_fp16_unpacked_export = compiler_info->hw.xclipse940 && radv_xclipse_color32_mode() == 3;
+ }

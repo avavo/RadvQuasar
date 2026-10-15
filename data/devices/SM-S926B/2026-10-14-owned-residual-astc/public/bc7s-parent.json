@@ -1,0 +1,52 @@
+{
+  "utc": "2026-10-14T23:44:28.175539+00:00",
+  "exit_code": 1,
+  "driver_sha256": "92d6931ae19213cbbda8fa12a335c4f60ccdcab016223452b55eea2b0f940167",
+  "source_profile_sha256": null,
+  "probe_sha256": "86b727629e4ae9f0b342a8d0b89ca8bd1d4e56a5b210275e5794f01b1275028b",
+  "command": [
+    "./vk-bcn-pattern-probe",
+    "<APP_FILES>/quasar-lab/own-residual-20261014/parent.quasar.so",
+    "<APP_FILES>/quasar-lab/own-residual-20261014",
+    "bc7s",
+    "tight"
+  ],
+  "environment": {
+    "LD_LIBRARY_PATH": "<APP_FILES>/imagefs/usr/lib:/system/lib64",
+    "LD_PRELOAD": "/system/lib64/libcrypto.so",
+    "RADV_XCLIPSE_ADPF": "0",
+    "QUASAR_LOG": "0",
+    "MESA_SHADER_CACHE_DISABLE": "true",
+    "RADV_XCLIPSE_BC_TRANSCODE_ASTC": "1",
+    "RADV_XCLIPSE_BC7_ASTC": "1",
+    "TMPDIR": "<APP_FILES>/quasar-lab/own-residual-20261014/astc-final/bc7s/parent"
+  },
+  "counters_before": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_stable": true,
+  "_publication": {
+    "derivative": true,
+    "original_local_name": "bc7s-parent.json",
+    "original_sha256": "9e01f230a499c3daaba603b4d170c2357067585dc3a65b8d0f2eba9db973c59e",
+    "hashes_in_report": "References retain hashes of original local artifacts unless explicitly marked derivative.",
+    "sanitization": [
+      "Device identifiers redacted",
+      "Machine paths replaced by placeholders",
+      "GPU info strings reduced to fault counters where applicable"
+    ]
+  }
+}

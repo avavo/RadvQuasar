@@ -1,0 +1,51 @@
+{
+  "policy": "Separate public derivatives; raw logs, readbacks and rebuilt binaries remain local.",
+  "session": "data/devices/SM-S926B/2026-10-14-owned-residual-astc",
+  "entries": [
+    {
+      "path": "bc4-owned.json",
+      "original_sha256": "58f1063646c31fed14596c6467e875067bbe60fe6ae47f013fc45c63cbf76f70",
+      "derivative_sha256": "c0f9363734dba7aae800301c70d228a1fd807ce830a888d121d20ffa75ac0e2d"
+    },
+    {
+      "path": "bc4-parent.json",
+      "original_sha256": "7f3b5a62f0323c51d13fe9d090f4335adbb30f785370de301b85e8d9f70d4abf",
+      "derivative_sha256": "dc1f30385816f2a68d1ff261b0545524a151773d6fceb9fc1a67fde6e45bfb43"
+    },
+    {
+      "path": "bc5-owned.json",
+      "original_sha256": "bec50c19a3c1742a02ed7244326962798a62bbb9244533cbe387d0ae5c9d7265",
+      "derivative_sha256": "121d1c78460e48764aad33c0768dbbd0f56ff514fa6d71504f391d359ed216bd"
+    },
+    {
+      "path": "bc5-parent.json",
+      "original_sha256": "a38be6450af9b10b81d3ebb53fb13d477d64dcbef3d59170fc304a39f8f1cb5c",
+      "derivative_sha256": "c477519282dfb2466e3df190a5ec97f1a46e163a5f7d84b72f75f0bc7a2ae392"
+    },
+    {
+      "path": "bc7-owned.json",
+      "original_sha256": "6d9692ab0727e97e84b66f52df9394328651f91e3ace437afeb634140eccf809",
+      "derivative_sha256": "f1dcb33822688ea9c6945f429601bc0177affe600c7cca5a8c13b3280583682e"
+    },
+    {
+      "path": "bc7-parent.json",
+      "original_sha256": "7be56542b9c92e02022f1c435546bce09e164c59527fb1e799fff1de031dfe30",
+      "derivative_sha256": "b814280b4680e7fd0752a95bcd91c1687226f24cd3e847b4804f07bd8419d12d"
+    },
+    {
+      "path": "bc7s-owned.json",
+      "original_sha256": "269f80110dadeb0342a4a26b69b23731b11e9b6365f8e6de03feab48318db520",
+      "derivative_sha256": "885511b2a40fa1d3110e094332256e0afdefce6c28a5113174c9135ab4411605"
+    },
+    {
+      "path": "bc7s-parent.json",
+      "original_sha256": "9e01f230a499c3daaba603b4d170c2357067585dc3a65b8d0f2eba9db973c59e",
+      "derivative_sha256": "31cd2078f76b908da529d853e5bc4995c2a1998c9bb5045ed2d033e5d33cdd8c"
+    },
+    {
+      "path": "validation.json",
+      "original_sha256": "373c93b41ce33418f1529fbc0fd0325fd3fee2f34b92ab4af19b9755963ef79c",
+      "derivative_sha256": "302ea2ea75fbdd0bf2874add2f28cc0da6a0f2133b40d16ba079ea22094b7129"
+    }
+  ]
+}

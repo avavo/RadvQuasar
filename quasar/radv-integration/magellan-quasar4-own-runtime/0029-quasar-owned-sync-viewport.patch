@@ -1,0 +1,517 @@
+diff --git a/src/amd/common/ac_linux_drm.c b/src/amd/common/ac_linux_drm.c
+index 68a3239..7339f7a 100644
+--- a/src/amd/common/ac_linux_drm.c
++++ b/src/amd/common/ac_linux_drm.c
+@@ -1,3 +1,4 @@
++#include "quasar_sync_policy.h"
+ /*
+  * Copyright 2024 Advanced Micro Devices, Inc.
+  * SPDX-License-Identifier: MIT
+@@ -477,41 +478,22 @@ int ac_drm_cs_import_syncobj(ac_drm_device *dev, int shared_fd, uint32_t *handle
+ }
+ 
+ 
+-/*
+- * 0034: wait for the fence to *exist* (WAIT_AVAILABLE), not to *signal*. The export only needs a
+- * materialized fence; waiting for it to signal made every present of a layered WSI (the Winlator
+- * Wrapper's empty submit, radv_amdgpu_cs_submit_zero) block the presenting thread until the GPU
+- * had finished the frame, so the CPU could not overlap the next one. Native A/B (2026-10-05):
+- * ~790 ms -> 0.2-0.3 ms per guarded submit; rdr2-lt2 ran 18 min of RDR2 with this guard, 42k
+- * guarded exports, 0 timeouts. WAIT_AVAILABLE only exists on the timeline wait ioctl, so the binary
+- * syncobj is waited as timeline point 0. Kernels without it fall back to the old wait, once.
+- */
+ static int
+-ac_drm_syncobj_wait_materialized(ac_drm_device *dev, uint32_t syncobj)
++quasar_drm_wait_fence(void *context, uint32_t handle, uint64_t deadline, bool availability)
+ {
+-   static int available_unsupported;
+-   int64_t abs_timeout = (int64_t)os_time_get_absolute_timeout(5ull * 1000 * 1000 * 1000 /* 5s */);
+-
+-   if (dev->p->timeline_wait && !p_atomic_read(&available_unsupported)) {
++   ac_drm_device *dev = context;
++   if (availability) {
+       uint64_t point = 0;
+-      errno = 0;
+-      int ret = dev->p->timeline_wait(dev->p, &syncobj, &point, 1, abs_timeout,
+-                                      DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT |
+-                                         DRM_SYNCOBJ_WAIT_FLAGS_WAIT_AVAILABLE,
+-                                      NULL);
+-      if (!ret)
+-         return 0;
+-      if (ret != -EINVAL && ret != -EOPNOTSUPP && errno != EINVAL && errno != EOPNOTSUPP)
+-         return ret; /* a real timeout/error: refuse the export, as before */
+-      p_atomic_set(&available_unsupported, 1);
++      return dev->p->timeline_wait(dev->p, &handle, &point, 1, deadline,
++         DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT | DRM_SYNCOBJ_WAIT_FLAGS_WAIT_AVAILABLE, NULL);
+    }
+-   return dev->p->wait(dev->p, &syncobj, 1, abs_timeout,
+-                       DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
++   return dev->p->wait(dev->p, &handle, 1, deadline, DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
+ }
+ 
+ int ac_drm_cs_syncobj_export_sync_file(ac_drm_device *dev, uint32_t syncobj, int *sync_file_fd)
+ {
+-   int ret = ac_drm_syncobj_wait_materialized(dev, syncobj);
++   int ret = quasar_sync_prepare_export(dev, syncobj, os_time_get_absolute_timeout(UINT64_C(5000000000)),
++                                             dev->p->timeline_wait != NULL, quasar_drm_wait_fence);
+    if (ret)
+       return ret;
+    return dev->p->export_sync_file(dev->p, syncobj, sync_file_fd);
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index da8b358..2070b2a 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -1,10 +1,10 @@
+ #include "quasar_options.h"
+ /*
+- * Copyright Ãƒâ€šÃ‚Â© 2016 Red Hat.
+- * Copyright Ãƒâ€šÃ‚Â© 2016 Bas Nieuwenhuizen
++ * Copyright ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© 2016 Red Hat.
++ * Copyright ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© 2016 Bas Nieuwenhuizen
+  *
+  * based in part on anv driver which is:
+- * Copyright Ãƒâ€šÃ‚Â© 2015 Intel Corporation
++ * Copyright ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -667,7 +667,7 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
+    }
+ #endif
+ 
+-   static const char format_abi[] = "quasar-owned-isa-abi-v2";
++   static const char format_abi[] = "quasar-owned-viewport-abi-v3";
+    _mesa_blake3_update(&ctx, format_abi, sizeof(format_abi));
+ 
+ #if AMD_LLVM_AVAILABLE
+diff --git a/src/amd/vulkan/radv_pipeline_graphics.c b/src/amd/vulkan/radv_pipeline_graphics.c
+index c57e922..bcc1eec 100644
+--- a/src/amd/vulkan/radv_pipeline_graphics.c
++++ b/src/amd/vulkan/radv_pipeline_graphics.c
+@@ -1,9 +1,9 @@
+ /*
+- * Copyright © 2016 Red Hat.
+- * Copyright © 2016 Bas Nieuwenhuizen
++ * Copyright Â© 2016 Red Hat.
++ * Copyright Â© 2016 Bas Nieuwenhuizen
+  *
+  * based in part on anv driver which is:
+- * Copyright © 2015 Intel Corporation
++ * Copyright Â© 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -1847,13 +1847,8 @@ radv_generate_graphics_state_key(const struct radv_compiler_info *compiler_info,
+                                   state->rs->rasterizer_discard_enable;
+    }
+ 
+-   if (state->vp && !quasar_nir_swizzles_identity(state->vp->swizzles, state->vp->swizzle_count)) {
+-      key.vp.swizzle_count = state->vp->swizzle_count;
+-      for (unsigned v = 0; v < key.vp.swizzle_count; v++) {
+-         for (unsigned c = 0; c < 4; c++)
+-            key.vp.swizzles[v][c] = state->vp->swizzles[v][c];
+-      }
+-   }
++   if (state->vp && !quasar_viewport_identity(&state->vp->viewport_transform))
++      key.viewport_transform = state->vp->viewport_transform;
+ 
+    key.dynamic_rasterization_samples = BITSET_TEST(state->dynamic, MESA_VK_DYNAMIC_MS_RASTERIZATION_SAMPLES) ||
+                                        (!!(state->shader_stages & VK_SHADER_STAGE_FRAGMENT_BIT) && !state->ms);
+@@ -2704,14 +2699,16 @@ radv_graphics_shaders_compile(const struct radv_compiler_info *compiler_info, st
+     * derefs, so it runs before radv_nir_lower_io() below. Only the stage that
+     * actually feeds the rasterizer matters.
+     */
+-   if (gfx_state->vp.swizzle_count) {
++   if (gfx_state->viewport_transform.count) {
++      uint8_t quasar_swizzles[16][4];
++      quasar_viewport_unpack(&gfx_state->viewport_transform, quasar_swizzles);
+       radv_foreach_stage (i, active_nir_stages) {
+          if (!radv_is_last_vgt_stage(&stages[i]))
+             continue;
+ 
+          bool incomplete = false;
+-         NIR_PASS(_, stages[i].nir, quasar_nir_apply_viewport_swizzles, gfx_state->vp.swizzles,
+-                  gfx_state->vp.swizzle_count, &incomplete);
++         NIR_PASS(_, stages[i].nir, quasar_nir_apply_viewport_swizzles, quasar_swizzles,
++                  gfx_state->viewport_transform.count, &incomplete);
+ 
+          if (incomplete) {
+             static bool warned = false;
+diff --git a/src/amd/vulkan/radv_shader.h b/src/amd/vulkan/radv_shader.h
+index 72e637b..7d7d355 100644
+--- a/src/amd/vulkan/radv_shader.h
++++ b/src/amd/vulkan/radv_shader.h
+@@ -1,9 +1,10 @@
++#include "quasar_viewport_state.h"
+ /*
+- * Copyright © 2016 Red Hat.
+- * Copyright © 2016 Bas Nieuwenhuizen
++ * Copyright Â© 2016 Red Hat.
++ * Copyright Â© 2016 Bas Nieuwenhuizen
+  *
+  * based in part on anv driver which is:
+- * Copyright © 2015 Intel Corporation
++ * Copyright Â© 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -175,10 +176,7 @@ struct radv_graphics_state_key {
+    /* VK_NV_viewport_swizzle: lowered into the last VGT stage, so it is part of
+     * the shader key. swizzle_count == 0 means no swizzle (or the identity).
+     */
+-   struct {
+-      uint8_t swizzle_count;
+-      uint8_t swizzles[MAX_VIEWPORTS][4];
+-   } vp;
++   struct quasar_viewport_swizzles viewport_transform;
+ 
+    struct {
+       bool sample_shading_enable : 1;
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c
+index 957bd03..31c4f08 100644
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c
+@@ -1,6 +1,7 @@
++#include "quasar_sync_policy.h"
+ /*
+- * Copyright © 2016 Red Hat.
+- * Copyright © 2016 Bas Nieuwenhuizen
++ * Copyright Â© 2016 Red Hat.
++ * Copyright Â© 2016 Bas Nieuwenhuizen
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -973,24 +974,6 @@ radv_amdgpu_get_bo_list(struct radv_amdgpu_winsys *ws, struct ac_cmdbuf **cs_arr
+    *rhandles = handles;
+    *rnum_handles = num_handles;
+ 
+-   /* BO list size per submit (RADV_KILL tag): every entry not yet GART-resident is bound
+-    * in amdgpu_cs_parser_bos, each with a raw ENG17 flush.
+-    * Capture: logcat -s RADV_KILL:I | while IFS= read -r l; do echo "$l" >> f; done
+-    * Reports the first submit, every 64th, and each new high-water mark. */
+-   {
+-      static uint32_t n_submit, hiwater;
+-      uint32_t n = p_atomic_inc_return(&n_submit);
+-      bool peak = num_handles > hiwater;
+-      if (peak)
+-         hiwater = num_handles;
+-      /* First 16 individually: the cold-bind window is a few submits wide. */
+-      if (n <= 16 || (n & 0x3f) == 0 || peak) {
+-         QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_KILL",
+-                             "[SUBMIT] n=%u bos=%u peak=%u%s", n, num_handles, hiwater,
+-                             n == 1 ? " FIRST" : (peak ? " NEW-PEAK" : ""));
+-      }
+-   }
+-
+    return VK_SUCCESS;
+ }
+ 
+@@ -1868,8 +1851,7 @@ radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request
+    uint64_t abs_timeout_ns = os_time_get_absolute_timeout(1000000000ull); /* 1s */
+ 
+    /* Submit ioctl cost for perf accounting. Off by default. */
+-   const bool xperf = quasar_profile_enabled();
+-   const uint64_t xperf_t0 = xperf ? os_time_get_nano() : 0;
++   const uint64_t quasar_span = quasar_profile_span_begin();
+ 
+    r = 0;
+    do {
+@@ -1880,8 +1862,7 @@ radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request
+       r = ac_drm_cs_submit_raw2(ctx->ws->dev, ctx->ctx_handle, 0, num_chunks, chunks, &request->seq_no);
+    } while (r == -ENOMEM && os_time_get_nano() < abs_timeout_ns);
+ 
+-   if (xperf)
+-      quasar_profile_submit(os_time_get_nano() - xperf_t0);
++   quasar_profile_span_end(quasar_span, true);
+ 
+    if (r) {
+       if (r == -ENOMEM) {
+diff --git a/src/util/meson.build b/src/util/meson.build
+index 928894e..5255ea0 100644
+--- a/src/util/meson.build
++++ b/src/util/meson.build
+@@ -1,4 +1,4 @@
+-# Copyright Ã‚Â© 2017 Intel Corporation
++# Copyright Ãƒâ€šÃ‚Â© 2017 Intel Corporation
+ # SPDX-License-Identifier: MIT
+ 
+ # inc_util only depends inc_include, this folder and nothing else under src
+@@ -370,7 +370,7 @@ libmesa_util_simd = static_library(
+ )
+ libmesa_util_links += libmesa_util_simd
+ 
+-files_mesa_util += files(get_option('quasar-source-dir') / 'src/quasar_android_layout.c', get_option('quasar-source-dir') / 'src/quasar_options.c', get_option('quasar-source-dir') / 'src/quasar_bo_pool.c')
++files_mesa_util += files(get_option('quasar-source-dir') / 'src/quasar_android_layout.c', get_option('quasar-source-dir') / 'src/quasar_options.c', get_option('quasar-source-dir') / 'src/quasar_bo_pool.c', get_option('quasar-source-dir') / 'src/quasar_sync_policy.c')
+ 
+ _libmesa_util = static_library(
+   'mesa_util',
+diff --git a/src/vulkan/runtime/vk_drm_syncobj.c b/src/vulkan/runtime/vk_drm_syncobj.c
+index 4993000..5ded746 100644
+--- a/src/vulkan/runtime/vk_drm_syncobj.c
++++ b/src/vulkan/runtime/vk_drm_syncobj.c
+@@ -1,5 +1,6 @@
++#include "quasar_sync_policy.h"
+ /*
+- * Copyright © 2021 Intel Corporation
++ * Copyright Â© 2021 Intel Corporation
+  *
+  * Permission is hereby granted, free of charge, to any person obtaining a
+  * copy of this software and associated documentation files (the "Software"),
+@@ -412,7 +413,7 @@ vk_drm_syncobj_import_sync_file(struct vk_device *device,
+     * kernel at first present. CPU-wait the sync_file before importing (up to 3 s); on timeout
+     * import anyway. */
+    if (sync_file >= 0)
+-      sync_wait(sync_file, 3000 /* ms */);
++      quasar_sync_wait_fd(sync_file, 3000);
+ 
+    int err = device->sync->import_sync_file(device->sync, sobj->syncobj, sync_file);
+    if (err) {
+@@ -423,6 +424,19 @@ vk_drm_syncobj_import_sync_file(struct vk_device *device,
+    return VK_SUCCESS;
+ }
+ 
++static int
++quasar_vk_wait_fence(void *context, uint32_t handle, uint64_t deadline, bool availability)
++{
++   struct vk_device *device = context;
++   if (availability) {
++      uint64_t point = 0;
++      return device->sync->timeline_wait(device->sync, &handle, &point, 1, deadline,
++         DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT | DRM_SYNCOBJ_WAIT_FLAGS_WAIT_AVAILABLE, NULL);
++   }
++   return device->sync->wait(device->sync, &handle, 1, deadline,
++      DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
++}
++
+ static VkResult
+ vk_drm_syncobj_export_sync_file(struct vk_device *device,
+                                 struct vk_sync *sync,
+@@ -430,34 +444,11 @@ vk_drm_syncobj_export_sync_file(struct vk_device *device,
+ {
+    struct vk_drm_syncobj *sobj = to_drm_syncobj(sync);
+ 
+-   /* Xclipse 920 (Samsung sgpu): exporting a sync file from a syncobj whose fence is not yet
+-    * materialized crashes the kernel (whole phone). Wait for materialization before exporting; on
+-    * timeout fail the export instead of exporting anyway. */
+-   {
+-      uint64_t abs_timeout_ns = os_time_get_absolute_timeout(5ull * 1000 * 1000 * 1000 /* 5s */);
+-      /* WAIT_FOR_SUBMIT alone also waits for completion, serializing Android presentation.
+-       * Materialization is enough for a safe export; preserve the old completion wait only
+-       * when the provider/kernel cannot wait for availability. Never export after a timeout. */
+-      int werr;
+-      if (device->sync->timeline_wait) {
+-         uint64_t point = 0;
+-         errno = 0;
+-         werr = device->sync->timeline_wait(device->sync, &sobj->syncobj, &point, 1, abs_timeout_ns,
+-                     DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT | DRM_SYNCOBJ_WAIT_FLAGS_WAIT_AVAILABLE, NULL);
+-         if (werr == -EINVAL || werr == -EOPNOTSUPP ||
+-             (werr == -1 && (errno == EINVAL || errno == EOPNOTSUPP)))
+-            werr = device->sync->wait(device->sync, &sobj->syncobj, 1, abs_timeout_ns,
+-                                      DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
+-      } else {
+-         werr = device->sync->wait(device->sync, &sobj->syncobj, 1, abs_timeout_ns,
+-                                   DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
+-      }
+-      if (werr) {
+-         return vk_errorf(device, VK_ERROR_UNKNOWN,
+-                          "sync_file export refused: fence not materialized after 5s "
+-                          "(exporting would hard-lock the sgpu kernel)");
+-      }
+-   }
++   int prepared = quasar_sync_prepare_export(device, sobj->syncobj,
++      os_time_get_absolute_timeout(UINT64_C(5000000000)), device->sync->timeline_wait != NULL,
++      quasar_vk_wait_fence);
++   if (prepared)
++      return vk_errorf(device, VK_ERROR_UNKNOWN, "sync file export wait failed: %d", prepared);
+ 
+    int err = device->sync->export_sync_file(device->sync, sobj->syncobj, sync_file);
+    if (err) {
+diff --git a/src/vulkan/runtime/vk_fence.c b/src/vulkan/runtime/vk_fence.c
+index adfa342..9340b20 100644
+--- a/src/vulkan/runtime/vk_fence.c
++++ b/src/vulkan/runtime/vk_fence.c
+@@ -1,5 +1,6 @@
++#include "quasar_sync_policy.h"
+ /*
+- * Copyright © 2021 Intel Corporation
++ * Copyright Â© 2021 Intel Corporation
+  *
+  * Permission is hereby granted, free of charge, to any person obtaining a
+  * copy of this software and associated documentation files (the "Software"),
+@@ -213,7 +214,7 @@ vk_common_ResetFences(VkDevice _device,
+       /* From the Vulkan 1.2.194 spec:
+        *
+        *    "If any member of pFences currently has its payload imported with
+-       *    temporary permanence, that fence’s prior permanent payload is
++       *    temporary permanence, that fenceâ€™s prior permanent payload is
+        *    first restored. The remaining operations described therefore
+        *    operate on the restored payload."
+        */
+@@ -281,14 +282,12 @@ vk_common_WaitForFences(VkDevice _device,
+       wait_flags |= VK_SYNC_WAIT_ANY;
+ 
+    /* Perf accounting: time blocked on the GPU (GPU-limited vs app-CPU-limited). Off by default. */
+-   const bool xperf = quasar_profile_enabled();
+-   const uint64_t xperf_t0 = xperf ? os_time_get_nano() : 0;
++   const uint64_t quasar_span = quasar_profile_span_begin();
+ 
+    VkResult result = vk_sync_wait_many(device, fenceCount, waits,
+                                        wait_flags, abs_timeout_ns);
+ 
+-   if (xperf)
+-      quasar_profile_wait(os_time_get_nano() - xperf_t0);
++   quasar_profile_span_end(quasar_span, false);
+ 
+    STACK_ARRAY_FINISH(waits);
+ 
+@@ -464,9 +463,9 @@ vk_common_GetFenceFdKHR(VkDevice _device,
+       /* From the Vulkan 1.2.194 spec:
+        *
+        *    "Export operations have the same transference as the specified
+-       *    handle type’s import operations. Additionally, exporting a fence
++       *    handle typeâ€™s import operations. Additionally, exporting a fence
+        *    payload to a handle with copy transference has the same side
+-       *    effects on the source fence’s payload as executing a fence reset
++       *    effects on the source fenceâ€™s payload as executing a fence reset
+        *    operation."
+        *
+        * In other words, exporting a sync file also resets the fence.  We
+@@ -487,8 +486,8 @@ vk_common_GetFenceFdKHR(VkDevice _device,
+    /* From the Vulkan 1.2.194 spec:
+     *
+     *    "Export operations have the same transference as the specified
+-    *    handle type’s import operations. [...]  If the fence was using a
+-    *    temporarily imported payload, the fence’s prior permanent payload
++    *    handle typeâ€™s import operations. [...]  If the fence was using a
++    *    temporarily imported payload, the fenceâ€™s prior permanent payload
+     *    will be restored.
+     */
+    vk_fence_reset_temporary(device, fence);
+diff --git a/src/vulkan/runtime/vk_graphics_state.c b/src/vulkan/runtime/vk_graphics_state.c
+index 307d12a..55ca4b7 100644
+--- a/src/vulkan/runtime/vk_graphics_state.c
++++ b/src/vulkan/runtime/vk_graphics_state.c
+@@ -517,21 +517,13 @@ vk_viewport_state_init(struct vk_viewport_state *vp,
+          vp->depth_clip_negative_one_to_one = vp_dcc_info->negativeOneToOne;
+    }
+ 
+-   /* VK_NV_viewport_swizzle. There is no dynamic state for this in RADV -- the
+-    * swizzle is compiled into the last pre-rasterization stage.
+-    */
+-   const VkPipelineViewportSwizzleStateCreateInfoNV *vp_sw_info =
+-      vk_find_struct_const(vp_info->pNext,
+-                           PIPELINE_VIEWPORT_SWIZZLE_STATE_CREATE_INFO_NV);
+-   if (vp_sw_info != NULL && vp_sw_info->viewportCount > 0) {
+-      assert(vp_sw_info->viewportCount <= MESA_VK_MAX_VIEWPORTS);
+-      vp->swizzle_count = MIN2(vp_sw_info->viewportCount, MESA_VK_MAX_VIEWPORTS);
+-
+-      for (uint32_t i = 0; i < vp->swizzle_count; i++) {
+-         vp->swizzles[i][0] = vp_sw_info->pViewportSwizzles[i].x;
+-         vp->swizzles[i][1] = vp_sw_info->pViewportSwizzles[i].y;
+-         vp->swizzles[i][2] = vp_sw_info->pViewportSwizzles[i].z;
+-         vp->swizzles[i][3] = vp_sw_info->pViewportSwizzles[i].w;
++   const VkPipelineViewportSwizzleStateCreateInfoNV *transform =
++      vk_find_struct_const(vp_info->pNext, PIPELINE_VIEWPORT_SWIZZLE_STATE_CREATE_INFO_NV);
++   vp->viewport_transform = (struct quasar_viewport_swizzles){0};
++   if (transform && transform->pViewportSwizzles) {
++      for (unsigned i = 0; i < MIN2(transform->viewportCount, 16); ++i) {
++         const VkViewportSwizzleNV *map = &transform->pViewportSwizzles[i];
++         quasar_viewport_set(&vp->viewport_transform, i, map->x, map->y, map->z, map->w);
+       }
+    }
+ 
+diff --git a/src/vulkan/runtime/vk_graphics_state.h b/src/vulkan/runtime/vk_graphics_state.h
+index a16c9ad..c5ff14c 100644
+--- a/src/vulkan/runtime/vk_graphics_state.h
++++ b/src/vulkan/runtime/vk_graphics_state.h
+@@ -1,5 +1,6 @@
++#include "quasar_viewport_state.h"
+ /*
+- * Copyright © 2022 Collabora, Ltd
++ * Copyright Â© 2022 Collabora, Ltd
+  *
+  * Permission is hereby granted, free of charge, to any person obtaining a
+  * copy of this software and associated documentation files (the "Software"),
+@@ -250,18 +251,7 @@ struct vk_viewport_state {
+     */
+    VkRect2D scissors[MESA_VK_MAX_SCISSORS];
+ 
+-   /** VkPipelineViewportSwizzleStateCreateInfoNV::viewportCount
+-    *
+-    * Zero when VK_NV_viewport_swizzle is not in use.
+-    */
+-   uint8_t swizzle_count;
+-
+-   /** VkPipelineViewportSwizzleStateCreateInfoNV::pViewportSwizzles
+-    *
+-    * Stored as VkViewportCoordinateSwizzleNV values, x/y/z/w per viewport, to
+-    * keep this out of the way in vk_dynamic_graphics_state.
+-    */
+-   uint8_t swizzles[MESA_VK_MAX_VIEWPORTS][4];
++   struct quasar_viewport_swizzles viewport_transform;
+ };
+ 
+ /***/
+diff --git a/src/vulkan/runtime/vk_semaphore.c b/src/vulkan/runtime/vk_semaphore.c
+index 4f7a2eb..7f73701 100644
+--- a/src/vulkan/runtime/vk_semaphore.c
++++ b/src/vulkan/runtime/vk_semaphore.c
+@@ -1,5 +1,6 @@
++#include "quasar_sync_policy.h"
+ /*
+- * Copyright © 2021 Intel Corporation
++ * Copyright Â© 2021 Intel Corporation
+  *
+  * Permission is hereby granted, free of charge, to any person obtaining a
+  * copy of this software and associated documentation files (the "Software"),
+@@ -360,14 +361,12 @@ vk_common_WaitSemaphores(VkDevice _device,
+       wait_flags |= VK_SYNC_WAIT_ANY;
+ 
+    /* Perf accounting: timeline-semaphore waits are GPU waits too. */
+-   const bool xperf = quasar_profile_enabled();
+-   const uint64_t xperf_t0 = xperf ? os_time_get_nano() : 0;
++   const uint64_t quasar_span = quasar_profile_span_begin();
+ 
+    VkResult result = vk_sync_wait_many(device, wait_count, waits,
+                                        wait_flags, abs_timeout_ns);
+ 
+-   if (xperf)
+-      quasar_profile_wait(os_time_get_nano() - xperf_t0);
++   quasar_profile_span_end(quasar_span, false);
+ 
+    STACK_ARRAY_FINISH(waits);
+ 
+@@ -531,8 +530,8 @@ vk_common_GetSemaphoreWin32HandleKHR(VkDevice _device,
+    /* From the Vulkan 1.2.194 spec:
+     *
+     *    "Export operations have the same transference as the specified
+-    *    handle type’s import operations. [...] If the semaphore was using
+-    *    a temporarily imported payload, the semaphore’s prior permanent
++    *    handle typeâ€™s import operations. [...] If the semaphore was using
++    *    a temporarily imported payload, the semaphoreâ€™s prior permanent
+     *    payload will be restored."
+     */
+    vk_semaphore_reset_temporary(device, semaphore);
+@@ -696,9 +695,9 @@ vk_common_GetSemaphoreFdKHR(VkDevice _device,
+       /* From the Vulkan 1.2.194 spec:
+        *
+        *    "Export operations have the same transference as the specified
+-       *    handle type’s import operations. Additionally, exporting a
++       *    handle typeâ€™s import operations. Additionally, exporting a
+        *    semaphore payload to a handle with copy transference has the same
+-       *    side effects on the source semaphore’s payload as executing a
++       *    side effects on the source semaphoreâ€™s payload as executing a
+        *    semaphore wait operation."
+        *
+        * In other words, exporting a sync file also resets the semaphore.  We
+@@ -719,8 +718,8 @@ vk_common_GetSemaphoreFdKHR(VkDevice _device,
+    /* From the Vulkan 1.2.194 spec:
+     *
+     *    "Export operations have the same transference as the specified
+-    *    handle type’s import operations. [...] If the semaphore was using
+-    *    a temporarily imported payload, the semaphore’s prior permanent
++    *    handle typeâ€™s import operations. [...] If the semaphore was using
++    *    a temporarily imported payload, the semaphoreâ€™s prior permanent
+     *    payload will be restored."
+     */
+    vk_semaphore_reset_temporary(device, semaphore);

@@ -1,0 +1,52 @@
+{
+  "utc": "2026-10-14T23:44:12.459685+00:00",
+  "exit_code": 0,
+  "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+  "source_profile_sha256": "2ec33a403507c793736f7bcb572e1cc857f6207b0d3fdd5b3c00c9fcf15c0aa4",
+  "probe_sha256": "86b727629e4ae9f0b342a8d0b89ca8bd1d4e56a5b210275e5794f01b1275028b",
+  "command": [
+    "./vk-bcn-pattern-probe",
+    "<APP_FILES>/quasar-lab/own-residual-20261014/vulkan.quasar.so",
+    "<APP_FILES>/quasar-lab/own-residual-20261014",
+    "bc4",
+    "tight"
+  ],
+  "environment": {
+    "LD_LIBRARY_PATH": "<APP_FILES>/imagefs/usr/lib:/system/lib64",
+    "LD_PRELOAD": "/system/lib64/libcrypto.so",
+    "RADV_XCLIPSE_ADPF": "0",
+    "QUASAR_LOG": "0",
+    "MESA_SHADER_CACHE_DISABLE": "true",
+    "RADV_XCLIPSE_BC_TRANSCODE_ASTC": "1",
+    "RADV_XCLIPSE_BC7_ASTC": "1",
+    "TMPDIR": "<APP_FILES>/quasar-lab/own-residual-20261014/astc-final/bc4/owned"
+  },
+  "counters_before": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_stable": true,
+  "_publication": {
+    "derivative": true,
+    "original_local_name": "bc4-owned.json",
+    "original_sha256": "58f1063646c31fed14596c6467e875067bbe60fe6ae47f013fc45c63cbf76f70",
+    "hashes_in_report": "References retain hashes of original local artifacts unless explicitly marked derivative.",
+    "sanitization": [
+      "Device identifiers redacted",
+      "Machine paths replaced by placeholders",
+      "GPU info strings reduced to fault counters where applicable"
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "status": "PASS",
+  "profile_sha256": "3601f85cb06ad3d16ac794925565b26b66d4bb511b636828c627495cba56b10c",
+  "driver_sha256": "38ec13781b6bbdd238552d5ffdef3ce7aba95ea34ba4f701d38644ad1c4bcb23",
+  "driver_bytes": 17743952,
+  "source_replay": "PASS",
+  "rebuilt_equals_tested_binary": true,
+  "source_files_verified": 156,
+  "external_inputs_verified": 64,
+  "patches_verified": 35,
+  "old_symbols_absent": [
+    "radv_nir_lower_passthrough_gs",
+    "radv_nir_lower_viewport_mask",
+    "radv_nir_lower_viewport_swizzle",
+    "radv_nir_viewport_swizzle_is_identity",
+    "radv_meta_decode_bc",
+    "radv_device_finish_meta_bc"
+  ],
+  "new_symbols_present": [
+    "quasar_nir_expand_passthrough",
+    "quasar_nir_resolve_viewport_mask",
+    "quasar_nir_apply_viewport_swizzles",
+    "quasar_meta_decode_bc",
+    "quasar_meta_resolve_bc_upload",
+    "quasar_bo_pool_close",
+    "quasar_environment_fingerprint"
+  ],
+  "native_records_verified": 42,
+  "raster_exact_pairs": 20,
+  "astc_exact_pairs": 4,
+  "host_records_verified": 7,
+  "files_reviewed": 66,
+  "all_66_whole_files_rewritten": false,
+  "retained_textual_matching_lines": 271,
+  "gpu_tested": true,
+  "game_tested": false,
+  "cts_tested": false,
+  "physical_scanout_tested": false,
+  "device_validation_sha256": "8c5217ebcefa05df0b3bb014c40d2c7b1b59ee244156d5e3302d30f21a8ec9fc"
+}

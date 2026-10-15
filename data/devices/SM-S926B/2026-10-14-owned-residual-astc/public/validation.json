@@ -1,0 +1,55 @@
+{
+  "status": "PASS",
+  "pairs": [
+    {
+      "format": "bc4",
+      "identical": true,
+      "different_components": 0,
+      "max_delta": 0,
+      "cpu_oracle_used": false,
+      "reference": "stable own-diag with same lossy ASTC controls",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be"
+    },
+    {
+      "format": "bc5",
+      "identical": true,
+      "different_components": 0,
+      "max_delta": 0,
+      "cpu_oracle_used": false,
+      "reference": "stable own-diag with same lossy ASTC controls",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be"
+    },
+    {
+      "format": "bc7",
+      "identical": true,
+      "different_components": 0,
+      "max_delta": 0,
+      "cpu_oracle_used": false,
+      "reference": "stable own-diag with same lossy ASTC controls",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be"
+    },
+    {
+      "format": "bc7s",
+      "identical": true,
+      "different_components": 0,
+      "max_delta": 0,
+      "cpu_oracle_used": false,
+      "reference": "stable own-diag with same lossy ASTC controls",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be"
+    }
+  ],
+  "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+  "game_tested": false,
+  "cts_tested": false,
+  "_publication": {
+    "derivative": true,
+    "original_local_name": "validation.json",
+    "original_sha256": "373c93b41ce33418f1529fbc0fd0325fd3fee2f34b92ab4af19b9755963ef79c",
+    "hashes_in_report": "References retain hashes of original local artifacts unless explicitly marked derivative.",
+    "sanitization": [
+      "Device identifiers redacted",
+      "Machine paths replaced by placeholders",
+      "GPU info strings reduced to fault counters where applicable"
+    ]
+  }
+}

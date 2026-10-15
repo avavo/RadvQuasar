@@ -1,5 +1,7 @@
 # JimVulkan/radv-xclipse × Quasar 940 — comparação técnica (2026-10-02)
 
+**Revisão de fonte em 14/10/2026:** os [11 commits até `e4b202e`](../../reports/audits/jimvulkan-11-commits-20261014/README.md) foram confrontados com a v0.3.1, com inventário de 400 entradas de arquivos e manifests conferidos. Há candidatos em wave64, gralloc GPU-only e memória BC; scratch/prefetch/tesselação/cópias BC já têm equivalentes próprios. Essa revisão não aplicou mudanças ao driver nem validou os candidatos na GPU. O histórico abaixo preserva os resultados anteriores.
+
 **Atualização: Cuphead0022 FAIL; diag6-hang captura GPU, não é fix.**
 Não portamos novos encodings/políticas do920/530. Reutilizamos o trace/report
 da própria baseMesa26.3 para preservar command stream/estado de pipeline.

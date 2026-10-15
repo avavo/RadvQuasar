@@ -1,0 +1,548 @@
+diff --git a/src/amd/common/ac_gpu_info.c b/src/amd/common/ac_gpu_info.c
+index 91e5879..0f53581 100644
+--- a/src/amd/common/ac_gpu_info.c
++++ b/src/amd/common/ac_gpu_info.c
+@@ -1,6 +1,6 @@
+ #include "quasar_options.h"
+ /*
+- * Copyright Ã‚Â© 2017 Advanced Micro Devices, Inc.
++ * Copyright © 2017 Advanced Micro Devices, Inc.
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/amd/common/meson.build b/src/amd/common/meson.build
+index 84d2803..f5523ce 100644
+--- a/src/amd/common/meson.build
++++ b/src/amd/common/meson.build
+@@ -1,4 +1,4 @@
+-# Copyright Â© 2017 Intel Corporation
++# Copyright © 2017 Intel Corporation
+ # SPDX-License-Identifier: MIT
+ 
+ amd_register_files = [
+diff --git a/src/amd/compiler/aco_insert_waitcnt.cpp b/src/amd/compiler/aco_insert_waitcnt.cpp
+index 00ee3d1..3970e15 100644
+--- a/src/amd/compiler/aco_insert_waitcnt.cpp
++++ b/src/amd/compiler/aco_insert_waitcnt.cpp
+@@ -1,5 +1,5 @@
+ /*
+- * Copyright Â© 2018 Valve Corporation
++ * Copyright © 2018 Valve Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/amd/compiler/aco_interface.cpp b/src/amd/compiler/aco_interface.cpp
+index af4d448..6255bd8 100644
+--- a/src/amd/compiler/aco_interface.cpp
++++ b/src/amd/compiler/aco_interface.cpp
+@@ -1,5 +1,5 @@
+ /*
+- * Copyright Â© 2018 Google
++ * Copyright © 2018 Google
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/amd/compiler/aco_ir.cpp b/src/amd/compiler/aco_ir.cpp
+index 3bd82ca..deb6073 100644
+--- a/src/amd/compiler/aco_ir.cpp
++++ b/src/amd/compiler/aco_ir.cpp
+@@ -1,5 +1,5 @@
+ /*
+- * Copyright Â© 2020 Valve Corporation
++ * Copyright © 2020 Valve Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/amd/compiler/aco_ir.h b/src/amd/compiler/aco_ir.h
+index 52fc658..d01b768 100644
+--- a/src/amd/compiler/aco_ir.h
++++ b/src/amd/compiler/aco_ir.h
+@@ -1,6 +1,6 @@
+ #include "quasar_isa_policy.h"
+ /*
+- * Copyright Â© 2018 Valve Corporation
++ * Copyright © 2018 Valve Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/amd/compiler/aco_shader_info.h b/src/amd/compiler/aco_shader_info.h
+index f14192d..6943ef5 100644
+--- a/src/amd/compiler/aco_shader_info.h
++++ b/src/amd/compiler/aco_shader_info.h
+@@ -1,10 +1,10 @@
+ #include "quasar_isa_policy.h"
+ /*
+- * Copyright Â© 2016 Red Hat.
+- * Copyright Â© 2016 Bas Nieuwenhuizen
++ * Copyright © 2016 Red Hat.
++ * Copyright © 2016 Bas Nieuwenhuizen
+  *
+  * based in part on anv driver which is:
+- * Copyright Â© 2015 Intel Corporation
++ * Copyright © 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/amd/vulkan/meson.build b/src/amd/vulkan/meson.build
+index 9efe3e2..e913fb0 100644
+--- a/src/amd/vulkan/meson.build
++++ b/src/amd/vulkan/meson.build
+@@ -1,4 +1,4 @@
+-# Copyright Â© 2017 Intel Corporation
++# Copyright © 2017 Intel Corporation
+ # SPDX-License-Identifier: MIT
+ 
+ radv_tracepoints = custom_target(
+diff --git a/src/amd/vulkan/meta/radv_meta.c b/src/amd/vulkan/meta/radv_meta.c
+index 74cf9d2..c250a3a 100644
+--- a/src/amd/vulkan/meta/radv_meta.c
++++ b/src/amd/vulkan/meta/radv_meta.c
+@@ -1,7 +1,7 @@
+ /*
+- * Copyright Â© 2016 Red Hat
++ * Copyright © 2016 Red Hat
+  * based on intel anv code:
+- * Copyright Â© 2015 Intel Corporation
++ * Copyright © 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/amd/vulkan/meta/radv_meta.h b/src/amd/vulkan/meta/radv_meta.h
+index 84b62c9..f4902b1 100644
+--- a/src/amd/vulkan/meta/radv_meta.h
++++ b/src/amd/vulkan/meta/radv_meta.h
+@@ -1,7 +1,7 @@
+ /*
+- * Copyright Â© 2016 Red Hat
++ * Copyright © 2016 Red Hat
+  * based on intel anv code:
+- * Copyright Â© 2015 Intel Corporation
++ * Copyright © 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/amd/vulkan/meta/radv_meta_copy.c b/src/amd/vulkan/meta/radv_meta_copy.c
+index f3069a6..1877c2b 100644
+--- a/src/amd/vulkan/meta/radv_meta_copy.c
++++ b/src/amd/vulkan/meta/radv_meta_copy.c
+@@ -1,5 +1,5 @@
+ /*
+- * Copyright Â© 2016 Intel Corporation
++ * Copyright © 2016 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+index e8baaef..8417330 100644
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -1,10 +1,10 @@
+ #include "quasar_options.h"
+ /*
+- * Copyright Â© 2016 Red Hat.
+- * Copyright Â© 2016 Bas Nieuwenhuizen
++ * Copyright © 2016 Red Hat.
++ * Copyright © 2016 Bas Nieuwenhuizen
+  *
+  * based in part on anv driver which is:
+- * Copyright Â© 2015 Intel Corporation
++ * Copyright © 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/amd/vulkan/radv_device.h b/src/amd/vulkan/radv_device.h
+index a00dec9..faee876 100644
+--- a/src/amd/vulkan/radv_device.h
++++ b/src/amd/vulkan/radv_device.h
+@@ -1,9 +1,9 @@
+ /*
+- * Copyright Â© 2016 Red Hat.
+- * Copyright Â© 2016 Bas Nieuwenhuizen
++ * Copyright © 2016 Red Hat.
++ * Copyright © 2016 Bas Nieuwenhuizen
+  *
+  * based in part on anv driver which is:
+- * Copyright Â© 2015 Intel Corporation
++ * Copyright © 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/amd/vulkan/radv_formats.c b/src/amd/vulkan/radv_formats.c
+index 6140ecc..a14be25 100644
+--- a/src/amd/vulkan/radv_formats.c
++++ b/src/amd/vulkan/radv_formats.c
+@@ -1,7 +1,7 @@
+ #include "quasar_bc_format.h"
+ /*
+- * Copyright Â© 2016 Red Hat.
+- * Copyright Â© 2016 Bas Nieuwenhuizen
++ * Copyright © 2016 Red Hat.
++ * Copyright © 2016 Bas Nieuwenhuizen
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index cdc291a..f88adfe 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -1,10 +1,10 @@
+ #include "quasar_options.h"
+ /*
+- * Copyright ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© 2016 Red Hat.
+- * Copyright ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© 2016 Bas Nieuwenhuizen
++ * Copyright © 2016 Red Hat.
++ * Copyright © 2016 Bas Nieuwenhuizen
+  *
+  * based in part on anv driver which is:
+- * Copyright ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© 2015 Intel Corporation
++ * Copyright © 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/amd/vulkan/radv_pipeline_graphics.c b/src/amd/vulkan/radv_pipeline_graphics.c
+index 5e99cb8..ac99ebf 100644
+--- a/src/amd/vulkan/radv_pipeline_graphics.c
++++ b/src/amd/vulkan/radv_pipeline_graphics.c
+@@ -1,9 +1,9 @@
+ /*
+- * Copyright Ã‚Â© 2016 Red Hat.
+- * Copyright Ã‚Â© 2016 Bas Nieuwenhuizen
++ * Copyright © 2016 Red Hat.
++ * Copyright © 2016 Bas Nieuwenhuizen
+  *
+  * based in part on anv driver which is:
+- * Copyright Ã‚Â© 2015 Intel Corporation
++ * Copyright © 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/amd/vulkan/radv_queue.c b/src/amd/vulkan/radv_queue.c
+index e40682b..222a473 100644
+--- a/src/amd/vulkan/radv_queue.c
++++ b/src/amd/vulkan/radv_queue.c
+@@ -1,10 +1,10 @@
+ #include "quasar_options.h"
+ /*
+- * Copyright Â© 2016 Red Hat.
+- * Copyright Â© 2016 Bas Nieuwenhuizen
++ * Copyright © 2016 Red Hat.
++ * Copyright © 2016 Bas Nieuwenhuizen
+  *
+  * based in part on anv driver which is:
+- * Copyright Â© 2015 Intel Corporation
++ * Copyright © 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/amd/vulkan/radv_shader.c b/src/amd/vulkan/radv_shader.c
+index 62eee0e..7c82718 100644
+--- a/src/amd/vulkan/radv_shader.c
++++ b/src/amd/vulkan/radv_shader.c
+@@ -1,9 +1,9 @@
+ /*
+- * Copyright Â© 2016 Red Hat.
+- * Copyright Â© 2016 Bas Nieuwenhuizen
++ * Copyright © 2016 Red Hat.
++ * Copyright © 2016 Bas Nieuwenhuizen
+  *
+  * based in part on anv driver which is:
+- * Copyright Â© 2015 Intel Corporation
++ * Copyright © 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/amd/vulkan/radv_shader.h b/src/amd/vulkan/radv_shader.h
+index 7d7d355..a87dbea 100644
+--- a/src/amd/vulkan/radv_shader.h
++++ b/src/amd/vulkan/radv_shader.h
+@@ -1,10 +1,10 @@
+ #include "quasar_viewport_state.h"
+ /*
+- * Copyright Â© 2016 Red Hat.
+- * Copyright Â© 2016 Bas Nieuwenhuizen
++ * Copyright © 2016 Red Hat.
++ * Copyright © 2016 Bas Nieuwenhuizen
+  *
+  * based in part on anv driver which is:
+- * Copyright Â© 2015 Intel Corporation
++ * Copyright © 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
+index e183ead..1e0fc89 100644
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
+@@ -1,11 +1,11 @@
+ #include "quasar_bo_pool.h"
+ /*
+- * Copyright Â© 2016 Red Hat.
+- * Copyright Â© 2016 Bas Nieuwenhuizen
++ * Copyright © 2016 Red Hat.
++ * Copyright © 2016 Bas Nieuwenhuizen
+  *
+  * based on amdgpu winsys.
+- * Copyright Â© 2011 Marek OlÅ¡Ã¡k <maraeo@gmail.com>
+- * Copyright Â© 2015 Advanced Micro Devices, Inc.
++ * Copyright © 2011 Marek Olšák <maraeo@gmail.com>
++ * Copyright © 2015 Advanced Micro Devices, Inc.
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.h b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.h
+index 45c5683..51025c0 100644
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.h
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.h
+@@ -1,10 +1,10 @@
+ /*
+- * Copyright Â© 2016 Red Hat.
+- * Copyright Â© 2016 Bas Nieuwenhuizen
++ * Copyright © 2016 Red Hat.
++ * Copyright © 2016 Bas Nieuwenhuizen
+  *
+  * based on amdgpu winsys.
+- * Copyright Â© 2011 Marek OlÅ¡Ã¡k <maraeo@gmail.com>
+- * Copyright Â© 2015 Advanced Micro Devices, Inc.
++ * Copyright © 2011 Marek Olšák <maraeo@gmail.com>
++ * Copyright © 2015 Advanced Micro Devices, Inc.
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c
+index 31c4f08..c1fbb78 100644
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c
+@@ -1,7 +1,7 @@
+ #include "quasar_sync_policy.h"
+ /*
+- * Copyright Â© 2016 Red Hat.
+- * Copyright Â© 2016 Bas Nieuwenhuizen
++ * Copyright © 2016 Red Hat.
++ * Copyright © 2016 Bas Nieuwenhuizen
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c
+index a672a10..e9d66fd 100644
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c
+@@ -1,9 +1,9 @@
+ /*
+- * Copyright Â© 2016 Red Hat.
+- * Copyright Â© 2016 Bas Nieuwenhuizen
++ * Copyright © 2016 Red Hat.
++ * Copyright © 2016 Bas Nieuwenhuizen
+  * based on amdgpu winsys.
+- * Copyright Â© 2011 Marek OlÅ¡Ã¡k <maraeo@gmail.com>
+- * Copyright Â© 2015 Advanced Micro Devices, Inc.
++ * Copyright © 2011 Marek Olšák <maraeo@gmail.com>
++ * Copyright © 2015 Advanced Micro Devices, Inc.
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.h b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.h
+index 0da8982..ff80d5b 100644
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.h
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.h
+@@ -1,10 +1,10 @@
+ #include "quasar_bo_pool.h"
+ /*
+- * Copyright Â© 2016 Red Hat.
+- * Copyright Â© 2016 Bas Nieuwenhuizen
++ * Copyright © 2016 Red Hat.
++ * Copyright © 2016 Bas Nieuwenhuizen
+  * based on amdgpu winsys.
+- * Copyright Â© 2011 Marek OlÅ¡Ã¡k <maraeo@gmail.com>
+- * Copyright Â© 2015 Advanced Micro Devices, Inc.
++ * Copyright © 2011 Marek Olšák <maraeo@gmail.com>
++ * Copyright © 2015 Advanced Micro Devices, Inc.
+  *
+  * SPDX-License-Identifier: MIT
+  */
+diff --git a/src/compiler/meson.build b/src/compiler/meson.build
+index dacd7e8..68f0832 100644
+--- a/src/compiler/meson.build
++++ b/src/compiler/meson.build
+@@ -1,4 +1,4 @@
+-# Copyright Â© 2017 Intel Corporation
++# Copyright © 2017 Intel Corporation
+ # SPDX-License-Identifier: MIT
+ 
+ inc_compiler = include_directories('.')
+diff --git a/src/compiler/spirv/spirv_to_nir.c b/src/compiler/spirv/spirv_to_nir.c
+index e2faf32..619a368 100644
+--- a/src/compiler/spirv/spirv_to_nir.c
++++ b/src/compiler/spirv/spirv_to_nir.c
+@@ -98,6 +98,7 @@ static const struct spirv_capabilities implemented_capabilities = {
+    .GenericPointer = true,
+    .Geometry = true,
+    .GeometryPointSize = true,
++   .GeometryShaderPassthroughNV = true,
+    .GeometryStreams = true,
+    .GroupNonUniform = true,
+    .GroupNonUniformArithmetic = true,
+diff --git a/src/compiler/spirv/vtn_variables.c b/src/compiler/spirv/vtn_variables.c
+index e72d820..85a874d 100644
+--- a/src/compiler/spirv/vtn_variables.c
++++ b/src/compiler/spirv/vtn_variables.c
+@@ -1554,9 +1554,10 @@ apply_var_decoration(struct vtn_builder *b,
+       break;
+ 
+    case SpvDecorationPassthroughNV:
+-      vtn_fail_if(b->shader->info.stage != MESA_SHADER_GEOMETRY,
+-                  "PassthroughNV decoration only allowed in Geometry shaders");
+-      var_data->passthrough = true;
++      if (b->shader->info.stage == MESA_SHADER_GEOMETRY)
++         var_data->passthrough = true;
++      else
++         vtn_fail("passthrough input requires a geometry stage");
+       break;
+ 
+    case SpvDecorationNodeMaxPayloadsAMDX:
+diff --git a/src/util/disk_cache.h b/src/util/disk_cache.h
+index 670bdb7..94681b7 100644
+--- a/src/util/disk_cache.h
++++ b/src/util/disk_cache.h
+@@ -1,5 +1,5 @@
+ /*
+- * Copyright Â© 2014 Intel Corporation
++ * Copyright © 2014 Intel Corporation
+  *
+  * Permission is hereby granted, free of charge, to any person obtaining a
+  * copy of this software and associated documentation files (the "Software"),
+diff --git a/src/util/disk_cache_os.c b/src/util/disk_cache_os.c
+index 3f056ac..2bd0123 100644
+--- a/src/util/disk_cache_os.c
++++ b/src/util/disk_cache_os.c
+@@ -1,6 +1,6 @@
+ #include "quasar_options.h"
+ /*
+- * Copyright Â© 2014 Intel Corporation
++ * Copyright © 2014 Intel Corporation
+  *
+  * Permission is hereby granted, free of charge, to any person obtaining a
+  * copy of this software and associated documentation files (the "Software"),
+diff --git a/src/util/meson.build b/src/util/meson.build
+index 5255ea0..c95a34c 100644
+--- a/src/util/meson.build
++++ b/src/util/meson.build
+@@ -1,4 +1,4 @@
+-# Copyright Ãƒâ€šÃ‚Â© 2017 Intel Corporation
++# Copyright © 2017 Intel Corporation
+ # SPDX-License-Identifier: MIT
+ 
+ # inc_util only depends inc_include, this folder and nothing else under src
+diff --git a/src/vulkan/runtime/vk_drm_syncobj.c b/src/vulkan/runtime/vk_drm_syncobj.c
+index 5ded746..7567b4f 100644
+--- a/src/vulkan/runtime/vk_drm_syncobj.c
++++ b/src/vulkan/runtime/vk_drm_syncobj.c
+@@ -1,6 +1,6 @@
+ #include "quasar_sync_policy.h"
+ /*
+- * Copyright Â© 2021 Intel Corporation
++ * Copyright © 2021 Intel Corporation
+  *
+  * Permission is hereby granted, free of charge, to any person obtaining a
+  * copy of this software and associated documentation files (the "Software"),
+diff --git a/src/vulkan/runtime/vk_fence.c b/src/vulkan/runtime/vk_fence.c
+index 9340b20..6a8d485 100644
+--- a/src/vulkan/runtime/vk_fence.c
++++ b/src/vulkan/runtime/vk_fence.c
+@@ -1,6 +1,6 @@
+ #include "quasar_sync_policy.h"
+ /*
+- * Copyright Â© 2021 Intel Corporation
++ * Copyright © 2021 Intel Corporation
+  *
+  * Permission is hereby granted, free of charge, to any person obtaining a
+  * copy of this software and associated documentation files (the "Software"),
+@@ -214,7 +214,7 @@ vk_common_ResetFences(VkDevice _device,
+       /* From the Vulkan 1.2.194 spec:
+        *
+        *    "If any member of pFences currently has its payload imported with
+-       *    temporary permanence, that fenceâ€™s prior permanent payload is
++       *    temporary permanence, that fence’s prior permanent payload is
+        *    first restored. The remaining operations described therefore
+        *    operate on the restored payload."
+        */
+@@ -463,9 +463,9 @@ vk_common_GetFenceFdKHR(VkDevice _device,
+       /* From the Vulkan 1.2.194 spec:
+        *
+        *    "Export operations have the same transference as the specified
+-       *    handle typeâ€™s import operations. Additionally, exporting a fence
++       *    handle type’s import operations. Additionally, exporting a fence
+        *    payload to a handle with copy transference has the same side
+-       *    effects on the source fenceâ€™s payload as executing a fence reset
++       *    effects on the source fence’s payload as executing a fence reset
+        *    operation."
+        *
+        * In other words, exporting a sync file also resets the fence.  We
+@@ -486,8 +486,8 @@ vk_common_GetFenceFdKHR(VkDevice _device,
+    /* From the Vulkan 1.2.194 spec:
+     *
+     *    "Export operations have the same transference as the specified
+-    *    handle typeâ€™s import operations. [...]  If the fence was using a
+-    *    temporarily imported payload, the fenceâ€™s prior permanent payload
++    *    handle type’s import operations. [...]  If the fence was using a
++    *    temporarily imported payload, the fence’s prior permanent payload
+     *    will be restored.
+     */
+    vk_fence_reset_temporary(device, fence);
+diff --git a/src/vulkan/runtime/vk_graphics_state.h b/src/vulkan/runtime/vk_graphics_state.h
+index c5ff14c..520b4d1 100644
+--- a/src/vulkan/runtime/vk_graphics_state.h
++++ b/src/vulkan/runtime/vk_graphics_state.h
+@@ -1,6 +1,6 @@
+ #include "quasar_viewport_state.h"
+ /*
+- * Copyright Â© 2022 Collabora, Ltd
++ * Copyright © 2022 Collabora, Ltd
+  *
+  * Permission is hereby granted, free of charge, to any person obtaining a
+  * copy of this software and associated documentation files (the "Software"),
+diff --git a/src/vulkan/runtime/vk_semaphore.c b/src/vulkan/runtime/vk_semaphore.c
+index 7f73701..9af6048 100644
+--- a/src/vulkan/runtime/vk_semaphore.c
++++ b/src/vulkan/runtime/vk_semaphore.c
+@@ -1,6 +1,6 @@
+ #include "quasar_sync_policy.h"
+ /*
+- * Copyright Â© 2021 Intel Corporation
++ * Copyright © 2021 Intel Corporation
+  *
+  * Permission is hereby granted, free of charge, to any person obtaining a
+  * copy of this software and associated documentation files (the "Software"),
+@@ -530,8 +530,8 @@ vk_common_GetSemaphoreWin32HandleKHR(VkDevice _device,
+    /* From the Vulkan 1.2.194 spec:
+     *
+     *    "Export operations have the same transference as the specified
+-    *    handle typeâ€™s import operations. [...] If the semaphore was using
+-    *    a temporarily imported payload, the semaphoreâ€™s prior permanent
++    *    handle type’s import operations. [...] If the semaphore was using
++    *    a temporarily imported payload, the semaphore’s prior permanent
+     *    payload will be restored."
+     */
+    vk_semaphore_reset_temporary(device, semaphore);
+@@ -695,9 +695,9 @@ vk_common_GetSemaphoreFdKHR(VkDevice _device,
+       /* From the Vulkan 1.2.194 spec:
+        *
+        *    "Export operations have the same transference as the specified
+-       *    handle typeâ€™s import operations. Additionally, exporting a
++       *    handle type’s import operations. Additionally, exporting a
+        *    semaphore payload to a handle with copy transference has the same
+-       *    side effects on the source semaphoreâ€™s payload as executing a
++       *    side effects on the source semaphore’s payload as executing a
+        *    semaphore wait operation."
+        *
+        * In other words, exporting a sync file also resets the semaphore.  We
+@@ -718,8 +718,8 @@ vk_common_GetSemaphoreFdKHR(VkDevice _device,
+    /* From the Vulkan 1.2.194 spec:
+     *
+     *    "Export operations have the same transference as the specified
+-    *    handle typeâ€™s import operations. [...] If the semaphore was using
+-    *    a temporarily imported payload, the semaphoreâ€™s prior permanent
++    *    handle type’s import operations. [...] If the semaphore was using
++    *    a temporarily imported payload, the semaphore’s prior permanent
+     *    payload will be restored."
+     */
+    vk_semaphore_reset_temporary(device, semaphore);

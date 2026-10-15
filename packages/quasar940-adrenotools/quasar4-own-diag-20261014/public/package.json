@@ -1,0 +1,36 @@
+{
+  "status": "PASS",
+  "build_tested": true,
+  "host_tested": true,
+  "gpu_tested": true,
+  "game_tested": false,
+  "cts_tested": false,
+  "driver_sha256": "92d6931ae19213cbbda8fa12a335c4f60ccdcab016223452b55eea2b0f940167",
+  "driver_bytes": 17600128,
+  "profile_sha256": "117fa1d58bf293537039baec42e463ded3810049c80053dc4253649b064e9fed",
+  "adrenotools_zip_sha256": "85e07163b171e6ccfb2606390087fd2bebf7975b3ee080c4890655e561c0f1c5",
+  "source_evidence_zip_sha256": "a7c8e774af765264a22d5517f30704e2238de3aef93425605656df8dbedc6e70",
+  "archive_root_entries": [
+    "meta.json",
+    "vulkan.quasar.so"
+  ],
+  "delivery": "LOCAL_ONLY",
+  "device_validation_sha256": "f811c9ca670dc62ffd8257edfc9c58b8669cd9fd89e624690d984300842a2e8a",
+  "test_source_profile_sha256": "453402f12b562a3e6b75b1305cde18096dabcff2ac479507879b0158c1d4799f",
+  "metadata_only_profile_update": true,
+  "native_passed_records": 53,
+  "native_bc123_exact_pairs": 8,
+  "astc_option_exact_pairs": 8,
+  "astc_shader_exact_pairs": 6,
+  "_publication": {
+    "derivative": true,
+    "original_local_name": "package.json",
+    "original_sha256": "8e2c2304c098343a3b1d7baeee1aefdd6d43a01a951b8b5cd66f4b6791b9fa51",
+    "hashes_in_report": "References retain hashes of original local artifacts unless explicitly marked derivative.",
+    "sanitization": [
+      "Device identifiers redacted",
+      "Machine paths replaced by placeholders",
+      "GPU info strings reduced to fault counters where applicable"
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "scene": "msaa_f16_4x",
+  "status": "PASS",
+  "reason": "Exact resolved and per-sample bytes",
+  "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+  "buffers": 2,
+  "_publication": {
+    "derivative": true,
+    "original_local_name": "msaa_f16_4x.json",
+    "original_sha256": "d4b8a5fe2ddf62ef5cd2dab5263752665e4aaf3df790b2765c2f76b076e59c72",
+    "hashes_in_report": "References retain hashes of original local artifacts unless explicitly marked derivative.",
+    "sanitization": [
+      "Device identifiers redacted",
+      "Machine paths replaced by placeholders",
+      "GPU info strings reduced to fault counters where applicable"
+    ]
+  }
+}

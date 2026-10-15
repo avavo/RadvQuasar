@@ -1,0 +1,78 @@
+/* SPDX-License-Identifier: MIT */
+#include "quasar_memory_layout.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+int main(void)
+{
+   VkPhysicalDeviceMemoryProperties original = {0};
+   original.memoryHeapCount = 1;
+   original.memoryHeaps[0] = (VkMemoryHeap){UINT64_C(8) << 30, VK_MEMORY_HEAP_DEVICE_LOCAL_BIT};
+   original.memoryTypeCount = 2;
+   original.memoryTypes[0] = (VkMemoryType){VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT | VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, 0};
+   original.memoryTypes[1] = (VkMemoryType){VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, 0};
+   unsigned cases = 0;
+   for (uint32_t heaps = 1; heaps <= VK_MAX_MEMORY_HEAPS; ++heaps)
+   for (uint32_t types = 2; types <= VK_MAX_MEMORY_TYPES; ++types) {
+      VkPhysicalDeviceMemoryProperties input = original; input.memoryHeapCount = heaps; input.memoryTypeCount = types;
+      VkPhysicalDeviceMemoryProperties before = input;
+      struct quasar_memory_alias alias = {0};
+      bool expected = heaps < VK_MAX_MEMORY_HEAPS && types <= VK_MAX_MEMORY_TYPES - 2;
+      assert(quasar_memory_append_alias(&input, 0, &alias) == expected);
+      if (!expected) assert(!memcmp(&input, &before, sizeof(input)));
+      else {
+         assert(alias.heap == heaps && alias.first_type == types);
+         assert(alias.source_types[0] == 0 && alias.source_types[1] == 1);
+         assert(input.memoryHeaps[0].size == original.memoryHeaps[0].size);
+         assert(input.memoryTypes[types].heapIndex == heaps);
+         assert(input.memoryTypes[types + 1].propertyFlags == VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+      }
+      ++cases;
+   }
+   for (unsigned count = 1; count <= VK_MAX_MEMORY_TYPES; ++count) {
+      VkPhysicalDeviceMemoryProperties input = {0};
+      input.memoryHeapCount = 2;
+      input.memoryHeaps[0].flags = VK_MEMORY_HEAP_DEVICE_LOCAL_BIT;
+      input.memoryTypeCount = count;
+      for (unsigned i = 0; i < count; ++i)
+         input.memoryTypes[i] = (VkMemoryType){VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, i & 1};
+      VkPhysicalDeviceMemoryProperties before = input;
+      int created = -2;
+      bool ok = quasar_memory_localize(&input, 0, true, &created);
+      assert(ok == (count < VK_MAX_MEMORY_TYPES));
+      if (!ok) { assert(created == -2); assert(!memcmp(&before, &input, sizeof(input))); }
+      else {
+         assert(created == (int)count && input.memoryTypeCount == count + 1);
+         assert(input.memoryTypes[created].propertyFlags == VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+         for (unsigned i = 0; i < count; ++i) {
+            assert(!!(input.memoryTypes[i].propertyFlags & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) == !(i & 1));
+            assert(input.memoryTypes[i].propertyFlags & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT);
+         }
+         created = -2;
+         assert(quasar_memory_localize(&input, 0, true, &created));
+         assert(created == -1 && input.memoryTypeCount == count + 1);
+      }
+   }
+   {
+      VkPhysicalDeviceMemoryProperties input = original;
+      int created = -2;
+      assert(quasar_memory_localize(&input, 0, true, &created) && created == -1);
+      assert(input.memoryTypeCount == original.memoryTypeCount);
+      input.memoryHeaps[0].flags = 0;
+      VkPhysicalDeviceMemoryProperties before = input;
+      assert(quasar_memory_localize(&input, 0, true, &created) && created == -1);
+      assert(!memcmp(&input, &before, sizeof(input)));
+      assert(!quasar_memory_localize(&input, -1, true, &created));
+      assert(!quasar_memory_localize(&input, VK_MAX_MEMORY_HEAPS, true, &created));
+   }
+   struct quasar_memory_alias alias;
+   assert(!quasar_memory_append_alias(&original, -1, &alias));
+   assert(!quasar_memory_append_alias(&original, 1, &alias));
+   original.memoryTypes[1].propertyFlags |= VK_MEMORY_PROPERTY_HOST_CACHED_BIT;
+   VkPhysicalDeviceMemoryProperties before = original;
+   assert(!quasar_memory_append_alias(&original, 0, &alias));
+   assert(!memcmp(&original, &before, sizeof(original)));
+   assert(quasar_memory_alias_budget(UINT64_C(64) << 20) == (UINT64_C(60) << 20));
+   assert(quasar_memory_alias_budget(UINT64_MAX) <= UINT64_MAX);
+   printf("PASS memory_layout capacity_cases=%u missing_source_no_mutation=PASS source_preserved=PASS budget=PASS local_types_capacity=32 local_types_idempotent=PASS unrelated_heap_preserved=PASS\n", cases);
+}

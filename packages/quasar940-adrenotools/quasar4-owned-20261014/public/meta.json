@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar 4 — substituições auditadas",
+  "description": "Xclipse 940 / MAGELLAN. 66-file provenance review: 47 implementation/module replacements and 19 deliberate upstream/ABI/hardware decisions. 271 contextual matching lines remain, explicitly documented. New Quasar raster passes, Android layout, register map, options/cache, ISA policy, BO pool, synchronization and BC decode. Exact binary passed 20 raster cases, 26 BC cases, 15 native controls and four ASTC comparisons on SM-S926B; GPU fault counters stable. No game, CTS, physical scanout or performance certification.\n\nPVRTC1 decoder/reference attribution:\nThe MIT License (MIT)\nCopyright (c) Imagination Technologies Ltd.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n\n\n",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.3.0-owned-20261014",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so",
+  "_publication": {
+    "derivative": true,
+    "original_local_name": "meta.json",
+    "original_sha256": "e4ac2a2ba63b4a653dd2277117b1fa384dcdba680916767da495e562b93a3587",
+    "hashes_in_report": "References retain hashes of original local artifacts unless explicitly marked derivative.",
+    "sanitization": [
+      "Device identifiers redacted",
+      "Machine paths replaced by placeholders",
+      "GPU info strings reduced to fault counters where applicable"
+    ]
+  }
+}

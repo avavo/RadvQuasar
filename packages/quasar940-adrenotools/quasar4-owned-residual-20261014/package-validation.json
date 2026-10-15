@@ -1,0 +1,22 @@
+{
+  "status": "PASS_LOCAL",
+  "version": "v0.3.1",
+  "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+  "driver_bytes": 17744128,
+  "source_profile_sha256": "dc4c3f6ca4f728869bd808659cd87184cfc29f10eaa80842d70aeabb14aa979d",
+  "adrenotools_zip_sha256": "299f3e7dfb4775a96b46b0638ab04f262eda75c2ad54f68af0d3532784583ac0",
+  "source_evidence_zip_sha256": "4c1bcf503414189e099228c0da0af5f2a24c6700b4565bae6ba6f8aef43c73a8",
+  "gpu_tested": true,
+  "game_tested": false,
+  "cts_tested": false,
+  "physical_scanout_tested": false,
+  "files_reviewed": 66,
+  "policy_groups_reimplemented_this_revision": 8,
+  "mesa_files_changed_this_revision": 9,
+  "remaining_textual_matches": {
+    "files": 38,
+    "lines": 206,
+    "executable_compatibility_lines": 117
+  },
+  "delivery": "LOCAL_ONLY"
+}

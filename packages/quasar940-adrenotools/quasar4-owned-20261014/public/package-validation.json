@@ -1,0 +1,32 @@
+{
+  "status": "PASS_LOCAL",
+  "version": "v0.3.0",
+  "driver_sha256": "38ec13781b6bbdd238552d5ffdef3ce7aba95ea34ba4f701d38644ad1c4bcb23",
+  "driver_bytes": 17743952,
+  "source_profile_sha256": "3601f85cb06ad3d16ac794925565b26b66d4bb511b636828c627495cba56b10c",
+  "adrenotools_zip_sha256": "a66c9512cb50c5be9634c567adca3634cf24717b87e2c56b5529575e0c2f9fba",
+  "source_evidence_zip_sha256": "a06c50c5526089e55832d0dd2e881a8d46f0cef397cce6ef3b5d17250de39d75",
+  "gpu_tested": true,
+  "game_tested": false,
+  "cts_tested": false,
+  "physical_scanout_tested": false,
+  "files_reviewed": 66,
+  "implementation_or_module_replacements": 47,
+  "deliberately_retained_files": 19,
+  "remaining_textual_matches": {
+    "files": 40,
+    "lines": 271
+  },
+  "delivery": "LOCAL_ONLY",
+  "_publication": {
+    "derivative": true,
+    "original_local_name": "package-validation.json",
+    "original_sha256": "1d7a5352855d5489672ec2f2f97a19ed70f5de17e87b1ca4cba3c7b326a60a38",
+    "hashes_in_report": "References retain hashes of original local artifacts unless explicitly marked derivative.",
+    "sanitization": [
+      "Device identifiers redacted",
+      "Machine paths replaced by placeholders",
+      "GPU info strings reduced to fault counters where applicable"
+    ]
+  }
+}

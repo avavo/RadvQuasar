@@ -1,0 +1,23 @@
+{
+  "status": "PASS",
+  "cases": 9,
+  "threads": 64,
+  "mixed_events": 128000,
+  "gpu_tested": false,
+  "module_sha256": "f6fabdaae587b7ab378c2c69820ee06dcafacfe895826f85579a93c0b49aed8c",
+  "header_sha256": "3509c94c05f3cb31f450ace57c98e9e97ff8b031c8ac30f6925231a07d7b0fb8",
+  "harness_sha256": "e0fb459865c000da7e375798489e7946c77c434297ce8bcb99b61d5b5c105f38",
+  "executable_sha256": "7949be8612124feb5e41f56bf34e451f55ff6f55a8ac24fab6750129737008d1",
+  "log_sha256": "a42e2744a09f9dea4a058e0910ec08ea1eb6b9d9b519032d7f6ea9dc40add6ac",
+  "_publication": {
+    "derivative": true,
+    "original_local_name": "host-validation.json",
+    "original_sha256": "edfb6e3681834e788acdcd88bc875bca4cb2d2c9e9b548bd0e2fadf52e506fca",
+    "hashes_in_report": "References retain hashes of original local artifacts unless explicitly marked derivative.",
+    "sanitization": [
+      "Device identifiers redacted",
+      "Machine paths replaced by placeholders",
+      "GPU info strings reduced to fault counters where applicable"
+    ]
+  }
+}

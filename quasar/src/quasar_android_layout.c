@@ -1,0 +1,132 @@
+/*
+ * Copyright 2026 Quasar
+ * SPDX-License-Identifier: MIT
+ */
+#include "quasar_android_layout.h"
+#include <errno.h>
+#include <limits.h>
+#include <stdbool.h>
+#include <string.h>
+
+static uint64_t
+quasar_handle_u64(const int32_t *words, size_t index)
+{
+   uint64_t value = (uint32_t)words[index + 1];
+   return (value << 32) | (uint32_t)words[index];
+}
+
+static bool
+quasar_checked_product(uint64_t a, uint64_t b, uint64_t *result)
+{
+   if (b && a > UINT64_MAX / b)
+      return false;
+   *result = a * b;
+   return true;
+}
+
+int
+quasar_android_parse_samsung(const int32_t *words, size_t word_count,
+                            unsigned fd_count, uint64_t allocation_bytes,
+                            unsigned bytes_per_pixel,
+                            struct quasar_android_layout *layout)
+{
+   if (!words || !layout || word_count < 6 || word_count > 4096 ||
+       (uint32_t)words[5] != 0x59700795u)
+      return -ENOENT;
+   if (!fd_count || fd_count > 3 || word_count < 51 || words[30] <= 0 || words[31] <= 0)
+      return -EINVAL;
+
+   struct quasar_android_layout decoded = {
+      .width = (uint32_t)words[30],
+      .height = (uint32_t)words[31],
+      .hal_format = (uint32_t)words[37],
+      .plane_count = (uint32_t)words[39],
+   };
+   bool p010 = decoded.hal_format == 0x36;
+   if (decoded.plane_count != (p010 ? 2u : 1u) ||
+       (p010 && ((decoded.width | decoded.height) & 1)) ||
+       (p010 && (word_count < 61 || !allocation_bytes)))
+      return -EINVAL;
+
+   for (unsigned plane = 0; plane < decoded.plane_count; plane++) {
+      size_t field = 41 + plane * 10;
+      struct quasar_android_plane *dst = &decoded.planes[plane];
+      dst->size = quasar_handle_u64(words, field);
+      dst->offset = quasar_handle_u64(words, field + 2);
+      dst->stride = quasar_handle_u64(words, field + 4);
+      if (!p010) {
+         uint64_t pixels = (uint32_t)words[35];
+         if (words[35] <= 0 || pixels < decoded.width)
+            return -EINVAL;
+         if (!dst->stride) {
+            uint64_t bpp = bytes_per_pixel;
+            if (!bpp) {
+               uint64_t area;
+               if (!quasar_checked_product(quasar_handle_u64(words, field + 6),
+                                           quasar_handle_u64(words, field + 8), &area) ||
+                   !area || dst->size % area)
+                  return -EINVAL;
+               bpp = dst->size / area;
+            }
+            if (!quasar_checked_product(pixels, bpp, &dst->stride))
+               return -EINVAL;
+         }
+      }
+      uint64_t occupied;
+      uint64_t rows = p010 && plane ? decoded.height / 2 : decoded.height;
+      if (!dst->stride || dst->stride > INT32_MAX || dst->offset > INT32_MAX ||
+          (!p010 && bytes_per_pixel && dst->stride < (uint64_t)decoded.width * bytes_per_pixel) ||
+          (p010 && (dst->stride < (uint64_t)decoded.width * 2 || (dst->stride & 1))) ||
+          !quasar_checked_product(dst->stride, rows, &occupied) || dst->size < occupied ||
+          (allocation_bytes && (dst->offset > allocation_bytes || dst->size > allocation_bytes - dst->offset)))
+         return -EINVAL;
+      if (plane && dst->offset < decoded.planes[0].offset + decoded.planes[0].size)
+         return -EINVAL;
+   }
+   *layout = decoded;
+   return 0;
+}
+
+uint64_t
+quasar_android_infer_stride(const int32_t *words, size_t word_count,
+                           unsigned fd_count, uint64_t allocation_bytes,
+                           uint32_t width, uint32_t height,
+                           unsigned bytes_per_pixel)
+{
+   if (!words || !width || !height || !bytes_per_pixel || !allocation_bytes ||
+       fd_count > word_count || word_count > 4096)
+      return 0;
+   struct quasar_android_layout layout;
+   if (!quasar_android_parse_samsung(words, word_count, fd_count, allocation_bytes,
+                                    bytes_per_pixel, &layout) &&
+       layout.width == width && layout.height == height && layout.plane_count == 1)
+      return layout.planes[0].stride;
+
+   const int32_t *metadata = words + fd_count;
+   size_t count = word_count - fd_count;
+   uint64_t selected = 0;
+   for (size_t dimensions = 0; dimensions + 1 < count; dimensions++) {
+      if ((uint32_t)metadata[dimensions] != width || (uint32_t)metadata[dimensions + 1] != height)
+         continue;
+      size_t end = dimensions + 10 < count - 1 ? dimensions + 10 : count - 1;
+      for (size_t candidate = dimensions + 2; candidate < end; candidate++) {
+         if (metadata[candidate] <= 0 || metadata[candidate + 1] <= 0 ||
+             (uint32_t)metadata[candidate] < width || (uint32_t)metadata[candidate + 1] < height)
+            continue;
+         uint64_t row, bytes;
+         if (!quasar_checked_product((uint32_t)metadata[candidate], bytes_per_pixel, &row) ||
+             !quasar_checked_product(row, (uint32_t)metadata[candidate + 1], &bytes) ||
+             bytes > allocation_bytes || bytes > INT32_MAX)
+            continue;
+         bool corroborated = false;
+         for (size_t i = 0; i < count; i++)
+            corroborated |= metadata[i] > 0 && (uint64_t)metadata[i] == bytes;
+         if (corroborated) {
+            if (selected && selected != row)
+               return 0;
+            selected = row;
+         }
+      }
+   }
+   return selected;
+}

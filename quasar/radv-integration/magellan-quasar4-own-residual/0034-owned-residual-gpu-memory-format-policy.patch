@@ -1,0 +1,374 @@
+diff --git a/src/amd/common/ac_descriptors.c b/src/amd/common/ac_descriptors.c
+index 7947a0f..b5d13e7 100644
+--- a/src/amd/common/ac_descriptors.c
++++ b/src/amd/common/ac_descriptors.c
+@@ -5,6 +5,7 @@
+  * SPDX-License-Identifier: MIT
+  */
+ 
++#include "quasar_gpu_policy.h"
+ #include "ac_descriptors.h"
+ #include "ac_gpu_info.h"
+ #include "ac_formats.h"
+@@ -1379,18 +1380,11 @@ ac_init_gfx10_cb_surface(const struct radeon_info *info, const struct ac_cb_stat
+       cb->cb_dcc_control |= S_028C78_INDEPENDENT_128B_BLOCKS_GFX10(surf->u.gfx9.color.dcc.independent_128B_blocks);
+ 
+       
+-      if (info->xclipse_model == AC_XCLIPSE_940 && state->num_storage_samples > 1) {
+-         
+-         cb->cb_color_attrib &= ~0xFFFFFu;
+-         cb->cb_color_attrib |= util_logbase2(state->num_samples) |
+-                                util_logbase2(state->num_storage_samples) << 3;
+-      } else if (info->gfx11_shader_core && state->num_storage_samples > 1) {
+-         /* Drop the GFX10_3 sample/fragment/FMASK fields [0:19] entirely. */
+-         cb->cb_color_attrib &= ~0xFFFFFu;
+-         cb->cb_color_attrib |= S_028C74_NUM_FRAGMENTS_GFX11(util_logbase2(state->num_storage_samples)) |
+-                                S_028C74_FORCE_DST_ALPHA_1_GFX11(force_dst_alpha_1) |
+-                                1u << 4; /* LIMIT_COLOR_FETCH_TO_256B_MAX (GFX11 position) */
+-      }
++      const enum quasar_msaa_layout msaa_layout = quasar_gpu_msaa_layout(
++         info->gfx11_shader_core, info->xclipse_model == AC_XCLIPSE_940, state->num_storage_samples);
++      cb->cb_color_attrib = quasar_gpu_msaa_attribute(
++         cb->cb_color_attrib, msaa_layout, util_logbase2(state->num_samples),
++         util_logbase2(state->num_storage_samples), force_dst_alpha_1);
+    }
+ }
+ 
+diff --git a/src/amd/common/ac_gpu_info.c b/src/amd/common/ac_gpu_info.c
+index b73ba87..b8dbe88 100644
+--- a/src/amd/common/ac_gpu_info.c
++++ b/src/amd/common/ac_gpu_info.c
+@@ -1,3 +1,4 @@
++#include "quasar_gpu_policy.h"
+ #include "quasar_options.h"
+ /*
+  * Copyright © 2017 Advanced Micro Devices, Inc.
+@@ -946,35 +947,15 @@ ac_identify_chip(struct radeon_info *info, const struct drm_amdgpu_info_device *
+    }
+ 
+    
+-   info->gfx11_shader_core =
+-      (info->family == CHIP_VANGOGH || info->xclipse_model != AC_XCLIPSE_NONE) && info->pci_id == 0x73a0;
+-
+-   
+-   if (info->xclipse_model != AC_XCLIPSE_NONE) {
+-      const char *src = "default";
+-      int want = xclipse_knob_int("RADV_XCLIPSE_SHADERCORE", "debug.radv_xclipse_shadercore", &src);
+-      if (want == 0)
+-         info->gfx11_shader_core = false;
+-      else if (want == 11)
+-         info->gfx11_shader_core = true;
+-   }
+-
+-   info->desc_gfx_level = info->gfx11_shader_core ? GFX11 : info->gfx_level;
+-
+-   /* Descriptor format (RADV_XCLIPSE_DESCGFX / debug.radv_xclipse_descgfx):
+-    *      unset -> inherited behaviour
+-    *      10    -> build descriptors at gfx_level (GFX10_3)
+-    *      11    -> force GFX11 descriptors
+-    * Logs the value and its source. */
+-   if (info->xclipse_model != AC_XCLIPSE_NONE) {
+-      const char *src = "default";
+-      int want = xclipse_knob_int("RADV_XCLIPSE_DESCGFX", "debug.radv_xclipse_descgfx", &src);
+-      if (want == 10)
+-         info->desc_gfx_level = info->gfx_level;
+-      else if (want == 11)
+-         info->desc_gfx_level = GFX11;
+-   }
+-
++   const bool configurable_encoding = info->xclipse_model != AC_XCLIPSE_NONE;
++   const struct quasar_gpu_encoding encoding = quasar_gpu_encoding(
++      info->gfx_level, GFX11,
++      (info->family == CHIP_VANGOGH || configurable_encoding) && info->pci_id == 0x73a0,
++      configurable_encoding,
++      quasar_cached_integer("RADV_XCLIPSE_SHADERCORE", "debug.radv_xclipse_shadercore", 10, -1),
++      quasar_cached_integer("RADV_XCLIPSE_DESCGFX", "debug.radv_xclipse_descgfx", 10, -1));
++   info->gfx11_shader_core = encoding.modern_core;
++   info->desc_gfx_level = (enum amd_gfx_level)encoding.descriptor_level;
+ 
+ #define VCN_IP_VERSION(mj, mn, rv) (((mj) << 16) | ((mn) << 8) | (rv))
+ 
+@@ -1299,17 +1280,10 @@ void ac_fill_feature_info(struct radeon_info *info, const struct drm_amdgpu_info
+     */
+    info->has_clear_state = info->gfx_level >= GFX7 && info->gfx_level < GFX11;
+ 
+-   /* CLEAR_STATE override (RADV_XCLIPSE_HAS_CLEARSTATE / debug.radv_xclipse_has_clearstate:
+-    * 0 = off). With it RADV skips PA_SC_VPORT_SCISSOR_*, ZMIN/ZMAX and PA_SC_EDGERULE (radv_queue.c);
+-    * PAL never uses CLEAR_STATE and writes them all explicitly. */
+-   if (info->pci_id == 0x73a0) {
+-      const char *src = "default";
+-      int want = xclipse_knob_int("RADV_XCLIPSE_HAS_CLEARSTATE",
+-                                  "debug.radv_xclipse_has_clearstate", &src);
+-      if (want == 0 || want == 1) {
+-         info->has_clear_state = want == 1;
+-      }
+-   }
++   if (info->pci_id == 0x73a0)
++      info->has_clear_state = quasar_gpu_bool_override(
++         info->has_clear_state,
++         quasar_cached_integer("RADV_XCLIPSE_HAS_CLEARSTATE", "debug.radv_xclipse_has_clearstate", 10, -1));
+ 
+    info->has_distributed_tess =
+       info->gfx_level >= GFX10 || (info->gfx_level >= GFX8 && info->max_se >= 2);
+diff --git a/src/amd/common/ac_shader_util.c b/src/amd/common/ac_shader_util.c
+index e53a3db..eda2d2e 100644
+--- a/src/amd/common/ac_shader_util.c
++++ b/src/amd/common/ac_shader_util.c
+@@ -4,6 +4,7 @@
+  * SPDX-License-Identifier: MIT
+  */
+ 
++#include "quasar_gpu_policy.h"
+ #include "ac_shader_util.h"
+ #include "ac_gpu_info.h"
+ 
+@@ -1158,11 +1159,8 @@ union ac_hw_cache_flags ac_get_hw_cache_flags(enum amd_gfx_level gfx_level,
+        * "non-coherent bypass" doesn't guarantee ordering with any coherent stores.
+        */
+       
+-      if (gfx_level <= GFX10_3) {
+-         result.value |= ac_glc;
+-         if (!is_store)
+-            result.value |= ac_dlc;
+-      }
++      if (gfx_level <= GFX10_3)
++         result.value |= quasar_gpu_legacy_cache_flags(is_store, ac_glc, ac_dlc);
+ 
+       if (scope_is_device && type != ac_access_type_atomic)
+          result.value |= ac_glc | (type == ac_access_type_load ? ac_dlc : 0);
+diff --git a/src/amd/common/ac_surface.c b/src/amd/common/ac_surface.c
+index 3838a49..035b825 100644
+--- a/src/amd/common/ac_surface.c
++++ b/src/amd/common/ac_surface.c
+@@ -5,6 +5,7 @@
+  * SPDX-License-Identifier: MIT
+  */
+ 
++#include "quasar_gpu_policy.h"
+ #include "ac_surface.h"
+ 
+ #include "ac_drm_fourcc.h"
+@@ -4274,7 +4275,7 @@ int ac_compute_surface(struct ac_addrlib *addrlib, const struct radeon_info *inf
+    }
+ 
+    
+-   if (info->gfx11_shader_core && config->info.samples >= 2)
++   if (quasar_gpu_plain_msaa(info->gfx11_shader_core, config->info.samples))
+       surf->cmask_size = 0;
+ 
+    /* Single-sample CMASK is in a separate buffer. */
+diff --git a/src/amd/compiler/aco_insert_NOPs.cpp b/src/amd/compiler/aco_insert_NOPs.cpp
+index 4c9fdb7..727f070 100644
+--- a/src/amd/compiler/aco_insert_NOPs.cpp
++++ b/src/amd/compiler/aco_insert_NOPs.cpp
+@@ -4,6 +4,7 @@
+  * SPDX-License-Identifier: MIT
+  */
+ 
++#include "quasar_gpu_policy.h"
+ #include "aco_builder.h"
+ #include "aco_ir.h"
+ 
+@@ -1095,14 +1096,18 @@ resolve_all_gfx10(State& state, NOP_ctx_gfx10& ctx,
+    if (ctx.waits_since_fp_atomic < 3)
+       bld.sopp(aco_opcode::s_nop, 3 - ctx.waits_since_fp_atomic - 1);
+ 
+-   /* NSA_AND_CLAUSE_CAN_HANG (Samsung bug 8448): NSA MIMG at block boundary can hang GFX10.3.
+-    * Also covers NSA_CANNOT_BE_LAST_IN_CLAUSE (bug 6037).
+-    * Insert s_nop to ensure NSA MIMG is not the last instruction before a block boundary.
+-    */
+-   if (state.program->gfx_level <= GFX10_3 && ctx.has_NSA_MIMG) {
++   const enum quasar_nsa_boundary nsa_action = quasar_gpu_nsa_boundary(
++      state.program->gfx_level <= GFX10_3, ctx.has_NSA_MIMG,
++      new_instructions.size() != prev_count);
++   switch (nsa_action) {
++   case QUASAR_NSA_PAD:
++      bld.sopp(aco_opcode::s_nop, 0);
++      FALLTHROUGH;
++   case QUASAR_NSA_CONSUME:
+       ctx.has_NSA_MIMG = false;
+-      if (new_instructions.size() == prev_count)
+-         bld.sopp(aco_opcode::s_nop, 0);
++      break;
++   case QUASAR_NSA_KEEP:
++      break;
+    }
+ 
+    if (state.program->gfx_level != GFX10)
+diff --git a/src/amd/vulkan/radv_formats.c b/src/amd/vulkan/radv_formats.c
+index a14be25..e5d327f 100644
+--- a/src/amd/vulkan/radv_formats.c
++++ b/src/amd/vulkan/radv_formats.c
+@@ -311,38 +311,21 @@ radv_bc_emulation_format(VkFormat format)
+ VkFormat
+ radv_bc_target_format(const struct radv_physical_device *pdev, VkFormat format, VkImageType type)
+ {
+-   if ((pdev->xclipse_bc_astc || pdev->xclipse_bc7_astc) && pdev->xclipse_native_astc && type == VK_IMAGE_TYPE_2D) {
+-      switch (format) {
+-      case VK_FORMAT_BC5_UNORM_BLOCK:
+-         if (pdev->xclipse_bc_astc)
+-            return VK_FORMAT_ASTC_4x4_UNORM_BLOCK;
+-         break;
+-      case VK_FORMAT_BC7_UNORM_BLOCK:
+-         return VK_FORMAT_ASTC_4x4_UNORM_BLOCK;
+-      case VK_FORMAT_BC7_SRGB_BLOCK:
+-         return VK_FORMAT_ASTC_4x4_SRGB_BLOCK;
+-      default:
+-         break;
+-      }
+-   }
+-   return radv_bc_emulation_format(format);
++   const bool native_astc = pdev->xclipse_native_astc && type == VK_IMAGE_TYPE_2D;
++   return quasar_bc_carrier(format, native_astc && pdev->xclipse_bc_astc,
++                            native_astc && pdev->xclipse_bc7_astc);
+ }
+ 
+ bool
+ radv_xclipse_is_native_astc(const struct radv_physical_device *pdev, VkFormat format)
+ {
+-   return pdev->xclipse_native_astc &&
+-          (format == VK_FORMAT_ASTC_4x4_UNORM_BLOCK || format == VK_FORMAT_ASTC_4x4_SRGB_BLOCK ||
+-           format == VK_FORMAT_ASTC_8x8_UNORM_BLOCK || format == VK_FORMAT_ASTC_8x8_SRGB_BLOCK);
++   return quasar_texture_native(format, pdev->xclipse_native_astc, false);
+ }
+ 
+-/* Same for ETC2/EAC (see ac_xclipse_etc2_img_format): 10 contiguous formats, ETC2_R8G8B8_UNORM ..
+- * EAC_R11G11_SNORM. */
+ bool
+ radv_xclipse_is_native_etc2(const struct radv_physical_device *pdev, VkFormat format)
+ {
+-   return pdev->xclipse_native_etc2 && format >= VK_FORMAT_ETC2_R8G8B8_UNORM_BLOCK &&
+-          format <= VK_FORMAT_EAC_R11G11_SNORM_BLOCK;
++   return quasar_texture_native(format, false, pdev->xclipse_native_etc2);
+ }
+ 
+ bool
+@@ -691,20 +674,12 @@ radv_physical_device_get_native_format_properties(struct radv_physical_device *p
+    }
+ 
+    
+-   if (pdev->info.gfx11_shader_core && radv_bc_emulation_format(format) != VK_FORMAT_UNDEFINED &&
+-       !(pdev->xclipse_native_bc4 && format == VK_FORMAT_BC4_UNORM_BLOCK)) {
+-      if (pdev->emulate_bc) {
+-         /* Emulated: sampleable, never a storage or colour-attachment target. */
+-         tiled &= VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_BIT | VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT |
+-                  VK_FORMAT_FEATURE_2_TRANSFER_SRC_BIT | VK_FORMAT_FEATURE_2_TRANSFER_DST_BIT |
+-                  VK_FORMAT_FEATURE_2_BLIT_SRC_BIT;
+-      } else {
+-         /* No hardware decoder and no emulation: sampling returns zeros. */
+-         tiled = 0;
+-      }
+-      linear = 0;
+-      buffer = 0;
+-   }
++   const struct quasar_format_features bc_features = quasar_bc_capabilities(
++      format, pdev->info.gfx11_shader_core && !(pdev->xclipse_native_bc4 && format == VK_FORMAT_BC4_UNORM_BLOCK),
++      pdev->emulate_bc, (struct quasar_format_features){linear, tiled, buffer});
++   linear = bc_features.linear;
++   tiled = bc_features.optimal;
++   buffer = bc_features.buffer;
+ 
+    if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
+        (format == VK_FORMAT_R10X6_UNORM_PACK16 || format == VK_FORMAT_R12X4_UNORM_PACK16)) {
+diff --git a/src/amd/vulkan/radv_image.c b/src/amd/vulkan/radv_image.c
+index 2ee2c4c..278d323 100644
+--- a/src/amd/vulkan/radv_image.c
++++ b/src/amd/vulkan/radv_image.c
+@@ -1245,13 +1245,6 @@ radv_image_create_layout(struct radv_device *device, struct radv_image_create_in
+ {
+    struct radv_physical_device *pdev = radv_device_physical(device);
+ 
+-   /* Log image create layout entry. */
+-   QUASAR_TRACE("[IMG_LAYOUT_IN] fmt=%d %ux%u tiling=%d usage=0x%" PRIx64,
+-             (int)image->vk.format,
+-             image->vk.extent.width, image->vk.extent.height,
+-             (int)image->vk.tiling,
+-             image->vk.usage);
+-
+    /* Clear the pCreateInfo pointer so we catch issues in the delayed case when we test in the
+     * common internal case. */
+    create_info.vk_info = NULL;
+diff --git a/src/amd/vulkan/radv_image_view.c b/src/amd/vulkan/radv_image_view.c
+index 3483c3b..e33e036 100644
+--- a/src/amd/vulkan/radv_image_view.c
++++ b/src/amd/vulkan/radv_image_view.c
+@@ -8,6 +8,7 @@
+  * SPDX-License-Identifier: MIT
+  */
+ 
++#include "quasar_gpu_policy.h"
+ #include "vk_log.h"
+ 
+ #include "tools/radv_debug.h"
+@@ -85,10 +86,8 @@ radv_set_mutable_tex_desc_fields(struct radv_device *device, struct radv_image *
+    ac_set_mutable_tex_desc_fields(&pdev->info, &ac_state, state);
+ 
+    
+-   if (pdev->info.gfx11_shader_core && image->vk.samples > 1 && radv_image_has_fmask(image)) {
+-      state[6] = 0x402;
+-      state[7] = 0;
+-   }
++   quasar_gpu_msaa_descriptor(state, pdev->info.gfx11_shader_core, image->vk.samples,
++                              radv_image_has_fmask(image));
+ }
+ 
+ /**
+@@ -206,10 +205,8 @@ radv_make_texture_descriptor(struct radv_device *device, struct radv_image *imag
+    ac_build_texture_descriptor(&pdev->info, &tex_state, &state[0]);
+ 
+    
+-   if (pdev->info.gfx11_shader_core && image->vk.samples > 1 && radv_image_has_fmask(image)) {
+-      state[6] = 0x402;
+-      state[7] = 0;
+-   }
++   quasar_gpu_msaa_descriptor(state, pdev->info.gfx11_shader_core, image->vk.samples,
++                              radv_image_has_fmask(image));
+ 
+    /* Initialize the sampler view for FMASK. */
+    if (fmask_state) {
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index a84c8b5..6e45705 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -801,32 +801,18 @@ radv_physical_device_init_mem_types(struct radv_physical_device *pdev)
+          .heapIndex = gart_index,
+       };
+ 
+-      /* DEVICE_LOCAL-only type (no HOST_VISIBLE). With vram_size_kb == 0 RADV only advertised
+-       * host-visible types; the vendor advertises device-local-only ones too, and allocators like
+-       * DXVK use them for memory that never needs CPU mapping. Appended so existing type indices
+-       * don't move. Only on a DEVICE_LOCAL GTT heap (not in the two-heap APU layout). */
+-      if (pdev->info.gfx11_shader_core &&
+-          (pdev->memory_properties.memoryHeaps[gart_index].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT)) {
+-         pdev->memory_domains[type_count] = RADEON_DOMAIN_GTT;
+-         pdev->memory_flags[type_count] = RADEON_FLAG_NO_CPU_ACCESS;
+-         pdev->memory_properties.memoryTypes[type_count++] = (VkMemoryType){
+-            .propertyFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
+-            .heapIndex = gart_index,
+-         };
+-      }
+-   }
+-   /* If the only heap is the GTT heap relabeled DEVICE_LOCAL above, propagate the bit to its types:
+-    * UMA apps need a DEVICE_LOCAL | HOST_VISIBLE type (Winlator aborts without one), and the vendor
+-    * marks every type DEVICE_LOCAL. Placement stays GTT. */
+-   if (gart_index >= 0 &&
+-       (pdev->memory_properties.memoryHeaps[gart_index].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT)) {
+-      for (unsigned i = 0; i < type_count; i++) {
+-         if (pdev->memory_properties.memoryTypes[i].heapIndex == (uint32_t)gart_index)
+-            pdev->memory_properties.memoryTypes[i].propertyFlags |= VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
+-      }
+    }
+ 
+    pdev->memory_properties.memoryTypeCount = type_count;
++   int created_local_type = -1;
++   if (gart_index >= 0 && quasar_memory_localize(&pdev->memory_properties, gart_index,
++                                                pdev->info.gfx11_shader_core, &created_local_type)) {
++      if (created_local_type >= 0) {
++         pdev->memory_domains[created_local_type] = RADEON_DOMAIN_GTT;
++         pdev->memory_flags[created_local_type] = RADEON_FLAG_NO_CPU_ACCESS;
++      }
++      type_count = pdev->memory_properties.memoryTypeCount;
++   }
+ 
+    if (pdev->xclipse_secure_heap && radv_tmz_enabled(pdev)) {
+       const unsigned secure_heap = pdev->memory_properties.memoryHeapCount++;

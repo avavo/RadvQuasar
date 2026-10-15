@@ -1,0 +1,1814 @@
+diff --git a/include/meson.build b/include/meson.build
+--- a/include/meson.build
++++ b/include/meson.build
+@@ -2,6 +2,11 @@
+ # SPDX-License-Identifier: MIT
+ 
+ inc_include = [include_directories('.')]
++quasar_diagnostics_dir = get_option('quasar-source-dir')
++if quasar_diagnostics_dir == ''
++  error('The Quasar diagnostics profile requires quasar-source-dir')
++endif
++inc_include += include_directories(quasar_diagnostics_dir / 'include')
+ inc_winddk = include_directories('winddk')
+ 
+ # Most things assume that Android headers are in the default include
+diff --git a/src/amd/common/ac_cmdbuf.c b/src/amd/common/ac_cmdbuf.c
+--- a/src/amd/common/ac_cmdbuf.c
++++ b/src/amd/common/ac_cmdbuf.c
+@@ -6,7 +6,7 @@
+  */
+ 
+ #include "ac_cmdbuf.h"
+-#include "ac_xclipse_log.h"
++#include "quasar_diagnostics.h"
+ #include "ac_pm4.h"
+ #include "ac_shader_util.h"
+ 
+@@ -14,7 +14,6 @@
+ 
+ #include "util/u_math.h"
+ 
+-#include "radv_logcat.h"
+ 
+ #include <stdlib.h>
+ #ifdef __ANDROID__
+@@ -82,14 +81,14 @@
+    const unsigned i = n++;
+ #ifdef __ANDROID__
+    if (i < 8)
+-      AC_XCLIPSE_LOGP(ANDROID_LOG_ERROR, "RADV_ARM",
++      QUASAR_DIAG(ANDROID_LOG_ERROR, "RADV_ARM",
+                           "[ARM] VA32 VIOLATION #%u: va=0x%llx -- the shader completes this "
+                           "pointer with address32_hi=0x%08x, so it will read 0x%08x%08x instead. "
+                           "That is a DIFFERENT LIVE BO.",
+                           i, (unsigned long long)va, address32_hi, address32_hi,
+                           (uint32_t)(va & 0xffffffffu));
+    else if (i == 8)
+-      AC_XCLIPSE_LOGP(ANDROID_LOG_ERROR, "RADV_ARM",
++      QUASAR_DIAG(ANDROID_LOG_ERROR, "RADV_ARM",
+                           "[ARM] VA32 VIOLATION: further occurrences suppressed");
+ #else
+    (void)i;
+@@ -139,7 +138,7 @@
+    const uint32_t compute_cu_en = S_00B858_SH0_CU_EN(info->spi_cu_en) |
+                                   S_00B858_SH1_CU_EN(info->spi_cu_en);
+ 
+-   RADV_LOGI("[COMPUTE PREAMBLE] gfx_level=%u family=%u border_color_va=0x%llx address32_hi=0x%x max_se=%u",
++   QUASAR_TRACE("[COMPUTE PREAMBLE] gfx_level=%u family=%u border_color_va=0x%llx address32_hi=0x%x max_se=%u",
+              info->gfx_level, info->family,
+              (unsigned long long)state->border_color_va, info->address32_hi, info->max_se);
+ 
+@@ -148,7 +147,7 @@
+    ac_pm4_set_reg(pm4, R_030E00_TA_CS_BC_BASE_ADDR, state->border_color_va >> 8);
+    ac_pm4_set_reg(pm4, R_030E04_TA_CS_BC_BASE_ADDR_HI, S_030E04_ADDRESS(state->border_color_va >> 40));
+ 
+-   RADV_LOGI("[COMPUTE PREAMBLE] TA_CS_BC_BASE_ADDR=0x%llx (>>8=%llu) TA_CS_BC_BASE_ADDR_HI=0x%x",
++   QUASAR_TRACE("[COMPUTE PREAMBLE] TA_CS_BC_BASE_ADDR=0x%llx (>>8=%llu) TA_CS_BC_BASE_ADDR_HI=0x%x",
+              (unsigned long long)state->border_color_va,
+              (unsigned long long)(state->border_color_va >> 8),
+              S_030E04_ADDRESS(state->border_color_va >> 40));
+@@ -498,7 +497,7 @@
+    unsigned cache_no_alloc = info->desc_gfx_level >= GFX11 ? V_02807C_CACHE_NOA_GFX11:
+                                                              V_02807C_CACHE_NOA_GFX10;
+ 
+-   RADV_LOGI("[GFX PREAMBLE] gfx_level=%u family=%u border_color_va=0x%llx cache_cb_gl2=%d cache_db_gl2=%d max_render_backends=%u",
++   QUASAR_TRACE("[GFX PREAMBLE] gfx_level=%u family=%u border_color_va=0x%llx cache_cb_gl2=%d cache_db_gl2=%d max_render_backends=%u",
+              info->gfx_level, info->family,
+              (unsigned long long)state->border_color_va,
+              state->gfx10.cache_cb_gl2, state->gfx10.cache_db_gl2,
+diff --git a/src/amd/common/ac_descriptors.c b/src/amd/common/ac_descriptors.c
+--- a/src/amd/common/ac_descriptors.c
++++ b/src/amd/common/ac_descriptors.c
+@@ -13,7 +13,7 @@
+ 
+ #include "gfx10_format_table.h"
+ #include "amdgfxregs.h"
+-#include "radv_logcat.h"
++#include "quasar_diagnostics.h"
+ 
+ #include "util/u_math.h"
+ #include "util/u_debug.h"
+@@ -799,13 +799,13 @@
+        * was flagged but never closed for lack of this dump). Read-only,
+        * unconditional for GFX10+ like the original intent (not just Xclipse).
+        */
+-      RADV_LOGI("[TEX_DESC] va=0x%llx swizzle=%u sw_mode=%u surf_off=%llu pitch=%u uses_custom_pitch=%d is_linear=%d",
++      QUASAR_TRACE("[TEX_DESC] va=0x%llx swizzle=%u sw_mode=%u surf_off=%llu pitch=%u uses_custom_pitch=%d is_linear=%d",
+                 (unsigned long long)va, swizzle, surf->u.gfx9.swizzle_mode,
+                 (unsigned long long)surf->u.gfx9.surf_offset,
+                 surf->u.gfx9.surf_pitch, surf->u.gfx9.uses_custom_pitch, surf->is_linear);
+-      RADV_LOGI("[TEX_DESC] desc[0]=0x%08x desc[1]=0x%08x desc[2]=0x%08x desc[3]=0x%08x",
++      QUASAR_TRACE("[TEX_DESC] desc[0]=0x%08x desc[1]=0x%08x desc[2]=0x%08x desc[3]=0x%08x",
+                 desc[0], desc[1], desc[2], desc[3]);
+-      RADV_LOGI("[TEX_DESC] desc[4]=0x%08x desc[5]=0x%08x desc[6]=0x%08x desc[7]=0x%08x",
++      QUASAR_TRACE("[TEX_DESC] desc[4]=0x%08x desc[5]=0x%08x desc[6]=0x%08x desc[7]=0x%08x",
+                 desc[4], desc[5], desc[6], desc[7]);
+    } else if (info->gfx_level == GFX9) {
+       desc[0] |= surf->tile_swizzle;
+diff --git a/src/amd/common/ac_gpu_info.c b/src/amd/common/ac_gpu_info.c
+--- a/src/amd/common/ac_gpu_info.c
++++ b/src/amd/common/ac_gpu_info.c
+@@ -5,7 +5,7 @@
+  */
+ 
+ #include "ac_gpu_info.h"
+-#include "ac_xclipse_log.h"
++#include "quasar_diagnostics.h"
+ #include "ac_shader_util.h"
+ #include "ac_debug.h"
+ #include "ac_surface.h"
+@@ -15,7 +15,6 @@
+ #include "addrlib/src/amdgpu_asic_addr.h"
+ #include "amd_family.h"
+ 
+-#include "radv_logcat.h"
+ #include <android/log.h>
+ #include "amdgfxregs.h"
+ #include "ac_mgfx2_regmap.h"
+@@ -52,7 +51,7 @@
+       const uint32_t to = remap(dw);
+ 
+       if (to >= n) {
+-         RADV_LOGI("[XCLIPSE] MGFX2 regmap BAD: %s 0x%03x -> 0x%03x is outside the space",
++         QUASAR_TRACE("[XCLIPSE] MGFX2 regmap BAD: %s 0x%03x -> 0x%03x is outside the space",
+                    space, dw, to);
+          fatal = true;
+          continue;
+@@ -65,12 +64,12 @@
+          const bool both_moved = (remap(other) != other) && (to != dw);
+ 
+          if (both_moved) {
+-            RADV_LOGI("[XCLIPSE] MGFX2 regmap COLLISION (FATAL): %s 0x%03x and 0x%03x are "
++            QUASAR_TRACE("[XCLIPSE] MGFX2 regmap COLLISION (FATAL): %s 0x%03x and 0x%03x are "
+                       "both remapped onto 0x%03x", space, other, dw, to);
+             fatal = true;
+          } else {
+             (*n_warn)++;
+-            RADV_LOGI("[XCLIPSE] MGFX2 regmap lands on an unmapped slot: %s 0x%03x -> 0x%03x, "
++            QUASAR_TRACE("[XCLIPSE] MGFX2 regmap lands on an unmapped slot: %s 0x%03x -> 0x%03x, "
+                       "shared with 0x%03x. Clobbers ONLY if the driver writes 0x%03x -- check "
+                       "an IB dump.",
+                       space, (to != dw) ? dw : other, to, (to != dw) ? other : dw, to);
+@@ -95,7 +94,7 @@
+    ok &= ac_mgfx2_check_space("sh", AC_MGFX2_SH_DWORDS, ac_mgfx2_sh_dw, src_of,
+                               &moved_sh, &warn_sh);
+ 
+-   RADV_LOGI("[XCLIPSE] MGFX2 regmap: %u ctx + %u sh entries move, %u warnings, fatal=%s",
++   QUASAR_TRACE("[XCLIPSE] MGFX2 regmap: %u ctx + %u sh entries move, %u warnings, fatal=%s",
+              moved_ctx, moved_sh, warn_ctx + warn_sh, ok ? "no" : "YES");
+    return ok;
+ }
+@@ -119,7 +118,7 @@
+    if (n_seen < ARRAY_SIZE(seen))
+       seen[n_seen++] = key;
+ 
+-   RADV_LOGI("[XCLIPSE] SPLIT-RUN base=0x%05x dw=0x%03x num=%u : dw+%u lands at 0x%03x, "
++   QUASAR_TRACE("[XCLIPSE] SPLIT-RUN base=0x%05x dw=0x%03x num=%u : dw+%u lands at 0x%03x, "
+              "not 0x%03x -- this emission site must be split",
+              base, dw, num, k, dk, d0 + k);
+ }
+@@ -153,7 +152,7 @@
+    }
+ 
+    for (int i = 0; i < ac_mgfx2_mapovr_n; i++)
+-      RADV_LOGI("[XCLIPSE] MGFX2 map OVERRIDE %u/%u: ctx 0x%03x -> 0x%03x",
++      QUASAR_TRACE("[XCLIPSE] MGFX2 map OVERRIDE %u/%u: ctx 0x%03x -> 0x%03x",
+                 i + 1, ac_mgfx2_mapovr_n, ac_mgfx2_mapovr_src[i], ac_mgfx2_mapovr_dst[i]);
+ }
+ 
+@@ -169,7 +168,7 @@
+ 
+    /* Refuse rather than half-apply: a colliding table is worse than no remap. */
+    if (level > 0 && !ac_mgfx2_regmap_validate()) {
+-      RADV_LOGI("[XCLIPSE] MGFX2 regmap REFUSED -- fix the table above; running unmapped");
++      QUASAR_TRACE("[XCLIPSE] MGFX2 regmap REFUSED -- fix the table above; running unmapped");
+       ac_mgfx2_regmap_active = false;
+       ac_mgfx2_regmap_level = 0;
+    }
+@@ -284,14 +283,14 @@
+ 
+       if (from_soc != AC_XCLIPSE_UNKNOWN && from_rev != AC_XCLIPSE_UNKNOWN &&
+           from_soc != from_rev) {
+-         RADV_LOGI("[XCLIPSE] MISMATCH: %s says model %d but chip_rev 0x%08x says %d --"
++         QUASAR_TRACE("[XCLIPSE] MISMATCH: %s says model %d but chip_rev 0x%08x says %d --"
+                    " trusting chip_rev", soc, from_soc, chip_rev, from_rev);
+       } else if (from_soc != AC_XCLIPSE_UNKNOWN) {
+          model = from_soc;
+       }
+    }
+ 
+-   RADV_LOGI("[XCLIPSE] model=%s soc='%s' (from %s) chip_rev=0x%08x gen=%u mod=0x%02x",
++   QUASAR_TRACE("[XCLIPSE] model=%s soc='%s' (from %s) chip_rev=0x%08x gen=%u mod=0x%02x",
+              model == AC_XCLIPSE_940 ? "940" : "UNKNOWN",
+              soc[0] ? soc : "?", src, chip_rev,
+              AC_MGFX_GEN(chip_rev), AC_MGFX_MOD(chip_rev));
+@@ -744,7 +743,7 @@
+       const char *src = "default";
+       int want = xclipse_knob_hex("RADV_XCLIPSE_GBCFG", "debug.radv_xclipse_gbcfg", &src);
+       if (want >= 0) {
+-         RADV_LOGI("[XCLIPSE] gbcfg override 0x%08x -> 0x%08x (from %s)",
++         QUASAR_TRACE("[XCLIPSE] gbcfg override 0x%08x -> 0x%08x (from %s)",
+                    info->gb_addr_config, (unsigned)want, src);
+          info->gb_addr_config = (uint32_t)want;
+       }
+@@ -886,13 +885,13 @@
+ #ifndef ANDROID_API_LEVEL
+ #define ANDROID_API_LEVEL 0
+ #endif
+-   AC_XCLIPSE_LOGP(ANDROID_LOG_INFO, "RADV_BUILD", "[BUILD] %s api=%d", RADV_XCLIPSE_BUILD,
++   QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_BUILD", "[BUILD] %s api=%d", RADV_XCLIPSE_BUILD,
+                        (int)ANDROID_API_LEVEL);
+-   RADV_LOGI("[MEM_INFO] gfx_level=%u family=%u device_id=0x%x", info->gfx_level, info->family, device_info->device_id);
+-   RADV_LOGI("[MEM_INFO] vram_size=%u KB gart_size=%u KB vram_vis=%u KB", info->vram_size_kb, info->gart_size_kb, info->vram_vis_size_kb);
+-   RADV_LOGI("[MEM_INFO] has_dedicated_vram=%d all_vram_visible=%d max_heap_size=%u KB",
++   QUASAR_TRACE("[MEM_INFO] gfx_level=%u family=%u device_id=0x%x", info->gfx_level, info->family, device_info->device_id);
++   QUASAR_TRACE("[MEM_INFO] vram_size=%u KB gart_size=%u KB vram_vis=%" PRIu64 " KB", info->vram_size_kb, info->gart_size_kb, info->vram_vis_size_kb);
++   QUASAR_TRACE("[MEM_INFO] has_dedicated_vram=%d all_vram_visible=%d max_heap_size=%u KB",
+              info->has_dedicated_vram, info->all_vram_visible, info->max_heap_size_kb);
+-   RADV_LOGI("[MEM_INFO] vram_type=%u memory_bus_width=%u ids_flags=0x%llx",
++   QUASAR_TRACE("[MEM_INFO] vram_type=%u memory_bus_width=%u ids_flags=0x%llx",
+              info->vram_type, info->memory_bus_width, (unsigned long long)device_info->ids_flags);
+ 
+    info->vram_type = device_info->vram_type;
+@@ -975,7 +974,7 @@
+       }
+    }
+ 
+-   RADV_LOGI("[MEM_INFO] kernel_gl2c=%u -> l2=%u tcp=%u l1=%u l3_mb=%u",
++   QUASAR_TRACE("[MEM_INFO] kernel_gl2c=%u -> l2=%u tcp=%u l1=%u l3_mb=%u",
+              device_info->gl2c_cache_size, info->l2_cache_size, info->tcp_cache_size,
+              info->l1_cache_size, info->l3_cache_size_mb);
+ 
+@@ -1152,7 +1151,7 @@
+          int swant = xclipse_knob_int("RADV_XCLIPSE_MGFX2_SUP", "debug.radv_xclipse_mgfx2_sup", &ssrc);
+          ac_mgfx2_regmap_suppress = swant != 0;
+          ac_mgfx2_regmap_set_level(mwant);
+-         RADV_LOGI("[XCLIPSE] MGFX2 kernel register map LEVEL %d (from %s), suppress=%d (from %s)",
++         QUASAR_TRACE("[XCLIPSE] MGFX2 kernel register map LEVEL %d (from %s), suppress=%d (from %s)",
+                    ac_mgfx2_regmap_level, msrc, ac_mgfx2_regmap_suppress, ssrc);
+       }
+    }
+@@ -1179,7 +1178,7 @@
+          xclipse_knob_int("RADV_XCLIPSE_RSRC4GS", "debug.radv_xclipse_rsrc4gs", &rsrc) == 11;
+       info->xclipse_rmi_vendor_layout =
+          xclipse_knob_int("RADV_XCLIPSE_RMILAYOUT", "debug.radv_xclipse_rmilayout", &lsrc) != 11;
+-      /* stderr, not RADV_LOGI: that needs RADV_XCLIPSE_LOG=2, whose per-draw trace changes timing. */
++      /* stderr, not QUASAR_TRACE: that needs RADV_XCLIPSE_LOG=2, whose per-draw trace changes timing. */
+       fprintf(stderr, "amdgpu: Xclipse 940 P6.9c cvc_init=%d (%s) rsrc4_gs_gfx11=%d (%s) rmi_vendor_layout=%d (%s)\n",
+               info->xclipse_cvc_init, csrc, info->xclipse_rsrc4_gs_gfx11, rsrc,
+               info->xclipse_rmi_vendor_layout, lsrc);
+@@ -1198,7 +1197,7 @@
+       else if (want == 11)
+          info->gfx11_shader_core = true;
+       if (want != -1)
+-         RADV_LOGI("[XCLIPSE] shadercore knob=%d (from %s) -> gfx11_shader_core=%d",
++         QUASAR_TRACE("[XCLIPSE] shadercore knob=%d (from %s) -> gfx11_shader_core=%d",
+                    want, src, info->gfx11_shader_core);
+    }
+ 
+@@ -1216,7 +1215,7 @@
+          info->desc_gfx_level = info->gfx_level;
+       else if (want == 11)
+          info->desc_gfx_level = GFX11;
+-      RADV_LOGI("[XCLIPSE] descgfx knob=%d (from %s) -> desc_gfx_level=%d gfx_level=%d"
++      QUASAR_TRACE("[XCLIPSE] descgfx knob=%d (from %s) -> desc_gfx_level=%d gfx_level=%d"
+                 " gfx11_shader_core=%d", want, src, info->desc_gfx_level, info->gfx_level,
+                 info->gfx11_shader_core);
+    }
+@@ -1553,7 +1552,7 @@
+       int want = xclipse_knob_int("RADV_XCLIPSE_HAS_CLEARSTATE",
+                                   "debug.radv_xclipse_has_clearstate", &src);
+       if (want == 0 || want == 1) {
+-         RADV_LOGI("[XCLIPSE] has_clear_state %d -> %d (from %s)",
++         QUASAR_TRACE("[XCLIPSE] has_clear_state %d -> %d (from %s)",
+                    info->has_clear_state, want, src);
+          info->has_clear_state = want == 1;
+       }
+diff --git a/src/amd/common/ac_xclipse_log.h b/src/amd/common/ac_xclipse_log.h
+--- a/src/amd/common/ac_xclipse_log.h
++++ /dev/null
+@@ -1,39 +0,0 @@
+-/*
+- * Copyright 2026 JimVulkan
+- * SPDX-License-Identifier: MIT
+- *
+- * One switch for every diagnostic log line and the CPU-side instruments that feed them.
+- *
+- *   RADV_XCLIPSE_LOG (env)  /  debug.radv_xclipse_log (property)
+- *     0 or unset   silent (default). ERROR lines still print on failure paths.
+- *     1            the diagnostic markers: [BUILD], [ARM], RADV_KILL, RADV_CHURN, and the
+- *                  BCn / CPUSHARE / BO census that feeds them
+- *     2            1 + the verbose bring-up trace (RADV_LOGI, including [DRAW] at ~7 MB/s)
+- *
+- * An empty env var counts as unset. While the property reads 0 it is re-read every 4096 calls, so
+- * a setprop reaches a running emulator.
+- */
+-#ifndef AC_XCLIPSE_LOG_H
+-#define AC_XCLIPSE_LOG_H
+-
+-#ifdef __cplusplus
+-extern "C" {
+-#endif
+-
+-int ac_xclipse_log_level(void);
+-
+-#ifdef __cplusplus
+-}
+-#endif
+-
+-#ifdef __ANDROID__
+-#include <android/log.h>
+-
+-/* __android_log_print, but free while the level is 0: the arguments are not even evaluated. */
+-#define AC_XCLIPSE_LOGP(prio, tag, ...)                                                            \
+-   ((void)(((prio) >= ANDROID_LOG_ERROR || ac_xclipse_log_level() >= 1)                           \
+-              ? __android_log_print((prio), (tag), __VA_ARGS__)                                    \
+-              : 0))
+-#endif
+-
+-#endif /* AC_XCLIPSE_LOG_H */
+diff --git a/src/amd/common/meson.build b/src/amd/common/meson.build
+--- a/src/amd/common/meson.build
++++ b/src/amd/common/meson.build
+@@ -97,7 +97,6 @@
+   'ac_binary.c',
+   'ac_binary.h',
+   'ac_cmdbuf.c',
+-  'radv_log_helper.c',
+   'ac_cmdbuf.h',
+   'ac_cmdbuf_base.h',
+   'ac_cmdbuf_cp.c',
+diff --git a/src/amd/common/radv_log_helper.c b/src/amd/common/radv_log_helper.c
+--- a/src/amd/common/radv_log_helper.c
++++ /dev/null
+@@ -1,54 +0,0 @@
+-/*
+- * Copyright 2026 JimVulkan
+- * SPDX-License-Identifier: MIT
+- */
+-
+-#include "radv_logcat.h"
+-#include "ac_xclipse_log.h"
+-#include <android/log.h>
+-#include <sys/system_properties.h>
+-#include <stdarg.h>
+-#include <stdio.h>
+-#include <stdlib.h>
+-
+-/* The single Xclipse log switch -- levels and rationale in ac_xclipse_log.h. */
+-int
+-ac_xclipse_log_level(void)
+-{
+-   static int env_level = -2; /* -2 = not read yet, -1 = env unset */
+-   static int prop_level;
+-   /* 0034: per thread. A shared counter here was written by every thread on every log check. */
+-   static __thread unsigned poll;
+-
+-   if (env_level == -2) {
+-      const char *e = getenv("RADV_XCLIPSE_LOG");
+-      int v = (e && e[0]) ? atoi(e) : -1;
+-      env_level = v < -1 ? 0 : v;
+-   }
+-   if (env_level >= 0)
+-      return env_level;
+-   if (prop_level > 0)
+-      return prop_level;
+-   /* Off, the default: re-read the property on 1 call in 4096. The rest cost one increment. */
+-   if (poll++ & 0xfff)
+-      return 0;
+-   char v[PROP_VALUE_MAX] = {0};
+-   if (__system_property_get("debug.radv_xclipse_log", v) > 0 && v[0]) {
+-      const int l = atoi(v);
+-      prop_level = l > 0 ? l : 0;
+-   }
+-   return prop_level;
+-}
+-
+-/* The verbose bring-up trace (RADV_LOGI and friends): debug.radv_xclipse_log level 2. */
+-__attribute__((used, visibility("default")))
+-void radv_log_msg(const char *fmt, ...) {
+-   if (ac_xclipse_log_level() < 2)
+-      return;
+-   char buf[512];
+-   va_list ap;
+-   va_start(ap, fmt);
+-   vsnprintf(buf, sizeof(buf), fmt, ap);
+-   va_end(ap);
+-   __android_log_print(ANDROID_LOG_INFO, "RADV_XCLIPSE", "%s", buf);
+-}
+diff --git a/src/amd/common/radv_logcat.h b/src/amd/common/radv_logcat.h
+--- a/src/amd/common/radv_logcat.h
++++ /dev/null
+@@ -1,34 +0,0 @@
+-/*
+- * Copyright 2026 JimVulkan
+- * SPDX-License-Identifier: MIT
+- */
+-
+-/*
+- * radv_logcat.h -- verbose Xclipse bring-up trace (logcat tag RADV_XCLIPSE), printed at
+- * debug.radv_xclipse_log level 2. See ac_xclipse_log.h.
+- */
+-#ifndef RADV_LOGCAT_H
+-#define RADV_LOGCAT_H
+-
+-#ifdef __cplusplus
+-extern "C" {
+-#endif
+-
+-void radv_log_msg(const char *fmt, ...);
+-
+-#ifdef __cplusplus
+-}
+-#endif
+-
+-#include "ac_xclipse_log.h"
+-
+-/* 0034: the level is checked before the arguments are evaluated. As plain calls, [DRAW] alone
+- * evaluated ~30 arguments (float promotions, pointer chases) and made a variadic call on every draw
+- * of the render thread with logging off. */
+-#define RADV_LOG_AT2_(fmt, ...)                                                                       do {                                                                                                  if (__builtin_expect(ac_xclipse_log_level() >= 2, 0))                                                 radv_log_msg(fmt, ##__VA_ARGS__);                                                            } while (0)
+-#define RADV_LOGI(fmt, ...) RADV_LOG_AT2_(fmt, ##__VA_ARGS__)
+-#define RADV_LOGE(fmt, ...) RADV_LOG_AT2_(fmt, ##__VA_ARGS__)
+-#define RADV_LOGW(fmt, ...) RADV_LOG_AT2_(fmt, ##__VA_ARGS__)
+-#define RADV_LOGD(fmt, ...) RADV_LOG_AT2_(fmt, ##__VA_ARGS__)
+-
+-#endif /* RADV_LOGCAT_H */
+diff --git a/src/amd/vulkan/meta/radv_meta_bc_decode.c b/src/amd/vulkan/meta/radv_meta_bc_decode.c
+--- a/src/amd/vulkan/meta/radv_meta_bc_decode.c
++++ b/src/amd/vulkan/meta/radv_meta_bc_decode.c
+@@ -14,7 +14,7 @@
+  */
+ 
+ #include "radv_formats.h"
+-#include "ac_xclipse_log.h"
++#include "quasar_diagnostics.h"
+ #include "radv_meta.h"
+ #include "vk_format.h"
+ #ifdef __ANDROID__
+@@ -22,7 +22,6 @@
+ #include <time.h>
+ #include "util/simple_mtx.h"
+ #include "util/u_atomic.h"
+-#include "radv_cpushare.h"
+ #endif
+ 
+ #ifdef __ANDROID__
+@@ -129,7 +128,7 @@
+       bc_rpt_top(&bc_rpt_shape, &p_top1, &p_top8);
+       const uint32_t tot = bc_rpt_total ? bc_rpt_total : 1;
+       /* "repeat" = decodes beyond the first for a key. 0% means every decode was a distinct key. */
+-      AC_XCLIPSE_LOGP(
++      QUASAR_DIAG(
+          ANDROID_LOG_INFO, "RADV_KILL",
+          "[BCREPEAT] decodes=%u | SURFACE distinct=%u repeat=%.1f%% hottest=%u top8=%.1f%% | "
+          "SHAPE distinct=%u repeat=%.1f%% hottest=%u top8=%.1f%%%s",
+@@ -143,7 +142,7 @@
+       bc_rpt_top(&bc_rpt_content, &c_top1, &c_top8);
+       const uint32_t ctot = bc_hash_counter > BC_HASH_LAG ? bc_hash_counter - BC_HASH_LAG : 0;
+       if (ctot)
+-         AC_XCLIPSE_LOGP(ANDROID_LOG_INFO, "RADV_KILL",
++         QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_KILL",
+                              "[BCCONTENT] hashed=%u | distinct=%u/%u slots repeat=%.1f%% hottest=%u "
+                              "top8=%.1f%% | unreadable=%u%s",
+                              ctot, bc_rpt_content.used, BC_RPT_SLOTS,
+@@ -154,58 +153,6 @@
+    }
+ 
+    simple_mtx_unlock(&bc_rpt_lock);
+-}
+-/* [CPUSHARE], see radv_cpushare.h. Atomics, not a mutex: submit is a hot path. The report is driven
+- * by the first bucket past the one-second mark (no timer thread). */
+-static uint64_t bc_cpu_ns[RADV_CPU_NBUCKET];
+-static uint32_t bc_cpu_calls[RADV_CPU_NBUCKET];
+-static uint64_t bc_cpu_epoch;
+-
+-static const char *const bc_cpu_name[RADV_CPU_NBUCKET] = {"decode", "submit", "pipeline", "compile"};
+-
+-void
+-radv_cpushare_add(int bucket, uint64_t ns)
+-{
+-   if (!radv_cpu_profile_enabled()) return;
+-   if (bucket < 0 || bucket >= RADV_CPU_NBUCKET || ac_xclipse_log_level() < 1)
+-      return;
+-   p_atomic_add(&bc_cpu_ns[bucket], ns);
+-   p_atomic_inc(&bc_cpu_calls[bucket]);
+-
+-   const uint64_t now = radv_cpushare_now();
+-   uint64_t epoch = p_atomic_read(&bc_cpu_epoch);
+-   if (!epoch) {
+-      p_atomic_cmpxchg(&bc_cpu_epoch, 0, now);
+-      return;
+-   }
+-   const uint64_t elapsed = now - epoch;
+-   if (elapsed < 1000000000ull)
+-      return;
+-   /* One winner takes the window; the losers just keep accumulating into the next one. */
+-   if (p_atomic_cmpxchg(&bc_cpu_epoch, epoch, now) != epoch)
+-      return;
+-
+-   char line[320];
+-   int n = 0;
+-   double pct_of[RADV_CPU_NBUCKET] = {0};
+-   uint32_t all_calls = 0;
+-   for (int b = 0; b < RADV_CPU_NBUCKET; b++) {
+-      const uint64_t bns = p_atomic_xchg(&bc_cpu_ns[b], 0);
+-      const uint32_t bc = p_atomic_xchg(&bc_cpu_calls[b], 0);
+-      const double pct = 100.0 * (double)bns / (double)elapsed;
+-      pct_of[b] = pct;
+-      all_calls += bc;
+-      n += snprintf(line + n, sizeof line - (size_t)n, "%s%s=%.2f%% (%u calls, %.1f us ea)",
+-                    n ? " | " : "", bc_cpu_name[b], pct, bc,
+-                    bc ? (double)bns / (double)bc / 1000.0 : 0.0);
+-   }
+-   const double inst_pct = 100.0 * 50.0 * (double)all_calls / (double)elapsed;
+-   /* Share of one thread's wall time spent in our code, with the instrument's own cost.
+-    * Decode includes pipeline creation, so the net figure is printed too. */
+-   const double net_pct = pct_of[RADV_CPU_DECODE] - pct_of[RADV_CPU_PIPELINE];
+-   AC_XCLIPSE_LOGP(ANDROID_LOG_INFO, "RADV_KILL",
+-                       "[CPUSHARE] %s | decode NET of pipeline=%.3f%% | wall=%.2fs | instrument ~%.3f%%",
+-                       line, net_pct < 0.0 ? 0.0 : net_pct, (double)elapsed / 1e9, inst_pct);
+ }
+ 
+ #endif
+@@ -445,18 +392,19 @@
+       .layout = *layout_out,
+    };
+ 
+-   const uint64_t _cc_t0 = (statistics || radv_cpu_profile_enabled()) ? radv_cpushare_now() : 0;
++   const uint64_t _cc_t0 = statistics ? quasar_time_ns() : 0;
++   const uint64_t compile_cpu_start = quasar_profile_cpu_enabled() ? quasar_cpu_time_ns() : 0;
+    result = vk_meta_create_compute_pipeline(&device->vk, &device->meta_state.device, &pipeline_info, &key, sizeof(key),
+                                             pipeline_out);
+-   const uint64_t _cc_ns = _cc_t0 ? radv_cpushare_now() - _cc_t0 : 0;
+-   if (_cc_t0)
+-      radv_cpushare_add(RADV_CPU_COMPILE, _cc_ns);
++   const uint64_t _cc_ns = _cc_t0 ? quasar_time_ns() - _cc_t0 : 0;
++   if (compile_cpu_start)
++      quasar_profile_cpu_add(QUASAR_CPU_COMPILE, quasar_cpu_time_ns() - compile_cpu_start);
+ #ifdef __ANDROID__
+    /* Log compile time per variant (each compiles at most once per process). */
+    {
+       static const char *const vname[BC_VARIANT_COUNT] = {
+          "unorm8", "snorm8", "f16", "astc"};
+-      AC_XCLIPSE_LOGP(ANDROID_LOG_INFO, "RADV_KILL", "[BCCOMPILE] variant=%s %.0f ms",
++      QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_KILL", "[BCCOMPILE] variant=%s %.0f ms",
+                           (variant >= 0 && variant < BC_VARIANT_COUNT) ? vname[variant] : "?",
+                           (double)_cc_ns / 1e6);
+    }
+@@ -528,7 +476,7 @@
+ bc_content_slot(struct radv_device *device, uint32_t w, uint32_t h)
+ {
+    /* The content census is a diagnostic. Slot -1 also disables the shader's ring write. */
+-   if (!device->meta_state.xclipse_bc.hist_ptr || ac_xclipse_log_level() < 1)
++   if (!device->meta_state.xclipse_bc.hist_ptr || quasar_diag_level() < 1)
+       return -1;
+ 
+    const uint32_t blocks = ((w + 3) / 4) * ((h + 3) / 4);
+@@ -564,7 +512,7 @@
+ radv_meta_decode_bc(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image, VkImageLayout layout,
+                     const VkImageSubresourceLayers *subresource, VkOffset3D offset, VkExtent3D extent)
+ {
+-   RADV_CPU_T0();
++   QUASAR_CPU_BEGIN();
+    struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
+    const VkFormat format = image->vk.format;
+    const VkFormat carrier = image->planes[1].format;
+@@ -578,10 +526,10 @@
+    VkPipeline pipeline;
+    VkPipelineLayout p_layout;
+ 
+-   const bool statistics = ac_xclipse_log_level() >= 1;
+-   const uint64_t _pipe_t0 = radv_cpu_profile_enabled() ? radv_cpushare_now() : 0;
++   const bool statistics = quasar_diag_level() >= 1;
++   const uint64_t _pipe_t0 = quasar_profile_cpu_enabled() ? quasar_cpu_time_ns() : 0;
+    const VkResult _pipe_r = get_pipeline(device, variant, bc_shader_format(format), statistics, &pipeline, &p_layout);
+-   if (_pipe_t0) radv_cpushare_add(RADV_CPU_PIPELINE, radv_cpushare_now() - _pipe_t0);
++   if (_pipe_t0) quasar_profile_cpu_add(QUASAR_CPU_PIPELINE, quasar_cpu_time_ns() - _pipe_t0);
+    if (_pipe_r != VK_SUCCESS) {
+       vk_command_buffer_set_error(&cmd_buffer->vk, VK_ERROR_OUT_OF_HOST_MEMORY);
+       return;
+@@ -740,7 +688,7 @@
+       window_n++;
+       if (now - last_report_ms >= 1000) {
+          const uint64_t span = now - last_report_ms;
+-         AC_XCLIPSE_LOGP(ANDROID_LOG_INFO, "RADV_KILL",
++         QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_KILL",
+                              "[BCDECODE] %u decodes in last %llu ms (%.0f/s) | total=%u | "
+                              "last %ux%u fmt=%u",
+                              window_n, (unsigned long long)span,
+@@ -765,7 +713,7 @@
+                             tot_blk ? 100.0 * (double)fmt_blocks[i] / (double)tot_blk : 0.0);
+             }
+             if (p != line)
+-               AC_XCLIPSE_LOGP(ANDROID_LOG_INFO, "RADV_KILL",
++               QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_KILL",
+                                    "[BCFMT] decodes/share-of-blocks:%s | total_blocks=%llu", line,
+                                    (unsigned long long)tot_blk);
+          }
+@@ -777,7 +725,7 @@
+             const uint32_t tot = h[6];
+             const uint32_t narrow = h[0] + h[1] + h[2];   /* spread <= 32 */
+             /* h[8] (both filters) is the real number: the r0 <= r1 mode is off-line at any spread. */
+-            AC_XCLIPSE_LOGP(ANDROID_LOG_INFO, "RADV_KILL",
++            QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_KILL",
+                                 "[BCSPREAD] sampled=%u narrow=%u (%.1f%%) mode8=%u (%.1f%%) "
+                                 "offline=%u (%.1f%%) DECODABLE=%u (%.1f%%) | "
+                                 "<=8:%u 9-16:%u 17-32:%u 33-64:%u 65-128:%u >128:%u",
+@@ -794,7 +742,7 @@
+             const uint32_t *h = device->meta_state.xclipse_bc.hist_ptr;
+             const uint32_t tot = h[17];
+             const uint32_t viable = h[10] + h[11];
+-            AC_XCLIPSE_LOGP(ANDROID_LOG_INFO, "RADV_KILL",
++            QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_KILL",
+                                 "[BCRG] blocks=%u VIABLE(<=2)=%u (%.1f%%) | "
+                                 "0:%u 1-2:%u 3-4:%u 5-8:%u 9-16:%u 17-32:%u >32:%u",
+                                 tot, viable, 100.0 * (double)viable / (double)tot,
+@@ -810,7 +758,7 @@
+             const uint32_t tot = h[30];
+             const uint32_t freeblk = h[18 + 4] + h[18 + 5] + h[18 + 6];
+             const uint32_t ok = h[26] + h[28], bad = h[27] + h[29];
+-            AC_XCLIPSE_LOGP(ANDROID_LOG_INFO, "RADV_KILL",
++            QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_KILL",
+                                 "[BC7MODE] blocks=%u | m0:%u m1:%u m2:%u m3:%u m4:%u m5:%u m6:%u m7:%u"
+                                 " | FREE(1-subset)=%u (%.1f%%) partOK=%u partBAD=%u"
+                                 " | TRANSCODABLE=%.1f%%",
+@@ -824,7 +772,7 @@
+ 
+    radv_image_view_finish(&src_iview);
+    radv_image_view_finish(&dst_iview);
+-   RADV_CPU_T1(RADV_CPU_DECODE);
++   QUASAR_CPU_END(QUASAR_CPU_DECODE);
+ }
+ 
+ /* Order the decode dispatches against everything that follows. Call once after a run of
+@@ -848,7 +796,7 @@
+ #ifdef __ANDROID__
+    /* Regions per copy command, reported as a distribution once per second. One copy per mip means
+     * only cross-command flush deferral helps. */
+-   if (ac_xclipse_log_level() >= 1) { /* census, diagnostics only */
++   if (quasar_diag_level() >= 1) { /* census, diagnostics only */
+       static uint32_t n_copies, n_regions_total, n_multi;
+       static uint32_t bucket[5]; /* 1 | 2-3 | 4-7 | 8-15 | 16+ */
+       static uint64_t last_report_ms;
+@@ -871,7 +819,7 @@
+          const uint32_t c = n_copies;
+          /* skipped/drained prove the cross-command deferral engaged. */
+          extern uint32_t radv_xclipse_bc_defer_skipped, radv_xclipse_bc_defer_drained;
+-         AC_XCLIPSE_LOGP(ANDROID_LOG_INFO, "RADV_KILL",
++         QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_KILL",
+                              "[BCREGIONS] copies=%u regions=%u multi=%u (%.0f%%) max=%u | "
+                              "hist 1:%u 2-3:%u 4-7:%u 8-15:%u 16+:%u | defer skipped=%u drained=%u",
+                              c, n_regions_total, n_multi, c ? 100.0 * (double)n_multi / (double)c : 0.0, worst,
+diff --git a/src/amd/vulkan/meta/radv_meta_copy.c b/src/amd/vulkan/meta/radv_meta_copy.c
+--- a/src/amd/vulkan/meta/radv_meta_copy.c
++++ b/src/amd/vulkan/meta/radv_meta_copy.c
+@@ -9,7 +9,7 @@
+ #include "radv_sdma.h"
+ #include "vk_format.h"
+ 
+-#include "radv_logcat.h"
++#include "quasar_diagnostics.h"
+ 
+ VkFormat
+ vk_format_for_size(int bs)
+@@ -612,12 +612,12 @@
+       if (radv_xclipse_pvrtc1_format(radv_device_physical(device), src_image->vk.format)) {
+          radv_meta_copy_pvrtc1_memory(cmd_buffer, src_image, &copy, dst_copy_flags, false);
+       } else if (cmd_buffer->qf == RADV_QUEUE_TRANSFER) {
+-         RADV_LOGI("[COPY_IMG2BUF] route=SDMA qf=%u fmt=%u extent=%ux%ux%u",
++         QUASAR_TRACE("[COPY_IMG2BUF] route=SDMA qf=%u fmt=%u extent=%ux%ux%u",
+                    cmd_buffer->qf, src_image->vk.format,
+                    region->imageExtent.width, region->imageExtent.height, region->imageExtent.depth);
+          transfer_copy_memory_image(cmd_buffer, dst_copy_flags, src_image, &copy, false);
+       } else {
+-         RADV_LOGI("[COPY_IMG2BUF] route=COMPUTE qf=%u fmt=%u extent=%ux%ux%u",
++         QUASAR_TRACE("[COPY_IMG2BUF] route=COMPUTE qf=%u fmt=%u extent=%ux%ux%u",
+                    cmd_buffer->qf, src_image->vk.format,
+                    region->imageExtent.width, region->imageExtent.height, region->imageExtent.depth);
+          compute_copy_image_to_memory(cmd_buffer, dst_copy_flags, src_image, &copy);
+diff --git a/src/amd/vulkan/radv_android.c b/src/amd/vulkan/radv_android.c
+--- a/src/amd/vulkan/radv_android.c
++++ b/src/amd/vulkan/radv_android.c
+@@ -25,7 +25,7 @@
+ #include "vk_log.h"
+ #include "vk_util.h"
+ #include "vk_xclipse_adpf.h"
+-#include "vk_xclipse_perf.h"
++#include "quasar_diagnostics.h"
+ 
+ #define RADV_ANDROID_MAX_PLANES 4
+ 
+@@ -208,7 +208,7 @@
+ {
+    /* The frame boundary on Android: the platform loader implements VK_KHR_swapchain and drives the
+     * ICD through VK_ANDROID_native_buffer, so wsi_QueuePresentKHR is never reached. */
+-   vk_xclipse_perf_present();
++   quasar_profile_present();
+    VK_FROM_HANDLE(radv_queue, queue, queue_h);
+    if (queue->vk.base.device->xclipse_adpf)
+       vk_xclipse_adpf_frame();
+diff --git a/src/amd/vulkan/radv_cmd_buffer.c b/src/amd/vulkan/radv_cmd_buffer.c
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -11,7 +11,7 @@
+ #include <sys/system_properties.h>
+ #include "radv_cmd_buffer.h"
+ #include "meta/radv_meta.h"
+-#include "radv_logcat.h"
++#include "quasar_diagnostics.h"
+ #include "tools/radv_debug_hang.h"
+ #include "tools/radv_rmv.h"
+ #include "tools/radv_rra.h"
+@@ -3493,10 +3493,10 @@
+ {
+    uint64_t va = radv_shader_get_va(shader);
+ 
+-   RADV_LOGI("[EMIT_CS] va=0x%llx pgm_lo=0x%08x pgm_hi=0x%08x code_size=%u rsrc1=0x%08x rsrc2=0x%08x rsrc3=0x%08x",
++   QUASAR_TRACE("[EMIT_CS] va=0x%llx pgm_lo=0x%08x pgm_hi=0x%08x code_size=%u rsrc1=0x%08x rsrc2=0x%08x rsrc3=0x%08x",
+              (unsigned long long)va, (uint32_t)(va >> 8), S_00B834_DATA(va >> 40), shader->code_size,
+              shader->config.rsrc1, shader->config.rsrc2, shader->config.rsrc3);
+-   RADV_LOGI("[EMIT_CS] num_thread_x=0x%08x y=0x%08x z=0x%08x res_limits=0x%08x wave_size=%u",
++   QUASAR_TRACE("[EMIT_CS] num_thread_x=0x%08x y=0x%08x z=0x%08x res_limits=0x%08x wave_size=%u",
+              shader->regs.cs.compute_num_thread_x, shader->regs.cs.compute_num_thread_y,
+              shader->regs.cs.compute_num_thread_z, shader->regs.cs.compute_resource_limits,
+              shader->info.wave_size);
+@@ -3661,7 +3661,7 @@
+       if (n < 0 || n > 0x7fff)
+          n = 0;
+       cached = n;
+-      RADV_LOGI("[XCLIPSE] stages_at = 0x%x%s", cached, cached ? "" : " (off, upstream)");
++      QUASAR_TRACE("[XCLIPSE] stages_at = 0x%x%s", cached, cached ? "" : " (off, upstream)");
+    }
+    return cached;
+ }
+@@ -3687,7 +3687,7 @@
+       if (n > 255)
+          n = 255; /* VERTEX_REUSE_DEPTH is bits [9:2] */
+       cached = n;
+-      RADV_LOGI("[XCLIPSE] ngg_reuse_depth = %d%s", cached,
++      QUASAR_TRACE("[XCLIPSE] ngg_reuse_depth = %d%s", cached,
+                 cached < 0 ? " (upstream: register never written)" : "");
+    }
+    return cached;
+@@ -13673,7 +13673,7 @@
+    }
+ 
+    const bool __p65_diag = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
+-                           __builtin_expect(ac_xclipse_log_level() >= 2, 0);
++                           __builtin_expect(quasar_diag_level() >= 2, 0);
+    uint32_t __p65_cdw_before = 0;
+    if (__p65_diag) {
+       struct ac_tracked_regs *__tr = &cmd_buffer->cs->tracked_regs;
+@@ -13684,7 +13684,7 @@
+       uint32_t remap_col = ac_mgfx2_remap_dw_quiet(SI_CONTEXT_REG_OFFSET,
+                                                    (R_028714_SPI_SHADER_COL_FORMAT - SI_CONTEXT_REG_OFFSET) >> 2);
+       __p65_cdw_before = cmd_buffer->cs->b->cdw;
+-      RADV_LOGI("[P65_DIAG] want_z=0x%08x want_col=0x%08x saved_z=%d saved_col=%d cached_z=0x%08x cached_col=0x%08x "
++      QUASAR_TRACE("[P65_DIAG] want_z=0x%08x want_col=0x%08x saved_z=%d saved_col=%d cached_z=0x%08x cached_col=0x%08x "
+                 "packed=%d gfx=%d titan_active=%d titan_level=%u remap_dw_z=0x%03x remap_dw_col=0x%03x cdw_before=%u",
+                 cmd_buffer->state.spi_shader_z_format, col_format_compacted, (int)saved_z, (int)saved_col,
+                 __tr->reg_value[AC_TRACKED_SPI_SHADER_Z_FORMAT], __tr->reg_value[AC_TRACKED_SPI_SHADER_COL_FORMAT],
+@@ -13718,7 +13718,7 @@
+       int off = 0;
+       for (uint32_t i = __p65_cdw_before; i < cdw_after && i < __p65_cdw_before + 16 && off < (int)sizeof(buf) - 10; i++)
+          off += snprintf(buf + off, sizeof(buf) - off, "%08x ", cmd_buffer->cs->b->buf[i]);
+-      RADV_LOGI("[P65_DIAG] cdw_after=%u delta=%d dwords=%s", cdw_after,
++      QUASAR_TRACE("[P65_DIAG] cdw_after=%u delta=%d dwords=%s", cdw_after,
+                 (int)cdw_after - (int)__p65_cdw_before, buf);
+    }
+ }
+@@ -14837,7 +14837,7 @@
+       const struct radv_shader *ps = cmd_buffer->state.shaders[MESA_SHADER_FRAGMENT];
+       const struct radv_image_view *c0 = r->color_att_count ? r->color_att[0].iview : NULL;
+       const struct radv_dynamic_state *dd = &cmd_buffer->state.dynamic;
+-      RADV_LOGI("[DRAW] count=%u inst=%u idx=%d ncol=%u c0_fmt=%d ds_fmt=%d c0_wxh=%ux%u "
++      QUASAR_TRACE("[DRAW] count=%u inst=%u idx=%d ncol=%u c0_fmt=%d ds_fmt=%d c0_wxh=%ux%u "
+                 "col_fmt=0x%08x cbmask=0x%08x written=0x%x wmask=0x%08x ps_va=0x%llx "
+                 "vp=%.0f,%.0f %.0fx%.0f sc=%d,%d %ux%u dt=%d dw=%d cull=%u vb0s=%u disc=%d "
+                 "be=0x%x bc0=0x%08x bo0=0x%08x a2c=%d cwe=0x%x",
+diff --git a/src/amd/vulkan/radv_cpushare.h b/src/amd/vulkan/radv_cpushare.h
+--- a/src/amd/vulkan/radv_cpushare.h
++++ /dev/null
+@@ -1,61 +0,0 @@
+-/*
+- * Copyright 2026 JimVulkan
+- * SPDX-License-Identifier: MIT
+- *
+- * [CPUSHARE]: CPU time spent in this driver as a share of wall clock, printed once a second.
+- * simpleperf needs root or a debuggable app, so the driver times itself.
+- *
+- * Measures CPU time in our code, not the frame's critical path. Costs two clock_gettime() calls
+- * (~50 ns) per timed call; not applied to the high-rate BO paths.
+- */
+-
+-#ifndef RADV_CPUSHARE_H
+-#define RADV_CPUSHARE_H
+-
+-#ifdef __ANDROID__
+-
+-#include <stdint.h>
+-#include <time.h>
+-#include <stdlib.h>
+-#include <string.h>
+-
+-enum {
+-   RADV_CPU_DECODE = 0, /* recording a BCn decode: pipeline, descriptors, dispatch, barrier */
+-   RADV_CPU_SUBMIT = 1,   /* radv_queue_submit -- the per-frame driver cost */
+-   /* Pipeline creation, a subset of DECODE (first use of each BC variant compiles lazily);
+-    * steady-state decode is the difference. */
+-   RADV_CPU_PIPELINE = 2,
+-   /* vk_meta_create_compute_pipeline alone (the ACO compile), a subset of PIPELINE. */
+-   RADV_CPU_COMPILE = 3,
+-   RADV_CPU_NBUCKET
+-};
+-
+-void radv_cpushare_add(int bucket, uint64_t ns);
+-static inline bool radv_cpu_profile_enabled(void) {
+-   static _Thread_local int enabled = -1;
+-   if (enabled < 0) {
+-      const char *value = getenv("RADV_XCLIPSE_CPU_PROFILE");
+-      enabled = value && !strcmp(value, "1");
+-   }
+-   return enabled != 0;
+-}
+-
+-
+-static inline uint64_t
+-radv_cpushare_now(void)
+-{
+-   struct timespec t;
+-   clock_gettime(CLOCK_MONOTONIC, &t);
+-   return (uint64_t)t.tv_sec * 1000000000ull + (uint64_t)t.tv_nsec;
+-}
+-
+-#define RADV_CPU_T0()   const uint64_t _radv_cpu_t0 = radv_cpu_profile_enabled() ? radv_cpushare_now() : 0
+-#define RADV_CPU_T1(b)  do { if (_radv_cpu_t0) radv_cpushare_add((b), radv_cpushare_now() - _radv_cpu_t0); } while (0)
+-
+-#else /* !__ANDROID__ */
+-
+-#define RADV_CPU_T0()   do {} while (0)
+-#define RADV_CPU_T1(b)  do {} while (0)
+-
+-#endif
+-#endif /* RADV_CPUSHARE_H */
+diff --git a/src/amd/vulkan/radv_device.c b/src/amd/vulkan/radv_device.c
+--- a/src/amd/vulkan/radv_device.c
++++ b/src/amd/vulkan/radv_device.c
+@@ -41,7 +41,7 @@
+ #include "util/u_atomic.h"
+ #include "util/u_process.h"
+ 
+-#include "radv_logcat.h"
++#include "quasar_diagnostics.h"
+ #include "git_sha1.h"
+ #include "vk_sync.h"
+ #include "vk_xclipse_adpf.h"
+diff --git a/src/amd/vulkan/radv_device_memory.c b/src/amd/vulkan/radv_device_memory.c
+--- a/src/amd/vulkan/radv_device_memory.c
++++ b/src/amd/vulkan/radv_device_memory.c
+@@ -15,7 +15,7 @@
+ #include "radv_buffer.h"
+ #include "radv_entrypoints.h"
+ #include "radv_image.h"
+-#include "radv_logcat.h"
++#include "quasar_diagnostics.h"
+ 
+ #include "vk_debug_utils.h"
+ #include "vk_log.h"
+@@ -303,7 +303,7 @@
+ 
+       /* Log all BO allocations. Do not add free-side logging here (coincided with phone crashes at
+        * Winlator compositor startup). */
+-      RADV_LOGI("[ALLOC_MEM] alloc_size=%llu domain=%u flags=0x%x memType=%u gfx=%u dedicated=%d",
++      QUASAR_TRACE("[ALLOC_MEM] alloc_size=%llu domain=%u flags=0x%x memType=%u gfx=%u dedicated=%d",
+                 (unsigned long long)alloc_size, domain, flags,
+                 pAllocateInfo->memoryTypeIndex, pdev->info.gfx_level,
+                 (mem->image != NULL) || (mem->buffer != NULL));
+diff --git a/src/amd/vulkan/radv_host_image_copy.c b/src/amd/vulkan/radv_host_image_copy.c
+--- a/src/amd/vulkan/radv_host_image_copy.c
++++ b/src/amd/vulkan/radv_host_image_copy.c
+@@ -7,7 +7,7 @@
+ #include "radv_device.h"
+ #include "radv_formats.h"
+ #include "radv_entrypoints.h"
+-#include "radv_logcat.h"
++#include "quasar_diagnostics.h"
+ #include "radv_image.h"
+ #include "radv_physical_device.h"
+ 
+diff --git a/src/amd/vulkan/radv_image.c b/src/amd/vulkan/radv_image.c
+--- a/src/amd/vulkan/radv_image.c
++++ b/src/amd/vulkan/radv_image.c
+@@ -21,7 +21,7 @@
+ #include "radv_entrypoints.h"
+ #include "radv_formats.h"
+ #include "radv_image_view.h"
+-#include "radv_logcat.h"
++#include "quasar_diagnostics.h"
+ #include "radv_radeon_winsys.h"
+ #include "radv_video.h"
+ #include "radv_wsi.h"
+@@ -853,7 +853,7 @@
+       md.u.gfx12.dcc_data_format = surface->u.gfx9.dcc_data_format;
+       md.u.gfx12.dcc_write_compress_disable = surface->u.gfx9.dcc_write_compress_disable;
+       md.u.gfx12.scanout = (surface->flags & RADEON_SURF_SCANOUT) != 0;
+-      RADV_LOGI("[IMG_META] GFX12 swizzle=%u dcc_blk=%u dcc_num=%u dcc_fmt=%u dcc_wcd=%u scanout=%u",
++      QUASAR_TRACE("[IMG_META] GFX12 swizzle=%u dcc_blk=%u dcc_num=%u dcc_fmt=%u dcc_wcd=%u scanout=%u",
+                 md.u.gfx12.swizzle_mode, md.u.gfx12.dcc_max_compressed_block,
+                 md.u.gfx12.dcc_number_type, md.u.gfx12.dcc_data_format,
+                 md.u.gfx12.dcc_write_compress_disable, md.u.gfx12.scanout);
+@@ -866,7 +866,7 @@
+       md.u.gfx9.dcc_independent_128b_blocks = surface->u.gfx9.color.dcc.independent_128B_blocks;
+       md.u.gfx9.dcc_max_compressed_block_size = surface->u.gfx9.color.dcc.max_compressed_block_size;
+       md.u.gfx9.scanout = (surface->flags & RADEON_SURF_SCANOUT) != 0;
+-      RADV_LOGI("[IMG_META] GFX9 swizzle=%u dcc_off256=%llu dcc_pitch=%u dcc_64b=%u dcc_128b=%u dcc_blk=%u scanout=%u",
++      QUASAR_TRACE("[IMG_META] GFX9 swizzle=%u dcc_off256=%llu dcc_pitch=%u dcc_64b=%u dcc_128b=%u dcc_blk=%u scanout=%u",
+                 md.u.gfx9.swizzle_mode, (unsigned long long)md.u.gfx9.dcc_offset_256b,
+                 md.u.gfx9.dcc_pitch_max, md.u.gfx9.dcc_independent_64b_blocks,
+                 md.u.gfx9.dcc_independent_128b_blocks, md.u.gfx9.dcc_max_compressed_block_size,
+@@ -886,7 +886,7 @@
+       md.u.legacy.scanout = (surface->flags & RADEON_SURF_SCANOUT) != 0;
+    }
+ 
+-   RADV_LOGI("[IMG_META] surf_size=%llu surf_align=%llu flags=0x%llx blk_w=%u blk_h=%u",
++   QUASAR_TRACE("[IMG_META] surf_size=%llu surf_align=%llu flags=0x%llx blk_w=%u blk_h=%u",
+              (unsigned long long)surface->surf_size,
+              (unsigned long long)(1ULL << surface->alignment_log2),
+              (unsigned long long)surface->flags,
+@@ -1260,7 +1260,7 @@
+    struct radv_physical_device *pdev = radv_device_physical(device);
+ 
+    /* Log image create layout entry. */
+-   RADV_LOGI("[IMG_LAYOUT_IN] fmt=%d %ux%u tiling=%d usage=0x%x",
++   QUASAR_TRACE("[IMG_LAYOUT_IN] fmt=%d %ux%u tiling=%d usage=0x%" PRIx64,
+              (int)image->vk.format,
+              image->vk.extent.width, image->vk.extent.height,
+              (int)image->vk.tiling,
+@@ -1438,14 +1438,14 @@
+    /* Log image layout. */
+    {
+       const struct radeon_surf *s0 = &image->planes[0].surface;
+-      RADV_LOGI("[IMG_LAYOUT] %ux%u fmt=%d tiling=%d size=%llu align=%u swizzle=%u",
++      QUASAR_TRACE("[IMG_LAYOUT] %ux%u fmt=%d tiling=%d size=%llu align=%u swizzle=%u",
+                 image->vk.extent.width, image->vk.extent.height,
+                 (int)image->vk.format,
+                 (int)image->vk.tiling,
+                 (unsigned long long)image->size,
+                 image->alignment,
+                 s0->u.gfx9.swizzle_mode);
+-      RADV_LOGI("[IMG_LAYOUT] surf_size=%llu total_size=%llu bpe=%u nplanes=%u is_linear=%u",
++      QUASAR_TRACE("[IMG_LAYOUT] surf_size=%llu total_size=%llu bpe=%u nplanes=%u is_linear=%u",
+                 (unsigned long long)s0->surf_size,
+                 (unsigned long long)s0->total_size,
+                 s0->bpe,
+@@ -2082,7 +2082,7 @@
+           * present). Linear images need no metadata for the texture unit. */
+          bool skip_linear_meta = image->planes[0].surface.is_linear;
+          if (skip_linear_meta) {
+-            RADV_LOGI("[BIND_IMG_META] SKIP linear scanout image (no DPU-hostile tiling meta): "
++            QUASAR_TRACE("[BIND_IMG_META] SKIP linear scanout image (no DPU-hostile tiling meta): "
+                       "va=0x%llx wxh=%ux%u fmt=%u usage=0x%x",
+                       (unsigned long long)image->bindings[0].addr, image->vk.extent.width,
+                       image->vk.extent.height, (uint32_t)image->vk.format, (uint32_t)image->vk.usage);
+@@ -2090,7 +2090,7 @@
+          if (pdev->info.gfx_level >= GFX9 && pdev->info.gfx_level < GFX12 && bind_idx == 0 &&
+              !skip_linear_meta) {
+             radv_image_bo_set_metadata(device, image, mem->bo);
+-            RADV_LOGI("[BIND_IMG_META] Force-set image metadata for GFX10.3: swizzle=%u size=%llu "
++            QUASAR_TRACE("[BIND_IMG_META] Force-set image metadata for GFX10.3: swizzle=%u size=%llu "
+                       "va=0x%llx wxh=%ux%u fmt=%u usage=0x%x mips=%u",
+                       image->planes[0].surface.u.gfx9.swizzle_mode,
+                       (unsigned long long)image->planes[0].surface.surf_size,
+diff --git a/src/amd/vulkan/radv_instance.c b/src/amd/vulkan/radv_instance.c
+--- a/src/amd/vulkan/radv_instance.c
++++ b/src/amd/vulkan/radv_instance.c
+@@ -17,7 +17,7 @@
+ #endif
+ 
+ #include "tools/radv_debug.h"
+-#include "ac_xclipse_log.h"
++#include "quasar_diagnostics.h"
+ #include "tools/radv_debug_hang.h"
+ #include <android/log.h>
+ #include <unistd.h>
+@@ -261,7 +261,7 @@
+       static bool announced = false;
+       if (!announced) {
+          announced = true;
+-         AC_XCLIPSE_LOGP(ANDROID_LOG_INFO, "RADV_BUILD",
++         QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_BUILD",
+                              "[ENTRY] radv_CreateInstance pid=%d (ICD loaded, pre-DRM-open)",
+                              (int)getpid());
+       }
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -13,7 +13,7 @@
+ #include <stdarg.h>
+ #include <sys/stat.h>
+ #include <strings.h>
+-#include "ac_xclipse_log.h"
++#include "quasar_diagnostics.h"
+ #include "radv_formats.h"
+ #include <unistd.h>
+ #include "util/os_file.h"
+@@ -576,7 +576,7 @@
+    qsort(l.items, l.count, sizeof(l.items[0]), radv_xclipse_knob_cmp);
+    for (unsigned i = 0; i < l.count; i++)
+       _mesa_blake3_update(ctx, l.items[i], strlen(l.items[i]) + 1);
+-   AC_XCLIPSE_LOGP(ANDROID_LOG_INFO, "RADV_ARM", "[ARM] cache_uuid folds %u knob(s)%s", l.count,
++   QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_ARM", "[ARM] cache_uuid folds %u knob(s)%s", l.count,
+                        l.count ? "" : " -- none set, UUID = build-id only");
+    for (unsigned i = 0; i < l.count; i++)
+       free(l.items[i]);
+@@ -630,7 +630,7 @@
+    }
+ 
+    disk_cache_set_default_dir(dir[0] ? dir : NULL);
+-   AC_XCLIPSE_LOGP(ANDROID_LOG_INFO, "RADV_ARM", "[ARM] diskcache dir=%s (%s)", dir[0] ? dir : "NONE", how);
++   QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_ARM", "[ARM] diskcache dir=%s (%s)", dir[0] ? dir : "NONE", how);
+    fprintf(stderr, "radv: Xclipse shader cache dir=%s (%s)\n", dir[0] ? dir : "NONE", how);
+ }
+ #endif
+@@ -821,7 +821,7 @@
+          src = "prop";
+       }
+    }
+-   AC_XCLIPSE_LOGP(ANDROID_LOG_INFO, "RADV_ARM", "[ARM] pal_heaps=%d (%s) -- %s", v, src,
++   QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_ARM", "[ARM] pal_heaps=%d (%s) -- %s", v, src,
+                        v ? "8192MB heap + synthesized 64MB heap, like PAL" : "single heap (v193 layout)");
+ #endif
+    return v != 0;
+diff --git a/src/amd/vulkan/radv_pipeline_compute.c b/src/amd/vulkan/radv_pipeline_compute.c
+--- a/src/amd/vulkan/radv_pipeline_compute.c
++++ b/src/amd/vulkan/radv_pipeline_compute.c
+@@ -14,7 +14,7 @@
+ #include "tools/radv_rmv.h"
+ #include "util/mesa-blake3.h"
+ #include "util/os_time.h"
+-#include "vk_xclipse_perf.h"
++#include "quasar_diagnostics.h"
+ #include "util/u_atomic.h"
+ #include "radv_pipeline_binary.h"
+ #include "radv_pipeline_cache.h"
+diff --git a/src/amd/vulkan/radv_pipeline_graphics.c b/src/amd/vulkan/radv_pipeline_graphics.c
+--- a/src/amd/vulkan/radv_pipeline_graphics.c
++++ b/src/amd/vulkan/radv_pipeline_graphics.c
+@@ -9,7 +9,7 @@
+  */
+ 
+ #include "meta/radv_meta.h"
+-#include "ac_xclipse_log.h"
++#include "quasar_diagnostics.h"
+ #include "nir/nir.h"
+ #include "nir/nir_serialize.h"
+ #include "nir/nir_xfb_info.h"
+@@ -17,12 +17,11 @@
+ #include "tools/radv_rmv.h"
+ #include "util/mesa-blake3.h"
+ #include "util/os_time.h"
+-#include "vk_xclipse_perf.h"
+ 
+ #if DETECT_OS_ANDROID
+ #include <android/log.h>
+ /* Diagnostics here go to the Android log: Eden captures nothing from stderr. */
+-#define RADV_EXT_LOG(...) AC_XCLIPSE_LOGP(ANDROID_LOG_INFO, "RADV_EXT", __VA_ARGS__)
++#define RADV_EXT_LOG(...) QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_EXT", __VA_ARGS__)
+ #else
+ #define RADV_EXT_LOG(...) fprintf(stderr, __VA_ARGS__)
+ #endif
+@@ -3651,9 +3650,9 @@
+    VkResult result = VK_SUCCESS;
+    unsigned i = 0;
+ 
+-   /* Perf accounting, off by default (vk_xclipse_perf.h): pipeline creation on the render thread
++   /* Perf accounting, off by default (quasar_diagnostics.h): pipeline creation on the render thread
+     * is a frame stall. */
+-   const bool xperf = vk_xclipse_perf_enabled();
++   const bool xperf = quasar_profile_enabled();
+    const uint64_t xperf_t0 = xperf ? os_time_get_nano() : 0;
+ 
+    for (; i < count; i++) {
+@@ -3687,7 +3686,7 @@
+             }
+          }
+       }
+-      vk_xclipse_perf_pipeline(os_time_get_nano() - xperf_t0, count, gs_count);
++      quasar_profile_pipeline(os_time_get_nano() - xperf_t0, count, gs_count);
+    }
+ 
+    return result;
+diff --git a/src/amd/vulkan/radv_queue.c b/src/amd/vulkan/radv_queue.c
+--- a/src/amd/vulkan/radv_queue.c
++++ b/src/amd/vulkan/radv_queue.c
+@@ -9,7 +9,7 @@
+  */
+ 
+ #include "radv_queue.h"
+-#include "radv_cpushare.h"
++#include "quasar_diagnostics.h"
+ #include "tools/radv_debug_hang.h"
+ #include "tools/radv_debug_nir.h"
+ #include "tools/radv_rmv.h"
+@@ -26,7 +26,6 @@
+ #include "ac_debug.h"
+ #include "ac_descriptors.h"
+ #include "amdgfxregs.h"
+-#include "radv_logcat.h"
+ #include "radv_xclipse_ctxinit_940.h"
+ 
+ #ifdef __ANDROID__
+@@ -668,7 +667,7 @@
+                : (pdev->info.xclipse_model == AC_XCLIPSE_940)
+                   ? 1
+                   : 0;
+-      RADV_LOGI("[XCLIPSE] ctx_init=%d (model=%d, %u/%u regs)", cached,
++      QUASAR_TRACE("[XCLIPSE] ctx_init=%d (model=%d, %u/%u regs)", cached,
+                 pdev->info.xclipse_model, (unsigned)ARRAY_SIZE(radv_xclipse_ctx_init_940),
+                 (unsigned)ARRAY_SIZE(radv_xclipse_ctx_init_940));
+    }
+@@ -696,7 +695,7 @@
+             cached = atoi(v) != 0;
+       }
+ #endif
+-      RADV_LOGI("[XCLIPSE] cache_cb_gl2=%d", cached);
++      QUASAR_TRACE("[XCLIPSE] cache_cb_gl2=%d", cached);
+    }
+    return cached == 1;
+ }
+@@ -719,7 +718,7 @@
+          },
+    };
+ 
+-   RADV_LOGI("[QUEUE] Emitting COMPUTE preamble border_color_va=0x%llx is_compute_queue=%d",
++   QUASAR_TRACE("[QUEUE] Emitting COMPUTE preamble border_color_va=0x%llx is_compute_queue=%d",
+              (unsigned long long)border_color_va, is_compute_queue);
+    ac_init_compute_preamble_state(&preamble_state, pm4);
+ 
+@@ -816,7 +815,7 @@
+          },
+    };
+ 
+-   RADV_LOGI("[QUEUE] Emitting GRAPHICS preamble border_color_va=0x%llx has_clear_state=%d",
++   QUASAR_TRACE("[QUEUE] Emitting GRAPHICS preamble border_color_va=0x%llx has_clear_state=%d",
+              (unsigned long long)border_color_va, has_clear_state);
+    ac_init_graphics_preamble_state(&preamble_state, pm4);
+ 
+@@ -937,7 +936,7 @@
+    if (pdev->info.gfx11_shader_core) {
+       ac_pm4_set_reg(pm4, R_036020_CP_PERFMON_CNTL,
+                      S_036020_PERFMON_STATE(V_036020_CP_PERFMON_STATE_STOP_COUNTING));
+-      RADV_LOGI("[QUEUE] IFPO guard armed (CP_PERFMON_CNTL=STOP_COUNTING blocks inter-frame power off)");
++      QUASAR_TRACE("[QUEUE] IFPO guard armed (CP_PERFMON_CNTL=STOP_COUNTING blocks inter-frame power off)");
+    }
+ 
+    ac_pm4_finalize(pm4);
+diff --git a/src/amd/vulkan/radv_shader.c b/src/amd/vulkan/radv_shader.c
+--- a/src/amd/vulkan/radv_shader.c
++++ b/src/amd/vulkan/radv_shader.c
+@@ -10,9 +10,8 @@
+ 
+ #include "radv_shader.h"
+ #include "radv_magellan_compile.h"
+-#include "ac_xclipse_log.h"
++#include "quasar_diagnostics.h"
+ #include "meta/radv_meta.h"
+-#include "radv_logcat.h"
+ #include "nir/nir.h"
+ #include "nir/nir_builder.h"
+ #include "nir/nir_xfb_info.h"
+@@ -23,7 +22,7 @@
+ #include <android/log.h>
+ #include <sys/system_properties.h>
+ /* Field diagnostics must use the Android log: Eden captures nothing from stderr. */
+-#define radv_xclipse_ext_log(...) AC_XCLIPSE_LOGP(ANDROID_LOG_INFO, "RADV_EXT", __VA_ARGS__)
++#define radv_xclipse_ext_log(...) QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_EXT", __VA_ARGS__)
+ #else
+ #define radv_xclipse_ext_log(...) fprintf(stderr, __VA_ARGS__)
+ #endif
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
+@@ -10,12 +10,11 @@
+  */
+ 
+ #include <stdio.h>
+-#include "ac_xclipse_log.h"
++#include "quasar_diagnostics.h"
+ 
+ #include "tools/radv_debug.h"
+ #include "radv_amdgpu_bo.h"
+ #include "ac_cmdbuf.h"
+-#include "radv_logcat.h"
+ #include <android/log.h>
+ 
+ #include <inttypes.h>
+@@ -88,7 +87,7 @@
+    if (ev != 1 && (ev & 0x3f))
+       return;
+    /* The report queries the kernel three times; only when logging. */
+-   if (ac_xclipse_log_level() < 1)
++   if (quasar_diag_level() < 1)
+       return;
+ 
+    int64_t now = os_time_get_nano();
+@@ -110,13 +109,13 @@
+    }
+    /* allocMB is cumulative, liveMB is resident, gttMB is the kernel's number.
+     * Filter: adb shell logcat -s RADV_CHURN:I */
+-   AC_XCLIPSE_LOGP(ANDROID_LOG_INFO, "RADV_CHURN",
++   QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_CHURN",
+                        "[BO_CHURN] ev=%u creates=%u destroys=%u live=%d allocMB=%" PRIu64 " liveMB=%" PRIu64
+                        " gttMB=%" PRIu64 " evict=%" PRIu64 " movedMB=%" PRIu64
+                        " last64_in=%.1fms (%.0f events/s ~= flushes/s)",
+                        ev, nc, nd, (int)nc - (int)nd, bytes_created >> 20, live_bytes >> 20, gtt_usage >> 20,
+                        evictions, moved >> 20, dt / 1e6, dt ? 64.0 / (dt / 1e9) : 0.0);
+-   AC_XCLIPSE_LOGP(ANDROID_LOG_INFO, "RADV_CHURN",
++   QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_CHURN",
+                        "[BO_SIZES] %s=%u %s=%u %s=%u %s=%u %s=%u %s=%u %s=%u %s=%u",
+                        radv_xclipse_bo_hist_name[0], radv_xclipse_bo_hist[0],
+                        radv_xclipse_bo_hist_name[1], radv_xclipse_bo_hist[1],
+@@ -1543,7 +1542,7 @@
+    metadata.size_metadata = md->size_metadata;
+    memcpy(metadata.umd_metadata, md->metadata, sizeof(md->metadata));
+ 
+-   RADV_LOGI("[BO_SET_META] tiling_flags=0x%016llx size_meta=%u umd_meta[0]=0x%08x",
++   QUASAR_TRACE("[BO_SET_META] tiling_flags=0x%016llx size_meta=%u umd_meta[0]=0x%08x",
+              (unsigned long long)tiling_flags, metadata.size_metadata, metadata.umd_metadata[0]);
+ 
+    ac_drm_bo_set_metadata(ws->dev, bo->bo_handle, &metadata);
+diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c
+@@ -6,7 +6,7 @@
+  */
+ 
+ #include <assert.h>
+-#include "ac_xclipse_log.h"
++#include "quasar_diagnostics.h"
+ #include <libsync.h>
+ #include <pthread.h>
+ #include <sys/system_properties.h>
+@@ -25,7 +25,6 @@
+ #include <android/log.h>
+ #include "radv_amdgpu_winsys.h"
+ #include "radv_radeon_winsys.h"
+-#include "vk_xclipse_perf.h"
+ #include "sid.h"
+ #include "vk_drm_syncobj.h"
+ #include "vk_sync.h"
+@@ -986,7 +985,7 @@
+          hiwater = num_handles;
+       /* First 16 individually: the cold-bind window is a few submits wide. */
+       if (n <= 16 || (n & 0x3f) == 0 || peak) {
+-         AC_XCLIPSE_LOGP(ANDROID_LOG_INFO, "RADV_KILL",
++         QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_KILL",
+                              "[SUBMIT] n=%u bos=%u peak=%u%s", n, num_handles, hiwater,
+                              n == 1 ? " FIRST" : (peak ? " NEW-PEAK" : ""));
+       }
+@@ -1869,7 +1868,7 @@
+    uint64_t abs_timeout_ns = os_time_get_absolute_timeout(1000000000ull); /* 1s */
+ 
+    /* Submit ioctl cost for perf accounting. Off by default. */
+-   const bool xperf = vk_xclipse_perf_enabled();
++   const bool xperf = quasar_profile_enabled();
+    const uint64_t xperf_t0 = xperf ? os_time_get_nano() : 0;
+ 
+    r = 0;
+@@ -1882,7 +1881,7 @@
+    } while (r == -ENOMEM && os_time_get_nano() < abs_timeout_ns);
+ 
+    if (xperf)
+-      vk_xclipse_perf_submit(os_time_get_nano() - xperf_t0);
++      quasar_profile_submit(os_time_get_nano() - xperf_t0);
+ 
+    if (r) {
+       if (r == -ENOMEM) {
+diff --git a/src/vulkan/runtime/meson.build b/src/vulkan/runtime/meson.build
+--- a/src/vulkan/runtime/meson.build
++++ b/src/vulkan/runtime/meson.build
+@@ -4,7 +4,7 @@
+ # Mesa-local imports in the Python files must be declared here for correct
+ # dependency tracking.
+ 
+-vulkan_lite_runtime_files = files(
++vulkan_lite_runtime_files = files(quasar_diagnostics_dir / 'src/quasar_diagnostics.c') + files(
+   'vk_quasar.c',
+   'vk_quasar_policy.c',
+   'vk_quasar_android.c',
+@@ -48,7 +48,6 @@
+   'vk_synchronization.c',
+   'vk_video.c',
+   'vk_xclipse_adpf.c',
+-  'vk_xclipse_perf.c',
+   'vk_ycbcr_conversion.c',
+ )
+ 
+diff --git a/src/vulkan/runtime/vk_device.c b/src/vulkan/runtime/vk_device.c
+--- a/src/vulkan/runtime/vk_device.c
++++ b/src/vulkan/runtime/vk_device.c
+@@ -22,6 +22,7 @@
+  */
+ 
+ #include "vk_device.h"
++#include "quasar_diagnostics.h"
+ #include "vk_quasar.h"
+ 
+ #include "vk_alloc.h"
+@@ -324,6 +325,7 @@
+ void
+ vk_device_finish(struct vk_device *device)
+ {
++   quasar_profile_flush();
+    vk_quasar_device_finish(device);
+    /* Drivers should tear down their own queues */
+    assert(list_is_empty(&device->queues));
+diff --git a/src/vulkan/runtime/vk_fence.c b/src/vulkan/runtime/vk_fence.c
+--- a/src/vulkan/runtime/vk_fence.c
++++ b/src/vulkan/runtime/vk_fence.c
+@@ -35,7 +35,7 @@
+ #include "vk_log.h"
+ #include "vk_physical_device.h"
+ #include "vk_util.h"
+-#include "vk_xclipse_perf.h"
++#include "quasar_diagnostics.h"
+ 
+ static VkExternalFenceHandleTypeFlags
+ vk_sync_fence_import_types(const struct vk_sync_type *type)
+@@ -281,14 +281,14 @@
+       wait_flags |= VK_SYNC_WAIT_ANY;
+ 
+    /* Perf accounting: time blocked on the GPU (GPU-limited vs app-CPU-limited). Off by default. */
+-   const bool xperf = vk_xclipse_perf_enabled();
++   const bool xperf = quasar_profile_enabled();
+    const uint64_t xperf_t0 = xperf ? os_time_get_nano() : 0;
+ 
+    VkResult result = vk_sync_wait_many(device, fenceCount, waits,
+                                        wait_flags, abs_timeout_ns);
+ 
+    if (xperf)
+-      vk_xclipse_perf_wait(os_time_get_nano() - xperf_t0);
++      quasar_profile_wait(os_time_get_nano() - xperf_t0);
+ 
+    STACK_ARRAY_FINISH(waits);
+ 
+diff --git a/src/vulkan/runtime/vk_queue.c b/src/vulkan/runtime/vk_queue.c
+--- a/src/vulkan/runtime/vk_queue.c
++++ b/src/vulkan/runtime/vk_queue.c
+@@ -43,7 +43,7 @@
+ #include "vk_sync_timeline.h"
+ #include "vk_util.h"
+ #include "vk_xclipse_adpf.h"
+-#include "vk_xclipse_perf.h"
++#include "quasar_diagnostics.h"
+ 
+ static VkResult
+ vk_queue_start_submit_thread(struct vk_queue *queue);
+@@ -1304,7 +1304,7 @@
+    for (uint32_t i = 0; i < submitCount && wsi_frame; i++)
+       wsi_frame = pSubmits[i].commandBufferInfoCount == 0;
+    if (wsi_frame) {
+-      vk_xclipse_perf_present();
++      quasar_profile_present();
+       vk_xclipse_adpf_frame();
+    }
+ 
+diff --git a/src/vulkan/runtime/vk_semaphore.c b/src/vulkan/runtime/vk_semaphore.c
+--- a/src/vulkan/runtime/vk_semaphore.c
++++ b/src/vulkan/runtime/vk_semaphore.c
+@@ -24,7 +24,7 @@
+ #include "vk_semaphore.h"
+ 
+ #include "util/os_time.h"
+-#include "vk_xclipse_perf.h"
++#include "quasar_diagnostics.h"
+ #include "util/perf/cpu_trace.h"
+ 
+ #ifdef _WIN32
+@@ -360,14 +360,14 @@
+       wait_flags |= VK_SYNC_WAIT_ANY;
+ 
+    /* Perf accounting: timeline-semaphore waits are GPU waits too. */
+-   const bool xperf = vk_xclipse_perf_enabled();
++   const bool xperf = quasar_profile_enabled();
+    const uint64_t xperf_t0 = xperf ? os_time_get_nano() : 0;
+ 
+    VkResult result = vk_sync_wait_many(device, wait_count, waits,
+                                        wait_flags, abs_timeout_ns);
+ 
+    if (xperf)
+-      vk_xclipse_perf_wait(os_time_get_nano() - xperf_t0);
++      quasar_profile_wait(os_time_get_nano() - xperf_t0);
+ 
+    STACK_ARRAY_FINISH(waits);
+ 
+diff --git a/src/vulkan/runtime/vk_xclipse_perf.c b/src/vulkan/runtime/vk_xclipse_perf.c
+--- a/src/vulkan/runtime/vk_xclipse_perf.c
++++ /dev/null
+@@ -1,327 +0,0 @@
+-/*
+- * "Is it us or the app?" instrument. See vk_xclipse_perf.h.
+- *
+- * Copyright 2026 JimVulkan
+- * SPDX-License-Identifier: MIT
+- *
+- * Accounting is per thread: emulators present from several threads, compile on pools and wait on
+- * the GPU from non-presenting threads. No verdict is printed unless the numbers support one.
+- */
+-
+-#include "vk_xclipse_perf.h"
+-
+-#include <stdarg.h>
+-#include <stdio.h>
+-#include <stdlib.h>
+-#include <string.h>
+-
+-#include "util/macros.h"
+-#include "util/os_time.h"
+-#include "util/u_atomic.h"
+-
+-#ifdef __ANDROID__
+-#include <android/log.h>
+-#include <sys/system_properties.h>
+-#include <unistd.h>
+-#endif
+-
+-#if defined(__linux__)
+-#include <sys/syscall.h>
+-#include <unistd.h>
+-static inline int
+-xperf_tid(void)
+-{
+-   return (int)syscall(SYS_gettid);
+-}
+-#else
+-static inline int
+-xperf_tid(void)
+-{
+-   return 0;
+-}
+-#endif
+-
+-static void xperf_log(const char *fmt, ...) PRINTFLIKE(1, 2);
+-
+-static void
+-xperf_log(const char *fmt, ...)
+-{
+-   char buf[900];
+-   va_list ap;
+-   va_start(ap, fmt);
+-   vsnprintf(buf, sizeof(buf), fmt, ap);
+-   va_end(ap);
+-#ifdef __ANDROID__
+-   __android_log_print(ANDROID_LOG_INFO, "RADV_PERF", "%s", buf);
+-#else
+-   fprintf(stderr, "RADV_PERF: %s\n", buf);
+-#endif
+-}
+-
+-static bool
+-xperf_prop_on(const char *prop, const char *env)
+-{
+-   const char *e = getenv(env);
+-   if (e)
+-      return e[0] == '1';
+-#ifdef __ANDROID__
+-   char v[PROP_VALUE_MAX] = {0};
+-   return __system_property_get(prop, v) > 0 && v[0] == '1';
+-#else
+-   (void)prop;
+-   return false;
+-#endif
+-}
+-
+-bool
+-vk_xclipse_perf_enabled(void)
+-{
+-   static int cached = -1;
+-   if (cached < 0)
+-      cached = xperf_prop_on("debug.radv_xclipse_perf", "RADV_XCLIPSE_PERF");
+-   return cached;
+-}
+-
+-static uint64_t
+-xperf_window_ns(void)
+-{
+-   static uint64_t cached;
+-   if (!cached) {
+-      uint64_t ms = 2000;
+-      const char *e = getenv("RADV_XCLIPSE_PERF_MS");
+-#ifdef __ANDROID__
+-      char v[PROP_VALUE_MAX] = {0};
+-      if (!e && __system_property_get("debug.radv_xclipse_perf_ms", v) > 0)
+-         e = v;
+-#endif
+-      if (e) {
+-         long got = strtol(e, NULL, 10);
+-         if (got >= 200 && got <= 60000)
+-            ms = (uint64_t)got;
+-      }
+-      cached = ms * 1000000ull;
+-   }
+-   return cached;
+-}
+-
+-/* Per-thread accounting. Each slot's wait/compile figures are slices of that thread's wall clock
+- * (never summed across threads). A thread that presents or submits is on the critical path. */
+-#define XPERF_MAX_THREADS 24
+-
+-struct xperf_thread {
+-   int tid; /* 0 = free slot; claimed once with cmpxchg */
+-   uint64_t wait_ns;
+-   uint64_t pipe_ns;
+-   uint64_t submit_ns;
+-   uint32_t n_present;
+-   uint32_t n_wait;
+-   uint32_t n_submit;
+-   uint32_t n_pipe;
+-   uint32_t n_gs; /* pipelines containing a GEOMETRY stage -- the emulator-fallback probe */
+-};
+-
+-static struct xperf_thread xperf_threads[XPERF_MAX_THREADS];
+-static uint32_t xperf_overflow; /* threads that did not fit; reported, never hidden */
+-
+-static uint64_t t_window_start;
+-static int announced;
+-
+-/* Cache the slot per thread (the lookup is a linear scan). */
+-static __thread struct xperf_thread *xperf_my_slot;
+-
+-static struct xperf_thread *
+-xperf_slot(void)
+-{
+-   if (xperf_my_slot)
+-      return xperf_my_slot;
+-
+-   const int me = xperf_tid();
+-   for (unsigned i = 0; i < XPERF_MAX_THREADS; i++) {
+-      struct xperf_thread *t = &xperf_threads[i];
+-      int cur = p_atomic_read(&t->tid);
+-      if (cur == me) {
+-         xperf_my_slot = t;
+-         return t;
+-      }
+-      if (cur == 0 && p_atomic_cmpxchg(&t->tid, 0, me) == 0) {
+-         xperf_my_slot = t;
+-         return t;
+-      }
+-   }
+-   p_atomic_inc(&xperf_overflow);
+-   return NULL;
+-}
+-
+-static void xperf_maybe_report(void);
+-
+-void
+-vk_xclipse_perf_submit(uint64_t ioctl_ns)
+-{
+-   if (!vk_xclipse_perf_enabled())
+-      return;
+-   struct xperf_thread *t = xperf_slot();
+-   if (t) {
+-      p_atomic_add(&t->submit_ns, ioctl_ns);
+-      p_atomic_inc(&t->n_submit);
+-   }
+-   /* Also a report trigger, so offscreen workloads produce output. */
+-   xperf_maybe_report();
+-}
+-
+-void
+-vk_xclipse_perf_wait(uint64_t blocked_ns)
+-{
+-   if (!vk_xclipse_perf_enabled())
+-      return;
+-   struct xperf_thread *t = xperf_slot();
+-   if (t) {
+-      p_atomic_add(&t->wait_ns, blocked_ns);
+-      p_atomic_inc(&t->n_wait);
+-   }
+-}
+-
+-void
+-vk_xclipse_perf_pipeline(uint64_t compile_ns, uint32_t count, uint32_t gs_count)
+-{
+-   if (!vk_xclipse_perf_enabled())
+-      return;
+-   struct xperf_thread *t = xperf_slot();
+-   if (t) {
+-      p_atomic_add(&t->pipe_ns, compile_ns);
+-      p_atomic_add(&t->n_pipe, count);
+-      p_atomic_add(&t->n_gs, gs_count);
+-   }
+-}
+-
+-void
+-vk_xclipse_perf_present(void)
+-{
+-   if (!vk_xclipse_perf_enabled())
+-      return;
+-   struct xperf_thread *t = xperf_slot();
+-   if (t)
+-      p_atomic_inc(&t->n_present);
+-   xperf_maybe_report();
+-}
+-
+-static void
+-xperf_maybe_report(void)
+-{
+-   uint64_t now = os_time_get_nano();
+-   uint64_t start = p_atomic_read(&t_window_start);
+-   if (start == 0) {
+-      p_atomic_cmpxchg(&t_window_start, 0, now);
+-      return;
+-   }
+-
+-   uint64_t elapsed = now - start;
+-   if (elapsed < xperf_window_ns())
+-      return;
+-   if (p_atomic_cmpxchg(&t_window_start, start, now) != start)
+-      return; /* another thread is already reporting this window */
+-
+-   /* Snapshot and clear. */
+-   struct xperf_thread snap[XPERF_MAX_THREADS];
+-   unsigned n = 0;
+-   uint32_t frames = 0, submits = 0, pipes = 0, waits = 0, gs_pipes = 0;
+-   uint64_t all_submit_ns = 0;
+-
+-   for (unsigned i = 0; i < XPERF_MAX_THREADS; i++) {
+-      struct xperf_thread *t = &xperf_threads[i];
+-      int tid = p_atomic_read(&t->tid);
+-      if (tid == 0)
+-         continue;
+-      struct xperf_thread s = {
+-         .tid = tid,
+-         .wait_ns = p_atomic_xchg(&t->wait_ns, 0),
+-         .pipe_ns = p_atomic_xchg(&t->pipe_ns, 0),
+-         .submit_ns = p_atomic_xchg(&t->submit_ns, 0),
+-         .n_present = p_atomic_xchg(&t->n_present, 0),
+-         .n_wait = p_atomic_xchg(&t->n_wait, 0),
+-         .n_submit = p_atomic_xchg(&t->n_submit, 0),
+-         .n_pipe = p_atomic_xchg(&t->n_pipe, 0),
+-         .n_gs = p_atomic_xchg(&t->n_gs, 0),
+-      };
+-      frames += s.n_present;
+-      submits += s.n_submit;
+-      pipes += s.n_pipe;
+-      gs_pipes += s.n_gs;
+-      waits += s.n_wait;
+-      all_submit_ns += s.submit_ns;
+-      if (s.n_present || s.n_wait || s.n_submit || s.n_pipe || s.n_gs)
+-         snap[n++] = s;
+-   }
+-
+-   const double win = (double)elapsed;
+-
+-   if (p_atomic_inc_return(&announced) == 1)
+-      xperf_log("[PERF] ON (window %llums). Per-thread; crit = presents or submits. A verdict is "
+-                "printed only when one critical thread's own wall clock can support it.",
+-                (unsigned long long)(xperf_window_ns() / 1000000));
+-
+-   if (n == 0) {
+-      xperf_log("[PERF] win=%llums IDLE (no driver activity)", (unsigned long long)(elapsed / 1000000));
+-      return;
+-   }
+-
+-   /* Sort by wait+compile, descending -- the threads that explain where time went come first. */
+-   for (unsigned i = 1; i < n; i++) {
+-      struct xperf_thread key = snap[i];
+-      uint64_t k = key.wait_ns + key.pipe_ns;
+-      int j = (int)i - 1;
+-      while (j >= 0 && (snap[j].wait_ns + snap[j].pipe_ns) < k) {
+-         snap[j + 1] = snap[j];
+-         j--;
+-      }
+-      snap[j + 1] = key;
+-   }
+-
+-   /* Verdict from the critical thread most blocked on the GPU. */
+-   double best_wait_pct = -1.0, best_pipe_pct = 0.0;
+-   int best_tid = 0;
+-   bool any_crit = false;
+-   for (unsigned i = 0; i < n; i++) {
+-      if (!snap[i].n_present && !snap[i].n_submit)
+-         continue; /* compile worker or similar: off the critical path */
+-      any_crit = true;
+-      double wp = 100.0 * (double)snap[i].wait_ns / win;
+-      if (wp > best_wait_pct) {
+-         best_wait_pct = wp;
+-         best_pipe_pct = 100.0 * (double)snap[i].pipe_ns / win;
+-         best_tid = snap[i].tid;
+-      }
+-   }
+-
+-   char verdict[160];
+-   if (!any_crit) {
+-      snprintf(verdict, sizeof(verdict), "NONE (no thread presented or submitted)");
+-   } else if (frames == 0) {
+-      snprintf(verdict, sizeof(verdict), "NONE (offscreen: no presents, so no frame loop to limit)");
+-   } else if (best_pipe_pct >= 25.0) {
+-      snprintf(verdict, sizeof(verdict), "SHADER COMPILE (tid %d, %.0f%% of window)", best_tid, best_pipe_pct);
+-   } else if (best_wait_pct >= 50.0) {
+-      snprintf(verdict, sizeof(verdict), "GPU/US (tid %d blocked %.0f%% of window)", best_tid, best_wait_pct);
+-   } else if (best_wait_pct >= 20.0) {
+-      snprintf(verdict, sizeof(verdict), "MIXED (busiest crit tid %d blocked %.0f%%)", best_tid, best_wait_pct);
+-   } else {
+-      snprintf(verdict, sizeof(verdict), "APP CPU (no crit thread blocked >20%%; max %.0f%% on tid %d)",
+-               best_wait_pct < 0 ? 0.0 : best_wait_pct, best_tid);
+-   }
+-
+-   char threads[640];
+-   size_t off = 0;
+-   threads[0] = '\0';
+-   for (unsigned i = 0; i < n && i < 6 && off < sizeof(threads) - 1; i++) {
+-      off += snprintf(threads + off, sizeof(threads) - off, " | t%d%s p=%u w=%.0f%%(%u) c=%.0f%% s=%u",
+-                      snap[i].tid, (snap[i].n_present || snap[i].n_submit) ? "*" : "",
+-                      snap[i].n_present, 100.0 * (double)snap[i].wait_ns / win, snap[i].n_wait,
+-                      100.0 * (double)snap[i].pipe_ns / win, snap[i].n_submit);
+-   }
+-
+-   xperf_log("[PERF] win=%llums frames=%u fps=%.1f | LIMITER=%s | threads=%u%s%s%s | submits=%u "
+-             "ioctl=%.1fms avg=%.0fus pipelines=%u gs=%u waits=%u",
+-             (unsigned long long)(elapsed / 1000000), frames, 1e9 * frames / win, verdict, n, threads,
+-             xperf_overflow ? " | OVERFLOW=" : "", xperf_overflow ? "yes" : "", submits,
+-             all_submit_ns / 1e6, submits ? (all_submit_ns / 1e3) / (double)submits : 0.0, pipes,
+-             gs_pipes, waits);
+-}
+diff --git a/src/vulkan/runtime/vk_xclipse_perf.h b/src/vulkan/runtime/vk_xclipse_perf.h
+--- a/src/vulkan/runtime/vk_xclipse_perf.h
++++ /dev/null
+@@ -1,50 +0,0 @@
+-/*
+- * "Is it us or the app?" instrument: is a slow game limited by the GPU or by the emulator's CPU?
+- *
+- * Copyright 2026 JimVulkan
+- * SPDX-License-Identifier: MIT
+- *
+- * Per thread, over a fixed window:
+- *
+- *   - blocked in vkWaitForFences  -> it is waiting for the GPU        -> WE are the limiter
+- *   - inside vkCreate*Pipelines   -> it is compiling shaders          -> compile stall
+- *   - everything else             -> it is running emulator CPU code  -> the APP is the limiter
+- *
+- * Costs two vDSO clock_gettime() calls and a few atomics per event; no syscalls, I/O or threads.
+- * Off by default; the gate is announced on the first report.
+- *
+- *   setprop debug.radv_xclipse_perf 1     (or RADV_XCLIPSE_PERF=1)
+- *   setprop debug.radv_xclipse_perf_ms N  (report window, default 2000)
+- */
+-
+-#ifndef VK_XCLIPSE_PERF_H
+-#define VK_XCLIPSE_PERF_H
+-
+-#include <stdbool.h>
+-#include <stdint.h>
+-
+-#ifdef __cplusplus
+-extern "C" {
+-#endif
+-
+-/* Cached after the first call; safe on any thread. */
+-bool vk_xclipse_perf_enabled(void);
+-
+-/* Submit ioctl duration. Called from the winsys, on whatever thread submitted. */
+-void vk_xclipse_perf_submit(uint64_t ioctl_ns);
+-
+-/* Time blocked inside vkWaitForFences. Attributed to the calling thread. */
+-void vk_xclipse_perf_wait(uint64_t blocked_ns);
+-
+-/* Time inside vkCreateGraphicsPipelines / vkCreateComputePipelines. `gs_count` counts pipelines
+- * with a geometry stage. */
+-void vk_xclipse_perf_pipeline(uint64_t compile_ns, uint32_t count, uint32_t gs_count);
+-
+-/* Frame boundary. Also the report trigger, and what identifies the render thread. */
+-void vk_xclipse_perf_present(void);
+-
+-#ifdef __cplusplus
+-}
+-#endif
+-
+-#endif /* VK_XCLIPSE_PERF_H */
+diff --git a/src/vulkan/wsi/wsi_common.c b/src/vulkan/wsi/wsi_common.c
+--- a/src/vulkan/wsi/wsi_common.c
++++ b/src/vulkan/wsi/wsi_common.c
+@@ -38,7 +38,7 @@
+ #include "vk_semaphore.h"
+ #include "vk_sync.h"
+ #include "vk_sync_dummy.h"
+-#include "vk_xclipse_perf.h"
++#include "quasar_diagnostics.h"
+ #include "vk_util.h"
+ 
+ #include <assert.h>
+@@ -2923,8 +2923,8 @@
+    MESA_TRACE_FUNC();
+    VK_FROM_HANDLE(vk_queue, queue, _queue);
+ 
+-   /* Perf accounting frame boundary. Off by default; see vk_xclipse_perf.h. */
+-   vk_xclipse_perf_present();
++   /* Perf accounting frame boundary. Off by default; see quasar_diagnostics.h. */
++   quasar_profile_present();
+ 
+    return wsi_common_queue_present(queue->base.device->physical->wsi_device,
+                                    queue, pPresentInfo);

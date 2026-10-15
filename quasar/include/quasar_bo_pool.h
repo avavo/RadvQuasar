@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: MIT */
+#ifndef QUASAR_BO_POOL_H
+#define QUASAR_BO_POOL_H
+#include <stdbool.h>
+#include <stdint.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+struct quasar_bo_pool;
+struct quasar_bo_key {
+   uint64_t bytes;
+   uint32_t alignment, flags, domain;
+};
+typedef void (*quasar_bo_release)(void *object, void *context);
+struct quasar_bo_pool *quasar_bo_pool_create(uint64_t byte_limit, unsigned entry_limit);
+bool quasar_bo_pool_put(struct quasar_bo_pool *pool, struct quasar_bo_key key, void *object);
+void *quasar_bo_pool_take(struct quasar_bo_pool *pool, struct quasar_bo_key key);
+void quasar_bo_pool_close(struct quasar_bo_pool *pool, quasar_bo_release release, void *context);
+void quasar_bo_pool_destroy(struct quasar_bo_pool *pool, quasar_bo_release release, void *context);
+bool quasar_memory_guard(uint64_t local_used, uint64_t requested);
+void quasar_memory_track(uint64_t bytes, bool created);
+#ifdef __cplusplus
+}
+#endif
+#endif

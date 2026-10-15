@@ -1,0 +1,31 @@
+{
+  "policy": "Separate public derivatives; raw logs, readbacks and rebuilt binaries remain local.",
+  "session": "packages/quasar940-adrenotools/quasar4-minimal-20261014",
+  "entries": [
+    {
+      "path": "cleanup-validation.json",
+      "original_sha256": "b1d88c995f4c0cc89c48e53462e65c4ef52cbc6922d54c84e9168186c5a92ae2",
+      "derivative_sha256": "850b19fad5df52979c4d731bfbcfebb4b17a9aca3d8436980b8d19904ccb4049"
+    },
+    {
+      "path": "host-validation.json",
+      "original_sha256": "6ceeb53aad6cb67986ea44aaa68325190872dbefaa6ad3d722f69d68f876ed16",
+      "derivative_sha256": "477bbf1718d897dacfa11149a60811523f992db4acd0a40be9dec7cebc180fc5"
+    },
+    {
+      "path": "meta.json",
+      "original_sha256": "2ac7659ba6d87981dfea0382b830a250f1fbf0f1b3ad25b20c01cb23acef21cd",
+      "derivative_sha256": "d406061b9dc716dc40e319bcc0d8bfe8d796087ba3328ff93204bfde9c3156f3"
+    },
+    {
+      "path": "package.json",
+      "original_sha256": "3c3ef58c16798a68d01068653bf98a38db5052cc5a08d3409776e4aab4bf1b66",
+      "derivative_sha256": "7ffbd0e42dd871dfdc3c7bee529f24e73c754b077c997206a5b76e2691e922a3"
+    },
+    {
+      "path": "profile.json",
+      "original_sha256": "8096b2ab6b50223b8b3631c8f271896a4438f1e47d60f7028a645d2a3e215aac",
+      "derivative_sha256": "957156ab75ab0e42cf0beca223f57f4c8a7f9aa7caa44131e734fa6476ce31ff"
+    }
+  ]
+}

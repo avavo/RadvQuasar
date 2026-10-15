@@ -1,0 +1,19 @@
+{
+  "scene": "msaa_rgbx_8x",
+  "status": "SKIP",
+  "reason": "Unsupported on both drivers",
+  "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+  "buffers": 0,
+  "attempt": "",
+  "_publication": {
+    "derivative": true,
+    "original_local_name": "msaa_rgbx_8x.json",
+    "original_sha256": "6a5cde5c4adea2a49bd3cb5892b595f322b9d3f753b79338b34484782f66703c",
+    "hashes_in_report": "References retain hashes of original local artifacts unless explicitly marked derivative.",
+    "sanitization": [
+      "Device identifiers redacted",
+      "Machine paths replaced by placeholders",
+      "GPU info strings reduced to fault counters where applicable"
+    ]
+  }
+}

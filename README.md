@@ -4,7 +4,17 @@ Driver Vulkan experimental para Samsung Xclipse 940 / Exynos 2400. Graphics
 e os caminhos gerais de compute usam RADV/NIR/ACO sobre Mesa 26.3.0-devel.
 O backend próprio Quasar continua restrito e opt-in.
 
-## Entrega de 14/10/2026
+Versão local mais recente: [Quasar 4 — revisão dos resíduos](quasar/radv-integration/magellan-quasar4-own-residual/README.md), v0.3.1. A [segunda auditoria](reports/audits/jimvulkan-residual-review-20261014/README.md) corrige a classificação anterior: foram reimplementados oito grupos de política em nove fontes; restam 206 linhas coincidentes, incluindo código executável de compatibilidade. A biblioteca passou em 20 cenários raster, 26 BC, 15 controles, nove pares MSAA e quatro ASTC. Dois modos MSAA 8× ficaram SKIP; jogos e CTS não testados. [Pacote local](packages/quasar940-adrenotools/quasar4-owned-residual-20261014/README.md).
+
+A v0.3.0 e sua revisão inicial permanecem preservadas como histórico.
+
+**Entrega ao celular:** ZIP v0.3.1 no Download do SM-S926B, enviado em 14/10 às 21:23 (Brasília), com hash conferido e seleção do launcher preservada. [Registro](docs/history/quasar-v031-delivery-20261014.md) · [Plano da próxima sessão](docs/plans/2026-10-15-jim-bcn-mesa.md).
+
+A entrega v0.2.9 de diagnósticos próprios e suas evidências anteriores permanecem preservadas.
+
+Limpeza anterior: [Quasar 4 Minimal](quasar/radv-integration/magellan-quasar4-minimal/README.md), v0.2.8, com driver 869.056 bytes menor que o Paridade e backing de diagnóstico BC de 4 KiB quando desligado. Seu pacote e suas evidências permanecem preservados.
+
+## Entrega Paridade anterior — 14/10/2026
 
 O perfil entregue é [Quasar 4 Paridade](quasar/radv-integration/magellan-quasar4-parity/README.md),
 versão v0.2.7. O ZIP foi copiado para o Download do SM-S926B e o SHA-256 foi

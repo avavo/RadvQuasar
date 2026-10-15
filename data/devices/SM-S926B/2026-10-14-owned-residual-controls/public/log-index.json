@@ -1,0 +1,94 @@
+{
+  "original_local_logs": [
+    {
+      "path": "alias-heap-audit.log",
+      "sha256": "a23ca07b038e74214899bfbc3c9ca91a8ff32a5779bf27b322379a28b9b066f7",
+      "bytes": 3117,
+      "content_published": false
+    },
+    {
+      "path": "alias-heap-queues.log",
+      "sha256": "ff135906274f65c4b39326770b77a4badc3f806e207146964fa3c0730750343f",
+      "bytes": 1160,
+      "content_published": false
+    },
+    {
+      "path": "audit.log",
+      "sha256": "c13b639622095ff4b629a11abcaa2f529fcefddd0e821675352126012ea6f1a0",
+      "bytes": 3025,
+      "content_published": false
+    },
+    {
+      "path": "gpa.log",
+      "sha256": "1f068a07709975795b3b9537132770c9139d5dd39d3fe30ca9333fa0d0e5f7e6",
+      "bytes": 1166,
+      "content_published": false
+    },
+    {
+      "path": "matrix32.log",
+      "sha256": "03761b8f29c5e3caed2eeede87a8c0cf5a531bc01b5e7130df22c6aa90d2e3be",
+      "bytes": 1043,
+      "content_published": false
+    },
+    {
+      "path": "matrix64.log",
+      "sha256": "03761b8f29c5e3caed2eeede87a8c0cf5a531bc01b5e7130df22c6aa90d2e3be",
+      "bytes": 1043,
+      "content_published": false
+    },
+    {
+      "path": "native-release.log",
+      "sha256": "340f697e00e0c7b06914aec9735621cd7dddffc5cddd26fcfe4f3ab222e061d1",
+      "bytes": 2084,
+      "content_published": false
+    },
+    {
+      "path": "present-compression.log",
+      "sha256": "c1808fb75a0f0eaa58f02fa24ade0f38ded2a5e64fb002110369c2572aaa4a98",
+      "bytes": 1610,
+      "content_published": false
+    },
+    {
+      "path": "present-latest.log",
+      "sha256": "96f7ac78de1f197625a05dca03db3bbff02e65be185da693fa80c6a9924c8375",
+      "bytes": 1605,
+      "content_published": false
+    },
+    {
+      "path": "present-maintenance.log",
+      "sha256": "d7b34423f6bb3aa100f0e848e93826eb16054490de2e5ce0ed0ac911852fcf9f",
+      "bytes": 1603,
+      "content_published": false
+    },
+    {
+      "path": "present-timing.log",
+      "sha256": "b1c60c2fd224a6b0a3fc858a423568fec28eb96187b90a24022a72f241f779b8",
+      "bytes": 2313,
+      "content_published": false
+    },
+    {
+      "path": "present-wait1.log",
+      "sha256": "e9de8050f5175449ab817b4ef9d424275ad4db8b84016f04cb1ce8656f21e0cc",
+      "bytes": 1788,
+      "content_published": false
+    },
+    {
+      "path": "present-wait2.log",
+      "sha256": "37993b1423f0ad2437372170764b4967243e8a12476df8dc299e7646c3ec686d",
+      "bytes": 1604,
+      "content_published": false
+    },
+    {
+      "path": "queues.log",
+      "sha256": "baaee83c448f9f683d4b4cd2697cbbaeda9383858cf34228c904cfc2a9d3498e",
+      "bytes": 1135,
+      "content_published": false
+    },
+    {
+      "path": "unified.log",
+      "sha256": "762f55598edebdff04f47340c23b65e69bc4a099f36ef2134bbe7cad747d8c4d",
+      "bytes": 1547,
+      "content_published": false
+    }
+  ]
+}

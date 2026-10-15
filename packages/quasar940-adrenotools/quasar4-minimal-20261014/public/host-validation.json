@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "gpu_tested": false,
+  "function_sha256": "b1711a68dfb7c9df856b58c5e35781e05d38f97e6256a3f0eeca81e8fa0b57e8",
+  "source_lf_sha256": "34a75c8572b7ecd187b96f2534e6e816fc9b142be711b488e2732f805cfc05be",
+  "harness_sha256": "e5d0badefa1f2d0f36f1e9fc7f411910edfac325bbff8f04a5e51f88df81ce95",
+  "scope": "Actual resource allocation/lifetime code; simulated BOs, mutex concurrency and OOM/map failures.",
+  "_publication": {
+    "derivative": true,
+    "original_local_name": "host-validation.json",
+    "original_sha256": "6ceeb53aad6cb67986ea44aaa68325190872dbefaa6ad3d722f69d68f876ed16",
+    "hashes_in_report": "References retain hashes of original local artifacts unless explicitly marked derivative.",
+    "sanitization": [
+      "Device identifiers redacted",
+      "Machine paths replaced by placeholders",
+      "GPU info strings reduced to fault counters where applicable"
+    ]
+  }
+}

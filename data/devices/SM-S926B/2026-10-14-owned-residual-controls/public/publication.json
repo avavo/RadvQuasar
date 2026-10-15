@@ -1,0 +1,81 @@
+{
+  "policy": "Separate public derivatives; raw logs, readbacks and rebuilt binaries remain local.",
+  "session": "data/devices/SM-S926B/2026-10-14-owned-residual-controls",
+  "entries": [
+    {
+      "path": "alias-heap-audit.json",
+      "original_sha256": "ea1dfd68228da9c01f3a6cd1d83ba827e6761f3350e4c1319dc32d74007ef63e",
+      "derivative_sha256": "9aea1fd2c8b15e57a600f2273de0a378876995938c50ab2f60b5d7735ca49d3a"
+    },
+    {
+      "path": "alias-heap-queues.json",
+      "original_sha256": "15adc0b2ecbe06d1a7bca608a1bfee015dfd27edc4840562166c98fb280c8e8d",
+      "derivative_sha256": "f8e89cb242cd3f32b0acc39eb48243ec7d7ad34a803934a549ac54870f6aab3f"
+    },
+    {
+      "path": "audit.json",
+      "original_sha256": "b35ab17e569414e3980a9cc31ab1a4098a74226b9c10c413cfb03dd7072e4833",
+      "derivative_sha256": "741ff50f88d4f28def6fb55f6f46ee350b1e1bb0831303d63f296e8bd0a85c9c"
+    },
+    {
+      "path": "gpa.json",
+      "original_sha256": "267967dac4e91aa9cd4530754321220adbeed6daaaf492fb7321b7050a87e46a",
+      "derivative_sha256": "00981ba0020f6eac4cbb55b5af53438dbd4b511b68f0520b78cedba47299866f"
+    },
+    {
+      "path": "matrix32.json",
+      "original_sha256": "c353ff44d71adb80223c7cae8cb0e75cb1b238c64011b67fe3495ed73b6b9f12",
+      "derivative_sha256": "c432601190abc86ef34ef093690aa1586081ea9bdf9bfbb988c91e86c3cd20f7"
+    },
+    {
+      "path": "matrix64.json",
+      "original_sha256": "9ad87b94ddf1495d3a50fc8606d15a70712defd9d9b233c2710d23089d5c439c",
+      "derivative_sha256": "2a88621f0e05bc9aabd55be1f8813a658897facdb92ec505f2bd6c9ea384255b"
+    },
+    {
+      "path": "native-release.json",
+      "original_sha256": "26f484be2b4dade091f6d41cc183df86a618d421d8dcba57e337e32933c238e1",
+      "derivative_sha256": "d06d7b04e22d6d7dd424b1ebb7b851b58614972026f7a7cca0934c1eba8f7198"
+    },
+    {
+      "path": "present-compression.json",
+      "original_sha256": "7cc0f0449ac07bc336cdcdefd623d401fe6f3fabac91c864a7943d921f7c0c3a",
+      "derivative_sha256": "1fca36b47985a6227a2ca92919eee012e5d398a9508815849984a8ce8eec7afc"
+    },
+    {
+      "path": "present-latest.json",
+      "original_sha256": "29c7d343a4e6f99ac32ebbe141c8cede71d9dd99f031f3848da445094fb6cfb0",
+      "derivative_sha256": "a01bc1ab62613fccd2e76d17349000cea33531044a42b3a3a86b066bdf134102"
+    },
+    {
+      "path": "present-maintenance.json",
+      "original_sha256": "b940d9d6074348392ffce7a7b94f571a1ed93254148180706cec2ce9bc9a55a6",
+      "derivative_sha256": "ab9e78315fde93fb90b8231dbd8324a4c66421eb6be17062b5c55c0dc04be7a4"
+    },
+    {
+      "path": "present-timing.json",
+      "original_sha256": "04f88bb94169253f9b21f0a4c27526e9991fe49654aad3719c0f23ed85ab1204",
+      "derivative_sha256": "4c644d83393d82e58a6fcad5b10f1e90ba283fe1e5f37d769c96f81439f4eec2"
+    },
+    {
+      "path": "present-wait1.json",
+      "original_sha256": "8f68a7d07ccd1425fc2aab0f36420eb32f3252b91f99972e8e1af5754fab6d3e",
+      "derivative_sha256": "c87c464ef043f0426f760865096b175ececb936a7da2813d445c39cc4748df8d"
+    },
+    {
+      "path": "present-wait2.json",
+      "original_sha256": "f09e143ca2b8fdb2e9ee0ab4d30d89143bcf4db6a54b397b9345fdd92c9096ad",
+      "derivative_sha256": "9054cdd66547961b82c450a09f4e81a95494d8294cdd9ef0446639159200e5de"
+    },
+    {
+      "path": "queues.json",
+      "original_sha256": "6dc0825f8e5410679fd76228abcb71916f673ffc3839caeb6077a2380ca355f0",
+      "derivative_sha256": "577b925721ba36f0f5783015436b0607139729897c1c34bff7ae89fd3ccd6f6f"
+    },
+    {
+      "path": "unified.json",
+      "original_sha256": "d8f4381aba84a0d49e2d482e3f2a58a08b677a0bdcfb91f9c875ee2b79eedb04",
+      "derivative_sha256": "1ade6cd63b466276179ff40e768ff55ce638e2b9a090604ecef2e37614544340"
+    }
+  ]
+}

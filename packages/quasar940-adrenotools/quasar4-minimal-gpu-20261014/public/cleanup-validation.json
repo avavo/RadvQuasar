@@ -1,0 +1,132 @@
+{
+  "status": "PASS",
+  "gpu_tested": false,
+  "build_up_to_date": true,
+  "source_profile_sha256": "1e7816a5638dcd55e6d24bd3feae0279d613994789af92c71159372050054cd1",
+  "phony_git_sha_tasks_only": true,
+  "driver_sha256": "4fbedd91977ab98eda689012785e8b84940800f7239ba2e9f111592477352f40",
+  "driver_bytes": 17602432,
+  "parent_driver_bytes": 18471488,
+  "reduction_bytes": 869056,
+  "reduction_percent": 4.705,
+  "changed_sources": [
+    "src/amd/common/ac_linux_drm.c",
+    "src/amd/common/ac_linux_drm.h",
+    "src/amd/vulkan/meson.build",
+    "src/amd/vulkan/meta/eac_lut.h",
+    "src/amd/vulkan/meta/radv_meta_bc_decode.c",
+    "src/amd/vulkan/radv_device.h",
+    "src/amd/vulkan/radv_image_view.c",
+    "src/amd/vulkan/radv_physical_device.c",
+    "src/amd/vulkan/radv_queue.c",
+    "src/amd/vulkan/radv_shader.c",
+    "src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c",
+    "src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c",
+    "src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c",
+    "src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.h",
+    "src/compiler/glsl/bc_decoder.glsl"
+  ],
+  "preserved_hardware_sources": [
+    "src/amd/common/ac_mgfx2_kmap.h",
+    "src/amd/common/ac_mgfx2_regmap.h",
+    "src/amd/vulkan/radv_xclipse_ctxinit_940.h",
+    "src/amd/vulkan/radv_formats.c",
+    "src/compiler/glsl/bc_astc_pack.h"
+  ],
+  "retained_spirv": [
+    {
+      "variant": "unorm8",
+      "bytes": 51900,
+      "sha256": "5fbe4083446ed8c1e43b06ff888b0128edb45f5db0633954c75f17f694649161",
+      "parent_byte_identical": true
+    },
+    {
+      "variant": "snorm8",
+      "bytes": 32688,
+      "sha256": "ce6b86e84ce193b45234647722e06b8025449e53d81b86ae9af171feaf3d4681",
+      "parent_byte_identical": true
+    },
+    {
+      "variant": "f16",
+      "bytes": 42184,
+      "sha256": "4f410726902a7227ae6d3183ff7a4bd3f07bd55272be3dcdfa8abbf17c4c2215",
+      "parent_byte_identical": true
+    },
+    {
+      "variant": "astc",
+      "bytes": 140668,
+      "sha256": "8cd7a47182340f576bcf475fbfecbb2aae056331f49dda10ea8b53bdb5a4bdb3",
+      "parent_byte_identical": true
+    }
+  ],
+  "removed_symbols_absent": [
+    "eac_lut",
+    "eac_remap",
+    "bc_decoder_eac_spv",
+    "bc_decoder_u32x4_spv",
+    "bc_decoder_bc3_spv",
+    "ac_mmr_cache_lock",
+    "radv_xclipse_ib_cache_get",
+    "radv_xclipse_ib_cache_put",
+    "radv_bc4_on_bc3_swizzle",
+    "radv_xclipse_prologue_size",
+    "radv_xclipse_flag",
+    "radv_xclipse_allows_clear_state",
+    "radv_xclipse_mtype"
+  ],
+  "external_quasar_inputs": {
+    "quasar/src/sgpu_backend.c": "bd740b3e54e697c1be0a4e5d8885a14b13842373cd417a89ba986d5b35a3de1a",
+    "quasar/src/sgpu_config.c": "a3493211eb73d7d48ab01eb13f25554b3007d5d0d3728e00c7998b6a53e5c55b",
+    "quasar/src/sgpu_isa.c": "9294b1f1c60779bb47623be2533f31d1a75977ca82c77dc73ad9f5b0e64b5cee",
+    "quasar/src/sgpu_layout.c": "d441050811a0330667b887f0c278b52f6b6fa03548f1235a47d441df1c214aca",
+    "quasar/src/sgpu_memory.c": "0b595b289fef841823ab311d4f603b6d96a5b04b87515fcf5080deb84a3d3053",
+    "quasar/src/sgpu_nir_bridge.c": "196fd1e12e50b6399a1133339aae9befc83a6c921412726240720292efbc8a08",
+    "quasar/src/sgpu_nir_explicit.c": "41594ec92d2a5d876dfbfcf134408619021edc621b7adad986427fd24ea07b1b",
+    "quasar/src/sgpu_nir_frontend.c": "318f4161d11d24b917f1160189e2563a279e903b48428f407ff0bf650ad36a4c",
+    "quasar/src/sgpu_nir_lower.c": "b199938bc33eddb782b24639d87a7393109a3cf3746dfc18f044edb41434eeeb",
+    "quasar/src/sgpu_pipeline.c": "e1e7c209598a7fdebf4685565360c84675e5d168de1b904f3e8c1203734fdc22",
+    "quasar/src/sgpu_pipeline_dispatch.c": "b682585e60558b4fe6c67cafd72f9a0d29d22ec6238a5c97d9bf4e6cb08a7449",
+    "quasar/src/sgpu_pipeline_internal.h": "d68c9092b902b15b46d904c9b0c556dfb6411e3228f751e39a4b8816972a89c5",
+    "quasar/src/sgpu_pipeline_nir.c": "5c952cb60605089d7196c0fd2c1c623146a7364269fd023a54adb24641bde6f7",
+    "quasar/src/sgpu_pipeline_session.c": "529131a7dbcd93efaab503ed00041e74eb886af685189f32b93cb9b09339ba17",
+    "quasar/src/sgpu_program.c": "be24d1e3fe0aaa4391616c69dafb49a0985323d8ed49a6d6f21f4d28ac780c66",
+    "quasar/src/sgpu_shader.c": "0522167402975285d9ad697f16768c8ea51b2ad1fad27d7b06c838f424b5fdea",
+    "quasar/src/sgpu_submit.c": "2ad1d5f9ca9d8500980d934d1102b9e64217b86ccbeac92f10234d59b9542f05",
+    "quasar/src/sgpu_submit_ib.h": "c4b17de99eace48587d9c24fd08ac4fb21ab5a7bbe2a505e8e0550959a6fd18e",
+    "quasar/src/sgpu_submit_multi.c": "151d24ac2d788daf47e161b120134e4c675560e09470e34fc792852cec65e332",
+    "quasar/src/sgpu_submit_validate.c": "ba08dc0b87c95c5804d3a2cdd861149f6b43cb451859440ab92e1331f4da0976",
+    "quasar/src/sgpu_submit_validate.h": "ac7fe5899e1bb24c02c0f6b5e0ef6399dfee0fdf478aa899e84342dd863ba5fb",
+    "quasar/src/sgpu_xir.c": "1fb00f35bd992397e3e8cd3dfce089a8ca5f24d9ef597654cccdfc68dd40acb3",
+    "quasar/src/sgpu_xirp.c": "37c446b5df9274a14908ef4edc9a8b3ff051866e58187dad8c3b4fb2efe023a8",
+    "quasar/src/xclipse_profile.c": "636052a0c00353ab3625a16f3d2f9be1fb6afc82acc59247dda14d9ef30aec36",
+    "quasar/include/sgpu_backend.h": "2c26f6501513837c38cd952121d39d81f558151a9417d67f942d4a3dfcd0e816",
+    "quasar/include/sgpu_config.h": "afb63927c318d985867ee2be6a0c8351467374fbfab98e4cda10e069d6ce6530",
+    "quasar/include/sgpu_import_abi.h": "3725b10f94d7392646a1ec70724fd970752daf616ffbb348893c2f5ff9560927",
+    "quasar/include/sgpu_isa.h": "8544b726467933820ce109e5c0f6126a0a8a0f9b48bd5a466be9330fb5490837",
+    "quasar/include/sgpu_layout.h": "b9f51d258ea5ac946a678f903e2879389c6f0a153ed177fdcbc220b08410eab8",
+    "quasar/include/sgpu_memory.h": "d4cfb43c53f290163451d35b25d7e5ce29119d6ed94cc5509934920bead45a60",
+    "quasar/include/sgpu_nir.h": "acf07ecb8a8214211a2ef295d6a61d0f9ef9fa90e534d13a169caef25aabcfa9",
+    "quasar/include/sgpu_pipeline.h": "befe34b6406a2c3442ce4013957f582bd682af49ca58ae1fb4b0d7de5bd66d30",
+    "quasar/include/sgpu_program.h": "e7d234cf48154d495169dd1bda31b120e2bdb01f606d65ee9d93522cbc33452d",
+    "quasar/include/sgpu_shader.h": "82c1ac127a6cbadea6ffa52cb03c362efee0653ab46beba4c3a3381857430243",
+    "quasar/include/sgpu_submit.h": "9cef5b2c87d911afda48a9a236e121f4402299d5f0f164d85002a741a4c43115",
+    "quasar/include/sgpu_submit_multi.h": "260bc696ee3f0ee1f7fb91be25bef5068723e3b95f1739add2b99ba5c34020d8",
+    "quasar/include/sgpu_xir.h": "7a30a4bd0618407675e53b09eac04239645df2b7ca5302b0b1b0e6e1d1cb652d",
+    "quasar/include/sgpu_xir_prog.h": "0c2bdc4637036c77a8858b2e1d2c05bbf4e03355bb11ecb4c7a9168c32bde5da",
+    "quasar/include/xclipse_profile.h": "181d82d3fb67f92049f92f291a4ad78c045d6fdf82a2664f424ada4350acd1b3"
+  },
+  "quiet_buffer_bytes": 4096,
+  "diagnostic_buffer_bytes": 266240,
+  "unstripped_driver_sha256": "6b9bb9f549020d340c703133d3422409017537ca5076a031cea72983bb2ac652",
+  "_publication": {
+    "derivative": true,
+    "original_local_name": "cleanup-validation.json",
+    "original_sha256": "37c20487e1918ca372f856a68ec05ae44b0e198d84a837e95ed76becccc8328a",
+    "hashes_in_report": "References retain hashes of original local artifacts unless explicitly marked derivative.",
+    "sanitization": [
+      "Device identifiers redacted",
+      "Machine paths replaced by placeholders",
+      "GPU info strings reduced to fault counters where applicable"
+    ]
+  }
+}

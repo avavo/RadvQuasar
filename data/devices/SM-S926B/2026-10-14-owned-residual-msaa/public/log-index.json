@@ -1,0 +1,142 @@
+{
+  "original_local_logs": [
+    {
+      "path": "msaa_2x/owned/probe.log",
+      "sha256": "0479b9dc9c76f259530e716d73cfd4e1d7ac994ec2f2141c92c2f9c730a7564d",
+      "bytes": 1441,
+      "content_published": false
+    },
+    {
+      "path": "msaa_2x/previous/probe.log",
+      "sha256": "0479b9dc9c76f259530e716d73cfd4e1d7ac994ec2f2141c92c2f9c730a7564d",
+      "bytes": 1441,
+      "content_published": false
+    },
+    {
+      "path": "msaa_4x/owned/probe.log",
+      "sha256": "58574dfb2e0348672b9f20c3f06b2189512a05c4fecb14a11a41f7fe4517db0b",
+      "bytes": 1441,
+      "content_published": false
+    },
+    {
+      "path": "msaa_4x/previous/probe.log",
+      "sha256": "58574dfb2e0348672b9f20c3f06b2189512a05c4fecb14a11a41f7fe4517db0b",
+      "bytes": 1441,
+      "content_published": false
+    },
+    {
+      "path": "msaa_8x/owned/probe.log",
+      "sha256": "1493c273607a6fce4cda1fafdc13cc066aab80f72aff723259c48df7f58dc4c9",
+      "bytes": 778,
+      "content_published": false
+    },
+    {
+      "path": "msaa_8x/previous/probe.log",
+      "sha256": "1493c273607a6fce4cda1fafdc13cc066aab80f72aff723259c48df7f58dc4c9",
+      "bytes": 778,
+      "content_published": false
+    },
+    {
+      "path": "msaa_cmdresolve_4x/owned/probe.log",
+      "sha256": "f082c01edb52ea0c7c358f5efaad5c250f8b3824088417ed23b83d4c4553abe3",
+      "bytes": 1452,
+      "content_published": false
+    },
+    {
+      "path": "msaa_cmdresolve_4x/previous/probe.log",
+      "sha256": "f082c01edb52ea0c7c358f5efaad5c250f8b3824088417ed23b83d4c4553abe3",
+      "bytes": 1452,
+      "content_published": false
+    },
+    {
+      "path": "msaa_depth_4x/owned/probe.log",
+      "sha256": "0d8579c3f034d697b5dc3246e1c89001e89b76df3e525918e0626ac89ed8fee9",
+      "bytes": 1447,
+      "content_published": false
+    },
+    {
+      "path": "msaa_depth_4x/previous/probe.log",
+      "sha256": "0d8579c3f034d697b5dc3246e1c89001e89b76df3e525918e0626ac89ed8fee9",
+      "bytes": 1447,
+      "content_published": false
+    },
+    {
+      "path": "msaa_f16_4x/owned/probe.log",
+      "sha256": "f30b4b3eb42aab49c6a0397e87510129c7ac36456063645d9a52e960ef51c2e8",
+      "bytes": 1452,
+      "content_published": false
+    },
+    {
+      "path": "msaa_f16_4x/previous/probe.log",
+      "sha256": "f30b4b3eb42aab49c6a0397e87510129c7ac36456063645d9a52e960ef51c2e8",
+      "bytes": 1452,
+      "content_published": false
+    },
+    {
+      "path": "msaa_mask_4x/owned/probe.log",
+      "sha256": "7d762d0e9e9bf339d716bf02af4cc99fbce9122e3059ea37323dbaf3a83a4960",
+      "bytes": 1446,
+      "content_published": false
+    },
+    {
+      "path": "msaa_mask_4x/previous/probe.log",
+      "sha256": "7d762d0e9e9bf339d716bf02af4cc99fbce9122e3059ea37323dbaf3a83a4960",
+      "bytes": 1446,
+      "content_published": false
+    },
+    {
+      "path": "msaa_rgbx_2x/attempt2/owned/probe.log",
+      "sha256": "fba2f294e5e106521dafb8ea72b54b1c479b25ae4b1a019d312810d13d2af150",
+      "bytes": 1448,
+      "content_published": false
+    },
+    {
+      "path": "msaa_rgbx_2x/attempt2/previous/probe.log",
+      "sha256": "fba2f294e5e106521dafb8ea72b54b1c479b25ae4b1a019d312810d13d2af150",
+      "bytes": 1448,
+      "content_published": false
+    },
+    {
+      "path": "msaa_rgbx_2x/previous/probe.log",
+      "sha256": "f3071351a0659f857dc9dca01498f15d965a95ec18768d13853eef613e1ec872",
+      "bytes": 1163,
+      "content_published": false
+    },
+    {
+      "path": "msaa_rgbx_4x/owned/probe.log",
+      "sha256": "2d8dc4d98af9083c9832fdbdeea4e332e26b938924b997a69936f80250bec517",
+      "bytes": 1449,
+      "content_published": false
+    },
+    {
+      "path": "msaa_rgbx_4x/previous/probe.log",
+      "sha256": "2d8dc4d98af9083c9832fdbdeea4e332e26b938924b997a69936f80250bec517",
+      "bytes": 1449,
+      "content_published": false
+    },
+    {
+      "path": "msaa_rgbx_8x/owned/probe.log",
+      "sha256": "38d28a66cc3d0fef268f9fbc304f007b7ad2dae1058df506fe3764e8b02bf359",
+      "bytes": 783,
+      "content_published": false
+    },
+    {
+      "path": "msaa_rgbx_8x/previous/probe.log",
+      "sha256": "38d28a66cc3d0fef268f9fbc304f007b7ad2dae1058df506fe3764e8b02bf359",
+      "bytes": 783,
+      "content_published": false
+    },
+    {
+      "path": "msaa_shading_4x/owned/probe.log",
+      "sha256": "d21272ca8ab7a2649112d02d506b385e229f99aa4fbbcc5cc4a0288cbabbc882",
+      "bytes": 1474,
+      "content_published": false
+    },
+    {
+      "path": "msaa_shading_4x/previous/probe.log",
+      "sha256": "d21272ca8ab7a2649112d02d506b385e229f99aa4fbbcc5cc4a0288cbabbc882",
+      "bytes": 1474,
+      "content_published": false
+    }
+  ]
+}

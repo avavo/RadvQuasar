@@ -58,8 +58,9 @@ int main(int argc, char **argv)
     bool allocate_only = !strcmp(argv[2], "protected-alloc");
     bool protected = !strcmp(argv[2], "protected") || !strcmp(argv[2], "protected-matrix") || !strcmp(argv[2], "protected-stock") || allocate_only;
     bool audit = !strcmp(argv[2], "audit");
+    bool alias_queues = !strcmp(argv[2], "alias-queues");
     bool gpa = !strcmp(argv[2], "gpa");
-    if (!audit && !matrix && !protected && !gpa && strcmp(argv[2], "queues")) return 2;
+    if (!audit && !matrix && !protected && !gpa && !alias_queues && strcmp(argv[2], "queues")) return 2;
     if (matrix && argc != 4) return 2;
     setvbuf(stdout, NULL, _IONBF, 0);
     bool loader = !strncmp(argv[1], "loader:", 7);
@@ -198,7 +199,11 @@ int main(int argc, char **argv)
     VkPhysicalDeviceMemoryProperties memory;
     vkGetPhysicalDeviceMemoryProperties(physical, &memory);
     printf("heaps=%u memory_types=%u\n", memory.memoryHeapCount, memory.memoryTypeCount);
-    if (!allocate_only && !(loader && protected) && (memory.memoryHeapCount != (protection_available ? 2u : 1u) || memory.memoryHeaps[0].size != UINT64_C(8589934592))) return 1;
+    if (!allocate_only && !(loader && protected) && (memory.memoryHeapCount != (protection_available ? 2u : 1u) + alias_queues || memory.memoryHeaps[0].size != UINT64_C(8589934592))) return 1;
+    if (alias_queues && (memory.memoryTypeCount < 2 ||
+        memory.memoryHeaps[memory.memoryHeapCount - 1].size != (UINT64_C(64) << 20) ||
+        memory.memoryTypes[memory.memoryTypeCount - 2].heapIndex != memory.memoryHeapCount - 1 ||
+        memory.memoryTypes[memory.memoryTypeCount - 1].heapIndex != memory.memoryHeapCount - 1)) return 1;
     for (uint32_t index = 0; index < queue_count; index++) {
         VkDeviceQueueInfo2 qi = {.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_INFO_2, .flags = qci.flags, .queueFamilyIndex = 0, .queueIndex = index};
         VkQueue queue; vkGetDeviceQueue2(device, &qi, &queue);
@@ -212,7 +217,7 @@ int main(int argc, char **argv)
         VkMemoryRequirements requirements; vkGetBufferMemoryRequirements(device, buffer, &requirements);
         VkMemoryPropertyFlags wanted = protected ? VK_MEMORY_PROPERTY_PROTECTED_BIT : VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
         uint32_t type;
-        for (type = 0; type < memory.memoryTypeCount; type++)
+        for (type = alias_queues ? memory.memoryTypeCount - 2 : 0; type < memory.memoryTypeCount; type++)
             if ((requirements.memoryTypeBits & (1u << type)) && (memory.memoryTypes[type].propertyFlags & wanted) == wanted) break;
         if (type == memory.memoryTypeCount) return 1;
         VkMemoryAllocateInfo ai = {.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, .allocationSize = requirements.size, .memoryTypeIndex = type};

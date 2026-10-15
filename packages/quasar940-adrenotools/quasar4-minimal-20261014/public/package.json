@@ -1,0 +1,29 @@
+{
+  "status": "CANDIDATE",
+  "build_tested": true,
+  "host_tested": true,
+  "gpu_tested": false,
+  "game_tested": false,
+  "cts_tested": false,
+  "driver_sha256": "4fbedd91977ab98eda689012785e8b84940800f7239ba2e9f111592477352f40",
+  "driver_bytes": 17602432,
+  "profile_sha256": "8096b2ab6b50223b8b3631c8f271896a4438f1e47d60f7028a645d2a3e215aac",
+  "adrenotools_zip_sha256": "af1cc1c247a2ee0fd8ba626bdf1ada066a24b964c5c04b504c1520d5921a95c5",
+  "source_evidence_zip_sha256": "aab5c5dc69d1430fb1d22f9bf291a2205baf7391d2efa4268f37751c0cb995b5",
+  "archive_root_entries": [
+    "meta.json",
+    "vulkan.quasar.so"
+  ],
+  "delivery": "LOCAL_ONLY",
+  "_publication": {
+    "derivative": true,
+    "original_local_name": "package.json",
+    "original_sha256": "3c3ef58c16798a68d01068653bf98a38db5052cc5a08d3409776e4aab4bf1b66",
+    "hashes_in_report": "References retain hashes of original local artifacts unless explicitly marked derivative.",
+    "sanitization": [
+      "Device identifiers redacted",
+      "Machine paths replaced by placeholders",
+      "GPU info strings reduced to fault counters where applicable"
+    ]
+  }
+}

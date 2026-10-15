@@ -1,0 +1,18 @@
+{
+  "scene": "msaa_8x",
+  "status": "SKIP",
+  "reason": "Unsupported on both drivers",
+  "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+  "buffers": 0,
+  "_publication": {
+    "derivative": true,
+    "original_local_name": "msaa_8x.json",
+    "original_sha256": "43416b73a447a682825dd0e6e58bfc5b4b7a301fa6d74704e2c4ebe1d4cec02b",
+    "hashes_in_report": "References retain hashes of original local artifacts unless explicitly marked derivative.",
+    "sanitization": [
+      "Device identifiers redacted",
+      "Machine paths replaced by placeholders",
+      "GPU info strings reduced to fault counters where applicable"
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "utc": "2026-10-14T23:41:37.608939+00:00",
+  "device": "SM-S926B",
+  "exit_code": 0,
+  "profile": "quasar4-own-residual",
+  "source_profile_sha256": "2ec33a403507c793736f7bcb572e1cc857f6207b0d3fdd5b3c00c9fcf15c0aa4",
+  "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+  "source": "<TEMP>\\quasar-external-refs\\mesa263-quasar4-own-raster-20261014",
+  "build_id": "2e30f65526423a235b68f859426dadd71260b003",
+  "probe_sha256": "59321b098e59fad3bdea9abc0ab6e48d40fb9bccde1fe3922195afdcf89ca764",
+  "command": [
+    "./vk-android-release-probe",
+    "<APP_FILES>/quasar-lab/own-residual-20261014/vulkan.quasar.so",
+    "<APP_FILES>/quasar-lab/own-residual-20261014"
+  ],
+  "environment": {
+    "LD_LIBRARY_PATH": "<APP_FILES>/imagefs/usr/lib:/system/lib64",
+    "LD_PRELOAD": "/system/lib64/libcrypto.so",
+    "ADRENOTOOLS_HOOKS_PATH": "/data/app/~~cmgIoXwaYBenpSSQiCxLPg==/com.winlator.vanilla-BYWT9u4s1UPO8xqiTbfn6g==/lib/arm64",
+    "RADV_XCLIPSE_ADPF": "0",
+    "QUASAR_LOG": "0"
+  },
+  "counters_before": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_after": {
+    "GHG_S": 0,
+    "GPF_S": 0,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "counters_stable": true,
+  "_publication": {
+    "derivative": true,
+    "original_local_name": "native-release.json",
+    "original_sha256": "26f484be2b4dade091f6d41cc183df86a618d421d8dcba57e337e32933c238e1",
+    "hashes_in_report": "References retain hashes of original local artifacts unless explicitly marked derivative.",
+    "sanitization": [
+      "Device identifiers redacted",
+      "Machine paths replaced by placeholders",
+      "GPU info strings reduced to fault counters where applicable"
+    ]
+  }
+}

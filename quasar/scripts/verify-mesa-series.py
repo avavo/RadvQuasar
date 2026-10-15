@@ -195,7 +195,7 @@ if __name__ == "__main__":
     parser.add_argument("--through", type=int, choices=tuple(range(22, 40)), default=22,
                         help="Include proposed patches through this number (default: consolidated 22)")
     parser.add_argument("--profile", choices=("perf-restored", "extensions1", "extensions2", "extensions3", "extensions4",
-                                              "extensions250", "extensions250-r1", "reengine-r8", "magellan", "quasar4-integrated", "quasar4-parity"),
+                                              "extensions250", "extensions250-r1", "reengine-r8", "magellan", "quasar4-integrated", "quasar4-parity", "quasar4-minimal", "quasar4-own-diag", "quasar4-own-raster", "quasar4-own-platform", "quasar4-own-common", "quasar4-own-isa", "quasar4-own-memory", "quasar4-own-runtime", "quasar4-own-runtime2", "quasar4-own-bc", "quasar4-own-port", "quasar4-own-bc2", "quasar4-own-bc3", "quasar4-own-closure", "quasar4-own-residual"),
                         help="Replay the safe performance profile or the extension candidates")
     parser.add_argument("--emit-delta", type=Path, help="Generate a mechanical patch against this replay instead of verifying")
     parser.add_argument("--extra-path", action="append", default=[], help="Explicit new source file to include in the delta")
@@ -207,7 +207,7 @@ if __name__ == "__main__":
     if args.profile:
         if args.through != 22:
             parser.error("--profile cannot be combined with a non-default --through")
-        if args.profile in ("quasar4-integrated", "quasar4-parity"):
+        if args.profile in ("quasar4-integrated", "quasar4-parity", "quasar4-minimal", "quasar4-own-diag", "quasar4-own-raster", "quasar4-own-platform", "quasar4-own-common", "quasar4-own-isa", "quasar4-own-memory", "quasar4-own-runtime", "quasar4-own-runtime2", "quasar4-own-bc", "quasar4-own-port", "quasar4-own-bc2", "quasar4-own-bc3", "quasar4-own-closure", "quasar4-own-residual"):
             manifest = json.loads((Path(__file__).parents[1] /
                 ("radv-integration/magellan-" + args.profile + "/profile.json")).read_text())
             SERIES = manifest["series"][:]
@@ -220,13 +220,13 @@ if __name__ == "__main__":
     else:
         SERIES.extend(PROPOSED[:args.through - 22])
     result = verify(args.source, args.emit_delta, args.extra_path)
-    if args.profile in ("quasar4-integrated", "quasar4-parity") and not args.emit_delta:
+    if args.profile in ("quasar4-integrated", "quasar4-parity", "quasar4-minimal", "quasar4-own-diag", "quasar4-own-raster", "quasar4-own-platform", "quasar4-own-common", "quasar4-own-isa", "quasar4-own-memory", "quasar4-own-runtime", "quasar4-own-runtime2", "quasar4-own-bc", "quasar4-own-port", "quasar4-own-bc2", "quasar4-own-bc3", "quasar4-own-closure", "quasar4-own-residual") and not args.emit_delta:
         for key in ("files_lf_sha256", "patch_sha256"):
             if result[key] != manifest[key]:
                 raise ValueError(f"Source differs from the pinned {args.profile} manifest: {key}")
     if args.profile:
         result["profile"] = args.profile
-        if args.profile not in ("quasar4-integrated", "quasar4-parity"):
+        if args.profile not in ("quasar4-integrated", "quasar4-parity", "quasar4-minimal", "quasar4-own-diag", "quasar4-own-raster", "quasar4-own-platform", "quasar4-own-common", "quasar4-own-isa", "quasar4-own-memory", "quasar4-own-runtime", "quasar4-own-runtime2", "quasar4-own-bc", "quasar4-own-port", "quasar4-own-bc2", "quasar4-own-bc3", "quasar4-own-closure", "quasar4-own-residual"):
             result["disabled_patches"] = [30, 31, 32]
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(f"mesa_series={result['status']} patches={len(SERIES)} files={len(result.get('files_lf_sha256', {}))}")

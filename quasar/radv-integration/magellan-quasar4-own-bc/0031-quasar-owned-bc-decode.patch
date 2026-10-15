@@ -1,0 +1,1808 @@
+diff --git a/src/amd/vulkan/meson.build b/src/amd/vulkan/meson.build
+index ab89065..9efe3e2 100644
+--- a/src/amd/vulkan/meson.build
++++ b/src/amd/vulkan/meson.build
+@@ -1,4 +1,4 @@
+-# Copyright © 2017 Intel Corporation
++# Copyright Â© 2017 Intel Corporation
+ # SPDX-License-Identifier: MIT
+ 
+ radv_tracepoints = custom_target(
+@@ -74,7 +74,6 @@ libradv_files = files(
+   'meta/radv_meta.c',
+   'meta/radv_meta.h',
+   'meta/radv_meta_astc_decode.c',
+-  'meta/radv_meta_bc_decode.c',
+   'meta/radv_meta_blit.c',
+   'meta/radv_meta_blit2d.c',
+   'meta/radv_meta_buffer.c',
+@@ -245,22 +244,20 @@ subdir('bvh')
+ 
+ subdir('layers')
+ 
+-# GPU decoders for BC formats missing from the Xclipse texture unit.
+-radv_bc_decoder_spv = []
+-foreach v : [['unorm8', 'BC_OUT_UNORM8'], ['snorm8', 'BC_OUT_SNORM8'], ['f16', 'BC_OUT_F16'],
+-             ['astc', 'BC_OUT_ASTC']]
+-  radv_bc_decoder_spv += custom_target(
+-    'bc_decoder_@0@_spv.h'.format(v[0]),
+-    input : bc_decoder_glsl_file,
+-    output : 'bc_decoder_@0@_spv.h'.format(v[0]),
+-    command : [
+-      prog_glslang, '-V', '-S', 'comp', '-x', '-D@0@'.format(v[1]),
+-      '-o', '@OUTPUT@', '@INPUT@', glslang_quiet, glslang_depfile,
+-    ],
+-    depfile : 'bc_decoder_@0@_spv.h.d'.format(v[0]),
++libradv_files += files(get_option('quasar-source-dir') / 'src/quasar_meta_bc.c')
++foreach program : [['r8', 'QBC_R8'], ['r8s', 'QBC_R8S'], ['rg8', 'QBC_RG8'], ['rg8s', 'QBC_RG8S'],
++                   ['rgba8', 'QBC_RGBA8'], ['f16', 'QBC_F16'], ['astc', 'QBC_ASTC']]
++  libradv_files += custom_target(
++    'quasar_bc_@0@_spv.h'.format(program[0]),
++    input : files(get_option('quasar-source-dir') / 'shaders/quasar_bc_decode.comp'),
++    output : 'quasar_bc_@0@_spv.h'.format(program[0]),
++    command : [prog_glslang, '-V', '-S', 'comp', '-x', '-D@0@'.format(program[1]),
++               '-I' + get_option('quasar-source-dir') / 'include',
++               '-I' + meson.project_source_root() / 'src/compiler/glsl',
++               '-o', '@OUTPUT@', '@INPUT@', glslang_quiet, glslang_depfile],
++    depfile : 'quasar_bc_@0@_spv.h.d'.format(program[0]),
+   )
+ endforeach
+-libradv_files += radv_bc_decoder_spv
+ 
+ libradv_files += custom_target(
+   'pvrtc1_decoder_spv.h',
+diff --git a/src/amd/vulkan/meta/radv_meta.c b/src/amd/vulkan/meta/radv_meta.c
+index d07ea2e..74cf9d2 100644
+--- a/src/amd/vulkan/meta/radv_meta.c
++++ b/src/amd/vulkan/meta/radv_meta.c
+@@ -1,7 +1,7 @@
+ /*
+- * Copyright © 2016 Red Hat
++ * Copyright Â© 2016 Red Hat
+  * based on intel anv code:
+- * Copyright © 2015 Intel Corporation
++ * Copyright Â© 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -401,7 +401,6 @@ radv_device_finish_meta(struct radv_device *device)
+    vk_common_DestroyPipelineCache(radv_device_to_handle(device), device->meta_state.cache, NULL);
+    mtx_destroy(&device->meta_state.mtx);
+ 
+-   radv_device_finish_meta_xclipse_bc(device);
+ 
+    if (device->meta_state.device.cache)
+       vk_meta_device_finish(&device->vk, &device->meta_state.device);
+diff --git a/src/amd/vulkan/meta/radv_meta.h b/src/amd/vulkan/meta/radv_meta.h
+index 1f5fcc6..84b62c9 100644
+--- a/src/amd/vulkan/meta/radv_meta.h
++++ b/src/amd/vulkan/meta/radv_meta.h
+@@ -1,7 +1,7 @@
+ /*
+- * Copyright © 2016 Red Hat
++ * Copyright Â© 2016 Red Hat
+  * based on intel anv code:
+- * Copyright © 2015 Intel Corporation
++ * Copyright Â© 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -69,7 +69,7 @@ enum radv_meta_object_key_type {
+    RADV_META_OBJECT_KEY_FILL_MEMORY,
+    RADV_META_OBJECT_KEY_COPY_MEMORY,
+    RADV_META_OBJECT_KEY_COPY_IMAGE_TO_BUFFER,
+-   RADV_META_OBJECT_KEY_BC_DECODE,
++   RADV_META_OBJECT_KEY_QUASAR_BC_UPLOAD,
+    RADV_META_OBJECT_KEY_COPY_BUFFER_TO_IMAGE,
+    RADV_META_OBJECT_KEY_COPY_IMAGE,
+    RADV_META_OBJECT_KEY_COPY_MEMORY_INDIRECT_PREPROCESS_CS,
+@@ -350,16 +350,15 @@ void radv_update_memory_cp(struct radv_cmd_buffer *cmd_buffer, uint64_t va, cons
+ void radv_update_memory(struct radv_cmd_buffer *cmd_buffer, uint64_t va, uint64_t size, const void *data,
+                         VkAddressCopyFlagsKHR dst_copy_flags);
+ 
+-void radv_meta_decode_bc(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image, VkImageLayout layout,
++void quasar_meta_decode_bc(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image, VkImageLayout layout,
+                          const VkImageSubresourceLayers *subresource, VkOffset3D offset, VkExtent3D extent);
+ void radv_meta_decode_pvrtc1(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
+                            const VkImageSubresourceLayers *subresource);
+ void radv_meta_copy_pvrtc1_memory(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
+                                 const VkDeviceMemoryImageCopyKHR *region, VkAddressCopyFlagsKHR flags,
+                                 bool to_image);
+-/* Call once after a run of radv_meta_decode_bc() calls. n_regions feeds the [BCREGIONS] log. */
+-void radv_meta_decode_bc_flush(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image, uint32_t n_regions);
+-void radv_device_finish_meta_xclipse_bc(struct radv_device *device);
++/* Call once after a run of quasar_meta_decode_bc() calls. n_regions feeds the [BCREGIONS] log. */
++void quasar_meta_complete_bc_upload(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image, uint32_t n_regions);
+ 
+ void radv_meta_decode_etc(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image, VkImageLayout layout,
+                           const VkImageSubresourceLayers *subresource, VkOffset3D offset, VkExtent3D extent);
+diff --git a/src/amd/vulkan/meta/radv_meta_bc_decode.c b/src/amd/vulkan/meta/radv_meta_bc_decode.c
+deleted file mode 100644
+index 470b067..0000000
+--- a/src/amd/vulkan/meta/radv_meta_bc_decode.c
++++ /dev/null
+@@ -1,832 +0,0 @@
+-/*
+- * Copyright 2026 JimVulkan
+- * SPDX-License-Identifier: MIT
+- *
+- * GPU decode of BC4, BC5, BC6H and BC7 for the validated Xclipse upload path.
+- * Native codec support remains under investigation; failed or degenerate
+- * descriptor probes do not establish the hardware's complete codec support.
+- *
+- * The image gets a hidden second plane (see radv_image_get_plane_format). The app uploads the
+- * compressed blocks into plane 0; a compute shader then reads plane 0 as a uint image (one texel
+- * per 4x4 block) and writes plane 1. Sampled views use plane 1 (radv_image_view.c).
+- *
+- * Same structure as radv_meta_etc_decode.c (Copyright 2021 Google, MIT).
+- */
+-
+-#include "radv_formats.h"
+-#include "quasar_diagnostics.h"
+-#include "radv_meta.h"
+-#include "vk_format.h"
+-#ifdef __ANDROID__
+-#include <android/log.h>
+-#include <time.h>
+-#include "util/simple_mtx.h"
+-#include "util/u_atomic.h"
+-#endif
+-
+-#ifdef __ANDROID__
+-/* [BCREPEAT]: is the app re-uploading the same textures? Counts decodes by two keys:
+- *   SURFACE key -- image pointer + mip
+- *   SHAPE key   -- format + width + height + mip
+- * few surfaces, few shapes   -> same images re-uploaded; an image-keyed cache works.
+- * many surfaces, few shapes  -> image churn; a cache needs a content hash.
+- * many surfaces, many shapes -> distinct textures; no cache.
+- * Upper bound only: same image + mip is not the same bytes, and pointers can be recycled.
+- * One mutex and one hash probe per decode. */
+-#define BC_RPT_SLOTS 65536u /* power of two; open addressing, linear probing. Must not saturate. */
+-
+-struct bc_rpt_tbl {
+-   uint64_t key[BC_RPT_SLOTS];
+-   uint32_t count[BC_RPT_SLOTS];
+-   uint32_t used;
+-   uint32_t full; /* keys dropped because the table filled -- printed, never hidden */
+-};
+-
+-static simple_mtx_t bc_rpt_lock = SIMPLE_MTX_INITIALIZER;
+-static struct bc_rpt_tbl bc_rpt_surface, bc_rpt_shape;
+-static uint32_t bc_rpt_total;
+-
+-static void
+-bc_rpt_add(struct bc_rpt_tbl *t, uint64_t key)
+-{
+-   /* key 0 would collide with an empty slot; fold it to something else. */
+-   if (!key)
+-      key = 1;
+-   uint64_t h = key * 0x9e3779b97f4a7c15ull;
+-   for (uint32_t i = 0; i < 64; i++) {
+-      const uint32_t s = (uint32_t)((h >> 32) + i) & (BC_RPT_SLOTS - 1);
+-      if (t->key[s] == key) {
+-         t->count[s]++;
+-         return;
+-      }
+-      if (!t->key[s]) {
+-         t->key[s] = key;
+-         t->count[s] = 1;
+-         t->used++;
+-         return;
+-      }
+-   }
+-   t->full++;
+-}
+-
+-/* Share of decodes landing on the N hottest keys (concentration, not just a total). */
+-static void
+-bc_rpt_top(const struct bc_rpt_tbl *t, uint32_t *top1, uint32_t *top8_sum)
+-{
+-   uint32_t best[8] = {0};
+-   for (uint32_t s = 0; s < BC_RPT_SLOTS; s++) {
+-      uint32_t c = t->count[s];
+-      if (!c)
+-         continue;
+-      for (uint32_t j = 0; j < 8; j++) {
+-         if (c > best[j]) {
+-            const uint32_t tmp = best[j];
+-            best[j] = c;
+-            c = tmp;
+-         }
+-      }
+-   }
+-   *top1 = best[0];
+-   *top8_sum = 0;
+-   for (uint32_t j = 0; j < 8; j++)
+-      *top8_sum += best[j];
+-}
+-
+-/* [BCCONTENT]: do the bytes repeat? DXVK recreates the VkImage per upload, so only content can key
+- * a cache. The shader writes 64 sampled block hashes into a ring slot (bc_content_sample in
+- * bc_decoder.glsl); the CPU reads a slot BC_HASH_LAG decodes later, with no fence or readback.
+- * Torn reads can show false distinct keys, never false matches. The fill count is printed so a
+- * saturated table is visible. */
+-#define BC_HASH_LAG 512u   /* decodes to wait before reading a slot back */
+-#define BC_HASH_SLOTS 1024u /* ring slots, each 64 dwords */
+-#define BC_HASH_BASE_DW 1024u /* the ring starts after the histogram's 1024 dwords */
+-
+-static struct bc_rpt_tbl bc_rpt_content;
+-static uint32_t bc_hash_counter;
+-static uint32_t bc_hash_nblocks[BC_HASH_SLOTS]; /* ring entries that decode wrote */
+-static uint32_t bc_content_unreadable;
+-
+-static void
+-bc_rpt_track(const struct radv_image *image, uint32_t mip, VkFormat format, uint32_t w, uint32_t h)
+-{
+-   simple_mtx_lock(&bc_rpt_lock);
+-
+-   bc_rpt_total++;
+-   bc_rpt_add(&bc_rpt_surface, ((uint64_t)(uintptr_t)image << 4) ^ mip);
+-   bc_rpt_add(&bc_rpt_shape, ((uint64_t)format << 44) ^ ((uint64_t)w << 28) ^ ((uint64_t)h << 12) ^ mip);
+-
+-   static uint64_t last_ms;
+-   struct timespec ts;
+-   clock_gettime(CLOCK_MONOTONIC, &ts);
+-   const uint64_t now = (uint64_t)ts.tv_sec * 1000ull + ts.tv_nsec / 1000000ull;
+-   if (!last_ms)
+-      last_ms = now;
+-
+-   if (now - last_ms >= 1000) {
+-      uint32_t s_top1, s_top8, p_top1, p_top8;
+-      bc_rpt_top(&bc_rpt_surface, &s_top1, &s_top8);
+-      bc_rpt_top(&bc_rpt_shape, &p_top1, &p_top8);
+-      const uint32_t tot = bc_rpt_total ? bc_rpt_total : 1;
+-      /* "repeat" = decodes beyond the first for a key. 0% means every decode was a distinct key. */
+-      QUASAR_DIAG(
+-         ANDROID_LOG_INFO, "RADV_KILL",
+-         "[BCREPEAT] decodes=%u | SURFACE distinct=%u repeat=%.1f%% hottest=%u top8=%.1f%% | "
+-         "SHAPE distinct=%u repeat=%.1f%% hottest=%u top8=%.1f%%%s",
+-         bc_rpt_total, bc_rpt_surface.used, 100.0 * (double)(tot - bc_rpt_surface.used) / (double)tot, s_top1,
+-         100.0 * (double)s_top8 / (double)tot, bc_rpt_shape.used,
+-         100.0 * (double)(tot - bc_rpt_shape.used) / (double)tot, p_top1, 100.0 * (double)p_top8 / (double)tot,
+-         (bc_rpt_surface.full || bc_rpt_shape.full) ? " TABLE FULL, distinct UNDERCOUNTS" : "");
+-
+-      /* The content repeat rate. 'used' next to the slot count shows saturation. */
+-      uint32_t c_top1, c_top8;
+-      bc_rpt_top(&bc_rpt_content, &c_top1, &c_top8);
+-      const uint32_t ctot = bc_hash_counter > BC_HASH_LAG ? bc_hash_counter - BC_HASH_LAG : 0;
+-      if (ctot)
+-         QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_KILL",
+-                             "[BCCONTENT] hashed=%u | distinct=%u/%u slots repeat=%.1f%% hottest=%u "
+-                             "top8=%.1f%% | unreadable=%u%s",
+-                             ctot, bc_rpt_content.used, BC_RPT_SLOTS,
+-                             100.0 * (double)(ctot - bc_rpt_content.used) / (double)ctot, c_top1,
+-                             100.0 * (double)c_top8 / (double)ctot, bc_content_unreadable,
+-                             bc_rpt_content.full ? "  TABLE FULL -- repeat%% IS ARITHMETIC, NOT SIGNAL" : "");
+-      last_ms = now;
+-   }
+-
+-   simple_mtx_unlock(&bc_rpt_lock);
+-}
+-
+-#endif
+-
+-static const uint32_t bc_decoder_unorm8_spv[] = {
+-#include "bc_decoder_unorm8_spv.h"
+-};
+-static const uint32_t bc_decoder_snorm8_spv[] = {
+-#include "bc_decoder_snorm8_spv.h"
+-};
+-static const uint32_t bc_decoder_f16_spv[] = {
+-#include "bc_decoder_f16_spv.h"
+-};
+-static const uint32_t bc_decoder_u32x4_spv[] = {
+-};
+-static const uint32_t bc_decoder_eac_spv[] = {
+-};
+-static const uint32_t bc_decoder_bc3_spv[] = {
+-};
+-static const uint32_t bc_decoder_astc_spv[] = {
+-#include "bc_decoder_astc_spv.h"
+-};
+-
+-/* Keep in sync with bc_decoder.glsl. */
+-enum bc_shader_format {
+-   BC_FMT_BC4_UNORM = 0,
+-   BC_FMT_BC4_SNORM = 1,
+-   BC_FMT_BC5_UNORM = 2,
+-   BC_FMT_BC5_SNORM = 3,
+-   BC_FMT_BC6H_UF16 = 4,
+-   BC_FMT_BC6H_SF16 = 5,
+-   BC_FMT_BC7 = 6,
+-};
+-
+-enum bc_variant {
+-   BC_VARIANT_UNORM8 = 0,
+-   BC_VARIANT_SNORM8 = 1,
+-   BC_VARIANT_F16 = 2,
+-   BC_VARIANT_ASTC = 3,
+-   BC_VARIANT_COUNT,
+-};
+-
+-static enum bc_shader_format
+-bc_shader_format(VkFormat format)
+-{
+-   switch (format) {
+-   case VK_FORMAT_BC4_UNORM_BLOCK:
+-      return BC_FMT_BC4_UNORM;
+-   case VK_FORMAT_BC4_SNORM_BLOCK:
+-      return BC_FMT_BC4_SNORM;
+-   case VK_FORMAT_BC5_UNORM_BLOCK:
+-      return BC_FMT_BC5_UNORM;
+-   case VK_FORMAT_BC5_SNORM_BLOCK:
+-      return BC_FMT_BC5_SNORM;
+-   case VK_FORMAT_BC6H_UFLOAT_BLOCK:
+-      return BC_FMT_BC6H_UF16;
+-   case VK_FORMAT_BC6H_SFLOAT_BLOCK:
+-      return BC_FMT_BC6H_SF16;
+-   default:
+-      return BC_FMT_BC7;
+-   }
+-}
+-
+-static enum bc_variant
+-bc_variant(VkFormat carrier)
+-{
+-   switch (carrier) {
+-   case VK_FORMAT_ASTC_4x4_UNORM_BLOCK:
+-   case VK_FORMAT_ASTC_4x4_SRGB_BLOCK:
+-      return BC_VARIANT_ASTC;
+-   case VK_FORMAT_R8G8B8A8_SNORM:
+-   case VK_FORMAT_R8G8_SNORM:
+-   case VK_FORMAT_R8_SNORM:
+-      return BC_VARIANT_SNORM8;
+-   case VK_FORMAT_R16G16B16A16_SFLOAT:
+-      return BC_VARIANT_F16;
+-   case VK_FORMAT_R8_UNORM:
+-   case VK_FORMAT_R8G8_UNORM:
+-   case VK_FORMAT_R8G8B8A8_UNORM:
+-   case VK_FORMAT_R8G8B8A8_SRGB:
+-      return BC_VARIANT_UNORM8;
+-   default:
+-      return BC_VARIANT_COUNT;
+-   }
+-}
+-
+-/* Plane 0 holds the compressed blocks. View it as one uint texel per block. */
+-static VkFormat
+-bc_load_format(VkFormat format)
+-{
+-   return vk_format_get_blocksize(format) == 8 ? VK_FORMAT_R32G32_UINT : VK_FORMAT_R32G32B32A32_UINT;
+-}
+-
+-/* Plane 1 is written through a storage image, which cannot be sRGB. */
+-static VkFormat
+-bc_store_format(VkFormat emulation)
+-{
+-   /* A compressed destination plane is viewed as one uint texel per block (16 bytes).
+-    * Every compressed carrier must be listed here: otherwise the compressed format is returned, it
+-    * is not a legal storage format, and imageStore is silently discarded. */
+-   if (emulation == VK_FORMAT_ASTC_4x4_UNORM_BLOCK || emulation == VK_FORMAT_ASTC_4x4_SRGB_BLOCK)
+-      return VK_FORMAT_R32G32B32A32_UINT;
+-   return emulation == VK_FORMAT_R8G8B8A8_SRGB ? VK_FORMAT_R8G8B8A8_UNORM : emulation;
+-}
+-
+-struct radv_bc_decode_key {
+-   enum radv_meta_object_key_type type;
+-   uint32_t variant;
+-   uint32_t format;
+-   uint32_t statistics;
+-};
+-
+-static VkResult
+-get_pipeline_layout(struct radv_device *device, VkPipelineLayout *layout_out)
+-{
+-   enum radv_meta_object_key_type key = RADV_META_OBJECT_KEY_BC_DECODE;
+-
+-   const VkDescriptorSetLayoutBinding bindings[] = {
+-      {
+-         .binding = 0,
+-         .descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
+-         .descriptorCount = 1,
+-         .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT,
+-      },
+-      {
+-         .binding = 1,
+-         .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
+-         .descriptorCount = 1,
+-         .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT,
+-      },
+-      {
+-         /* Endpoint-spread histogram; see bc_record_spread() in bc_decoder.glsl. */
+-         .binding = 2,
+-         .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+-         .descriptorCount = 1,
+-         .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT,
+-      },
+-   };
+-
+-   const VkDescriptorSetLayoutCreateInfo desc_info = {
+-      .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+-      .flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT,
+-      .bindingCount = 3,
+-      .pBindings = bindings,
+-   };
+-
+-   const VkPushConstantRange pc_range = {
+-      .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT,
+-      .size = 32,
+-   };
+-
+-   return vk_meta_get_pipeline_layout(&device->vk, &device->meta_state.device, &desc_info, &pc_range, &key, sizeof(key),
+-                                      layout_out);
+-}
+-
+-static VkResult
+-get_pipeline(struct radv_device *device, enum bc_variant variant, enum bc_shader_format format, bool statistics, VkPipeline *pipeline_out,
+-             VkPipelineLayout *layout_out)
+-{
+-   struct radv_bc_decode_key key;
+-   VkResult result;
+-
+-   result = get_pipeline_layout(device, layout_out);
+-   if (result != VK_SUCCESS)
+-      return result;
+-
+-   memset(&key, 0, sizeof(key));
+-   key.type = RADV_META_OBJECT_KEY_BC_DECODE;
+-   key.variant = variant;
+-   const char *specialize = getenv("RADV_XCLIPSE_BC_SPECIALIZE");
+-   key.format = specialize && !strcmp(specialize, "0") ? UINT32_MAX : (uint32_t)format;
+-   key.statistics = statistics;
+-
+-   VkPipeline pipeline_from_cache = vk_meta_lookup_pipeline(&device->meta_state.device, &key, sizeof(key));
+-   if (pipeline_from_cache != VK_NULL_HANDLE) {
+-      *pipeline_out = pipeline_from_cache;
+-      return VK_SUCCESS;
+-   }
+-
+-   const uint32_t *spv;
+-   size_t spv_size;
+-
+-   switch (variant) {
+-   case BC_VARIANT_ASTC:
+-      spv = bc_decoder_astc_spv;
+-      spv_size = sizeof(bc_decoder_astc_spv);
+-      break;
+-   case BC_VARIANT_SNORM8:
+-      spv = bc_decoder_snorm8_spv;
+-      spv_size = sizeof(bc_decoder_snorm8_spv);
+-      break;
+-   case BC_VARIANT_F16:
+-      spv = bc_decoder_f16_spv;
+-      spv_size = sizeof(bc_decoder_f16_spv);
+-      break;
+-   default:
+-      spv = bc_decoder_unorm8_spv;
+-      spv_size = sizeof(bc_decoder_unorm8_spv);
+-      break;
+-   }
+-
+-   const VkShaderModuleCreateInfo module_info = {
+-      .sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
+-      .codeSize = spv_size,
+-      .pCode = spv,
+-   };
+-
+-   const struct vk_device_dispatch_table *disp = &device->vk.dispatch_table;
+-   VkShaderModule module;
+-   result = disp->CreateShaderModule(radv_device_to_handle(device), &module_info, &device->meta_state.alloc, &module);
+-   if (result != VK_SUCCESS)
+-      return result;
+-
+-   const VkSpecializationMapEntry entries[2] = {
+-      {.constantID = 0, .offset = 0, .size = sizeof(uint32_t)},
+-      {.constantID = 1, .offset = sizeof(uint32_t), .size = sizeof(uint32_t)},
+-   };
+-   const uint32_t constants[2] = {key.format, key.statistics};
+-   const VkSpecializationInfo specialization = {
+-      .mapEntryCount = 2,
+-      .pMapEntries = entries,
+-      .dataSize = sizeof(constants),
+-      .pData = constants,
+-   };
+-   const VkPipelineShaderStageCreateInfo stage_info = {
+-      .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+-      .stage = VK_SHADER_STAGE_COMPUTE_BIT,
+-      .module = module,
+-      .pName = "main",
+-      .pSpecializationInfo = &specialization,
+-   };
+-
+-   const VkComputePipelineCreateInfo pipeline_info = {
+-      .sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
+-      .stage = stage_info,
+-      .flags = 0,
+-      .layout = *layout_out,
+-   };
+-
+-   const uint64_t _cc_t0 = statistics ? quasar_time_ns() : 0;
+-   const uint64_t compile_cpu_start = quasar_profile_cpu_enabled() ? quasar_cpu_time_ns() : 0;
+-   result = vk_meta_create_compute_pipeline(&device->vk, &device->meta_state.device, &pipeline_info, &key, sizeof(key),
+-                                            pipeline_out);
+-   const uint64_t _cc_ns = _cc_t0 ? quasar_time_ns() - _cc_t0 : 0;
+-   if (compile_cpu_start)
+-      quasar_profile_cpu_add(QUASAR_CPU_COMPILE, quasar_cpu_time_ns() - compile_cpu_start);
+-#ifdef __ANDROID__
+-   /* Log compile time per variant (each compiles at most once per process). */
+-   {
+-      static const char *const vname[BC_VARIANT_COUNT] = {
+-         "unorm8", "snorm8", "f16", "astc"};
+-      QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_KILL", "[BCCOMPILE] variant=%s %.0f ms",
+-                          (variant >= 0 && variant < BC_VARIANT_COUNT) ? vname[variant] : "?",
+-                          (double)_cc_ns / 1e6);
+-   }
+-#endif
+-
+-   disp->DestroyShaderModule(radv_device_to_handle(device), module, &device->meta_state.alloc);
+-
+-   return result;
+-}
+-
+-/* The spread histogram and census buffer live in device->meta_state.xclipse_bc (per device, see
+- * radv_device.h). Unsynchronised: the shader writes, the CPU reads a slightly stale copy. */
+-
+-/* The histogram is 1024 dwords; the [BCCONTENT] ring (1024 slots x 64 dwords) follows in the same
+- * buffer. */
+-#ifndef BC_HASH_SLOTS   /* non-Android builds do not carry the census */
+-#define BC_HASH_SLOTS 1024u
+-#endif
+-#define BC_HIST_BYTES (4096u + BC_HASH_SLOTS * 64u * 4u)
+-
+-#define BC_QUIET_BYTES 4096u
+-
+-static bool
+-bc_hist_init(struct radv_device *device, bool statistics, struct radeon_winsys_bo **bo_out, uint64_t *va_out)
+-{
+-   bool success = false;
+-   mtx_lock(&device->meta_state.mtx);
+-   struct radeon_winsys_bo **bo = statistics ? &device->meta_state.xclipse_bc.hist_bo :
+-                                             &device->meta_state.xclipse_bc.quiet_bo;
+-   uint64_t *va = statistics ? &device->meta_state.xclipse_bc.hist_va : &device->meta_state.xclipse_bc.quiet_va;
+-   const uint32_t size = statistics ? BC_HIST_BYTES : BC_QUIET_BYTES;
+-   if (!*bo) {
+-      if (radv_bo_create(device, NULL, size, 4096, RADEON_DOMAIN_GTT,
+-                         RADEON_FLAG_CPU_ACCESS | RADEON_FLAG_NO_INTERPROCESS_SHARING, RADV_BO_PRIORITY_UPLOAD_BUFFER,
+-                         0, true, bo) != VK_SUCCESS)
+-         goto out;
+-      void *ptr = radv_buffer_map(device->ws, *bo);
+-      if (!ptr) {
+-         radv_bo_destroy(device, NULL, *bo);
+-         *bo = NULL;
+-         goto out;
+-      }
+-      memset(ptr, 0, size);
+-      *va = radv_buffer_get_va(*bo);
+-      if (statistics)
+-         device->meta_state.xclipse_bc.hist_ptr = (uint32_t *)ptr;
+-   }
+-   *bo_out = *bo;
+-   *va_out = *va;
+-   success = true;
+-out:
+-   mtx_unlock(&device->meta_state.mtx);
+-   return success;
+-}
+-
+-void
+-radv_device_finish_meta_xclipse_bc(struct radv_device *device)
+-{
+-   if (device->meta_state.xclipse_bc.hist_bo)
+-      radv_bo_destroy(device, NULL, device->meta_state.xclipse_bc.hist_bo);
+-   if (device->meta_state.xclipse_bc.quiet_bo)
+-      radv_bo_destroy(device, NULL, device->meta_state.xclipse_bc.quiet_bo);
+-   memset(&device->meta_state.xclipse_bc, 0, sizeof(device->meta_state.xclipse_bc));
+-}
+-
+-#ifdef __ANDROID__
+-/* Claim a ring slot for this dispatch and fold in one that is BC_HASH_LAG decodes old. */
+-static int
+-bc_content_slot(struct radv_device *device, uint32_t w, uint32_t h)
+-{
+-   /* The content census is a diagnostic. Slot -1 also disables the shader's ring write. */
+-   if (!device->meta_state.xclipse_bc.hist_ptr || quasar_diag_level() < 1)
+-      return -1;
+-
+-   const uint32_t blocks = ((w + 3) / 4) * ((h + 3) / 4);
+-   const uint32_t n = blocks < 64 ? blocks : 64;
+-   if (!n)
+-      return -1;
+-
+-   simple_mtx_lock(&bc_rpt_lock);
+-   const uint32_t slot = bc_hash_counter++ & (BC_HASH_SLOTS - 1);
+-   bc_hash_nblocks[slot] = n;
+-
+-   /* Fold back a slot old enough that its dispatch has certainly retired. */
+-   if (bc_hash_counter > BC_HASH_LAG) {
+-      const uint32_t old = (bc_hash_counter - BC_HASH_LAG) & (BC_HASH_SLOTS - 1);
+-      const uint32_t cnt = bc_hash_nblocks[old];
+-      if (cnt) {
+-         const uint32_t *ring = (const uint32_t *)device->meta_state.xclipse_bc.hist_ptr + BC_HASH_BASE_DW + old * 64u;
+-         uint64_t key = 0x9e3779b97f4a7c15ull ^ ((uint64_t)cnt << 56);
+-         for (uint32_t i = 0; i < cnt; i++)
+-            key = (key ^ ring[i]) * 0x100000001b3ull;
+-         bc_rpt_add(&bc_rpt_content, key);
+-      } else {
+-         bc_content_unreadable++;
+-      }
+-   }
+-   simple_mtx_unlock(&bc_rpt_lock);
+-   return (int)slot;
+-}
+-
+-#endif
+-
+-void
+-radv_meta_decode_bc(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image, VkImageLayout layout,
+-                    const VkImageSubresourceLayers *subresource, VkOffset3D offset, VkExtent3D extent)
+-{
+-   QUASAR_CPU_BEGIN();
+-   struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
+-   const VkFormat format = image->vk.format;
+-   const VkFormat carrier = image->planes[1].format;
+-   const enum bc_variant variant = bc_variant(carrier);
+-   if (variant >= BC_VARIANT_COUNT || (variant == BC_VARIANT_ASTC && format != VK_FORMAT_BC4_UNORM_BLOCK &&
+-       format != VK_FORMAT_BC5_UNORM_BLOCK && format != VK_FORMAT_BC7_UNORM_BLOCK &&
+-       format != VK_FORMAT_BC7_SRGB_BLOCK)) {
+-      vk_command_buffer_set_error(&cmd_buffer->vk, VK_ERROR_FORMAT_NOT_SUPPORTED);
+-      return;
+-   }
+-   VkPipeline pipeline;
+-   VkPipelineLayout p_layout;
+-
+-   const bool statistics = quasar_diag_level() >= 1;
+-   const uint64_t _pipe_t0 = quasar_profile_cpu_enabled() ? quasar_cpu_time_ns() : 0;
+-   const VkResult _pipe_r = get_pipeline(device, variant, bc_shader_format(format), statistics, &pipeline, &p_layout);
+-   if (_pipe_t0) quasar_profile_cpu_add(QUASAR_CPU_PIPELINE, quasar_cpu_time_ns() - _pipe_t0);
+-   if (_pipe_r != VK_SUCCESS) {
+-      vk_command_buffer_set_error(&cmd_buffer->vk, VK_ERROR_OUT_OF_HOST_MEMORY);
+-      return;
+-   }
+-
+-   struct radeon_winsys_bo *hist_bo;
+-   uint64_t hist_va;
+-   if (!bc_hist_init(device, statistics, &hist_bo, &hist_va)) {
+-      vk_command_buffer_set_error(&cmd_buffer->vk, VK_ERROR_OUT_OF_HOST_MEMORY);
+-      return;
+-   }
+-   radv_cs_add_buffer(device->ws, cmd_buffer->cs->b, hist_bo);
+-
+-   const bool is_3d = image->vk.image_type == VK_IMAGE_TYPE_3D;
+-   const uint32_t base_slice = is_3d ? offset.z : subresource->baseArrayLayer;
+-   const uint32_t slice_count = is_3d ? extent.depth : vk_image_subresource_layer_count(&image->vk, subresource);
+-   const uint32_t layer_end = subresource->baseArrayLayer + vk_image_subresource_layer_count(&image->vk, subresource);
+-   const VkImageViewType view_type = is_3d ? VK_IMAGE_VIEW_TYPE_3D : VK_IMAGE_VIEW_TYPE_2D_ARRAY;
+-
+-   extent = vk_image_sanitize_extent(&image->vk, extent);
+-   offset = vk_image_sanitize_offset(&image->vk, offset);
+-
+-#ifdef __ANDROID__
+-   /* Tracked after sanitising, so the SHAPE key sees the real extent. */
+-   if (statistics) /* census, diagnostics only */
+-      bc_rpt_track(image, subresource->mipLevel, format, extent.width, extent.height);
+-#endif
+-
+-   /* Source: the compressed plane, viewed as uint texels, one per 4x4 block. */
+-   const VkImageViewUsage2CreateInfoKHR src_usage = {
+-      .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_2_CREATE_INFO_KHR,
+-      .usage = VK_IMAGE_USAGE_2_SAMPLED_BIT_KHR,
+-   };
+-   struct radv_image_view src_iview;
+-   radv_image_view_init(&src_iview, device,
+-                        &(VkImageViewCreateInfo){
+-                           .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
+-                           .pNext = &src_usage,
+-                           .flags = VK_IMAGE_VIEW_CREATE_DRIVER_INTERNAL_BIT_MESA,
+-                           .image = radv_image_to_handle(image),
+-                           .viewType = view_type,
+-                           .format = bc_load_format(format),
+-                           .subresourceRange =
+-                              {
+-                                 .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+-                                 .baseMipLevel = subresource->mipLevel,
+-                                 .levelCount = 1,
+-                                 .baseArrayLayer = 0,
+-                                 .layerCount = layer_end,
+-                              },
+-                        },
+-                        NULL);
+-
+-   /* Destination: the hidden decoded plane. */
+-   const VkImageViewUsage2CreateInfoKHR dst_usage = {
+-      .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_2_CREATE_INFO_KHR,
+-      .usage = VK_IMAGE_USAGE_2_STORAGE_BIT_KHR,
+-   };
+-   struct radv_image_view dst_iview;
+-   radv_image_view_init(&dst_iview, device,
+-                        &(VkImageViewCreateInfo){
+-                           .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
+-                           .pNext = &dst_usage,
+-                           .flags = VK_IMAGE_VIEW_CREATE_DRIVER_INTERNAL_BIT_MESA,
+-                           .image = radv_image_to_handle(image),
+-                           .viewType = view_type,
+-                           .format = bc_store_format(carrier),
+-                           .subresourceRange =
+-                              {
+-                                 .aspectMask = VK_IMAGE_ASPECT_PLANE_1_BIT,
+-                                 .baseMipLevel = subresource->mipLevel,
+-                                 .levelCount = 1,
+-                                 .baseArrayLayer = 0,
+-                                 .layerCount = layer_end,
+-                              },
+-                        },
+-                        NULL);
+-
+-   radv_meta_bind_descriptors(
+-      cmd_buffer, VK_PIPELINE_BIND_POINT_COMPUTE, p_layout, 3,
+-      (VkDescriptorGetInfoEXT[]){{.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_GET_INFO_EXT,
+-                                  .type = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
+-                                  .data.pSampledImage =
+-                                     (VkDescriptorImageInfo[]){
+-                                        {.sampler = VK_NULL_HANDLE,
+-                                         .imageView = radv_image_view_to_handle(&src_iview),
+-                                         .imageLayout = VK_IMAGE_LAYOUT_GENERAL},
+-                                     }},
+-                                 {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_GET_INFO_EXT,
+-                                  .type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
+-                                  .data.pStorageImage = (VkDescriptorImageInfo[]){
+-                                     {.sampler = VK_NULL_HANDLE,
+-                                      .imageView = radv_image_view_to_handle(&dst_iview),
+-                                      .imageLayout = VK_IMAGE_LAYOUT_GENERAL},
+-                                  }},
+-                                 {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_GET_INFO_EXT,
+-                                  .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+-                                  .data.pStorageBuffer = (VkDescriptorAddressInfoEXT[]){
+-                                     {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_ADDRESS_INFO_EXT,
+-                                      .address = hist_va,
+-                                      .range = statistics ? BC_HIST_BYTES : BC_QUIET_BYTES,
+-                                      .format = VK_FORMAT_UNDEFINED},
+-                                  }}});
+-
+-   radv_meta_bind_compute_pipeline(cmd_buffer, pipeline);
+-
+-#ifdef __ANDROID__
+-   const int hash_slot = statistics ? bc_content_slot(device, extent.width, extent.height) : -1;
+-#else
+-   const int hash_slot = -1;
+-#endif
+-   const unsigned push_constants[8] = {
+-      offset.x, offset.y, base_slice, bc_shader_format(format), image->vk.image_type,
+-      extent.width, extent.height, (unsigned)hash_slot,
+-   };
+-   radv_meta_push_constants(cmd_buffer, p_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push_constants),
+-                            push_constants);
+-
+-   
+-   const struct radv_dispatch_info info = {
+-      .blocks = {DIV_ROUND_UP(DIV_ROUND_UP(extent.width, 4), 8),
+-                 DIV_ROUND_UP(DIV_ROUND_UP(extent.height, 4), 8), slice_count},
+-   };
+-   /* Mark this dispatch as a decode so radv_emit_cache_flush() does not drain the post-decode flush
+-    * a previous decode left pending. Covers only the dispatch emission. */
+-   cmd_buffer->state.bc_decode_active++;
+-   radv_compute_dispatch(cmd_buffer, &info);
+-   cmd_buffer->state.bc_decode_active--;
+-
+-#ifdef __ANDROID__
+-   /* Count decodes and report the rate, summarised (logging each would perturb the storm).
+-    * BC emulation cannot be switched off for an A/B: D3D11 titles require textureCompressionBC. */
+-   if (statistics) { /* census, diagnostics only */
+-      static uint32_t n_decode;
+-      static uint64_t window_start_ms, last_report_ms;
+-      static uint32_t window_n;
+-      struct timespec ts;
+-      clock_gettime(CLOCK_MONOTONIC, &ts);
+-      const uint64_t now = (uint64_t)ts.tv_sec * 1000ull + ts.tv_nsec / 1000000ull;
+-      const uint32_t total = p_atomic_inc_return(&n_decode);
+-
+-      /* [BCFMT]: per-format census since process start (the fmt= field above is a 1 Hz sample).
+-       * Counted in decodes (presence) and blocks (weight). */
+-      static uint32_t fmt_decodes[7], fmt_blocks[7];
+-      {
+-         const unsigned fi = (unsigned)bc_shader_format(format);
+-         const uint32_t nblk = (((uint32_t)extent.width + 3) >> 2) * (((uint32_t)extent.height + 3) >> 2);
+-         p_atomic_inc(&fmt_decodes[fi]);
+-         p_atomic_add(&fmt_blocks[fi], nblk);
+-      }
+-
+-      if (!window_start_ms) {
+-         window_start_ms = last_report_ms = now;
+-         window_n = 0;
+-      }
+-      window_n++;
+-      if (now - last_report_ms >= 1000) {
+-         const uint64_t span = now - last_report_ms;
+-         QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_KILL",
+-                             "[BCDECODE] %u decodes in last %llu ms (%.0f/s) | total=%u | "
+-                             "last %ux%u fmt=%u",
+-                             window_n, (unsigned long long)span,
+-                             span ? (double)window_n * 1000.0 / (double)span : 0.0, total,
+-                             extent.width, extent.height, (unsigned)format);
+-         last_report_ms = now;
+-         window_n = 0;
+-
+-         /* Every emulated format, every decode. BC4/BC5_UNORM transcode through the same dispatch
+-          * and are counted too. */
+-         {
+-            static const char *const fname[7] = {"BC4U", "BC4S", "BC5U", "BC5S", "BC6HU", "BC6HS", "BC7"};
+-            char line[320];
+-            char *p = line;
+-            uint64_t tot_blk = 0;
+-            for (int i = 0; i < 7; i++)
+-               tot_blk += fmt_blocks[i];
+-            for (int i = 0; i < 7; i++) {
+-               if (!fmt_decodes[i])
+-                  continue;
+-               p += sprintf(p, " %s:%u/%.1f%%", fname[i], fmt_decodes[i],
+-                            tot_blk ? 100.0 * (double)fmt_blocks[i] / (double)tot_blk : 0.0);
+-            }
+-            if (p != line)
+-               QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_KILL",
+-                                   "[BCFMT] decodes/share-of-blocks:%s | total_blocks=%llu", line,
+-                                   (unsigned long long)tot_blk);
+-         }
+-
+-         /* Share of real BC4/BC5 blocks with endpoint spread <= 32 (exactly decodable by the texture
+-          * unit). Quiet until some BC4/BC5 was decoded. */
+-         if (device->meta_state.xclipse_bc.hist_ptr && device->meta_state.xclipse_bc.hist_ptr[6]) {
+-            const uint32_t *h = device->meta_state.xclipse_bc.hist_ptr;
+-            const uint32_t tot = h[6];
+-            const uint32_t narrow = h[0] + h[1] + h[2];   /* spread <= 32 */
+-            /* h[8] (both filters) is the real number: the r0 <= r1 mode is off-line at any spread. */
+-            QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_KILL",
+-                                "[BCSPREAD] sampled=%u narrow=%u (%.1f%%) mode8=%u (%.1f%%) "
+-                                "offline=%u (%.1f%%) DECODABLE=%u (%.1f%%) | "
+-                                "<=8:%u 9-16:%u 17-32:%u 33-64:%u 65-128:%u >128:%u",
+-                                tot, narrow, 100.0 * (double)narrow / (double)tot,
+-                                h[7], 100.0 * (double)h[7] / (double)tot,
+-                                h[9], 100.0 * (double)h[9] / (double)tot,
+-                                h[8], 100.0 * (double)h[8] / (double)tot,
+-                                h[0], h[1], h[2], h[3], h[4], h[5]);
+-         }
+-
+-         /* BC5 census (bc_record_rg in bc_decoder.glsl): VIABLE = R and G spans agree within 2 LSB
+-          * (ASTC dual-plane CEM 0 shares one endpoint pair). Reported as a distribution. BC5 only. */
+-         if (device->meta_state.xclipse_bc.hist_ptr && device->meta_state.xclipse_bc.hist_ptr[17]) {
+-            const uint32_t *h = device->meta_state.xclipse_bc.hist_ptr;
+-            const uint32_t tot = h[17];
+-            const uint32_t viable = h[10] + h[11];
+-            QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_KILL",
+-                                "[BCRG] blocks=%u VIABLE(<=2)=%u (%.1f%%) | "
+-                                "0:%u 1-2:%u 3-4:%u 5-8:%u 9-16:%u 17-32:%u >32:%u",
+-                                tot, viable, 100.0 * (double)viable / (double)tot,
+-                                h[10], h[11], h[12], h[13], h[14], h[15], h[16]);
+-         }
+-
+-         /* BC7 census (bc_record_bc7 in bc_decoder.glsl). ASTC reproduces only 30/64 two-subset and
+-          * 11/64 three-subset partitions.
+-          * FREE = modes 4/5/6 (single subset). OK/BAD = multi-subset on a pattern ASTC can/cannot
+-          * generate. TRANSCODABLE = FREE + OK. */
+-         if (device->meta_state.xclipse_bc.hist_ptr && device->meta_state.xclipse_bc.hist_ptr[30]) {
+-            const uint32_t *h = device->meta_state.xclipse_bc.hist_ptr;
+-            const uint32_t tot = h[30];
+-            const uint32_t freeblk = h[18 + 4] + h[18 + 5] + h[18 + 6];
+-            const uint32_t ok = h[26] + h[28], bad = h[27] + h[29];
+-            QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_KILL",
+-                                "[BC7MODE] blocks=%u | m0:%u m1:%u m2:%u m3:%u m4:%u m5:%u m6:%u m7:%u"
+-                                " | FREE(1-subset)=%u (%.1f%%) partOK=%u partBAD=%u"
+-                                " | TRANSCODABLE=%.1f%%",
+-                                tot, h[18], h[19], h[20], h[21], h[22], h[23], h[24], h[25],
+-                                freeblk, 100.0 * (double)freeblk / (double)tot, ok, bad,
+-                                100.0 * (double)(freeblk + ok) / (double)tot);
+-         }
+-      }
+-   }
+-#endif
+-
+-   radv_image_view_finish(&src_iview);
+-   radv_image_view_finish(&dst_iview);
+-   QUASAR_CPU_END(QUASAR_CPU_DECODE);
+-}
+-
+-/* Order the decode dispatches against everything that follows. Call once after a run of
+- * radv_meta_decode_bc() calls, not after each one.
+- *
+- * The app's barrier only covers the transfer it asked for, not our compute dispatch, so a later
+- * read of plane 1 would race it. The L2 caches must also be written back and invalidated, or reads
+- * are intermittently stale. Decodes in a run cannot alias (Vulkan forbids overlapping destination
+- * regions), so nothing is flushed between them. */
+-void
+-radv_meta_decode_bc_flush(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image, uint32_t n_regions)
+-{
+-   /* WB_L2|INV_L2 are kept (removing them cost 2-3 fps in-game: dirty decode output evicts render
+-    * data), but deferred across commands via state.bc_decode_pending: radv_emit_cache_flush()
+-    * materialises them at the next draw, dispatch, barrier or end of command buffer.
+-    * The image-specific part resolves now, since `image` is not captured. */
+-   cmd_buffer->state.bc_decode_pending = true;
+-   cmd_buffer->state.flush_bits |= radv_src_access_flush(cmd_buffer, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+-                                                         VK_ACCESS_2_SHADER_WRITE_BIT, 0, image, NULL);
+-
+-#ifdef __ANDROID__
+-   /* Regions per copy command, reported as a distribution once per second. One copy per mip means
+-    * only cross-command flush deferral helps. */
+-   if (quasar_diag_level() >= 1) { /* census, diagnostics only */
+-      static uint32_t n_copies, n_regions_total, n_multi;
+-      static uint32_t bucket[5]; /* 1 | 2-3 | 4-7 | 8-15 | 16+ */
+-      static uint64_t last_report_ms;
+-      static uint32_t worst;
+-      struct timespec ts;
+-      clock_gettime(CLOCK_MONOTONIC, &ts);
+-      const uint64_t now = (uint64_t)ts.tv_sec * 1000ull + ts.tv_nsec / 1000000ull;
+-
+-      p_atomic_inc(&n_copies);
+-      p_atomic_add(&n_regions_total, n_regions);
+-      if (n_regions > 1)
+-         p_atomic_inc(&n_multi);
+-      if (n_regions > worst)
+-         worst = n_regions;
+-      p_atomic_inc(&bucket[n_regions <= 1 ? 0 : n_regions <= 3 ? 1 : n_regions <= 7 ? 2 : n_regions <= 15 ? 3 : 4]);
+-
+-      if (!last_report_ms)
+-         last_report_ms = now;
+-      if (now - last_report_ms >= 1000) {
+-         const uint32_t c = n_copies;
+-         /* skipped/drained prove the cross-command deferral engaged. */
+-         extern uint32_t radv_xclipse_bc_defer_skipped, radv_xclipse_bc_defer_drained;
+-         QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_KILL",
+-                             "[BCREGIONS] copies=%u regions=%u multi=%u (%.0f%%) max=%u | "
+-                             "hist 1:%u 2-3:%u 4-7:%u 8-15:%u 16+:%u | defer skipped=%u drained=%u",
+-                             c, n_regions_total, n_multi, c ? 100.0 * (double)n_multi / (double)c : 0.0, worst,
+-                             bucket[0], bucket[1], bucket[2], bucket[3], bucket[4],
+-                             radv_xclipse_bc_defer_skipped, radv_xclipse_bc_defer_drained);
+-         last_report_ms = now;
+-      }
+-   }
+-#endif
+-}
+diff --git a/src/amd/vulkan/meta/radv_meta_copy.c b/src/amd/vulkan/meta/radv_meta_copy.c
+index 9f10fe6..f3069a6 100644
+--- a/src/amd/vulkan/meta/radv_meta_copy.c
++++ b/src/amd/vulkan/meta/radv_meta_copy.c
+@@ -1,5 +1,5 @@
+ /*
+- * Copyright © 2016 Intel Corporation
++ * Copyright Â© 2016 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -398,7 +398,7 @@ radv_CmdCopyBufferToImage2(VkCommandBuffer commandBuffer, const VkCopyBufferToIm
+                                   pCopyBufferToImageInfo->pRegions[r].imageOffset,
+                                   pCopyBufferToImageInfo->pRegions[r].imageExtent);
+          } else if (radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED) {
+-            radv_meta_decode_bc(cmd_buffer, dst_image, pCopyBufferToImageInfo->dstImageLayout,
++            quasar_meta_decode_bc(cmd_buffer, dst_image, pCopyBufferToImageInfo->dstImageLayout,
+                                 &pCopyBufferToImageInfo->pRegions[r].imageSubresource,
+                                 pCopyBufferToImageInfo->pRegions[r].imageOffset,
+                                 pCopyBufferToImageInfo->pRegions[r].imageExtent);
+@@ -411,7 +411,7 @@ radv_CmdCopyBufferToImage2(VkCommandBuffer commandBuffer, const VkCopyBufferToIm
+       }
+ 
+       if (radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED)
+-         radv_meta_decode_bc_flush(cmd_buffer, dst_image, pCopyBufferToImageInfo->regionCount);
++         quasar_meta_complete_bc_upload(cmd_buffer, dst_image, pCopyBufferToImageInfo->regionCount);
+    }
+ 
+    radv_meta_end(cmd_buffer);
+@@ -468,7 +468,7 @@ radv_CmdCopyMemoryToImageKHR(VkCommandBuffer commandBuffer, const VkCopyDeviceMe
+                                   region->imageOffset, region->imageExtent);
+          } else {
+             if (radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED)
+-               radv_meta_decode_bc(cmd_buffer, dst_image, region->imageLayout, &region->imageSubresource,
++               quasar_meta_decode_bc(cmd_buffer, dst_image, region->imageLayout, &region->imageSubresource,
+                                    region->imageOffset, region->imageExtent);
+             else
+             radv_meta_decode_etc(cmd_buffer, dst_image, region->imageLayout, &region->imageSubresource,
+@@ -478,7 +478,7 @@ radv_CmdCopyMemoryToImageKHR(VkCommandBuffer commandBuffer, const VkCopyDeviceMe
+ 
+       /* Once for the whole run of decodes, not once per region. */
+       if (format_layout != UTIL_FORMAT_LAYOUT_ASTC && radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED)
+-         radv_meta_decode_bc_flush(cmd_buffer, dst_image, pCopyMemoryInfo->regionCount);
++         quasar_meta_complete_bc_upload(cmd_buffer, dst_image, pCopyMemoryInfo->regionCount);
+    }
+ 
+    radv_meta_end(cmd_buffer);
+@@ -1021,7 +1021,7 @@ radv_CmdCopyImage2(VkCommandBuffer commandBuffer, const VkCopyImageInfo2 *pCopyI
+                                   dst_extent);
+          } else {
+             if (radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED)
+-               radv_meta_decode_bc(cmd_buffer, dst_image, pCopyImageInfo->dstImageLayout,
++               quasar_meta_decode_bc(cmd_buffer, dst_image, pCopyImageInfo->dstImageLayout,
+                                    &pCopyImageInfo->pRegions[r].dstSubresource,
+                                    pCopyImageInfo->pRegions[r].dstOffset, dst_extent);
+             else
+@@ -1033,7 +1033,7 @@ radv_CmdCopyImage2(VkCommandBuffer commandBuffer, const VkCopyImageInfo2 *pCopyI
+ 
+       /* Once for the whole run of decodes, not once per region. */
+       if (format_layout != UTIL_FORMAT_LAYOUT_ASTC && radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED)
+-         radv_meta_decode_bc_flush(cmd_buffer, dst_image, pCopyImageInfo->regionCount);
++         quasar_meta_complete_bc_upload(cmd_buffer, dst_image, pCopyImageInfo->regionCount);
+    }
+ 
+    radv_meta_end(cmd_buffer);
+diff --git a/src/amd/vulkan/radv_device.h b/src/amd/vulkan/radv_device.h
+index 78dcae4..a00dec9 100644
+--- a/src/amd/vulkan/radv_device.h
++++ b/src/amd/vulkan/radv_device.h
+@@ -1,9 +1,9 @@
+ /*
+- * Copyright © 2016 Red Hat.
+- * Copyright © 2016 Bas Nieuwenhuizen
++ * Copyright Â© 2016 Red Hat.
++ * Copyright Â© 2016 Bas Nieuwenhuizen
+  *
+  * based in part on anv driver which is:
+- * Copyright © 2015 Intel Corporation
++ * Copyright Â© 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -93,13 +93,7 @@ struct radv_meta_state {
+ 
+    struct vk_texcompress_astc_state *astc_decode;
+ 
+-   struct {
+-      struct radeon_winsys_bo *hist_bo;
+-      uint32_t *hist_ptr;
+-      uint64_t hist_va;
+-      struct radeon_winsys_bo *quiet_bo;
+-      uint64_t quiet_va;
+-   } xclipse_bc;
++
+ 
+    struct vk_meta_device device;
+ };
+diff --git a/src/amd/vulkan/radv_formats.c b/src/amd/vulkan/radv_formats.c
+index fc1ba4d..6140ecc 100644
+--- a/src/amd/vulkan/radv_formats.c
++++ b/src/amd/vulkan/radv_formats.c
+@@ -1,6 +1,7 @@
++#include "quasar_bc_format.h"
+ /*
+- * Copyright © 2016 Red Hat.
+- * Copyright © 2016 Bas Nieuwenhuizen
++ * Copyright Â© 2016 Red Hat.
++ * Copyright Â© 2016 Bas Nieuwenhuizen
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -304,27 +305,7 @@ radv_is_copy_image_indirect_format_supported(const struct radv_physical_device *
+ VkFormat
+ radv_bc_emulation_format(VkFormat format)
+ {
+-   switch (format) {
+-   case VK_FORMAT_BC4_UNORM_BLOCK:
+-      return VK_FORMAT_R8_UNORM;
+-   case VK_FORMAT_BC5_UNORM_BLOCK:
+-      return VK_FORMAT_R8G8_UNORM;
+-   case VK_FORMAT_BC7_UNORM_BLOCK:
+-      return VK_FORMAT_R8G8B8A8_UNORM;
+-   case VK_FORMAT_BC4_SNORM_BLOCK:
+-      return VK_FORMAT_R8_SNORM;
+-   case VK_FORMAT_BC5_SNORM_BLOCK:
+-      return VK_FORMAT_R8G8_SNORM;
+-   case VK_FORMAT_BC7_SRGB_BLOCK:
+-      return VK_FORMAT_R8G8B8A8_SRGB;
+-   /* BC6H decodes to RGBA16F (8 bytes/texel). E5B9G9R9 was tried and reverted: small channels
+-    * quantise to zero under a shared exponent (measured). */
+-   case VK_FORMAT_BC6H_UFLOAT_BLOCK:
+-   case VK_FORMAT_BC6H_SFLOAT_BLOCK:
+-      return VK_FORMAT_R16G16B16A16_SFLOAT;
+-   default:
+-      return VK_FORMAT_UNDEFINED;
+-   }
++   return quasar_bc_decoded_format(format);
+ }
+ 
+ VkFormat
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index 2070b2a..cdc291a 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -1,10 +1,10 @@
+ #include "quasar_options.h"
+ /*
+- * Copyright ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© 2016 Red Hat.
+- * Copyright ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© 2016 Bas Nieuwenhuizen
++ * Copyright ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© 2016 Red Hat.
++ * Copyright ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© 2016 Bas Nieuwenhuizen
+  *
+  * based in part on anv driver which is:
+- * Copyright ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© 2015 Intel Corporation
++ * Copyright ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© 2015 Intel Corporation
+  *
+  * SPDX-License-Identifier: MIT
+  */
+@@ -667,7 +667,7 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
+    }
+ #endif
+ 
+-   static const char format_abi[] = "quasar-owned-viewport-abi-v3";
++   static const char format_abi[] = "quasar-owned-bc-abi-v4";
+    _mesa_blake3_update(&ctx, format_abi, sizeof(format_abi));
+ 
+ #if AMD_LLVM_AVAILABLE
+diff --git a/src/compiler/glsl/bc_decoder.glsl b/src/compiler/glsl/bc_decoder.glsl
+deleted file mode 100644
+index 6fc4c99..0000000
+--- a/src/compiler/glsl/bc_decoder.glsl
++++ /dev/null
+@@ -1,661 +0,0 @@
+-/*
+- * Copyright 2026 JimVulkan
+- * SPDX-License-Identifier: MIT
+- *
+- * GPU decoder/transcoder for BC4, BC5, BC6H and BC7, run once at upload.
+- * One invocation handles one 4x4 block; the dispatch in radv_meta_bc_decode.c
+- * is sized in blocks to match.
+- *
+- * The BC6H/BC7 and RGTC decode follows Mesa's CPU decoders, and its tables are generated from
+- * them; do not hand-edit:
+- *   src/util/format/texcompress_bptc_tmp.h  Copyright (C) 2014 Intel Corporation (MIT)
+- *   src/util/format/u_format_rgtc.c         Copyright (C) 2011 Red Hat Inc. (MIT)
+- */
+-#version 460
+-#extension GL_EXT_samplerless_texture_functions : require
+-#extension GL_GOOGLE_include_directive : require
+-
+-#if defined(BC_OUT_ASTC)
+-#include "bc_astc_pack.h"
+-#endif
+-
+-layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+-layout(constant_id = 0) const int bc_specialized_format = -1;
+-layout(constant_id = 1) const bool bc_statistics = true;
+-
+-/* Compressed plane, one uint texel per 4x4 block: RG32_UINT for 8-byte blocks, RGBA32_UINT for
+- * 16-byte blocks. */
+-layout(set = 0, binding = 0) uniform utexture2DArray s_blocks;
+-
+-#if defined(BC_OUT_ASTC)
+-layout(set = 0, binding = 1, rgba32ui) uniform writeonly uimage2DArray o_img;
+-#elif defined(BC_OUT_SNORM8)
+-layout(set = 0, binding = 1, rgba8_snorm) uniform writeonly image2DArray o_img;
+-#elif defined(BC_OUT_F16)
+-layout(set = 0, binding = 1, rgba16f) uniform writeonly image2DArray o_img;
+-#else
+-layout(set = 0, binding = 1, rgba8) uniform writeonly image2DArray o_img;
+-#endif
+-
+-/* Endpoint-spread histogram: hardware BC4 is exact when spread <= 32. Samples 1 in 64 blocks. */
+-layout(set = 0, binding = 2, std430) buffer Hist { uint bucket[]; } hist;
+-/* The histogram is the first 1024 dwords; the [BCCONTENT] ring follows in the same buffer. */
+-#define BC_HASH_BASE 1024u
+-
+-layout(push_constant) uniform push_constants {
+-   ivec3 offset;
+-   int format;
+-   int image_type;
+-   /* Two scalars, not ivec2: ivec2 alignment would pad to offset 24 and break the packed layout. */
+-   int extent_x;
+-   int extent_y;
+-   /* Ring slot for the [BCCONTENT] census; -1 disables. */
+-   int hash_slot;
+-} pc;
+-
+-/* Keep in sync with enum vk_texcompress_bc_format. */
+-#define BC_FMT_BC4_UNORM  0
+-#define BC_FMT_BC4_SNORM  1
+-#define BC_FMT_BC5_UNORM  2
+-#define BC_FMT_BC5_SNORM  3
+-#define BC_FMT_BC6H_UF16  4
+-#define BC_FMT_BC6H_SF16  5
+-#define BC_FMT_BC7        6
+-
+-const uint bc_part2[64] = uint[](0x50505050u, 0x40404040u, 0x54545454u, 0x54505040u, 0x50404000u, 0x55545450u, 0x55545040u, 0x54504000u, 0x50400000u, 0x55555450u, 0x55544000u, 0x54400000u, 0x55555440u, 0x55550000u, 0x55555500u, 0x55000000u, 0x55150100u, 0x00004054u, 0x15010000u, 0x00405054u, 0x00004050u, 0x15050100u, 0x05010000u, 0x40505054u, 0x00404050u, 0x05010100u, 0x14141414u, 0x05141450u, 0x01155440u, 0x00555500u, 0x15014054u, 0x05414150u, 0x44444444u, 0x55005500u, 0x11441144u, 0x05055050u, 0x05500550u, 0x11114444u, 0x41144114u, 0x44111144u, 0x15055054u, 0x01055040u, 0x05041050u, 0x05455150u, 0x14414114u, 0x50050550u, 0x41411414u, 0x00141400u, 0x00041504u, 0x00105410u, 0x10541000u, 0x04150400u, 0x50410514u, 0x41051450u, 0x05415014u, 0x14054150u, 0x41050514u, 0x41505014u, 0x40011554u, 0x54150140u, 0x50505500u, 0x00555050u, 0x15151010u, 0x54540404u);
+-const uint bc_part3[64] = uint[](0xaa685050u, 0x6a5a5040u, 0x5a5a4200u, 0x5450a0a8u, 0xa5a50000u, 0xa0a05050u, 0x5555a0a0u, 0x5a5a5050u, 0xaa550000u, 0xaa555500u, 0xaaaa5500u, 0x90909090u, 0x94949494u, 0xa4a4a4a4u, 0xa9a59450u, 0x2a0a4250u, 0xa5945040u, 0x0a425054u, 0xa5a5a500u, 0x55a0a0a0u, 0xa8a85454u, 0x6a6a4040u, 0xa4a45000u, 0x1a1a0500u, 0x0050a4a4u, 0xaaa59090u, 0x14696914u, 0x69691400u, 0xa08585a0u, 0xaa821414u, 0x50a4a450u, 0x6a5a0200u, 0xa9a58000u, 0x5090a0a8u, 0xa8a09050u, 0x24242424u, 0x00aa5500u, 0x24924924u, 0x24499224u, 0x50a50a50u, 0x500aa550u, 0xaaaa4444u, 0x66660000u, 0xa5a0a5a0u, 0x50a050a0u, 0x69286928u, 0x44aaaa44u, 0x66666600u, 0xaa444444u, 0x54a854a8u, 0x95809580u, 0x96969600u, 0xa85454a8u, 0x80959580u, 0xaa141414u, 0x96960000u, 0xaaaa1414u, 0xa05050a0u, 0xa0a5a5a0u, 0x96000000u, 0x40804080u, 0xa9a8a9a8u, 0xaaaaaa44u, 0x2a4a5254u);
+-const int bc_anchor2[64] = int[](15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 2, 8, 2, 2, 8, 8, 15, 2, 8, 2, 2, 8, 8, 2, 2, 15, 15, 6, 8, 2, 8, 15, 15, 2, 8, 2, 2, 2, 15, 15, 6, 6, 2, 6, 8, 15, 15, 2, 2, 15, 15, 15, 15, 15, 2, 2, 15);
+-const int bc_anchor3b[64] = int[](3, 3, 15, 15, 8, 3, 15, 15, 8, 8, 6, 6, 6, 5, 3, 3, 3, 3, 8, 15, 3, 3, 6, 10, 5, 8, 8, 6, 8, 5, 15, 15, 8, 15, 3, 5, 6, 10, 8, 15, 15, 3, 15, 5, 15, 15, 15, 15, 3, 15, 5, 5, 5, 8, 5, 10, 5, 10, 8, 13, 15, 12, 3, 3);
+-const int bc_anchor3c[64] = int[](15, 8, 8, 3, 15, 15, 3, 8, 15, 15, 15, 15, 15, 15, 15, 8, 15, 8, 15, 3, 15, 8, 15, 8, 3, 15, 6, 10, 15, 15, 10, 8, 15, 3, 15, 10, 10, 8, 9, 10, 6, 15, 8, 15, 3, 6, 6, 8, 15, 3, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 3, 15, 15, 8);
+-
+-/* BC6H mode tables, generated from Mesa texcompress_bptc_tmp.h. Do not hand-edit. */
+-const int bc6_flags[18] = int[](2, 2, 2, 0, 2, 2, 2, 2, 2, 2, 2, 1, 2, 1, 2, 1, 0, 1);
+-const int bc6_npb[18] = int[](5, 5, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0);
+-const int bc6_neb[18] = int[](10, 7, 11, 10, 11, 11, 11, 12, 9, 16, 8, 0, 8, 0, 8, 0, 6, 0);
+-const int bc6_nib[18] = int[](3, 3, 3, 4, 3, 4, 3, 4, 3, 4, 3, 0, 3, 0, 3, 0, 3, 0);
+-const int bc6_d0[18] = int[](5, 6, 5, 10, 4, 9, 4, 8, 5, 4, 6, 0, 5, 0, 5, 0, 6, 0);
+-const int bc6_d1[18] = int[](5, 6, 4, 10, 5, 9, 4, 8, 5, 4, 5, 0, 6, 0, 5, 0, 6, 0);
+-const int bc6_d2[18] = int[](5, 6, 4, 10, 4, 9, 5, 8, 5, 4, 5, 0, 5, 0, 6, 0, 6, 0);
+-const int bc6_foff[19] = int[](0, 19, 42, 60, 66, 86, 95, 115, 124, 143, 152, 171, 171, 192, 192, 213, 213, 236, 236);
+-const uint bc6_fields[236] = uint[](326u, 330u, 331u, 2560u, 2564u, 2568u, 1281u, 327u, 1030u, 1285u, 267u, 1031u, 1289u, 283u, 1034u, 1282u, 299u, 1283u, 315u, 342u, 327u, 343u, 1792u, 267u, 283u, 330u, 1796u, 346u, 299u, 326u, 1800u, 315u, 347u, 331u, 1537u, 1030u, 1541u, 1031u, 1545u, 1034u, 1538u, 1539u, 2560u, 2564u, 2568u, 1281u, 416u, 1030u, 1029u, 420u, 267u, 1031u, 1033u, 424u, 283u, 1034u, 1282u, 299u, 1283u, 315u, 2560u, 2564u, 2568u, 2561u, 2565u, 2569u, 2560u, 2564u, 2568u, 1025u, 416u, 327u, 1030u, 1285u, 420u, 1031u, 1033u, 424u, 283u, 1034u, 1026u, 267u, 299u, 1027u, 326u, 315u, 2560u, 2564u, 2568u, 2305u, 416u, 2309u, 420u, 2313u, 424u, 2560u, 2564u, 2568u, 1025u, 416u, 330u, 1030u, 1029u, 420u, 267u, 1031u, 1289u, 424u, 1034u, 1026u, 283u, 299u, 1027u, 331u, 315u, 2560u, 2564u, 2568u, 2049u, 8864u, 2053u, 8868u, 2057u, 8872u, 2304u, 330u, 2308u, 326u, 2312u, 331u, 1281u, 327u, 1030u, 1285u, 267u, 1031u, 1289u, 283u, 1034u, 1282u, 299u, 1283u, 315u, 2560u, 2564u, 2568u, 1025u, 9888u, 1029u, 9892u, 1033u, 9896u, 2048u, 327u, 330u, 2052u, 299u, 326u, 2056u, 315u, 331u, 1537u, 1030u, 1285u, 267u, 1031u, 1289u, 283u, 1034u, 1538u, 1539u, 2048u, 267u, 330u, 2052u, 342u, 326u, 2056u, 343u, 331u, 1281u, 327u, 1030u, 1541u, 1031u, 1289u, 283u, 1034u, 1282u, 299u, 1283u, 315u, 2048u, 283u, 330u, 2052u, 346u, 326u, 2056u, 347u, 331u, 1281u, 327u, 1030u, 1285u, 267u, 1031u, 1545u, 1034u, 1282u, 299u, 1283u, 315u, 1536u, 327u, 267u, 283u, 330u, 1540u, 342u, 346u, 299u, 326u, 1544u, 343u, 315u, 347u, 331u, 1537u, 1030u, 1541u, 1031u, 1545u, 1034u, 1538u, 1539u);
+-
+-/* ---------------------------------------------------------------- bit access */
+-
+-/* Extract n bits at offset `off` from a 128-bit block in constant time (a field spans <= 2 dwords).
+- * Guards: n <= 0 (bc7_npb[] is 0 for modes 4-6, 1u << 32 is undefined), s != 0 (shift by 32),
+- * w < 3 (blk[4] out of bounds). */
+-uint bc_bits(uvec4 blk, int off, int n)
+-{
+-   if (n <= 0)
+-      return 0u;
+-
+-   int w = off >> 5;
+-   int s = off & 31;
+-
+-   uint v = blk[w] >> uint(s);
+-   if (s != 0 && w < 3)
+-      v |= blk[w + 1] << uint(32 - s);
+-
+-   return n >= 32 ? v : (v & ((1u << uint(n)) - 1u));
+-}
+-/* Buckets 0..5 = spread <=8, 9-16, 17-32, 33-64, 65-128, >128; 6 = total sampled;
+- * 7 = r0 > r1 (8-value) mode; 8 = 8-value mode and spread <= 32. */
+-void bc_record_spread(uvec4 blk, int base_bit, int r0, int r1)
+-{
+-   int s = r0 > r1 ? r0 - r1 : r1 - r0;
+-   int b = s <= 8 ? 0 : s <= 16 ? 1 : s <= 32 ? 2 : s <= 64 ? 3 : s <= 128 ? 4 : 5;
+-   atomicAdd(hist.bucket[b], 1u);
+-   atomicAdd(hist.bucket[6], 1u);
+-   if (r0 > r1)
+-      atomicAdd(hist.bucket[7], 1u);
+-
+-   /* Representable = every texel used lies on the endpoint line. The 6-value mode is only off the
+-    * line when indices 6 or 7 (0.0 / 1.0) are used. */
+-   bool offline = false;
+-   if (r0 <= r1) {
+-      for (int t = 0; t < 16; t++) {
+-         uint idx = bc_bits(blk, base_bit + 16 + 3 * t, 3);
+-         if (idx >= 6u) { offline = true; break; }
+-      }
+-   }
+-   if (!offline && s <= 32)
+-      atomicAdd(hist.bucket[8], 1u);
+-   if (offline)
+-      atomicAdd(hist.bucket[9], 1u);
+-}
+-
+-/* BC5 census: do R and G span the same range? ASTC 4x4 dual-plane with CEM 0 could carry BC5, but
+- * both planes share one [L0, L1]. Reports the distribution, not a mean. */
+-void bc_record_rg(int r0, int r1, int g0, int g1)
+-{
+-   /* Compare spans, not raw endpoints: BC4 stores them in either order. */
+-   int rlo = min(r0, r1), rhi = max(r0, r1);
+-   int glo = min(g0, g1), ghi = max(g0, g1);
+-   int dlo = abs(rlo - glo), dhi = abs(rhi - ghi);
+-   int d = max(dlo, dhi);
+-
+-   int b = d == 0 ? 0 : d <= 2 ? 1 : d <= 4 ? 2 : d <= 8 ? 3 : d <= 16 ? 4 : d <= 32 ? 5 : 6;
+-   atomicAdd(hist.bucket[10 + b], 1u);
+-   atomicAdd(hist.bucket[17], 1u);
+-}
+-
+-
+-int bc_sign_extend(int v, int bits)
+-{
+-   int m = 1 << (bits - 1);
+-   return (v ^ m) - m;
+-}
+-
+-/* The three weight tables in one array (2-bit at 0, 3-bit at 4, 4-bit at 12): one dynamic index
+- * instead of three. */
+-const int bc_weights[28] = int[](
+-   0, 21, 43, 64,                                                          /* 2-bit */
+-   0, 9, 18, 27, 37, 46, 55, 64,                                           /* 3-bit */
+-   0, 4, 9, 13, 17, 21, 26, 30, 34, 38, 43, 47, 51, 55, 60, 64);           /* 4-bit */
+-
+-int bc_interpolate(int a, int b, int index, int index_bits)
+-{
+-   int w = bc_weights[(index_bits == 2 ? 0 : (index_bits == 3 ? 4 : 12)) + index];
+-   return (a * (64 - w) + b * w + 32) >> 6;
+-}
+-
+-bool bc_is_anchor(int n_subsets, int part, int texel)
+-{
+-   if (texel == 0)
+-      return true;
+-   if (n_subsets == 2)
+-      return bc_anchor2[part] == texel;
+-   if (n_subsets == 3)
+-      return bc_anchor3b[part] == texel || bc_anchor3c[part] == texel;
+-   return false;
+-}
+-
+-int bc_anchors_before(int n_subsets, int part, int texel)
+-{
+-   if (texel == 0)
+-      return 0;
+-   int count = 1;
+-   if (n_subsets == 2) {
+-      if (texel > bc_anchor2[part])
+-         count++;
+-   } else if (n_subsets == 3) {
+-      if (texel > bc_anchor3b[part])
+-         count++;
+-      if (texel > bc_anchor3c[part])
+-         count++;
+-   }
+-   return count;
+-}
+-
+-/* ------------------------------------------------------------ BC4 / BC5 (RGTC) */
+-
+-/* One RGTC channel of a whole 4x4 block. The palette is built once; only the index is per texel.
+- * Palette expressions keep the original order, so float results are bit-exact. */
+-void bc_rgtc_block(uvec4 blk, int base_bit, bool is_signed, out float out_vals[16])
+-{
+-   uint r0 = bc_bits(blk, base_bit, 8);
+-   uint r1 = bc_bits(blk, base_bit + 8, 8);
+-
+-   float e0, e1;
+-   bool eight;
+-   if (is_signed) {
+-      int s0 = bc_sign_extend(int(r0), 8);
+-      int s1 = bc_sign_extend(int(r1), 8);
+-      if (s0 == -128) s0 = -127;
+-      if (s1 == -128) s1 = -127;
+-      e0 = float(s0) / 127.0;
+-      e1 = float(s1) / 127.0;
+-      eight = s0 > s1;
+-   } else {
+-      e0 = float(r0) / 255.0;
+-      e1 = float(r1) / 255.0;
+-      eight = r0 > r1;
+-   }
+-
+-   float pal[8];
+-   pal[0] = e0;
+-   pal[1] = e1;
+-   if (eight) {
+-      for (int i = 2; i < 8; i++)
+-         pal[i] = mix(e0, e1, float(uint(i) - 1u) / 7.0);
+-   } else {
+-      for (int i = 2; i < 6; i++)
+-         pal[i] = mix(e0, e1, float(uint(i) - 1u) / 5.0);
+-      pal[6] = is_signed ? -1.0 : 0.0;
+-      pal[7] = 1.0;
+-   }
+-
+-   /* Per texel: one bit extract and one palette read. base_bit is not mutated. */
+-   for (int texel = 0; texel < 16; texel++)
+-      out_vals[texel] = pal[bc_bits(blk, base_bit + 16 + 3 * texel, 3)];
+-}
+-
+-/* ------------------------------------------------------------------- BC7 */
+-
+-/* Per-mode parameters (Mesa's bptc_unorm_modes). */
+-const int bc7_nsub[8]  = int[](3, 2, 3, 2, 1, 1, 1, 2);
+-const int bc7_npb[8]   = int[](4, 6, 6, 6, 0, 0, 0, 6);
+-const int bc7_rot[8]   = int[](0, 0, 0, 0, 1, 1, 0, 0);
+-const int bc7_isel[8]  = int[](0, 0, 0, 0, 1, 0, 0, 0);
+-const int bc7_cbits[8] = int[](4, 6, 5, 7, 5, 7, 7, 5);
+-const int bc7_abits[8] = int[](0, 0, 0, 0, 6, 8, 7, 5);
+-const int bc7_epb[8]   = int[](1, 0, 0, 1, 0, 0, 1, 1);
+-const int bc7_spb[8]   = int[](0, 1, 0, 0, 0, 0, 0, 0);
+-const int bc7_ib[8]    = int[](3, 3, 2, 2, 2, 2, 4, 2);
+-const int bc7_ib2[8]   = int[](0, 0, 0, 0, 3, 2, 0, 0);
+-
+-/* BC7 census: which modes and partitions does content use? BC7 weights equal ASTC's, but only
+- * 30/64 two-subset and 11/64 three-subset partitions are reproducible in ASTC.
+- * Modes 4/5/6 are single-subset. */
+-const uint bc7_ok2_lo = 0x27feffffu, bc7_ok2_hi = 0x00100003u;   /* the 30 reproducible 2-subset */
+-const uint bc7_ok3_lo = 0x00103f10u, bc7_ok3_hi = 0x02000018u;   /* the 11 reproducible 3-subset */
+-
+-void bc_record_bc7(uvec4 blk)
+-{
+-   /* Mode is a unary prefix: the position of the lowest set bit. */
+-   int mode = -1;
+-   for (int m = 0; m < 8; m++)
+-      if ((blk.x & (1u << uint(m))) != 0u) { mode = m; break; }
+-   if (mode < 0)
+-      return;                                   /* reserved encoding */
+-
+-   atomicAdd(hist.bucket[18 + mode], 1u);
+-   atomicAdd(hist.bucket[30], 1u);
+-
+-   const int nsub = bc7_nsub[mode];
+-   if (nsub == 1)
+-      return;                                   /* modes 4/5/6 -- no partition to match */
+-
+-   const int part = int(bc_bits(blk, mode + 1, bc7_npb[mode]));
+-   const uint lo = nsub == 2 ? bc7_ok2_lo : bc7_ok3_lo;
+-   const uint hi = nsub == 2 ? bc7_ok2_hi : bc7_ok3_hi;
+-   const bool ok = part < 32 ? (lo & (1u << uint(part))) != 0u
+-                             : (hi & (1u << uint(part - 32))) != 0u;
+-
+-   atomicAdd(hist.bucket[(nsub == 2 ? 26 : 28) + (ok ? 0 : 1)], 1u);
+-}
+-
+-
+-int bc_expand(int v, int bits)
+-{
+-   return (v << (8 - bits)) | (v >> (2 * bits - 8));
+-}
+-
+-/* Decode a whole 4x4 BC7 block: header parsed once, per-texel tail unchanged (bit-exact).
+- * Guarded out of variants that cannot reach BC7, to cut pipeline compile time. */
+-#if defined(BC_OUT_UNORM8) || defined(BC_OUT_ASTC)
+-void bc7_decode_block(uvec4 blk, out vec4 out_texels[16])
+-{
+-   int mode = -1;
+-   for (int i = 0; i < 8; i++) {
+-      if (bc_bits(blk, i, 1) != 0u) { mode = i; break; }
+-   }
+-   if (mode < 0)
+-      { for (int t = 0; t < 16; t++) out_texels[t] = vec4(0.0); return; }  /* reserved */
+-
+-   int bit = mode + 1;
+-   int nsub = bc7_nsub[mode];
+-   int part = int(bc_bits(blk, bit, bc7_npb[mode]));
+-   bit += bc7_npb[mode];
+-
+-   uint subsets = nsub == 2 ? bc_part2[part] : (nsub == 3 ? bc_part3[part] : 0u);
+-
+-   int rotation = 0;
+-   if (bc7_rot[mode] != 0) { rotation = int(bc_bits(blk, bit, 2)); bit += 2; }
+-   int isel = 0;
+-   if (bc7_isel[mode] != 0) { isel = int(bc_bits(blk, bit, 1)); bit += 1; }
+-
+-   ivec4 ep[6];
+-   int cbits = bc7_cbits[mode];
+-   int abits = bc7_abits[mode];
+-
+-   for (int c = 0; c < 3; c++)
+-      for (int s = 0; s < nsub; s++)
+-         for (int e = 0; e < 2; e++) {
+-            ep[s * 2 + e][c] = int(bc_bits(blk, bit, cbits));
+-            bit += cbits;
+-         }
+-
+-   int ncomp = 3;
+-   if (abits > 0) {
+-      for (int s = 0; s < nsub; s++)
+-         for (int e = 0; e < 2; e++) {
+-            ep[s * 2 + e][3] = int(bc_bits(blk, bit, abits));
+-            bit += abits;
+-         }
+-      ncomp = 4;
+-   } else {
+-      for (int s = 0; s < nsub; s++)
+-         for (int e = 0; e < 2; e++)
+-            ep[s * 2 + e][3] = 255;
+-   }
+-
+-   if (bc7_epb[mode] != 0) {
+-      for (int s = 0; s < nsub; s++)
+-         for (int e = 0; e < 2; e++) {
+-            int p = int(bc_bits(blk, bit, 1));
+-            bit += 1;
+-            for (int c = 0; c < ncomp; c++)
+-               ep[s * 2 + e][c] = (ep[s * 2 + e][c] << 1) | p;
+-         }
+-   } else if (bc7_spb[mode] != 0) {
+-      for (int s = 0; s < nsub; s++) {
+-         int p = int(bc_bits(blk, bit, 1));
+-         bit += 1;
+-         for (int e = 0; e < 2; e++)
+-            for (int c = 0; c < ncomp; c++)
+-               ep[s * 2 + e][c] = (ep[s * 2 + e][c] << 1) | p;
+-      }
+-   }
+-
+-   int extra = bc7_epb[mode] + bc7_spb[mode];
+-   for (int s = 0; s < nsub; s++)
+-      for (int e = 0; e < 2; e++) {
+-         for (int c = 0; c < 3; c++)
+-            ep[s * 2 + e][c] = bc_expand(ep[s * 2 + e][c], cbits + extra);
+-         if (abits > 0)
+-            ep[s * 2 + e][3] = bc_expand(ep[s * 2 + e][3], abits + extra);
+-      }
+-
+-   /* Per texel. `bit` is the block-constant base of the index data: do not mutate it here. */
+-   const int ib = bc7_ib[mode];
+-   const int ib2 = bc7_ib2[mode];
+-   const int bit_base = bit;
+-   for (int texel = 0; texel < 16; texel++) {
+-      int anchors = bc_anchors_before(nsub, part, texel);
+-
+-      int sec_bit = bit_base + 16 * ib - nsub + ib2 * texel - anchors;
+-      int tbit = bit_base + ib * texel - anchors;
+-
+-      int sub = int((subsets >> (texel * 2)) & 3u);
+-      bool anchor = bc_is_anchor(nsub, part, texel);
+-
+-      int idx0 = int(bc_bits(blk, tbit, ib - (anchor ? 1 : 0)));
+-      int idx1 = 0;
+-      if (ib2 != 0)
+-         idx1 = int(bc_bits(blk, sec_bit, ib2 - (anchor ? 1 : 0)));
+-
+-      int cidx = isel != 0 ? idx1 : idx0;
+-      int cib = isel != 0 ? ib2 : ib;
+-
+-      /* Select the subset's endpoints once, so the component loop indexes a plain ivec4. */
+-      ivec4 epa = ep[sub * 2];
+-      ivec4 epb = ep[sub * 2 + 1];
+-
+-      ivec4 res;
+-      for (int c = 0; c < 3; c++)
+-         res[c] = bc_interpolate(epa[c], epb[c], cidx, cib);
+-
+-      int aidx, aib;
+-      if (ib2 != 0 && isel == 0) {
+-         aidx = idx1;
+-         aib = ib2;
+-      } else {
+-         aidx = idx0;
+-         aib = ib;
+-      }
+-      res[3] = bc_interpolate(epa[3], epb[3], aidx, aib);
+-
+-      if (rotation != 0) {
+-         int t = res[rotation - 1];
+-         res[rotation - 1] = res[3];
+-         res[3] = t;
+-      }
+-
+-         out_texels[texel] = vec4(res) / 255.0;
+-   }
+-}
+-#endif
+-
+-/* ------------------------------------------------------------------ BC6H */
+-
+-int bc6_unq_unsigned(int v, int bits)
+-{
+-   if (bits >= 15) return v;
+-   if (v == 0) return 0;
+-   if (v == (1 << bits) - 1) return 0xffff;
+-   return ((v << 15) + 0x4000) >> (bits - 1);
+-}
+-
+-int bc6_unq_signed(int v, int bits)
+-{
+-   if (bits >= 16) return v;
+-   if (v == 0) return 0;
+-   bool neg = v < 0;
+-   if (neg) v = -v;
+-   if (v >= (1 << (bits - 1)) - 1)
+-      v = 0x7fff;
+-   else
+-      v = ((v << 15) + 0x4000) >> (bits - 1);
+-   return neg ? -v : v;
+-}
+-
+-/* Decode a whole 4x4 BC6H block: mode, field walk, delta expansion and unquantisation run once.
+- * Only reachable as BC_OUT_F16; guarded out of other variants. */
+-#if defined(BC_OUT_F16)
+-void bc6h_decode_block(uvec4 blk, bool is_signed, out vec4 out_texels[16])
+-{
+-   int mode, bit;
+-   if (bc_bits(blk, 1, 1) != 0u) {
+-      /* Mesa: mode = (((block[0] >> 1) & 0xe) | (block[0] & 1)) + 2 */
+-      mode = int(((bc_bits(blk, 0, 8) >> 1) & 0xeu) | bc_bits(blk, 0, 1)) + 2;
+-      bit = 5;
+-   } else {
+-      mode = int(bc_bits(blk, 0, 2));
+-      bit = 2;
+-   }
+-
+-   if ((bc6_flags[mode] & 1) != 0)   /* reserved mode */
+-      { for (int t = 0; t < 16; t++) out_texels[t] = vec4(0.0, 0.0, 0.0, 1.0); return; }
+-
+-   int neb = bc6_neb[mode];
+-   int nib = bc6_nib[mode];
+-   int npb = bc6_npb[mode];
+-   int nend = npb != 0 ? 4 : 2;
+-
+-   ivec4 ep[4];
+-   for (int e = 0; e < 4; e++)
+-      ep[e] = ivec4(0);
+-
+-   for (int f = bc6_foff[mode]; f < bc6_foff[mode + 1]; f++) {
+-      uint fd = bc6_fields[f];
+-      int fep = int(fd & 3u);
+-      int fc = int((fd >> 2) & 3u);
+-      int foff = int((fd >> 4) & 15u);
+-      int fnb = int((fd >> 8) & 31u);
+-      bool rev = ((fd >> 13) & 1u) != 0u;
+-
+-      int v = int(bc_bits(blk, bit, fnb));
+-      bit += fnb;
+-
+-      if (rev) {
+-         /* Reverse the low fnb bits of v and deposit them at foff. fnb > 0 guards a shift by 32. */
+-         if (fnb > 0)
+-            ep[fep][fc] |= int((bitfieldReverse(uint(v)) >> uint(32 - fnb)) << uint(foff));
+-      } else {
+-         ep[fep][fc] |= v << foff;
+-      }
+-   }
+-
+-   if ((bc6_flags[mode] & 2) != 0) {   /* endpoints are deltas from endpoint 0 */
+-      int d[3] = int[](bc6_d0[mode], bc6_d1[mode], bc6_d2[mode]);
+-      for (int e = 1; e < nend; e++)
+-         for (int c = 0; c < 3; c++) {
+-            int v = bc_sign_extend(ep[e][c], d[c]);
+-            ep[e][c] = (ep[0][c] + v) & ((1 << neb) - 1);
+-         }
+-   }
+-
+-   for (int e = 0; e < nend; e++)
+-      for (int c = 0; c < 3; c++) {
+-         if (is_signed)
+-            ep[e][c] = bc6_unq_signed(bc_sign_extend(ep[e][c], neb), neb);
+-         else
+-            ep[e][c] = bc6_unq_unsigned(ep[e][c], neb);
+-      }
+-
+-   int part = 0;
+-   int nsub = 1;
+-   uint subsets = 0u;
+-   if (npb != 0) {
+-      part = int(bc_bits(blk, bit, npb));
+-      bit += npb;
+-      subsets = bc_part2[part];
+-      nsub = 2;
+-   }
+-
+-   /* Per texel. `bit` is the block-constant base of the index data: do not mutate it here. */
+-   const int bit_base = bit;
+-   for (int texel = 0; texel < 16; texel++) {
+-      int anchors = bc_anchors_before(nsub, part, texel);
+-      int tbit = bit_base + nib * texel - anchors;
+-
+-      int sub = int((subsets >> (texel * 2)) & 3u);
+-      int index = int(bc_bits(blk, tbit, nib - (bc_is_anchor(nsub, part, texel) ? 1 : 0)));
+-
+-      ivec4 epa = ep[sub * 2];
+-      ivec4 epb = ep[sub * 2 + 1];
+-
+-      vec4 res = vec4(0.0, 0.0, 0.0, 1.0);
+-      for (int c = 0; c < 3; c++) {
+-         int v = bc_interpolate(epa[c], epb[c], index, nib);
+-         if (is_signed)
+-            v = v < 0 ? int(uint(-v * 31 / 32) | 0x8000u) : (v * 31 / 32);
+-         else
+-            v = v * 31 / 64;
+-         res[c] = unpackHalf2x16(uint(v) & 0xffffu).x;
+-      }
+-      out_texels[texel] = res;
+-   }
+-}
+-#endif
+-
+-/* ------------------------------------------------------------------- main */
+-
+-#if defined(BC_OUT_ASTC)
+-uvec4 bc_astc_encode(vec4 texels[16], int format, uint source)
+-{
+-   uint pixels[64];
+-   for (int i = 0; i < 16; i++) {
+-      uvec4 rgba = uvec4(round(clamp(texels[i], 0.0, 1.0) * 255.0));
+-      for (int c = 0; c < 4; c++) pixels[4 * i + c] = rgba[c];
+-   }
+-   uint channels = format == BC_FMT_BC4_UNORM ? 1u : format == BC_FMT_BC5_UNORM ? 2u : 4u;
+-   AstcBlock block;
+-   if (format == BC_FMT_BC7) block = astc_encode_bc7(pixels, source);
+-   else block = astc_encode_ldr(pixels, channels);
+-   return uvec4(block.word[0], block.word[1], block.word[2], block.word[3]);
+-}
+-#endif
+-
+-void main()
+-{
+-   int format = bc_specialized_format < 0 ? pc.format : bc_specialized_format;
+-   /* One invocation per 4x4 block; radv_meta_bc_decode.c sizes the dispatch in blocks.
+-    * Skip out-of-range invocations: a zero block has no BC7 mode bit and would read the mode
+-    * tables out of bounds, corrupting other lanes. */
+-   ivec2 nblocks = ivec2((pc.extent_x + 3) >> 2, (pc.extent_y + 3) >> 2);
+-   if (gl_GlobalInvocationID.x >= uint(nblocks.x) || gl_GlobalInvocationID.y >= uint(nblocks.y))
+-      return;
+-
+-   int bx = int(gl_GlobalInvocationID.x);
+-   int by = int(gl_GlobalInvocationID.y);
+-   int layer = int(gl_GlobalInvocationID.z);
+-
+-   /* Top-left texel of this block. pc.offset is block-aligned, so >>2 gives the block index. */
+-   ivec3 c0 = ivec3(pc.offset.x + bx * 4, pc.offset.y + by * 4, pc.offset.z + layer);
+-   uvec4 blk = texelFetch(s_blocks, ivec3(c0.x >> 2, c0.y >> 2, c0.z), 0);
+-
+-   /* [BCCONTENT]: sample 64 source blocks per dispatch for the content-repeat census.
+-    * Unsynchronised reads can show false distinct keys, never false matches. */
+-   if (bc_statistics && pc.hash_slot >= 0) {
+-      const int total = nblocks.x * nblocks.y;
+-      const int idx = by * nblocks.x + bx;
+-      const int stride = max(1, total / 64);
+-      if (idx % stride == 0) {
+-         const int k = idx / stride;
+-         if (k < 64) {
+-            uint h = blk.x * 0x9e3779b9u;
+-            h ^= blk.y * 0x85ebca6bu;
+-            h ^= blk.z * 0xc2b2ae35u;
+-            h ^= blk.w * 0x27d4eb2fu;
+-            h ^= uint(idx) * 0x165667b1u;
+-            h ^= h >> 15;
+-            hist.bucket[BC_HASH_BASE + uint(pc.hash_slot) * 64u + uint(k)] = h;
+-         }
+-      }
+-   }
+-
+-   if (bc_statistics && ((bx | by) & 7) == 0) {
+-      if (format == BC_FMT_BC4_UNORM || format == BC_FMT_BC4_SNORM) {
+-         bc_record_spread(blk, 0, int(bc_bits(blk, 0, 8)), int(bc_bits(blk, 8, 8)));
+-      } else if (format == BC_FMT_BC5_UNORM || format == BC_FMT_BC5_SNORM) {
+-         int r0 = int(bc_bits(blk, 0, 8)), r1 = int(bc_bits(blk, 8, 8));
+-         int g0 = int(bc_bits(blk, 64, 8)), g1 = int(bc_bits(blk, 72, 8));
+-         bc_record_spread(blk, 0, r0, r1);
+-         bc_record_spread(blk, 64, g0, g1);
+-         bc_record_rg(r0, r1, g0, g1);
+-      } else if (format == BC_FMT_BC7) {
+-         bc_record_bc7(blk);
+-      }
+-   }
+-
+-   vec4 texels[16];
+-   float red[16], green[16];
+-   switch (format) {
+-#if defined(BC_OUT_SNORM8) || defined(BC_OUT_UNORM8) || defined(BC_OUT_ASTC)
+-   case BC_FMT_BC4_UNORM:
+-      bc_rgtc_block(blk, 0, false, red);
+-      for (int t = 0; t < 16; t++) texels[t] = vec4(red[t], 0.0, 0.0, 1.0);
+-      break;
+-   case BC_FMT_BC4_SNORM:
+-      bc_rgtc_block(blk, 0, true, red);
+-      for (int t = 0; t < 16; t++) texels[t] = vec4(red[t], 0.0, 0.0, 1.0);
+-      break;
+-   case BC_FMT_BC5_UNORM:
+-      bc_rgtc_block(blk, 0, false, red);
+-      bc_rgtc_block(blk, 64, false, green);
+-      for (int t = 0; t < 16; t++) texels[t] = vec4(red[t], green[t], 0.0, 1.0);
+-      break;
+-   case BC_FMT_BC5_SNORM:
+-      bc_rgtc_block(blk, 0, true, red);
+-      bc_rgtc_block(blk, 64, true, green);
+-      for (int t = 0; t < 16; t++) texels[t] = vec4(red[t], green[t], 0.0, 1.0);
+-      break;
+-#endif
+-#if defined(BC_OUT_F16)
+-   case BC_FMT_BC6H_UF16:
+-      bc6h_decode_block(blk, false, texels);
+-      break;
+-   case BC_FMT_BC6H_SF16:
+-      bc6h_decode_block(blk, true, texels);
+-      break;
+-#endif
+-   default: /* BC_FMT_BC7 */
+-/* Every variant that consumes decoded BC7 texels must be listed here: the #else writes opaque
+- * black instead of failing. See also bc_store_format() in radv_meta_bc_decode.c. */
+-#if defined(BC_OUT_UNORM8) || defined(BC_OUT_ASTC)
+-      bc7_decode_block(blk, texels);
+-#else
+-      for (int t = 0; t < 16; t++) texels[t] = vec4(0.0, 0.0, 0.0, 1.0);
+-#endif
+-      break;
+-   }
+-
+-#if defined(BC_OUT_ASTC)
+-   int valid_x = min(4, pc.extent_x - bx * 4);
+-   int valid_y = min(4, pc.extent_y - by * 4);
+-   for (int t = 0; t < 16; t++)
+-      texels[t] = texels[min(t & 3, valid_x - 1) + 4 * min(t >> 2, valid_y - 1)];
+-   imageStore(o_img, ivec3(c0.x >> 2, c0.y >> 2, c0.z), bc_astc_encode(texels, format, blk.x));
+-#else
+-   /* Bounds-check every texel: the image extent need not be a multiple of 4, so the last block in
+-    * a row or column is partially outside it. */
+-   for (int t = 0; t < 16; t++) {
+-      int lx = t & 3, ly = t >> 2;
+-      if (bx * 4 + lx >= pc.extent_x || by * 4 + ly >= pc.extent_y)
+-         continue;
+-      imageStore(o_img, ivec3(c0.x + lx, c0.y + ly, c0.z), texels[t]);
+-   }
+-#endif
+-}
+diff --git a/src/compiler/meson.build b/src/compiler/meson.build
+index 67895c7..dacd7e8 100644
+--- a/src/compiler/meson.build
++++ b/src/compiler/meson.build
+@@ -1,4 +1,4 @@
+-# Copyright © 2017 Intel Corporation
++# Copyright Â© 2017 Intel Corporation
+ # SPDX-License-Identifier: MIT
+ 
+ inc_compiler = include_directories('.')
+@@ -25,7 +25,6 @@ builtin_types_c = custom_target(
+ float64_glsl_file = files('glsl/float64.glsl')
+ 
+ astc_decoder_glsl_file = files('glsl/astc_decoder.glsl')
+-bc_decoder_glsl_file = files('glsl/bc_decoder.glsl')
+ float32_glsl_file = files('glsl/float32.glsl')
+ 
+ files_libcompiler = files(

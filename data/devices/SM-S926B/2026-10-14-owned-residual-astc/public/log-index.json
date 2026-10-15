@@ -1,0 +1,52 @@
+{
+  "original_local_logs": [
+    {
+      "path": "bc4-owned.log",
+      "sha256": "be4bb75e83eacf0dd5ecf2f0575d32b592866b30ea38465a17bb925fcb1635cb",
+      "bytes": 1439,
+      "content_published": false
+    },
+    {
+      "path": "bc4-parent.log",
+      "sha256": "f3b23b9f7e158cab665676ff3020be1b5ae787b2334c28695de9a8782606e267",
+      "bytes": 1593,
+      "content_published": false
+    },
+    {
+      "path": "bc5-owned.log",
+      "sha256": "3b817c214c7bed5c085a291d8dcdc28be95f5afad178fa81ba2afadeeb38fb64",
+      "bytes": 1445,
+      "content_published": false
+    },
+    {
+      "path": "bc5-parent.log",
+      "sha256": "cd34a69ed05a27c87ac306d24c3da9cf40349b7dd26f0dd13431f230bf6da711",
+      "bytes": 1599,
+      "content_published": false
+    },
+    {
+      "path": "bc7-owned.log",
+      "sha256": "a232b11850b6bd31c9114297a5ad74d26e86ba01cb134db76eee09f56a5c3be6",
+      "bytes": 1518,
+      "content_published": false
+    },
+    {
+      "path": "bc7-parent.log",
+      "sha256": "d21d19fb05409224d73c291148272cbad71f129084c78a2174379e224f488856",
+      "bytes": 1672,
+      "content_published": false
+    },
+    {
+      "path": "bc7s-owned.log",
+      "sha256": "e356e97b4090daddd8ef092db71a5c92278f68f9779d699367b78b1e205582ab",
+      "bytes": 1520,
+      "content_published": false
+    },
+    {
+      "path": "bc7s-parent.log",
+      "sha256": "fc7c59622bc55cbea0db9f89826a11e8bd9947b97753f4b943ed8fd90342a39e",
+      "bytes": 1674,
+      "content_published": false
+    }
+  ]
+}

@@ -1,0 +1,255 @@
+diff --git a/src/amd/vulkan/radv_android.c b/src/amd/vulkan/radv_android.c
+index 0e52442..428755f 100644
+--- a/src/amd/vulkan/radv_android.c
++++ b/src/amd/vulkan/radv_android.c
+@@ -26,44 +26,24 @@
+ #include "vk_util.h"
+ #include "vk_xclipse_adpf.h"
+ #include "quasar_diagnostics.h"
++#include "quasar_android_layout.h"
++#include <sys/stat.h>
+ 
+ #define RADV_ANDROID_MAX_PLANES 4
+ 
+ #if DETECT_OS_ANDROID
+ 
+ static uint64_t
+-radv_anb_derive_stride_bytes(const native_handle_t *hnd, const VkImageCreateInfo *base_info,
+-                             int dma_buf, uint32_t bpe)
++radv_anb_derive_stride_bytes(const native_handle_t *handle, const VkImageCreateInfo *image,
++                           int dma_buf, uint32_t bytes_per_pixel)
+ {
+-   const int *ints = &hnd->data[hnd->numFds];
+-   const uint32_t w = base_info->extent.width, h = base_info->extent.height;
+-   const off_t bo_size = lseek(dma_buf, 0, SEEK_END);
+-
+-   if (bo_size <= 0 || !bpe)
++   struct stat allocation;
++   if (!handle || handle->numFds < 0 || handle->numInts < 0 ||
++       fstat(dma_buf, &allocation) || allocation.st_size <= 0)
+       return 0;
+-
+-   for (int i = 0; i + 1 < hnd->numInts; i++) {
+-      if ((uint32_t)ints[i] != w || (uint32_t)ints[i + 1] != h)
+-         continue;
+-
+-      for (int j = i + 2; j < i + 10 && j + 1 < hnd->numInts; j++) {
+-         const int64_t stride = ints[j], vstride = ints[j + 1];
+-         if (stride < (int64_t)w || vstride < (int64_t)h)
+-            continue;
+-
+-         const int64_t total = stride * vstride * (int64_t)bpe;
+-         if (total > (int64_t)bo_size)
+-            continue;
+-
+-         bool corroborated = false;
+-         for (int k = 0; k < hnd->numInts && !corroborated; k++)
+-            corroborated = (int64_t)ints[k] == total;
+-         if (corroborated)
+-            return (uint64_t)stride * bpe;
+-      }
+-   }
+-
+-   return 0;
++   return quasar_android_infer_stride(handle->data, (size_t)handle->numFds + (size_t)handle->numInts,
++                                      handle->numFds, allocation.st_size, image->extent.width,
++                                      image->extent.height, bytes_per_pixel);
+ }
+ 
+ VkResult
+diff --git a/src/util/meson.build b/src/util/meson.build
+index 744866f..7add869 100644
+--- a/src/util/meson.build
++++ b/src/util/meson.build
+@@ -370,6 +370,8 @@ libmesa_util_simd = static_library(
+ )
+ libmesa_util_links += libmesa_util_simd
+ 
++files_mesa_util += files(get_option('quasar-source-dir') / 'src/quasar_android_layout.c')
++
+ _libmesa_util = static_library(
+   'mesa_util',
+   [files_mesa_util, files_debug_stack, format_srgb],
+diff --git a/src/util/u_gralloc/u_gralloc_fallback.c b/src/util/u_gralloc/u_gralloc_fallback.c
+index b8689d6..baba6ad 100644
+--- a/src/util/u_gralloc/u_gralloc_fallback.c
++++ b/src/util/u_gralloc/u_gralloc_fallback.c
+@@ -6,6 +6,7 @@
+  */
+ 
+ #include "u_gralloc_internal.h"
++#include "quasar_android_layout.h"
+ 
+ #include <hardware/gralloc.h>
+ 
+@@ -16,7 +17,6 @@
+ 
+ #include <dlfcn.h>
+ #include <errno.h>
+-#include <inttypes.h>
+ #include <string.h>
+ #include <sys/stat.h>
+ 
+@@ -29,7 +29,7 @@ struct fallback_gralloc {
+ static unsigned
+ get_native_buffer_fds(const native_handle_t *handle, int fds[3])
+ {
+-   if (!handle)
++   if (!handle || handle->numFds < 0 || handle->numFds > 3)
+       return 0;
+ 
+    /*
+@@ -44,119 +44,39 @@ get_native_buffer_fds(const native_handle_t *handle, int fds[3])
+ }
+ 
+ #ifdef HAS_SAMSUNG_GRALLOC
+-/* Samsung Exynos gralloc private handle (Xclipse devices), measured on SM-S908B. Indices are into
+- * native_handle_t::data[]: the struct has a fixed fd array, so numFds does not shift them. 64-bit fields are stored as low/high int pairs.
+- */
+-#define SEC_GRALLOC_MAGIC    0x59700795
+-#define SEC_HND_MAGIC        5
+-#define SEC_HND_WIDTH        30
+-#define SEC_HND_HEIGHT       31
+-#define SEC_HND_STRIDE       35 /* pixels */
+-#define SEC_HND_ALLOC_FORMAT 37 /* HAL format actually allocated */
+-#define SEC_HND_NUM_PLANES   39
+-#define SEC_HND_PLANE0       41 /* per plane: size, offset, byte stride, alloc width, alloc height */
+-#define SEC_HND_PLANE_INTS   10
+-
+-static uint64_t
+-sec_hnd_u64(const native_handle_t *handle, int idx)
+-{
+-   return (uint64_t)(uint32_t)handle->data[idx] |
+-          ((uint64_t)(uint32_t)handle->data[idx + 1] << 32);
+-}
+-
+-/* Returns -ENOENT when the handle is not a Samsung gralloc handle. */
+ static int
+-samsung_gralloc_get_buffer_info(struct u_gralloc_buffer_handle *hnd,
+-                                struct u_gralloc_buffer_basic_info *out)
++quasar_gralloc_buffer_layout(struct u_gralloc_buffer_handle *buffer,
++                            struct u_gralloc_buffer_basic_info *info)
+ {
+-   const native_handle_t *handle = hnd->handle;
+-
+-   if (handle->numFds + handle->numInts < SEC_HND_PLANE0 + SEC_HND_PLANE_INTS ||
+-       (uint32_t)handle->data[SEC_HND_MAGIC] != SEC_GRALLOC_MAGIC)
+-      return -ENOENT;
+-
+-   const int format = handle->data[SEC_HND_ALLOC_FORMAT];
+-   const int num_planes = handle->data[SEC_HND_NUM_PLANES];
+-   if (format == 0x36 && num_planes == 2) {
+-      if (handle->numFds + handle->numInts < SEC_HND_PLANE0 + 2 * SEC_HND_PLANE_INTS ||
+-          handle->numFds < 1)
+-         return -EINVAL;
+-      const uint64_t width = (uint32_t)handle->data[SEC_HND_WIDTH];
+-      const uint64_t height = (uint32_t)handle->data[SEC_HND_HEIGHT];
+-      struct stat stat_buf;
+-      if (!width || !height || (width & 1) || (height & 1) || fstat(handle->data[0], &stat_buf) ||
+-          stat_buf.st_size <= 0)
+-         return -EINVAL;
+-      memset(out, 0, sizeof(*out));
+-      for (unsigned plane = 0; plane < 2; ++plane) {
+-         const unsigned base = SEC_HND_PLANE0 + plane * SEC_HND_PLANE_INTS;
+-         const uint64_t size = sec_hnd_u64(handle, base);
+-         const uint64_t offset = sec_hnd_u64(handle, base + 2);
+-         const uint64_t stride = sec_hnd_u64(handle, base + 4);
+-         const uint64_t rows = plane ? height / 2 : height;
+-         if (stride < width * 2 || stride > INT32_MAX || (stride & 1) || offset > INT32_MAX ||
+-             size < stride * rows || offset > (uint64_t)stat_buf.st_size ||
+-             size > (uint64_t)stat_buf.st_size - offset)
+-            return -EINVAL;
+-         out->fds[plane] = handle->data[0];
+-         out->offsets[plane] = offset;
+-         out->strides[plane] = stride;
+-      }
+-      const uint64_t plane0_end = sec_hnd_u64(handle, SEC_HND_PLANE0 + 2) +
+-                                  sec_hnd_u64(handle, SEC_HND_PLANE0);
+-      if (out->offsets[1] < plane0_end)
+-         return -EINVAL;
+-      out->drm_fourcc = DRM_FORMAT_P010;
+-      out->modifier = DRM_FORMAT_MOD_LINEAR;
+-      out->num_planes = 2;
+-      return 0;
+-   }
+-   if (num_planes != 1 || is_hal_format_yuv(format)) {
+-      mesa_loge("Samsung gralloc: unsupported format 0x%x (%d planes)", format, num_planes);
++   const native_handle_t *handle = buffer->handle;
++   if (!handle || handle->numFds < 0 || handle->numInts < 0)
+       return -EINVAL;
+-   }
+-
+-   const int drm_fourcc = get_fourcc_from_hal_format(format);
+-   if (drm_fourcc == -1)
++   size_t count = (size_t)handle->numFds + (size_t)handle->numInts;
++   struct stat allocation;
++   uint64_t bytes = handle->numFds > 0 && !fstat(handle->data[0], &allocation) && allocation.st_size > 0 ?
++      allocation.st_size : 0;
++   struct quasar_android_layout layout;
++   int result = quasar_android_parse_samsung(handle->data, count, handle->numFds, bytes,
++                                             get_hal_format_bpp(buffer->hal_format), &layout);
++   if (result)
++      return result;
++   if (layout.hal_format != 0x36 && is_hal_format_yuv(layout.hal_format))
+       return -EINVAL;
+-
+-   const uint64_t width = (uint32_t)handle->data[SEC_HND_WIDTH];
+-   const uint64_t height = (uint32_t)handle->data[SEC_HND_HEIGHT];
+-   const uint64_t pixel_stride = (uint32_t)handle->data[SEC_HND_STRIDE];
+-   const uint64_t plane_size = sec_hnd_u64(handle, SEC_HND_PLANE0);
+-   const uint64_t offset = sec_hnd_u64(handle, SEC_HND_PLANE0 + 2);
+-   const uint64_t alloc_w = sec_hnd_u64(handle, SEC_HND_PLANE0 + 6);
+-   const uint64_t alloc_h = sec_hnd_u64(handle, SEC_HND_PLANE0 + 8);
+-   uint64_t stride = sec_hnd_u64(handle, SEC_HND_PLANE0 + 4);
+-
+-   /* gralloc leaves the byte stride at 0 for some buffers (e.g. scanout): derive it from the
+-    * pixel stride and the bytes per pixel. */
+-   if (stride == 0) {
+-      uint64_t bpp = get_hal_format_bpp(format);
+-      if (!bpp && alloc_w && alloc_h && plane_size % (alloc_w * alloc_h) == 0)
+-         bpp = plane_size / (alloc_w * alloc_h);
+-      stride = pixel_stride * bpp;
+-   }
+-
+-   /* Reject a layout that does not fit, so an unexpected handle revision fails cleanly. */
+-   if (!width || pixel_stride < width || stride == 0 || stride > INT32_MAX ||
+-       offset > INT32_MAX || plane_size < stride * height) {
+-      mesa_loge("Samsung gralloc: inconsistent handle (format 0x%x, %" PRIu64 "x%" PRIu64
+-                ", stride %" PRIu64 ", plane size %" PRIu64 ")",
+-                format, width, height, stride, plane_size);
++   int format = layout.hal_format == 0x36 ? DRM_FORMAT_P010 : get_fourcc_from_hal_format(layout.hal_format);
++   if (format == -1)
+       return -EINVAL;
++   memset(info, 0, sizeof(*info));
++   info->drm_fourcc = format;
++   info->modifier = DRM_FORMAT_MOD_LINEAR;
++   info->num_planes = layout.plane_count;
++   for (unsigned p = 0; p < layout.plane_count; p++) {
++      info->fds[p] = handle->data[0];
++      info->offsets[p] = layout.planes[p].offset;
++      info->strides[p] = layout.planes[p].stride;
+    }
+-
+-   out->drm_fourcc = drm_fourcc;
+-   out->modifier = DRM_FORMAT_MOD_LINEAR;
+-   out->num_planes = 1;
+-   out->fds[0] = handle->data[0];
+-   out->offsets[0] = offset;
+-   out->strides[0] = stride;
+-
+    return 0;
+ }
+-#endif /* HAS_SAMSUNG_GRALLOC */
++#endif
+ 
+ static int
+ fallback_gralloc_get_yuv_info(struct u_gralloc *gralloc,
+@@ -227,7 +147,7 @@ fallback_gralloc_get_buffer_info(struct u_gralloc *gralloc,
+       return -EINVAL;
+ 
+ #ifdef HAS_SAMSUNG_GRALLOC
+-   int sec_ret = samsung_gralloc_get_buffer_info(hnd, out);
++   int sec_ret = quasar_gralloc_buffer_layout(hnd, out);
+    if (sec_ret != -ENOENT)
+       return sec_ret;
+ #endif

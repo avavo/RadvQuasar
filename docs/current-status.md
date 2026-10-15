@@ -1,6 +1,18 @@
 # Estado vigente — 14/10/2026
 
-Entrega atual: [Quasar v0.2.7 Paridade](../packages/quasar940-adrenotools/quasar4-parity-20261014/README.md).
+Plano registrado para a próxima sessão, 15/10: [faltantes do Jim, BCn pela lógica dele, fonte Mesa no repositório e atualização da base](plans/2026-10-15-jim-bcn-mesa.md). A implementação desse plano ainda não começou.
+
+Versão local atual: [v0.3.1 — revisão dos resíduos](../packages/quasar940-adrenotools/quasar4-owned-residual-20261014/README.md). A [auditoria corrigida](../reports/audits/jimvulkan-residual-review-20261014/README.md) registra 206 linhas coincidentes, incluindo código executável de compatibilidade; não afirma “zero Jim”. Novas políticas e testes MSAA foram acrescentados. Seleção do driver no launcher não alterada.
+
+As entradas abaixo preservam o histórico anterior.
+
+O ZIP v0.3.1 foi enviado ao Download do SM-S926B em 14/10 às 21:23 (Brasília), com hash conferido após a transferência. [Registro e hashes](history/quasar-v031-delivery-20261014.md). A importação/seleção no launcher não foi executada por essa entrega.
+
+Histórico: [Quasar v0.3.0 — substituições auditadas](../packages/quasar940-adrenotools/quasar4-owned-20261014/README.md). A [revisão dos 66 arquivos](../reports/audits/jimvulkan-replacement-20261014/README.md) registra 47 substituições e 19 preservações de upstream, hardware ou interfaces. Permanecem 271 linhas coincidentes, sem reivindicação de autoria exclusiva. A biblioteca passou em 20 cenários raster, 26 BC, 15 controles e quatro pares ASTC no SM-S926B; contadores de falha estáveis. Jogos, CTS, scanout físico e ganho de desempenho não certificados. Driver selecionado no launcher não alterado.
+
+Os dados abaixo preservam a entrega Paridade anterior e seu escopo histórico.
+
+Entrega anterior no telefone: [Quasar v0.2.7 Paridade](../packages/quasar940-adrenotools/quasar4-parity-20261014/README.md).
 Fonte: [perfil Paridade](../quasar/radv-integration/magellan-quasar4-parity/README.md),
 23 patches e 154 fontes alterados sobre Mesa `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`.
 O pacote foi copiado para Download e conferido pelo hash. Não foi selecionado

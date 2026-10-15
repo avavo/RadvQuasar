@@ -1,5 +1,13 @@
 # Build Quasar — Android arm64
 
+O perfil atual [Quasar 4 — revisão dos resíduos](radv-integration/magellan-quasar4-own-residual/README.md) usa `prepare-quasar4-own-residual.py`, `build-quasar4-own-residual.ps1` e `verify-owned-residual.py`: 36 patches e 65 inputs externos. A revisão corrige a separação entre ABI/dados e código executável de compatibilidade. Os perfis abaixo permanecem como histórico, com seus inputs externos arquivados nos respectivos pacotes de fonte/evidências.
+
+O perfil histórico [Quasar 4 — substituições auditadas](radv-integration/magellan-quasar4-own-closure/README.md) usa `prepare-quasar4-own-closure.py` e `build-quasar4-own-closure.ps1`: 35 patches e 64 inputs externos. `verify-owned-closure.py` confere fonte, binário e evidência nativa. A revisão dos 66 arquivos inclui decisões explícitas de preservação de upstream/ABI/hardware; não implica 66 arquivos inteiros reescritos. O diretório Quasar acompanha o checkout Mesa na reprodução.
+
+O perfil [Quasar 4 — diagnósticos próprios](radv-integration/magellan-quasar4-own-diag/README.md) usa `prepare-quasar4-own-diag.py` e `build-quasar4-own-diag.ps1`. Substitui seis módulos antigos por `src/quasar_diagnostics.c` e `include/quasar_diagnostics.h`, com 25 patches e 41 inputs externos fixados. Build, host e controles nativos passaram para o hash registrado. `test-quasar-diagnostics.py` exercita a implementação real; `package-quasar4-own-diag.py` exige evidência do aparelho. O diretório Quasar precisa acompanhar o fonte Mesa na reprodução.
+
+O [Quasar 4 Minimal](radv-integration/magellan-quasar4-minimal/README.md) reproduz a limpeza de código com `prepare-quasar4-minimal.py` e `build-quasar4-minimal.ps1`. Build, replay, testes host e controles nativos no SM-S926B passaram para o hash registrado; jogos e CTS não foram testados. É uma série própria de 24 patches, com ABI de cache distinta. O pacote com GPU validada é gerado por `package-quasar4-minimal.py --device-evidence DIRETORIO`, que exige os registros e readbacks correspondentes. Os comandos abaixo continuam reproduzindo as entregas anteriores.
+
 Para a entrega de paridade de 14/10, usar [Quasar 4 Paridade](radv-integration/magellan-quasar4-parity/README.md):
 `build-quasar4-parity.ps1`, `prepare-quasar4-parity.py` e
 `verify-mesa-series.py --profile quasar4-parity`. Esse perfil inclui as extensões,

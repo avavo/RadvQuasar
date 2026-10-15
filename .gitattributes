@@ -22,6 +22,16 @@ packages/quasar940-adrenotools/quasar4-*/**/*.json -text whitespace=cr-at-eol
 data/devices/**/public/** -text whitespace=cr-at-eol
 quasar/third_party/powervr-pvrtc/LICENSE.md -whitespace
 
+# This external build input is pinned by its original raw-byte digest.
+quasar/include/quasar_memory_layout.h -text whitespace=cr-at-eol
+# Public audit derivatives record raw-byte hashes of each published file.
+reports/audits/**/public/** -text whitespace=cr-at-eol
+reports/audits/jimvulkan-11-commits-20261014/commits/*.json -text whitespace=cr-at-eol
+reports/audits/jimvulkan-11-commits-20261014/commits-index.json -text whitespace=cr-at-eol
+reports/audits/jimvulkan-11-commits-20261014/comparison.json -text whitespace=cr-at-eol
+reports/audits/jimvulkan-11-commits-20261014/commits/*.diff -whitespace
+reports/audits/jimvulkan-11-commits-20261014/generated-registry-0b22e72.diff -whitespace
+
 # Binary artifacts that may appear locally (all git-ignored, listed for safety).
 *.so binary
 *.ko binary

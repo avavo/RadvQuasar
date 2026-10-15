@@ -1,6 +1,12 @@
 # Pacotes Quasar adrenotools
 
-Entrega atual: [Quasar v0.2.7 Paridade](quasar4-parity-20261014/README.md), 14/10/2026. ZIP no Download com hash conferido; seleção não alterada. [Perfil e limites](../../quasar/radv-integration/magellan-quasar4-parity/README.md).
+Versão local atual: [v0.3.1 — revisão dos resíduos](quasar4-owned-residual-20261014/README.md). A [auditoria corrigida](../../reports/audits/jimvulkan-residual-review-20261014/README.md) registra 206 linhas coincidentes, incluindo código executável de compatibilidade; não afirma “zero Jim”. Novas políticas e testes MSAA foram acrescentados. Seleção do driver no launcher não alterada.
+
+As entradas abaixo preservam o histórico anterior.
+
+Histórico: [Quasar v0.3.0 — substituições auditadas](quasar4-owned-20261014/README.md), com revisão dos 66 arquivos e testes nativos no SM-S926B. Pacote no PC; seleção no launcher não alterada. [Auditoria e trechos preservados](../../reports/audits/jimvulkan-replacement-20261014/README.md).
+
+Entrega anterior no telefone: [Quasar v0.2.7 Paridade](quasar4-parity-20261014/README.md), 14/10/2026. ZIP no Download com hash conferido; seleção não alterada. [Perfil e limites](../../quasar/radv-integration/magellan-quasar4-parity/README.md).
 
 
 **Histórico: [perf-restored](perf-restored/README.md)**: 0001–0029 + 0033–0039,
