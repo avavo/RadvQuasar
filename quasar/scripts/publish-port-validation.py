@@ -10,6 +10,7 @@ p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('--private', type=Path, required=True)
 p.add_argument('--output', type=Path, required=True)
 p.add_argument('--baseline-scenes', type=Path, required=True)
+p.add_argument('--baseline-version', default='v0.4.2')
 a = p.parse_args()
 root = Path(__file__).resolve().parents[2]
 work, output = a.private, a.output
@@ -51,7 +52,7 @@ for raw in summary['records']:
     row.update(name=name, source_record_sha256=sha(path.read_bytes()), source_log_sha256=sha(log.read_bytes()), fault_counters_stable=True)
     rows.append(row)
 write('seeded-regression.json', {'status': 'PASS', 'candidate_driver_sha256': driver, 'baseline_driver_sha256': baseline,
-    'baseline_version': 'v0.4.2', 'cases': len(rows), 'cases_per_driver': manifest['cases_per_driver'],
+    'baseline_version': a.baseline_version, 'cases': len(rows), 'cases_per_driver': manifest['cases_per_driver'],
     'manifest': manifest, 'records': rows, 'game_tested': False, 'thresholds_relaxed': False,
     'source_manifest_sha256': sha((work / 'seeded-final/manifest.json').read_bytes()),
     'source_summary_sha256': sha((work / 'seeded-final/summary.json').read_bytes())})
@@ -73,12 +74,12 @@ for raw in read(broad / 'summary.json')['records']:
             previous = a.baseline_scenes / raw['label'] / name
             left, right = previous.read_bytes(), current.read_bytes()
             if left != right:
-                raise RuntimeError('Scene differs from v0.4.2: ' + raw['family'] + '/' + name)
+                raise RuntimeError('Scene differs from ' + a.baseline_version + ': ' + raw['family'] + '/' + name)
             files.append({'name': name, 'bytes': len(right), 'baseline_sha256': sha(left), 'candidate_sha256': sha(right)})
         if not files: raise RuntimeError('Scene readback missing')
         scene_pairs.append({'scene': raw['family'], 'status': 'PAIRED_EQUAL', 'files': files})
 write('broader-native-regression.json', {'candidate_driver_sha256': driver, 'baseline_driver_sha256': baseline,
-    'baseline_version': 'v0.4.2', 'cases': len(records), 'classifications': dict(Counter(row['status'] for row in records)),
+    'baseline_version': a.baseline_version, 'cases': len(records), 'classifications': dict(Counter(row['status'] for row in records)),
     'records': records, 'paired_scenes': scene_pairs, 'game_tested': False, 'cts_tested': False,
     'physical_scanout_tested': False, 'ray_tracing_execution_tested': False})
 
@@ -103,7 +104,7 @@ audit = read(audit_path)
 write('source-comparison-audit.json', {k: v for k, v in audit.items() if k != 'files'} | {
     'files': [{'file': row['file'], 'matched_lines': row['matched_lines']} for row in audit['files']],
     'source_record_sha256': sha(audit_path.read_bytes())})
-write('baseline.json', {'version': 'v0.4.2', 'driver_sha256': baseline,
-    'source': 'Published and previously delivered v0.4.2 library, verified again before staging'})
+write('baseline.json', {'version': a.baseline_version, 'driver_sha256': baseline,
+    'source': 'Published and previously delivered ' + a.baseline_version + ' library, verified again before staging'})
 print(json.dumps({'seeded_executions': len(rows), 'broader_cases': len(records),
                   'equal_raster_scenes': len(scene_pairs), 'context_matches': audit['total']}))

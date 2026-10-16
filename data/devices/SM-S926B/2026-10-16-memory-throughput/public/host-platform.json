@@ -1,0 +1,82 @@
+{
+  "status": "PASS",
+  "gpu_work_submitted": false,
+  "records": [
+    {
+      "name": "port-contract",
+      "status": "PASS",
+      "result": "PASS port_contract mappings=2401 address_ranges=120 layout_mutations=44",
+      "binary_sha256": "862bb07be9e1e417a0ba07b9c1835770c8b3e14655ee274221d5cce008d4696a"
+    },
+    {
+      "name": "gpu-policy",
+      "status": "PASS",
+      "result": "PASS gpu_policy configurations=256 attributes=20480 capability_bits=13824 nsa_boundaries=8 descriptor_guards=PASS format_targets=PASS\nPASS descriptor_lod field_combinations=131072",
+      "binary_sha256": "e25efd712fb658dbf06eccd28a9cc6bc40ecc699458860af67229cfe2a93bc30"
+    },
+    {
+      "name": "memory-layout",
+      "status": "PASS",
+      "result": "PASS memory_layout capacity_cases=496 missing_source_no_mutation=PASS source_preserved=PASS budget=PASS local_types_capacity=32 local_types_idempotent=PASS unrelated_heap_preserved=PASS",
+      "binary_sha256": "5470c096830b44be63e92a7e010292fda52b3f21c6ecb9d5db57252d2c2edbc1"
+    },
+    {
+      "name": "android-layout",
+      "status": "PASS",
+      "result": "PASS android_layout cases=13398 malformed_handles=10000 ambiguous_stride=rejected output_on_error=preserved",
+      "binary_sha256": "722a276ea9553d97880e921ac3e804fa57db7a61be96cb8fc80a6d27fd40b988"
+    },
+    {
+      "name": "sync-policy",
+      "status": "PASS",
+      "result": "PASS sync_policy cases=36 errno_fallback=PASS deadline_preserved=PASS failures_propagated=PASS profiling_clock_regression=PASS",
+      "binary_sha256": "a534e0ba017d37c3a9a07c9d90e83c8dc86b7bc4d9baa2d8fa29ac514227f6f1"
+    }
+  ],
+  "test_inputs_sha256": {
+    "quasar/include/quasar_android_layout.h": "95083845bb56a8ec7e444288cd805c4faf29f06d3dc304267828fad968f0cd93",
+    "quasar/include/quasar_bc_decode.h": "311c1509d47235277941cd0247ec8c88fddf4509717c42194689eaebd3a195a0",
+    "quasar/include/quasar_bc_encode.h": "ff615de72315e59d74e26b8033895bbfaf9b0cc896fc31d85a264ba9f310383f",
+    "quasar/include/quasar_bc_format.h": "f40535b5866c1dbd8a5c25a8e254605b98d174fe701669b2cd4d47cd6671d12e",
+    "quasar/include/quasar_bc_layout.h": "89ff2a303913f056470d1bafe8912d8ee8f30e29c504f008de5391c5672798dc",
+    "quasar/include/quasar_bc_tables.h": "afade5cb29e0dd0eb61e90cefd1429d67e9f1275634ceeb8320693ad10591106",
+    "quasar/include/quasar_bo_pool.h": "de5ae53d6c26c0ae05b2730efecc06e7900ed784dd3fa4ff35d24711ca53917a",
+    "quasar/include/quasar_cache_policy.h": "b4cdd1bce5f17e7fd5b9675496c85512802432240e62d20afe26d6374929a8aa",
+    "quasar/include/quasar_device_contract.h": "f296f527d456db5f91af85cea060155a236e52f1a8d785c85cf01343da0f1283",
+    "quasar/include/quasar_diagnostics.h": "3509c94c05f3cb31f450ace57c98e9e97ff8b031c8ac30f6925231a07d7b0fb8",
+    "quasar/include/quasar_gpu_policy.h": "ce3502b583788773e1db35fd234050c59e0cb77167d20b68ce500d063085e1f6",
+    "quasar/include/quasar_isa_policy.h": "caac8cebe0b3da843afc2bdf3ade01317d93f3d811ec13976e919f9e3ce841e5",
+    "quasar/include/quasar_memory_layout.h": "f017cda05e06d7e7b6ff3179e65d5901084e0719045f998ba16b7567526c088a",
+    "quasar/include/quasar_memory_pressure.h": "a26ed085ad1f5ee0c5cd702684b6a3743c5965729de05d308457fd67ab3d7eef",
+    "quasar/include/quasar_meta_bc.h": "42801a9556a336a771808af0fcfc62de3cca7984fbae550354a313c55d9aaf27",
+    "quasar/include/quasar_nir_raster.h": "f18fd209f10467c77b8e696ed5d028c6ce2b3d9a0bdf41f1e808784561d70716",
+    "quasar/include/quasar_options.h": "e1d1fc1a7fa0f592851450f072a7159f2897c4b47073ec35c4d2e5522a133d89",
+    "quasar/include/quasar_radv_platform.h": "66750e3a9a7e0143d0ce2ec9d3b88692a23a5c5130d99ce26589fa832e09d67c",
+    "quasar/include/quasar_register_map.h": "b16d0fe64d8c9c3f13c501d54749905bdd976a73db647b017cb29f1088e7c494",
+    "quasar/include/quasar_register_policy.h": "abcfe281fffc7ff4b0ca68a567a53acde77de125ba24d10fc0a8f534e29e9901",
+    "quasar/include/quasar_sync_policy.h": "b41673e3c96081c2e2ced496094f06dd8ea0af0b047d6b5d6f766f2a7ddd66cf",
+    "quasar/include/quasar_viewport_state.h": "ad48f0fa272966a670a5aaeab7dcb7d22a5520c3f53a3f982271cc10e49fc900",
+    "quasar/include/sgpu_backend.h": "2c26f6501513837c38cd952121d39d81f558151a9417d67f942d4a3dfcd0e816",
+    "quasar/include/sgpu_config.h": "afb63927c318d985867ee2be6a0c8351467374fbfab98e4cda10e069d6ce6530",
+    "quasar/include/sgpu_import_abi.h": "3725b10f94d7392646a1ec70724fd970752daf616ffbb348893c2f5ff9560927",
+    "quasar/include/sgpu_isa.h": "8544b726467933820ce109e5c0f6126a0a8a0f9b48bd5a466be9330fb5490837",
+    "quasar/include/sgpu_layout.h": "b9f51d258ea5ac946a678f903e2879389c6f0a153ed177fdcbc220b08410eab8",
+    "quasar/include/sgpu_memory.h": "d4cfb43c53f290163451d35b25d7e5ce29119d6ed94cc5509934920bead45a60",
+    "quasar/include/sgpu_nir.h": "acf07ecb8a8214211a2ef295d6a61d0f9ef9fa90e534d13a169caef25aabcfa9",
+    "quasar/include/sgpu_pipeline.h": "befe34b6406a2c3442ce4013957f582bd682af49ca58ae1fb4b0d7de5bd66d30",
+    "quasar/include/sgpu_program.h": "e7d234cf48154d495169dd1bda31b120e2bdb01f606d65ee9d93522cbc33452d",
+    "quasar/include/sgpu_shader.h": "82c1ac127a6cbadea6ffa52cb03c362efee0653ab46beba4c3a3381857430243",
+    "quasar/include/sgpu_submit.h": "9cef5b2c87d911afda48a9a236e121f4402299d5f0f164d85002a741a4c43115",
+    "quasar/include/sgpu_submit_multi.h": "260bc696ee3f0ee1f7fb91be25bef5068723e3b95f1739add2b99ba5c34020d8",
+    "quasar/include/sgpu_xir.h": "7a30a4bd0618407675e53b09eac04239645df2b7ca5302b0b1b0e6e1d1cb652d",
+    "quasar/include/sgpu_xir_prog.h": "0c2bdc4637036c77a8858b2e1d2c05bbf4e03355bb11ecb4c7a9168c32bde5da",
+    "quasar/include/xclipse_profile.h": "181d82d3fb67f92049f92f291a4ad78c045d6fdf82a2664f424ada4350acd1b3",
+    "quasar/tests/port-contract-host.c": "a0e50803a38fd09d9052433b559da501b945d4e644f5ad6f8fe915c9fbf5792f",
+    "quasar/tests/gpu-policy-host.c": "79836cadd466ef2ce8d001ee8daca257c4a611620e70f3805bee0ea12b2869a3",
+    "quasar/tests/memory-layout-host.c": "e0f577c400e85b18dc153fae5a96ae433aca6c20b0481fe11b13ba30ec35adb6",
+    "quasar/tests/android-layout.c": "1a03513579176be156fc9210aaf7820eabf46ca6c0d45596f64bbd87df8c8dd6",
+    "quasar/src/quasar_android_layout.c": "ddeda2a4ba637dfc6f8dd9c883b89a7bf9303c52de53eb3812d75f533632d998",
+    "quasar/tests/sync-policy-host.c": "64eb5858e09f3acaad9a45ee0240359cedb602bba8111bd74acf3909de634e78",
+    "quasar/src/quasar_sync_policy.c": "6e14644931cadc91afed1ac8141c1bc6e3384075f788b0f93455d389d546bc95"
+  }
+}

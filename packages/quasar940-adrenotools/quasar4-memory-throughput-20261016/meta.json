@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar-v0.4.4-memory-throughput",
+  "description": "Samsung Xclipse 940. Vendored Mesa 26.3.0-devel, base 3c51dc0c, cache ABI v12. Exact BC4/BC5 upload parallelism, physical-memory allocation policy, shared memory-budget snapshots, bounded BO-pool reclamation and command-buffer upload-resource release. BC6H/BC7 and fragment subgroup policy retain v0.4.3 implementations after performance experiments were rejected. Exact BCn storage is the default; lossy BC3/EAC experiments remain disabled. 1116 seeded executions, 151 native controls and 40 material pairs pass; 52 raster readbacks match v0.4.3. Native performance and memory controls do not certify game FPS or RE2 on 8 GB. Required notices and historical provenance are preserved. Games, full CTS and physical scanout are not certified.\n\nPVRTC1 decoder/reference attribution:\nThe MIT License (MIT)\nCopyright (c) Imagination Technologies Ltd.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n\n\n",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.4.4-memory-throughput-20261016",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

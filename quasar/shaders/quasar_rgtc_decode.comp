@@ -61,12 +61,13 @@ float channel_value(uvec2 data, uint pixel)
 
 void main()
 {
-   ivec2 block = ivec2(gl_GlobalInvocationID.xy);
+   uint local_block = gl_LocalInvocationIndex / 4u;
+   ivec2 block = ivec2(gl_WorkGroupID.xy * 4u + uvec2(local_block % 4u, local_block / 4u));
    if (any(greaterThanEqual(block * 4, ivec2(upload.width, upload.height))))
       return;
    ivec3 origin = upload.origin + ivec3(block * 4, int(gl_GlobalInvocationID.z));
    uvec4 data = texelFetch(blocks, ivec3(origin.xy / 4, origin.z), 0);
-   for (uint pixel = 0; pixel < 16u; ++pixel) {
+   for (uint pixel = gl_LocalInvocationIndex % 4u; pixel < 16u; pixel += 4u) {
       ivec2 delta = ivec2(pixel & 3u, pixel >> 2);
       if (any(greaterThanEqual(block * 4 + delta, ivec2(upload.width, upload.height))))
          continue;

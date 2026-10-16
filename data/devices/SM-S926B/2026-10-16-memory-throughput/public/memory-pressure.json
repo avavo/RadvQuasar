@@ -1,0 +1,59 @@
+{
+  "status": "PASS",
+  "candidate_driver_sha256": "e687d97cc03607523d3764da84ff54c2ed9117c851a608f774d3ff285c85fbe8",
+  "baseline_driver_sha256": "b8bc4f9a406f7841ee5ba720371ad563c85babc71eb9af9ed4c7ae962a1ca9f9",
+  "controls": [
+    {
+      "side": "baseline",
+      "driver_sha256": "b8bc4f9a406f7841ee5ba720371ad563c85babc71eb9af9ed4c7ae962a1ca9f9",
+      "probe_sha256": "3a9cda569f8fc65f26a4b7eef8c9235a4c065c3d46ab1d91913b1504b67c353f",
+      "results": {
+        "cycles": 12,
+        "textures": 48,
+        "reset_freed_bytes": 0,
+        "cycle_first": 4599808,
+        "cycle_last": 4599808,
+        "cycle_peak": 4599808,
+        "game_tested": 0,
+        "device_8gb_tested": 0
+      },
+      "fault_counters_stable": true,
+      "source_record_sha256": "85f95a23d224d9223c8443e4f903c318309c614a38063c30a1dff29d99c31652",
+      "source_log_sha256": "a1f6027af92210dd24d2e9c25dcc633344b13bf650b9b4fb9a3b54f901fafef2"
+    },
+    {
+      "side": "candidate",
+      "driver_sha256": "e687d97cc03607523d3764da84ff54c2ed9117c851a608f774d3ff285c85fbe8",
+      "probe_sha256": "3a9cda569f8fc65f26a4b7eef8c9235a4c065c3d46ab1d91913b1504b67c353f",
+      "results": {
+        "cycles": 12,
+        "textures": 48,
+        "reset_freed_bytes": 2097152,
+        "cycle_first": 2502656,
+        "cycle_last": 2502656,
+        "cycle_peak": 2502656,
+        "game_tested": 0,
+        "device_8gb_tested": 0
+      },
+      "fault_counters_stable": true,
+      "source_record_sha256": "5d7b54d9919d81d418fc8e707025b0994b548231cf29b24ca7d6480224d20f83",
+      "source_log_sha256": "f2681a6403552d47e779e893f4c5f9b27bd6b5f20b036d1be2f03993fdf99f98"
+    }
+  ],
+  "host_result": "PASS bo_pool concurrent_cycles=160000 concurrent_trims=20000 owner_isolation=PASS close_races=PASS all_objects_released=PASS allocation_overflow=PASS memory_classes=31 snapshot_parser=PASS trim_reentry=PASS",
+  "host_source_record_sha256": "a787d0cc042dc51514a0450f684ed9965569a11564fbfef525d5415eee8a6225",
+  "host_input_sha256": {
+    "quasar/src/quasar_bo_pool.c": "4ca2eb597e820c53e982515ef7acb239f0d19a4a1f5cec2df49dd149423127da",
+    "quasar/tests/bo-pool-host.c": "9af9a2ec500dfcac4803071f50f902101245d1f94af4b1bb512c7f25fd71042c",
+    "quasar/include/quasar_bo_pool.h": "de5ae53d6c26c0ae05b2730efecc06e7900ed784dd3fa4ff35d24711ca53917a",
+    "quasar/include/quasar_memory_pressure.h": "a26ed085ad1f5ee0c5cd702684b6a3743c5965729de05d308457fd67ab3d7eef"
+  },
+  "gpu_faults_observed": false,
+  "device_8gb_tested": false,
+  "re2_tested": false,
+  "game_rss_pss_saving_measured": false,
+  "cma_cause_established": false,
+  "command_bo_cache_population_observed": false,
+  "interpretation": "The release-reset control returns upload storage; bounded cycles pass on both drivers. This does not establish RE2 stability or a leak in the supplied report.",
+  "probe_source_sha256": "1b348711cc512e4f3a4c39d1253be60c73ff12ab0a137a0d07d9465b2c6621f9"
+}

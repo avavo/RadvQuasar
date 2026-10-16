@@ -12,7 +12,8 @@ a = p.parse_args()
 root = Path(__file__).resolve().parents[2]
 a.output.mkdir(parents=True, exist_ok=False)
 binary = a.output / 'bo-pool-host.exe'
-inputs = [root / name for name in ('quasar/src/quasar_bo_pool.c', 'quasar/tests/bo-pool-host.c', 'quasar/include/quasar_bo_pool.h')]
+inputs = [root / name for name in ('quasar/src/quasar_bo_pool.c', 'quasar/tests/bo-pool-host.c',
+          'quasar/include/quasar_bo_pool.h', 'quasar/include/quasar_memory_pressure.h')]
 command = [str(a.zig), 'cc', '-std=c11', '-O2', '-UNDEBUG', '-Wall', '-Wextra', '-Werror',
            '-I' + str(root / 'quasar/include'), str(inputs[0]), str(inputs[1]), '-o', str(binary)]
 r = subprocess.run(command, capture_output=True, text=True)

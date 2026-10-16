@@ -27,6 +27,17 @@ class NativeReadbackReviewTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "identity"):
             review.inspect_result(self.result(stock=True), b"\x01\x02\x03\xff", "bc1", "tight")
 
+    def test_wrapper_requires_its_explicit_quasar_identity(self):
+        log = self.result().replace('Quasar Xclipse 940 MAGELLAN', 'Wrapper(Quasar Xclipse 940 MAGELLAN)')
+        pixels = b"\x01\x02\x03\xff"
+        with self.assertRaisesRegex(ValueError, 'identity'):
+            review.inspect_result(log, pixels, 'bc1', 'tight')
+        self.assertEqual(review.inspect_result(log, pixels, 'bc1', 'tight', wrapper=True)['status'], 'PASS')
+        with self.assertRaisesRegex(ValueError, 'identity'):
+            review.inspect_result(log.replace('Wrapper(Quasar', 'Wrapper(Samsung'), pixels, 'bc1', 'tight', wrapper=True)
+        with self.assertRaisesRegex(ValueError, 'Conflicting'):
+            review.inspect_result(log, pixels, 'bc1', 'tight', stock=True, wrapper=True)
+
     def test_exact_reference_is_required(self):
         for log in (self.result(status="FAIL"), self.result(wrong=1), self.result(oracle="cpu")):
             with self.subTest(log=log), self.assertRaisesRegex(ValueError, "reference"):

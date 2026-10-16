@@ -21,9 +21,11 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def inspect_result(log, pixels, name, variant, stock=False):
+def inspect_result(log, pixels, name, variant, stock=False, wrapper=False):
     device = re.search(r'^device="([^"]+)" ', log, re.M)
-    expected_driver = "Samsung Xclipse 940" if stock else "Quasar Xclipse 940"
+    if stock and wrapper:
+        raise ValueError('Conflicting driver identities')
+    expected_driver = "Samsung Xclipse 940" if stock else "Wrapper(Quasar Xclipse 940" if wrapper else "Quasar Xclipse 940"
     if not device or not device.group(1).startswith(expected_driver):
         raise ValueError("Unexpected driver identity")
     if not re.search(r"^bcn_queries=PASS ", log, re.M):
@@ -127,6 +129,13 @@ def main():
             values[key] = int(m.group(1))
         return values
 
+    def battery_temperature():
+        text = checked('shell', 'dumpsys', 'battery').decode(errors='replace')
+        match = re.search(r'^\s*temperature:\s*(\d+)', text, re.M)
+        if not match:
+            raise RuntimeError('Battery temperature unavailable')
+        return int(match[1]) / 10
+
     idle()
     lab = "/data/user/0/" + a.app + "/files/quasar-lab/" + a.lab
     staging = "/data/local/tmp/" + a.lab
@@ -197,6 +206,12 @@ def main():
                     infos = []
                     for driver in ("stock", "quasar"):
                         idle()
+                        temperature = battery_temperature()
+                        while temperature >= 42:
+                            print('BATTERY_PAUSE', temperature, flush=True)
+                            time.sleep(20)
+                            temperature = battery_temperature()
+                        idle()
                         local = a.output / driver / case
                         local.mkdir(parents=True)
                         remote = lab + "/" + driver + "/" + case
@@ -207,6 +222,8 @@ def main():
                                    LD_PRELOAD="/system/lib64/libcrypto.so")
                         if driver == "quasar":
                             env["BCN_REFERENCE_DIR"] = lab + "/stock/" + case
+                        else:
+                            env['BCN_NATIVE_CAPTURE'] = '1'
                         before = counters()
                         if before != baseline:
                             raise RuntimeError("GPU counters changed outside the probe")
@@ -220,6 +237,7 @@ def main():
                         after = counters()
                         (local / "execution.json").write_text(json.dumps(dict(
                             command=command, environment=env, exit_code=r.returncode,
+                            battery_before_c=temperature, battery_pause_c=42,
                             counters_before=before, counters_after=after), indent=2) + "\n")
                         if after != baseline:
                             raise RuntimeError("GPU counters changed; stop before running another probe")

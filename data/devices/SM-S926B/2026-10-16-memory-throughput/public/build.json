@@ -1,0 +1,9 @@
+{
+  "clean_build_succeeded": true,
+  "driver_sha256": "e687d97cc03607523d3764da84ff54c2ed9117c851a608f774d3ff285c85fbe8",
+  "clean_driver_sha256": "e687d97cc03607523d3764da84ff54c2ed9117c851a608f774d3ff285c85fbe8",
+  "tested_artifact_is_clean_build": true,
+  "source_profile_sha256": "6039217944d8b8fb23047480fc50508b5077a3be03b336da1d1660da24ac4a03",
+  "unstripped_sha256": "fb14f451426bd6b26694e6884218a301b5b8fbeede8fabc0245db14e61e39119",
+  "pipeline_cache_abi": "quasar-mesa-memory-throughput-abi-v12"
+}

@@ -234,7 +234,7 @@ quasar_bc_record(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
    const uint32_t arguments[12] = {offset.x, offset.y, volume ? (uint32_t)offset.z : subresource->baseArrayLayer,
       codec, image->vk.image_type, extent.width, extent.height, 0, address, address >> 32, row_blocks, slice_blocks};
    radv_meta_push_constants(cmd_buffer, pipeline_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(arguments), arguments);
-   const unsigned tile = 32;
+   const unsigned tile = !compressed && codec < 4 ? 16 : 32;
    const struct radv_dispatch_info dispatch = {.blocks = {DIV_ROUND_UP(extent.width, tile), DIV_ROUND_UP(extent.height, tile), layers}};
    ++cmd_buffer->state.bc_decode_active;
    radv_compute_dispatch(cmd_buffer, &dispatch);

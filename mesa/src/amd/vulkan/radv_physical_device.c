@@ -1,5 +1,6 @@
 #include "quasar_cache_policy.h"
 #include "quasar_memory_layout.h"
+#include "quasar_memory_pressure.h"
 #include "quasar_options.h"
 /*
  * Copyright © 2016 Red Hat.
@@ -177,47 +178,6 @@ radv_xclipse_wrapper_bc_features(const struct radv_physical_device *pdev)
 #else
    return false;
 #endif
-}
-
-/* Allocatable system memory from /proc/meminfo MemAvailable; 0 if unavailable (callers must treat
- * 0 as "don't clamp"). Queried per frame, possibly from a thread the GPU waits on: raw
- * open/read/close, no stdio or malloc, cached ~500ms. */
-static bool
-radv_xclipse_mem_available_bytes(uint64_t *available)
-{
-   static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
-   static uint64_t cached_bytes;
-   static int64_t cached_at;
-   static bool cached_valid;
-   pthread_mutex_lock(&lock);
-   int64_t now = os_time_get_nano();
-   if (!cached_at || now < cached_at || now - cached_at >= 500000000ll) {
-      cached_valid = false;
-      int fd = open("/proc/meminfo", O_RDONLY | O_CLOEXEC);
-      if (fd >= 0) {
-         char buf[2048];
-         ssize_t n = read(fd, buf, sizeof(buf) - 1);
-         close(fd);
-         if (n > 0) {
-            buf[n] = '\0';
-            const char *field = strstr(buf, "MemAvailable:");
-            if (field) {
-               char *end;
-               field += strlen("MemAvailable:");
-               unsigned long long kb = strtoull(field, &end, 10);
-               if (end != field && kb <= UINT64_MAX / 1024) {
-                  cached_bytes = kb * 1024;
-                  cached_valid = true;
-               }
-            }
-         }
-      }
-      cached_at = now;
-   }
-   *available = cached_bytes;
-   bool valid = cached_valid;
-   pthread_mutex_unlock(&lock);
-   return valid;
 }
 
 static bool
@@ -526,7 +486,7 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
    }
 #endif
 
-   static const char format_abi[] = "quasar-mesa-port-contract-abi-v11";
+   static const char format_abi[] = "quasar-mesa-memory-throughput-abi-v12";
    _mesa_blake3_update(&ctx, format_abi, sizeof(format_abi));
    const uint32_t wave64_fallback = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
       quasar_cached_integer("QUASAR_WAVE64_FALLBACK", "debug.quasar_wave64_fallback", 10, 0);
@@ -4058,12 +4018,11 @@ radv_get_memory_budget_properties(VkPhysicalDevice physicalDevice,
    /* Honest budget. has_dedicated_vram is true on this APU, so the discrete branch reports
     * heap_size - usage and ignores system memory (budget 7432MB with 3.5GB MemAvailable). Clamp the
     * budget to real available memory. Never clamp the heap size: that hard-crashed the phone. */
-   uint64_t available;
-   if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
-       radv_xclipse_mem_available_bytes(&available)) {
-      uint64_t total = 0;
-      os_get_total_physical_memory(&total);
-      uint64_t reserve = total && total <= (9ull << 30) ? (1ull << 30) : (512ull << 20);
+   struct quasar_memory_snapshot memory = {0};
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940)
+      memory = quasar_memory_snapshot();
+   if (memory.available_valid) {
+      uint64_t reserve = quasar_memory_reserve(memory.total);
       const char *value = getenv("RADV_XCLIPSE_MEMORY_RESERVE_MB");
       if (value && value[0]) {
          char *end;
@@ -4073,7 +4032,7 @@ radv_get_memory_budget_properties(VkPhysicalDevice physicalDevice,
       uint64_t sizes[VK_MAX_MEMORY_HEAPS];
       for (uint32_t i = 0; i < memory_properties->memoryHeapCount; i++)
          sizes[i] = memory_properties->memoryHeaps[i].size;
-      radv_magellan_budget(available, reserve, memory_properties->memoryHeapCount,
+      radv_magellan_budget(memory.available, reserve, memory_properties->memoryHeapCount,
                            sizes, memoryBudget->heapUsage, memoryBudget->heapBudget);
    }
 

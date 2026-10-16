@@ -1,6 +1,6 @@
 # Roadmap
 
-The v0.4.3 platform reimplementation and regression cycle is documented in
+The v0.4.4 memory, upload and BC1 regression cycle is documented in
 [current status](status/STATUS.md). Mesa source is maintained directly in this
 repository; older patch-based profiles remain reproduction inputs.
 
@@ -12,14 +12,18 @@ repository; older patch-based profiles remain reproduction inputs.
    activation separately. Exact decoded storage remains the supported default.
 3. Investigate native sRGB, anisotropy, and view-alias oracle discrepancies
    preserved in the comparative test records.
-4. Measure stable-clock performance and real game frame times, including shader
-   compilation, memory use, barriers, and texture streaming.
+4. Resolve the remaining OIT performance observations with stable-clock and
+   real-game measurements. Include shader compilation, memory use, barriers
+   and texture streaming; native upload gains do not establish game FPS.
 5. Validate DX11/DXVK and DX12/vkd3d-proton through the normal launcher, covering
    Box64, FEX, and relevant Proton architectures. Do not repeat the unsuccessful
    isolated Wine-prefix approach.
-6. Investigate outstanding wet material, vegetation, HDR, texture, and shadow
-   defects in games; synthetic readbacks do not close them.
-7. Extend testing to the 8 GB configuration, complete CTS, and physical scanout.
+6. Capture the resource bindings and material shader of defective RE2 draws.
+   The ATOS BC1 assets, 116 native sampling pairs and same-command-buffer
+   controls pass; the game's wet clothing, vegetation and shadow defects remain
+   open. Investigate HDR and other reported texture defects separately.
+7. Reproduce the RE2 DX12 failure on an 8 GB phone with a synchronized memory
+   trace and actual exit reason. Extend testing to complete CTS and physical scanout.
    Image-reader surface tests do not measure physical display timing.
 
 [Versions](status/VERSIONS.md) · [Port milestones](status/PORT_STATUS.md)

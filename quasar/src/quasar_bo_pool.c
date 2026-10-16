@@ -1,11 +1,18 @@
 /* SPDX-License-Identifier: MIT */
 #include "quasar_bo_pool.h"
 #include "quasar_diagnostics.h"
+#include "quasar_memory_pressure.h"
 #include <inttypes.h>
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef __ANDROID__
+#include <fcntl.h>
+#include <pthread.h>
+#include <time.h>
+#include <unistd.h>
+#endif
 
 struct quasar_bo_entry { struct quasar_bo_key key; void *object; };
 struct quasar_bo_pool {
@@ -35,7 +42,8 @@ quasar_bo_pool_put(struct quasar_bo_pool *pool, struct quasar_bo_key key, void *
    if (!pool || !object || !key.bytes)
       return false;
    lock_pool(pool);
-   bool accepted = !pool->closed && pool->count < pool->capacity && key.bytes <= pool->limit - pool->bytes;
+   bool accepted = !pool->closed && pool->count < pool->capacity && pool->bytes <= pool->limit &&
+                   key.bytes <= pool->limit - pool->bytes;
    if (accepted) {
       pool->entries[pool->count++] = (struct quasar_bo_entry){key, object};
       pool->bytes += key.bytes;
@@ -69,6 +77,32 @@ quasar_bo_pool_take(struct quasar_bo_pool *pool, struct quasar_bo_key key)
 }
 
 void
+quasar_bo_pool_trim(struct quasar_bo_pool *pool, uint64_t byte_limit, quasar_bo_release release, void *context)
+{
+   if (!pool || !release) return;
+   lock_pool(pool);
+   pool->limit = byte_limit;
+   while (pool->count && pool->bytes > byte_limit) {
+      struct quasar_bo_entry entry = pool->entries[--pool->count];
+      pool->bytes -= entry.key.bytes;
+      unlock_pool(pool);
+      release(entry.object, context);
+      lock_pool(pool);
+   }
+   unlock_pool(pool);
+}
+
+uint64_t
+quasar_bo_pool_bytes(struct quasar_bo_pool *pool)
+{
+   if (!pool) return 0;
+   lock_pool(pool);
+   uint64_t bytes = pool->bytes;
+   unlock_pool(pool);
+   return bytes;
+}
+
+void
 quasar_bo_pool_close(struct quasar_bo_pool *pool, quasar_bo_release release, void *context)
 {
    if (!pool || !release)
@@ -93,22 +127,88 @@ quasar_bo_pool_destroy(struct quasar_bo_pool *pool, quasar_bo_release release, v
 }
 
 bool
+quasar_memory_parse_snapshot(const char *text, struct quasar_memory_snapshot *memory)
+{
+   if (!text || !memory) return false;
+   struct quasar_memory_snapshot result = {0};
+   const struct { const char *field; uint64_t *value; bool *valid; } fields[] = {
+      {"MemTotal:", &result.total, NULL}, {"MemAvailable:", &result.available, &result.available_valid},
+      {"CmaTotal:", &result.cma_total, NULL}, {"CmaFree:", &result.cma_free, NULL},
+   };
+   for (const char *line = text; *line;) {
+      const char *next = strchr(line, '\n');
+      if (!next) next = line + strlen(line);
+      for (unsigned i = 0; i < sizeof(fields) / sizeof(fields[0]); ++i) {
+         size_t length = strlen(fields[i].field);
+         if ((size_t)(next - line) < length || strncmp(line, fields[i].field, length)) continue;
+         const char *number = line + length;
+         while (number < next && (*number == ' ' || *number == '\t')) ++number;
+         if (number == next || *number < '0' || *number > '9') continue;
+         uint64_t kb = 0;
+         bool valid = true;
+         while (number < next && *number >= '0' && *number <= '9') {
+            unsigned digit = (unsigned)(*number++ - '0');
+            if (kb > (UINT64_MAX / 1024 - digit) / 10) valid = false;
+            if (valid) kb = kb * 10 + digit;
+         }
+         while (number < next && (*number == ' ' || *number == '\t')) ++number;
+         valid = valid && next - number >= 2 && number[0] == 'k' && number[1] == 'B';
+         if (!valid) continue;
+         *fields[i].value = kb * 1024;
+         if (fields[i].valid) *fields[i].valid = true;
+      }
+      line = *next ? next + 1 : next;
+   }
+   *memory = result;
+   return result.total || result.available_valid;
+}
+
+struct quasar_memory_snapshot
+quasar_memory_snapshot(void)
+{
+   struct quasar_memory_snapshot memory = {0};
+#ifdef __ANDROID__
+   static pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
+   static uint64_t cached_at;
+   static struct quasar_memory_snapshot cached;
+   struct timespec time;
+   if (clock_gettime(CLOCK_MONOTONIC, &time)) return memory;
+   uint64_t now = (uint64_t)time.tv_sec * UINT64_C(1000000000) + time.tv_nsec;
+   pthread_mutex_lock(&mutex);
+   if (!cached_at || now < cached_at || now - cached_at >= UINT64_C(250000000)) {
+      int fd = open("/proc/meminfo", O_RDONLY | O_CLOEXEC);
+      if (fd >= 0) {
+         char text[8192];
+         ssize_t n = read(fd, text, sizeof(text) - 1);
+         close(fd);
+         if (n > 0) { text[n] = 0; quasar_memory_parse_snapshot(text, &memory); }
+      }
+      fd = open("/sys/devices/platform/16e00000.sgpu/mem_info_gtt_used", O_RDONLY | O_CLOEXEC);
+      if (fd >= 0) {
+         char text[64];
+         ssize_t n = read(fd, text, sizeof(text) - 1);
+         close(fd);
+         if (n > 0) {
+            text[n] = 0;
+            char *end;
+            memory.gtt_used = strtoull(text, &end, 10);
+            memory.gtt_valid = end != text;
+         }
+      }
+      cached = memory;
+      cached_at = now;
+   }
+   memory = cached;
+   pthread_mutex_unlock(&mutex);
+#endif
+   return memory;
+}
+
+bool
 quasar_memory_guard(uint64_t local_used, uint64_t requested)
 {
-   if (requested < (UINT64_C(2) << 20))
-      return false;
-   const uint64_t limit = UINT64_C(8) << 30;
-   uint64_t used = local_used;
-#ifdef __ANDROID__
-   FILE *file = fopen("/sys/devices/platform/16e00000.sgpu/mem_info_gtt_used", "r");
-   if (file) {
-      uint64_t system_used;
-      if (fscanf(file, "%" SCNu64, &system_used) == 1)
-         used = system_used;
-      fclose(file);
-   }
-#endif
-   return requested > limit || used > limit - requested;
+   if (requested < (UINT64_C(2) << 20)) return false;
+   return quasar_memory_reject(quasar_memory_snapshot(), local_used, requested);
 }
 
 void

@@ -58,6 +58,35 @@ if native['status'] != 'PASS' or native['driver_sha256'] != driver_sha or native
     raise SystemExit('Native validation differs from this driver')
 if performance['driver_sha256'] != driver_sha:
     raise SystemExit('Performance validation differs')
+if tuple(map(int, args.version.split('.'))) >= (0, 4, 4):
+    memory = json.loads((public / 'memory-pressure.json').read_bytes())
+    paired = json.loads((public / 'paired-performance.json').read_bytes())
+    if any(r['status'] != 'PASS' or r['candidate_driver_sha256'] != driver_sha for r in [memory, paired]):
+        raise SystemExit('Memory/performance evidence missing or mismatched')
+    for row in memory['controls']:
+        label = {'baseline': 'release-lifetime-old', 'candidate': 'release-lifetime-new'}[row['side']]
+        for extension, key in [('json', 'source_record_sha256'), ('log', 'source_log_sha256')]:
+            if sha((args.private_evidence / (label + '.' + extension)).read_bytes()) != row[key]:
+                raise SystemExit('Memory evidence changed: ' + label)
+    for name, digest in memory['host_input_sha256'].items():
+        if sha((ROOT / name).read_bytes()) != digest:
+            raise SystemExit('Memory host input changed: ' + name)
+    if sha((ROOT / 'quasar/tools/vk-memory-lifetime-probe.c').read_bytes()) != memory['probe_source_sha256']:
+        raise SystemExit('Memory probe source changed')
+    if paired['trials'] < 3 or paired['runs'] != paired['trials'] * 21 or len(paired['summary']) != 19:
+        raise SystemExit('Paired performance matrix incomplete')
+    if sha((ROOT / 'quasar/scripts/run-driver-performance.py').read_bytes()) != paired['source_runner_sha256']:
+        raise SystemExit('Performance runner changed')
+    for row in paired['records']:
+        for extension, key in [('json', 'source_record_sha256'), ('log', 'log_sha256')]:
+            if sha((args.private_evidence / 'performance-final' / (row['name'] + '.' + extension)).read_bytes()) != row[key]:
+                raise SystemExit('Paired performance evidence changed: ' + row['name'])
+    bc1 = json.loads((public / 'bc1-review.json').read_bytes())
+    if bc1['status'] != 'PASS' or bc1['candidate_driver_sha256'] != driver_sha or bc1['matrix_pairs'] != 116 or bc1['real_asset_pairs'] != 14:
+        raise SystemExit('BC1 review incomplete or mismatched')
+    for name, digest in bc1['source_sha256'].items():
+        if sha((ROOT / name).read_bytes()) != digest:
+            raise SystemExit('BC1 review input changed: ' + name)
 for name, digest in native['test_inputs_sha256'].items():
     if sha((ROOT / name).read_bytes()) != digest:
         raise SystemExit('Test source changed: ' + name)
@@ -120,6 +149,8 @@ elif args.version != '0.4.0':
     notices += b'\nQuasar v0.4.2: BC4/BC5/BC6H/BC7 kernels, BC3/EAC compressed encoders, and their pipeline/upload controller use local Quasar implementations. The legacy BCn controller, shader, CPU timing header, and precomputed EAC fitting LUT are removed. Mesa/Intel format-table notices and required notices for the Xclipse port history and compatibility contributions remain applicable. No clean-room or exclusive driver authorship claim is made. Experimental compressed encoders are lossy and disabled by default.\n'
 if tuple(map(int, args.version.split('.'))) >= (0, 4, 3):
     notices += b'\nQuasar v0.4.3: local platform integration replaces BCn view composition, surface-alias validation and buffer-upload transactions; device identification and memory selection; queue restoration, register overrides and draw hazard rules; address-window validation; Android layout inference and fence-import coordination. Historical porting provenance, mandatory ABI and hardware definitions, Mesa code and third-party notices remain. Reimplementation does not erase historical contributions or establish clean-room origin.\n'
+if tuple(map(int, args.version.split('.'))) >= (0, 4, 4):
+    notices += b'\nQuasar v0.4.4: physical-memory allocation policy, shared available-memory snapshots, bounded BO-pool reclamation and command-buffer upload-resource release are implemented locally. Exact BC4/BC5 uploads distribute a block over four invocations. BC6H/BC7 and the fragment subgroup policy retain the v0.4.3 implementations after performance experiments were rejected. Historical provenance and third-party notices continue to apply. Native controls do not certify RE2 on 8 GB devices or whole-game performance.\n'
 args.output.mkdir(parents=True, exist_ok=True)
 driver_zip = args.output / (args.name + '.zip')
 if (args.output / 'package-validation.json').exists():

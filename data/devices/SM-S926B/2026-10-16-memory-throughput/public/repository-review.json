@@ -1,0 +1,30 @@
+{
+  "status": "PASS",
+  "driver_sha256": "e687d97cc03607523d3764da84ff54c2ed9117c851a608f774d3ff285c85fbe8",
+  "source_profile_sha256": "6039217944d8b8fb23047480fc50508b5077a3be03b336da1d1660da24ac4a03",
+  "head_before_commit": "c86c8a3e36ab4dcc73f5e3bbb7c7315396592790",
+  "documents": [
+    "README.md",
+    "ROADMAP.md",
+    "status/STATUS.md",
+    "status/PORT_STATUS.md",
+    "status/VERSIONS.md",
+    "quasar/BUILDING.md",
+    "docs/investigations/README.md",
+    "docs/investigations/memory-throughput-20261016.md",
+    "docs/investigations/bc1-material-review-20261016.md",
+    "packages/quasar940-adrenotools/README.md",
+    "packages/quasar940-adrenotools/quasar4-memory-throughput-20261016/README.md",
+    "quasar/radv-integration/vendored-mesa-memory-throughput-20261016/README.md",
+    "data/devices/SM-S926B/2026-10-16-memory-throughput/README.md"
+  ],
+  "changed_document_links_checked": 196,
+  "all_owned_documents": 523,
+  "all_owned_links_checked": 2534,
+  "broken_local_links": 0,
+  "public_json_private_path_scan": "PASS",
+  "root_markdown_language": "English, reviewed",
+  "source_policy": "Vendored Mesa with pinned runtime inputs and preserved required absences",
+  "provenance": "Historical contributions and required notices retained; no exclusive-authorship or clean-room claim",
+  "unrelated_local_files_preserved": true
+}

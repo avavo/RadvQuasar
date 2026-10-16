@@ -1,58 +1,68 @@
 # Current status
 
-Updated 2026-10-16. [Quasar v0.4.3](../packages/quasar940-adrenotools/quasar4-platform-20261016/README.md)
-is packaged and delivered to the phone's Download directory with the ZIP hash
-verified. Delivery did not change the launcher's driver selection.
+Updated 2026-10-16. [Quasar v0.4.4](../packages/quasar940-adrenotools/quasar4-memory-throughput-20261016/README.md)
+is packaged and delivered to the phone's Download directory with its ZIP hash
+verified. The launcher's driver selection was preserved.
 
-The driver uses vendored Mesa 26.3.0-devel base `3c51dc0c`, cache ABI v11.
-Quasar implements the exact BC4/BC5/BC6H/BC7 kernels, their pipeline/upload
-controller, and optional BC3/EAC encoders. The legacy BCn controller, shader,
-fitting LUT, and timing header are removed. RGB copy routing/format selection
-and buffer-to-PVRTC uploads repair regressions found in v0.4.1. BC1–BC3 remain
-native; exact decoded storage remains the default.
+The driver uses vendored Mesa 26.3.0-devel base `3c51dc0c`, cache ABI v12.
+BC4/BC5 exact uploads distribute each block across four invocations. Allocation
+protection scales to physical memory, budgets share a 250 ms memory snapshot,
+and command-buffer reset can release retained upload storage. A release-reset
+control returns 2 MiB that v0.4.3 retained; this is not a measured game RSS saving.
+The BO pool supports bounded trimming and a single retry after reclaiming
+cached entries; active command-BO cache population was not observed.
 
-The reviewed BCn integration, queue/register setup, GPU/memory policy,
-descriptor LOD packing and Android layout/fence coordination now use local
-Quasar routines. Command-buffer tracking is initialized once, and invalid
-address32 allocations are rejected with cleanup. This reimplementation does
-not establish zero historical reference contributions or exclusive ownership
-of the whole port.
+BC6H/BC7 and the fragment subgroup policy retain the v0.4.3 implementations
+after unsuccessful performance experiments were rejected. BC1–BC3 remain
+native. Exact decoded BC4–BC7 storage remains the default; optional compressed
+encoders are lossy and disabled. Shared bindings, third-party notices and
+historical port provenance remain applicable.
 
 ## Validation
 
-- 558 candidate seeded BCn cases paired with the published v0.4.2 library:
-  1,116 executions, all passing unchanged CPU thresholds and guards.
-- 151 standard native controls: 120 BCn, 18 through the Wrapper, 13 general.
-- 145 broader cases: 82 PASS, 53 EXECUTED, five QUERY_ONLY, five SKIP.
-  All 52 executed raster scene readbacks match the baseline.
-- 40 CPU-reference material pairs pass. RGB/host-copy and all four PVRTC
-  fixture groups pass. Requested alias flags on/off match in 25 render pairs;
-  actual alias activation was not independently instrumented.
-- Fresh host platform checks and the 96-configuration Android policy unit pass.
-  Earlier decoder/encoder host evidence is retained for unchanged inputs.
-  The tested library comes directly from the fresh build; no second independent
-  rebuild is claimed. GPU fault counters stay unchanged. The battery pause
-  threshold is 42 C.
+- 558 candidate seeded BCn fixtures paired with v0.4.3: 1,116 executions pass
+  unchanged CPU thresholds and readback guards.
+- 151 standard native controls pass: 120 BCn, 18 Wrapper copies, 13 general.
+- 145 broader cases: 82 PASS, 53 EXECUTED, five QUERY_ONLY and five SKIP.
+  All 52 executed raster scene readbacks match v0.4.3.
+- 40 independent CPU-reference material pairs pass. RGB/host-copy and four
+  PVRTC fixture groups pass. Requested alias flags match in 25 render pairs;
+  actual alias activation is not independently instrumented.
+- Focused BC1 testing: 116 exact Samsung pairs, 14 real RE2 BC1 mip payloads
+  identical directly and through the Wrapper, and 32 same-command-buffer
+  streaming cases / 256 draws across v0.4.3 and v0.4.4.
+- Fresh host decoder/platform checks pass. Unchanged encoder and Android
+  queue-policy evidence is retained with its source identities. The tested
+  library is the output of a fresh serial build; no second rebuild is claimed.
+- GPU counters remain unchanged. Thermal pauses use battery temperature 42 C.
 
-[Complete evidence](../data/devices/SM-S926B/2026-10-16-port-contract/README.md)
-· [Technical report](../docs/investigations/port-contract-regression-20261016.md)
+[Evidence](../data/devices/SM-S926B/2026-10-16-memory-throughput/README.md)
+· [Memory and performance report](../docs/investigations/memory-throughput-20261016.md)
+· [BC1/material review](../docs/investigations/bc1-material-review-20261016.md)
 
-## Open limits
+## Performance and open limits
 
-The optional compressed encoders are lossy and remain off. Their measured
-quality limits are unchanged from v0.4.2. Textual matching retains 190 context
-lines in 42 files, including upstream material, documentation, ABI/hardware
-bindings and common integration. That count is not exclusive authorship and
-does not establish a zero-reference or clean-room driver.
+The fresh five-trial cohort measures 18.2%/37.4% less BC4/BC5 GPU upload time
+than v0.4.3. Results vary across cases. Two small OIT cases have higher medians;
+a duplicate-binary control also shows substantial timing variation. These
+negative observations remain published. Stable-clock parity and game FPS
+improvements are not established.
 
-The validated target is the SM-S926B / Xclipse 940 with 12 GB RAM. Full CTS,
-game stability, physical presentation, RT execution, and an 8 GB device are
-not certified. BC5/BC7 upload medians are close to v0.4.2 in the new sample;
-automatic clock changes prevent general FPS claims.
+The connected SM-S926B has 12 GB RAM. RE2 DX12 opening/crashing on 8 GB phones
+has not been reproduced or certified fixed. The provided reports do not
+establish a CMA cause, Wrapper staging leak or kill reason. Exact BCn textures
+still retain their original and decoded planes, which can consume substantial
+RAM. Full CTS, physical display scanout and RT execution remain unvalidated.
 
-CPU probes previously passed x64/FEX and x86 WOW64 through FEX and Box64.
-The isolated Wine laboratory did not obtain DX11/DX12 passes and was stopped.
-Proton ARM64/x86-64, real DXVK/vkd3d-proton game paths, and observed game
-texture/shadow defects remain open. See the [runtime report](../docs/investigations/own-bcn-runtime-20261015.md).
+The sampled ATOS resources from clothing, hair and plants are BC1 UNORM with
+material data in RGB. Their isolated readbacks pass, including the installed
+Wrapper path. The actual defective game draw, resource bindings, material
+shader and streaming behavior remain open. Texture/material defects are not
+classified as fixed.
+
+Earlier CPU probes passed x64/FEX and x86 WOW64 through FEX and Box64. The
+isolated Wine laboratory did not obtain DX11/DX12 passes and was stopped.
+Proton ARM64/x86-64 and real DXVK/vkd3d-proton game-path validation remain open.
+See the [runtime report](../docs/investigations/own-bcn-runtime-20261015.md).
 
 [Roadmap](../ROADMAP.md) · [Versions and legacy](VERSIONS.md)

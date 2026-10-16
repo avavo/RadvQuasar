@@ -1,5 +1,6 @@
 #include "quasar_device_contract.h"
 #include "quasar_bo_pool.h"
+#include "quasar_memory_pressure.h"
 /*
  * Copyright © 2016 Red Hat.
  * Copyright © 2016 Bas Nieuwenhuizen
@@ -384,6 +385,9 @@ quasar_park_command_bo(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsys_
    if (!ws->quasar_pool || bo->base.is_virtual || bo->base.imported || bo->emulate_sparse_residency ||
        (bo->flags & required) != required || (bo->flags & (RADEON_FLAG_VIRTUAL | RADEON_FLAG_REPLAYABLE)))
       return false;
+   uint64_t limit = quasar_memory_cache_limit(quasar_memory_snapshot());
+   if (!limit || bo->base.size > limit || quasar_bo_pool_bytes(ws->quasar_pool) > limit - bo->base.size)
+      return false;
    if (bo->cpu_map) {
       munmap(bo->cpu_map, bo->base.size);
       bo->cpu_map = NULL;
@@ -410,6 +414,7 @@ radv_quasar_release_cached_bo(void *object, void *context)
 {
    struct radv_amdgpu_winsys *ws = context;
    struct radv_amdgpu_winsys_bo *bo = object;
+   bo->flags &= ~RADEON_FLAG_XCLIPSE_CACHEABLE;
    radv_amdgpu_winsys_bo_destroy(&ws->base, &bo->base);
 }
 
@@ -633,6 +638,10 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned 
     */
    *out_bo = NULL;
 
+   if (ws->info.gfx11_shader_core)
+      quasar_bo_pool_trim(ws->quasar_pool, quasar_memory_cache_limit(quasar_memory_snapshot()),
+                          radv_quasar_release_cached_bo, ws);
+
    if (ws->info.gfx11_shader_core &&
        quasar_memory_guard(p_atomic_read(&ws->alloc_tracker->allocated_gtt), size))
       return VK_ERROR_OUT_OF_DEVICE_MEMORY;
@@ -753,6 +762,10 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned 
    }
 
    r = ac_drm_bo_alloc(ws->dev, &request, &buf_handle);
+   if ((r == -ENOMEM || r == -ENOSPC) && ws->info.gfx11_shader_core && quasar_bo_pool_bytes(ws->quasar_pool)) {
+      quasar_bo_pool_trim(ws->quasar_pool, 0, radv_quasar_release_cached_bo, ws);
+      r = ac_drm_bo_alloc(ws->dev, &request, &buf_handle);
+   }
    if (r) {
       fprintf(stderr, "radv/amdgpu: Failed to allocate a buffer:\n");
       fprintf(stderr, "radv/amdgpu:    size      : %" PRIu64 " bytes\n", size);

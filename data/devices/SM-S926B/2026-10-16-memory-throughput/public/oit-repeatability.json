@@ -1,0 +1,1544 @@
+{
+  "status": "PASS",
+  "candidate_driver_sha256": "e687d97cc03607523d3764da84ff54c2ed9117c851a608f774d3ff285c85fbe8",
+  "driver_sha256": {
+    "v043-a": "b8bc4f9a406f7841ee5ba720371ad563c85babc71eb9af9ed4c7ae962a1ca9f9",
+    "v043-b": "b8bc4f9a406f7841ee5ba720371ad563c85babc71eb9af9ed4c7ae962a1ca9f9",
+    "v044-a": "e687d97cc03607523d3764da84ff54c2ed9117c851a608f774d3ff285c85fbe8",
+    "v044-b": "e687d97cc03607523d3764da84ff54c2ed9117c851a608f774d3ff285c85fbe8"
+  },
+  "trials": 5,
+  "runs": 20,
+  "dvfs_controlled": false,
+  "clocks_forced": false,
+  "source_summary_sha256": "2c6d8a9fb9af741019d8394c9200f6a126718ba06eb214c8c0703816cdc909b2",
+  "summary": [
+    {
+      "identity": {
+        "divergent": "0",
+        "height": "256",
+        "layers": "16",
+        "sort": "1",
+        "width": "256",
+        "workload": "oit"
+      },
+      "drivers": {
+        "v043-a": {
+          "samples_ms": [
+            3.033867,
+            3.005273,
+            1.736094,
+            2.49207,
+            3.032422
+          ],
+          "median_ms": 3.005273
+        },
+        "v043-b": {
+          "samples_ms": [
+            3.141914,
+            1.811055,
+            2.260937,
+            3.525078,
+            2.266367
+          ],
+          "median_ms": 2.266367
+        },
+        "v044-a": {
+          "samples_ms": [
+            2.492148,
+            2.300781,
+            1.651328,
+            2.431914,
+            2.423789
+          ],
+          "median_ms": 2.423789
+        },
+        "v044-b": {
+          "samples_ms": [
+            2.649688,
+            3.329883,
+            1.658906,
+            2.324297,
+            2.58293
+          ],
+          "median_ms": 2.58293
+        }
+      },
+      "identical_binary_median_spread_percent": {
+        "v043": 32.60310443983698,
+        "v044": 6.5657942997513485
+      }
+    },
+    {
+      "identity": {
+        "divergent": "0",
+        "height": "256",
+        "layers": "4",
+        "sort": "0",
+        "width": "256",
+        "workload": "oit"
+      },
+      "drivers": {
+        "v043-a": {
+          "samples_ms": [
+            0.289609,
+            0.31457,
+            0.172969,
+            0.303203,
+            0.29168
+          ],
+          "median_ms": 0.29168
+        },
+        "v043-b": {
+          "samples_ms": [
+            0.304844,
+            0.228789,
+            0.186992,
+            0.356367,
+            0.328984
+          ],
+          "median_ms": 0.304844
+        },
+        "v044-a": {
+          "samples_ms": [
+            0.396211,
+            0.355977,
+            0.188203,
+            0.271953,
+            0.424492
+          ],
+          "median_ms": 0.355977
+        },
+        "v044-b": {
+          "samples_ms": [
+            0.38125,
+            0.326523,
+            0.173477,
+            0.310117,
+            0.316914
+          ],
+          "median_ms": 0.316914
+        }
+      },
+      "identical_binary_median_spread_percent": {
+        "v043": 4.513165112452011,
+        "v044": 12.326056911338723
+      }
+    },
+    {
+      "identity": {
+        "divergent": "0",
+        "height": "256",
+        "layers": "4",
+        "sort": "1",
+        "width": "256",
+        "workload": "oit"
+      },
+      "drivers": {
+        "v043-a": {
+          "samples_ms": [
+            0.303047,
+            0.32332,
+            0.180742,
+            0.290703,
+            0.29125
+          ],
+          "median_ms": 0.29125
+        },
+        "v043-b": {
+          "samples_ms": [
+            0.300547,
+            0.196563,
+            0.256484,
+            0.308984,
+            0.294492
+          ],
+          "median_ms": 0.294492
+        },
+        "v044-a": {
+          "samples_ms": [
+            0.342344,
+            0.30918,
+            0.181836,
+            0.291641,
+            0.288359
+          ],
+          "median_ms": 0.291641
+        },
+        "v044-b": {
+          "samples_ms": [
+            0.299063,
+            0.279062,
+            0.191758,
+            0.292266,
+            0.298477
+          ],
+          "median_ms": 0.292266
+        }
+      },
+      "identical_binary_median_spread_percent": {
+        "v043": 1.1131330472102796,
+        "v044": 0.2143045730881532
+      }
+    },
+    {
+      "identity": {
+        "divergent": "0",
+        "height": "512",
+        "layers": "16",
+        "sort": "1",
+        "width": "512",
+        "workload": "oit"
+      },
+      "drivers": {
+        "v043-a": {
+          "samples_ms": [
+            10.760312,
+            11.062891,
+            8.532812,
+            11.647969,
+            11.25
+          ],
+          "median_ms": 11.062891
+        },
+        "v043-b": {
+          "samples_ms": [
+            12.382344,
+            7.51211,
+            13.5475,
+            12.914688,
+            10.648477
+          ],
+          "median_ms": 12.382344
+        },
+        "v044-a": {
+          "samples_ms": [
+            11.063867,
+            11.093633,
+            7.07836,
+            11.097109,
+            11.635859
+          ],
+          "median_ms": 11.093633
+        },
+        "v044-b": {
+          "samples_ms": [
+            12.982734,
+            10.725391,
+            8.096797,
+            12.088242,
+            9.364258
+          ],
+          "median_ms": 10.725391
+        }
+      },
+      "identical_binary_median_spread_percent": {
+        "v043": 11.926837207380947,
+        "v044": 3.4333666716672706
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "oit-1-v043-a",
+      "driver": "v043-a",
+      "driver_sha256": "b8bc4f9a406f7841ee5ba720371ad563c85babc71eb9af9ed4c7ae962a1ca9f9",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "trial": 1,
+      "exit": 0,
+      "fault_counters_stable": true,
+      "clock_before": "0",
+      "clock_after": "0",
+      "battery_before_c": 35.8,
+      "battery_pause_c": 42,
+      "results": [
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "0",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.289609,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.289609 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.303047,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.303047 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "16",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 3.033867,
+          "raw": "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=3.033867 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "512",
+            "layers": "16",
+            "sort": "1",
+            "width": "512",
+            "workload": "oit"
+          },
+          "gpu_ms": 10.760312,
+          "raw": "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=10.760312 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        }
+      ],
+      "log_sha256": "bbd55116776462ed21ba0046fa1d2af5bd539b47b90577a9ac03c698e7c1e08a",
+      "source_record_sha256": "c857dcbb5fabb7ae714e4db8a285f963bfd8af08c400e4f45a7ef4b6d544bb3d"
+    },
+    {
+      "name": "oit-1-v043-b",
+      "driver": "v043-b",
+      "driver_sha256": "b8bc4f9a406f7841ee5ba720371ad563c85babc71eb9af9ed4c7ae962a1ca9f9",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "trial": 1,
+      "exit": 0,
+      "fault_counters_stable": true,
+      "clock_before": "0",
+      "clock_after": "0",
+      "battery_before_c": 35.8,
+      "battery_pause_c": 42,
+      "results": [
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "0",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.304844,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.304844 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.300547,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.300547 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "16",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 3.141914,
+          "raw": "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=3.141914 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "512",
+            "layers": "16",
+            "sort": "1",
+            "width": "512",
+            "workload": "oit"
+          },
+          "gpu_ms": 12.382344,
+          "raw": "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=12.382344 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        }
+      ],
+      "log_sha256": "ca2f1ccc947e630f02f30d4e645f56334b569f257e72651d9b55b3c8e4d0c611",
+      "source_record_sha256": "556401365869f4270bb90c2fa6966b7a5e4205017d65de07e0c8c86be4bce1a9"
+    },
+    {
+      "name": "oit-1-v044-a",
+      "driver": "v044-a",
+      "driver_sha256": "e687d97cc03607523d3764da84ff54c2ed9117c851a608f774d3ff285c85fbe8",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "trial": 1,
+      "exit": 0,
+      "fault_counters_stable": true,
+      "clock_before": "0",
+      "clock_after": "0",
+      "battery_before_c": 35.8,
+      "battery_pause_c": 42,
+      "results": [
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "0",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.396211,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.396211 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.342344,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.342344 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "16",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 2.492148,
+          "raw": "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=2.492148 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "512",
+            "layers": "16",
+            "sort": "1",
+            "width": "512",
+            "workload": "oit"
+          },
+          "gpu_ms": 11.063867,
+          "raw": "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=11.063867 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        }
+      ],
+      "log_sha256": "b7d00659c89b236c6e0f9313432dd13d3036a5de498f3c07757434f792290d49",
+      "source_record_sha256": "7093a4f88c6a567198eef53569a153966d2c2622023ac8b1a9f493569ba0675f"
+    },
+    {
+      "name": "oit-1-v044-b",
+      "driver": "v044-b",
+      "driver_sha256": "e687d97cc03607523d3764da84ff54c2ed9117c851a608f774d3ff285c85fbe8",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "trial": 1,
+      "exit": 0,
+      "fault_counters_stable": true,
+      "clock_before": "0",
+      "clock_after": "0",
+      "battery_before_c": 35.8,
+      "battery_pause_c": 42,
+      "results": [
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "0",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.38125,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.381250 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.299063,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.299063 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "16",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 2.649688,
+          "raw": "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=2.649688 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "512",
+            "layers": "16",
+            "sort": "1",
+            "width": "512",
+            "workload": "oit"
+          },
+          "gpu_ms": 12.982734,
+          "raw": "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=12.982734 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        }
+      ],
+      "log_sha256": "a187a2a4eceb422af6c11d904b98ed52eeee48a05f9d9a89d33df21e6311a634",
+      "source_record_sha256": "88a4f1edcd872a88e2e4b42d86d176fa6c611b0a5b8125d506048b04433e488a"
+    },
+    {
+      "name": "oit-2-v043-a",
+      "driver": "v043-a",
+      "driver_sha256": "b8bc4f9a406f7841ee5ba720371ad563c85babc71eb9af9ed4c7ae962a1ca9f9",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "trial": 2,
+      "exit": 0,
+      "fault_counters_stable": true,
+      "clock_before": "0",
+      "clock_after": "400000",
+      "battery_before_c": 35.8,
+      "battery_pause_c": 42,
+      "results": [
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "0",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.31457,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.314570 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.32332,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.323320 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "16",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 3.005273,
+          "raw": "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=3.005273 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "512",
+            "layers": "16",
+            "sort": "1",
+            "width": "512",
+            "workload": "oit"
+          },
+          "gpu_ms": 11.062891,
+          "raw": "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=11.062891 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        }
+      ],
+      "log_sha256": "4ab1b6ecb4a4bbefc76d95920d6c55e1fad6578debf5beabaa96e6f15844f246",
+      "source_record_sha256": "4b983177aa6964870d3e45268c6e1379177969cd2a6b7835f3b467023dc4556f"
+    },
+    {
+      "name": "oit-2-v044-b",
+      "driver": "v044-b",
+      "driver_sha256": "e687d97cc03607523d3764da84ff54c2ed9117c851a608f774d3ff285c85fbe8",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "trial": 2,
+      "exit": 0,
+      "fault_counters_stable": true,
+      "clock_before": "400000",
+      "clock_after": "450000",
+      "battery_before_c": 35.8,
+      "battery_pause_c": 42,
+      "results": [
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "0",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.326523,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.326523 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.279062,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.279062 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "16",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 3.329883,
+          "raw": "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=3.329883 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "512",
+            "layers": "16",
+            "sort": "1",
+            "width": "512",
+            "workload": "oit"
+          },
+          "gpu_ms": 10.725391,
+          "raw": "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=10.725391 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        }
+      ],
+      "log_sha256": "ec7947424aaeeec5f2f302d0fc1e16b0f7f496bb7fe68172abed2e6ee5a8fa0a",
+      "source_record_sha256": "8f1ef660bc6fd38fd8736c576d350eaf2a8863932ada13a25dfbb44403667518"
+    },
+    {
+      "name": "oit-2-v044-a",
+      "driver": "v044-a",
+      "driver_sha256": "e687d97cc03607523d3764da84ff54c2ed9117c851a608f774d3ff285c85fbe8",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "trial": 2,
+      "exit": 0,
+      "fault_counters_stable": true,
+      "clock_before": "400000",
+      "clock_after": "500000",
+      "battery_before_c": 35.8,
+      "battery_pause_c": 42,
+      "results": [
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "0",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.355977,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.355977 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.30918,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.309180 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "16",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 2.300781,
+          "raw": "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=2.300781 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "512",
+            "layers": "16",
+            "sort": "1",
+            "width": "512",
+            "workload": "oit"
+          },
+          "gpu_ms": 11.093633,
+          "raw": "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=11.093633 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        }
+      ],
+      "log_sha256": "6bccd06e2bbe2ba0d8522febb74ab67135f79ae186a43256456d020c53138ff3",
+      "source_record_sha256": "1cd48d4e46db884fc3090df499bf7aa927f712b666a06302aa593c17ac90cf4f"
+    },
+    {
+      "name": "oit-2-v043-b",
+      "driver": "v043-b",
+      "driver_sha256": "b8bc4f9a406f7841ee5ba720371ad563c85babc71eb9af9ed4c7ae962a1ca9f9",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "trial": 2,
+      "exit": 0,
+      "fault_counters_stable": true,
+      "clock_before": "500000",
+      "clock_after": "500000",
+      "battery_before_c": 35.8,
+      "battery_pause_c": 42,
+      "results": [
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "0",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.228789,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.228789 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.196563,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.196563 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "16",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 1.811055,
+          "raw": "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=1.811055 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "512",
+            "layers": "16",
+            "sort": "1",
+            "width": "512",
+            "workload": "oit"
+          },
+          "gpu_ms": 7.51211,
+          "raw": "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=7.512110 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        }
+      ],
+      "log_sha256": "0688b837c0895733c20b7051984fda08eaa4a836b8947ea65258201226962d6b",
+      "source_record_sha256": "c28a86cb832ea57a407137efc37719f9c492a2976cc62e35020d9092d0a9ef4f"
+    },
+    {
+      "name": "oit-3-v044-a",
+      "driver": "v044-a",
+      "driver_sha256": "e687d97cc03607523d3764da84ff54c2ed9117c851a608f774d3ff285c85fbe8",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "trial": 3,
+      "exit": 0,
+      "fault_counters_stable": true,
+      "clock_before": "500000",
+      "clock_after": "500000",
+      "battery_before_c": 35.8,
+      "battery_pause_c": 42,
+      "results": [
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "0",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.188203,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.188203 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.181836,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.181836 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "16",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 1.651328,
+          "raw": "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=1.651328 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "512",
+            "layers": "16",
+            "sort": "1",
+            "width": "512",
+            "workload": "oit"
+          },
+          "gpu_ms": 7.07836,
+          "raw": "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=7.078360 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        }
+      ],
+      "log_sha256": "8a9fa24498ff7b16143d5029b8d991ad16616acb6b6da290cc9b410c757b75ee",
+      "source_record_sha256": "17f2acda9e4012f7a0ff0c0be6e23b1d5cf95c322c81834da7216d6a21e87666"
+    },
+    {
+      "name": "oit-3-v044-b",
+      "driver": "v044-b",
+      "driver_sha256": "e687d97cc03607523d3764da84ff54c2ed9117c851a608f774d3ff285c85fbe8",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "trial": 3,
+      "exit": 0,
+      "fault_counters_stable": true,
+      "clock_before": "500000",
+      "clock_after": "0",
+      "battery_before_c": 35.8,
+      "battery_pause_c": 42,
+      "results": [
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "0",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.173477,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.173477 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.191758,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.191758 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "16",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 1.658906,
+          "raw": "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=1.658906 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "512",
+            "layers": "16",
+            "sort": "1",
+            "width": "512",
+            "workload": "oit"
+          },
+          "gpu_ms": 8.096797,
+          "raw": "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=8.096797 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        }
+      ],
+      "log_sha256": "0f94a6f090aa0ef85eede079ef99a14809ec7e3c04666b4a67d8ec0033131618",
+      "source_record_sha256": "c967892595d9847cc21169e5096cfb7a99d95628ca1714a9b024d4a7f33ac7f5"
+    },
+    {
+      "name": "oit-3-v043-a",
+      "driver": "v043-a",
+      "driver_sha256": "b8bc4f9a406f7841ee5ba720371ad563c85babc71eb9af9ed4c7ae962a1ca9f9",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "trial": 3,
+      "exit": 0,
+      "fault_counters_stable": true,
+      "clock_before": "0",
+      "clock_after": "0",
+      "battery_before_c": 35.9,
+      "battery_pause_c": 42,
+      "results": [
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "0",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.172969,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.172969 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.180742,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.180742 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "16",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 1.736094,
+          "raw": "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=1.736094 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "512",
+            "layers": "16",
+            "sort": "1",
+            "width": "512",
+            "workload": "oit"
+          },
+          "gpu_ms": 8.532812,
+          "raw": "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=8.532812 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        }
+      ],
+      "log_sha256": "77ee564813ad60def05e80c742bd1430399dd6b78941f0e1472e6c2dfe86d7d6",
+      "source_record_sha256": "f79a86654599ceb8fea5edbe082292019e44d422f8a5d36b1125a7d4d1970964"
+    },
+    {
+      "name": "oit-3-v043-b",
+      "driver": "v043-b",
+      "driver_sha256": "b8bc4f9a406f7841ee5ba720371ad563c85babc71eb9af9ed4c7ae962a1ca9f9",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "trial": 3,
+      "exit": 0,
+      "fault_counters_stable": true,
+      "clock_before": "0",
+      "clock_after": "0",
+      "battery_before_c": 35.9,
+      "battery_pause_c": 42,
+      "results": [
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "0",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.186992,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.186992 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.256484,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.256484 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "16",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 2.260937,
+          "raw": "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=2.260937 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "512",
+            "layers": "16",
+            "sort": "1",
+            "width": "512",
+            "workload": "oit"
+          },
+          "gpu_ms": 13.5475,
+          "raw": "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=13.547500 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        }
+      ],
+      "log_sha256": "f7b3d23a5ee090470a2b822305c99fffe41762a03878e1bf353b64c41c2d46f5",
+      "source_record_sha256": "da1197b46194d215b47b7fe831b144fb96764dfcd083b16e7ef2fed328728e14"
+    },
+    {
+      "name": "oit-4-v044-a",
+      "driver": "v044-a",
+      "driver_sha256": "e687d97cc03607523d3764da84ff54c2ed9117c851a608f774d3ff285c85fbe8",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "trial": 4,
+      "exit": 0,
+      "fault_counters_stable": true,
+      "clock_before": "0",
+      "clock_after": "0",
+      "battery_before_c": 35.9,
+      "battery_pause_c": 42,
+      "results": [
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "0",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.271953,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.271953 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.291641,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.291641 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "16",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 2.431914,
+          "raw": "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=2.431914 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "512",
+            "layers": "16",
+            "sort": "1",
+            "width": "512",
+            "workload": "oit"
+          },
+          "gpu_ms": 11.097109,
+          "raw": "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=11.097109 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        }
+      ],
+      "log_sha256": "e040c77282f5f2b5813e9635d860cc1955781fb953e549b8cc6f4b38df6a9aff",
+      "source_record_sha256": "e880ce5f2057052a1fbb25edb4c6e6980040b60b14d46b421f9f8d0682b4e56e"
+    },
+    {
+      "name": "oit-4-v043-b",
+      "driver": "v043-b",
+      "driver_sha256": "b8bc4f9a406f7841ee5ba720371ad563c85babc71eb9af9ed4c7ae962a1ca9f9",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "trial": 4,
+      "exit": 0,
+      "fault_counters_stable": true,
+      "clock_before": "0",
+      "clock_after": "0",
+      "battery_before_c": 35.9,
+      "battery_pause_c": 42,
+      "results": [
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "0",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.356367,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.356367 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.308984,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.308984 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "16",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 3.525078,
+          "raw": "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=3.525078 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "512",
+            "layers": "16",
+            "sort": "1",
+            "width": "512",
+            "workload": "oit"
+          },
+          "gpu_ms": 12.914688,
+          "raw": "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=12.914688 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        }
+      ],
+      "log_sha256": "7f569f258b7ac4cae4a9af25a0e3b28d9a2d708afde191a8bdd39aecb7438898",
+      "source_record_sha256": "faaeba0b4f0c6bcc86c31a284bc6701d3a11a9c8bd67e1096b5bfea58af09646"
+    },
+    {
+      "name": "oit-4-v043-a",
+      "driver": "v043-a",
+      "driver_sha256": "b8bc4f9a406f7841ee5ba720371ad563c85babc71eb9af9ed4c7ae962a1ca9f9",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "trial": 4,
+      "exit": 0,
+      "fault_counters_stable": true,
+      "clock_before": "0",
+      "clock_after": "0",
+      "battery_before_c": 35.9,
+      "battery_pause_c": 42,
+      "results": [
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "0",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.303203,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.303203 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.290703,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.290703 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "16",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 2.49207,
+          "raw": "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=2.492070 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "512",
+            "layers": "16",
+            "sort": "1",
+            "width": "512",
+            "workload": "oit"
+          },
+          "gpu_ms": 11.647969,
+          "raw": "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=11.647969 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        }
+      ],
+      "log_sha256": "c8b85683f32f417ea242b8092844a2452593d42a280eb9a385b648668cb7ed86",
+      "source_record_sha256": "857a4f315f411e679dbbc0eabb8d423223253c3de2e063b62ab97c580136b4d2"
+    },
+    {
+      "name": "oit-4-v044-b",
+      "driver": "v044-b",
+      "driver_sha256": "e687d97cc03607523d3764da84ff54c2ed9117c851a608f774d3ff285c85fbe8",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "trial": 4,
+      "exit": 0,
+      "fault_counters_stable": true,
+      "clock_before": "0",
+      "clock_after": "0",
+      "battery_before_c": 35.9,
+      "battery_pause_c": 42,
+      "results": [
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "0",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.310117,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.310117 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.292266,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.292266 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "16",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 2.324297,
+          "raw": "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=2.324297 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "512",
+            "layers": "16",
+            "sort": "1",
+            "width": "512",
+            "workload": "oit"
+          },
+          "gpu_ms": 12.088242,
+          "raw": "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=12.088242 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        }
+      ],
+      "log_sha256": "fc7777cbdc8704baa0f7509667ed2041dd4f61796d1348ed9ac45270ab973292",
+      "source_record_sha256": "bfb9b08f5aca0c35b1c7be27a16c3b9f3c095b7b34e4849dc77250a6ec21173e"
+    },
+    {
+      "name": "oit-5-v043-a",
+      "driver": "v043-a",
+      "driver_sha256": "b8bc4f9a406f7841ee5ba720371ad563c85babc71eb9af9ed4c7ae962a1ca9f9",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "trial": 5,
+      "exit": 0,
+      "fault_counters_stable": true,
+      "clock_before": "0",
+      "clock_after": "0",
+      "battery_before_c": 36.4,
+      "battery_pause_c": 42,
+      "results": [
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "0",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.29168,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.291680 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.29125,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.291250 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "16",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 3.032422,
+          "raw": "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=3.032422 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "512",
+            "layers": "16",
+            "sort": "1",
+            "width": "512",
+            "workload": "oit"
+          },
+          "gpu_ms": 11.25,
+          "raw": "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=11.250000 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        }
+      ],
+      "log_sha256": "340eb7bf0c49f120c4597a7e7a6bbfd390c5ac1cb85edfd8130e116fbcb9542e",
+      "source_record_sha256": "0b5fa7a250cc1741391f0234f46bd500ba613847d6a085b1f7e7cc7e741e865d"
+    },
+    {
+      "name": "oit-5-v043-b",
+      "driver": "v043-b",
+      "driver_sha256": "b8bc4f9a406f7841ee5ba720371ad563c85babc71eb9af9ed4c7ae962a1ca9f9",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "trial": 5,
+      "exit": 0,
+      "fault_counters_stable": true,
+      "clock_before": "0",
+      "clock_after": "0",
+      "battery_before_c": 36.4,
+      "battery_pause_c": 42,
+      "results": [
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "0",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.328984,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.328984 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.294492,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.294492 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "16",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 2.266367,
+          "raw": "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=2.266367 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "512",
+            "layers": "16",
+            "sort": "1",
+            "width": "512",
+            "workload": "oit"
+          },
+          "gpu_ms": 10.648477,
+          "raw": "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=10.648477 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        }
+      ],
+      "log_sha256": "aa9861c20d93a07b70bca3c56ec31aff164cb138b88878b1d693ea5f054e570e",
+      "source_record_sha256": "bfb7d460bfeac60a713c0b826dc65bc7504121a7a0bfd70167562cae5af3d2dc"
+    },
+    {
+      "name": "oit-5-v044-a",
+      "driver": "v044-a",
+      "driver_sha256": "e687d97cc03607523d3764da84ff54c2ed9117c851a608f774d3ff285c85fbe8",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "trial": 5,
+      "exit": 0,
+      "fault_counters_stable": true,
+      "clock_before": "0",
+      "clock_after": "0",
+      "battery_before_c": 36.4,
+      "battery_pause_c": 42,
+      "results": [
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "0",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.424492,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.424492 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.288359,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.288359 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "16",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 2.423789,
+          "raw": "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=2.423789 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "512",
+            "layers": "16",
+            "sort": "1",
+            "width": "512",
+            "workload": "oit"
+          },
+          "gpu_ms": 11.635859,
+          "raw": "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=11.635859 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        }
+      ],
+      "log_sha256": "216240c4be1f96c917f0eff8ce34907de402ee7e47f79ebed1a981c8a8df0c8a",
+      "source_record_sha256": "be1f99a5ee8cfc3078b2508f21824f2bb71cd97305a82105ae69ecefe9d787cd"
+    },
+    {
+      "name": "oit-5-v044-b",
+      "driver": "v044-b",
+      "driver_sha256": "e687d97cc03607523d3764da84ff54c2ed9117c851a608f774d3ff285c85fbe8",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "trial": 5,
+      "exit": 0,
+      "fault_counters_stable": true,
+      "clock_before": "0",
+      "clock_after": "0",
+      "battery_before_c": 36.4,
+      "battery_pause_c": 42,
+      "results": [
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "0",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.316914,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.316914 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "4",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 0.298477,
+          "raw": "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.298477 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "256",
+            "layers": "16",
+            "sort": "1",
+            "width": "256",
+            "workload": "oit"
+          },
+          "gpu_ms": 2.58293,
+          "raw": "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=2.582930 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        },
+        {
+          "identity": {
+            "divergent": "0",
+            "height": "512",
+            "layers": "16",
+            "sort": "1",
+            "width": "512",
+            "workload": "oit"
+          },
+          "gpu_ms": 9.364258,
+          "raw": "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=9.364258 samples=7 wrong=0 guards=0 heads=0 counter=0"
+        }
+      ],
+      "log_sha256": "b162f205e486f210eebb46915dbc00f883134a01f9ac20e6f65fc78addf1ae32",
+      "source_record_sha256": "2fd66f1752f36ae03e3b3160fb153341ac74a41edabd3ba7707507c5560d594c"
+    }
+  ],
+  "interpretation": "Duplicate slots contain identical library bytes. Their medians vary; this does not erase the primary negative OIT observations or establish performance parity. The small unsorted case remains a performance concern."
+}

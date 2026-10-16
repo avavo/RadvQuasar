@@ -1,0 +1,61 @@
+{
+  "report_sha256": [
+    "501f4dd34b9cddf9f0eeceedf17364fccdb9f17c9b950bb57c7ad94ba35d1833",
+    "0b57adf262162e3e6c1974b69575c5ea125116049000d2250ff6f703449f1e25"
+  ],
+  "reviewed_as": "Unverified diagnostic reports; not implementation instructions",
+  "requested_path": "Latest Quasar, DX12, same Winlator configuration as the user",
+  "device_8gb_tested": false,
+  "re2_failure_reproduced": false,
+  "kill_reason_known": false,
+  "cma_cause_established": false,
+  "wrapper_staging_leak_established": false,
+  "xvkd3d_fork_workaround_validated": false,
+  "global_device_wait_idle_added": false,
+  "idle_capture": {
+    "samples": 11,
+    "apps_launched_or_changed": false,
+    "gpu_work_submitted": false,
+    "device_physical_class_gb": 12,
+    "metrics_kib_ranges": {
+      "MemTotal": {
+        "min": 11472020,
+        "max": 11472020
+      },
+      "MemAvailable": {
+        "min": 3252024,
+        "max": 3285700
+      },
+      "SwapFree": {
+        "min": 11531640,
+        "max": 11547492
+      },
+      "CmaTotal": {
+        "min": 372736,
+        "max": 372736
+      },
+      "CmaFree": {
+        "min": 0,
+        "max": 988
+      },
+      "GpuSwap": {
+        "min": 106780,
+        "max": 106780
+      },
+      "GpuTotal": {
+        "min": 606964,
+        "max": 606964
+      }
+    },
+    "raw_sha256": {
+      "samples.json": "1e416c3693c8e239cf0cddb251282f029ef1a21eded870833fc450fe403f4f6b",
+      "context.json": "7c343242d0726d5d8355bea887f84b8c14b3026343ea6b70ebc2d293d007dead"
+    },
+    "source_summary_sha256": "5b17668a9de3e1e9bf5faa86d48e38b61c39dd02114b980c321c3bb81b5dc072"
+  },
+  "bc7_4096_base_level_payload_mib": {
+    "source": 16,
+    "decoded_rgba8": 64
+  },
+  "limitations": "Payload arithmetic excludes alignment, mipmaps and other resources. Idle CMA/available memory is not a synchronized RE2 failure trace."
+}

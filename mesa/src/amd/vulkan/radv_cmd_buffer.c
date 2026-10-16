@@ -34,6 +34,7 @@
 #include "radv_tracepoints.h"
 #include "sid.h"
 #include "vk_command_pool.h"
+#include "quasar_memory_pressure.h"
 #include "vk_enum_defines.h"
 #include "vk_format.h"
 #include "vk_render_pass.h"
@@ -1477,7 +1478,7 @@ radv_cmd_buffer_reset_rendering(struct radv_cmd_buffer *cmd_buffer)
 }
 
 static void
-radv_reset_cmd_buffer(struct vk_command_buffer *vk_cmd_buffer, UNUSED VkCommandBufferResetFlags flags)
+radv_reset_cmd_buffer(struct vk_command_buffer *vk_cmd_buffer, VkCommandBufferResetFlags flags)
 {
    struct radv_cmd_buffer *cmd_buffer = container_of(vk_cmd_buffer, struct radv_cmd_buffer, vk);
    struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
@@ -1523,6 +1524,17 @@ radv_reset_cmd_buffer(struct vk_command_buffer *vk_cmd_buffer, UNUSED VkCommandB
    memset(&cmd_buffer->queue_state, 0, sizeof(cmd_buffer->queue_state));
    memset(&cmd_buffer->state, 0, sizeof(cmd_buffer->state));
 
+   if (cmd_buffer->upload.upload_bo &&
+       ((flags & VK_COMMAND_BUFFER_RESET_RELEASE_RESOURCES_BIT) ||
+        (radv_device_physical(device)->info.xclipse_model == AC_XCLIPSE_940 &&
+         cmd_buffer->upload.size > (1u << 20) &&
+         quasar_memory_release_upload(quasar_memory_snapshot(), cmd_buffer->upload.size, false)))) {
+      radv_rmv_log_command_buffer_bo_destroy(device, cmd_buffer->upload.upload_bo);
+      radv_bo_destroy(device, &cmd_buffer->vk.base, cmd_buffer->upload.upload_bo);
+      cmd_buffer->upload.upload_bo = NULL;
+      cmd_buffer->upload.size = 0;
+      cmd_buffer->upload.map = NULL;
+   }
    if (cmd_buffer->upload.upload_bo)
       radv_cs_add_buffer(device->ws, cs->b, cmd_buffer->upload.upload_bo);
    cmd_buffer->upload.offset = 0;

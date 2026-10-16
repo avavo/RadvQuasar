@@ -1,6 +1,12 @@
-# Investigações
+# Investigations
 
-Atual: [Paridade Vulkan e contraprova BC4](../history/quasar4-parity-20261014.md), com [revisão BC1–BC3](bc123-review-20261014.md) separada por hash. [P2/P3 — vídeo, P010 Android e viabilidade PVRTC](format-p23-20261012.md), com correções de import/flags e conversor separado. [P0/P1 — auditoria e fallback RGB8](format-p01-20261012.md) revalidado no candidato. Jogos/CTS pendentes. [Revisão MAGELLAN / ACO / memória / BCn](magellan-review-20261011.md) preservada. [R8 e materiais](re2-r8-materials-20261011.md): defeitos ainda abertos, inclusive no controle BC7 sem ASTC.
+Current: [memory pressure, command buffers and upload throughput](memory-throughput-20261016.md),
+with the [BC1 and RE2 material review](bc1-material-review-20261016.md).
+The [platform integration review](port-contract-regression-20261016.md) and
+[independent BCn regression](independent-bcn-regression-20261016.md) preserve
+the preceding release evidence. See [current status](../../status/STATUS.md)
+for the active package and its limits. Older investigations below retain the
+assumptions and negative results recorded on their respective dates.
 
 Investigações são separadas por objetivo e mantêm hipóteses, A/B, resultados
 e limites junto dos links para evidência. Código/patches continuam no módulo;

@@ -6,6 +6,7 @@ establish which library was selected in a launcher.
 
 | Version / family | Role | Record |
 | --- | --- | --- |
+| v0.4.4 | Delivered 16 October: memory reclamation/policy, BC4/BC5 uploads and expanded BC1 review; ABI v12. Native performance is case-dependent; games/8 GB remain open. | [Package](../packages/quasar940-adrenotools/quasar4-memory-throughput-20261016/README.md) |
 | v0.4.3 | Delivered 16 October: reviewed platform/BCn integration reimplemented, command-buffer lifetime repair and address32 validation; cache ABI v11. Shared bindings and port provenance remain. | [Package](../packages/quasar940-adrenotools/quasar4-platform-20261016/README.md) |
 | v0.4.2 | Delivered 16 October: local BCn controller/encoders, RGB/PVRTC fixes, expanded regression; cache ABI v10. | [Package](../packages/quasar940-adrenotools/quasar4-independent-bcn-20261016/README.md) |
 | v0.4.1 | Previous release: Quasar exact BC4–BC7 kernels/controller, vendored Mesa base `3c51dc0c`, cache ABI v9. | [Package](../packages/quasar940-adrenotools/quasar4-own-bcn-20261015/README.md) |
