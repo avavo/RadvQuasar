@@ -1,3 +1,4 @@
+#include "quasar_radv_platform.h"
 #include "quasar_options.h"
 /*
  * Copyright © 2016 Red Hat.
@@ -1356,8 +1357,10 @@ radv_destroy_cmd_buffer(struct vk_command_buffer *vk_cmd_buffer)
 
       radv_destroy_msrtss_transients(cmd_buffer);
 
-      radv_rra_accel_struct_buffers_unref(device, cmd_buffer->accel_struct_buffers);
-      _mesa_set_destroy(cmd_buffer->accel_struct_buffers, NULL);
+      if (cmd_buffer->accel_struct_buffers) {
+         radv_rra_accel_struct_buffers_unref(device, cmd_buffer->accel_struct_buffers);
+         _mesa_set_destroy(cmd_buffer->accel_struct_buffers, NULL);
+      }
 
       list_for_each_entry_safe (struct radv_cmd_buffer_upload, up, &cmd_buffer->upload.list, list) {
          radv_rmv_log_command_buffer_bo_destroy(device, up->upload_bo);
@@ -1423,7 +1426,7 @@ radv_create_cmd_buffer(struct vk_command_pool *pool, VkCommandBufferLevel level,
 
    VkResult result = vk_command_buffer_init(pool, &cmd_buffer->vk, &radv_cmd_buffer_ops, level);
    if (result != VK_SUCCESS) {
-      vk_free(&cmd_buffer->vk.pool->alloc, cmd_buffer);
+      vk_free(&pool->alloc, cmd_buffer);
       return result;
    }
 
@@ -1434,16 +1437,18 @@ radv_create_cmd_buffer(struct vk_command_pool *pool, VkCommandBufferLevel level,
       const enum amd_ip_type ip = radv_queue_family_to_ring(pdev, cmd_buffer->qf);
       list_inithead(&cmd_buffer->upload.list);
 
-      /* Set up everything radv_destroy_cmd_buffer() walks before the first call that can fail,
-       * or the error path walks a zeroed list head. */
-      for (unsigned i = 0; i < MAX_BIND_POINTS; i++)
-         vk_object_base_init(&device->vk, &cmd_buffer->descriptors[i].push_set.set.base, VK_OBJECT_TYPE_DESCRIPTOR_SET);
-
-      cmd_buffer->accel_struct_buffers = _mesa_pointer_set_create(NULL);
-      cmd_buffer->ray_history = UTIL_DYNARRAY_INIT;
-      list_inithead(&cmd_buffer->msrtss_transients);
-
       radv_cmd_buffer_init_shader_part_cache(device, cmd_buffer);
+      for (unsigned bind = 0; bind < MAX_BIND_POINTS; ++bind) {
+         struct radv_descriptor_set_header *push = &cmd_buffer->descriptors[bind].push_set.set;
+         vk_object_base_init(&device->vk, &push->base, VK_OBJECT_TYPE_DESCRIPTOR_SET);
+      }
+      list_inithead(&cmd_buffer->msrtss_transients);
+      cmd_buffer->ray_history = UTIL_DYNARRAY_INIT;
+      cmd_buffer->accel_struct_buffers = _mesa_pointer_set_create(NULL);
+      if (!cmd_buffer->accel_struct_buffers) {
+         radv_destroy_cmd_buffer(&cmd_buffer->vk);
+         return vk_error(device, VK_ERROR_OUT_OF_HOST_MEMORY);
+      }
       result =
          radv_create_cmd_stream(device, ip, cmd_buffer->vk.level == VK_COMMAND_BUFFER_LEVEL_SECONDARY, &cmd_buffer->cs);
       if (result != VK_SUCCESS) {
@@ -1451,12 +1456,6 @@ radv_create_cmd_buffer(struct vk_command_pool *pool, VkCommandBufferLevel level,
          return vk_error(device, VK_ERROR_OUT_OF_DEVICE_MEMORY);
       }
 
-      for (unsigned i = 0; i < MAX_BIND_POINTS; i++)
-         vk_object_base_init(&device->vk, &cmd_buffer->descriptors[i].push_set.set.base, VK_OBJECT_TYPE_DESCRIPTOR_SET);
-
-      cmd_buffer->accel_struct_buffers = _mesa_pointer_set_create(NULL);
-      cmd_buffer->ray_history = UTIL_DYNARRAY_INIT;
-      list_inithead(&cmd_buffer->msrtss_transients);
    }
 
    if (device->utrace.context) {
@@ -3638,24 +3637,6 @@ radv_emit_hw_ls(struct radv_cmd_buffer *cmd_buffer, const struct radv_shader *sh
    radeon_end();
 }
 
-/* Context dword offset to also write the stage-enable value to; 0 = off. 0x2a6 on MGFX1.
- * See radv_emit_vgt_shader_config_reg(). */
-static int
-radv_xclipse_stages_at(void)
-{
-   int offset = quasar_cached_integer("RADV_XCLIPSE_STAGES_AT", "debug.radv_xclipse_stages_at", 0, 0);
-   return offset >= 0 && offset <= 0x7fff ? offset : 0;
-}
-
-
-
-static int
-radv_xclipse_ngg_reuse_depth(void)
-{
-   return MIN2(quasar_cached_integer("RADV_XCLIPSE_NGGREUSE", "debug.radv_xclipse_nggreuse", 10, -1), 255);
-}
-
-
 static void
 radv_emit_hw_ngg(struct radv_cmd_buffer *cmd_buffer, const struct radv_shader *es, const struct radv_shader *shader)
 {
@@ -3765,11 +3746,9 @@ radv_emit_hw_ngg(struct radv_cmd_buffer *cmd_buffer, const struct radv_shader *e
 
    radeon_begin(cs);
 
-   if (pdev->info.pci_id == 0x73a0) {
-      const int reuse = radv_xclipse_ngg_reuse_depth();
-      if (reuse >= 0)
-         radeon_set_context_reg(R_028838_PA_CL_NGG_CNTL, S_028838_VERTEX_REUSE_DEPTH(reuse));
-   }
+   struct quasar_context_write platform_write;
+   if (quasar_context_overrides(pdev->info.pci_id, QUASAR_CONTEXT_NGG, 0, &platform_write))
+      radeon_set_context_reg(platform_write.address, platform_write.value);
 
    if (pdev->info.xclipse_model == AC_XCLIPSE_940)
       radeon_set_context_reg(R_028C50_PA_SC_NGG_MODE_CNTL, 0x100);
@@ -4520,11 +4499,9 @@ radv_emit_vgt_shader_config_gfx6(struct radv_cmd_buffer *cmd_buffer, const struc
    radeon_opt_set_context_reg(R_028B54_VGT_SHADER_STAGES_EN, AC_TRACKED_VGT_SHADER_STAGES_EN, stages);
 
    
-   if (pdev->info.pci_id == 0x73a0) {
-      const int off = radv_xclipse_stages_at();
-      if (off > 0)
-         radeon_set_context_reg(R_028000_DB_RENDER_CONTROL + (unsigned)off * 4, stages);
-   }
+   struct quasar_context_write platform_write;
+   if (quasar_context_overrides(pdev->info.pci_id, QUASAR_CONTEXT_STAGES, stages, &platform_write))
+      radeon_set_context_reg(platform_write.address, platform_write.value);
    radeon_end();
 }
 
@@ -14898,11 +14875,9 @@ radv_before_draw(struct radv_cmd_buffer *cmd_buffer, const struct radv_draw_info
 
    ASSERTED const unsigned cdw_max = radeon_check_space(device->ws, cs->b, 4096 + 128 * (drawCount - 1));
 
-   /* Consecutive NGG culling draws race on this chip: one per submit is clean, four or more in a
-    * command buffer hang. A VGT_FLUSH between draws fixes it (same class as
-    * has_vgt_flush_ngg_legacy_bug); VS_PARTIAL_FLUSH alone still hangs. */
-   if (unlikely(pdev->info.pci_id == 0x73a0) && cmd_buffer->state.last_vgt_shader &&
-       cmd_buffer->state.last_vgt_shader->info.has_ngg_culling)
+   const bool preceding_cull = cmd_buffer->state.last_vgt_shader &&
+                               cmd_buffer->state.last_vgt_shader->info.has_ngg_culling;
+   if (unlikely(quasar_draw_needs_vgt_barrier(pdev->info.pci_id, preceding_cull)))
       cmd_buffer->state.flush_bits |= AC_BARRIER_VGT_FLUSH;
 
    if (likely(!info->indirect_va)) {

@@ -23,12 +23,6 @@
 
 #define SI_GS_PER_ES 128
 
-void
-ac_xclipse_va32_violation(uint64_t address, uint32_t upper)
-{
-   QUASAR_TRACE("address32 mismatch address=%llx upper=%x", (unsigned long long)address, upper);
-}
-
 static void
 gfx6_init_compute_preamble_state(const struct ac_preamble_state *state,
                                  struct ac_pm4_state *pm4)

@@ -1,3 +1,4 @@
+#include "quasar_device_contract.h"
 #include "quasar_bo_pool.h"
 /*
  * Copyright © 2016 Red Hat.
@@ -41,13 +42,6 @@
 #endif
 
 static void radv_amdgpu_winsys_bo_destroy(struct radeon_winsys *_ws, struct radeon_winsys_bo *_bo);
-
-static bool
-xclipse_memguard_reject(struct radv_amdgpu_winsys *ws, uint64_t requested)
-{
-   return ws->info.gfx11_shader_core &&
-          quasar_memory_guard(p_atomic_read(&ws->alloc_tracker->allocated_gtt), requested);
-}
 
 static int
 radv_amdgpu_bo_va_op(struct radv_amdgpu_winsys *ws, uint32_t bo_handle, uint64_t offset, uint64_t size, uint64_t addr,
@@ -546,10 +540,13 @@ radv_amdgpu_winsys_virtual_bo_create(struct radeon_winsys *_ws, uint64_t size, u
       goto error_va_alloc;
    }
 
-   /* RADEON_FLAG_32BIT BOs are reached through a 32-bit SH register completed with address32_hi.
-    * libdrm silently falls back to the general range when the 4 GiB window is full; catch it here. */
-   if ((flags & RADEON_FLAG_32BIT) && va && (uint32_t)(va >> 32) != ws->info.address32_hi)
-      ac_xclipse_va32_violation(va, ws->info.address32_hi);
+   if ((flags & RADEON_FLAG_32BIT) && !quasar_va32_contains(va, size, ws->info.address32_hi)) {
+      QUASAR_TRACE("address32 allocation rejected va=%llx size=%llu upper=%x",
+                   (unsigned long long)va, (unsigned long long)size, ws->info.address32_hi);
+      ac_drm_va_range_free(va_handle);
+      result = replay_address ? VK_ERROR_INVALID_OPAQUE_CAPTURE_ADDRESS : VK_ERROR_OUT_OF_DEVICE_MEMORY;
+      goto error_va_alloc;
+   }
    bo->base.va = va;
    bo->base.size = size;
    bo->va_handle = va_handle;
@@ -636,7 +633,8 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned 
     */
    *out_bo = NULL;
 
-   if (xclipse_memguard_reject(ws, size))
+   if (ws->info.gfx11_shader_core &&
+       quasar_memory_guard(p_atomic_read(&ws->alloc_tracker->allocated_gtt), size))
       return VK_ERROR_OUT_OF_DEVICE_MEMORY;
 
    /* Reuse a parked exact match: still GART-bound, so the next submit costs no flush. No churn
@@ -673,9 +671,13 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned 
       goto error_va_alloc;
    }
 
-   /* Same check as the sparse path: a 32BIT BO served from the general range. */
-   if ((flags & RADEON_FLAG_32BIT) && va && (uint32_t)(va >> 32) != ws->info.address32_hi)
-      ac_xclipse_va32_violation(va, ws->info.address32_hi);
+   if ((flags & RADEON_FLAG_32BIT) && !quasar_va32_contains(va, size, ws->info.address32_hi)) {
+      QUASAR_TRACE("address32 allocation rejected va=%llx size=%llu upper=%x",
+                   (unsigned long long)va, (unsigned long long)size, ws->info.address32_hi);
+      ac_drm_va_range_free(va_handle);
+      result = replay_address ? VK_ERROR_INVALID_OPAQUE_CAPTURE_ADDRESS : VK_ERROR_OUT_OF_DEVICE_MEMORY;
+      goto error_va_alloc;
+   }
    bo->base.va = va;
    bo->base.size = size;
    bo->va_handle = va_handle;
@@ -683,11 +685,8 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned 
    request.alloc_size = size;
    request.phys_alignment = alignment;
 
-   if (ws->info.vram_size_kb == 0 &&
-       initial_domain & RADEON_DOMAIN_VRAM) {
-      
-      initial_domain = (initial_domain & ~RADEON_DOMAIN_VRAM) | RADEON_DOMAIN_GTT;
-   }
+   initial_domain = (enum radeon_bo_domain)quasar_memory_domain(initial_domain, ws->info.vram_size_kb != 0,
+                                                               RADEON_DOMAIN_VRAM, RADEON_DOMAIN_GTT);
 
    if (initial_domain & RADEON_DOMAIN_VRAM) {
       request.preferred_heap |= AMDGPU_GEM_DOMAIN_VRAM;
@@ -1087,11 +1086,7 @@ radv_amdgpu_winsys_bo_from_fd(struct radeon_winsys *_ws, int fd, unsigned priori
    if (ws->info.xclipse_model == AC_XCLIPSE_940 && (flags & RADEON_FLAG_ENCRYPTED))
       p_atomic_add(&ws->alloc_tracker->allocated_secure, align64(bo->base.size, ws->info.gart_page_size));
 
-   /* Treat imported dma-bufs as resident and never list them per submit, like the vendor driver.
-    * Listing them made the kernel bind them at submit, and the cold bind's ENG17 flush reset the
-    * phone. is_local makes make_resident return early and radv_cs_add_buffer skip it. */
-   if (ws->info.pci_id == 0x73a0)
-      bo->base.is_local = true;
+   bo->base.is_local = quasar_import_kernel_resident(ws->info.pci_id, bo->base.is_local);
 
    bo->cpu_map = NULL;
    bo->base.obj_id = (uintptr_t)(result.bo.abo);

@@ -1,0 +1,29 @@
+{
+  "version": "v0.4.3",
+  "driver_sha256": "b8bc4f9a406f7841ee5ba720371ad563c85babc71eb9af9ed4c7ae962a1ca9f9",
+  "driver_bytes": 17824168,
+  "native_validation_passed": true,
+  "native_records": 151,
+  "private_records_verified": 175,
+  "bcn_matrix_cases": 120,
+  "wrapper_imagecopy_cases": 18,
+  "source_profile_sha256": "2f77214a672f2e40f4a5130a1e222b8cb891772d663d8dfab9148cd073d7d647",
+  "mesa_source_inputs_verified": 13011,
+  "adrenotools_zip_sha256": "9b182ec0e47c12932c720047769e83e9058a65c9d9a7d95156e2add43fe6d929",
+  "source_evidence_zip_sha256": "472899ccb40b3d4db5437ae0dc4aba95a78aee6e61e9b102f34780b302ff729d",
+  "elf_needed": [
+    "libhardware.so",
+    "liblog.so",
+    "libnativewindow.so",
+    "libsync.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+  ],
+  "games_tested": false,
+  "cts_tested": false,
+  "physical_scanout_tested": false,
+  "delivery": "DELIVERED_HASH_VERIFIED",
+  "material_comparison_cases": 40,
+  "delivery_verified_at_utc": "2026-10-16T14:04:47.857151+00:00"
+}

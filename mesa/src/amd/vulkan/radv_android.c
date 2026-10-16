@@ -56,6 +56,10 @@ radv_gralloc_import_memory(VkDevice device_h, const VkNativeBufferANDROID *grall
     * must exceed that of the gralloc handle, and we do not own the gralloc
     * handle.
     */
+   if (!gralloc_info->handle || gralloc_info->handle->numFds < 1 ||
+       gralloc_info->handle->numInts < 0 ||
+       (uint64_t)gralloc_info->handle->numFds + gralloc_info->handle->numInts > 4093)
+      return VK_ERROR_INVALID_EXTERNAL_HANDLE;
    int dma_buf = gralloc_info->handle->data[0];
    assert(dma_buf >= 0);
 
@@ -144,16 +148,19 @@ radv_image_from_gralloc(VkDevice device_h, const VkImageCreateInfo *base_info,
       const uint64_t allocation_bytes = fstat(handle->data[0], &allocation) == 0 && allocation.st_size > 0
                                            ? allocation.st_size : 0;
       const size_t word_count = sizeof(*handle) / sizeof(int32_t) + handle->numFds + handle->numInts;
-      uint64_t pitch = quasar_android_infer_stride((const int32_t *)handle, word_count, handle->numFds,
-                                                   allocation_bytes, base_info->extent.width,
-                                                   base_info->extent.height, vk_format_get_blocksize(base_info->format));
-      if (pitch != 0) {
+      struct quasar_android_layout inferred;
+      if (quasar_android_resolve_linear((const int32_t *)handle, word_count, handle->numFds,
+                                        allocation_bytes, base_info->extent.width, base_info->extent.height,
+                                        vk_format_get_blocksize(base_info->format), &inferred) == 0) {
          memset(layouts, 0, sizeof(layouts));
-         layouts[0].rowPitch = pitch;
+         for (unsigned p = 0; p < inferred.plane_count; ++p) {
+            layouts[p].offset = inferred.planes[p].offset;
+            layouts[p].rowPitch = inferred.planes[p].stride;
+         }
          mod_info = (VkImageDrmFormatModifierExplicitCreateInfoEXT){
             .sType = VK_STRUCTURE_TYPE_IMAGE_DRM_FORMAT_MODIFIER_EXPLICIT_CREATE_INFO_EXT,
             .drmFormatModifier = DRM_FORMAT_MOD_LINEAR,
-            .drmFormatModifierPlaneCount = 1,
+            .drmFormatModifierPlaneCount = inferred.plane_count,
             .pPlaneLayouts = layouts,
          };
          result = VK_SUCCESS;

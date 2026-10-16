@@ -1,12 +1,13 @@
 # Roadmap
 
-The v0.4.2 driver replacement and regression cycle is documented in
+The v0.4.3 platform reimplementation and regression cycle is documented in
 [current status](status/STATUS.md). Mesa source is maintained directly in this
 repository; older patch-based profiles remain reproduction inputs.
 
-1. Review the remaining Xclipse compatibility changes against upstream and
-   recorded provenance. Preserve hardware/ABI requirements and required notices;
-   textual similarity counts are not authorship certificates.
+1. Continue reviewing the retained Xclipse bindings and recorded provenance
+   against upstream and hardware evidence. The reviewed integration routines now
+   use Quasar modules; hardware/ABI requirements, shared context and required
+   notices remain. Textual similarity counts are not authorship certificates.
 2. Improve optional compressed-encoder quality and prove actual aliased-surface
    activation separately. Exact decoded storage remains the supported default.
 3. Investigate native sRGB, anisotropy, and view-alias oracle discrepancies

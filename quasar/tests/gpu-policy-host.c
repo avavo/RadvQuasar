@@ -8,6 +8,23 @@
 
 int main(void)
 {
+   unsigned lod_fields = 0;
+   for (unsigned modern = 0; modern < 2; ++modern)
+   for (unsigned mip = 0; mip < 16; ++mip)
+   for (unsigned lod = 0; lod < 4096; ++lod) {
+      uint32_t words[8] = {0x42, 0, 0x91, 0x78, 0x92, 0, 0, 0x39};
+      quasar_gpu_descriptor_lod(words, modern, mip, lod);
+      assert(words[0] == 0x42 && words[2] == 0x91 && words[3] == 0x78 && words[4] == 0x92 && words[7] == 0x39);
+      if (modern) {
+         assert(words[1] == S_00A004_MAX_MIP_GFX11(mip));
+         assert(words[5] == S_00A014_MIN_LOD_LO_GFX11(lod));
+         assert(words[6] == S_00A018_MIN_LOD_HI(lod >> 5));
+      } else {
+         assert(words[1] == S_00A004_MIN_LOD(lod));
+         assert(words[5] == S_00A014_MAX_MIP(mip) && words[6] == 0);
+      }
+      ++lod_fields;
+   }
    unsigned configurations = 0, attributes = 0, capabilities = 0;
    const int requests[] = {INT_MIN, -1, 0, 1, 10, 11, 12, INT_MAX};
    for (unsigned active = 0; active < 2; ++active)
@@ -97,4 +114,5 @@ int main(void)
       assert(quasar_texture_native((VkFormat)format, false, true));
    printf("PASS gpu_policy configurations=%u attributes=%u capability_bits=%u nsa_boundaries=8 descriptor_guards=PASS format_targets=PASS\n",
           configurations, attributes, capabilities);
+   printf("PASS descriptor_lod field_combinations=%u\n", lod_fields);
 }

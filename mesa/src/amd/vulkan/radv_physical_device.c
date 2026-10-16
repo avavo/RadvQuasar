@@ -526,7 +526,7 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
    }
 #endif
 
-   static const char format_abi[] = "quasar-mesa-independent-abi-v10";
+   static const char format_abi[] = "quasar-mesa-port-contract-abi-v11";
    _mesa_blake3_update(&ctx, format_abi, sizeof(format_abi));
    const uint32_t wave64_fallback = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
       quasar_cached_integer("QUASAR_WAVE64_FALLBACK", "debug.quasar_wave64_fallback", 10, 0);
@@ -658,13 +658,6 @@ radv_get_vram_size(struct radv_physical_device *pdev)
    return total_size - MIN2(total_size, (uint64_t)pdev->info.vram_vis_size_kb * 1024);
 }
 
-/* PAL-parity heap topology. The vendor exposes two DEVICE_LOCAL heaps on this zero-VRAM chip:
- * 8192 MB and a synthesized 64 MB one. Types on the second heap allocate identically to their
- * heap-0 twins (same GEM_CREATE and VA maps), its size is not enforced, and PAL never steers
- * memory there, so it only changes what apps see. The big heap keeps its full size; the new types
- * are appended so no type index moves. The synthesized heap reports a 60 MB budget and no usage.
- * Default off for 0x73a0. RADV_XCLIPSE_PAL_HEAPS=1 / debug.radv_xclipse_pal_heaps 1 enables it; default uses the
- * single heap. Both arms log [ARM]. */
 static bool
 radv_xclipse_pal_heaps(const struct radv_physical_device *pdev)
 {
@@ -2209,16 +2202,9 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
 
    size_t max_descriptor_set_size = radv_max_descriptor_set_size();
 
-   VkPhysicalDeviceType device_type;
-   /* Xclipse 940 is integrated in the SoC. Keep the internal VRAM policy
-    * independent of the device classification exposed to applications. */
-   if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
-      device_type = VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU;
-   } else if (pdev->info.has_dedicated_vram) {
-      device_type = VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU;
-   } else {
-      device_type = VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU;
-   }
+   const bool discrete = pdev->info.has_dedicated_vram && pdev->info.xclipse_model != AC_XCLIPSE_940;
+   const VkPhysicalDeviceType device_type = discrete ? VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU :
+                                                      VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU;
 
    const bool has_fp16 = radv_shader_fp16_enabled(pdev);
    const bool enable_sparse = radv_sparse_enabled(pdev);
@@ -4063,21 +4049,8 @@ radv_get_memory_budget_properties(VkPhysicalDevice physicalDevice,
             ++heap;
          }
 
-         /* The synthesized PAL-parity heap is not in pdev->heaps; its allocations count in the GTT
-          * heap. Reports a 60 MB budget (size minus 1/16) and no usage, like PAL. */
-         if (pdev->xclipse_pal_heap_index >= 0 && heap == (unsigned)pdev->xclipse_pal_heap_index) {
-            const uint64_t pal_size = memory_properties->memoryHeaps[heap].size;
-            memoryBudget->heapBudget[heap] = quasar_memory_alias_budget(pal_size);
-            memoryBudget->heapUsage[heap] = 0;
-            ++heap;
-         }
-
-         if (pdev->xclipse_secure_heap_index >= 0 && heap == (unsigned)pdev->xclipse_secure_heap_index) {
-            memoryBudget->heapUsage[heap] = heap_info.allocated_secure;
-            /* Global secure-heap pressure is unavailable through SGPU heap queries. */
-            memoryBudget->heapBudget[heap] = memory_properties->memoryHeaps[heap].size;
-            ++heap;
-         }
+         heap += quasar_memory_report_auxiliary(memory_properties, memoryBudget,
+            pdev->xclipse_pal_heap_index, pdev->xclipse_secure_heap_index, heap_info.allocated_secure);
          assert(heap == memory_properties->memoryHeapCount);
       }
    }

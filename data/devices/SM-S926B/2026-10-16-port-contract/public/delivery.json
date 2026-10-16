@@ -1,0 +1,12 @@
+{
+  "version": "v0.4.3",
+  "status": "DELIVERED_HASH_VERIFIED",
+  "destination": "/sdcard/Download/Quasar-v0.4.3-platform.zip",
+  "zip_sha256": "9b182ec0e47c12932c720047769e83e9058a65c9d9a7d95156e2add43fe6d929",
+  "bytes": 4332049,
+  "driver_sha256": "b8bc4f9a406f7841ee5ba720371ad563c85babc71eb9af9ed4c7ae962a1ca9f9",
+  "verified_at_utc": "2026-10-16T14:04:47.857151+00:00",
+  "launcher_selection_changed": false,
+  "faux_operated_or_modified": false,
+  "system_driver_changed": false
+}

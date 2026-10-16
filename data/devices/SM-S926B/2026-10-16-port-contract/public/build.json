@@ -1,0 +1,10 @@
+{
+  "clean_build_succeeded": true,
+  "driver_sha256": "b8bc4f9a406f7841ee5ba720371ad563c85babc71eb9af9ed4c7ae962a1ca9f9",
+  "clean_driver_sha256": "b8bc4f9a406f7841ee5ba720371ad563c85babc71eb9af9ed4c7ae962a1ca9f9",
+  "tested_artifact_is_clean_build": true,
+  "source_profile_sha256": "2f77214a672f2e40f4a5130a1e222b8cb891772d663d8dfab9148cd073d7d647",
+  "unstripped_sha256": "75bca67fea65935923d961aed005cc7bfb459740dee60b8cc18fdc44288833c4",
+  "build_comparison_scope": "The tested stripped library is taken directly from the fresh build; no second independent rebuild is claimed.",
+  "pipeline_cache_abi": "quasar-mesa-port-contract-abi-v11"
+}

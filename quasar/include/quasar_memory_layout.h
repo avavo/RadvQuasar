@@ -75,4 +75,24 @@ quasar_memory_append_alias(VkPhysicalDeviceMemoryProperties *properties, int sou
    return true;
 }
 static inline uint64_t quasar_memory_alias_budget(uint64_t size) { return size - size / 16; }
+
+static inline unsigned
+quasar_memory_report_auxiliary(const VkPhysicalDeviceMemoryProperties *properties,
+                               VkPhysicalDeviceMemoryBudgetPropertiesEXT *report,
+                               int alias_heap, int secure_heap, uint64_t secure_usage)
+{
+   const struct { int index; uint64_t usage; bool alias; } heaps[] = {
+      {alias_heap, 0, true}, {secure_heap, secure_usage, false},
+   };
+   unsigned written = 0;
+   for (unsigned i = 0; i < sizeof(heaps) / sizeof(heaps[0]); ++i) {
+      if (heaps[i].index < 0 || (unsigned)heaps[i].index >= properties->memoryHeapCount) continue;
+      unsigned index = heaps[i].index;
+      uint64_t size = properties->memoryHeaps[index].size;
+      report->heapUsage[index] = heaps[i].usage;
+      report->heapBudget[index] = heaps[i].alias ? quasar_memory_alias_budget(size) : size;
+      ++written;
+   }
+   return written;
+}
 #endif

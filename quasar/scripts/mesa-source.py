@@ -7,7 +7,7 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[2]
 MESA = ROOT / 'mesa'
-PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-independent-bcn-20261015/source.json'
+PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-port-contract-20261016/source.json'
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -45,6 +45,7 @@ def freeze(archive, template, destination, cache_abi, build_id):
                 upstream[name] = digest(member.linkname.encode())
     extras = {n for n, h in prior['files_lf_sha256'].items() if h is not None}
     extras.update(n.removeprefix('mesa/') for n in prior.get('repository_inputs_sha256', {}) if n.startswith('mesa/'))
+    extras.update(n.removeprefix('mesa/') for n in prior.get('removed_repository_inputs', []) if n.startswith('mesa/'))
     names = sorted(set(upstream) | extras)
     repository = {}
     changed, absent = [], []

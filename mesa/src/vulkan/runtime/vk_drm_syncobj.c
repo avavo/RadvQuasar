@@ -402,6 +402,13 @@ vk_drm_syncobj_export_opaque_fd(struct vk_device *device,
    return VK_SUCCESS;
 }
 
+static int
+quasar_vk_import_fence(void *context, uint32_t handle, int fd)
+{
+   struct util_sync_provider *provider = context;
+   return provider->import_sync_file(provider, handle, fd);
+}
+
 static VkResult
 vk_drm_syncobj_import_sync_file(struct vk_device *device,
                                 struct vk_sync *sync,
@@ -409,13 +416,8 @@ vk_drm_syncobj_import_sync_file(struct vk_device *device,
 {
    struct vk_drm_syncobj *sobj = to_drm_syncobj(sync);
 
-   /* Xclipse 920 (Samsung sgpu): foreign dma_fences imported as submit dependencies can lock up the
-    * kernel at first present. CPU-wait the sync_file before importing (up to 3 s); on timeout
-    * import anyway. */
-   if (sync_file >= 0)
-      quasar_sync_wait_fd(sync_file, 3000);
-
-   int err = device->sync->import_sync_file(device->sync, sobj->syncobj, sync_file);
+   int err = quasar_sync_import_external(device->sync, sobj->syncobj, sync_file, 3000,
+                                         quasar_sync_wait_fd, quasar_vk_import_fence);
    if (err) {
       return vk_errorf(device, VK_ERROR_UNKNOWN,
                        "DRM_IOCTL_SYNCOBJ_FD_TO_HANDLE failed: %m");

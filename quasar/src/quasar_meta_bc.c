@@ -271,6 +271,40 @@ quasar_meta_finish_bc_upload(struct radv_cmd_buffer *cmd_buffer, struct radv_ima
    cmd_buffer->state.bc_decode_pending = true;
 }
 
+bool
+quasar_meta_upload_bc_region(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
+                             const VkDeviceMemoryImageCopyKHR *region, VkAddressCopyFlagsKHR flags,
+                             quasar_bc_raw_copy copy)
+{
+   const struct radv_physical_device *pdev = radv_device_physical(radv_cmd_buffer_device(cmd_buffer));
+   if (cmd_buffer->qf == RADV_QUEUE_TRANSFER || !pdev->emulate_bc ||
+       quasar_bc_decoded_format(image->vk.format) == VK_FORMAT_UNDEFINED)
+      return false;
+   if (cmd_buffer->state.bc_decode_pending)
+      cmd_buffer->state.flush_bits |= AC_BARRIER_SYNC_CS;
+   ++cmd_buffer->state.bc_decode_active;
+   if (image->xclipse_bc_alias) {
+      const VkExtent3D extent = vk_image_sanitize_extent(&image->vk, region->imageExtent);
+      quasar_meta_decode_bc_buffer(cmd_buffer, image, region->imageLayout, &region->imageSubresource,
+         region->imageOffset, extent, region->addressRange.address,
+         region->addressRowLength ? region->addressRowLength : extent.width,
+         region->addressImageHeight ? region->addressImageHeight : extent.height);
+   } else {
+      copy(cmd_buffer, flags, image, region, true);
+      enum ac_barrier_flags dependency = AC_BARRIER_SYNC_CS | AC_BARRIER_SYNC_PS;
+      dependency |= radv_src_access_flush(cmd_buffer, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+         VK_ACCESS_2_TRANSFER_WRITE_BIT, 0, image, NULL);
+      dependency |= radv_dst_access_flush(cmd_buffer, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+         VK_ACCESS_2_TRANSFER_READ_BIT, 0, image, NULL);
+      cmd_buffer->state.flush_bits |= dependency;
+      quasar_meta_decode_bc(cmd_buffer, image, region->imageLayout, &region->imageSubresource,
+                            region->imageOffset, region->imageExtent);
+   }
+   quasar_meta_finish_bc_upload(cmd_buffer, image, 1);
+   --cmd_buffer->state.bc_decode_active;
+   return true;
+}
+
 void
 quasar_meta_resolve_bc_upload(struct radv_cmd_buffer *cmd_buffer)
 {

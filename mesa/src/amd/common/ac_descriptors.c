@@ -580,17 +580,7 @@ ac_build_gfx10_texture_descriptor(const struct radeon_info *info, const struct a
       max_mip = nbc_view->num_levels - 1;
 
    const uint32_t min_lod_clamped = util_unsigned_fixed(CLAMP(state->min_lod, 0, 15), 8);
-   /* P6.6: same reasoning as img_format above - MAX_MIP/MIN_LOD moved to different dwords
-    * between GFX10.3 and GFX11; which layout the texture unit expects depends on
-    * desc_gfx_level, not the masked gfx_level. */
-   if (info->desc_gfx_level >= GFX11) {
-      desc[1] |= S_00A004_MAX_MIP_GFX11(max_mip);
-      desc[5] |= S_00A014_MIN_LOD_LO_GFX11(min_lod_clamped);
-      desc[6] |= S_00A018_MIN_LOD_HI(min_lod_clamped >> 5);
-   } else {
-      desc[1] |= S_00A004_MIN_LOD(min_lod_clamped);
-      desc[5] |= S_00A014_MAX_MIP(max_mip);
-   }
+   quasar_gpu_descriptor_lod(desc, info->desc_gfx_level >= GFX11, max_mip, min_lod_clamped);
 
    if (state->dcc_enabled) {
       desc[6] |= S_00A018_MAX_UNCOMPRESSED_BLOCK_SIZE(V_028C78_MAX_BLOCK_SIZE_256B) |

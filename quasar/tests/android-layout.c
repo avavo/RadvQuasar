@@ -48,6 +48,8 @@ int main(void)
       rgba(words,width,height,row);
       CHECK(!parse(words,61,1,bytes,4,&layout));CHECK(layout.planes[0].stride==row);
       CHECK(quasar_android_infer_stride(words,61,1,bytes,width,height,4)==row);
+      CHECK(!quasar_android_resolve_linear(words,61,1,bytes,width,height,4,&layout));
+      CHECK(layout.plane_count==1&&layout.planes[0].stride==row&&layout.planes[0].size==bytes);
       CHECK(parse(words,61,1,bytes-1,4,&layout)==(bytes>1?-EINVAL:0));
    }
    rgba(words,16,8,256);set64(words,45,0);

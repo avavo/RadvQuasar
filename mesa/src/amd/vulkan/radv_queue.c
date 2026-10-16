@@ -27,7 +27,7 @@
 #include "ac_debug.h"
 #include "ac_descriptors.h"
 #include "amdgfxregs.h"
-#include "radv_xclipse_ctxinit_940.h"
+#include "quasar_radv_platform.h"
 
 #ifdef __ANDROID__
 #include <sys/system_properties.h>
@@ -647,28 +647,6 @@ radv_emit_ge_rings(struct radv_device *device, struct radv_cmd_stream *cs, struc
 }
 
 
-static int
-radv_xclipse_ctxinit_mode(const struct radv_physical_device *pdev)
-{
-   int selected = quasar_cached_integer("RADV_XCLIPSE_CTXINIT", "debug.radv_xclipse_ctxinit", 10, -1);
-   return selected >= 0 ? selected : pdev->info.xclipse_model == AC_XCLIPSE_940;
-}
-
-
-static bool
-radv_xclipse_needs_ctx_init(const struct radv_physical_device *pdev)
-{
-   return radv_xclipse_ctxinit_mode(pdev) == 1;
-}
-
-
-static bool
-radv_xclipse_cb_gl2(void)
-{
-   return quasar_cached_integer("RADV_XCLIPSE_CBGL2", "debug.radv_xclipse_cbgl2", 10, 0) != 0;
-}
-
-
 static void
 radv_emit_compute(struct radv_device *device, struct radv_cmd_stream *cs, bool is_compute_queue)
 {
@@ -736,11 +714,8 @@ radv_emit_graphics(struct radv_device *device, struct radv_cmd_stream *cs)
    bool has_clear_state = pdev->info.has_clear_state;
    int i;
 
-   
-   const unsigned xclipse_ctx_init_dw =
-      radv_xclipse_needs_ctx_init(pdev)
-         ? 3 * ARRAY_SIZE(radv_xclipse_ctx_init_940)
-         : 0;
+   const struct quasar_queue_policy platform = quasar_queue_policy(&pdev->info);
+   const unsigned xclipse_ctx_init_dw = 3 * platform.context_registers;
    struct ac_pm4_state *pm4 = ac_pm4_create_sized(&pdev->info, false, 512 + xclipse_ctx_init_dw, false);
    if (!pm4)
       return;
@@ -756,29 +731,14 @@ radv_emit_graphics(struct radv_device *device, struct radv_cmd_stream *cs)
       }
    }
 
-   if (radv_xclipse_needs_ctx_init(pdev)) {
-      /* Ascending order: ac_pm4_set_reg coalesces consecutive registers. */
-      if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
-         for (unsigned ci = 0; ci < ARRAY_SIZE(radv_xclipse_ctx_init_940); ci++) {
-            /* P6.9c: PA_SC_TILE_STEERING_OVERRIDE and the CVC block (0x028374..0x02838C) are not
-             * in clearstate_gfx10.h; they come from the stock preamble. Emitted by default since
-             * P6.9d; RADV_XCLIPSE_CVCINIT=0 skips them (reproduces the P6.7-P6.9 failures). */
-            const uint32_t reg = radv_xclipse_ctx_init_940[ci].reg;
-            if (!pdev->info.xclipse_cvc_init && (reg == 0x02835C || (reg >= 0x028374 && reg <= 0x02838C)))
-               continue;
-            ac_pm4_set_reg(pm4, reg, radv_xclipse_ctx_init_940[ci].val);
-         }
-      }
-   }
+   quasar_queue_restore_context(pm4, &platform);
 
    const struct ac_preamble_state preamble_state = {
       .border_color_va = border_color_va,
       .gfx10 =
          {
-            /* Xclipse: the kernel clearstate policy (STREAM writes, NOA reads) unless
-             * RADV_XCLIPSE_CBGL2 asks for LRU. */
-            .cache_cb_gl2 = radv_xclipse_cb_gl2(),
-            .cache_db_gl2 = radv_xclipse_cb_gl2(),
+            .cache_cb_gl2 = platform.cache_gl2,
+            .cache_db_gl2 = platform.cache_gl2,
          },
    };
 
@@ -893,15 +853,7 @@ radv_emit_graphics(struct radv_device *device, struct radv_cmd_stream *cs)
       ac_pm4_set_reg(pm4, R_028424_CB_FDCC_CONTROL, S_028424_DISABLE_CONSTANT_ENCODE_SINGLE(1));
    }
 
-   /* Xclipse IFPO guard: the sgpu kernel's inter-frame power-off can wedge the CPU in
-    * __vangogh_lite_ifpo_power_on (busy-wait, no timeout) until the watchdog resets the phone. It
-    * refuses to power off while CP_PERFMON_CNTL bits [7:0] are nonzero, so keep the perfmon block
-    * in STOP_COUNTING. The preamble re-arms it every submit. May distort
-    * VK_KHR_performance_query across submits. */
-   if (pdev->info.gfx11_shader_core) {
-      ac_pm4_set_reg(pm4, R_036020_CP_PERFMON_CNTL,
-                     S_036020_PERFMON_STATE(V_036020_CP_PERFMON_STATE_STOP_COUNTING));
-   }
+   quasar_queue_restore_power(pm4, &platform);
 
    ac_pm4_finalize(pm4);
    /* Release builds have no bounds check in ac_pm4: say so loudly if this ever overflows again. */

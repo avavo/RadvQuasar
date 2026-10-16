@@ -1,3 +1,4 @@
+#include "quasar_device_contract.h"
 #include "quasar_sync_policy.h"
 /*
  * Copyright © 2016 Red Hat.
@@ -679,14 +680,13 @@ radv_amdgpu_cs_add_buffer(struct ac_cmdbuf *_cs, struct radeon_winsys_bo *_bo)
    if (cs->status != VK_SUCCESS)
       return;
 
-   if (bo->base.is_virtual)
+   switch (quasar_bo_residency(bo->base.is_virtual, bo->base.is_local)) {
+   case QUASAR_BO_VIRTUAL:
+   case QUASAR_BO_KERNEL:
       return;
-
-   /* Skip is_local BOs: VM_ALWAYS_VALID keeps them resident via the kernel's per-VM list (upstream
-    * semantics). Covers is_local imports and PREFER_LOCAL BOs; each one left in the list costs a
-    * first GART bind. */
-   if (bo->base.is_local)
-      return;
+   case QUASAR_BO_SUBMIT:
+      break;
+   }
 
    radv_amdgpu_cs_add_buffer_internal(cs, bo->bo_handle, bo->priority);
 }

@@ -1,0 +1,178 @@
+{
+  "scope": "Textual context in changed Mesa files; not an authorship or clean-room certificate. Cross-file rewrites require manual behavioral/provenance review.",
+  "base": "3c51dc0c602d6370e18ac1bfe7e6f6c68416fbbf",
+  "reference_commit": "e4b202ed06e1cf0170d436e01b0ff633036de7d6",
+  "profile_sha256": "2f77214a672f2e40f4a5130a1e222b8cb891772d663d8dfab9148cd073d7d647",
+  "total": 190,
+  "files": [
+    {
+      "file": "include/android_stub/sync/sync.h",
+      "matched_lines": 33
+    },
+    {
+      "file": "src/amd/addrlib/src/amdgpu_asic_addr.h",
+      "matched_lines": 1
+    },
+    {
+      "file": "src/amd/common/ac_cmdbuf.c",
+      "matched_lines": 4
+    },
+    {
+      "file": "src/amd/common/ac_cmdbuf.h",
+      "matched_lines": 2
+    },
+    {
+      "file": "src/amd/common/ac_gpu_info.c",
+      "matched_lines": 24
+    },
+    {
+      "file": "src/amd/common/ac_gpu_info.h",
+      "matched_lines": 10
+    },
+    {
+      "file": "src/amd/common/ac_linux_drm.c",
+      "matched_lines": 6
+    },
+    {
+      "file": "src/amd/common/ac_linux_drm.h",
+      "matched_lines": 2
+    },
+    {
+      "file": "src/amd/common/ac_surface.c",
+      "matched_lines": 1
+    },
+    {
+      "file": "src/amd/common/amd_family.c",
+      "matched_lines": 1
+    },
+    {
+      "file": "src/amd/compiler/instruction_selection/aco_select_nir.cpp",
+      "matched_lines": 1
+    },
+    {
+      "file": "src/amd/vulkan/meta/radv_meta.h",
+      "matched_lines": 1
+    },
+    {
+      "file": "src/amd/vulkan/meta/radv_meta_copy.c",
+      "matched_lines": 1
+    },
+    {
+      "file": "src/amd/vulkan/nir/radv_nir_lower_descriptors.c",
+      "matched_lines": 2
+    },
+    {
+      "file": "src/amd/vulkan/radv_android.c",
+      "matched_lines": 7
+    },
+    {
+      "file": "src/amd/vulkan/radv_buffer_view.c",
+      "matched_lines": 1
+    },
+    {
+      "file": "src/amd/vulkan/radv_cmd_buffer.c",
+      "matched_lines": 7
+    },
+    {
+      "file": "src/amd/vulkan/radv_descriptors.h",
+      "matched_lines": 1
+    },
+    {
+      "file": "src/amd/vulkan/radv_device.c",
+      "matched_lines": 2
+    },
+    {
+      "file": "src/amd/vulkan/radv_formats.c",
+      "matched_lines": 1
+    },
+    {
+      "file": "src/amd/vulkan/radv_formats.h",
+      "matched_lines": 2
+    },
+    {
+      "file": "src/amd/vulkan/radv_image.c",
+      "matched_lines": 1
+    },
+    {
+      "file": "src/amd/vulkan/radv_image_view.c",
+      "matched_lines": 2
+    },
+    {
+      "file": "src/amd/vulkan/radv_physical_device.c",
+      "matched_lines": 23
+    },
+    {
+      "file": "src/amd/vulkan/radv_physical_device.h",
+      "matched_lines": 4
+    },
+    {
+      "file": "src/amd/vulkan/radv_queue.c",
+      "matched_lines": 4
+    },
+    {
+      "file": "src/amd/vulkan/radv_radeon_winsys.h",
+      "matched_lines": 1
+    },
+    {
+      "file": "src/amd/vulkan/radv_shader.c",
+      "matched_lines": 3
+    },
+    {
+      "file": "src/amd/vulkan/radv_shader.h",
+      "matched_lines": 3
+    },
+    {
+      "file": "src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c",
+      "matched_lines": 18
+    },
+    {
+      "file": "src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.h",
+      "matched_lines": 1
+    },
+    {
+      "file": "src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c",
+      "matched_lines": 3
+    },
+    {
+      "file": "src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c",
+      "matched_lines": 2
+    },
+    {
+      "file": "src/compiler/nir/nir.h",
+      "matched_lines": 1
+    },
+    {
+      "file": "src/compiler/spirv/vtn_variables.c",
+      "matched_lines": 1
+    },
+    {
+      "file": "src/util/disk_cache_os.c",
+      "matched_lines": 5
+    },
+    {
+      "file": "src/util/os_misc.c",
+      "matched_lines": 1
+    },
+    {
+      "file": "src/util/u_gralloc/meson.build",
+      "matched_lines": 1
+    },
+    {
+      "file": "src/util/u_gralloc/u_gralloc_fallback.c",
+      "matched_lines": 1
+    },
+    {
+      "file": "src/vulkan/runtime/vk_fence.c",
+      "matched_lines": 1
+    },
+    {
+      "file": "src/vulkan/runtime/vk_semaphore.c",
+      "matched_lines": 1
+    },
+    {
+      "file": "src/vulkan/vulkan-android.sym",
+      "matched_lines": 3
+    }
+  ],
+  "source_record_sha256": "d484cf070ab5d6228fd2cb965ca5e9ad1963b0df2d98ac251b06240aa501b8df"
+}

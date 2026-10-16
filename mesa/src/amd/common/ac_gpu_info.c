@@ -1,3 +1,4 @@
+#include "quasar_device_contract.h"
 #include "quasar_gpu_policy.h"
 #include "quasar_options.h"
 /*
@@ -52,21 +53,6 @@ static int
 xclipse_knob_int(const char *environment, const char *property, const char **source)
 {
    return quasar_option_integer(environment, property, 10, -1, source);
-}
-
-static enum ac_xclipse_model
-ac_detect_xclipse_model(uint32_t device_id, uint32_t chip_rev)
-{
-   if (device_id != 0x73a0)
-      return AC_XCLIPSE_NONE;
-   if ((chip_rev >> 16) == 0x0260)
-      return AC_XCLIPSE_940;
-#ifdef __ANDROID__
-   char model[PROP_VALUE_MAX];
-   if (__system_property_get("ro.soc.model", model) > 0 && !strcmp(model, "s5e9945"))
-      return AC_XCLIPSE_940;
-#endif
-   return AC_XCLIPSE_UNKNOWN;
 }
 
 #define AMDGPU_MI100_RANGE       0x32, 0x3C
@@ -629,22 +615,10 @@ ac_fill_memory_info(struct radeon_info *info, const struct drm_amdgpu_info_devic
    /* Set which chips have dedicated VRAM. */
    info->has_dedicated_vram = !(device_info->ids_flags & AMDGPU_IDS_FLAGS_FUSION);
 
-   
-   if (device_info->device_id == 0x73a0) {
-      info->all_vram_visible = false;
-   }
-
-   /* The kernel can split large buffers in VRAM but not in GTT, so large
-    * allocations can fail or cause buffer movement failures in the kernel.
-    */
-   if (info->has_dedicated_vram)
-      info->max_heap_size_kb = info->vram_size_kb;
-   else
-      info->max_heap_size_kb = info->gart_size_kb;
-
-   
-   if (device_info->device_id == 0x73a0)
-      info->max_heap_size_kb = info->gart_size_kb;
+   const struct quasar_memory_contract memory = quasar_device_memory(device_info->device_id,
+      info->has_dedicated_vram, info->all_vram_visible, info->vram_size_kb, info->gart_size_kb);
+   info->all_vram_visible = memory.expose_vram;
+   info->max_heap_size_kb = memory.largest_heap_kb;
 
    /* Build marker (logcat -s RADV_BUILD:I). Emulators cache the extracted .so, so confirm the marker
     * before trusting a run; pass -DRADV_XCLIPSE_BUILD=\"name\" in c_args to tell builds apart. */
@@ -754,7 +728,15 @@ ac_identify_chip(struct radeon_info *info, const struct drm_amdgpu_info_device *
    info->pci_id = device_info->device_id;
    info->pci_rev_id = device_info->pci_rev;
    /* Resolve the Xclipse model before anything consults it (0x73A0 covers several parts). */
-   info->xclipse_model = ac_detect_xclipse_model(device_info->device_id, device_info->chip_rev);
+   const char *soc_name = NULL;
+#ifdef __ANDROID__
+   char soc_property[PROP_VALUE_MAX];
+   if (__system_property_get("ro.soc.model", soc_property) > 0)
+      soc_name = soc_property;
+#endif
+   const enum quasar_soc soc = quasar_soc_identify(device_info->device_id, device_info->chip_rev, soc_name);
+   static const enum ac_xclipse_model models[] = {AC_XCLIPSE_NONE, AC_XCLIPSE_UNKNOWN, AC_XCLIPSE_940};
+   info->xclipse_model = models[soc];
    info->vce_harvest_config = device_info->vce_harvest_config;
 
    info->family = CHIP_UNKNOWN;

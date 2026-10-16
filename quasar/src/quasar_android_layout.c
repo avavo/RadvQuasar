@@ -130,3 +130,19 @@ quasar_android_infer_stride(const int32_t *words, size_t word_count,
    }
    return selected;
 }
+
+int
+quasar_android_resolve_linear(const int32_t *words, size_t word_count, unsigned fd_count,
+                              uint64_t allocation_bytes, uint32_t width, uint32_t height,
+                              unsigned bytes_per_pixel, struct quasar_android_layout *layout)
+{
+   if (!layout || !fd_count) return -EINVAL;
+   uint64_t stride = quasar_android_infer_stride(words, word_count, fd_count, allocation_bytes,
+                                                width, height, bytes_per_pixel);
+   uint64_t bytes;
+   if (!stride || !quasar_checked_product(stride, height, &bytes) || bytes > allocation_bytes)
+      return -EINVAL;
+   *layout = (struct quasar_android_layout){.width = width, .height = height, .plane_count = 1,
+                                           .planes = {{.stride = stride, .size = bytes}}};
+   return 0;
+}

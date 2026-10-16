@@ -1,0 +1,76 @@
+/* SPDX-License-Identifier: MIT */
+#ifndef QUASAR_DEVICE_CONTRACT_H
+#define QUASAR_DEVICE_CONTRACT_H
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+enum quasar_soc { QUASAR_SOC_OTHER, QUASAR_SOC_SGPU_UNKNOWN, QUASAR_SOC_940 };
+
+static inline enum quasar_soc
+quasar_soc_identify(uint32_t device, uint32_t revision, const char *soc)
+{
+   static const struct { uint32_t device, mask, revision; const char *soc; enum quasar_soc model; } ids[] = {
+      {0x73a0, 0xffff0000u, 0x02600000u, "s5e9945", QUASAR_SOC_940},
+   };
+   enum quasar_soc result = QUASAR_SOC_OTHER;
+   for (unsigned i = 0; i < sizeof(ids) / sizeof(ids[0]); ++i) {
+      if (device != ids[i].device) continue;
+      result = QUASAR_SOC_SGPU_UNKNOWN;
+      if ((revision & ids[i].mask) == ids[i].revision || (soc && strcmp(soc, ids[i].soc) == 0))
+         return ids[i].model;
+   }
+   return result;
+}
+
+struct quasar_memory_contract { bool expose_vram; uint64_t largest_heap_kb; };
+static inline struct quasar_memory_contract
+quasar_device_memory(uint32_t device, bool dedicated, bool visible, uint64_t vram_kb, uint64_t gart_kb)
+{
+   const bool system_backed = device == 0x73a0 || !dedicated;
+   return (struct quasar_memory_contract){visible && device != 0x73a0, system_backed ? gart_kb : vram_kb};
+}
+
+static inline bool
+quasar_va32_contains(uint64_t address, uint64_t bytes, uint32_t upper)
+{
+   const uint64_t first = (uint64_t)upper << 32;
+   if (address < first || (address >> 32) != upper) return false;
+   return bytes <= UINT64_C(0x100000000) - (address - first);
+}
+
+static inline unsigned
+quasar_memory_domain(unsigned requested, bool vram_present, unsigned vram, unsigned system)
+{
+   unsigned result = requested;
+   if (!vram_present && (requested & vram)) result = (requested & ~vram) | system;
+   return result;
+}
+
+enum quasar_bo_residency { QUASAR_BO_SUBMIT, QUASAR_BO_KERNEL, QUASAR_BO_VIRTUAL };
+static inline enum quasar_bo_residency
+quasar_bo_residency(bool virtual_bo, bool kernel_resident)
+{
+   return virtual_bo ? QUASAR_BO_VIRTUAL : kernel_resident ? QUASAR_BO_KERNEL : QUASAR_BO_SUBMIT;
+}
+
+static inline bool
+quasar_import_kernel_resident(uint32_t device, bool existing)
+{
+   return existing || device == 0x73a0;
+}
+
+static inline bool
+quasar_image_needs_metadata(unsigned generation, unsigned first, unsigned last,
+                           unsigned binding, bool linear)
+{
+   return generation >= first && generation < last && binding == 0 && !linear;
+}
+
+static inline unsigned
+quasar_isa_level(unsigned command_level, unsigned modern_level, bool hybrid)
+{
+   const unsigned encodings[2] = {command_level, modern_level};
+   return encodings[hybrid];
+}
+#endif

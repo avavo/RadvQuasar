@@ -9,6 +9,17 @@
 #endif
 
 int
+quasar_sync_import_external(void *context, uint32_t handle, int fd, unsigned timeout_ms,
+                            quasar_fd_wait wait, quasar_fence_import import)
+{
+   if (!import || !wait) return -EINVAL;
+   const int wait_status = fd >= 0 ? wait(fd, timeout_ms) : 0;
+   if (wait_status)
+      QUASAR_TRACE("external fence prewait fd=%d result=%d; preserving asynchronous import", fd, wait_status);
+   return import(context, handle, fd);
+}
+
+int
 quasar_sync_prepare_export(void *context, uint32_t handle, uint64_t deadline,
                            bool has_availability, quasar_fence_wait wait)
 {

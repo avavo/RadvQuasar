@@ -1,0 +1,33 @@
+{
+  "status": "PASS",
+  "documents": [
+    "CODE_OF_CONDUCT.md",
+    "CONTRIBUTING.md",
+    "NOTICE.md",
+    "README.md",
+    "ROADMAP.md",
+    "SECURITY.md",
+    "status/PORT_STATUS.md",
+    "status/STATUS.md",
+    "status/VERSIONS.md",
+    "docs/current-status.md",
+    "docs/repository-layout.md",
+    "docs/investigations/independent-bcn-regression-20261016.md",
+    "quasar/BUILDING.md",
+    "quasar/radv-integration/vendored-mesa-independent-bcn-20261015/README.md",
+    "packages/README.md",
+    "packages/quasar940-adrenotools/README.md",
+    "packages/quasar940-adrenotools/quasar4-independent-bcn-20261016/README.md",
+    "data/devices/SM-S926B/2026-10-15-independent-bcn/README.md",
+    "docs/investigations/port-contract-regression-20261016.md",
+    "quasar/radv-integration/vendored-mesa-port-contract-20261016/README.md",
+    "data/devices/SM-S926B/2026-10-16-port-contract/README.md",
+    "packages/quasar940-adrenotools/quasar4-platform-20261016/README.md"
+  ],
+  "local_links_checked": 165,
+  "root_markdown_language": "English, reviewed",
+  "source_policy": "Vendored Mesa with immutable profile and preserved required absences",
+  "provenance": "Reviewed integration reimplemented; historical contributions, shared ABI/hardware bindings and required notices retained",
+  "public_json_private_path_scan": "PASS",
+  "unrelated_local_files_preserved": true
+}

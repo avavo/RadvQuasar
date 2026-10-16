@@ -1,0 +1,1229 @@
+{
+  "scope": "Manual review of the form and current integration of all textual matches; categories do not establish exclusive authorship. Historical port provenance remains.",
+  "reference_commit": "e4b202ed06e1cf0170d436e01b0ff633036de7d6",
+  "base": "3c51dc0c602d6370e18ac1bfe7e6f6c68416fbbf",
+  "context_matches": 190,
+  "files": 42,
+  "classification_counts": {
+    "UPSTREAM_ANDROID_HEADER": 33,
+    "INCLUDE_BUILD_OR_DOCUMENTATION": 89,
+    "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION": 25,
+    "ABI_CAPABILITY_OR_HARDWARE_BINDING": 43
+  },
+  "historical_comments_retained": true,
+  "clean_room_claim": false,
+  "new_implementations": [
+    "quasar/include/quasar_bc_layout.h",
+    "quasar/include/quasar_device_contract.h",
+    "quasar/src/quasar_radv_platform.c",
+    "quasar/src/quasar_meta_bc.c",
+    "quasar/src/quasar_android_layout.c",
+    "quasar/src/quasar_sync_policy.c",
+    "quasar/include/quasar_memory_layout.h",
+    "quasar/include/quasar_gpu_policy.h"
+  ],
+  "records": [
+    {
+      "file": "mesa/include/android_stub/sync/sync.h",
+      "matched_lines": 33,
+      "fragments": [
+        {
+          "line": 2,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " *  sync.h"
+        },
+        {
+          "line": 4,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " *   Copyright 2012 Google, Inc"
+        },
+        {
+          "line": 6,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " *  Licensed under the Apache License, Version 2.0 (the \"License\");"
+        },
+        {
+          "line": 7,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " *  you may not use this file except in compliance with the License."
+        },
+        {
+          "line": 8,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " *  You may obtain a copy of the License at"
+        },
+        {
+          "line": 10,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " *      http://www.apache.org/licenses/LICENSE-2.0"
+        },
+        {
+          "line": 12,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " *  Unless required by applicable law or agreed to in writing, software"
+        },
+        {
+          "line": 13,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " *  distributed under the License is distributed on an \"AS IS\" BASIS,"
+        },
+        {
+          "line": 14,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied."
+        },
+        {
+          "line": 15,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " *  See the License for the specific language governing permissions and"
+        },
+        {
+          "line": 16,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " *  limitations under the License."
+        },
+        {
+          "line": 19,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": "#ifndef __SYS_CORE_SYNC_H"
+        },
+        {
+          "line": 20,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": "#define __SYS_CORE_SYNC_H"
+        },
+        {
+          "line": 22,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": "/* This file contains the legacy sync interface used by Android platform and"
+        },
+        {
+          "line": 23,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " * device code. The direct contents will be removed over time as code"
+        },
+        {
+          "line": 24,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " * transitions to using the updated interface in ndk/sync.h. When this file is"
+        },
+        {
+          "line": 25,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " * empty other than the ndk/sync.h include, that file will be renamed to"
+        },
+        {
+          "line": 26,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " * replace this one."
+        },
+        {
+          "line": 28,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " * New code should continue to include this file (#include <android/sync.h>)"
+        },
+        {
+          "line": 29,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " * instead of ndk/sync.h so the eventual rename is seamless, but should only"
+        },
+        {
+          "line": 30,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " * use the things declared in ndk/sync.h."
+        },
+        {
+          "line": 32,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " * This file used to be called sync/sync.h, but we renamed to that both the"
+        },
+        {
+          "line": 33,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " * platform and NDK call it android/sync.h. A symlink from the old name to this"
+        },
+        {
+          "line": 34,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " * one exists temporarily to avoid having to change all sync clients"
+        },
+        {
+          "line": 35,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " * simultaneously. It will be removed when they've been updated, and probably"
+        },
+        {
+          "line": 36,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " * after this change has been delivered to AOSP so that integrations don't"
+        },
+        {
+          "line": 37,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": " * break builds."
+        },
+        {
+          "line": 40,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": "#include \"../ndk/sync.h\""
+        },
+        {
+          "line": 42,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": "__BEGIN_DECLS"
+        },
+        {
+          "line": 44,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": "/* timeout in msecs */"
+        },
+        {
+          "line": 45,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": "int sync_wait(int fd, int timeout);"
+        },
+        {
+          "line": 47,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": "__END_DECLS"
+        },
+        {
+          "line": 49,
+          "form": "UPSTREAM_ANDROID_HEADER",
+          "text": "#endif /* __SYS_CORE_SYNC_H */"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/addrlib/src/amdgpu_asic_addr.h",
+      "matched_lines": 1,
+      "fragments": [
+        {
+          "line": 31,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#define FAMILY_MGFX    0x93 //# 147 / Samsung Xclipse (MGFX gen 1-2)"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/common/ac_cmdbuf.c",
+      "matched_lines": 4,
+      "fragments": [
+        {
+          "line": 19,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include <stdlib.h>"
+        },
+        {
+          "line": 20,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#ifdef __ANDROID__"
+        },
+        {
+          "line": 21,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include <sys/system_properties.h>"
+        },
+        {
+          "line": 22,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#endif"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/common/ac_cmdbuf.h",
+      "matched_lines": 2,
+      "fragments": [
+        {
+          "line": 324,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "                                       ((reg) - prefix_name##_REG_OFFSET) >> 2) |          \\"
+        },
+        {
+          "line": 325,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "                     ((idx) << 28));                                                       \\"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/common/ac_gpu_info.c",
+      "matched_lines": 24,
+      "fragments": [
+        {
+          "line": 35,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include <string.h>"
+        },
+        {
+          "line": 36,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include <stdlib.h>"
+        },
+        {
+          "line": 37,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#ifdef __ANDROID__"
+        },
+        {
+          "line": 38,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include <sys/system_properties.h>"
+        },
+        {
+          "line": 39,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#endif"
+        },
+        {
+          "line": 276,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "   STATIC_ASSERT(sizeof(struct ac_compiler_info) == 64);"
+        },
+        {
+          "line": 281,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "   out->desc_gfx_level = info->desc_gfx_level;"
+        },
+        {
+          "line": 488,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "   out->has_desc_resource_level = ((info->gfx_level >= GFX10 && info->gfx_level < GFX11) ||"
+        },
+        {
+          "line": 489,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "                                   info->family == CHIP_GFX1156) &&"
+        },
+        {
+          "line": 490,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "                                  !info->gfx11_shader_core;"
+        },
+        {
+          "line": 504,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "         info->gb_addr_config = (uint32_t)want;"
+        },
+        {
+          "line": 577,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "                  device_info->family == FAMILY_MGFX ||"
+        },
+        {
+          "line": 623,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "   /* Build marker (logcat -s RADV_BUILD:I). Emulators cache the extracted .so, so confirm the marker"
+        },
+        {
+          "line": 624,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "    * before trusting a run; pass -DRADV_XCLIPSE_BUILD=\\\"name\\\" in c_args to tell builds apart. */"
+        },
+        {
+          "line": 625,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#ifndef RADV_XCLIPSE_BUILD"
+        },
+        {
+          "line": 626,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#define RADV_XCLIPSE_BUILD \"Mesa \" PACKAGE_VERSION"
+        },
+        {
+          "line": 627,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#endif"
+        },
+        {
+          "line": 628,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "   /* api= matters: ANDROID_API_LEVEL gates the AHB import and format paths in vk_android.c. */"
+        },
+        {
+          "line": 629,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#ifndef ANDROID_API_LEVEL"
+        },
+        {
+          "line": 630,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#define ANDROID_API_LEVEL 0"
+        },
+        {
+          "line": 631,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#endif"
+        },
+        {
+          "line": 730,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "   /* Resolve the Xclipse model before anything consults it (0x73A0 covers several parts). */"
+        },
+        {
+          "line": 806,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "         break;"
+        },
+        {
+          "line": 807,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "      case FAMILY_MGFX:"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/common/ac_gpu_info.h",
+      "matched_lines": 10,
+      "fragments": [
+        {
+          "line": 109,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "   /* Generation of the shader core: the ISA to emit and the descriptor encoding the texture unit"
+        },
+        {
+          "line": 110,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "    * reads. Differs from gfx_level only on Xclipse (see radeon_info::gfx11_shader_core). */"
+        },
+        {
+          "line": 111,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "   enum amd_gfx_level desc_gfx_level;"
+        },
+        {
+          "line": 239,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "/* Samsung Xclipse variants: same pci_id 0x73A0, sgpu kernel, ioctl ABI and shader core design;"
+        },
+        {
+          "line": 240,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": " * they differ in scale and kernel family id. Resolved from ro.soc.model, checked against chip_rev. */"
+        },
+        {
+          "line": 241,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "enum ac_xclipse_model {"
+        },
+        {
+          "line": 290,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "   /* GFX11 on Xclipse, gfx_level everywhere else. Use for descriptor (V#/T#) encoding. */"
+        },
+        {
+          "line": 291,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "   enum amd_gfx_level desc_gfx_level;"
+        },
+        {
+          "line": 292,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "   /* Which Xclipse. pci_id is 0x73A0 on all of them: key model-specific tuning on this. */"
+        },
+        {
+          "line": 293,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "   enum ac_xclipse_model xclipse_model;"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/common/ac_linux_drm.c",
+      "matched_lines": 6,
+      "fragments": [
+        {
+          "line": 9,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include \"util/simple_mtx.h\""
+        },
+        {
+          "line": 11,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include \"util/os_time.h\""
+        },
+        {
+          "line": 17,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include <android/log.h>"
+        },
+        {
+          "line": 18,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include \"drm-uapi/drm.h\""
+        },
+        {
+          "line": 497,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "   if (ret)"
+        },
+        {
+          "line": 498,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "      return ret;"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/common/ac_linux_drm.h",
+      "matched_lines": 2,
+      "fragments": [
+        {
+          "line": 408,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "/* Log GRBM_STATUS/GRBM_STATUS2/CP_STAT and the CP stall block (tag RADV_GPUSTAT). No BO, CS or"
+        },
+        {
+          "line": 409,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": " * GFXHUB flush, so safe on a suspected wedged GPU. */"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/common/ac_surface.c",
+      "matched_lines": 1,
+      "fragments": [
+        {
+          "line": 4279,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "      surf->cmask_size = 0;"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/common/amd_family.c",
+      "matched_lines": 1,
+      "fragments": [
+        {
+          "line": 172,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "      return \"gfx1100\";"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/compiler/instruction_selection/aco_select_nir.cpp",
+      "matched_lines": 1,
+      "fragments": [
+        {
+          "line": 14,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include \"ac_shader_util.h\""
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/meta/radv_meta.h",
+      "matched_lines": 1,
+      "fragments": [
+        {
+          "line": 96,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "   RADV_META_OBJECT_KEY_BC_DECODE,"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/meta/radv_meta_copy.c",
+      "matched_lines": 1,
+      "fragments": [
+        {
+          "line": 1094,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "            if (radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED) {"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/nir/radv_nir_lower_descriptors.c",
+      "matched_lines": 2,
+      "fragments": [
+        {
+          "line": 19,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "   enum amd_gfx_level desc_gfx_level;"
+        },
+        {
+          "line": 787,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "      .desc_gfx_level = compiler_info->ac->desc_gfx_level,"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/radv_android.c",
+      "matched_lines": 7,
+      "fragments": [
+        {
+          "line": 24,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include \"drm-uapi/drm_fourcc.h\""
+        },
+        {
+          "line": 216,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "VKAPI_ATTR VkResult VKAPI_CALL"
+        },
+        {
+          "line": 217,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "radv_QueueSignalReleaseImageANDROID(VkQueue queue_h, uint32_t waitSemaphoreCount,"
+        },
+        {
+          "line": 218,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "                                    const VkSemaphore *pWaitSemaphores, VkImage image_h,"
+        },
+        {
+          "line": 219,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "                                    int *pNativeFenceFd)"
+        },
+        {
+          "line": 221,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "   /* The frame boundary on Android: the platform loader implements VK_KHR_swapchain and drives the"
+        },
+        {
+          "line": 222,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "    * ICD through VK_ANDROID_native_buffer, so wsi_QueuePresentKHR is never reached. */"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/radv_buffer_view.c",
+      "matched_lines": 1,
+      "fragments": [
+        {
+          "line": 68,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "   ac_build_buffer_descriptor(pdev->info.desc_gfx_level, &ac_state, state);"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/radv_cmd_buffer.c",
+      "matched_lines": 7,
+      "fragments": [
+        {
+          "line": 13,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include <sys/system_properties.h>"
+        },
+        {
+          "line": 3515,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "      radeon_set_sh_reg(R_00B834_COMPUTE_PGM_HI, S_00B834_DATA(va >> 40));"
+        },
+        {
+          "line": 4101,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "      radeon_set_uconfig_reg(0x030904, vgt_gs_out_prim_type);"
+        },
+        {
+          "line": 5352,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "   } else if (pdev->info.gfx_level >= GFX10) {"
+        },
+        {
+          "line": 14056,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "         for (unsigned i = 0; i < MAX_RTS; i++) {"
+        },
+        {
+          "line": 14057,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "            sx_mrt_blend_opt[i] ="
+        },
+        {
+          "line": 14058,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "               S_028760_COLOR_COMB_FCN(V_028760_OPT_COMB_NONE) | S_028760_ALPHA_COMB_FCN(V_028760_OPT_COMB_NONE);"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/radv_descriptors.h",
+      "matched_lines": 1,
+      "fragments": [
+        {
+          "line": 68,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "   ac_build_raw_buffer_descriptor(pdev->info.desc_gfx_level, pdev->info.compiler_info.has_desc_resource_level, va,"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/radv_device.c",
+      "matched_lines": 2,
+      "fragments": [
+        {
+          "line": 1218,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "   bool gfx11_isa = pdev->info.gfx11_shader_core;"
+        },
+        {
+          "line": 1229,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "            .gfx11_isa = gfx11_isa,"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/radv_formats.c",
+      "matched_lines": 1,
+      "fragments": [
+        {
+          "line": 351,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "   if (pdev->emulate_bc && radv_bc_emulation_format(format) != VK_FORMAT_UNDEFINED)"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/radv_formats.h",
+      "matched_lines": 2,
+      "fragments": [
+        {
+          "line": 155,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "bool radv_xclipse_is_native_astc(const struct radv_physical_device *pdev, VkFormat format);"
+        },
+        {
+          "line": 156,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "bool radv_xclipse_is_native_etc2(const struct radv_physical_device *pdev, VkFormat format);"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/radv_image.c",
+      "matched_lines": 1,
+      "fragments": [
+        {
+          "line": 625,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "      else if (radv_bc_emulation_format(image->vk.format) != VK_FORMAT_UNDEFINED)"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/radv_image_view.c",
+      "matched_lines": 2,
+      "fragments": [
+        {
+          "line": 710,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "      radv_image_view_make_descriptor(iview, device, format, &components, false, disable_compression,"
+        },
+        {
+          "line": 712,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "      radv_image_view_make_descriptor(iview, device, format, &components, true, disable_compression,"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/radv_physical_device.c",
+      "matched_lines": 23,
+      "fragments": [
+        {
+          "line": 21,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include <unistd.h>"
+        },
+        {
+          "line": 23,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include \"util/os_time.h\""
+        },
+        {
+          "line": 72,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#if DETECT_OS_ANDROID"
+        },
+        {
+          "line": 73,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include <sys/system_properties.h>"
+        },
+        {
+          "line": 74,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include <android/log.h>"
+        },
+        {
+          "line": 75,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include <dlfcn.h>"
+        },
+        {
+          "line": 489,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#if DETECT_OS_ANDROID"
+        },
+        {
+          "line": 495,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#endif"
+        },
+        {
+          "line": 518,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#if DETECT_OS_ANDROID"
+        },
+        {
+          "line": 679,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "   pdev->xclipse_pal_heap_index = -1;"
+        },
+        {
+          "line": 1373,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "      /* NV extensions, lowered in NIR: a passthrough GS is rebuilt as an ordinary one,"
+        },
+        {
+          "line": 1374,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "       * gl_ViewportMask[] becomes gl_ViewportIndex (multi-bit broadcast is not implemented), and"
+        },
+        {
+          "line": 1375,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "       * the swizzle is folded into the last pre-raster stage. */"
+        },
+        {
+          "line": 1376,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "      .NV_geometry_shader_passthrough = true,"
+        },
+        {
+          "line": 1377,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "      .NV_viewport_array2 = true,"
+        },
+        {
+          "line": 1378,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "      .NV_viewport_swizzle = true,"
+        },
+        {
+          "line": 1441,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "      .textureCompressionBC = !pdev->info.gfx11_shader_core || pdev->emulate_bc,"
+        },
+        {
+          "line": 3488,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#if DETECT_OS_ANDROID"
+        },
+        {
+          "line": 3491,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#endif"
+        },
+        {
+          "line": 3567,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "   supported_device |= device->bustype == DRM_BUS_PLATFORM;"
+        },
+        {
+          "line": 4058,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "   /* Honest budget. has_dedicated_vram is true on this APU, so the discrete branch reports"
+        },
+        {
+          "line": 4059,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "    * heap_size - usage and ignores system memory (budget 7432MB with 3.5GB MemAvailable). Clamp the"
+        },
+        {
+          "line": 4060,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "    * budget to real available memory. Never clamp the heap size: that hard-crashed the phone. */"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/radv_physical_device.h",
+      "matched_lines": 4,
+      "fragments": [
+        {
+          "line": 167,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "   /* Xclipse: same for ETC2/EAC (codes 123..132). Implies !emulate_etc2. */"
+        },
+        {
+          "line": 168,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "   bool xclipse_native_etc2;"
+        },
+        {
+          "line": 174,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "   /* Index of the synthesized PAL-parity heap, or -1. */"
+        },
+        {
+          "line": 175,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "   int xclipse_pal_heap_index;"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/radv_queue.c",
+      "matched_lines": 4,
+      "fragments": [
+        {
+          "line": 29,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include \"amdgfxregs.h\""
+        },
+        {
+          "line": 32,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#ifdef __ANDROID__"
+        },
+        {
+          "line": 33,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include <sys/system_properties.h>"
+        },
+        {
+          "line": 34,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#endif"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/radv_radeon_winsys.h",
+      "matched_lines": 1,
+      "fragments": [
+        {
+          "line": 174,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "   bool imported; /* came in via from_fd/from_ptr, not created here */"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/radv_shader.c",
+      "matched_lines": 3,
+      "fragments": [
+        {
+          "line": 660,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "      /* Lower VK_NV_geometry_shader_passthrough here, after nir_split_per_member_structs: later the"
+        },
+        {
+          "line": 661,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "       * marker is gone, earlier gl_PerVertex is still one block with no real locations."
+        },
+        {
+          "line": 662,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "       * nir_split_per_member_structs carries the passthrough bit down to the members. */"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/radv_shader.h",
+      "matched_lines": 3,
+      "fragments": [
+        {
+          "line": 176,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "   /* VK_NV_viewport_swizzle: lowered into the last VGT stage, so it is part of"
+        },
+        {
+          "line": 177,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "    * the shader key. swizzle_count == 0 means no swizzle (or the identity)."
+        },
+        {
+          "line": 553,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "      uint32_t padding : 12;"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c",
+      "matched_lines": 18,
+      "fragments": [
+        {
+          "line": 38,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include <stdint.h>"
+        },
+        {
+          "line": 39,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include <stdlib.h>"
+        },
+        {
+          "line": 40,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#ifdef __ANDROID__"
+        },
+        {
+          "line": 41,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include <sys/system_properties.h>"
+        },
+        {
+          "line": 42,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#endif"
+        },
+        {
+          "line": 422,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "   /* Park an IB/command BO instead of destroying it. Before churn accounting, so [BO_CHURN] still"
+        },
+        {
+          "line": 423,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "    * counts only real kernel create/destroy events. */"
+        },
+        {
+          "line": 638,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "      return VK_ERROR_OUT_OF_DEVICE_MEMORY;"
+        },
+        {
+          "line": 640,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "   /* Reuse a parked exact match: still GART-bound, so the next submit costs no flush. No churn"
+        },
+        {
+          "line": 641,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "    * accounting: no kernel BO was created. */"
+        },
+        {
+          "line": 642,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "   if (!replay_address) {"
+        },
+        {
+          "line": 644,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "      if (reused) {"
+        },
+        {
+          "line": 645,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "         reused->priority = priority;"
+        },
+        {
+          "line": 646,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "         *out_bo = &reused->base;"
+        },
+        {
+          "line": 647,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "         return VK_SUCCESS;"
+        },
+        {
+          "line": 982,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "   bo->base.imported = true;"
+        },
+        {
+          "line": 1082,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "   bo->base.imported = true;"
+        },
+        {
+          "line": 1366,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "      /* Imports are is_local (from_fd), so only non-resident BOs reach this path. */"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.h",
+      "matched_lines": 1,
+      "fragments": [
+        {
+          "line": 41,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "   /* The alignment this BO was created with (the IB reuse cache matches on it at destroy). */"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c",
+      "matched_lines": 3,
+      "fragments": [
+        {
+          "line": 14,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include <sys/system_properties.h>"
+        },
+        {
+          "line": 27,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#include <android/log.h>"
+        },
+        {
+          "line": 1880,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "   /* Submit ioctl cost for perf accounting. Off by default. */"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c",
+      "matched_lines": 2,
+      "fragments": [
+        {
+          "line": 168,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "   /* Nothing freed below may park in the IB cache, and what this winsys parked goes now"
+        },
+        {
+          "line": 169,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "    * (radv_xclipse_ibcache_purge_ws()). */"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/compiler/nir/nir.h",
+      "matched_lines": 1,
+      "fragments": [
+        {
+          "line": 767,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "      unsigned passthrough : 1;"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/compiler/spirv/vtn_variables.c",
+      "matched_lines": 1,
+      "fragments": [
+        {
+          "line": 1558,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "   case SpvDecorationPassthroughNV:"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/util/disk_cache_os.c",
+      "matched_lines": 5,
+      "fragments": [
+        {
+          "line": 1007,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "   /* Android: the driver-supplied app-private directory, ahead of XDG/HOME. */"
+        },
+        {
+          "line": 1106,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#endif"
+        },
+        {
+          "line": 1107,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#if DETECT_OS_ANDROID && !defined(SHADER_CACHE_DISABLE_BY_DEFAULT)"
+        },
+        {
+          "line": 1108,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "   /* Xclipse: a driver that supplied a writable app-private directory opts in by default. */"
+        },
+        {
+          "line": 1110,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "      disable_by_default = false;"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/util/os_misc.c",
+      "matched_lines": 1,
+      "fragments": [
+        {
+          "line": 180,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "os_get_android_option_uncached(const char *name)"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/util/u_gralloc/meson.build",
+      "matched_lines": 1,
+      "fragments": [
+        {
+          "line": 40,
+          "form": "COMMON_CONTROL_FLOW_OR_LOCAL_HELPER_INTEGRATION",
+          "text": "  c_args_for_u_gralloc += '-DHAS_SAMSUNG_GRALLOC'"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/util/u_gralloc/u_gralloc_fallback.c",
+      "matched_lines": 1,
+      "fragments": [
+        {
+          "line": 149,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "#ifdef HAS_SAMSUNG_GRALLOC"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/vulkan/runtime/vk_fence.c",
+      "matched_lines": 1,
+      "fragments": [
+        {
+          "line": 284,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "   /* Perf accounting: time blocked on the GPU (GPU-limited vs app-CPU-limited). Off by default. */"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/vulkan/runtime/vk_semaphore.c",
+      "matched_lines": 1,
+      "fragments": [
+        {
+          "line": 363,
+          "form": "INCLUDE_BUILD_OR_DOCUMENTATION",
+          "text": "   /* Perf accounting: timeline-semaphore waits are GPU waits too. */"
+        }
+      ]
+    },
+    {
+      "file": "mesa/src/vulkan/vulkan-android.sym",
+      "matched_lines": 3,
+      "fragments": [
+        {
+          "line": 7,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "\t\tvk_icdGetInstanceProcAddr;"
+        },
+        {
+          "line": 8,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "\t\tvk_icdGetPhysicalDeviceProcAddr;"
+        },
+        {
+          "line": 9,
+          "form": "ABI_CAPABILITY_OR_HARDWARE_BINDING",
+          "text": "\t\tvk_icdNegotiateLoaderICDInterfaceVersion;"
+        }
+      ]
+    }
+  ]
+}

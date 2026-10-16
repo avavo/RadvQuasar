@@ -1,0 +1,24 @@
+{
+  "default": "Quasar exact RGTC/BPTC shaders and controller",
+  "source_sha256": {
+    "quasar/include/quasar_bc_decode.h": "311c1509d47235277941cd0247ec8c88fddf4509717c42194689eaebd3a195a0",
+    "quasar/include/quasar_bc_tables.h": "afade5cb29e0dd0eb61e90cefd1429d67e9f1275634ceeb8320693ad10591106",
+    "quasar/include/quasar_meta_bc.h": "42801a9556a336a771808af0fcfc62de3cca7984fbae550354a313c55d9aaf27",
+    "quasar/src/quasar_meta_bc.c": "381445644bb4f9c45d4db133cfab945d7532f2ff0692494d59a6b69cd040e147",
+    "quasar/shaders/quasar_rgtc_decode.comp": "9ffaad72ccb8600e2b48ed6b17fe07eb6e5fd48b61b5531405e1e803b688619c",
+    "quasar/shaders/quasar_bptc_decode.comp": "017b3a0deb7cbe09836909ce5de1c1897d5279f8d6f4ef23f9dadba79776be67",
+    "quasar/include/quasar_bc_encode.h": "ff615de72315e59d74e26b8033895bbfaf9b0cc896fc31d85a264ba9f310383f",
+    "quasar/shaders/quasar_bc_carrier.comp": "f1c1eaee5e415200eae5b24d1871b6b96e6ec86af122036884abca6d8fe88e3e"
+  },
+  "format_tables": "Mesa/Intel; original notices preserved",
+  "compressed_carriers": "Quasar BC3/EAC encoders; Khronos EAC format constants; optional and lossy",
+  "reference_meta_and_carrier_shaders_still_compiled": false,
+  "removed_source_inputs": [
+    "mesa/src/amd/vulkan/meta/eac_lut.h",
+    "mesa/src/amd/vulkan/meta/radv_meta_bc_decode.c",
+    "mesa/src/amd/vulkan/radv_cpushare.h",
+    "mesa/src/compiler/glsl/bc_decoder.glsl"
+  ],
+  "clean_room_claim": false,
+  "exclusive_driver_authorship_claim": false
+}

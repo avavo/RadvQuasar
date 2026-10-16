@@ -74,5 +74,16 @@ int main(void)
    assert(!memcmp(&original, &before, sizeof(original)));
    assert(quasar_memory_alias_budget(UINT64_C(64) << 20) == (UINT64_C(60) << 20));
    assert(quasar_memory_alias_budget(UINT64_MAX) <= UINT64_MAX);
+   VkPhysicalDeviceMemoryProperties auxiliary = original;
+   auxiliary.memoryHeapCount = 3;
+   auxiliary.memoryHeaps[1].size = UINT64_C(64) << 20;
+   auxiliary.memoryHeaps[2].size = UINT64_C(32) << 20;
+   VkPhysicalDeviceMemoryBudgetPropertiesEXT budget = {0};
+   budget.heapBudget[0] = 123; budget.heapUsage[0] = 456;
+   assert(quasar_memory_report_auxiliary(&auxiliary, &budget, 1, 2, 8192) == 2);
+   assert(budget.heapBudget[0] == 123 && budget.heapUsage[0] == 456);
+   assert(budget.heapBudget[1] == (UINT64_C(60) << 20) && budget.heapUsage[1] == 0);
+   assert(budget.heapBudget[2] == (UINT64_C(32) << 20) && budget.heapUsage[2] == 8192);
+   assert(quasar_memory_report_auxiliary(&auxiliary, &budget, -1, 3, 0) == 0);
    printf("PASS memory_layout capacity_cases=%u missing_source_no_mutation=PASS source_preserved=PASS budget=PASS local_types_capacity=32 local_types_idempotent=PASS unrelated_heap_preserved=PASS\n", cases);
 }

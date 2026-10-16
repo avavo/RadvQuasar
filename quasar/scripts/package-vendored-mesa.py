@@ -118,6 +118,8 @@ if args.version == '0.4.1':
     notices += b'\nQuasar v0.4.1: the default exact BC4/BC5/BC6H/BC7 kernels and their pipeline controller use the local Quasar implementation. Partition/format tables retain Mesa/Intel provenance and notices. Experimental compressed BC3/EAC carriers, their reference controller and other Xclipse compatibility code still incorporate JimVulkan contributions. This is not a Jim-free driver or a clean-room claim.\n'
 elif args.version != '0.4.0':
     notices += b'\nQuasar v0.4.2: BC4/BC5/BC6H/BC7 kernels, BC3/EAC compressed encoders, and their pipeline/upload controller use local Quasar implementations. The legacy BCn controller, shader, CPU timing header, and precomputed EAC fitting LUT are removed. Mesa/Intel format-table notices and required notices for the Xclipse port history and compatibility contributions remain applicable. No clean-room or exclusive driver authorship claim is made. Experimental compressed encoders are lossy and disabled by default.\n'
+if tuple(map(int, args.version.split('.'))) >= (0, 4, 3):
+    notices += b'\nQuasar v0.4.3: local platform integration replaces BCn view composition, surface-alias validation and buffer-upload transactions; device identification and memory selection; queue restoration, register overrides and draw hazard rules; address-window validation; Android layout inference and fence-import coordination. Historical porting provenance, mandatory ABI and hardware definitions, Mesa code and third-party notices remain. Reimplementation does not erase historical contributions or establish clean-room origin.\n'
 args.output.mkdir(parents=True, exist_ok=True)
 driver_zip = args.output / (args.name + '.zip')
 if (args.output / 'package-validation.json').exists():
@@ -172,5 +174,13 @@ result = {'version':'v' + args.version,'driver_sha256':driver_sha,'driver_bytes'
  'delivery':'LOCAL_PACKAGE'}
 if materials:
     result['material_comparison_cases'] = materials['cases']
+receipt_path = args.output / 'device-delivery.json'
+if receipt_path.is_file():
+    receipt = json.loads(receipt_path.read_bytes())
+    if (receipt.get('status') == 'DELIVERED_HASH_VERIFIED' and
+        receipt.get('zip_sha256') == result['adrenotools_zip_sha256'] and
+        receipt.get('driver_sha256') == driver_sha):
+        result['delivery'] = receipt['status']
+        result['delivery_verified_at_utc'] = receipt['verified_at_utc']
 (args.output / 'package-validation.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8',newline='\n')
 print(json.dumps(result,indent=2))

@@ -5,6 +5,7 @@ This timeline records milestones rather than cumulative support guarantees.
 
 | Date | Milestone and scope |
 | --- | --- |
+| 2026-10-16 | v0.4.3 delivered: local platform/BCn integration routines, command-buffer allocation repair, address32 validation, cache ABI v11. 1,116 seeded executions and 151 native controls pass; 52 raster readbacks match v0.4.2. Historical provenance and shared bindings remain. |
 | 2026-10-16 | v0.4.2 delivered: local BCn controller/carriers, RGB/PVRTC repairs, 558 candidate seeded cases and wider native regression. Lossy modes stay disabled and games remain open. |
 | 2026-10-15 | Mesa 26.3.0-devel source vendored in the repository; v0.4.1 delivers Quasar exact BC4–BC7 kernels/controller and hash-bound native evidence. Expanded comparisons and regression results are preserved in the successor release. |
 | 2026-10-14 | Integrated GPU classification, four queues, Samsung protected memory, optional feature work, and BCn exports. Provenance audits corrected an earlier overly broad removal claim. |

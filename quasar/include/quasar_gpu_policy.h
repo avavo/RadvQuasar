@@ -9,6 +9,23 @@ struct quasar_gpu_encoding {
    unsigned descriptor_level;
 };
 
+static inline void
+quasar_gpu_descriptor_lod(uint32_t words[8], bool modern, unsigned mip, unsigned lod)
+{
+   const struct { unsigned word, shift, mask, value; } legacy[] = {
+      {1, 8, 0xfff, lod}, {5, 4, 0xf, mip},
+   }, current[] = {
+      {1, 16, 0xf, mip}, {5, 27, 0x1f, lod}, {6, 0, 0x7f, lod >> 5},
+   };
+   if (modern) {
+      for (unsigned i = 0; i < sizeof(current) / sizeof(current[0]); ++i)
+         words[current[i].word] |= (current[i].value & current[i].mask) << current[i].shift;
+   } else {
+      for (unsigned i = 0; i < sizeof(legacy) / sizeof(legacy[0]); ++i)
+         words[legacy[i].word] |= (legacy[i].value & legacy[i].mask) << legacy[i].shift;
+   }
+}
+
 static inline struct quasar_gpu_encoding
 quasar_gpu_encoding(unsigned state_level, unsigned modern_level, bool default_core,
                     bool configurable, int core_request, int descriptor_request)

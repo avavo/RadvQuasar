@@ -1,3 +1,5 @@
+#include "quasar_bc_layout.h"
+#include "quasar_device_contract.h"
 /*
  * Copyright © 2016 Red Hat.
  * Copyright © 2016 Bas Nieuwenhuizen
@@ -1231,42 +1233,34 @@ radv_image_init_first_mip_pipe_misaligned(const struct radv_device *device, stru
    }
 }
 
-/* Xclipse (on by default): BC5_UNORM's EAC_R11G11 plane and BC7's BC3 plane can share plane 0's memory.
- * All are 16-byte 4x4 blocks, and every write into the image then transcodes either straight from the
- * copy's source buffer (radv_CmdCopyBufferToImage2) or in place (a copy into plane 0, then
- * radv_meta_decode_bc reading and writing each block where it is). Only when the two surfaces are laid
- * out identically. */
-static bool
-radv_xclipse_bc_can_alias(const struct radv_physical_device *pdev, const struct radv_image *image,
-                          const struct radv_image_create_info *create_info)
+static struct quasar_bc_layout
+quasar_image_plane_layout(const struct radeon_surf *surface)
 {
-   /* BC7 (both on a BC3 carrier, 16-byte blocks too) shares the same way. */
-   const bool bc7 = image->vk.format == VK_FORMAT_BC7_UNORM_BLOCK ||
-                    (image->vk.format == VK_FORMAT_BC7_SRGB_BLOCK &&
-                     radv_bc_emulation_format(VK_FORMAT_BC7_SRGB_BLOCK) == VK_FORMAT_BC3_SRGB_BLOCK);
-   /* BC4/BC5_SNORM on their EAC SNORM carriers (8 and 16 bytes) too, under the BC5 switch. */
-   const bool eac = image->vk.format == VK_FORMAT_BC5_UNORM_BLOCK ||
-                    ((image->vk.format == VK_FORMAT_BC4_SNORM_BLOCK || image->vk.format == VK_FORMAT_BC5_SNORM_BLOCK) &&
-                     vk_format_get_blocksize(radv_bc_emulation_format(image->vk.format)) ==
-                        vk_format_get_blocksize(image->vk.format));
-   if (!((pdev->xclipse_bc5_alias && eac) || (pdev->xclipse_bc7_alias && bc7)) ||
-       !radv_is_format_emulated(pdev, image->vk.format) || image->disjoint || create_info->bo_metadata ||
-       (image->vk.create_flags & VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR))
-      return false;
+   return (struct quasar_bc_layout){
+      .allocation = surface->total_size, .surface = surface->surf_size,
+      .slice = surface->u.gfx9.surf_slice_size,
+      .block_bytes = surface->bpe, .block_width = surface->blk_w, .block_height = surface->blk_h,
+      .alignment = surface->alignment_log2, .swizzle = surface->u.gfx9.swizzle_mode,
+      .pitch = surface->u.gfx9.surf_pitch, .height = surface->u.gfx9.surf_height,
+      .linear = surface->is_linear, .levels = RADEON_SURF_MAX_LEVELS,
+      .mip_offsets = surface->u.gfx9.offset, .mip_pitches = surface->u.gfx9.pitch,
+   };
+}
 
-   const struct radeon_surf *a = &image->planes[0].surface, *b = &image->planes[1].surface;
-   const bool same = a->bpe == b->bpe && a->blk_w == b->blk_w && a->blk_h == b->blk_h && a->is_linear == b->is_linear &&
-                     a->surf_size == b->surf_size && a->total_size == b->total_size &&
-                     a->alignment_log2 == b->alignment_log2 && a->u.gfx9.swizzle_mode == b->u.gfx9.swizzle_mode &&
-                     a->u.gfx9.surf_pitch == b->u.gfx9.surf_pitch && a->u.gfx9.surf_height == b->u.gfx9.surf_height &&
-                     a->u.gfx9.surf_slice_size == b->u.gfx9.surf_slice_size &&
-                     !memcmp(a->u.gfx9.offset, b->u.gfx9.offset, sizeof(a->u.gfx9.offset)) &&
-                     !memcmp(a->u.gfx9.pitch, b->u.gfx9.pitch, sizeof(a->u.gfx9.pitch));
-   if (!same)
-      QUASAR_TRACE("[BC5ALIAS] %ux%u: plane layouts differ (swizzle %u/%u size %llu/%llu), not aliased",
-                image->vk.extent.width, image->vk.extent.height, a->u.gfx9.swizzle_mode, b->u.gfx9.swizzle_mode,
-                (unsigned long long)a->total_size, (unsigned long long)b->total_size);
-   return same;
+static bool
+quasar_image_share_bc_storage(const struct radv_physical_device *pdev, const struct radv_image *image,
+                              const struct radv_image_create_info *create)
+{
+   if (image->disjoint || create->bo_metadata || image->vk.create_flags & VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR ||
+       !radv_is_format_emulated(pdev, image->vk.format))
+      return false;
+   if (!quasar_bc_alias_format(image->vk.format, image->planes[1].format,
+                               pdev->xclipse_bc5_alias, pdev->xclipse_bc7_alias))
+      return false;
+   struct quasar_bc_layout planes[2];
+   for (unsigned i = 0; i < 2; ++i)
+      planes[i] = quasar_image_plane_layout(&image->planes[i].surface);
+   return quasar_bc_layout_equal(&planes[0], &planes[1]);
 }
 
 
@@ -1390,7 +1384,7 @@ radv_image_create_layout(struct radv_device *device, struct radv_image_create_in
          stride = 0; /* 0 means no override */
       }
 
-      if (plane == 1 && !mod_info && radv_xclipse_bc_can_alias(pdev, image, &create_info)) {
+      if (plane == 1 && !mod_info && quasar_image_share_bc_storage(pdev, image, &create_info)) {
          offset = image->planes[0].surface.u.gfx9.surf_offset;
          image->xclipse_bc_alias = true;
       }
@@ -2120,20 +2114,10 @@ radv_BindImageMemory2(VkDevice _device, uint32_t bindInfoCount, const VkBindImag
 
       radv_bind_image_memory(device, image, bind_idx, mem->bo, addr, offset, reqs.memoryRequirements.size);
 
-      /* Force buffer_set_metadata for image BOs on GFX10.3 (normally GFX12 only, for DCC): the
-       * texture unit needs the tiling/swizzle info for image_store/image_load addressing.
-       */
-      {
-         const struct radv_physical_device *pdev = radv_device_physical(device);
-         /* Never stamp tiling/DCC metadata on a LINEAR image BO: the Samsung DPU reads tiling_flags
-          * from gralloc, fetches a scanout buffer as tiled, and the phone resets (Winlator first
-          * present). Linear images need no metadata for the texture unit. */
-         bool skip_linear_meta = image->planes[0].surface.is_linear;
-         if (pdev->info.gfx_level >= GFX9 && pdev->info.gfx_level < GFX12 && bind_idx == 0 &&
-             !skip_linear_meta) {
-            radv_image_bo_set_metadata(device, image, mem->bo);
-         }
-      }
+      const struct radv_physical_device *pdev = radv_device_physical(device);
+      if (quasar_image_needs_metadata(pdev->info.gfx_level, GFX9, GFX12, bind_idx,
+                                      image->planes[0].surface.is_linear))
+         radv_image_bo_set_metadata(device, image, mem->bo);
    }
    return VK_SUCCESS;
 }

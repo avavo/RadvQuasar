@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "gpu_work_submitted": false,
+  "result": "PASS radv_platform configurations=96 ordered_registers=PASS cvc_entries=8 power_guard=PASS invalid_offsets=rejected",
+  "source_log_sha256": "9ea50675eaff44665dc0d8c70fd845c7cbcd58568868c1bccf8e2dfdfc1fcd20",
+  "test_source_sha256": "841c9155037a73db6160cd3fd052e9338034c4956e80809e4534c3a173cda621",
+  "implementation_sha256": "70d6511cba3964eb3a9e70baaf75f5ad837d06f569bc07705204175c99d71fc6"
+}

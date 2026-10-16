@@ -1,3 +1,4 @@
+#include "quasar_bc_layout.h"
 /*
  * Copyright © 2016 Red Hat.
  * Copyright © 2016 Bas Nieuwenhuizen
@@ -539,28 +540,6 @@ radv_bc_astc_component(VkComponentSwizzle s, VkComponentSwizzle identity, bool d
    }
 }
 
-/* BC4_UNORM is carried in the BC3 alpha half, so the texture unit returns it in .a. Map one
- * component of the app's request (in BC4 terms) onto the hardware channel: BC4 red is BC3 alpha;
- * green, blue and alpha are the fixed (0, 0, 1). Applied under the app's own component mapping,
- * with IDENTITY resolved here. */
-static VkComponentSwizzle
-radv_bc4_on_bc3_swizzle(VkComponentSwizzle s, VkComponentSwizzle identity)
-{
-   if (s == VK_COMPONENT_SWIZZLE_IDENTITY)
-      s = identity;
-
-   switch (s) {
-   case VK_COMPONENT_SWIZZLE_R:
-      return VK_COMPONENT_SWIZZLE_A;
-   case VK_COMPONENT_SWIZZLE_G:
-   case VK_COMPONENT_SWIZZLE_B:
-      return VK_COMPONENT_SWIZZLE_ZERO;
-   case VK_COMPONENT_SWIZZLE_A:
-      return VK_COMPONENT_SWIZZLE_ONE;
-   default: /* ZERO and ONE carry no channel and pass through unchanged. */
-      return s;
-   }
-}
 
 
 void
@@ -625,12 +604,7 @@ radv_image_view_init(struct radv_image_view *iview, struct radv_device *device,
       else if (requested == VK_FORMAT_BC7_UNORM_BLOCK)
          iview->vk.view_format = vk_format_is_compressed(iview->vk.view_format) ? VK_FORMAT_BC3_UNORM_BLOCK : VK_FORMAT_R8G8B8A8_UNORM;
       iview->vk.format = iview->vk.view_format;
-      if (requested == VK_FORMAT_BC4_UNORM_BLOCK && iview->vk.view_format == VK_FORMAT_BC3_UNORM_BLOCK) {
-         components.r = radv_bc4_on_bc3_swizzle(components.r, VK_COMPONENT_SWIZZLE_R);
-         components.g = radv_bc4_on_bc3_swizzle(components.g, VK_COMPONENT_SWIZZLE_G);
-         components.b = radv_bc4_on_bc3_swizzle(components.b, VK_COMPONENT_SWIZZLE_B);
-         components.a = radv_bc4_on_bc3_swizzle(components.a, VK_COMPONENT_SWIZZLE_A);
-      }
+      components = quasar_bc_view_mapping(requested, iview->vk.view_format, components);
       plane_count = 1;
    }
 

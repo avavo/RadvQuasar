@@ -1,0 +1,22 @@
+{
+  "target": "aarch64-linux-android34",
+  "mesa_version": "26.3.0-devel",
+  "ndk": "r29",
+  "compiler": "Clang 21.0.0",
+  "glslang": "16.6.0",
+  "meson": "1.12.1",
+  "ninja": "1.13.0",
+  "build_type": "debugoptimized, b_ndebug=true",
+  "cpu_flags": [
+    "-march=armv8.2-a"
+  ],
+  "final_parallel_jobs": 1,
+  "fresh_build_directory": true,
+  "parallel_attempt_failed_due_to_host_memory": true,
+  "successful_build_logs_sha256": {
+    "clean-build-serial.log": "f9d89f50b246ae6381e1cdb03cf85075cb126b2c074a80312af8e8cf74907f36",
+    "final-link.log": "d694b47e26ec6b00f4974aed6bc8e0b580e9ee13e39fa24a001d1afd8555d9e6"
+  },
+  "failed_host_attempt_log_sha256": "e2de9c6ba1de2457fcb6d7f53b34f6a659c89eb69f4d3af8e0bbe5727a728127",
+  "source_profile_sha256": "2f77214a672f2e40f4a5130a1e222b8cb891772d663d8dfab9148cd073d7d647"
+}

@@ -773,7 +773,6 @@ ac_cmdbuf_flush_vgt_streamout(struct ac_cmdbuf *cs, enum amd_gfx_level gfx_level
 #endif
 
 /* Xclipse: a 32-bit pointer outside the address32_hi window (see ac_cmdbuf_emit_32bit_pointer). */
-void ac_xclipse_va32_violation(uint64_t va, uint32_t address32_hi);
 
 int ac_xclipse_runcheck(void);
 

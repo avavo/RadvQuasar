@@ -6,7 +6,19 @@
 #include <stdio.h>
 
 static uint64_t clock_value, waited, submitted;
+static int import_wait_status, import_status, import_calls, wait_calls;
+static int import_fd_wait(int fd, unsigned timeout) {
+   assert(fd == 9 && timeout == 3000); ++wait_calls; return import_wait_status;
+}
+static int import_fd(void *context, uint32_t handle, int fd) {
+   assert(context == &import_status && handle == 42 && (fd == 9 || fd == -1));
+   ++import_calls; return import_status;
+}
 static bool enabled = true;
+int quasar_diag_level(void) { return 0; }
+void quasar_diag_write(int priority, const char *tag, const char *format, ...) {
+   (void)priority; (void)tag; (void)format;
+}
 bool quasar_profile_enabled(void) { return enabled; }
 uint64_t quasar_time_ns(void) { return clock_value; }
 void quasar_profile_submit(uint64_t duration) { submitted += duration; }
@@ -24,6 +36,14 @@ static int wait_fence(void *context, uint32_t handle, uint64_t deadline, bool av
 int main(void)
 {
    const int results[] = {0, -EINVAL, -EOPNOTSUPP, -ETIME, -EIO, -1};
+   for (unsigned fd = 0; fd < 2; ++fd)
+   for (unsigned wait = 0; wait < sizeof(results) / sizeof(results[0]); ++wait)
+   for (unsigned imported = 0; imported < sizeof(results) / sizeof(results[0]); ++imported) {
+      import_wait_status = results[wait]; import_status = results[imported];
+      import_calls = wait_calls = 0;
+      assert(quasar_sync_import_external(&import_status, 42, fd ? 9 : -1, 3000, import_fd_wait, import_fd) == import_status);
+      assert(import_calls == 1 && wait_calls == (int)fd);
+   }
    unsigned cases = 0;
    for (unsigned availability = 0; availability < 2; ++availability)
    for (unsigned i = 0; i < sizeof(results) / sizeof(results[0]); ++i)

@@ -261,7 +261,10 @@ foreach v : [['r8', 1, 0], ['r8s', 1, 1], ['rg8', 2, 0], ['rg8s', 2, 1]]
   endforeach
 endforeach
 
-libradv_files += files(get_option('quasar-source-dir') / 'src/quasar_meta_bc.c')
+libradv_files += files(
+  get_option('quasar-source-dir') / 'src/quasar_meta_bc.c',
+  get_option('quasar-source-dir') / 'src/quasar_radv_platform.c',
+)
 foreach v : [['rgba8', 'QBPTC_RGBA8'], ['f16', 'QBPTC_F16']]
   foreach dim : [2, 3]
     name = 'quasar_bptc_@0@_@1@d_spv.h'.format(v[0], dim)

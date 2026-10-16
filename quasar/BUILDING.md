@@ -20,8 +20,10 @@ python quasar/scripts/mesa-source.py
 Choose a fresh output directory. The verifier checks source and Quasar build
 inputs, including required file removals. The builder records the toolchain and
 AArch64 library identity. The current source profile is
-[independent BCn / ABI v10](radv-integration/vendored-mesa-independent-bcn-20261015/README.md).
-Its regression-checked package is [v0.4.2](../packages/quasar940-adrenotools/quasar4-independent-bcn-20261016/README.md).
+[platform integration / ABI v11](radv-integration/vendored-mesa-port-contract-20261016/README.md).
+Its package and validation record are [v0.4.3](../packages/quasar940-adrenotools/quasar4-platform-20261016/README.md).
+Use `-Jobs 1` when the host has limited memory available; the final v0.4.3 build
+was completed serially after a parallel build exhausted host memory.
 
 Build the BCn probe with `build-bcn-pattern-probe.ps1`. The seeded runner
 `run-bcn-seeded-regression.py` tests deterministic compressed inputs against

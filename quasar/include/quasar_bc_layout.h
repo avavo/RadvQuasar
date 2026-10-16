@@ -1,0 +1,69 @@
+/* SPDX-License-Identifier: MIT */
+#ifndef QUASAR_BC_LAYOUT_H
+#define QUASAR_BC_LAYOUT_H
+#include <stdbool.h>
+#include <stdint.h>
+#include <vulkan/vulkan_core.h>
+
+struct quasar_bc_layout {
+   uint64_t allocation, surface, slice;
+   uint32_t block_bytes, block_width, block_height, alignment, swizzle, pitch, height;
+   bool linear;
+   unsigned levels;
+   const uint64_t *mip_offsets;
+   const uint32_t *mip_pitches;
+};
+
+static inline bool
+quasar_bc_alias_format(VkFormat source, VkFormat storage, bool rgtc, bool bptc)
+{
+   static const struct { VkFormat source, storage; bool bptc; } pairs[] = {
+      {VK_FORMAT_BC4_SNORM_BLOCK, VK_FORMAT_EAC_R11_SNORM_BLOCK, false},
+      {VK_FORMAT_BC5_UNORM_BLOCK, VK_FORMAT_EAC_R11G11_UNORM_BLOCK, false},
+      {VK_FORMAT_BC5_SNORM_BLOCK, VK_FORMAT_EAC_R11G11_SNORM_BLOCK, false},
+      {VK_FORMAT_BC7_UNORM_BLOCK, VK_FORMAT_BC3_UNORM_BLOCK, true},
+      {VK_FORMAT_BC7_SRGB_BLOCK, VK_FORMAT_BC3_SRGB_BLOCK, true},
+   };
+   for (unsigned i = 0; i < sizeof(pairs) / sizeof(pairs[0]); ++i)
+      if (source == pairs[i].source && storage == pairs[i].storage)
+         return pairs[i].bptc ? bptc : rgtc;
+   return false;
+}
+
+static inline bool
+quasar_bc_layout_equal(const struct quasar_bc_layout *a, const struct quasar_bc_layout *b)
+{
+   if (a->levels != b->levels || a->levels == 0 || !a->mip_offsets || !b->mip_offsets ||
+       !a->mip_pitches || !b->mip_pitches)
+      return false;
+   const uint64_t ka[] = {a->allocation, a->surface, a->slice, a->block_bytes, a->block_width,
+      a->block_height, a->alignment, a->swizzle, a->pitch, a->height, a->linear};
+   const uint64_t kb[] = {b->allocation, b->surface, b->slice, b->block_bytes, b->block_width,
+      b->block_height, b->alignment, b->swizzle, b->pitch, b->height, b->linear};
+   for (unsigned i = 0; i < sizeof(ka) / sizeof(ka[0]); ++i)
+      if (ka[i] != kb[i]) return false;
+   for (unsigned i = 0; i < a->levels; ++i)
+      if (a->mip_offsets[i] != b->mip_offsets[i] || a->mip_pitches[i] != b->mip_pitches[i])
+         return false;
+   return true;
+}
+
+static inline VkComponentMapping
+quasar_bc_view_mapping(VkFormat source, VkFormat storage, VkComponentMapping app)
+{
+   if (source != VK_FORMAT_BC4_UNORM_BLOCK || storage != VK_FORMAT_BC3_UNORM_BLOCK)
+      return app;
+   const VkComponentSwizzle selectors[] = {
+      VK_COMPONENT_SWIZZLE_A, VK_COMPONENT_SWIZZLE_ZERO,
+      VK_COMPONENT_SWIZZLE_ZERO, VK_COMPONENT_SWIZZLE_ONE,
+   };
+   VkComponentSwizzle channels[] = {app.r, app.g, app.b, app.a};
+   for (unsigned i = 0; i < 4; ++i) {
+      unsigned selector = channels[i] == VK_COMPONENT_SWIZZLE_IDENTITY ?
+         VK_COMPONENT_SWIZZLE_R + i : (unsigned)channels[i];
+      if (selector >= VK_COMPONENT_SWIZZLE_R && selector <= VK_COMPONENT_SWIZZLE_A)
+         channels[i] = selectors[selector - VK_COMPONENT_SWIZZLE_R];
+   }
+   return (VkComponentMapping){channels[0], channels[1], channels[2], channels[3]};
+}
+#endif

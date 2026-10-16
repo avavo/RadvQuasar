@@ -1,3 +1,4 @@
+#include "quasar_device_contract.h"
 /*
  * Copyright © 2016 Red Hat.
  * Copyright © 2016 Bas Nieuwenhuizen
@@ -1668,15 +1669,7 @@ radv_should_use_wgp_mode(enum amd_gfx_level gfx_level, mesa_shader_stage stage, 
    if (gfx_level < GFX10)
       return false;
 
-   /* Disable the WGP mode on gfx10.3 because it can hang. (it
-    * happened on VanGogh) Let's disable it on all chips that
-    * disable exactly 1 CU per SA for GS.
-    */
-   if (gfx_level > GFX10 && info->is_ngg)
-      return false;
-
-   
-   if (gfx_level == GFX10_3 && !info->is_ngg)
+   if (gfx_level > GFX10 && (info->is_ngg || gfx_level == GFX10_3))
       return false;
 
    if (stage == MESA_SHADER_FRAGMENT)
@@ -3556,14 +3549,11 @@ radv_aco_fill_compiler_options(struct aco_compiler_options *aco_info, const stru
    aco_info->compiler_info = compiler_info->ac;
    aco_info->is_opengl = false;
    aco_info->optimisations_disabled = stage_key->optimisations_disabled;
-   aco_info->gfx_level = compiler_info->ac->gfx_level;
    aco_info->family = compiler_info->debug.family;
    aco_info->address32_hi = compiler_info->hw.address32_hi;
 
-   /* Only the ISA is GFX11: state and register emission stay at gfx_level, and RDNA3-only hardware
-    * features (dual-issue VALU) stay off. */
-   if (compiler_info->hw.gfx11_isa)
-      aco_info->gfx_level = GFX11;
+   aco_info->gfx_level = (enum amd_gfx_level)quasar_isa_level(compiler_info->ac->gfx_level,
+                                                           GFX11, compiler_info->hw.gfx11_isa);
    aco_info->isa_contract = quasar_isa_policy(aco_info->gfx_level >= GFX11,
                                                compiler_info->hw.gfx11_isa,
                                                radv_xclipse_delay_alu());

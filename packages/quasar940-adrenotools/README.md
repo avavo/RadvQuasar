@@ -1,6 +1,6 @@
 # Android custom-driver packages
 
-Latest delivered: [v0.4.2](quasar4-independent-bcn-20261016/README.md).
+Latest delivered: [v0.4.3](quasar4-platform-20261016/README.md).
 Check [status](../../status/STATUS.md)
 and [versions](../../status/VERSIONS.md) before selecting a package.
 
@@ -77,3 +77,4 @@ Historical package directories retain their original evidence and notices.
 - [visual5](visual5/README.md)
 
 - [quasar4-independent-bcn-20261016](quasar4-independent-bcn-20261016/README.md)
+- [quasar4-platform-20261016](quasar4-platform-20261016/README.md)
