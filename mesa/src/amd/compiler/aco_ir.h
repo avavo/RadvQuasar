@@ -2311,6 +2311,7 @@ struct DeviceInfo {
    bool has_desc_resource_level = false;
    uint32_t isa_contract = 0;
    bool xclipse_fp16_unpacked_export = false;
+   bool xclipse_exp_valid_mask = false;
 
    int32_t scratch_global_offset_min;
    int32_t scratch_global_offset_max;

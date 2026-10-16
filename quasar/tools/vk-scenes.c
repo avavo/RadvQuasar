@@ -101,6 +101,7 @@ static bool probe_clip_cull;
 static bool probe_fragment_stores;
 static bool probe_filter_minmax;
 static const char *spv_dir, *out_dir, *scene_name;
+static const VkSpecializationInfo *probe_fs_spec; /* fragment specialization for pipe_new() */
 static int skipped_parts;
 
 static const float BLEND_CONST[4] = {0.25f, 0.5f, 0.75f, 0.375f};
@@ -638,7 +639,8 @@ static VkPipeline pipe_new(const PipeDesc *d)
         {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
          .stage = VK_SHADER_STAGE_VERTEX_BIT, .module = shader(d->vs), .pName = "main"},
         {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-         .stage = VK_SHADER_STAGE_FRAGMENT_BIT, .module = shader(d->fs), .pName = "main"}};
+         .stage = VK_SHADER_STAGE_FRAGMENT_BIT, .module = shader(d->fs), .pName = "main",
+         .pSpecializationInfo = probe_fs_spec}};
     VkPipelineVertexInputStateCreateInfo vi = {.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
         .vertexBindingDescriptionCount = d->nbind, .pVertexBindingDescriptions = d->bind,
         .vertexAttributeDescriptionCount = d->nattr, .pVertexAttributeDescriptions = d->attr};

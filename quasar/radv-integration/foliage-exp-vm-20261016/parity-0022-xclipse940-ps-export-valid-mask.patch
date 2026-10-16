@@ -1,0 +1,112 @@
+diff --git a/src/amd/compiler/aco_assembler.cpp b/src/amd/compiler/aco_assembler.cpp
+index a50e4e3..ab597f5 100644
+--- a/src/amd/compiler/aco_assembler.cpp
++++ b/src/amd/compiler/aco_assembler.cpp
+@@ -1060,6 +1060,9 @@ emit_exp_instruction(asm_context& ctx, std::vector<uint32_t>& out, const Instruc
+ 
+    if (ctx.gfx_level >= GFX11) {
+       encoding |= exp.row_en ? 0b1 << 13 : 0;
++      /* Xclipse 940: VM on the last PS export (see aco_compiler_options::xclipse_exp_valid_mask). */
++      if (exp.valid_mask && ctx.program->dev.xclipse_exp_valid_mask)
++         encoding |= 0b1 << 12;
+    } else {
+       encoding |= exp.valid_mask ? 0b1 << 12 : 0;
+       encoding |= exp.compressed ? 0b1 << 10 : 0;
+diff --git a/src/amd/compiler/aco_ir.cpp b/src/amd/compiler/aco_ir.cpp
+index 2a7e2aa..5d8a481 100644
+--- a/src/amd/compiler/aco_ir.cpp
++++ b/src/amd/compiler/aco_ir.cpp
+@@ -130,6 +130,7 @@ init_program(Program* program, Stage stage, const struct aco_shader_info* info,
+    program->dev.has_vopd = options->has_vopd;
+    program->dev.no_delay_alu = options->no_delay_alu;
+    program->dev.xclipse_fp16_unpacked_export = options->xclipse_fp16_unpacked_export;
++   program->dev.xclipse_exp_valid_mask = options->xclipse_exp_valid_mask;
+ 
+    if (program->gfx_level >= GFX12) {
+       program->dev.scratch_global_offset_min = -8388608;
+diff --git a/src/amd/compiler/aco_ir.h b/src/amd/compiler/aco_ir.h
+index 8445a52..82c4195 100644
+--- a/src/amd/compiler/aco_ir.h
++++ b/src/amd/compiler/aco_ir.h
+@@ -2311,6 +2311,7 @@ struct DeviceInfo {
+    bool has_vopd = false;
+    bool no_delay_alu = false;
+    bool xclipse_fp16_unpacked_export = false;
++   bool xclipse_exp_valid_mask = false;
+ 
+    int32_t scratch_global_offset_min;
+    int32_t scratch_global_offset_max;
+diff --git a/src/amd/compiler/aco_shader_info.h b/src/amd/compiler/aco_shader_info.h
+index 6899ee5..bd8d62f 100644
+--- a/src/amd/compiler/aco_shader_info.h
++++ b/src/amd/compiler/aco_shader_info.h
+@@ -169,6 +169,10 @@ struct aco_compiler_options {
+     * FP16_ABGR. A packed export only has its first VGPR read on this chip, and a 32_ABGR export
+     * blends garbage. */
+    bool xclipse_fp16_unpacked_export;
++   /* Xclipse 940: the GFX11 shader core still forwards the pixel valid mask to the depth block only
++    * when the last PS export carries the pre-GFX11 VM bit (12), as the vendor compiler emits it.
++    * Without it, discarded/demoted pixels write depth (alpha-tested foliage as opaque cards). */
++   bool xclipse_exp_valid_mask;
+    uint32_t address32_hi;
+ };
+ 
+diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+index 600f45c..8aa9430 100644
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -598,6 +598,12 @@ radv_xclipse_hash_knobs(blake3_hasher *ctx)
+    qsort(l.items, l.count, sizeof(l.items[0]), radv_xclipse_knob_cmp);
+    for (unsigned i = 0; i < l.count; i++)
+       _mesa_blake3_update(ctx, l.items[i], strlen(l.items[i]) + 1);
++   /* Codegen revision. The parity profile pins radv_build_id_override, so a change of default
++    * codegen is invisible to the build-id part of the UUID and caches written by an older build
++    * would be reused. Bump this string whenever a default changes shader binaries.
++    * exp-vm-1: VM bit on the last PS export (aco_compiler_options::xclipse_exp_valid_mask). */
++   static const char codegen_rev[] = "xclipse-codegen:exp-vm-1";
++   _mesa_blake3_update(ctx, codegen_rev, sizeof(codegen_rev));
+    AC_XCLIPSE_LOGP(ANDROID_LOG_INFO, "RADV_ARM", "[ARM] cache_uuid folds %u knob(s)%s", l.count,
+                        l.count ? "" : " -- none set, UUID = build-id only");
+    for (unsigned i = 0; i < l.count; i++)
+diff --git a/src/amd/vulkan/radv_shader.c b/src/amd/vulkan/radv_shader.c
+index 67ee7a2..55e5a68 100644
+--- a/src/amd/vulkan/radv_shader.c
++++ b/src/amd/vulkan/radv_shader.c
+@@ -3614,6 +3614,29 @@ radv_xclipse_delay_alu(void)
+    return cached != 0;
+ }
+ 
++/* Xclipse 940: set the VM bit on the last PS export, see aco_compiler_options::xclipse_exp_valid_mask.
++ * Default on; RADV_XCLIPSE_EXP_VM=0 (or debug.radv_xclipse_exp_vm=0) restores the plain GFX11
++ * encoding for A/B runs (disable the shader cache when switching it). */
++static bool
++radv_xclipse_exp_vm(void)
++{
++   static int cached = -1;
++   if (cached < 0) {
++      const char *e = getenv("RADV_XCLIPSE_EXP_VM");
++      int v = (e && e[0]) ? atoi(e) : -1;
++#if DETECT_OS_ANDROID
++      if (v < 0) {
++         char p[PROP_VALUE_MAX] = {0};
++         if (__system_property_get("debug.radv_xclipse_exp_vm", p) > 0 && p[0])
++            v = atoi(p);
++      }
++#endif
++      cached = v != 0;
++      fprintf(stderr, "radv: Xclipse PS export valid mask=%d (RADV_XCLIPSE_EXP_VM)\n", cached);
++   }
++   return cached != 0;
++}
++
+ static inline void
+ radv_aco_fill_compiler_options(struct aco_compiler_options *aco_info, const struct radv_compiler_info *compiler_info,
+                                const struct radv_shader_stage_key *stage_key,
+@@ -3642,6 +3665,7 @@ radv_aco_fill_compiler_options(struct aco_compiler_options *aco_info, const stru
+    aco_info->no_delay_alu = compiler_info->hw.gfx11_isa && !radv_xclipse_delay_alu();
+    /* P7.0, see radv_xclipse_color32_mode() in radv_pipeline_graphics.c. */
+    aco_info->xclipse_fp16_unpacked_export = compiler_info->hw.xclipse940 && radv_xclipse_color32_mode() == 3;
++   aco_info->xclipse_exp_valid_mask = compiler_info->hw.xclipse940 && compiler_info->hw.gfx11_isa && radv_xclipse_exp_vm();
+ }
+ 
+ void

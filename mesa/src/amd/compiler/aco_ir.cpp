@@ -130,6 +130,7 @@ init_program(Program* program, Stage stage, const struct aco_shader_info* info,
    program->dev.isa_contract = quasar_isa_resolve(options->isa_contract, program->gfx_level >= GFX11,
                                                   program->gfx10_export_encoding);
    program->dev.xclipse_fp16_unpacked_export = options->xclipse_fp16_unpacked_export;
+   program->dev.xclipse_exp_valid_mask = options->xclipse_exp_valid_mask;
 
    if (program->gfx_level >= GFX12) {
       program->dev.scratch_global_offset_min = -8388608;

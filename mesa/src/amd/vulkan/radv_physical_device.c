@@ -481,6 +481,9 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
        * RADV_BUILD_ID_OVERRIDE pins the build identity across candidates. */
       static const char policy[] = "quasar940-alu-delay-default-v1";
       _mesa_blake3_update(&ctx, policy, sizeof(policy));
+      /* Default codegen changed again: VM bit on the last PS export (aco xclipse_exp_valid_mask). */
+      static const char policy_exp_vm[] = "quasar940-exp-vm-default-v1";
+      _mesa_blake3_update(&ctx, policy_exp_vm, sizeof(policy_exp_vm));
       if (!quasar_environment_fingerprint(quasar_uuid_options, &ctx))
          return -1;
    }

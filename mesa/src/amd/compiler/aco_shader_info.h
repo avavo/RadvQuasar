@@ -170,6 +170,10 @@ struct aco_compiler_options {
     * FP16_ABGR. A packed export only has its first VGPR read on this chip, and a 32_ABGR export
     * blends garbage. */
    bool xclipse_fp16_unpacked_export;
+   /* Xclipse 940: the GFX11 shader core still forwards the pixel valid mask to the depth block only
+    * when the last PS export carries the pre-GFX11 VM bit (12), as the vendor compiler emits it.
+    * Without it, discarded/demoted pixels write depth (alpha-tested foliage as opaque cards). */
+   bool xclipse_exp_valid_mask;
    uint32_t address32_hi;
 };
 

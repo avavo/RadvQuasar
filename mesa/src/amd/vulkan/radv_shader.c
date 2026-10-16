@@ -3533,6 +3533,15 @@ radv_xclipse_delay_alu(void)
    return quasar_cached_integer("RADV_XCLIPSE_DELAY_ALU", "debug.radv_xclipse_delay_alu", 10, 1) != 0;
 }
 
+/* Xclipse 940: set the VM bit on the last PS export, see aco_compiler_options::xclipse_exp_valid_mask.
+ * Default on; RADV_XCLIPSE_EXP_VM=0 (or debug.radv_xclipse_exp_vm=0) restores the plain GFX11
+ * encoding for A/B runs (the RADV_* knob is folded into the cache UUID). */
+static bool
+radv_xclipse_exp_vm(void)
+{
+   return quasar_cached_integer("RADV_XCLIPSE_EXP_VM", "debug.radv_xclipse_exp_vm", 10, 1) != 0;
+}
+
 static inline void
 radv_aco_fill_compiler_options(struct aco_compiler_options *aco_info, const struct radv_compiler_info *compiler_info,
                                const struct radv_shader_stage_key *stage_key,
@@ -3562,6 +3571,7 @@ radv_aco_fill_compiler_options(struct aco_compiler_options *aco_info, const stru
       aco_info->isa_contract |= QUASAR_ISA_SPLIT_WAVE64;
    /* P7.0, see radv_xclipse_color32_mode() in radv_pipeline_graphics.c. */
    aco_info->xclipse_fp16_unpacked_export = compiler_info->hw.xclipse940 && radv_xclipse_color32_mode() == 3;
+   aco_info->xclipse_exp_valid_mask = compiler_info->hw.xclipse940 && compiler_info->hw.gfx11_isa && radv_xclipse_exp_vm();
 }
 
 void
