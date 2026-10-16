@@ -388,7 +388,6 @@ radv_device_init_meta(struct radv_device *device)
 void
 radv_device_finish_meta(struct radv_device *device)
 {
-   radv_device_finish_meta_xclipse_bc(device);
    const struct radv_physical_device *pdev = radv_device_physical(device);
 
    if (pdev->emulate_etc2)

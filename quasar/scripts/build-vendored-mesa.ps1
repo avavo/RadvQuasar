@@ -5,7 +5,7 @@ param(
     [string]$PythonPackages,
     [string]$Ninja,
     [string]$Ndk = "$env:USERPROFILE/android-ndk-r29",
-    [string]$SourceProfile = "$PSScriptRoot/../radv-integration/vendored-mesa-own-bptc-20261015/source.json",
+    [string]$SourceProfile = "$PSScriptRoot/../radv-integration/vendored-mesa-independent-bcn-20261015/source.json",
     [ValidateRange(1,16)][int]$Jobs = 6
 )
 $ErrorActionPreference = 'Stop'

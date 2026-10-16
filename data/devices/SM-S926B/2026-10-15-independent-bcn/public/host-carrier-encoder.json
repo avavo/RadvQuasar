@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "gpu_tested": false,
+  "oracle": "Independent byte-order/selector decoding of the emitted EAC block according to Khronos format arithmetic; constant BC3 alpha and color-index checks",
+  "result": "eac_quality sign=0 blocks=2048 peak_11bit=125 rmse_11bit=29.595926 approximate_peak_8bit=15.571568\neac_quality sign=1 blocks=2048 peak_11bit=120 rmse_11bit=29.089261 approximate_peak_8bit=29.912023\ncarrier_host=PASS blocks=4096 constant_eac_cases=242 constant_bc3_cases=256 quality_is_lossy=1\n",
+  "inputs_sha256": {
+    "quasar/include/quasar_bc_encode.h": "ff615de72315e59d74e26b8033895bbfaf9b0cc896fc31d85a264ba9f310383f",
+    "quasar/tests/bc-carrier-host.cpp": "328d67f558ac141b071aa6cb55b7009b2960ee02bab87bd71104681cebe90a2b"
+  },
+  "source_log_sha256": "cb0ce1f12ebf08ebda63d4c0ae35a223ccc0d7208aca5d09be75bb25b7f596d3",
+  "binary_sha256": "58f29f152e4ba7bca68e4c54882356718746d04c575990a057257e559981b207",
+  "compiler": "Zig 0.15.2 c++ -std=c++17 -O2 -UNDEBUG -Wall -Wextra -Werror",
+  "quality_is_lossy": true
+}

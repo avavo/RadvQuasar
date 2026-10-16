@@ -236,7 +236,11 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
     const char *asset_size = getenv("BCN_ASSET_SIZE");
     if (asset_size) {
         unsigned aw, ah; char tail;
-        if ((strcmp(variant, "tight") && strcmp(variant, "array") && strcmp(variant, "float")) ||
+        bool asset_variant = !strcmp(variant, "tight") || !strcmp(variant, "array") ||
+            !strcmp(variant, "float") || !strcmp(variant, "padded") || !strcmp(variant, "mip") ||
+            !strcmp(variant, "mipbatch") || !strcmp(variant, "volume") || !strcmp(variant, "imagecopy") ||
+            !strcmp(variant, "blockcopy") || !strcmp(variant, "unaligned") || !strcmp(variant, "swizzle");
+        if (!asset_variant ||
             sscanf(asset_size, "%ux%u%c", &aw, &ah, &tail) != 2 ||
             !aw || !ah || aw > 4096 || ah > 4096 || !getenv("BCN_INPUT_BLOCKS")) exit(2);
         base_w = aw; base_h = ah;
@@ -258,6 +262,7 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
     }
     if (!levels || levels > 12 || !slices || (!arraycase && !volumecase && slices != 1) ||
         selected >= levels || selected_slice >= slices ||
+        (volumecase && levels != 1) ||
         (base_w >> (levels - 1)) == 0 || (base_h >> (levels - 1)) == 0) exit(2);
     uint32_t w = base_w >> selected, h = base_h >> selected;
     size_t pixel_bytes = (size_t)w * h * (floating ? 16 : 4);
@@ -333,7 +338,7 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
         if (offset_text) {
             char *end;
             unsigned long long chosen = strtoull(offset_text, &end, 10);
-            if (!cuphead_size || !offset_text[0] || *end || chosen > 16777216 || chosen % bytes) exit(2);
+            if ((!cuphead_size && !asset_size) || !offset_text[0] || *end || chosen > 16777216 || chosen % bytes) exit(2);
             offset = (unsigned)chosen;
         }
         if (cuphead_size) printf("bcn_upload_region offset=%u row_stride=%u\n", offset, stride * bytes);

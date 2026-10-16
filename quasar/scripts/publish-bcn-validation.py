@@ -9,6 +9,8 @@ import statistics
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('--private', type=Path, required=True)
 p.add_argument('--output', type=Path, required=True)
+p.add_argument('--source-profile', type=Path, default=Path('quasar/radv-integration/vendored-mesa-independent-bcn-20261015/source.json'))
+p.add_argument('--native-prefix', default='v10-')
 a = p.parse_args()
 root = Path(__file__).resolve().parents[2]
 work = a.private.resolve()
@@ -33,7 +35,7 @@ def record(path):
            'source_record_sha256':sha(path.read_bytes()),'source_log_sha256':sha(log),'results':lines}
     if not row['fault_counters_stable'] or row['concurrent_faux']: raise RuntimeError('Invalid record: '+path.stem)
     return row
-native = [record(p) for p in sorted(work.glob('*.json')) if p.stem.startswith(('own-bc','v9-','wrapped-'))
+native = [record(p) for p in sorted(work.glob('*.json')) if p.stem.startswith(('own-bc',a.native_prefix,'wrapped-'))
           and json.loads(p.read_bytes()).get('probe')]
 if len([r for r in native if r['name'].startswith('own-bc')]) != 120 or len([r for r in native if r['name'].startswith('wrapped-')]) != 18:
     raise RuntimeError('Incomplete matrix/Wrapper validation')
@@ -87,13 +89,17 @@ write('host-decoder.json',{'status':host['status'],'result':host['result'],'gpu_
       'source_log_sha256':sha((work/'host-validation/validation.log').read_bytes()),
       'inputs_sha256':{Path(k).resolve().relative_to(root).as_posix():v for k,v in host['inputs'].items()}})
 build = json.loads((work/'clean-comparison.json').read_bytes())
-profile = root/'quasar/radv-integration/vendored-mesa-own-bptc-20261015/source.json'
-build.update(source_profile_sha256=sha(profile.read_bytes()),pipeline_cache_abi='quasar-mesa-bcn-wave64-abi-v9')
+profile = a.source_profile.resolve()
+source = json.loads(profile.read_bytes())
+build.update(source_profile_sha256=sha(profile.read_bytes()),pipeline_cache_abi=source['pipeline_cache_abi'])
 write('build.json',build)
 own = ['quasar/include/quasar_bc_decode.h','quasar/include/quasar_bc_tables.h','quasar/include/quasar_meta_bc.h',
-       'quasar/src/quasar_meta_bc.c','quasar/shaders/quasar_rgtc_decode.comp','quasar/shaders/quasar_bptc_decode.comp']
+       'quasar/src/quasar_meta_bc.c','quasar/shaders/quasar_rgtc_decode.comp','quasar/shaders/quasar_bptc_decode.comp',
+       'quasar/include/quasar_bc_encode.h','quasar/shaders/quasar_bc_carrier.comp']
 write('bcn-origin.json',{'default':'Quasar exact RGTC/BPTC shaders and controller',
       'source_sha256':{s:sha((root/s).read_bytes()) for s in own},'format_tables':'Mesa/Intel; original notices preserved',
-      'compressed_carriers':'JimVulkan/radv-xclipse e4b202ed06e1cf0170d436e01b0ff633036de7d6',
-      'reference_meta_and_carrier_shaders_still_compiled':True,'clean_room_claim':False,'jim_free_driver_claim':False})
+      'compressed_carriers':'Quasar BC3/EAC encoders; Khronos EAC format constants; optional and lossy',
+      'reference_meta_and_carrier_shaders_still_compiled':False,
+      'removed_source_inputs':source.get('removed_repository_inputs', []),
+      'clean_room_claim':False,'exclusive_driver_authorship_claim':False})
 print(json.dumps({'native_records':len(native),'material_pairs':40,'performance':summary},indent=2))

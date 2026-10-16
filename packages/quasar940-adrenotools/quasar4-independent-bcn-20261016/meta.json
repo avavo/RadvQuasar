@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar-v0.4.2-independent-bcn",
+  "description": "Xclipse 940. Mesa 3c51dc0c source in repository. Local Quasar exact BC4/BC5/BC6H/BC7 kernels, BCn pipeline/upload controller, and optional BC3/EAC encoders. Repairs RGB and PVRTC buffer uploads. Cache ABI v10. 558 candidate seeded cases paired with v0.3.1 (1116 executions), 151 native controls, 40 CPU-reference material pairs, and broader native validation. Lossy compressed modes stay disabled by default and have documented quality changes. Required Mesa/Intel and port compatibility provenance retained. Games, CTS and Wine D3D validation remain open.\n\nPVRTC1 decoder/reference attribution:\nThe MIT License (MIT)\nCopyright (c) Imagination Technologies Ltd.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n\n\n",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.4.2-independent-bcn-20261016",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

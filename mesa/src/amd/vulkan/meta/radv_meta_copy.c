@@ -10,6 +10,7 @@
 #include "vk_format.h"
 
 #include "quasar_diagnostics.h"
+#include "quasar_meta_bc.h"
 
 VkFormat
 vk_format_for_size(int bs)
@@ -37,8 +38,14 @@ get_copy_format(struct radv_image *image, const VkImageSubresourceLayers *subres
 {
    VkFormat format = radv_get_aspect_format(image, subres->aspectMask);
 
-   if (radv_xclipse_rgb8_backing_format(image->vk.format) == image->planes[0].format)
-      format = image->planes[0].format;
+   if (radv_xclipse_rgb8_backing_format(image->vk.format) == image->planes[0].format) {
+      switch (radv_xclipse_rgb_component_bytes(image->vk.format)) {
+      case 1: return VK_FORMAT_R8G8B8A8_UINT;
+      case 2: return VK_FORMAT_R16G16B16A16_UINT;
+      case 4: return VK_FORMAT_R32G32B32A32_UINT;
+      default: UNREACHABLE("Invalid RGB component size");
+      }
+   }
 
    if (!radv_dcc_enabled(image, subres->mipLevel) && !(radv_tc_compat_htile_enabled(image, subres->mipLevel)))
       format = vk_format_for_size(vk_format_get_blocksize(format));
@@ -422,6 +429,11 @@ radv_CmdCopyBufferToImage2(VkCommandBuffer commandBuffer, const VkCopyBufferToIm
          .imageExtent = region->imageExtent,
       };
 
+      if (radv_xclipse_pvrtc1_format(pdev, dst_image->vk.format)) {
+         radv_meta_copy_pvrtc1_memory(cmd_buffer, dst_image, &copy, src_copy_flags, true);
+         continue;
+      }
+
       /* Aliased BC4S/BC5/BC7: nothing to copy, the transcode below reads the buffer and writes the carrier. */
       if (dst_image->xclipse_bc_alias && cmd_buffer->qf != RADV_QUEUE_TRANSFER)
          continue;
@@ -432,7 +444,8 @@ radv_CmdCopyBufferToImage2(VkCommandBuffer commandBuffer, const VkCopyBufferToIm
                    region->imageExtent.width, region->imageExtent.height, region->imageExtent.depth);
          transfer_copy_memory_image(cmd_buffer, src_copy_flags, dst_image, &copy, true);
       } else {
-         const bool use_compute = cmd_buffer->qf == RADV_QUEUE_COMPUTE || !radv_image_is_renderable(pdev, dst_image);
+         const bool use_compute = cmd_buffer->qf == RADV_QUEUE_COMPUTE || !radv_image_is_renderable(pdev, dst_image) ||
+                                  radv_xclipse_rgb_image(pdev, &dst_image->vk);
          QUASAR_TRACE("[COPY_BUF2IMG] route=%s qf=%u fmt=%u extent=%ux%ux%u",
                    use_compute ? "COMPUTE" : "GFX", cmd_buffer->qf, dst_image->vk.format,
                    region->imageExtent.width, region->imageExtent.height, region->imageExtent.depth);
@@ -454,7 +467,7 @@ radv_CmdCopyBufferToImage2(VkCommandBuffer commandBuffer, const VkCopyBufferToIm
          if (dst_image->xclipse_bc_alias) {
             const VkBufferImageCopy2 *region = &pCopyBufferToImageInfo->pRegions[r];
             const VkExtent3D ext = vk_image_sanitize_extent(&dst_image->vk, region->imageExtent);
-            radv_meta_decode_bc_from_buffer(
+            quasar_meta_decode_bc_buffer(
                cmd_buffer, dst_image, pCopyBufferToImageInfo->dstImageLayout, &region->imageSubresource,
                region->imageOffset, region->imageExtent,
                vk_device_address_range(&src_buffer->vk, region->bufferOffset, VK_WHOLE_SIZE).address,
@@ -468,7 +481,7 @@ radv_CmdCopyBufferToImage2(VkCommandBuffer commandBuffer, const VkCopyBufferToIm
                                   pCopyBufferToImageInfo->pRegions[r].imageOffset,
                                   pCopyBufferToImageInfo->pRegions[r].imageExtent);
          } else if (radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED) {
-            radv_meta_decode_bc(cmd_buffer, dst_image, pCopyBufferToImageInfo->dstImageLayout,
+            quasar_meta_decode_bc(cmd_buffer, dst_image, pCopyBufferToImageInfo->dstImageLayout,
                                 &pCopyBufferToImageInfo->pRegions[r].imageSubresource,
                                 pCopyBufferToImageInfo->pRegions[r].imageOffset,
                                 pCopyBufferToImageInfo->pRegions[r].imageExtent);
@@ -482,7 +495,7 @@ radv_CmdCopyBufferToImage2(VkCommandBuffer commandBuffer, const VkCopyBufferToIm
 
       /* Once for the whole run of decodes, not once per region. */
       if (format_layout != UTIL_FORMAT_LAYOUT_ASTC && radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED)
-         radv_meta_decode_bc_flush(cmd_buffer, dst_image, pCopyBufferToImageInfo->regionCount);
+         quasar_meta_finish_bc_upload(cmd_buffer, dst_image, pCopyBufferToImageInfo->regionCount);
    }
 
    /* Close the window opened before the region loop; later commands drain normally. */
@@ -522,7 +535,8 @@ radv_CmdCopyMemoryToImageKHR(VkCommandBuffer commandBuffer, const VkCopyDeviceMe
          transfer_copy_memory_image(cmd_buffer, copy_flags, dst_image, region, true);
       } else {
          const bool use_compute = cmd_buffer->qf == RADV_QUEUE_COMPUTE || !radv_image_is_renderable(pdev, dst_image) ||
-                                  pdev->drirc.performance.image_meta_path == RADV_IMAGE_META_PATH_COMPUTE;
+                                  pdev->drirc.performance.image_meta_path == RADV_IMAGE_META_PATH_COMPUTE ||
+                                  radv_xclipse_rgb_image(pdev, &dst_image->vk);
          gfx_or_compute_copy_memory_to_image(cmd_buffer, copy_flags, dst_image, region, use_compute);
       }
    }
@@ -543,7 +557,7 @@ radv_CmdCopyMemoryToImageKHR(VkCommandBuffer commandBuffer, const VkCopyDeviceMe
                                   region->imageOffset, region->imageExtent);
          } else {
             if (radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED) {
-               radv_meta_decode_bc(cmd_buffer, dst_image, region->imageLayout, &region->imageSubresource,
+               quasar_meta_decode_bc(cmd_buffer, dst_image, region->imageLayout, &region->imageSubresource,
                                    region->imageOffset, region->imageExtent);
             } else {
                radv_meta_decode_etc(cmd_buffer, dst_image, region->imageLayout, &region->imageSubresource,
@@ -554,7 +568,7 @@ radv_CmdCopyMemoryToImageKHR(VkCommandBuffer commandBuffer, const VkCopyDeviceMe
 
       /* Once for the whole run of decodes, not once per region. */
       if (format_layout != UTIL_FORMAT_LAYOUT_ASTC && radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED)
-         radv_meta_decode_bc_flush(cmd_buffer, dst_image, pCopyMemoryInfo->regionCount);
+         quasar_meta_finish_bc_upload(cmd_buffer, dst_image, pCopyMemoryInfo->regionCount);
    }
 
    radv_meta_end(cmd_buffer);
@@ -1116,7 +1130,7 @@ radv_CmdCopyImage2(VkCommandBuffer commandBuffer, const VkCopyImageInfo2 *pCopyI
          } else {
             if (radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED) {
                if (!(dst_image->xclipse_bc_alias && src_image->xclipse_bc_alias))
-                  radv_meta_decode_bc(cmd_buffer, dst_image, pCopyImageInfo->dstImageLayout,
+                  quasar_meta_decode_bc(cmd_buffer, dst_image, pCopyImageInfo->dstImageLayout,
                                    &pCopyImageInfo->pRegions[r].dstSubresource,
                                    pCopyImageInfo->pRegions[r].dstOffset, dst_extent);
             } else {
@@ -1129,7 +1143,7 @@ radv_CmdCopyImage2(VkCommandBuffer commandBuffer, const VkCopyImageInfo2 *pCopyI
 
       /* Once for the whole run of decodes, not once per region. */
       if (format_layout != UTIL_FORMAT_LAYOUT_ASTC && radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED)
-         radv_meta_decode_bc_flush(cmd_buffer, dst_image, pCopyImageInfo->regionCount);
+         quasar_meta_finish_bc_upload(cmd_buffer, dst_image, pCopyImageInfo->regionCount);
    }
 
    radv_meta_end(cmd_buffer);

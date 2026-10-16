@@ -5,7 +5,7 @@
 > pantalla; luego `icd_p71b` (parche 0015, BC honesto). Ludashi cierra el test
 > también con el driver Samsung (configuración de la app). Abierto: juegos x86
 > de 32 bits lentos con memoria importada (p71d/p71e sin probar). Estado actual
-> en [`PORT_STATUS.md`](../../../PORT_STATUS.md) y
+> en [`PORT_STATUS.md`](../../../status/PORT_STATUS.md) y
 > [`RESULTS.md`](../../../data/devices/SM-S721B/2026-09-29-level2-gamenative/RESULTS.md);
 > serie de parches en
 > [`radv-integration/mesa-26.3-devel/README.md`](../../radv-integration/mesa-26.3-devel/README.md).

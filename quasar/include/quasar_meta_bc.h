@@ -5,4 +5,9 @@ struct radv_cmd_buffer;
 struct radv_image;
 void quasar_meta_decode_bc(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image, VkImageLayout layout,
                           const VkImageSubresourceLayers *subresource, VkOffset3D offset, VkExtent3D extent);
+void quasar_meta_decode_bc_buffer(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image, VkImageLayout layout,
+   const VkImageSubresourceLayers *subresource, VkOffset3D offset, VkExtent3D extent,
+   uint64_t address, uint32_t row_texels, uint32_t height_texels);
+void quasar_meta_finish_bc_upload(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image, uint32_t regions);
+void quasar_meta_resolve_bc_upload(struct radv_cmd_buffer *cmd_buffer);
 #endif

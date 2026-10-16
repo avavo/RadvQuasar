@@ -1,0 +1,31 @@
+{
+  "status": "PASS",
+  "documents": [
+    "CODE_OF_CONDUCT.md",
+    "CONTRIBUTING.md",
+    "NOTICE.md",
+    "README.md",
+    "ROADMAP.md",
+    "SECURITY.md",
+    "status/PORT_STATUS.md",
+    "status/STATUS.md",
+    "status/VERSIONS.md",
+    "docs/current-status.md",
+    "docs/repository-layout.md",
+    "docs/investigations/independent-bcn-regression-20261016.md",
+    "quasar/BUILDING.md",
+    "quasar/radv-integration/vendored-mesa-independent-bcn-20261015/README.md",
+    "packages/README.md",
+    "packages/quasar940-adrenotools/README.md",
+    "packages/quasar940-adrenotools/quasar4-independent-bcn-20261016/README.md",
+    "data/devices/SM-S926B/2026-10-15-independent-bcn/README.md"
+  ],
+  "local_links_checked": 137,
+  "root_markdown_language": "English, manually reviewed",
+  "obsolete_gitlink_removed": true,
+  "status_documents_moved": true,
+  "versions_index_created": true,
+  "source_policy": "Vendored Mesa with immutable source manifest; required notices and historical provenance retained",
+  "root_introduction_separated_from_status": true,
+  "scope_limit": "Active entrypoints reviewed; dated legacy raw-artifact links are not treated as current build inputs"
+}

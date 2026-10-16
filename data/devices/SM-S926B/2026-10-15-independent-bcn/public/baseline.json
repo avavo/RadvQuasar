@@ -1,0 +1,21 @@
+{
+  "origin": "phone_download",
+  "zip_name": "Quasar-v0.3.1.zip",
+  "zip_sha256": "5dee3ca7a08f315dc89f6e207376a31cf1295f5e32544e9e16e05d5483b6ce78",
+  "zip_bytes": 4163370,
+  "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+  "driver_bytes": 17744128,
+  "meta": {
+    "schemaVersion": 1,
+    "name": "Quasar Megallan",
+    "description": "Mesa RADV port Xclipse 940",
+    "author": "Mesa, Avavo, Soula",
+    "packageVersion": "Quasar-v0.3.1",
+    "vendor": "AMD",
+    "driverVersion": "26.3.0-devel, Vulkan 1.4",
+    "minApi": 34,
+    "libraryName": "vulkan.quasar.so"
+  },
+  "driver_matches_archived_v031": true,
+  "current_commit_before_comparison": "f6a7179868099779d7e259e3eef5815db2da80e5"
+}

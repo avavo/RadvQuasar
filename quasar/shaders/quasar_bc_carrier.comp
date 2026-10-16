@@ -1,0 +1,85 @@
+/* SPDX-License-Identifier: MIT */
+#version 460
+#extension GL_EXT_samplerless_texture_functions : require
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_control_flow_attributes : require
+#ifdef QCARRIER_BUFFER
+#extension GL_EXT_buffer_reference2 : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+layout(buffer_reference, std430, buffer_reference_align=4) readonly buffer SourceWords { uint words[]; };
+#endif
+#include "quasar_bc_decode.h"
+#include "quasar_bc_encode.h"
+layout(local_size_x=8, local_size_y=8, local_size_z=1) in;
+#ifdef QCARRIER_3D
+#define INPUT_TEXTURE utexture3D
+#define OUTPUT_IMAGE uimage3D
+#else
+#define INPUT_TEXTURE utexture2DArray
+#define OUTPUT_IMAGE uimage2DArray
+#endif
+#ifndef QCARRIER_BUFFER
+layout(set=0, binding=0) uniform INPUT_TEXTURE blocks;
+#endif
+#ifdef QCARRIER_R11
+layout(set=0, binding=1, rg32ui) uniform writeonly OUTPUT_IMAGE carrier;
+#else
+layout(set=0, binding=1, rgba32ui) uniform writeonly OUTPUT_IMAGE carrier;
+#endif
+layout(push_constant) uniform Upload {
+   ivec3 origin;
+   int codec;
+   int image_type;
+   int width;
+   int height;
+#ifdef QCARRIER_BUFFER
+   layout(offset=32) uint64_t address;
+   uint row_blocks;
+   uint slice_blocks;
+#endif
+} upload;
+
+void main()
+{
+   ivec3 block = ivec3(gl_GlobalInvocationID);
+   if (any(greaterThanEqual(block.xy * 4, ivec2(upload.width, upload.height)))) return;
+   ivec3 location = ivec3(upload.origin.xy / 4, upload.origin.z) + block;
+   uint words[4];
+#ifdef QCARRIER_BUFFER
+   uint stride = upload.codec < 2 ? 2u : 4u;
+   uint index = (uint(block.z) * upload.slice_blocks + uint(block.y) * upload.row_blocks + uint(block.x)) * stride;
+   SourceWords source = SourceWords(upload.address);
+   words[0] = source.words[index]; words[1] = source.words[index + 1u];
+   words[2] = stride == 4u ? source.words[index + 2u] : 0u;
+   words[3] = stride == 4u ? source.words[index + 3u] : 0u;
+#else
+   uvec4 fetched = texelFetch(blocks, location, 0);
+   words = uint[4](fetched.x, fetched.y, fetched.z, fetched.w);
+#endif
+   uint encoded[4];
+#ifdef QCARRIER_BC3
+   if (upload.codec == 0) {
+      encoded = uint[4](words[0], words[1], 0u, 0u);
+   } else {
+      int decoded[64];
+      quasar_bc_decode(words, upload.codec, decoded);
+      quasar_encode_bc3(decoded, encoded);
+   }
+#else
+   int decoded[64];
+   quasar_bc_decode(words, upload.codec, decoded);
+   bool snorm = (upload.codec & 1) != 0;
+   int values[16];
+   for (int pixel = 0; pixel < 16; ++pixel)
+      values[pixel] = decoded[4 * pixel] * (snorm ? 1023 : 2047) / (snorm ? 4445 : 8925);
+   quasar_encode_eac(values, snorm, encoded);
+#ifndef QCARRIER_R11
+   uint green[4];
+   for (int pixel = 0; pixel < 16; ++pixel)
+      values[pixel] = decoded[4 * pixel + 1] * (snorm ? 1023 : 2047) / (snorm ? 4445 : 8925);
+   quasar_encode_eac(values, snorm, green);
+   encoded[2] = green[0]; encoded[3] = green[1];
+#endif
+#endif
+   imageStore(carrier, location, uvec4(encoded[0], encoded[1], encoded[2], encoded[3]));
+}

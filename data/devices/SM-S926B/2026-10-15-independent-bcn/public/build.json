@@ -1,0 +1,11 @@
+{
+  "clean_build_succeeded": true,
+  "driver_sha256": "2d430bd503ba9bf63779f27fd452f2b864d799f43e9ff59887b41ee83390f490",
+  "clean_driver_sha256": "03bc147918945c92dd8b7dd1bb774418dbe765a1797a467f78ad34559009836e",
+  "sections_different": [
+    ".note.gnu.build-id"
+  ],
+  "runtime_code_and_data_sections_equal": true,
+  "source_profile_sha256": "81cf34eb84a41a3663acaac7d7065cfa67f1072c6462b03ca9947311b11ebdc3",
+  "pipeline_cache_abi": "quasar-mesa-independent-abi-v10"
+}

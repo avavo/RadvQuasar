@@ -393,17 +393,6 @@ void radv_update_memory_cp(struct radv_cmd_buffer *cmd_buffer, uint64_t va, cons
 void radv_update_memory(struct radv_cmd_buffer *cmd_buffer, uint64_t va, uint64_t size, const void *data,
                         VkAddressCopyFlagsKHR dst_copy_flags);
 
-void radv_meta_decode_bc(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image, VkImageLayout layout,
-                         const VkImageSubresourceLayers *subresource, VkOffset3D offset, VkExtent3D extent);
-/* An aliased BC5 image (radv_image.xclipse_bc_alias): transcode straight from the copy's source,
- * row length and image height in texels as in VkBufferImageCopy (already defaulted to the extent). */
-void radv_meta_decode_bc_from_buffer(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
-                                     VkImageLayout layout, const VkImageSubresourceLayers *subresource,
-                                     VkOffset3D offset, VkExtent3D extent, uint64_t src_va, uint32_t row_texels,
-                                     uint32_t image_height_texels);
-/* Call once after a run of radv_meta_decode_bc() calls. n_regions feeds the [BCREGIONS] log. */
-void radv_meta_decode_bc_flush(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image, uint32_t n_regions);
-void radv_device_finish_meta_xclipse_bc(struct radv_device *device);
 void quasar_meta_resolve_bc_upload(struct radv_cmd_buffer *cmd_buffer);
 void radv_meta_decode_pvrtc1(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
                            const VkImageSubresourceLayers *subresource);

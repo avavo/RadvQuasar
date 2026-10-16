@@ -1,0 +1,32 @@
+# Versions and legacy work
+
+Release identities are defined by the package metadata, source manifest,
+library SHA-256, and matching device evidence. Version numbers alone do not
+establish which library was selected in a launcher.
+
+| Version / family | Role | Record |
+| --- | --- | --- |
+| v0.4.2 | Delivered 16 October: local BCn controller/encoders, RGB/PVRTC fixes, expanded regression; cache ABI v10. | [Package](../packages/quasar940-adrenotools/quasar4-independent-bcn-20261016/README.md) |
+| v0.4.1 | Previous release: Quasar exact BC4–BC7 kernels/controller, vendored Mesa base `3c51dc0c`, cache ABI v9. | [Package](../packages/quasar940-adrenotools/quasar4-own-bcn-20261015/README.md) |
+| v0.4.0 | Initial release from the vendored, updated Mesa source tree. | [Packages index](../packages/quasar940-adrenotools/README.md) |
+| v0.3.2–v0.3.4 series | Presentation, integration, and performance iterations dated 15 October. | [Investigations](../docs/investigations/README.md) |
+| v0.3.5–v0.3.7 | Performance, compute, and NIR bounds iterations preceding the Mesa source integration. | [Package history](../packages/quasar940-adrenotools/README.md) |
+| v0.3.1 | Residual provenance review; actual phone Download library used as the comparison baseline. | [Package](../packages/quasar940-adrenotools/quasar4-owned-residual-20261014/README.md) |
+| v0.3.0 | Earlier replacement/audit checkpoint; later provenance review supersedes broad removal claims. | [Package](../packages/quasar940-adrenotools/quasar4-owned-20261014/README.md) |
+| v0.2.8–v0.2.9 | Minimal and diagnostic implementation checkpoints. | [Package history](../packages/quasar940-adrenotools/README.md) |
+| v0.2.7 | Parity profile dated 14 October. | [Package](../packages/quasar940-adrenotools/quasar4-parity-20261014/README.md) |
+| Earlier MAGELLAN / bring-up profiles | Historical reproduction and investigation inputs. | [Archive](../archive/documentation/README.md) |
+
+## Reproducing older versions
+
+The active build uses `mesa/` and the current source profile. Historical patch
+series under `quasar/radv-integration/` are retained for bisecting and rebuilding
+old revisions, not applied on top of the current source tree. Restore the
+matching repository revision and external inputs before using an older manifest.
+An old manifest cannot restore the source by itself.
+
+Dated reports preserve negative results and previous assumptions. Consult the
+current status before interpreting them as present-day support. Raw device
+captures and build binaries remain local; reviewed public derivatives retain
+hashes and publication metadata. Required third-party notices and provenance
+records remain part of the history.

@@ -1,5 +1,6 @@
 """Package the tested vendored Mesa build with complete source and public evidence."""
 import argparse
+import datetime
 import hashlib
 import json
 from pathlib import Path
@@ -21,6 +22,8 @@ parser.add_argument('--description')
 parser.add_argument('--source-profile', type=Path, default=ROOT / 'quasar/radv-integration/vendored-mesa-20261015/source.json')
 parser.add_argument('--public-evidence', type=Path, default=ROOT / 'data/devices/SM-S926B/2026-10-15-mesa-runtime/public')
 parser.add_argument('--include', type=Path, action='append', default=[])
+parser.add_argument('--regression-private', type=Path)
+parser.add_argument('--date', type=datetime.date.fromisoformat, default=datetime.date(2026, 10, 15))
 args = parser.parse_args()
 if not re.fullmatch(r'[A-Za-z0-9_.-]+', args.name) or not re.fullmatch(r'\d+\.\d+\.\d+', args.version):
     parser.error('Invalid version/package name')
@@ -35,6 +38,22 @@ native = json.loads((public / 'native-results.json').read_bytes())
 performance = json.loads((public / 'upload-performance.json').read_bytes())
 experiments = json.loads((public / 'compressed-carriers.json').read_bytes())
 driver_sha = sha(args.driver.read_bytes())
+if tuple(map(int, args.version.split('.'))) >= (0, 4, 2):
+    if not args.regression_private:
+        raise SystemExit('--regression-private is required for the expanded regression gate')
+    seeded = json.loads((public / 'seeded-regression.json').read_bytes())
+    if seeded['status'] != 'PASS' or seeded['candidate_driver_sha256'] != driver_sha or seeded['cases_per_driver'] < 500:
+        raise SystemExit('Expanded regression incomplete or bound to another driver')
+    for row in seeded['records']:
+        for extension, key in [('json', 'source_record_sha256'), ('log', 'source_log_sha256')]:
+            raw = args.regression_private / (row['name'] + '.' + extension)
+            if sha(raw.read_bytes()) != row[key]:
+                raise SystemExit('Expanded regression evidence changed: ' + row['name'])
+        if row['status'] != 'PASS' or not row['fault_counters_stable'] or row['concurrent_faux_after']:
+            raise SystemExit('Failed expanded regression case')
+    broad = json.loads((public / 'broader-native-regression.json').read_bytes())
+    if broad['candidate_driver_sha256'] != driver_sha or broad['cases'] < 140 or any(r['status'] == 'FAIL' for r in broad['records']):
+        raise SystemExit('Broader regression incomplete or failed')
 if native['status'] != 'PASS' or native['driver_sha256'] != driver_sha or native['bcn_matrix_cases'] != 120 or native['wrapper_imagecopy_cases'] != 18:
     raise SystemExit('Native validation differs from this driver')
 if performance['driver_sha256'] != driver_sha:
@@ -92,11 +111,13 @@ meta.update(name='Quasar-v0.4.0-mesa', packageVersion='Quasar-v0.4.0-mesa-202610
     description='Xclipse 940. Mesa 3c51dc0c, source maintained in the Quasar repository. Jim BCn reference integrated with exact Quasar BC4/BC5 shaders; exact BC6H/BC7 by default. Compressed BC3/EAC experiments remain opt-in. Preserves PWS barriers and v0.3.7 NIR bounds. 120 BCn matrix cases and 18 Wrapper copy cases passed, plus general native validation. Upload timings are synthetic; games/CTS pending. Contains Mesa and JimVulkan code, MIT and original notices preserved.\n\nPVRTC1 decoder/reference attribution:' + attribution)
 meta_bytes = (json.dumps(meta, indent=2, ensure_ascii=False) + '\n').encode()
 if args.description:
-    meta.update(name=args.name, packageVersion=args.name + '-20261015', description=args.description + '\n\nPVRTC1 decoder/reference attribution:' + attribution)
+    meta.update(name=args.name, packageVersion=args.name + '-' + args.date.strftime('%Y%m%d'), description=args.description + '\n\nPVRTC1 decoder/reference attribution:' + attribution)
     meta_bytes = (json.dumps(meta, indent=2, ensure_ascii=False) + '\n').encode()
 notices = (prior / 'THIRD_PARTY_NOTICES.txt').read_bytes() + b'\nQuasar v0.4.0: full Mesa source at commit 3c51dc0c602d6370e18ac1bfe7e6f6c68416fbbf, with local changes. BCn decoder/meta/EAC tables and CPU diagnostics incorporate JimVulkan/radv-xclipse e4b202ed06e1cf0170d436e01b0ff633036de7d6 (Copyright 2026 JimVulkan, MIT). Original notices and licenses are preserved in source. Quasar storage policy and exact RGTC shader are separate local implementations; no clean-room or exclusive-authorship claim is made.\n'
-if args.version != '0.4.0':
+if args.version == '0.4.1':
     notices += b'\nQuasar v0.4.1: the default exact BC4/BC5/BC6H/BC7 kernels and their pipeline controller use the local Quasar implementation. Partition/format tables retain Mesa/Intel provenance and notices. Experimental compressed BC3/EAC carriers, their reference controller and other Xclipse compatibility code still incorporate JimVulkan contributions. This is not a Jim-free driver or a clean-room claim.\n'
+elif args.version != '0.4.0':
+    notices += b'\nQuasar v0.4.2: BC4/BC5/BC6H/BC7 kernels, BC3/EAC compressed encoders, and their pipeline/upload controller use local Quasar implementations. The legacy BCn controller, shader, CPU timing header, and precomputed EAC fitting LUT are removed. Mesa/Intel format-table notices and required notices for the Xclipse port history and compatibility contributions remain applicable. No clean-room or exclusive driver authorship claim is made. Experimental compressed encoders are lossy and disabled by default.\n'
 args.output.mkdir(parents=True, exist_ok=True)
 driver_zip = args.output / (args.name + '.zip')
 if (args.output / 'package-validation.json').exists():
@@ -112,7 +133,7 @@ def archive(path, entries):
     with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as out:
         for name, file_or_bytes in sorted(entries.items()):
             data = file_or_bytes.read_bytes() if isinstance(file_or_bytes, Path) else file_or_bytes
-            info = zipfile.ZipInfo(name, date_time=(2026,10,15,0,0,0))
+            info = zipfile.ZipInfo(name, date_time=(args.date.year,args.date.month,args.date.day,0,0,0))
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
             out.writestr(info, data)

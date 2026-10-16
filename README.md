@@ -1,55 +1,59 @@
-# Quasar — Xclipse 940 / MAGELLAN
+# Quasar
 
-Driver Vulkan experimental para Samsung Xclipse 940 / Exynos 2400. Graphics
-e os caminhos gerais de compute usam RADV/NIR/ACO sobre Mesa 26.3.0-devel.
-O backend próprio Quasar continua restrito e opt-in.
+Quasar is an experimental Vulkan driver for Samsung Xclipse 940 GPUs in
+Exynos 2400 devices. It adapts Mesa RADV to the Samsung graphics kernel and
+Android driver loading environment, using Mesa NIR and ACO for general graphics
+and compute shaders.
 
-Versão atual: [Quasar v0.4.1 — BCn exato próprio](packages/quasar940-adrenotools/quasar4-own-bcn-20261015/README.md). A fonte principal está em [`mesa/`](mesa/), base `3c51dc0c` (26.3.0-devel). Kernels e controlador exatos BC4/BC5/BC6H/BC7 usam a implementação Quasar; tabelas Mesa/Intel e outras contribuições JimVulkan permanecem creditadas. Passaram 151 controles nativos e 40 pares de materiais. Carriers com perdas ficam opt-in. [Build sem checkout externo](quasar/radv-integration/vendored-mesa-own-bptc-20261015/README.md) · [Runtimes e limites](docs/investigations/own-bcn-runtime-20261015.md) · [Estado vigente](docs/current-status.md).
+The project combines an in-repository Mesa source tree, Xclipse compatibility
+work, texture format handling, and reproducible Android GPU probes. Development
+and device validation currently focus on the Galaxy S24+ (SM-S926B). Other
+Xclipse models are outside the validated support scope.
 
-As versões descritas a seguir são históricas; as contagens de coincidências e as validações delas não descrevem a nova integração BCn.
+## Getting started
 
-Versão local mais recente: [Quasar 4 — revisão dos resíduos](quasar/radv-integration/magellan-quasar4-own-residual/README.md), v0.3.1. A [segunda auditoria](reports/audits/jimvulkan-residual-review-20261014/README.md) corrige a classificação anterior: foram reimplementados oito grupos de política em nove fontes; restam 206 linhas coincidentes, incluindo código executável de compatibilidade. A biblioteca passou em 20 cenários raster, 26 BC, 15 controles, nove pares MSAA e quatro ASTC. Dois modos MSAA 8× ficaram SKIP; jogos e CTS não testados. [Pacote local](packages/quasar940-adrenotools/quasar4-owned-residual-20261014/README.md).
+- [Build the Android arm64 driver](quasar/BUILDING.md).
+- [Find packages and installation information](packages/README.md).
+- [Check current support and known issues](status/STATUS.md).
+- [Browse versions and legacy work](status/VERSIONS.md).
 
-A v0.3.0 e sua revisão inicial permanecem preservadas como histórico.
+Packages are loaded through a compatible custom-driver loader, such as the
+AdrenoTools integration used by the Winlator laboratory. They do not replace
+Android's system GPU driver. A package's validation report identifies the exact
+library hash that was tested.
 
-**Entrega ao celular:** ZIP v0.3.1 no Download do SM-S926B, enviado em 14/10 às 21:23 (Brasília), com hash conferido e seleção do launcher preservada. [Registro](docs/history/quasar-v031-delivery-20261014.md) · [Plano da próxima sessão](docs/plans/2026-10-15-jim-bcn-mesa.md).
+## Source and development
 
-A entrega v0.2.9 de diagnósticos próprios e suas evidências anteriores permanecem preservadas.
+The active Mesa tree lives in [`mesa/`](mesa/); a new build does not require a
+separate checkout or replaying the historical patch series. Quasar-specific
+code, shaders, and test tools live in [`quasar/`](quasar/). Source manifests pin
+the upstream base and build inputs.
 
-Limpeza anterior: [Quasar 4 Minimal](quasar/radv-integration/magellan-quasar4-minimal/README.md), v0.2.8, com driver 869.056 bytes menor que o Paridade e backing de diagnóstico BC de 4 KiB quando desligado. Seu pacote e suas evidências permanecem preservados.
+BC1–BC3 use the hardware texture decoder. BC4–BC7 use compute-based format
+handling, with exact decoded storage selected by default. Experimental
+compressed carriers are optional and can reduce texture quality. The restricted
+Quasar compiler backend is also optional; general workloads use ACO.
 
-## Entrega Paridade anterior — 14/10/2026
+Device results distinguish CPU-reference checks, paired image comparisons,
+capability queries, unsupported cases, and performance measurements. Passing
+synthetic Vulkan probes does not establish game compatibility or general FPS
+gains. See the [runtime investigation](docs/investigations/own-bcn-runtime-20261015.md)
+for the current limits of Box64, FEX, Wine/Proton, DXVK, and vkd3d-proton testing.
 
-O perfil entregue é [Quasar 4 Paridade](quasar/radv-integration/magellan-quasar4-parity/README.md),
-versão v0.2.7. O ZIP foi copiado para o Download do SM-S926B e o SHA-256 foi
-conferido; essa entrega não alterou a seleção/instalação do driver.
+## Contributing and project information
 
-- GPU classificada como integrada (`device_type=1`), uma família de quatro filas (`flags=31`).
-- Memória protegida e `pipelineProtectedAccess` pelo heap seguro Samsung de 64 MiB.
-- As 13 extensões ausentes na união dos relatórios RADV/stock foram incorporadas com implementação e testes delimitados.
-- Os 16 formatos BC1–BC7 são exportados. BC1–BC3 permanecem nativos; BC4–BC7 usam decodificação por computação na GPU.
+[Roadmap](ROADMAP.md) · [Port milestones](status/PORT_STATUS.md) ·
+[Repository layout](docs/repository-layout.md) · [Contributing](CONTRIBUTING.md) ·
+[Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md)
 
-O suporte nativo BC4 no silício permanece inconclusivo: o teste externo de
-bloco constante com endpoints `80/80` foi invalidado como prova do codec.
-BC4–BC7 não anunciam filtragem min/max. ASTC continua opt-in neste perfil.
+## Credits and licensing
 
-[Validação final](data/devices/SM-S926B/2026-10-14-parity-final/public/validation.json):
-33 registros PASS, oito pares BC1–BC3 idênticos ao Samsung e dois controles
-min/max SKIP. A [revisão anterior de 232 pares](docs/investigations/bc123-review-20261014.md)
-corresponde a outro hash; não é a bateria completa do ZIP entregue.
-Não há resultado de jogos/CTS ou ganho de FPS demonstrado nesta entrega.
+Quasar builds on Mesa and the work of its contributors, including AMD and Intel.
+JimVulkan's [RADV Xclipse port](https://github.com/JimVulkan/radv-xclipse)
+provided porting contributions and a useful reference during development.
+Replacing individual implementations does not erase their history or establish
+clean-room provenance. Original licenses and required notices are retained.
 
-| Área | Entrada |
-| --- | --- |
-| Estado e pendências | [Estado vigente](docs/current-status.md) |
-| Implementação, defaults e limites | [Perfil Paridade](quasar/radv-integration/magellan-quasar4-parity/README.md) |
-| Build e reprodução | [Build Android](quasar/BUILDING.md) |
-| Evidência BC1–BC3 | [Revisão nativa](docs/investigations/bc123-review-20261014.md) |
-| Entregas e hashes | [Pacotes](packages/README.md) |
-| Evolução e resultados negativos | [Registro da entrega](docs/history/quasar4-parity-20261014.md) |
-| Estrutura e publicação | [Mapa](docs/repository-layout.md), [CONTRIBUTING](CONTRIBUTING.md) |
-
-As versões anteriores, patches e resultados datados são preservados para
-reprodução e bisseção. Texturas de jogos, dumps privados, identificadores do
-aparelho e arquivos de build ficam locais. As evidências públicas são
-derivadas separadamente, com hashes dos originais e sanitização documentada.
+See [LICENSE](LICENSE), [NOTICE.md](NOTICE.md), and the notices shipped with each
+third-party component. Samsung, Xclipse, Vulkan, and other project and product
+names belong to their respective owners.

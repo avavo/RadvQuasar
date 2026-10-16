@@ -152,7 +152,7 @@ backend. The project also gave its Xclipse chips their own names —
 and the driver reports `Quasar MAGELLAN Mesa 26.3.0-devel`. See
 [quasar/docs/xclipse-naming.md](../../../quasar/docs/xclipse-naming.md).
 
-- [Current status](../../../PORT_STATUS.md)
+- [Current status](../../../status/PORT_STATUS.md)
 - [P7.2 DXVK/64-bit compatibility audit](../../../quasar/docs/dxvk-compatibility.md)
 - [Graphics evidence](../../../quasar/docs/graphics-evidence.md)
 - [Patch series 0001–0016](../../../quasar/radv-integration/mesa-26.3-devel/README.md)

@@ -1,0 +1,84 @@
+{
+  "queried_at_utc": "2026-10-16T00:45:30.737561+00:00",
+  "method": "GitHub repository languages API; byte counts, not build composition",
+  "repositories": {
+    "Quasar": {
+      "bytes": {
+        "C": 132208570,
+        "C++": 37528472,
+        "Python": 6110290,
+        "Rust": 4339820,
+        "Assembly": 1820947,
+        "HTML": 1677739,
+        "Meson": 790114,
+        "Shell": 468436,
+        "PowerShell": 414245,
+        "Yacc": 374187,
+        "GLSL": 248822,
+        "Objective-C": 97331,
+        "Smarty": 86095,
+        "Lua": 86022,
+        "Lex": 82913,
+        "Go Template": 51186,
+        "LLVM": 47076,
+        "Makefile": 24440,
+        "Roff": 8290,
+        "XSLT": 4753,
+        "Emacs Lisp": 2543,
+        "CSS": 2373,
+        "Awk": 1552
+      },
+      "total_bytes": 186476216,
+      "percent": {
+        "C": 70.8984,
+        "C++": 20.1251,
+        "Python": 3.2767,
+        "Rust": 2.3273,
+        "Assembly": 0.9765,
+        "HTML": 0.8997,
+        "Meson": 0.4237,
+        "Shell": 0.2512,
+        "PowerShell": 0.2221,
+        "Yacc": 0.2007,
+        "GLSL": 0.1334,
+        "Objective-C": 0.0522,
+        "Smarty": 0.0462,
+        "Lua": 0.0461,
+        "Lex": 0.0445,
+        "Go Template": 0.0274,
+        "LLVM": 0.0252,
+        "Makefile": 0.0131,
+        "Roff": 0.0044,
+        "XSLT": 0.0025,
+        "Emacs Lisp": 0.0014,
+        "CSS": 0.0013,
+        "Awk": 0.0008
+      }
+    },
+    "reference": {
+      "bytes": {
+        "C": 25313043,
+        "C++": 8852743,
+        "Python": 1494843,
+        "Assembly": 651006,
+        "GLSL": 228701,
+        "Meson": 199571,
+        "Objective-C": 13153,
+        "Batchfile": 2806,
+        "Shell": 2800
+      },
+      "total_bytes": 36758666,
+      "percent": {
+        "C": 68.8628,
+        "C++": 24.0834,
+        "Python": 4.0666,
+        "Assembly": 1.771,
+        "GLSL": 0.6222,
+        "Meson": 0.5429,
+        "Objective-C": 0.0358,
+        "Batchfile": 0.0076,
+        "Shell": 0.0076
+      }
+    }
+  }
+}

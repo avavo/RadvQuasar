@@ -1,0 +1,541 @@
+{
+  "driver_sha256": "2d430bd503ba9bf63779f27fd452f2b864d799f43e9ff59887b41ee83390f490",
+  "baseline_driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+  "protocol": "512x512 synthetic textures, 64 uploads per timestamp interval, three pairs per format; second pair reverses order",
+  "dvfs_controlled": false,
+  "clocks_forced": false,
+  "games_tested": false,
+  "whole_frame_fps_established": false,
+  "summary": [
+    {
+      "format": "bc4",
+      "mesa-runtime": {
+        "runs_ms": [
+          0.12249,
+          0.122882,
+          0.063138
+        ],
+        "median_ms": 0.12249
+      },
+      "own-bptc": {
+        "runs_ms": [
+          0.108207,
+          0.108184,
+          0.108318
+        ],
+        "median_ms": 0.108207
+      },
+      "median_gpu_time_reduction_percent": 11.660543717854521
+    },
+    {
+      "format": "bc5",
+      "mesa-runtime": {
+        "runs_ms": [
+          0.24235,
+          0.104852,
+          0.232478
+        ],
+        "median_ms": 0.232478
+      },
+      "own-bptc": {
+        "runs_ms": [
+          0.218,
+          0.097048,
+          0.235958
+        ],
+        "median_ms": 0.218
+      },
+      "median_gpu_time_reduction_percent": 6.227686060616488
+    },
+    {
+      "format": "bc7",
+      "mesa-runtime": {
+        "runs_ms": [
+          1.126943,
+          1.157903,
+          1.242393
+        ],
+        "median_ms": 1.157903
+      },
+      "own-bptc": {
+        "runs_ms": [
+          0.435118,
+          0.273207,
+          0.345336
+        ],
+        "median_ms": 0.345336
+      },
+      "median_gpu_time_reduction_percent": 70.17574010949103
+    }
+  ],
+  "records": [
+    {
+      "name": "perf-bc4-1-mesa-runtime",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "bcn-probe",
+      "probe_sha256": "47c5a4dc152f4f891c8a3972dce053ade1788b37c98b432fa5ac3c513327e477",
+      "exit_code": 0,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 51.0,
+      "temperature_after_c": 49.0,
+      "battery_before_c": 37.2,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0"
+      },
+      "source_record_sha256": "6b9104e6d56b15e8b0bb4556373f6956da50b768c552442d3464ee8b2b0a0b97",
+      "source_log_sha256": "3136e71117a28a15c0dc5021c323ac8e5e30f8e57ef6b93d5fac8a7de3f60a0f",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc4 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_cold_upload format=bc4 record_ms=1.087226 total_ms=3.578476",
+        "bcn_bench_pixel0 actual=143,0,0,255 expected=142,0,0,255",
+        "bcn_bench=PASS mode=upload format=bc4 size=512x512 repeats=64 gpu_ms=7.839336 gpu_ms_per_operation=0.122490 record_ms=0.245820 submit_wait_ms=8.490235 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc4-1-own-bptc",
+      "driver_sha256": "2d430bd503ba9bf63779f27fd452f2b864d799f43e9ff59887b41ee83390f490",
+      "probe": "bcn-probe",
+      "probe_sha256": "47c5a4dc152f4f891c8a3972dce053ade1788b37c98b432fa5ac3c513327e477",
+      "exit_code": 0,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 49.0,
+      "temperature_after_c": 48.0,
+      "battery_before_c": 37.2,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0"
+      },
+      "source_record_sha256": "9054c1255e6c6541e12420ee3faf0b4025532cce0a4af18b6882b1bf68f9af29",
+      "source_log_sha256": "ad739686dc057bb4b4ef2b9eb0b76f45a71eb4d9cf4ba6e7252bc3fd2473af45",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc4 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_cold_upload format=bc4 record_ms=1.645039 total_ms=2.996641",
+        "bcn_bench_pixel0 actual=143,0,0,255 expected=142,0,0,255",
+        "bcn_bench=PASS mode=upload format=bc4 size=512x512 repeats=64 gpu_ms=6.925234 gpu_ms_per_operation=0.108207 record_ms=0.300664 submit_wait_ms=7.638086 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc4-2-mesa-runtime",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "bcn-probe",
+      "probe_sha256": "47c5a4dc152f4f891c8a3972dce053ade1788b37c98b432fa5ac3c513327e477",
+      "exit_code": 0,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 47.0,
+      "temperature_after_c": 46.0,
+      "battery_before_c": 37.4,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0"
+      },
+      "source_record_sha256": "d494fcbdf4413ed81aae522c56ae84d0b6780c061d9acbf072c2cea01faf4e7e",
+      "source_log_sha256": "a4cf37ca69d573f875808654421ac38441b689eda463d4742c8ea9e4445b6159",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc4 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_cold_upload format=bc4 record_ms=1.110977 total_ms=1.706328",
+        "bcn_bench_pixel0 actual=143,0,0,255 expected=142,0,0,255",
+        "bcn_bench=PASS mode=upload format=bc4 size=512x512 repeats=64 gpu_ms=7.864453 gpu_ms_per_operation=0.122882 record_ms=0.220820 submit_wait_ms=8.508242 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc4-2-own-bptc",
+      "driver_sha256": "2d430bd503ba9bf63779f27fd452f2b864d799f43e9ff59887b41ee83390f490",
+      "probe": "bcn-probe",
+      "probe_sha256": "47c5a4dc152f4f891c8a3972dce053ade1788b37c98b432fa5ac3c513327e477",
+      "exit_code": 0,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 47.0,
+      "temperature_after_c": 48.0,
+      "battery_before_c": 37.4,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0"
+      },
+      "source_record_sha256": "8e011aefeb356c6d0c99949376c624a93e1c0a9a47044d397ba423c30c39cb2a",
+      "source_log_sha256": "c255a50c501b7d404bd67be4d5584592b0aca1dfb35d8525d139f9c4afdd1dfd",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc4 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_cold_upload format=bc4 record_ms=1.074726 total_ms=4.175586",
+        "bcn_bench_pixel0 actual=143,0,0,255 expected=142,0,0,255",
+        "bcn_bench=PASS mode=upload format=bc4 size=512x512 repeats=64 gpu_ms=6.923750 gpu_ms_per_operation=0.108184 record_ms=0.201211 submit_wait_ms=7.600234 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc4-3-mesa-runtime",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "bcn-probe",
+      "probe_sha256": "47c5a4dc152f4f891c8a3972dce053ade1788b37c98b432fa5ac3c513327e477",
+      "exit_code": 0,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 45.0,
+      "temperature_after_c": 45.0,
+      "battery_before_c": 37.4,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0"
+      },
+      "source_record_sha256": "63251b24e3ecdde123d495b182718a9bf97d389a81617660f7e133f0b5a254d1",
+      "source_log_sha256": "62eaadcd4197382b4b309f00c74f144129bdc60cda7fb49b5ea7b81d6acf49d4",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc4 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_cold_upload format=bc4 record_ms=1.017930 total_ms=1.494609",
+        "bcn_bench_pixel0 actual=143,0,0,255 expected=142,0,0,255",
+        "bcn_bench=PASS mode=upload format=bc4 size=512x512 repeats=64 gpu_ms=4.040859 gpu_ms_per_operation=0.063138 record_ms=0.226250 submit_wait_ms=4.683867 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc4-3-own-bptc",
+      "driver_sha256": "2d430bd503ba9bf63779f27fd452f2b864d799f43e9ff59887b41ee83390f490",
+      "probe": "bcn-probe",
+      "probe_sha256": "47c5a4dc152f4f891c8a3972dce053ade1788b37c98b432fa5ac3c513327e477",
+      "exit_code": 0,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 44.0,
+      "temperature_after_c": 45.0,
+      "battery_before_c": 37.5,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0"
+      },
+      "source_record_sha256": "15c87384829b48917c2436a09b1bd242b6746d39fb1b2cbfb5d2bbed2d33dd1f",
+      "source_log_sha256": "9a59b20e5588ce7e977f60c73270d72d46dd34a1cf6c8f4658aadd3167ad4f76",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc4 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_cold_upload format=bc4 record_ms=1.189140 total_ms=1.825664",
+        "bcn_bench_pixel0 actual=143,0,0,255 expected=142,0,0,255",
+        "bcn_bench=PASS mode=upload format=bc4 size=512x512 repeats=64 gpu_ms=6.932344 gpu_ms_per_operation=0.108318 record_ms=0.233398 submit_wait_ms=8.076172 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc5-1-mesa-runtime",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "bcn-probe",
+      "probe_sha256": "47c5a4dc152f4f891c8a3972dce053ade1788b37c98b432fa5ac3c513327e477",
+      "exit_code": 0,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 48.0,
+      "temperature_after_c": 49.0,
+      "battery_before_c": 37.2,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0"
+      },
+      "source_record_sha256": "e7dd51ad2fc2cf2c635586b90d252c80a1a6931c4122d48b93d3a65923686efb",
+      "source_log_sha256": "7db0720ca71660b186c666ef5bae8d9a74649d96b9dcee43a5912a694da8b604",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc5 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_cold_upload format=bc5 record_ms=1.042071 total_ms=2.155469",
+        "bcn_bench_pixel0 actual=143,237,0,255 expected=142,237,0,255",
+        "bcn_bench=PASS mode=upload format=bc5 size=512x512 repeats=64 gpu_ms=15.510430 gpu_ms_per_operation=0.242350 record_ms=0.223554 submit_wait_ms=16.013243 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc5-1-own-bptc",
+      "driver_sha256": "2d430bd503ba9bf63779f27fd452f2b864d799f43e9ff59887b41ee83390f490",
+      "probe": "bcn-probe",
+      "probe_sha256": "47c5a4dc152f4f891c8a3972dce053ade1788b37c98b432fa5ac3c513327e477",
+      "exit_code": 0,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 48.0,
+      "temperature_after_c": 48.0,
+      "battery_before_c": 37.2,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0"
+      },
+      "source_record_sha256": "50e26059ddf3fc1c245408be8f967254f0c212526aa2ede28a106813a4b1589e",
+      "source_log_sha256": "e8d033ac6b2a6d39a22a448e5ba0143c3475fc9d3746046c17a2bcf13aa0bff2",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc5 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_cold_upload format=bc5 record_ms=1.650352 total_ms=3.652813",
+        "bcn_bench_pixel0 actual=143,237,0,255 expected=142,237,0,255",
+        "bcn_bench=PASS mode=upload format=bc5 size=512x512 repeats=64 gpu_ms=13.952031 gpu_ms_per_operation=0.218000 record_ms=0.280781 submit_wait_ms=14.746211 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc5-2-mesa-runtime",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "bcn-probe",
+      "probe_sha256": "47c5a4dc152f4f891c8a3972dce053ade1788b37c98b432fa5ac3c513327e477",
+      "exit_code": 0,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 50.0,
+      "temperature_after_c": 49.0,
+      "battery_before_c": 37.4,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0"
+      },
+      "source_record_sha256": "db5134c5277a5ddf49022cb74d5d0ccdebe52ce929dee77dc003761c2ec295a8",
+      "source_log_sha256": "5ce4249338ae9da872f81c7109b91f9db8bae079c5099df7e75e9dab4a154f8b",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc5 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_cold_upload format=bc5 record_ms=1.086836 total_ms=1.564297",
+        "bcn_bench_pixel0 actual=143,237,0,255 expected=142,237,0,255",
+        "bcn_bench=PASS mode=upload format=bc5 size=512x512 repeats=64 gpu_ms=6.710508 gpu_ms_per_operation=0.104852 record_ms=0.224532 submit_wait_ms=7.328554 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc5-2-own-bptc",
+      "driver_sha256": "2d430bd503ba9bf63779f27fd452f2b864d799f43e9ff59887b41ee83390f490",
+      "probe": "bcn-probe",
+      "probe_sha256": "47c5a4dc152f4f891c8a3972dce053ade1788b37c98b432fa5ac3c513327e477",
+      "exit_code": 0,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 46.0,
+      "temperature_after_c": 50.0,
+      "battery_before_c": 37.4,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0"
+      },
+      "source_record_sha256": "40ca3fda24024e12e7ae88470d2734e2988b8466a3a368c842334c8c09ad85dc",
+      "source_log_sha256": "d6f0915c3c92f60dd7068ae7e75fe403e29d911153aa063742ba627735a81360",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc5 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_cold_upload format=bc5 record_ms=1.335274 total_ms=2.045938",
+        "bcn_bench_pixel0 actual=143,237,0,255 expected=142,237,0,255",
+        "bcn_bench=PASS mode=upload format=bc5 size=512x512 repeats=64 gpu_ms=6.211094 gpu_ms_per_operation=0.097048 record_ms=0.193515 submit_wait_ms=6.850625 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc5-3-mesa-runtime",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "bcn-probe",
+      "probe_sha256": "47c5a4dc152f4f891c8a3972dce053ade1788b37c98b432fa5ac3c513327e477",
+      "exit_code": 0,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 44.0,
+      "temperature_after_c": 44.0,
+      "battery_before_c": 37.5,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0"
+      },
+      "source_record_sha256": "adb185fd8512106655d5d66753dce54af653d1c657517189f0abd2bc45e54db7",
+      "source_log_sha256": "5e40b23ff95ca2d441daea0db0f5d3fbb6453243d2235fec94881c7e1a352709",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc5 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_cold_upload format=bc5 record_ms=1.635039 total_ms=3.386016",
+        "bcn_bench_pixel0 actual=143,237,0,255 expected=142,237,0,255",
+        "bcn_bench=PASS mode=upload format=bc5 size=512x512 repeats=64 gpu_ms=14.878594 gpu_ms_per_operation=0.232478 record_ms=0.246290 submit_wait_ms=15.805429 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc5-3-own-bptc",
+      "driver_sha256": "2d430bd503ba9bf63779f27fd452f2b864d799f43e9ff59887b41ee83390f490",
+      "probe": "bcn-probe",
+      "probe_sha256": "47c5a4dc152f4f891c8a3972dce053ade1788b37c98b432fa5ac3c513327e477",
+      "exit_code": 0,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 44.0,
+      "temperature_after_c": 44.0,
+      "battery_before_c": 37.5,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0"
+      },
+      "source_record_sha256": "8789a242828fa259eaa17be17439a22eb3dfec681a9c96365c5fb58c7b389af0",
+      "source_log_sha256": "4ca3ba0a29ef1a47c07d749f03329af295e0ac29d657cc852f83f0badd7a538b",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc5 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_cold_upload format=bc5 record_ms=0.980039 total_ms=1.700391",
+        "bcn_bench_pixel0 actual=143,237,0,255 expected=142,237,0,255",
+        "bcn_bench=PASS mode=upload format=bc5 size=512x512 repeats=64 gpu_ms=15.101328 gpu_ms_per_operation=0.235958 record_ms=0.198828 submit_wait_ms=16.465860 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc7-1-mesa-runtime",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "bcn-probe",
+      "probe_sha256": "47c5a4dc152f4f891c8a3972dce053ade1788b37c98b432fa5ac3c513327e477",
+      "exit_code": 0,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 48.0,
+      "temperature_after_c": 48.0,
+      "battery_before_c": 37.2,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0"
+      },
+      "source_record_sha256": "d825d8f19ef89db0a6b7cbb9909510adcfa66fbfc8d080b83ede5ed7e677f411",
+      "source_log_sha256": "9ce2153adaf8d5eccb7cf8dae5b8743fcb8f00c3c1bc06f030bcb8f8ec5cac1e",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc7 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_cold_upload format=bc7 record_ms=1.806250 total_ms=4.837930",
+        "bcn_bench_pixel0 actual=130,66,104,255 expected=130,66,104,255",
+        "bcn_bench=PASS mode=upload format=bc7 size=512x512 repeats=64 gpu_ms=72.124336 gpu_ms_per_operation=1.126943 record_ms=0.248320 submit_wait_ms=73.556094 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc7-1-own-bptc",
+      "driver_sha256": "2d430bd503ba9bf63779f27fd452f2b864d799f43e9ff59887b41ee83390f490",
+      "probe": "bcn-probe",
+      "probe_sha256": "47c5a4dc152f4f891c8a3972dce053ade1788b37c98b432fa5ac3c513327e477",
+      "exit_code": 0,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 48.0,
+      "temperature_after_c": 47.0,
+      "battery_before_c": 37.2,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0"
+      },
+      "source_record_sha256": "c5fbdfa869e83b5353e9e8e0e33bc3fafbc9d3c8c8a750d70fea48bb6bfa2e00",
+      "source_log_sha256": "7bfad598ad3346e41b47ece865322ea2e9c29cbcfee69804e3cbbc7f5002d697",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc7 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_cold_upload format=bc7 record_ms=1.174883 total_ms=2.595743",
+        "bcn_bench_pixel0 actual=130,66,104,255 expected=130,66,104,255",
+        "bcn_bench=PASS mode=upload format=bc7 size=512x512 repeats=64 gpu_ms=27.847578 gpu_ms_per_operation=0.435118 record_ms=0.197266 submit_wait_ms=28.586563 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc7-2-mesa-runtime",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "bcn-probe",
+      "probe_sha256": "47c5a4dc152f4f891c8a3972dce053ade1788b37c98b432fa5ac3c513327e477",
+      "exit_code": 0,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 46.0,
+      "temperature_after_c": 45.0,
+      "battery_before_c": 37.4,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0"
+      },
+      "source_record_sha256": "80c2e50ff0a33615703d86b7a3f8b9f4d7dcd62b419d436ecab300c872690080",
+      "source_log_sha256": "f0448810797d44b1210440dfde4b72f081e025d4912b47c19a8c700f30b263bf",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc7 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_cold_upload format=bc7 record_ms=1.711250 total_ms=4.397266",
+        "bcn_bench_pixel0 actual=130,66,104,255 expected=130,66,104,255",
+        "bcn_bench=PASS mode=upload format=bc7 size=512x512 repeats=64 gpu_ms=74.105781 gpu_ms_per_operation=1.157903 record_ms=0.226485 submit_wait_ms=75.219961 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc7-2-own-bptc",
+      "driver_sha256": "2d430bd503ba9bf63779f27fd452f2b864d799f43e9ff59887b41ee83390f490",
+      "probe": "bcn-probe",
+      "probe_sha256": "47c5a4dc152f4f891c8a3972dce053ade1788b37c98b432fa5ac3c513327e477",
+      "exit_code": 0,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 48.0,
+      "temperature_after_c": 46.0,
+      "battery_before_c": 37.4,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0"
+      },
+      "source_record_sha256": "d26e6289a4461e47f0eb8871cf504cd830b3100e48966593630fd7bd103074a7",
+      "source_log_sha256": "07f601eb6dc40c4ad85ad12ef78ae19cb45f428069bfdfcfae71b3e70dee3ad3",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc7 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_cold_upload format=bc7 record_ms=1.236680 total_ms=2.051289",
+        "bcn_bench_pixel0 actual=130,66,104,255 expected=130,66,104,255",
+        "bcn_bench=PASS mode=upload format=bc7 size=512x512 repeats=64 gpu_ms=17.485234 gpu_ms_per_operation=0.273207 record_ms=0.225313 submit_wait_ms=18.370507 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc7-3-mesa-runtime",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "bcn-probe",
+      "probe_sha256": "47c5a4dc152f4f891c8a3972dce053ade1788b37c98b432fa5ac3c513327e477",
+      "exit_code": 0,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 44.0,
+      "temperature_after_c": 44.0,
+      "battery_before_c": 37.5,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0"
+      },
+      "source_record_sha256": "5a510d2d34865c4eda70754499043507c1b133a5947ef625a1660165214b184f",
+      "source_log_sha256": "c52c3e51f3fb422365d562083dcd9ee77d928c8f7761a87de06c9febd2c010db",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc7 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_cold_upload format=bc7 record_ms=2.465977 total_ms=5.202266",
+        "bcn_bench_pixel0 actual=130,66,104,255 expected=130,66,104,255",
+        "bcn_bench=PASS mode=upload format=bc7 size=512x512 repeats=64 gpu_ms=79.513125 gpu_ms_per_operation=1.242393 record_ms=0.232383 submit_wait_ms=80.684687 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc7-3-own-bptc",
+      "driver_sha256": "2d430bd503ba9bf63779f27fd452f2b864d799f43e9ff59887b41ee83390f490",
+      "probe": "bcn-probe",
+      "probe_sha256": "47c5a4dc152f4f891c8a3972dce053ade1788b37c98b432fa5ac3c513327e477",
+      "exit_code": 0,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 43.0,
+      "temperature_after_c": 44.0,
+      "battery_before_c": 37.5,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0"
+      },
+      "source_record_sha256": "b747c471832f5f48b15cce07030042e6a94b71a3e9f5445dbaca5f77aadcfc26",
+      "source_log_sha256": "2ff6725428a7203564629e136f45700b4423257e95169cce79e22c0a0f33635c",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc7 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_cold_upload format=bc7 record_ms=1.259727 total_ms=2.037540",
+        "bcn_bench_pixel0 actual=130,66,104,255 expected=130,66,104,255",
+        "bcn_bench=PASS mode=upload format=bc7 size=512x512 repeats=64 gpu_ms=22.101484 gpu_ms_per_operation=0.345336 record_ms=0.228164 submit_wait_ms=23.018204 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    }
+  ]
+}

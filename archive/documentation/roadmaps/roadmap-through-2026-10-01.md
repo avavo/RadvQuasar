@@ -51,7 +51,7 @@ física OPEN; próximo é teste do ZIP diag2 enviado, mesmas opções Ludashi.
 - **Auditoria de layout de registradores** contra o header do kernel do 940:
   o chip é híbrido por registro.
 
-Detalhe em [PORT_STATUS.md](../../../PORT_STATUS.md); série de patches em
+Detalhe em [PORT_STATUS.md](../../../status/PORT_STATUS.md); série de patches em
 [quasar/radv-integration/mesa-26.3-devel/](../../../quasar/radv-integration/mesa-26.3-devel/README.md).
 
 ## Concluído em 2026-09-20 (P5)

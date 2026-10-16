@@ -285,7 +285,7 @@
 > ANALYZED, não PROVEN (mesmo padrão do P6.4). `vkCmdCopyImageToBuffer`/
 > color export (P6.5/P6.6) intactos, compute P5.2 intacto (11/11), stock
 > intacto.
-> [Detalhe completo](../../../PORT_STATUS.md) · [evidência](../../../quasar/docs/graphics-evidence.md) ·
+> [Detalhe completo](../../../status/PORT_STATUS.md) · [evidência](../../../quasar/docs/graphics-evidence.md) ·
 > [patch](../../../quasar/radv-integration/mesa-26.3-devel/p67-rasterizer-variability-20260923).
 
 > 2026-09-23 (P6.6): **`vkCmdCopyImageToBuffer` está provado byte a byte
@@ -307,7 +307,7 @@
 > diferente e já conhecida (cobertura incompleta do rasterizador,
 > `fs_invocations` variando). P6.6 BLOCKER RESOLVED / FOLLOW-UP REQUIRED.
 > Compute P5.2 intacto (5/5), stock intacto.
-> [Detalhe completo](../../../PORT_STATUS.md) · [evidência](../../../quasar/docs/graphics-evidence.md) ·
+> [Detalhe completo](../../../status/PORT_STATUS.md) · [evidência](../../../quasar/docs/graphics-evidence.md) ·
 > [patch](../../../quasar/radv-integration/mesa-26.3-devel/p66-descgfxlevel-fix-20260923).
 
 > 2026-09-23 (P6.5): **a cor do triângulo Quasar está provada byte a byte
@@ -325,7 +325,7 @@
 > achado **já documentado antes deste trabalho** (leitura de imagem por
 > descritor retorna zero), mecanismo diferente, não investigado agora.
 > Compute P5.2 intacto (10/10), stock intacto.
-> [Detalhe completo](../../../PORT_STATUS.md) · [evidência](../../../quasar/docs/graphics-evidence.md) ·
+> [Detalhe completo](../../../status/PORT_STATUS.md) · [evidência](../../../quasar/docs/graphics-evidence.md) ·
 > [patch](../../../quasar/radv-integration/mesa-26.3-devel/p65-colorexp-fix-20260923).
 
 > 2026-09-23 (P6.4): sem regressão do P6.3 (`fs_invocations=206`
@@ -341,7 +341,7 @@
 > revertidas (RB+, formato GFX11 do CB_COLOR_INFO, cache `tracked_regs`
 > confirmado vazio, dois formatos de bypass incondicional — um travou o
 > processo de teste, recuperável). Causa exata não fechada nesta sessão.
-> [Detalhe completo](../../../PORT_STATUS.md) · [evidência](../../../quasar/docs/graphics-evidence.md).
+> [Detalhe completo](../../../status/PORT_STATUS.md) · [evidência](../../../quasar/docs/graphics-evidence.md).
 
 > 2026-09-22 (P6.3, avanço causal): **o rasterizador produz fragmentos pela
 > primeira vez em toda a investigação P6/P6.2/P6.3**, de forma determinística.
@@ -354,7 +354,7 @@
 > = `fs_invocations=0` (5/5); ligado = `fs_invocations=206` (5/5),
 > determinístico nas duas direções. Ainda não é PASS — o bloqueio moveu para
 > escrita/formato de cor (`wrong_pixels=4096`, canal alfa incompleto).
-> Compute P5.2 intacto. [Detalhe completo](../../../PORT_STATUS.md) ·
+> Compute P5.2 intacto. [Detalhe completo](../../../status/PORT_STATUS.md) ·
 > [evidência](../../../quasar/docs/graphics-evidence.md).
 
 > 2026-09-22 (P6.3, antes do avanço de clear-state): EXP do VS/NGG decodificado byte a byte contra stock —
@@ -369,7 +369,7 @@
 > lote, 2/28 no lote seguinte, mesma sequência) — **race condition real**,
 > não causada por nenhuma das ~30 configurações testadas. Refina o "NOT
 > PROVEN" do P6.2 em vez de resolvê-lo. Compute P5.2 intacto.
-> [Detalhe completo](../../../PORT_STATUS.md) · [evidência](../../../quasar/docs/graphics-evidence.md).
+> [Detalhe completo](../../../status/PORT_STATUS.md) · [evidência](../../../quasar/docs/graphics-evidence.md).
 
 > 2026-09-22 (P6.2): o primeiro triângulo Quasar ainda não passa, mas agora há
 > controle stock e captura real sem root. O mesmo harness pelo driver Samsung
@@ -404,7 +404,7 @@
 > **Voyager** (920) — com `deviceName` do Vulkan corrigido para mostrar o nome
 > certo, puramente textual. Sem regressão de compute. Esse era o limite
 > daquela sessão; o interposer DRM de P6.2 depois capturou IBs e shaders sem
-> root. [Detalhe completo](../../../PORT_STATUS.md) ·
+> root. [Detalhe completo](../../../status/PORT_STATUS.md) ·
 > [evidência](../../../quasar/docs/graphics-evidence.md) ·
 > [nomenclatura Xclipse](../../../quasar/docs/xclipse-naming.md).
 
@@ -677,13 +677,13 @@
 
 > Atualização 2026-09-07: primeira execução CP WRITE_DATA comprovada no SM-S926B:
 > CS + fence + readback em quatro submits. Shader/RADV seguem pendentes.
-> [Estado atual](../../../PORT_STATUS.md) e [evidências](../../../data/devices/SM-S926B/2026-09-07-cs-01/RESULTS.md).
+> [Estado atual](../../../status/PORT_STATUS.md) e [evidências](../../../data/devices/SM-S926B/2026-09-07-cs-01/RESULTS.md).
 
 The remainder of this file is the original 2026-09-05 status snapshot. It is
 historical; use `PORT_STATUS.md` and `docs/30-current-status-2026-09-07.md` for
 the current state.
 
-> Atualização local de 2026-09-06: consulte [PORT_STATUS.md](../../../PORT_STATUS.md) e
+> Atualização local de 2026-09-06: consulte [PORT_STATUS.md](../../../status/PORT_STATUS.md) e
 > [a auditoria do erro de importação](../module/LOCAL_FINDINGS.md).
 > O texto de 2026-09-05 abaixo é histórico; novos probes de memória/importação
 > foram implementados, compilados e executados no SM-S926B. Memória, importação,

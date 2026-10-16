@@ -5,7 +5,7 @@
 
 Atualizado em 2026-10-02. Este é o índice vigente; documentos com data no nome
 são snapshots históricos e preservam o estado conhecido quando foram escritos.
-O detalhe por marco está em [`../PORT_STATUS.md`](../../../PORT_STATUS.md).
+O detalhe por marco está em [`../PORT_STATUS.md`](../../../status/PORT_STATUS.md).
 
 Workspace canônico `C:/Users/usuario/Documents/Quasar`; o caminho
 `C:/Users/usuario/Documents/ChatGPT/quasar`, ausente no início da rodada,

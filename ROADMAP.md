@@ -1,15 +1,24 @@
-# Próximos resultados necessários
+# Roadmap
 
-**Próxima sessão — 15/10/2026:** [integrar o que falta do Jim, substituir BCn próprio pela lógica dele, incorporar a fonte Mesa e atualizar a base](docs/plans/2026-10-15-jim-bcn-mesa.md). A preferência do usuário para BCn passa a ser a implementação do Jim como referência principal.
+The v0.4.2 driver replacement and regression cycle is documented in
+[current status](status/STATUS.md). Mesa source is maintained directly in this
+repository; older patch-based profiles remain reproduction inputs.
 
-1. Validar jogos/CTS e estabilidade da Paridade; comparar frame time, PSS, picos de compilação e temperatura em cenas equivalentes.
-2. Validar a política de memória no S24 físico de 8 GB; as sondas desta entrega usaram SM-S926B de 12 GB.
-3. Investigar BC4–BC7 nativos com endpoints e seletores variados, controles negativos, valores finitos, código e logs reproduzíveis. O bloco BC4 constante não encerra essa investigação.
-4. Investigar os materiais molhados/plantas e sombras do RE2; readbacks sintéticos corretos não demonstram correção do jogo. Validar HDR BC6H em cubemap/streaming reais.
-5. Capturar o status anterior à assertion Wine de apresentação e testar timing no scanout físico. AImageReader não fornece essa medição.
+1. Review the remaining Xclipse compatibility changes against upstream and
+   recorded provenance. Preserve hardware/ABI requirements and required notices;
+   textual similarity counts are not authorship certificates.
+2. Improve optional compressed-encoder quality and prove actual aliased-surface
+   activation separately. Exact decoded storage remains the supported default.
+3. Investigate native sRGB, anisotropy, and view-alias oracle discrepancies
+   preserved in the comparative test records.
+4. Measure stable-clock performance and real game frame times, including shader
+   compilation, memory use, barriers, and texture streaming.
+5. Validate DX11/DXVK and DX12/vkd3d-proton through the normal launcher, covering
+   Box64, FEX, and relevant Proton architectures. Do not repeat the unsuccessful
+   isolated Wine-prefix approach.
+6. Investigate outstanding wet material, vegetation, HDR, texture, and shadow
+   defects in games; synthetic readbacks do not close them.
+7. Extend testing to the 8 GB configuration, complete CTS, and physical scanout.
+   Image-reader surface tests do not measure physical display timing.
 
-Concluído nesta entrega: perfil Paridade, GPU integrada, família única de quatro
-filas, memória protegida pelo heap Samsung, união das 13 extensões e exportação
-dos 16 BCn, com testes por hash. Min/max em BC4–BC7 permanece desabilitado.
-[Perfil](quasar/radv-integration/magellan-quasar4-parity/README.md)
-· [Estado](docs/current-status.md). Não há meta de FPS comprovada nesta revisão.
+[Versions](status/VERSIONS.md) · [Port milestones](status/PORT_STATUS.md)

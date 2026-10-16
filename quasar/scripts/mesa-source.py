@@ -7,7 +7,7 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[2]
 MESA = ROOT / 'mesa'
-PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-own-bptc-20261015/source.json'
+PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-independent-bcn-20261015/source.json'
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -21,6 +21,9 @@ def verify(profile):
         path = ROOT / name
         actual = digest(canonical(path.read_bytes())) if path.is_file() else None
         if actual != expected:
+            failures.append(name)
+    for name in profile.get('removed_repository_inputs', []):
+        if (ROOT / name).exists():
             failures.append(name)
     if failures:
         raise SystemExit('Source identity mismatch: ' + ', '.join(failures[:20]))
@@ -58,11 +61,10 @@ def freeze(archive, template, destination, cache_abi, build_id):
     external += [n for n in prior.get('repository_inputs_sha256', {}) if not n.startswith('mesa/')]
     for name in external:
         repository[name] = digest(canonical((ROOT / name).read_bytes()))
-    for name in ['quasar/include/quasar_bc_format.h', 'quasar/shaders/quasar_rgtc_decode.comp',
-                 'quasar/include/quasar_meta_bc.h', 'quasar/src/quasar_meta_bc.c',
-                 'quasar/include/quasar_bc_decode.h', 'quasar/include/quasar_bc_tables.h',
-                 'quasar/shaders/quasar_bptc_decode.comp']:
-        repository[name] = digest(canonical((ROOT / name).read_bytes()))
+    for directory in ['quasar/include', 'quasar/src', 'quasar/shaders']:
+        for path in sorted((ROOT / directory).rglob('*')):
+            if path.is_file():
+                repository[path.relative_to(ROOT).as_posix()] = digest(canonical(path.read_bytes()))
     forbidden = ['src/asahi/', 'src/gallium/drivers/asahi/', 'src/gallium/drivers/nouveau/',
                  'src/intel/compiler/jay/', 'src/nouveau/']
     violations = [n for n in changed + absent if any(n.startswith(p) for p in forbidden)]
@@ -75,6 +77,7 @@ def freeze(archive, template, destination, cache_abi, build_id):
         'upstream_commit_url': 'https://gitlab.freedesktop.org/mesa/mesa/-/commit/' + prior['base'],
         'upstream_archive_sha256': digest(archive.read_bytes()),
         'upstream_files': len(upstream), 'upstream_absent': absent,
+        'removed_repository_inputs': ['mesa/' + name for name in absent],
         'changed_or_added_mesa_files': changed,
         'restricted_upstream_files_unchanged': True,
         'hash_normalization': 'CRLF to LF unless bytes contain NUL; symlinks materialized on Windows',

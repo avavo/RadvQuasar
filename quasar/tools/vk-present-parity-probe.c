@@ -140,7 +140,7 @@ int main(int argc,char **argv)
       AImage_delete(received);if(wrong){printf("FAIL pixels=%u\n",wrong);return 1;}
       if(old_wait){VkResult r=wait_old(dev,chain,id,1000000000ull);printf("legacy_present_wait=%d\n",r);if(r!=VK_SUCCESS)return 1;}
       if(new_wait){VkPresentWait2InfoKHR wi={.sType=VK_STRUCTURE_TYPE_PRESENT_WAIT_2_INFO_KHR,.presentId=id,.timeout=1000000000ull};VKC(wait_new(dev,chain,&wi));}
-      vkFreeCommandBuffers(dev,cpool,1,&cb);printf("native_present frame=%u pixels=PASS\n",frame);
+      printf("native_present frame=%u pixels=PASS\n",frame);
    }
    if(timing) {
       VkPastPresentationTimingInfoEXT info={.sType=VK_STRUCTURE_TYPE_PAST_PRESENTATION_TIMING_INFO_EXT,.swapchain=chain};

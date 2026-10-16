@@ -41,8 +41,44 @@ static const uint32_t code_rgba8_3d[] = {
 static const uint32_t code_f16_3d[] = {
 #include "quasar_bptc_f16_3d_spv.h"
 };
+static const uint32_t code_bc3_2d[] = {
+#include "quasar_carrier_bc3_2d_spv.h"
+};
+static const uint32_t code_bc3_3d[] = {
+#include "quasar_carrier_bc3_3d_spv.h"
+};
+static const uint32_t code_r11_2d[] = {
+#include "quasar_carrier_r11_2d_spv.h"
+};
+static const uint32_t code_r11_3d[] = {
+#include "quasar_carrier_r11_3d_spv.h"
+};
+static const uint32_t code_rg11_2d[] = {
+#include "quasar_carrier_rg11_2d_spv.h"
+};
+static const uint32_t code_rg11_3d[] = {
+#include "quasar_carrier_rg11_3d_spv.h"
+};
+static const uint32_t code_bc3_buf_2d[] = {
+#include "quasar_carrier_bc3_buf_2d_spv.h"
+};
+static const uint32_t code_bc3_buf_3d[] = {
+#include "quasar_carrier_bc3_buf_3d_spv.h"
+};
+static const uint32_t code_r11_buf_2d[] = {
+#include "quasar_carrier_r11_buf_2d_spv.h"
+};
+static const uint32_t code_r11_buf_3d[] = {
+#include "quasar_carrier_r11_buf_3d_spv.h"
+};
+static const uint32_t code_rg11_buf_2d[] = {
+#include "quasar_carrier_rg11_buf_2d_spv.h"
+};
+static const uint32_t code_rg11_buf_3d[] = {
+#include "quasar_carrier_rg11_buf_3d_spv.h"
+};
 
-struct quasar_bc_program { VkFormat target; bool volume; const uint32_t *code; size_t bytes; };
+struct quasar_bc_program { VkFormat target; bool volume; const uint32_t *code; size_t bytes; bool buffer; };
 static const struct quasar_bc_program programs[] = {
    {VK_FORMAT_R8_UNORM, false, code_r8_2d, sizeof(code_r8_2d)},
    {VK_FORMAT_R8_SNORM, false, code_r8s_2d, sizeof(code_r8s_2d)},
@@ -56,6 +92,18 @@ static const struct quasar_bc_program programs[] = {
    {VK_FORMAT_R8G8_SNORM, true, code_rg8s_3d, sizeof(code_rg8s_3d)},
    {VK_FORMAT_R8G8B8A8_UNORM, true, code_rgba8_3d, sizeof(code_rgba8_3d)},
    {VK_FORMAT_R16G16B16A16_SFLOAT, true, code_f16_3d, sizeof(code_f16_3d)},
+   {VK_FORMAT_BC3_UNORM_BLOCK, false, code_bc3_2d, sizeof(code_bc3_2d)},
+   {VK_FORMAT_BC3_UNORM_BLOCK, true, code_bc3_3d, sizeof(code_bc3_3d)},
+   {VK_FORMAT_EAC_R11_UNORM_BLOCK, false, code_r11_2d, sizeof(code_r11_2d)},
+   {VK_FORMAT_EAC_R11_UNORM_BLOCK, true, code_r11_3d, sizeof(code_r11_3d)},
+   {VK_FORMAT_EAC_R11G11_UNORM_BLOCK, false, code_rg11_2d, sizeof(code_rg11_2d)},
+   {VK_FORMAT_EAC_R11G11_UNORM_BLOCK, true, code_rg11_3d, sizeof(code_rg11_3d)},
+   {VK_FORMAT_BC3_UNORM_BLOCK, false, code_bc3_buf_2d, sizeof(code_bc3_buf_2d), true},
+   {VK_FORMAT_BC3_UNORM_BLOCK, true, code_bc3_buf_3d, sizeof(code_bc3_buf_3d), true},
+   {VK_FORMAT_EAC_R11_UNORM_BLOCK, false, code_r11_buf_2d, sizeof(code_r11_buf_2d), true},
+   {VK_FORMAT_EAC_R11_UNORM_BLOCK, true, code_r11_buf_3d, sizeof(code_r11_buf_3d), true},
+   {VK_FORMAT_EAC_R11G11_UNORM_BLOCK, false, code_rg11_buf_2d, sizeof(code_rg11_buf_2d), true},
+   {VK_FORMAT_EAC_R11G11_UNORM_BLOCK, true, code_rg11_buf_3d, sizeof(code_rg11_buf_3d), true},
 };
 
 static VkResult
@@ -78,7 +126,7 @@ quasar_bc_pipeline(struct radv_device *device, unsigned program, unsigned codec,
       .flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT,
       .bindingCount = 2, .pBindings = bindings,
    };
-   VkPushConstantRange range = {VK_SHADER_STAGE_COMPUTE_BIT, 0, 28};
+   VkPushConstantRange range = {VK_SHADER_STAGE_COMPUTE_BIT, 0, 48};
    VkResult result = vk_meta_get_pipeline_layout(&device->vk, &device->meta_state.device,
       &descriptors, &range, &key, sizeof(key), layout);
    if (result != VK_SUCCESS)
@@ -133,19 +181,24 @@ quasar_bc_view(struct radv_image_view *view, struct radv_device *device, struct 
    radv_image_view_init(view, device, &create, NULL);
 }
 
-void
-quasar_meta_decode_bc(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image, VkImageLayout layout,
-                      const VkImageSubresourceLayers *subresource, VkOffset3D offset, VkExtent3D extent)
+static void
+quasar_bc_record(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
+                 const VkImageSubresourceLayers *subresource, VkOffset3D offset, VkExtent3D extent,
+                 uint64_t address, uint32_t row_blocks, uint32_t slice_blocks)
 {
-   (void)layout;
+   QUASAR_CPU_BEGIN();
    struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
    VkFormat carrier = image->planes[1].format;
    unsigned codec = quasar_bc_codec(image->vk.format);
    bool volume = image->vk.image_type == VK_IMAGE_TYPE_3D;
-   VkFormat target = carrier == VK_FORMAT_R8G8B8A8_SRGB ? VK_FORMAT_R8G8B8A8_UNORM : carrier;
+   bool compressed = vk_format_is_compressed(carrier);
+   VkFormat target = vk_format_is_srgb(carrier) ? vk_format_no_srgb(carrier) : carrier;
+   if (target == VK_FORMAT_EAC_R11_SNORM_BLOCK) target = VK_FORMAT_EAC_R11_UNORM_BLOCK;
+   if (target == VK_FORMAT_EAC_R11G11_SNORM_BLOCK) target = VK_FORMAT_EAC_R11G11_UNORM_BLOCK;
    unsigned program = 0;
    while (program < ARRAY_SIZE(programs) &&
-          (programs[program].target != target || programs[program].volume != volume))
+          (programs[program].target != target || programs[program].volume != volume ||
+           programs[program].buffer != (address != 0)))
       ++program;
    if (program == ARRAY_SIZE(programs)) {
       vk_command_buffer_set_error(&cmd_buffer->vk, VK_ERROR_FORMAT_NOT_SUPPORTED);
@@ -162,12 +215,14 @@ quasar_meta_decode_bc(struct radv_cmd_buffer *cmd_buffer, struct radv_image *ima
    unsigned layers = volume ? extent.depth : vk_image_subresource_layer_count(&image->vk, subresource);
    struct radv_image_view views[2];
    VkFormat block_format = vk_format_get_blocksize(image->vk.format) == 8 ? VK_FORMAT_R32G32_UINT : VK_FORMAT_R32G32B32A32_UINT;
-   quasar_bc_view(&views[0], device, image, subresource, block_format, false);
-   quasar_bc_view(&views[1], device, image, subresource, target, true);
+   VkFormat write_format = compressed ? (vk_format_get_blocksize(carrier) == 8 ?
+      VK_FORMAT_R32G32_UINT : VK_FORMAT_R32G32B32A32_UINT) : target;
+   if (!address) quasar_bc_view(&views[0], device, image, subresource, block_format, false);
+   quasar_bc_view(&views[1], device, image, subresource, write_format, true);
    VkDescriptorImageInfo images[2] = {0};
    VkDescriptorGetInfoEXT descriptors[2] = {0};
    for (unsigned i = 0; i < 2; ++i) {
-      images[i].imageView = radv_image_view_to_handle(&views[i]);
+      images[i].imageView = (i || !address) ? radv_image_view_to_handle(&views[i]) : VK_NULL_HANDLE;
       images[i].imageLayout = VK_IMAGE_LAYOUT_GENERAL;
       descriptors[i].sType = VK_STRUCTURE_TYPE_DESCRIPTOR_GET_INFO_EXT;
       descriptors[i].type = i ? VK_DESCRIPTOR_TYPE_STORAGE_IMAGE : VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
@@ -176,13 +231,52 @@ quasar_meta_decode_bc(struct radv_cmd_buffer *cmd_buffer, struct radv_image *ima
    }
    radv_meta_bind_descriptors(cmd_buffer, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline_layout, 2, descriptors);
    radv_meta_bind_compute_pipeline(cmd_buffer, pipeline);
-   const uint32_t arguments[7] = {offset.x, offset.y, volume ? (uint32_t)offset.z : subresource->baseArrayLayer,
-                                  codec, image->vk.image_type, extent.width, extent.height};
+   const uint32_t arguments[12] = {offset.x, offset.y, volume ? (uint32_t)offset.z : subresource->baseArrayLayer,
+      codec, image->vk.image_type, extent.width, extent.height, 0, address, address >> 32, row_blocks, slice_blocks};
    radv_meta_push_constants(cmd_buffer, pipeline_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(arguments), arguments);
    const unsigned tile = 32;
    const struct radv_dispatch_info dispatch = {.blocks = {DIV_ROUND_UP(extent.width, tile), DIV_ROUND_UP(extent.height, tile), layers}};
    ++cmd_buffer->state.bc_decode_active;
    radv_compute_dispatch(cmd_buffer, &dispatch);
    --cmd_buffer->state.bc_decode_active;
-   for (unsigned i = 0; i < 2; ++i) radv_image_view_finish(&views[i]);
+   if (!address) radv_image_view_finish(&views[0]);
+   radv_image_view_finish(&views[1]);
+   QUASAR_CPU_END(QUASAR_CPU_DECODE);
+}
+
+void
+quasar_meta_decode_bc(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image, VkImageLayout layout,
+                      const VkImageSubresourceLayers *subresource, VkOffset3D offset, VkExtent3D extent)
+{
+   (void)layout;
+   quasar_bc_record(cmd_buffer, image, subresource, offset, extent, 0, 0, 0);
+}
+
+void
+quasar_meta_decode_bc_buffer(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image, VkImageLayout layout,
+   const VkImageSubresourceLayers *subresource, VkOffset3D offset, VkExtent3D extent,
+   uint64_t address, uint32_t row_texels, uint32_t height_texels)
+{
+   (void)layout;
+   uint32_t row = DIV_ROUND_UP(row_texels, 4);
+   quasar_bc_record(cmd_buffer, image, subresource, offset, extent, address, row, row * DIV_ROUND_UP(height_texels, 4));
+}
+
+void
+quasar_meta_finish_bc_upload(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image, uint32_t regions)
+{
+   (void)regions;
+   cmd_buffer->state.flush_bits |= radv_src_access_flush(cmd_buffer, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+      VK_ACCESS_2_SHADER_WRITE_BIT, 0, image, NULL);
+   cmd_buffer->state.bc_decode_pending = true;
+}
+
+void
+quasar_meta_resolve_bc_upload(struct radv_cmd_buffer *cmd_buffer)
+{
+   if (cmd_buffer->state.bc_decode_pending && cmd_buffer->state.bc_decode_active == 0) {
+      const enum ac_barrier_flags visibility = AC_BARRIER_WB_L2 | AC_BARRIER_INV_L2 | AC_BARRIER_INV_VMEM;
+      cmd_buffer->state.flush_bits |= visibility | AC_BARRIER_SYNC_CS;
+      cmd_buffer->state.bc_decode_pending = false;
+   }
 }

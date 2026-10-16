@@ -1,0 +1,12 @@
+{
+  "version": "0.4.2",
+  "delivered_at_utc": "2026-10-16T12:59:48.452775+00:00",
+  "destination": "Android Download/Quasar-v0.4.2-independent-bcn.zip",
+  "zip_sha256": "b7d6258635a477784d1c29682f99aa9a0cec92326d7d426e4bead099036bed4f",
+  "zip_bytes": 4329624,
+  "driver_sha256": "2d430bd503ba9bf63779f27fd452f2b864d799f43e9ff59887b41ee83390f490",
+  "transfer_hash_verified": true,
+  "launcher_selection_changed": false,
+  "faux_operated": false,
+  "system_driver_modified": false
+}

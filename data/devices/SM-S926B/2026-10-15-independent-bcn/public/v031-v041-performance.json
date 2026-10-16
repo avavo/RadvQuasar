@@ -1,0 +1,870 @@
+{
+  "records": [
+    {
+      "name": "perf-bc4-1-new",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "5b1149a474ca7e3b105b79f9f812d8fa301fc49be42b0fce0d5797e62607bc5f",
+      "source_log_sha256": "5eb19721658435fbebc3ca5cd0e51a300e2720d313d0d165af786ab8318a7088",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.5,
+      "results": [
+        "bcn_queries=PASS format=bc4 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_bench=PASS mode=upload format=bc4 size=512x512 repeats=64 gpu_ms=4.494648 gpu_ms_per_operation=0.070229 record_ms=0.237539 submit_wait_ms=5.466797 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc4-1-old",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "1fa31bc66da269ab916d115cb53f70ff60530d18a052f3a4018f206492b067ab",
+      "source_log_sha256": "278b9007c3d84d1ed3641a1f47b5d93585ce1ec3ebe64dfff790bff3aa810dac",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.5,
+      "results": [
+        "bcn_queries=PASS format=bc4 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_bench=PASS mode=upload format=bc4 size=512x512 repeats=64 gpu_ms=5.389062 gpu_ms_per_operation=0.084204 record_ms=0.319414 submit_wait_ms=6.036133 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc4-2-new",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "94c8abbb52a7d0f316219404d4ae527d80c1a07ab2b9401c978e8c06b00588bd",
+      "source_log_sha256": "3b82b609bee33c8fab2cace85e77e1f6068a71029694cd261dc8ddace74ce345",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.8,
+      "results": [
+        "bcn_queries=PASS format=bc4 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_bench=PASS mode=upload format=bc4 size=512x512 repeats=64 gpu_ms=8.570312 gpu_ms_per_operation=0.133911 record_ms=0.334609 submit_wait_ms=9.796680 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc4-2-old",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "575f84084494f114216e2ec24d9a34e2fcd314c794d5a91378d95eaf5f72c404",
+      "source_log_sha256": "52bf7aede367101750a2bc8238cde2ff3fc8266c91e2a9fdff728512bfe458ef",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.4,
+      "results": [
+        "bcn_queries=PASS format=bc4 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_bench=PASS mode=upload format=bc4 size=512x512 repeats=64 gpu_ms=9.293945 gpu_ms_per_operation=0.145218 record_ms=0.332735 submit_wait_ms=11.235547 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc4-3-new",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "2b26a9ccc743c01a147309697a5840bc7b793873631c6b4182439a475963f54f",
+      "source_log_sha256": "caf960cd47d7a5be819aedaabdb2999942e71ebcb7369a2930e9384a610b481e",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 40.7,
+      "results": [
+        "bcn_queries=PASS format=bc4 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_bench=PASS mode=upload format=bc4 size=512x512 repeats=64 gpu_ms=7.240742 gpu_ms_per_operation=0.113137 record_ms=0.619961 submit_wait_ms=8.121953 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc4-3-old",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "f2f6fc700b049dac38e76596982a7b57b41bdeb4387bb18736d0943d01d28820",
+      "source_log_sha256": "872e88e6ab696279fa7c4439a5913237178c31e4276e97cb332ec356b57a0773",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 40.7,
+      "results": [
+        "bcn_queries=PASS format=bc4 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_bench=PASS mode=upload format=bc4 size=512x512 repeats=64 gpu_ms=5.669883 gpu_ms_per_operation=0.088592 record_ms=0.345352 submit_wait_ms=6.560781 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc5-1-new",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "0686214e77f20769e464f1854523d8cd8a1448ed513767de94559e8b94b5c9ed",
+      "source_log_sha256": "c4f942af081cb9eddc883ead279096475a5a920a99d769a1d2878c51867968c3",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.5,
+      "results": [
+        "bcn_queries=PASS format=bc5 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_bench=PASS mode=upload format=bc5 size=512x512 repeats=64 gpu_ms=6.164922 gpu_ms_per_operation=0.096327 record_ms=0.408516 submit_wait_ms=6.593516 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc5-1-old",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "c55c64ceddf0cff7f491ef67c8425ac8fad18e98db5084fab46e164f016244c1",
+      "source_log_sha256": "0c1ea2310f1078d14a5237f3d3d2df53929c04617cabe38e57e523793b606bc1",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.5,
+      "results": [
+        "bcn_queries=PASS format=bc5 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_bench=PASS mode=upload format=bc5 size=512x512 repeats=64 gpu_ms=15.677148 gpu_ms_per_operation=0.244955 record_ms=0.397031 submit_wait_ms=16.115899 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc5-2-new",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "6d1889994aed0bfd9438e1916923abe18bebb2d6f4f0a39c0b81ef3c3906a70d",
+      "source_log_sha256": "b1d9c5f820ef1b355d7a4882a71e8f2036d2d664ab77dc1fa7035617be3e273d",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.4,
+      "results": [
+        "bcn_queries=PASS format=bc5 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_bench=PASS mode=upload format=bc5 size=512x512 repeats=64 gpu_ms=16.492656 gpu_ms_per_operation=0.257698 record_ms=0.416250 submit_wait_ms=18.330352 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc5-2-old",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "65c281b9dc1809403aa3aefa8f626a946bd0abb08016c10ca411f58e713bd65c",
+      "source_log_sha256": "0d3c4e79ffdcb5fb4abdc3293876c2255e7ef20a1438351ba3ca86d9f7747927",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.4,
+      "results": [
+        "bcn_queries=PASS format=bc5 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_bench=PASS mode=upload format=bc5 size=512x512 repeats=64 gpu_ms=18.430547 gpu_ms_per_operation=0.287977 record_ms=0.342656 submit_wait_ms=20.250079 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc5-3-new",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "945d5cf63649c6a3159104ebb2294e3a5cb12eab56b6d090fa54b694195173d8",
+      "source_log_sha256": "17c249e5665c7c709e587f67cfd4f7d132856a4f4266cf48cfc692c986cadd37",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 40.7,
+      "results": [
+        "bcn_queries=PASS format=bc5 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_bench=PASS mode=upload format=bc5 size=512x512 repeats=64 gpu_ms=7.668359 gpu_ms_per_operation=0.119818 record_ms=0.309531 submit_wait_ms=7.885899 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc5-3-old",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "daf7ab95816aed917dc85756d6c79d6ded66ba9eff3f58c0aeb1f21b945c1d94",
+      "source_log_sha256": "0ec5a93c51040cb85b07daf13ba085b062cf13ef71b8bd560bc73b131c80c640",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 40.7,
+      "results": [
+        "bcn_queries=PASS format=bc5 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_bench=PASS mode=upload format=bc5 size=512x512 repeats=64 gpu_ms=15.489570 gpu_ms_per_operation=0.242025 record_ms=0.263125 submit_wait_ms=16.252226 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc7-1-new",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "1f8ada15a1f5b4e72d52ec9711f9ed592d48a92ff1bd1f60421107fb8e0bf9aa",
+      "source_log_sha256": "2c187498ed7f7b6de05ea1a4d4ab9751d8844f38cb9b7e414ea296a0fb3ee1ad",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.5,
+      "results": [
+        "bcn_queries=PASS format=bc7 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_bench=PASS mode=upload format=bc7 size=512x512 repeats=64 gpu_ms=22.889297 gpu_ms_per_operation=0.357645 record_ms=0.385976 submit_wait_ms=23.718828 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc7-1-old",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "85c54dab57e3f0e04f396fa1645edd671d220f2e7cdcfca2a5e6a76075576d7f",
+      "source_log_sha256": "f1d6583b2b268c20cfb794b74f30f601f2cb373fd8508928012ea0d50484f7e2",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.5,
+      "results": [
+        "bcn_queries=PASS format=bc7 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_bench=PASS mode=upload format=bc7 size=512x512 repeats=64 gpu_ms=73.573867 gpu_ms_per_operation=1.149592 record_ms=0.342929 submit_wait_ms=75.173789 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc7-2-new",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "011f9a2cc632c3765fe34d96315d8e9e2adefbecf4d6061e01e9d182037272ca",
+      "source_log_sha256": "2ec7dcefe82a98c7eb1ea04a02d79e7bc38fceab42be6c9051438bd4cbe7b339",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.4,
+      "results": [
+        "bcn_queries=PASS format=bc7 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_bench=PASS mode=upload format=bc7 size=512x512 repeats=64 gpu_ms=34.828555 gpu_ms_per_operation=0.544196 record_ms=0.285586 submit_wait_ms=36.634882 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc7-2-old",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "72f4bbf6712bcf25452e383c5e39fcb55a8dbcb2c0e05a29f4660adc8249c39d",
+      "source_log_sha256": "8e0b76dc3b837f4875b7e2a48e746701af99b58332ffd18b5d4276d83aea9ef9",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.4,
+      "results": [
+        "bcn_queries=PASS format=bc7 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_bench=PASS mode=upload format=bc7 size=512x512 repeats=64 gpu_ms=78.711055 gpu_ms_per_operation=1.229860 record_ms=0.349180 submit_wait_ms=79.601758 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc7-3-new",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "e26230f6408c20ab26c21c57423a8b19aa6da1e7ec01e7744d81845b163c3dac",
+      "source_log_sha256": "60f060ab3d190f1e9d8fed465cfc8ffd92724b56c2bd76286a1a66e057b68f05",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 40.7,
+      "results": [
+        "bcn_queries=PASS format=bc7 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_bench=PASS mode=upload format=bc7 size=512x512 repeats=64 gpu_ms=24.286602 gpu_ms_per_operation=0.379478 record_ms=0.918281 submit_wait_ms=26.436602 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-bc7-3-old",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "4e484cd5ef6b6e357493e91256226e7327d97fb48e9b7a0a2d63031b72396582",
+      "source_log_sha256": "12b44a21ec11291cb70fd0aeb56f2d488e00a72d1c5cb7af0c71a8b62a41ac37",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 40.7,
+      "results": [
+        "bcn_queries=PASS format=bc7 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_bench=PASS mode=upload format=bc7 size=512x512 repeats=64 gpu_ms=64.358984 gpu_ms_per_operation=1.005609 record_ms=0.338242 submit_wait_ms=75.297305 wrong=0 guard_violations=0 gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "perf-hdr-1-new",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "hdr-bench",
+      "probe_sha256": "6cd78bfdb45a9e8598d29e471f313aa50ea580e64fbd0094c7c5f4a48d531a9f",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "1838f043f3d9d015c082e6ca71a0287963c36c2bd0d844085be9edfb75f18ba6",
+      "source_log_sha256": "930df23731c6bae854cf6815cec7e96cc4d71d8d50b023d5633d213b682c68ee",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.8,
+      "results": [
+        "hdr_bench=PASS width=512 height=512 format=97 gpu_ms=0.940977 mrt_ms=0.326289 blur_x_ms=0.310547 blur_y_ms=0.304648 record_ms=0.021289 hash=29efd586 samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0",
+        "hdr_bench=PASS width=1920 height=1080 format=109 gpu_ms=4.061211 mrt_ms=1.204570 blur_x_ms=1.614141 blur_y_ms=1.246523 record_ms=0.056172 hash=040bcb2e samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0",
+        "hdr_bench=PASS width=3840 height=2160 format=109 gpu_ms=26.785078 mrt_ms=8.369375 blur_x_ms=11.153125 blur_y_ms=7.326172 record_ms=0.054493 hash=df12b829 samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0"
+      ]
+    },
+    {
+      "name": "perf-hdr-1-old",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "hdr-bench",
+      "probe_sha256": "6cd78bfdb45a9e8598d29e471f313aa50ea580e64fbd0094c7c5f4a48d531a9f",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "cfb1e05759957524c7f24c56dffe5798a2544473c2577ce45755dbe397eafee8",
+      "source_log_sha256": "5f6e28b961482113f4de9258ec5f169563639400013c7f81fcf5fc019781ec63",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.5,
+      "results": [
+        "hdr_bench=PASS width=512 height=512 format=97 gpu_ms=0.682891 mrt_ms=0.286406 blur_x_ms=0.200469 blur_y_ms=0.198359 record_ms=0.130039 hash=29efd586 samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0",
+        "hdr_bench=PASS width=1920 height=1080 format=109 gpu_ms=4.600430 mrt_ms=1.357813 blur_x_ms=1.816758 blur_y_ms=1.425000 record_ms=0.107187 hash=040bcb2e samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0",
+        "hdr_bench=PASS width=3840 height=2160 format=109 gpu_ms=16.904414 mrt_ms=4.737070 blur_x_ms=7.056250 blur_y_ms=5.099219 record_ms=0.101719 hash=df12b829 samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0"
+      ]
+    },
+    {
+      "name": "perf-hdr-2-new",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "hdr-bench",
+      "probe_sha256": "6cd78bfdb45a9e8598d29e471f313aa50ea580e64fbd0094c7c5f4a48d531a9f",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "15cde2c2550df536b89a76628c4aef7f6f4136f51afd4d978cf7a13a92032e6f",
+      "source_log_sha256": "64985cda18609ce1eda2f6a872b02aa567f2199a3c433536bb493b2731b98291",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.4,
+      "results": [
+        "hdr_bench=PASS width=512 height=512 format=97 gpu_ms=0.646953 mrt_ms=0.289453 blur_x_ms=0.182031 blur_y_ms=0.175469 record_ms=0.017656 hash=29efd586 samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0",
+        "hdr_bench=PASS width=1920 height=1080 format=109 gpu_ms=3.629883 mrt_ms=1.081133 blur_x_ms=1.431875 blur_y_ms=1.112031 record_ms=0.021250 hash=040bcb2e samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0",
+        "hdr_bench=PASS width=3840 height=2160 format=109 gpu_ms=17.600000 mrt_ms=5.288633 blur_x_ms=7.244375 blur_y_ms=5.061172 record_ms=0.081367 hash=df12b829 samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0"
+      ]
+    },
+    {
+      "name": "perf-hdr-2-old",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "hdr-bench",
+      "probe_sha256": "6cd78bfdb45a9e8598d29e471f313aa50ea580e64fbd0094c7c5f4a48d531a9f",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "244df077b6205f57d7e48e232ce026552af03f7f299ec0b760ec3f16614a5cdd",
+      "source_log_sha256": "8d64574c0fea0ea64a7fd820dc882662c87d5f52221d9aa15daff86839a856d5",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.4,
+      "results": [
+        "hdr_bench=PASS width=512 height=512 format=97 gpu_ms=0.968477 mrt_ms=0.455508 blur_x_ms=0.267109 blur_y_ms=0.244141 record_ms=0.034375 hash=29efd586 samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0",
+        "hdr_bench=PASS width=1920 height=1080 format=109 gpu_ms=4.134180 mrt_ms=1.211602 blur_x_ms=1.662969 blur_y_ms=1.259766 record_ms=0.096523 hash=040bcb2e samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0",
+        "hdr_bench=PASS width=3840 height=2160 format=109 gpu_ms=16.752188 mrt_ms=4.736797 blur_x_ms=6.969492 blur_y_ms=5.036719 record_ms=0.112578 hash=df12b829 samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0"
+      ]
+    },
+    {
+      "name": "perf-hdr-3-new",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "hdr-bench",
+      "probe_sha256": "6cd78bfdb45a9e8598d29e471f313aa50ea580e64fbd0094c7c5f4a48d531a9f",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "cd288db207f7e43ec524449f3b474b4d6d4529ae835a50cd08b0581c34c81f39",
+      "source_log_sha256": "d0b6c53edf637ae704184c7930dac09a05197f2af5d429edb9217ec0d8ef6103",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 40.7,
+      "results": [
+        "hdr_bench=PASS width=512 height=512 format=97 gpu_ms=0.398672 mrt_ms=0.154688 blur_x_ms=0.124180 blur_y_ms=0.120039 record_ms=0.017070 hash=29efd586 samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0",
+        "hdr_bench=PASS width=1920 height=1080 format=109 gpu_ms=2.936367 mrt_ms=0.844180 blur_x_ms=1.199492 blur_y_ms=0.891172 record_ms=0.020468 hash=040bcb2e samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0",
+        "hdr_bench=PASS width=3840 height=2160 format=109 gpu_ms=17.176758 mrt_ms=4.707969 blur_x_ms=7.010352 blur_y_ms=5.083711 record_ms=0.076445 hash=df12b829 samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0"
+      ]
+    },
+    {
+      "name": "perf-hdr-3-old",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "hdr-bench",
+      "probe_sha256": "6cd78bfdb45a9e8598d29e471f313aa50ea580e64fbd0094c7c5f4a48d531a9f",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "782b660c6d4fe6ac4e4a5aef54279134d9d7b56066aa102f540dcb3f5f89f293",
+      "source_log_sha256": "4d90910f8af3581510cc6c882419d5ebd7c5a8827f9dc43e58b853360f176768",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 40.7,
+      "results": [
+        "hdr_bench=PASS width=512 height=512 format=97 gpu_ms=0.980156 mrt_ms=0.364727 blur_x_ms=0.312695 blur_y_ms=0.303789 record_ms=0.025156 hash=29efd586 samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0",
+        "hdr_bench=PASS width=1920 height=1080 format=109 gpu_ms=2.980586 mrt_ms=0.854180 blur_x_ms=1.231016 blur_y_ms=0.892578 record_ms=0.058047 hash=040bcb2e samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0",
+        "hdr_bench=PASS width=3840 height=2160 format=109 gpu_ms=12.181836 mrt_ms=3.524219 blur_x_ms=4.771445 blur_y_ms=3.782070 record_ms=0.033985 hash=df12b829 samples=7 cpu_reference_pixels=1024 tolerance=1 wrong=0 guards=0 unstable=0"
+      ]
+    },
+    {
+      "name": "perf-nbody-1-new",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "nbody-bench",
+      "probe_sha256": "9f20c39e9043c5ef06105e10e7041d9a7f46c3e241ef3746895ccd0fff8a4880",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "7ab0a26d1cb1fdaedbdc48fcf2bc33ee2c41be02352698a66a193cceddd003d0",
+      "source_log_sha256": "f959d758b63e684cbae045200513060264f8a062c4b229ab001dd17091dd1e32",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.8,
+      "results": [
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=8 gpu_ms=20.910258 samples=7 reference_particles=16 wrong=0 guards=0 modified=0"
+      ]
+    },
+    {
+      "name": "perf-nbody-1-old",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "nbody-bench",
+      "probe_sha256": "9f20c39e9043c5ef06105e10e7041d9a7f46c3e241ef3746895ccd0fff8a4880",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "b1f577022e6858fc9c57d15e2eeea642a163ac6fa21a0cd6689bf612a47c015f",
+      "source_log_sha256": "a55e665a5fe418c9fdbc70b58dc06182a531245b45fbc1a865f3e32a20a7180c",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.8,
+      "results": [
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=8 gpu_ms=30.315932 samples=7 reference_particles=16 wrong=0 guards=0 modified=0"
+      ]
+    },
+    {
+      "name": "perf-nbody-2-new",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "nbody-bench",
+      "probe_sha256": "9f20c39e9043c5ef06105e10e7041d9a7f46c3e241ef3746895ccd0fff8a4880",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "662c548b23d7d3604f65655181d2ab49606b19a72467c19f4170d46792682d18",
+      "source_log_sha256": "b291cee4ec5c5091780759bb20d77191eed2350e570f9153c310df3f687d8377",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 40.7,
+      "results": [
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=8 gpu_ms=9.115967 samples=7 reference_particles=16 wrong=0 guards=0 modified=0"
+      ]
+    },
+    {
+      "name": "perf-nbody-2-old",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "nbody-bench",
+      "probe_sha256": "9f20c39e9043c5ef06105e10e7041d9a7f46c3e241ef3746895ccd0fff8a4880",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "86c14bc35b6022e070c2459ca88da5c0f271dc32ae3a8bceb695df6a841f93dd",
+      "source_log_sha256": "a84f040c18b538b6c75ef246ec7b367b76af38b7d6d6d6cda67b387ed013e774",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 40.7,
+      "results": [
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=8 gpu_ms=12.333989 samples=7 reference_particles=16 wrong=0 guards=0 modified=0"
+      ]
+    },
+    {
+      "name": "perf-nbody-3-new",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "nbody-bench",
+      "probe_sha256": "9f20c39e9043c5ef06105e10e7041d9a7f46c3e241ef3746895ccd0fff8a4880",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "9a83a108873bc111b2c6441373ebf17e0b53d203315e1c161e10bad6c3d6c88f",
+      "source_log_sha256": "93d6406805be93b72adfc19d53bee860de9495ff0dd2e3c4613e20e2f1f738bb",
+      "battery_pause_overridden_by_user": true,
+      "battery_before_c": 41.3,
+      "results": [
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=8 gpu_ms=13.353892 samples=7 reference_particles=16 wrong=0 guards=0 modified=0"
+      ]
+    },
+    {
+      "name": "perf-nbody-3-old",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "nbody-bench",
+      "probe_sha256": "9f20c39e9043c5ef06105e10e7041d9a7f46c3e241ef3746895ccd0fff8a4880",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "ffd7adc96e874494262a714c144df6105386bc74cc3afc0c00641cc7cf0f3489",
+      "source_log_sha256": "efc95bc3b0a265442e2012e8a7e37d1bd30691329caaab93f77364e237434e45",
+      "battery_pause_overridden_by_user": true,
+      "battery_before_c": 41.3,
+      "results": [
+        "nbody_bench=PASS count=36864 group=256 shared=1024 batch=8 gpu_ms=17.956362 samples=7 reference_particles=16 wrong=0 guards=0 modified=0"
+      ]
+    },
+    {
+      "name": "perf-oit-1-new",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "oit-bench",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "f89dbeccb753adb451698615a5ad2ea67fc55dcacc47e58c1996e0da58a4f07d",
+      "source_log_sha256": "8b3327a5248568042848d633af50960d3a960c030234704beddc686f23d6cb13",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.8,
+      "results": [
+        "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.338672 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.325859 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=3.337890 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=11.456836 samples=7 wrong=0 guards=0 heads=0 counter=0"
+      ]
+    },
+    {
+      "name": "perf-oit-1-old",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "oit-bench",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "35f3d6a63b9196c60ef4ddd1abc866cb20bcfa5a23f7dfa8e579eab54f92f6fa",
+      "source_log_sha256": "0463069beac9968172c00f8b323bd2962b6cea5ae20e87381980efc61466225b",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.8,
+      "results": [
+        "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.440352 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.329141 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=3.122578 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=9.881133 samples=7 wrong=0 guards=0 heads=0 counter=0"
+      ]
+    },
+    {
+      "name": "perf-oit-2-new",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "oit-bench",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "d9968a70f8684d69b4a5025585c796c251e63e6e6ee2e37872baa074429f877a",
+      "source_log_sha256": "c6d3d7066d1009fcc81d5c64cdae7e2522b510be65db54c53be165a98dbdc9b7",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 40.9,
+      "results": [
+        "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.394766 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.232187 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=3.438242 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=12.686562 samples=7 wrong=0 guards=0 heads=0 counter=0"
+      ]
+    },
+    {
+      "name": "perf-oit-2-old",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "oit-bench",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "f229d87cf1561144277183d9509164a5f644fefc2ab26f6ee2eb792350767cf3",
+      "source_log_sha256": "c0bd1ae0f0bcde5420fecdfcc372eba1105ce89353ed9283c6d394a285387110",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 40.9,
+      "results": [
+        "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.218750 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.330820 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=1.925625 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=9.463359 samples=7 wrong=0 guards=0 heads=0 counter=0"
+      ]
+    },
+    {
+      "name": "perf-oit-3-new",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "oit-bench",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "ced65a98f9876b88008417b7a03366a66967186bea71fb40a783057b8df86b2c",
+      "source_log_sha256": "d2c557618c5aace13a0fe3d30dddd5c5a58ca7b87ffde26185b1c1dbfeb8fe37",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 40.7,
+      "results": [
+        "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.293906 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.347148 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=4.668164 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=10.857227 samples=7 wrong=0 guards=0 heads=0 counter=0"
+      ]
+    },
+    {
+      "name": "perf-oit-3-old",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "oit-bench",
+      "probe_sha256": "57600ea4941521ffd0888568d064d21b9f042689e386af1d0d99e63ec6320a76",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "5313ce3e5fcebf1bf53737f5d445e2e36529d6c775ecf18654cb115464aad0b0",
+      "source_log_sha256": "9bccc95c80143b1eb6f312b3ebeafc92cd0cef76205dfb0f4f0a2f59587ca915",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 40.7,
+      "results": [
+        "oit_bench=PASS width=256 height=256 layers=4 sort=0 divergent=0 gpu_median_ms=0.188789 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=256 height=256 layers=4 sort=1 divergent=0 gpu_median_ms=0.261797 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=256 height=256 layers=16 sort=1 divergent=0 gpu_median_ms=2.344922 samples=7 wrong=0 guards=0 heads=0 counter=0",
+        "oit_bench=PASS width=512 height=512 layers=16 sort=1 divergent=0 gpu_median_ms=10.535391 samples=7 wrong=0 guards=0 heads=0 counter=0"
+      ]
+    },
+    {
+      "name": "perf-subpasses-1-new",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "render-clear-bench",
+      "probe_sha256": "6254b065ba467c325b6057862e6eafe403307bc1e1958d4749bb9c848a7f837c",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "4ceec9b43ecdab9e5bbaae4bd1b068a29b6fd4eeec2b333ec6cf619b24cb6405",
+      "source_log_sha256": "9893f5aadfc98bce7809a465b87af3426f9bee961c12cfa6b041231fdd32594f",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.8,
+      "results": [
+        "render_bench=PASS width=128 height=128 passes=256 draws=1 linear=0 gpu_median_ms=5.365039 record_median_ms=1.145157 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=8 linear=0 gpu_median_ms=10.736914 record_median_ms=1.316992 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=4 linear=0 gpu_median_ms=3.445156 record_median_ms=0.159024 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=2 linear=0 gpu_median_ms=4.224102 record_median_ms=0.097813 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=128 height=128 passes=256 draws=1 linear=1 gpu_median_ms=7.809687 record_median_ms=2.892031 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=8 linear=1 gpu_median_ms=22.341016 record_median_ms=1.005235 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=4 linear=1 gpu_median_ms=14.937188 record_median_ms=0.502578 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=2 linear=1 gpu_median_ms=16.993008 record_median_ms=0.085117 samples=7 wrong=0 guards=0"
+      ]
+    },
+    {
+      "name": "perf-subpasses-1-old",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "render-clear-bench",
+      "probe_sha256": "6254b065ba467c325b6057862e6eafe403307bc1e1958d4749bb9c848a7f837c",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "cde0268804bd9adbcd035f49c5a1d665ddd37fdddf59916c0cbdc7db15fb8920",
+      "source_log_sha256": "916a4d78a41199561ee9ce5b76cb870fe61ba8a279cd157aec0bf183ac7c8711",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 41.8,
+      "results": [
+        "render_bench=PASS width=128 height=128 passes=256 draws=1 linear=0 gpu_median_ms=4.367695 record_median_ms=1.901562 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=8 linear=0 gpu_median_ms=7.026914 record_median_ms=0.542578 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=4 linear=0 gpu_median_ms=2.741328 record_median_ms=0.100469 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=2 linear=0 gpu_median_ms=2.669531 record_median_ms=0.085078 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=128 height=128 passes=256 draws=1 linear=1 gpu_median_ms=5.075547 record_median_ms=1.725195 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=8 linear=1 gpu_median_ms=21.784766 record_median_ms=0.469453 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=4 linear=1 gpu_median_ms=11.669805 record_median_ms=0.137890 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=2 linear=1 gpu_median_ms=15.671094 record_median_ms=0.095937 samples=7 wrong=0 guards=0"
+      ]
+    },
+    {
+      "name": "perf-subpasses-2-new",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "render-clear-bench",
+      "probe_sha256": "6254b065ba467c325b6057862e6eafe403307bc1e1958d4749bb9c848a7f837c",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "f8de59f5bf1f7a41dcef31253a6de120dc8aece0d0e523c41f62cee53b809c08",
+      "source_log_sha256": "48b7934d4ba2621a543514b87da8a917b884fdd2944714aacbde5d863121f9b6",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 40.9,
+      "results": [
+        "render_bench=PASS width=128 height=128 passes=256 draws=1 linear=0 gpu_median_ms=4.507305 record_median_ms=1.526523 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=8 linear=0 gpu_median_ms=5.474844 record_median_ms=0.376680 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=4 linear=0 gpu_median_ms=3.804883 record_median_ms=0.127969 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=2 linear=0 gpu_median_ms=4.222383 record_median_ms=0.087735 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=128 height=128 passes=256 draws=1 linear=1 gpu_median_ms=7.666523 record_median_ms=1.943282 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=8 linear=1 gpu_median_ms=16.429922 record_median_ms=0.425508 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=4 linear=1 gpu_median_ms=10.976328 record_median_ms=0.160742 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=2 linear=1 gpu_median_ms=18.820547 record_median_ms=0.125898 samples=7 wrong=0 guards=0"
+      ]
+    },
+    {
+      "name": "perf-subpasses-2-old",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "render-clear-bench",
+      "probe_sha256": "6254b065ba467c325b6057862e6eafe403307bc1e1958d4749bb9c848a7f837c",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "84423dbfd005ae321f9218f8faab6b04f1453f4ed9fdc615e6714e8bd2829267",
+      "source_log_sha256": "3e27f0cb61bdefb29b78491a2820b09643c6d903b196def6c230a71f09ead1d6",
+      "battery_pause_overridden_by_user": false,
+      "battery_before_c": 40.9,
+      "results": [
+        "render_bench=PASS width=128 height=128 passes=256 draws=1 linear=0 gpu_median_ms=6.125117 record_median_ms=1.739961 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=8 linear=0 gpu_median_ms=11.863906 record_median_ms=0.563906 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=4 linear=0 gpu_median_ms=1.706641 record_median_ms=0.054141 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=2 linear=0 gpu_median_ms=1.650977 record_median_ms=0.049609 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=128 height=128 passes=256 draws=1 linear=1 gpu_median_ms=3.216719 record_median_ms=0.858945 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=8 linear=1 gpu_median_ms=12.303008 record_median_ms=0.338398 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=4 linear=1 gpu_median_ms=6.556914 record_median_ms=0.093515 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=2 linear=1 gpu_median_ms=9.300742 record_median_ms=0.052343 samples=7 wrong=0 guards=0"
+      ]
+    },
+    {
+      "name": "perf-subpasses-3-new",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "render-clear-bench",
+      "probe_sha256": "6254b065ba467c325b6057862e6eafe403307bc1e1958d4749bb9c848a7f837c",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "47d1c69aff7675364e171d8bd47f591470e3a724721578ae281ac44655f126ad",
+      "source_log_sha256": "bab28b0c496702b59f4b0f0d44bac161d842be1556151fa952ffdaca7258ecf8",
+      "battery_pause_overridden_by_user": true,
+      "battery_before_c": 41.3,
+      "results": [
+        "render_bench=PASS width=128 height=128 passes=256 draws=1 linear=0 gpu_median_ms=3.702852 record_median_ms=1.163945 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=8 linear=0 gpu_median_ms=8.129102 record_median_ms=0.408398 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=4 linear=0 gpu_median_ms=2.771094 record_median_ms=0.127148 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=2 linear=0 gpu_median_ms=2.666445 record_median_ms=0.059024 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=128 height=128 passes=256 draws=1 linear=1 gpu_median_ms=5.640156 record_median_ms=1.620664 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=8 linear=1 gpu_median_ms=16.777695 record_median_ms=0.397656 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=4 linear=1 gpu_median_ms=11.020156 record_median_ms=0.121328 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=2 linear=1 gpu_median_ms=16.696758 record_median_ms=0.124297 samples=7 wrong=0 guards=0"
+      ]
+    },
+    {
+      "name": "perf-subpasses-3-old",
+      "driver_sha256": "e67f2229657e7dc85255dae812b67ea33b932d2402351bf9d5512a4e4ec004be",
+      "probe": "render-clear-bench",
+      "probe_sha256": "6254b065ba467c325b6057862e6eafe403307bc1e1958d4749bb9c848a7f837c",
+      "exit": 0,
+      "fault_counters_stable": true,
+      "source_record_sha256": "3131a7be22607c915d971f1f7e836bac271a049294dcc008b74f0f3499515750",
+      "source_log_sha256": "cae1e0297d1de2903e3412965fe0738a48125824a695a488b53f74f5bf9dd927",
+      "battery_pause_overridden_by_user": true,
+      "battery_before_c": 41.3,
+      "results": [
+        "render_bench=PASS width=128 height=128 passes=256 draws=1 linear=0 gpu_median_ms=3.707695 record_median_ms=1.718515 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=8 linear=0 gpu_median_ms=6.740430 record_median_ms=0.517500 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=4 linear=0 gpu_median_ms=2.822734 record_median_ms=0.174023 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=2 linear=0 gpu_median_ms=2.675430 record_median_ms=0.068711 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=128 height=128 passes=256 draws=1 linear=1 gpu_median_ms=4.722500 record_median_ms=1.887656 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=512 height=512 passes=32 draws=8 linear=1 gpu_median_ms=22.316328 record_median_ms=1.355899 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=1920 height=1080 passes=4 draws=4 linear=1 gpu_median_ms=11.883203 record_median_ms=0.213125 samples=7 wrong=0 guards=0",
+        "render_bench=PASS width=3840 height=2160 passes=2 draws=2 linear=1 gpu_median_ms=15.912773 record_median_ms=0.153789 samples=7 wrong=0 guards=0"
+      ]
+    }
+  ],
+  "summary": [
+    {
+      "family": "bc4",
+      "old": {
+        "runs_ms": [
+          5.389062,
+          9.293945,
+          5.669883
+        ],
+        "median_ms": 5.669883
+      },
+      "new": {
+        "runs_ms": [
+          4.494648,
+          8.570312,
+          7.240742
+        ],
+        "median_ms": 7.240742
+      },
+      "median_time_reduction_percent": -27.70531596507371
+    },
+    {
+      "family": "bc5",
+      "old": {
+        "runs_ms": [
+          15.677148,
+          18.430547,
+          15.48957
+        ],
+        "median_ms": 15.677148
+      },
+      "new": {
+        "runs_ms": [
+          6.164922,
+          16.492656,
+          7.668359
+        ],
+        "median_ms": 7.668359
+      },
+      "median_time_reduction_percent": 51.08575233199304
+    },
+    {
+      "family": "bc7",
+      "old": {
+        "runs_ms": [
+          73.573867,
+          78.711055,
+          64.358984
+        ],
+        "median_ms": 73.573867
+      },
+      "new": {
+        "runs_ms": [
+          22.889297,
+          34.828555,
+          24.286602
+        ],
+        "median_ms": 24.286602
+      },
+      "median_time_reduction_percent": 66.99017872745496
+    },
+    {
+      "family": "hdr",
+      "old": {
+        "runs_ms": [
+          16.904414,
+          16.752188,
+          12.181836
+        ],
+        "median_ms": 16.752188
+      },
+      "new": {
+        "runs_ms": [
+          26.785078,
+          17.6,
+          17.176758
+        ],
+        "median_ms": 17.6
+      },
+      "median_time_reduction_percent": -5.060903089196467
+    },
+    {
+      "family": "oit",
+      "old": {
+        "runs_ms": [
+          9.881133,
+          9.463359,
+          10.535391
+        ],
+        "median_ms": 9.881133
+      },
+      "new": {
+        "runs_ms": [
+          11.456836,
+          12.686562,
+          10.857227
+        ],
+        "median_ms": 11.456836
+      },
+      "median_time_reduction_percent": -15.946582239101526
+    },
+    {
+      "family": "subpasses",
+      "old": {
+        "runs_ms": [
+          2.669531,
+          1.650977,
+          2.67543
+        ],
+        "median_ms": 2.669531
+      },
+      "new": {
+        "runs_ms": [
+          4.224102,
+          4.222383,
+          2.666445
+        ],
+        "median_ms": 4.222383
+      },
+      "median_time_reduction_percent": -58.16946871941175
+    },
+    {
+      "family": "nbody",
+      "old": {
+        "runs_ms": [
+          30.315932,
+          12.333989,
+          17.956362
+        ],
+        "median_ms": 17.956362
+      },
+      "new": {
+        "runs_ms": [
+          20.910258,
+          9.115967,
+          13.353892
+        ],
+        "median_ms": 13.353892
+      },
+      "median_time_reduction_percent": 25.63141687609104
+    }
+  ],
+  "dvfs_controlled": false,
+  "clocks_forced": false,
+  "game_fps_established": false,
+  "notes": "Three pairs with second order reversed. Large clock variation prevents a general performance claim; positive reduction means less time."
+}

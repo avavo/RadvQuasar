@@ -245,25 +245,6 @@ subdir('bvh')
 
 subdir('layers')
 
-libradv_files += files('meta/radv_meta_bc_decode.c')
-radv_bc_decoder_spv = []
-foreach v : [['unorm8', 'BC_OUT_UNORM8'], ['snorm8', 'BC_OUT_SNORM8'], ['f16', 'BC_OUT_F16'],
-             ['u32x4', 'BC_OUT_U32X4'], ['eac', 'BC_OUT_EAC'], ['bc3', 'BC_OUT_BC3'],
-             ['eacbuf', 'BC_OUT_EACBUF'], ['bc3buf', 'BC_OUT_BC3BUF'],
-             ['eacr', 'BC_OUT_EAC_R'], ['eacrbuf', 'BC_OUT_EACRBUF']]
-  radv_bc_decoder_spv += custom_target(
-    'bc_decoder_@0@_spv.h'.format(v[0]),
-    input : files('../../compiler/glsl/bc_decoder.glsl'),
-    output : 'bc_decoder_@0@_spv.h'.format(v[0]),
-    command : [
-      prog_glslang, '-V', '-S', 'comp', '-x', '-D@0@'.format(v[1]),
-      '-o', '@OUTPUT@', '@INPUT@', glslang_quiet, glslang_depfile,
-    ],
-    depfile : 'bc_decoder_@0@_spv.h.d'.format(v[0]),
-  )
-endforeach
-libradv_files += radv_bc_decoder_spv
-
 foreach v : [['r8', 1, 0], ['r8s', 1, 1], ['rg8', 2, 0], ['rg8s', 2, 1]]
   foreach dim : [2, 3]
     name = 'quasar_rgtc_@0@_@1@d_spv.h'.format(v[0], dim)
@@ -294,6 +275,26 @@ foreach v : [['rgba8', 'QBPTC_RGBA8'], ['f16', 'QBPTC_F16']]
                  '-o', '@OUTPUT@', '@INPUT@', glslang_quiet, glslang_depfile],
       depfile : name + '.d',
     )
+  endforeach
+endforeach
+
+libradv_carriers = [['bc3', 'QCARRIER_BC3'], ['r11', 'QCARRIER_R11'], ['rg11', 'QCARRIER_RG11']]
+foreach v : libradv_carriers
+  foreach dim : [2, 3]
+    foreach source_buffer : [false, true]
+      name = 'quasar_carrier_@0@@1@_@2@d_spv.h'.format(v[0], source_buffer ? '_buf' : '', dim)
+      libradv_files += custom_target(
+        name,
+        input : get_option('quasar-source-dir') / 'shaders/quasar_bc_carrier.comp',
+        output : name,
+        command : [prog_glslang, '-V', '-S', 'comp', '-x',
+                   '-I' + get_option('quasar-source-dir') / 'include',
+                   '-D@0@'.format(v[1]), dim == 3 ? '-DQCARRIER_3D' : '-DQCARRIER_2D',
+                   source_buffer ? '-DQCARRIER_BUFFER' : '-DQCARRIER_IMAGE',
+                   '-o', '@OUTPUT@', '@INPUT@', glslang_quiet, glslang_depfile],
+        depfile : name + '.d',
+      )
+    endforeach
   endforeach
 endforeach
 

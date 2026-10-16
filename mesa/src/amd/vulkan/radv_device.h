@@ -73,14 +73,6 @@ struct radv_notifier {
 };
 
 struct radv_meta_state {
-   struct {
-      struct radeon_winsys_bo *hist_bo;
-      uint32_t *hist_ptr;
-      uint64_t hist_va;
-      struct radeon_winsys_bo *eac_lut_bo;
-      uint64_t eac_lut_va;
-   } xclipse_bc;
-
    VkAllocationCallbacks alloc;
 
    VkPipelineCache cache;
