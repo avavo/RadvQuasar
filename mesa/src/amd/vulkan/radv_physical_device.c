@@ -526,7 +526,7 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
    }
 #endif
 
-   static const char format_abi[] = "quasar-mesa-bcn-wave64-abi-v8";
+   static const char format_abi[] = "quasar-mesa-bcn-wave64-abi-v9";
    _mesa_blake3_update(&ctx, format_abi, sizeof(format_abi));
    const uint32_t wave64_fallback = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
       quasar_cached_integer("QUASAR_WAVE64_FALLBACK", "debug.quasar_wave64_fallback", 10, 0);

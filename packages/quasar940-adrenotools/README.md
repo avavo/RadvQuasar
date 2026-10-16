@@ -1,5 +1,7 @@
 # Pacotes Quasar adrenotools
 
+Versão atual: [v0.4.1 — BCn exato próprio](quasar4-own-bcn-20261015/README.md), com Mesa no repositório. [Validação e limites](../../data/devices/SM-S926B/2026-10-15-own-bcn/README.md). As entradas abaixo preservam versões anteriores.
+
 Versão local atual: [v0.3.1 — revisão dos resíduos](quasar4-owned-residual-20261014/README.md). A [auditoria corrigida](../../reports/audits/jimvulkan-residual-review-20261014/README.md) registra 206 linhas coincidentes, incluindo código executável de compatibilidade; não afirma “zero Jim”. Novas políticas e testes MSAA foram acrescentados. Seleção do driver no launcher não alterada.
 
 As entradas abaixo preservam o histórico anterior.

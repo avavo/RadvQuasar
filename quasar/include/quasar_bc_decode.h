@@ -11,6 +11,7 @@ typedef uint32_t uint;
 #define QBC_RESULT(name) int name[64]
 #define QBC_INOUT_RESULT(name) int name[64]
 #define QBC_RGB_RESULT(name) int name[3]
+#define QBC_RGBA_RESULT(name) int name[4]
 #define QBC_REF(type, name) type &name
 #else
 #define QBC_TABLE(name, count) const uint name[count] = uint[count](
@@ -20,6 +21,7 @@ typedef uint32_t uint;
 #define QBC_RESULT(name) out int name[64]
 #define QBC_INOUT_RESULT(name) inout int name[64]
 #define QBC_RGB_RESULT(name) out int name[3]
+#define QBC_RGBA_RESULT(name) out int name[4]
 #define QBC_REF(type, name) inout type name
 #endif
 #include "quasar_bc_tables.h"
@@ -152,6 +154,143 @@ quasar_bc_bc7(QBC_WORDS(words), QBC_INOUT_RESULT(decoded))
    }
 }
 
+QBC_FN void
+quasar_bc7_pixel(QBC_WORDS(words), int pixel, QBC_RGBA_RESULT(rgba))
+{
+   for (int channel = 0; channel < 4; ++channel) rgba[channel] = 0;
+   int mode = 0;
+   while (mode < 8 && (words[0] & (1u << uint(mode))) == 0u) ++mode;
+   if (mode == 8) return;
+   int base = mode * 8, cursor = mode + 1;
+   int subsets = int(qbc_mode7[base]), count = subsets * 2;
+   int part7 = quasar_bc_pull(words, cursor, int(qbc_mode7[base + 1]));
+   int color_bits = int(qbc_mode7[base + 2]), alpha_bits = int(qbc_mode7[base + 3]);
+   int pbits = int(qbc_mode7[base + 4]), primary = int(qbc_mode7[base + 5]);
+   int secondary = int(qbc_mode7[base + 6]), flags = int(qbc_mode7[base + 7]);
+   int rotation = (flags & 1) != 0 ? quasar_bc_pull(words, cursor, 2) : 0;
+   int selection = (flags & 2) != 0 ? quasar_bc_pull(words, cursor, 1) : 0;
+   uint part7s = subsets == 2 ? qbc_partition_two[part7] : subsets == 3 ? qbc_partition_three[part7] : 0u;
+   int subset = int((part7s >> uint(pixel * 2)) & 3u);
+   int pbit_start = cursor + count * (3 * color_bits + alpha_bits);
+   int index_start = pbit_start + (pbits == 1 ? count : pbits == 2 ? subsets : 0);
+   int anchors = pixel > 0 ? 1 : 0;
+   if (subsets == 2 && pixel > int(qbc_anchor_0[part7])) ++anchors;
+   if (subsets == 3) {
+      if (pixel > int(qbc_anchor_1[part7])) ++anchors;
+      if (pixel > int(qbc_anchor_2[part7])) ++anchors;
+   }
+   int first = int(quasar_bc_field(words, index_start + pixel * primary - anchors,
+                                  primary - (quasar_bc_anchor(subsets, part7, pixel) ? 1 : 0)));
+   int second = secondary == 0 ? first : int(quasar_bc_field(words,
+      index_start + 16 * primary - subsets + pixel * secondary - (pixel > 0 ? 1 : 0), secondary - (pixel == 0 ? 1 : 0)));
+   for (int channel = 0; channel < 4; ++channel) {
+      int bits = channel == 3 ? alpha_bits : color_bits;
+      int start = cursor + (channel == 3 ? 3 * count * color_bits : channel * count * color_bits);
+      int a = 255, b = 255;
+      if (bits > 0) {
+         a = int(quasar_bc_field(words, start + subset * 2 * bits, bits));
+         b = int(quasar_bc_field(words, start + (subset * 2 + 1) * bits, bits));
+         if (pbits != 0) {
+            int pindex = pbits == 1 ? subset * 2 : subset;
+            a = a * 2 + int(quasar_bc_field(words, pbit_start + pindex, 1));
+            b = b * 2 + int(quasar_bc_field(words, pbit_start + pindex + (pbits == 1 ? 1 : 0), 1));
+            ++bits;
+         }
+         a = (a << (8 - bits)) | (a >> (2 * bits - 8));
+         b = (b << (8 - bits)) | (b >> (2 * bits - 8));
+      }
+      bool alternate = secondary > 0 && (channel == 3 ? selection == 0 : selection != 0);
+      rgba[channel] = quasar_bc_mix(a, b, alternate ? second : first, alternate ? secondary : primary);
+   }
+   if (rotation > 0) {
+      int value = rgba[rotation - 1];
+      rgba[rotation - 1] = rgba[3];
+      rgba[3] = value;
+   }
+}
+
+struct quasar_bc7_state {
+   uint endpoints[6];
+   uint partitions;
+   int subsets, part, rotation, selection, primary, secondary, index_start;
+   bool valid;
+};
+
+QBC_FN quasar_bc7_state
+quasar_bc7_prepare(QBC_WORDS(words))
+{
+   quasar_bc7_state state;
+   state.valid = false;
+   for (int i = 0; i < 6; ++i) state.endpoints[i] = 0u;
+   state.partitions = 0u;
+   state.subsets = state.part = state.rotation = state.selection = 0;
+   state.primary = state.secondary = state.index_start = 0;
+   int mode = 0;
+   while (mode < 8 && (words[0] & (1u << uint(mode))) == 0u) ++mode;
+   if (mode == 8) return state;
+   int base = mode * 8, cursor = mode + 1;
+   state.subsets = int(qbc_mode7[base]);
+   state.part = quasar_bc_pull(words, cursor, int(qbc_mode7[base + 1]));
+   int cbits = int(qbc_mode7[base + 2]), abits = int(qbc_mode7[base + 3]);
+   int pbits = int(qbc_mode7[base + 4]), flags = int(qbc_mode7[base + 7]);
+   state.primary = int(qbc_mode7[base + 5]);
+   state.secondary = int(qbc_mode7[base + 6]);
+   state.rotation = (flags & 1) != 0 ? quasar_bc_pull(words, cursor, 2) : 0;
+   state.selection = (flags & 2) != 0 ? quasar_bc_pull(words, cursor, 1) : 0;
+   state.partitions = state.subsets == 2 ? qbc_partition_two[state.part] : state.subsets == 3 ? qbc_partition_three[state.part] : 0u;
+   int count = state.subsets * 2;
+   int pstart = cursor + count * (3 * cbits + abits);
+   for (int endpoint = 0; endpoint < count; ++endpoint) {
+      int extra = pbits == 0 ? 0 : int(quasar_bc_field(words, pstart + (pbits == 1 ? endpoint : endpoint / 2), 1));
+      uint packed = 0u;
+      for (int channel = 0; channel < 4; ++channel) {
+         int bits = channel == 3 ? abits : cbits;
+         int value = 255;
+         if (bits > 0) {
+            int start = cursor + (channel == 3 ? 3 * count * cbits : channel * count * cbits);
+            value = int(quasar_bc_field(words, start + endpoint * bits, bits));
+            if (pbits != 0) { value = value * 2 + extra; ++bits; }
+            value = (value << (8 - bits)) | (value >> (2 * bits - 8));
+         }
+         packed |= uint(value) << uint(channel * 8);
+      }
+      state.endpoints[endpoint] = packed;
+   }
+   state.index_start = pstart + (pbits == 1 ? count : pbits == 2 ? state.subsets : 0);
+   state.valid = true;
+   return state;
+}
+
+QBC_FN void
+quasar_bc7_state_pixel(quasar_bc7_state state, QBC_WORDS(words), int pixel, QBC_RGBA_RESULT(rgba))
+{
+   for (int channel = 0; channel < 4; ++channel) rgba[channel] = 0;
+   if (!state.valid) return;
+   int anchors = pixel > 0 ? 1 : 0;
+   if (state.subsets == 2 && pixel > int(qbc_anchor_0[state.part])) ++anchors;
+   if (state.subsets == 3) {
+      if (pixel > int(qbc_anchor_1[state.part])) ++anchors;
+      if (pixel > int(qbc_anchor_2[state.part])) ++anchors;
+   }
+   int first = int(quasar_bc_field(words, state.index_start + pixel * state.primary - anchors,
+      state.primary - (quasar_bc_anchor(state.subsets, state.part, pixel) ? 1 : 0)));
+   int second = state.secondary == 0 ? first : int(quasar_bc_field(words,
+      state.index_start + 16 * state.primary - state.subsets + pixel * state.secondary - (pixel > 0 ? 1 : 0),
+      state.secondary - (pixel == 0 ? 1 : 0)));
+   int subset = int((state.partitions >> uint(pixel * 2)) & 3u);
+   uint a = state.endpoints[subset * 2], b = state.endpoints[subset * 2 + 1];
+   for (int channel = 0; channel < 4; ++channel) {
+      bool alternate = state.secondary > 0 && (channel == 3 ? state.selection == 0 : state.selection != 0);
+      rgba[channel] = quasar_bc_mix(int((a >> uint(channel * 8)) & 255u), int((b >> uint(channel * 8)) & 255u),
+                                   alternate ? second : first, alternate ? state.secondary : state.primary);
+   }
+   if (state.rotation > 0) {
+      int value = rgba[state.rotation - 1];
+      rgba[state.rotation - 1] = rgba[3];
+      rgba[3] = value;
+   }
+}
+
 QBC_FN int
 quasar_bc_unquantize(int value, int bits, bool snorm)
 {
@@ -239,9 +378,8 @@ quasar_bc_bc6(QBC_WORDS(words), bool snorm, QBC_INOUT_RESULT(decoded))
 }
 
 QBC_FN void
-quasar_bc6_pixel(QBC_WORDS(words), bool snorm, int pixel, QBC_RGB_RESULT(rgb))
+quasar_bc6_state_pixel(quasar_bc6_state state, QBC_WORDS(words), bool snorm, int pixel, QBC_RGB_RESULT(rgb))
 {
-   quasar_bc6_state state = quasar_bc6_prepare(words, snorm);
    for (int channel = 0; channel < 3; ++channel) rgb[channel] = 0;
    if (!state.valid) return;
    int anchors = pixel > 0 ? 1 : 0;
@@ -254,6 +392,13 @@ quasar_bc6_pixel(QBC_WORDS(words), bool snorm, int pixel, QBC_RGB_RESULT(rgb))
       int value = quasar_bc_mix(state.endpoints[subset * 6 + channel], state.endpoints[subset * 6 + 3 + channel], index, state.index_bits);
       rgb[channel] = quasar_bc6_finish(value, snorm);
    }
+}
+
+QBC_FN void
+quasar_bc6_pixel(QBC_WORDS(words), bool snorm, int pixel, QBC_RGB_RESULT(rgb))
+{
+   quasar_bc6_state state = quasar_bc6_prepare(words, snorm);
+   quasar_bc6_state_pixel(state, words, snorm, pixel, rgb);
 }
 
 QBC_FN void

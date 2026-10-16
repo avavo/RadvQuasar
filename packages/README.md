@@ -1,6 +1,6 @@
 # Pacotes Quasar
 
-Versão atual: [v0.4.0 — Mesa no repositório](quasar940-adrenotools/quasar4-mesa-runtime-20261015/README.md). Fonte Mesa completa atualizada, BCn de referência integrado com RGTC próprio, política de qualidade explícita e 158 registros nativos aprovados. [Resultados](../data/devices/SM-S926B/2026-10-15-mesa-runtime/README.md). Jogos e CTS pendentes; não afirma “zero Jim”. As versões abaixo são históricas.
+Versão atual: [v0.4.1 — BCn exato próprio](quasar940-adrenotools/quasar4-own-bcn-20261015/README.md). Fonte Mesa completa, kernels/controlador Quasar para o caminho exato BC4–BC7, 151 controles nativos e 40 pares de materiais aprovados. [Resultados](../data/devices/SM-S926B/2026-10-15-own-bcn/README.md). Carriers e compatibilidade ainda contêm contribuições JimVulkan. Jogos e CTS pendentes. As versões abaixo são históricas.
 
 Versão local atual: [v0.3.1 — revisão dos resíduos](quasar940-adrenotools/quasar4-owned-residual-20261014/README.md). A [auditoria corrigida](../reports/audits/jimvulkan-residual-review-20261014/README.md) registra 206 linhas coincidentes, incluindo código executável de compatibilidade; não afirma “zero Jim”. Novas políticas e testes MSAA foram acrescentados. Seleção do driver no launcher não alterada.
 

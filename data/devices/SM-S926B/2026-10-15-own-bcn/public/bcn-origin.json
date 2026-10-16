@@ -1,0 +1,16 @@
+{
+  "default": "Quasar exact RGTC/BPTC shaders and controller",
+  "source_sha256": {
+    "quasar/include/quasar_bc_decode.h": "311c1509d47235277941cd0247ec8c88fddf4509717c42194689eaebd3a195a0",
+    "quasar/include/quasar_bc_tables.h": "afade5cb29e0dd0eb61e90cefd1429d67e9f1275634ceeb8320693ad10591106",
+    "quasar/include/quasar_meta_bc.h": "dca7300483b681c0e9925cca5fd75e9664858bb189aab3e95a18b21471230bfa",
+    "quasar/src/quasar_meta_bc.c": "0e260c409dbaa86ed568efdbfcfe9958d12f81526ac43991023348c7338ebfaa",
+    "quasar/shaders/quasar_rgtc_decode.comp": "9ffaad72ccb8600e2b48ed6b17fe07eb6e5fd48b61b5531405e1e803b688619c",
+    "quasar/shaders/quasar_bptc_decode.comp": "017b3a0deb7cbe09836909ce5de1c1897d5279f8d6f4ef23f9dadba79776be67"
+  },
+  "format_tables": "Mesa/Intel; original notices preserved",
+  "compressed_carriers": "JimVulkan/radv-xclipse e4b202ed06e1cf0170d436e01b0ff633036de7d6",
+  "reference_meta_and_carrier_shaders_still_compiled": true,
+  "clean_room_claim": false,
+  "jim_free_driver_claim": false
+}

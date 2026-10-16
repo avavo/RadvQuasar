@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "result": "PASS bc_decode bptc_random_blocks=300000 bc7_modes=8 bc7_reserved=1 bc6_modes_per_sign=14 bc6_reserved_per_sign=4 bptc_rgb_bc7_exact=PASS rgtc_endpoint_pairs=131072 alpha_reserved_bc6=FP16_ONE",
+  "gpu_tested": false,
+  "oracle": "Unmodified Mesa decode routines with host-only utility adapters; includes original MIT notices",
+  "bc6_alpha": "Check FP16_ONE directly; upstream reserved-mode alpha writes integer 1 rather than FP16_ONE",
+  "source_record_sha256": "8a9e3468f3540e592eeec450bb8b03f072d9ff2502eabcac0e4b3cf58e5931f2",
+  "source_log_sha256": "fa59625ed34be46923e17a48997b50e392fb4cbb59642fe87344f809abb356ee",
+  "inputs_sha256": {
+    "mesa/src/util/format/texcompress_bptc_tmp.h": "64180433c24c42842d9936a0042fd97e982f5da92e3eade2767a7b82513f4965",
+    "mesa/src/util/texcompress_rgtc_tmp.h": "1c36a1922f056e194a1e991ca74f0ddd6276f6fc2049ed8f2a2ab09d35e6fde4",
+    "quasar/include/quasar_bc_decode.h": "311c1509d47235277941cd0247ec8c88fddf4509717c42194689eaebd3a195a0",
+    "quasar/include/quasar_bc_tables.h": "afade5cb29e0dd0eb61e90cefd1429d67e9f1275634ceeb8320693ad10591106",
+    "quasar/tests/bc-decode-host.cpp": "893038f8be0849734fa043a2ba6cf0bfdcc18fac2085eabf7d064e67ee150362"
+  }
+}

@@ -7,7 +7,7 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[2]
 MESA = ROOT / 'mesa'
-PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-20261015/source.json'
+PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-own-bptc-20261015/source.json'
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -27,7 +27,7 @@ def verify(profile):
     print(json.dumps({'source_identity': 'PASS', 'base': profile['base'],
                       'files': len(profile['repository_inputs_sha256'])}))
 
-def freeze(archive, template):
+def freeze(archive, template, destination, cache_abi, build_id):
     prior = json.loads(template.read_bytes())
     upstream = {}
     with tarfile.open(archive, 'r|gz') as tar:
@@ -41,6 +41,7 @@ def freeze(archive, template):
             elif member.issym():
                 upstream[name] = digest(member.linkname.encode())
     extras = {n for n, h in prior['files_lf_sha256'].items() if h is not None}
+    extras.update(n.removeprefix('mesa/') for n in prior.get('repository_inputs_sha256', {}) if n.startswith('mesa/'))
     names = sorted(set(upstream) | extras)
     repository = {}
     changed, absent = [], []
@@ -53,9 +54,14 @@ def freeze(archive, template):
         repository['mesa/' + name] = value
         if upstream.get(name) != value:
             changed.append(name)
-    for name in prior['external_quasar_inputs']:
+    external = prior.get('external_quasar_inputs', [])
+    external += [n for n in prior.get('repository_inputs_sha256', {}) if not n.startswith('mesa/')]
+    for name in external:
         repository[name] = digest(canonical((ROOT / name).read_bytes()))
-    for name in ['quasar/include/quasar_bc_format.h', 'quasar/shaders/quasar_rgtc_decode.comp']:
+    for name in ['quasar/include/quasar_bc_format.h', 'quasar/shaders/quasar_rgtc_decode.comp',
+                 'quasar/include/quasar_meta_bc.h', 'quasar/src/quasar_meta_bc.c',
+                 'quasar/include/quasar_bc_decode.h', 'quasar/include/quasar_bc_tables.h',
+                 'quasar/shaders/quasar_bptc_decode.comp']:
         repository[name] = digest(canonical((ROOT / name).read_bytes()))
     forbidden = ['src/asahi/', 'src/gallium/drivers/asahi/', 'src/gallium/drivers/nouveau/',
                  'src/intel/compiler/jay/', 'src/nouveau/']
@@ -63,7 +69,7 @@ def freeze(archive, template):
     if violations:
         raise SystemExit('Unexpected changes to restricted upstream source: ' + ', '.join(violations))
     result = {
-        'profile': 'quasar-vendored-mesa-20261015', 'base': prior['base'],
+        'profile': destination.parent.name, 'base': prior['base'],
         'mesa_version': (MESA / 'VERSION').read_text().strip(),
         'upstream_repository': 'https://gitlab.freedesktop.org/mesa/mesa',
         'upstream_commit_url': 'https://gitlab.freedesktop.org/mesa/mesa/-/commit/' + prior['base'],
@@ -72,13 +78,13 @@ def freeze(archive, template):
         'changed_or_added_mesa_files': changed,
         'restricted_upstream_files_unchanged': True,
         'hash_normalization': 'CRLF to LF unless bytes contain NUL; symlinks materialized on Windows',
-        'pipeline_cache_abi': 'quasar-mesa-bcn-wave64-abi-v8',
-        'radv_build_id_override': prior['radv_build_id_override'],
+        'pipeline_cache_abi': cache_abi,
+        'radv_build_id_override': build_id,
         'files_lf_sha256': {},
         'repository_inputs_sha256': repository,
     }
-    PROFILE.parent.mkdir(parents=True, exist_ok=True)
-    PROFILE.write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8', newline='\n')
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8', newline='\n')
     verify(result)
     print(json.dumps({'mesa_changed': len(changed), 'absent': absent}))
 
@@ -86,10 +92,15 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--freeze-archive', type=Path)
     parser.add_argument('--template', type=Path)
+    parser.add_argument('--profile', type=Path, default=PROFILE)
+    parser.add_argument('--cache-abi')
+    parser.add_argument('--build-id')
     args = parser.parse_args()
     if args.freeze_archive:
-        if not args.template:
-            parser.error('--template is required with --freeze-archive')
-        freeze(args.freeze_archive, args.template)
+        if not args.template or not args.cache_abi or not args.build_id:
+            parser.error('--template, --cache-abi and --build-id are required with --freeze-archive')
+        if args.profile.exists():
+            parser.error('Refusing to overwrite an existing source profile')
+        freeze(args.freeze_archive, args.template, args.profile, args.cache_abi, args.build_id)
     else:
-        verify(json.loads(PROFILE.read_bytes()))
+        verify(json.loads(args.profile.read_bytes()))

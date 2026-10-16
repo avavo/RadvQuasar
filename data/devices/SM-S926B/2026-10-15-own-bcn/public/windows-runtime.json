@@ -1,0 +1,53 @@
+{
+  "cpu_records": [
+    {
+      "architecture": "x86_64",
+      "translator": "FEX ARM64EC",
+      "mode": "cpu",
+      "status": "PASS",
+      "atomic_total": 262144,
+      "result_sha256": "79716a5121d890fa1f385367f5ffbb9c2e6cfce360ef90d61410175cc50afbd1",
+      "log_sha256": "b07fb4ce49f4304250ba5471c5b821ce7de6e071d569b1083fefafafc6e5d764",
+      "executable_sha256": "bf1fd26361eeca9f9aee8f2b82b90bc482ede6dd3454a48a029e266235565f53"
+    },
+    {
+      "architecture": "x86",
+      "translator": "Box64 WOW64",
+      "mode": "cpu",
+      "status": "PASS",
+      "atomic_total": 262144,
+      "result_sha256": "4655c441d4a5da3e523916ea6ebae86f71684e916ec0c9f266e703ffd614eabb",
+      "log_sha256": "d69845e47ce5aebaedb3d7f2b3134293163a3857c58dda1ffb07fac3d66f1f0b",
+      "executable_sha256": "20646bffceaaf6f7a45aad977bfcbb851b6dcf40c97042dcac78c94fff181324"
+    },
+    {
+      "architecture": "x86",
+      "translator": "FEX WOW64",
+      "mode": "cpu",
+      "status": "PASS",
+      "atomic_total": 262144,
+      "result_sha256": "4655c441d4a5da3e523916ea6ebae86f71684e916ec0c9f266e703ffd614eabb",
+      "log_sha256": "6ce45117eebd9abe7067b859e7448d73b7441195d96907817995f19085887f80",
+      "executable_sha256": "20646bffceaaf6f7a45aad977bfcbb851b6dcf40c97042dcac78c94fff181324"
+    }
+  ],
+  "probe_source_sha256": "9b8994b277e04f0aa91c13491e8a222246918341c72cee1bc105337abb995389",
+  "dx11_status": "NOT_VALIDATED",
+  "dx12_status": "NOT_VALIDATED",
+  "arm64_native_status": "NOT_VALIDATED",
+  "games_tested": false,
+  "proton9": {
+    "wine_reported_version": "wine-9.0",
+    "probe_executed": false,
+    "status": "LAB_PREFLIGHT_UNAVAILABLE",
+    "battery_limit_marker_is_temperature_measurement": false,
+    "environment_record_sha256": "cd8c5920ab7c156c85bf84cac6318f356fc7dd1791a7961dd34b798a5bca06a1",
+    "stop_record_sha256": "f41b6649ffda2ea4bd6bb30f95a1664e0f76c8ac55f7d4cc3b2dcf8a0ba7db0e",
+    "method_stopped_by_user": true,
+    "container1_configuration_unchanged": true,
+    "shared_unix_fex_unchanged": true
+  },
+  "proton11_candidate_activated": false,
+  "faux_modified": false,
+  "faux_operated": false
+}

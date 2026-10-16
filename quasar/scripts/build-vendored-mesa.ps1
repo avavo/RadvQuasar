@@ -5,13 +5,14 @@ param(
     [string]$PythonPackages,
     [string]$Ninja,
     [string]$Ndk = "$env:USERPROFILE/android-ndk-r29",
+    [string]$SourceProfile = "$PSScriptRoot/../radv-integration/vendored-mesa-own-bptc-20261015/source.json",
     [ValidateRange(1,16)][int]$Jobs = 6
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path "$PSScriptRoot/../..").Path
-& $Python "$PSScriptRoot/mesa-source.py"
+& $Python "$PSScriptRoot/mesa-source.py" --profile $SourceProfile
 if ($LASTEXITCODE) { throw 'Vendored source identity check failed' }
-$profilePath = Join-Path $repo 'quasar/radv-integration/vendored-mesa-20261015/source.json'
+$profilePath = (Resolve-Path -LiteralPath $SourceProfile).Path
 $profile = Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json
 $arguments = @{
     SourceDirectory = Join-Path $repo 'mesa'

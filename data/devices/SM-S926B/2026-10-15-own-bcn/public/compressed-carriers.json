@@ -1,0 +1,157 @@
+{
+  "default_enabled": false,
+  "classification": "QUALITY_LOSS_WITH_STRICT_ORACLE",
+  "tolerance_changed": false,
+  "records": [
+    {
+      "name": "carrier-bc4-mode1",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit_code": 1,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 55.0,
+      "temperature_after_c": 54.0,
+      "battery_before_c": 38.7,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0",
+        "QUASAR_BCN_COMPRESSED": "1"
+      },
+      "source_record_sha256": "02e66bb818d29759047367889068be1657e9688bdb5f79bdb0f444c5da8c60a2",
+      "source_log_sha256": "0df4e47d00ca2fe79b383c9e363a2e0567d671e1a83bdee06bea9fe092335384",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc4 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_pattern=FAIL format=bc4 variant=tight size=128x128 wrong=1051 exact_diff=8250 max_delta=2 tolerance=1 guard_violations=0 first=0 expected=0xff00008e actual=0xff000090 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "carrier-bc4sn-mode2",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit_code": 1,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 57.0,
+      "temperature_after_c": 60.0,
+      "battery_before_c": 38.7,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0",
+        "QUASAR_BCN_COMPRESSED": "2"
+      },
+      "source_record_sha256": "bb511ca40b6ab185c0bc80870649395f87d013a429edccdd527bfbbc78636a44",
+      "source_log_sha256": "32122fff86598d954f1230a563e544facaaeb83305969cd2b8b33c7e63466e67",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc4sn properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_pattern=FAIL format=bc4sn variant=tight size=128x128 wrong=5189 exact_diff=5189 max_delta=8 tolerance=1 guard_violations=0 first=0 expected=0xff000006 actual=0xff000000 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "carrier-bc5-mode2",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit_code": 1,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 56.0,
+      "temperature_after_c": 57.0,
+      "battery_before_c": 38.7,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0",
+        "QUASAR_BCN_COMPRESSED": "2"
+      },
+      "source_record_sha256": "5ab83fc9841b92c330b52784047ab6a0e812cd376c730a696c3f27d9e29f547a",
+      "source_log_sha256": "0b5453d62a450f5b186dc67671b2ecbe88cd8c8452a56a75cdb8276bfdb4cbb0",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc5 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_pattern=FAIL format=bc5 variant=tight size=128x128 wrong=12591 exact_diff=15199 max_delta=9 tolerance=1 guard_violations=0 first=0 expected=0xff00ed8e actual=0xff00e48c hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "carrier-bc5sn-mode2",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit_code": 1,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 59.0,
+      "temperature_after_c": 59.0,
+      "battery_before_c": 38.8,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0",
+        "QUASAR_BCN_COMPRESSED": "2"
+      },
+      "source_record_sha256": "c3cce9c4767fb07730e9c167f8a1e96e24bbb3b4885dbe4a270749692a4b9927",
+      "source_log_sha256": "55a960cec2b0eaa9c699e95078d85cd9622928cde1e63890362a1bd2d7e70926",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc5sn properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_pattern=FAIL format=bc5sn variant=tight size=128x128 wrong=8523 exact_diff=8523 max_delta=8 tolerance=1 guard_violations=0 first=0 expected=0xff000006 actual=0xff000000 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "carrier-bc7-mode2",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit_code": 1,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 60.0,
+      "temperature_after_c": 61.0,
+      "battery_before_c": 38.8,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0",
+        "QUASAR_BCN_COMPRESSED": "2"
+      },
+      "source_record_sha256": "d245553e43ee60b798091140a5b34a1b8fa92762e7d076cc15c2be4db75fc78d",
+      "source_log_sha256": "8439f457cfe7f8e4aeedd674a81bdaeb6ad17d376ac6769863ebbb7af118c640",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc7 properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_pattern=FAIL format=bc7 variant=tight size=128x128 wrong=16113 exact_diff=16307 max_delta=163 tolerance=1 guard_violations=0 first=0 expected=0xff684282 actual=0xff70764e hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0"
+      ]
+    },
+    {
+      "name": "carrier-bc7s-mode2",
+      "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+      "probe": "bcn-probe",
+      "probe_sha256": "065ca13caf25dfaf345a43e01883b46f2c02554874c5a8f65dfd9d12ed4c30d4",
+      "exit_code": 1,
+      "fault_counters_stable": true,
+      "concurrent_faux": false,
+      "temperature_before_c": 59.0,
+      "temperature_after_c": 57.0,
+      "battery_before_c": 38.8,
+      "configuration": {
+        "RADV_XCLIPSE_ADPF": "0",
+        "QUASAR_LOG": "0",
+        "QUASAR_DIAG": "0",
+        "QUASAR_BCN_COMPRESSED": "2"
+      },
+      "source_record_sha256": "f9dec8c8a5a2d2ce494bf04363ac7b62552736f1b04ef2c34c3ab0ed7133243e",
+      "source_log_sha256": "a98cebed0cea07722168e3001d958f718f451879a766e82860e399b14fa7fd21",
+      "results": [
+        "bcn_upload api=core instance_api=4206592",
+        "bcn_queries=PASS format=bc7s properties2=1 properties3=1 legacy_opt=0xd401 modern_opt=0xd401 modern3_opt=0x20000000d401",
+        "bcn_pattern=FAIL format=bc7s variant=tight size=128x128 wrong=15991 exact_diff=16254 max_delta=226 tolerance=1 guard_violations=0 first=0 expected=0xff230e39 actual=0xff292e13 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0"
+      ]
+    }
+  ]
+}

@@ -2,39 +2,60 @@
 #include "meta/radv_meta.h"
 #include "radv_formats.h"
 #include "quasar_bc_format.h"
+#include "quasar_meta_bc.h"
 #include "quasar_diagnostics.h"
 
-static const uint32_t code_r8[] = {
-#include "quasar_bc_r8_spv.h"
+static const uint32_t code_r8_2d[] = {
+#include "quasar_rgtc_r8_2d_spv.h"
 };
-static const uint32_t code_r8s[] = {
-#include "quasar_bc_r8s_spv.h"
+static const uint32_t code_r8s_2d[] = {
+#include "quasar_rgtc_r8s_2d_spv.h"
 };
-static const uint32_t code_rg8[] = {
-#include "quasar_bc_rg8_spv.h"
+static const uint32_t code_rg8_2d[] = {
+#include "quasar_rgtc_rg8_2d_spv.h"
 };
-static const uint32_t code_rg8s[] = {
-#include "quasar_bc_rg8s_spv.h"
+static const uint32_t code_rg8s_2d[] = {
+#include "quasar_rgtc_rg8s_2d_spv.h"
 };
-static const uint32_t code_rgba8[] = {
-#include "quasar_bc_rgba8_spv.h"
+static const uint32_t code_rgba8_2d[] = {
+#include "quasar_bptc_rgba8_2d_spv.h"
 };
-static const uint32_t code_f16[] = {
-#include "quasar_bc_f16_spv.h"
+static const uint32_t code_f16_2d[] = {
+#include "quasar_bptc_f16_2d_spv.h"
 };
-static const uint32_t code_astc[] = {
-#include "quasar_bc_astc_spv.h"
+static const uint32_t code_r8_3d[] = {
+#include "quasar_rgtc_r8_3d_spv.h"
+};
+static const uint32_t code_r8s_3d[] = {
+#include "quasar_rgtc_r8s_3d_spv.h"
+};
+static const uint32_t code_rg8_3d[] = {
+#include "quasar_rgtc_rg8_3d_spv.h"
+};
+static const uint32_t code_rg8s_3d[] = {
+#include "quasar_rgtc_rg8s_3d_spv.h"
+};
+static const uint32_t code_rgba8_3d[] = {
+#include "quasar_bptc_rgba8_3d_spv.h"
+};
+static const uint32_t code_f16_3d[] = {
+#include "quasar_bptc_f16_3d_spv.h"
 };
 
-struct quasar_bc_program { VkFormat target; const uint32_t *code; size_t bytes; };
+struct quasar_bc_program { VkFormat target; bool volume; const uint32_t *code; size_t bytes; };
 static const struct quasar_bc_program programs[] = {
-   {VK_FORMAT_R8_UNORM, code_r8, sizeof(code_r8)},
-   {VK_FORMAT_R8_SNORM, code_r8s, sizeof(code_r8s)},
-   {VK_FORMAT_R8G8_UNORM, code_rg8, sizeof(code_rg8)},
-   {VK_FORMAT_R8G8_SNORM, code_rg8s, sizeof(code_rg8s)},
-   {VK_FORMAT_R8G8B8A8_UNORM, code_rgba8, sizeof(code_rgba8)},
-   {VK_FORMAT_R16G16B16A16_UINT, code_f16, sizeof(code_f16)},
-   {VK_FORMAT_R32G32B32A32_UINT, code_astc, sizeof(code_astc)},
+   {VK_FORMAT_R8_UNORM, false, code_r8_2d, sizeof(code_r8_2d)},
+   {VK_FORMAT_R8_SNORM, false, code_r8s_2d, sizeof(code_r8s_2d)},
+   {VK_FORMAT_R8G8_UNORM, false, code_rg8_2d, sizeof(code_rg8_2d)},
+   {VK_FORMAT_R8G8_SNORM, false, code_rg8s_2d, sizeof(code_rg8s_2d)},
+   {VK_FORMAT_R8G8B8A8_UNORM, false, code_rgba8_2d, sizeof(code_rgba8_2d)},
+   {VK_FORMAT_R16G16B16A16_SFLOAT, false, code_f16_2d, sizeof(code_f16_2d)},
+   {VK_FORMAT_R8_UNORM, true, code_r8_3d, sizeof(code_r8_3d)},
+   {VK_FORMAT_R8_SNORM, true, code_r8s_3d, sizeof(code_r8s_3d)},
+   {VK_FORMAT_R8G8_UNORM, true, code_rg8_3d, sizeof(code_rg8_3d)},
+   {VK_FORMAT_R8G8_SNORM, true, code_rg8s_3d, sizeof(code_rg8s_3d)},
+   {VK_FORMAT_R8G8B8A8_UNORM, true, code_rgba8_3d, sizeof(code_rgba8_3d)},
+   {VK_FORMAT_R16G16B16A16_SFLOAT, true, code_f16_3d, sizeof(code_f16_3d)},
 };
 
 static VkResult
@@ -44,7 +65,7 @@ quasar_bc_pipeline(struct radv_device *device, unsigned program, unsigned codec,
    const struct {
       enum radv_meta_object_key_type type;
       uint32_t program, codec;
-   } key = {RADV_META_OBJECT_KEY_QUASAR_BC_UPLOAD, program, codec};
+   } key = {RADV_META_OBJECT_KEY_BC_DECODE, program, codec};
    VkDescriptorSetLayoutBinding bindings[2] = {0};
    for (unsigned i = 0; i < 2; ++i) {
       bindings[i].binding = i;
@@ -57,9 +78,9 @@ quasar_bc_pipeline(struct radv_device *device, unsigned program, unsigned codec,
       .flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT,
       .bindingCount = 2, .pBindings = bindings,
    };
-   VkPushConstantRange range = {VK_SHADER_STAGE_COMPUTE_BIT, 0, 20};
+   VkPushConstantRange range = {VK_SHADER_STAGE_COMPUTE_BIT, 0, 28};
    VkResult result = vk_meta_get_pipeline_layout(&device->vk, &device->meta_state.device,
-      &descriptors, &range, &key.type, sizeof(key.type), layout);
+      &descriptors, &range, &key, sizeof(key), layout);
    if (result != VK_SUCCESS)
       return result;
    *pipeline = vk_meta_lookup_pipeline(&device->meta_state.device, &key, sizeof(key));
@@ -119,18 +140,12 @@ quasar_meta_decode_bc(struct radv_cmd_buffer *cmd_buffer, struct radv_image *ima
    (void)layout;
    struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
    VkFormat carrier = image->planes[1].format;
-   bool astc = carrier == VK_FORMAT_ASTC_4x4_UNORM_BLOCK || carrier == VK_FORMAT_ASTC_4x4_SRGB_BLOCK;
    unsigned codec = quasar_bc_codec(image->vk.format);
-   if (quasar_bc_decoded_format(image->vk.format) == VK_FORMAT_UNDEFINED ||
-       (astc && codec != 0 && codec != 2 && codec != 6)) {
-      vk_command_buffer_set_error(&cmd_buffer->vk, VK_ERROR_FORMAT_NOT_SUPPORTED);
-      return;
-   }
-   VkFormat target = astc ? VK_FORMAT_R32G32B32A32_UINT :
-                     carrier == VK_FORMAT_R16G16B16A16_SFLOAT ? VK_FORMAT_R16G16B16A16_UINT :
-                     carrier == VK_FORMAT_R8G8B8A8_SRGB ? VK_FORMAT_R8G8B8A8_UNORM : carrier;
+   bool volume = image->vk.image_type == VK_IMAGE_TYPE_3D;
+   VkFormat target = carrier == VK_FORMAT_R8G8B8A8_SRGB ? VK_FORMAT_R8G8B8A8_UNORM : carrier;
    unsigned program = 0;
-   while (program < ARRAY_SIZE(programs) && programs[program].target != target)
+   while (program < ARRAY_SIZE(programs) &&
+          (programs[program].target != target || programs[program].volume != volume))
       ++program;
    if (program == ARRAY_SIZE(programs)) {
       vk_command_buffer_set_error(&cmd_buffer->vk, VK_ERROR_FORMAT_NOT_SUPPORTED);
@@ -144,7 +159,6 @@ quasar_meta_decode_bc(struct radv_cmd_buffer *cmd_buffer, struct radv_image *ima
    }
    offset = vk_image_sanitize_offset(&image->vk, offset);
    extent = vk_image_sanitize_extent(&image->vk, extent);
-   bool volume = image->vk.image_type == VK_IMAGE_TYPE_3D;
    unsigned layers = volume ? extent.depth : vk_image_subresource_layer_count(&image->vk, subresource);
    struct radv_image_view views[2];
    VkFormat block_format = vk_format_get_blocksize(image->vk.format) == 8 ? VK_FORMAT_R32G32_UINT : VK_FORMAT_R32G32B32A32_UINT;
@@ -162,32 +176,13 @@ quasar_meta_decode_bc(struct radv_cmd_buffer *cmd_buffer, struct radv_image *ima
    }
    radv_meta_bind_descriptors(cmd_buffer, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline_layout, 2, descriptors);
    radv_meta_bind_compute_pipeline(cmd_buffer, pipeline);
-   const uint32_t arguments[5] = {offset.x, offset.y, volume ? (uint32_t)offset.z : subresource->baseArrayLayer,
-                                  extent.width, extent.height};
+   const uint32_t arguments[7] = {offset.x, offset.y, volume ? (uint32_t)offset.z : subresource->baseArrayLayer,
+                                  codec, image->vk.image_type, extent.width, extent.height};
    radv_meta_push_constants(cmd_buffer, pipeline_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(arguments), arguments);
-   unsigned tile = target == VK_FORMAT_R16G16B16A16_UINT ? 8 : 32;
+   const unsigned tile = 32;
    const struct radv_dispatch_info dispatch = {.blocks = {DIV_ROUND_UP(extent.width, tile), DIV_ROUND_UP(extent.height, tile), layers}};
    ++cmd_buffer->state.bc_decode_active;
    radv_compute_dispatch(cmd_buffer, &dispatch);
    --cmd_buffer->state.bc_decode_active;
    for (unsigned i = 0; i < 2; ++i) radv_image_view_finish(&views[i]);
-}
-
-void
-quasar_meta_complete_bc_upload(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image, uint32_t regions)
-{
-   (void)regions;
-   cmd_buffer->state.flush_bits |= radv_src_access_flush(cmd_buffer, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
-                                                        VK_ACCESS_2_SHADER_WRITE_BIT, 0, image, NULL);
-   cmd_buffer->state.bc_decode_pending = true;
-}
-
-void
-quasar_meta_resolve_bc_upload(struct radv_cmd_buffer *cmd_buffer)
-{
-   if (!cmd_buffer->state.bc_decode_pending || cmd_buffer->state.bc_decode_active)
-      return;
-   cmd_buffer->state.flush_bits |= RADV_CMD_FLAG_CS_PARTIAL_FLUSH | RADV_CMD_FLAG_WB_L2 |
-                                   RADV_CMD_FLAG_INV_L2 | RADV_CMD_FLAG_INV_VCACHE;
-   cmd_buffer->state.bc_decode_pending = false;
 }

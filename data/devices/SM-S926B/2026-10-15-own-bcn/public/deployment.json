@@ -1,0 +1,19 @@
+{
+  "driver": "Quasar-v0.4.1-own-bcn",
+  "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+  "container_before_sha256": "7277d0fca059c39c82542b90feafe0c04be71c81c4c542a76bf62a0f5e10bca9",
+  "container_after_sha256": "c5a0a4fff18317df95052f54c6c789156cf1d363cef8b24489a844387f43e4a4",
+  "fex_disk_cache": true,
+  "wine_dlls_replaced": false,
+  "games_tested": false,
+  "faux_modified": false,
+  "adrenotools_zip_sha256": "1b7de811a46994a1237432ada1aa076932b9ebe5666764d062fcc51dc763f7c4",
+  "adrenotools_zip_bytes": 4335753,
+  "download_transfer_verified": true,
+  "driver_installed_and_selected": true,
+  "container": 1,
+  "installation_record_sha256": "4c2c6504bd60569ecbf77eb1b77de8f7ae3f196f005575f56ee531336e50d0dc",
+  "delivered_at_utc": "2026-10-16T00:11:57.075657+00:00",
+  "container2_driver_unchanged": true,
+  "faux_operated": false
+}

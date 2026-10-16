@@ -1,6 +1,6 @@
 # Build Quasar — Android arm64
 
-A build atual usa a árvore [`mesa/`](../mesa/) incluída neste repositório, no commit-base `3c51dc0c`. Executar `python quasar/scripts/mesa-source.py` e `quasar/scripts/build-vendored-mesa.ps1` a partir da raiz. [Comandos, dependências e identidade completa](radv-integration/vendored-mesa-20261015/README.md). Esse caminho não aplica uma série de patches sobre fonte temporária externa. As instruções e perfis abaixo reproduzem versões históricas.
+A build atual usa a árvore [`mesa/`](../mesa/) incluída neste repositório, no commit-base `3c51dc0c`. Executar `python quasar/scripts/mesa-source.py` e `quasar/scripts/build-vendored-mesa.ps1` a partir da raiz. O perfil padrão é o decoder exato próprio da v0.4.1, ABI v9. [Comandos, dependências e identidade completa](radv-integration/vendored-mesa-own-bptc-20261015/README.md). Esse caminho não aplica uma série de patches sobre fonte temporária externa. As instruções e perfis abaixo reproduzem versões históricas.
 
 O perfil atual [Quasar 4 — revisão dos resíduos](radv-integration/magellan-quasar4-own-residual/README.md) usa `prepare-quasar4-own-residual.py`, `build-quasar4-own-residual.ps1` e `verify-owned-residual.py`: 36 patches e 65 inputs externos. A revisão corrige a separação entre ABI/dados e código executável de compatibilidade. Os perfis abaixo permanecem como histórico, com seus inputs externos arquivados nos respectivos pacotes de fonte/evidências.
 

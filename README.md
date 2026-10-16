@@ -4,7 +4,7 @@ Driver Vulkan experimental para Samsung Xclipse 940 / Exynos 2400. Graphics
 e os caminhos gerais de compute usam RADV/NIR/ACO sobre Mesa 26.3.0-devel.
 O backend próprio Quasar continua restrito e opt-in.
 
-Versão atual: [Quasar v0.4.0 — Mesa no repositório](packages/quasar940-adrenotools/quasar4-mesa-runtime-20261015/README.md). A fonte principal está em [`mesa/`](mesa/), atualizada para `3c51dc0c` (26.3.0-devel). A referência BCn do Jim foi integrada; BC4/BC5 exatos já usam um novo shader Quasar. Passaram 158 registros nativos, incluindo 120 casos BCn e 18 cópias pelo Wrapper instalado. Carriers com perdas ficam opt-in. [Build sem checkout externo](quasar/radv-integration/vendored-mesa-20261015/README.md) · [Runtimes de jogos](docs/investigations/runtime-audit-20261015.md) · [Estado e limites](docs/current-status.md).
+Versão atual: [Quasar v0.4.1 — BCn exato próprio](packages/quasar940-adrenotools/quasar4-own-bcn-20261015/README.md). A fonte principal está em [`mesa/`](mesa/), base `3c51dc0c` (26.3.0-devel). Kernels e controlador exatos BC4/BC5/BC6H/BC7 usam a implementação Quasar; tabelas Mesa/Intel e outras contribuições JimVulkan permanecem creditadas. Passaram 151 controles nativos e 40 pares de materiais. Carriers com perdas ficam opt-in. [Build sem checkout externo](quasar/radv-integration/vendored-mesa-own-bptc-20261015/README.md) · [Runtimes e limites](docs/investigations/own-bcn-runtime-20261015.md) · [Estado vigente](docs/current-status.md).
 
 As versões descritas a seguir são históricas; as contagens de coincidências e as validações delas não descrevem a nova integração BCn.
 

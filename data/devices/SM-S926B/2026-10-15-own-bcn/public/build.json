@@ -1,0 +1,11 @@
+{
+  "clean_build_succeeded": true,
+  "driver_sha256": "2140c7fb7eb51d68cff055fc6a97fb690a433227658156b7c1500586f1d1af87",
+  "clean_driver_sha256": "9f5e0e9a7eb7d2b4aa6e595f8fc95abfda55ec910e9b2eee6b2f00d7524c3c50",
+  "sections_different": [
+    ".note.gnu.build-id"
+  ],
+  "runtime_code_and_data_sections_equal": true,
+  "source_profile_sha256": "0db0042a4e3fd940078266770764bd67cae0f3c6f483166c74b842569df885ed",
+  "pipeline_cache_abi": "quasar-mesa-bcn-wave64-abi-v9"
+}

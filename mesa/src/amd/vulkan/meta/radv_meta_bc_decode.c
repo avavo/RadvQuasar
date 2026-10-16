@@ -23,6 +23,8 @@
 #include "util/simple_mtx.h"
 #include "util/u_atomic.h"
 #include "radv_cpushare.h"
+#include "quasar_bc_format.h"
+#include "quasar_meta_bc.h"
 #endif
 
 #ifdef __ANDROID__
@@ -967,6 +969,10 @@ void
 radv_meta_decode_bc(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image, VkImageLayout layout,
                     const VkImageSubresourceLayers *subresource, VkOffset3D offset, VkExtent3D extent)
 {
+   if (image->planes[1].format == quasar_bc_decoded_format(image->vk.format)) {
+      quasar_meta_decode_bc(cmd_buffer, image, layout, subresource, offset, extent);
+      return;
+   }
    bc_decode(cmd_buffer, image, layout, subresource, offset, extent, 0, 0, 0);
 }
 

@@ -13,6 +13,11 @@ enum { WIDTH = 64, HEIGHT = 64, WORKERS = 4, ITERATIONS = 65536 };
 static volatile LONG total;
 static const float clear_color[4] = {0.25f, 0.5f, 0.75f, 1.0f};
 
+static LRESULT CALLBACK probe_window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+{
+   return DefWindowProcA(window, message, wparam, lparam);
+}
+
 static int failed(const char *where, HRESULT hr)
 {
    printf("FAIL operation=%s hr=0x%08lx\n", where, (unsigned long)hr);
@@ -178,10 +183,24 @@ static int dx12(void)
 
 int main(int argc, char **argv)
 {
+   if (argc == 3 && !freopen(argv[2], "w", stdout)) return 3;
    setvbuf(stdout, NULL, _IONBF, 0);
-   if (argc != 2) return 2;
+   if (argc != 2 && argc != 3) return 2;
+   printf("d3d_runtime_start mode=%s pointer_bits=%u\n", argv[1], (unsigned)(sizeof(void *) * 8));
+   HWND window = NULL;
+   if (!strcmp(argv[1], "dx11") || !strcmp(argv[1], "dx12")) {
+      WNDCLASSA cls = {0};
+      cls.lpfnWndProc = probe_window_proc;
+      cls.hInstance = GetModuleHandleA(NULL);
+      cls.lpszClassName = "QuasarRuntimeProbe";
+      if (!RegisterClassA(&cls)) return failed("RegisterClass", HRESULT_FROM_WIN32(GetLastError()));
+      window = CreateWindowExA(0, cls.lpszClassName, "Quasar runtime validation", WS_POPUP,
+                                0, 0, 1, 1, NULL, NULL, cls.hInstance, NULL);
+      if (!window) return failed("CreateWindow", HRESULT_FROM_WIN32(GetLastError()));
+   }
    int result = !strcmp(argv[1], "cpu") ? cpu() : !strcmp(argv[1], "dx11") ? dx11() :
                 !strcmp(argv[1], "dx12") ? dx12() : 2;
    printf("d3d_runtime_probe=%s mode=%s pointer_bits=%u\n", result ? "FAIL" : "PASS", argv[1], (unsigned)(sizeof(void *) * 8));
+   if (window) DestroyWindow(window);
    return result;
 }
