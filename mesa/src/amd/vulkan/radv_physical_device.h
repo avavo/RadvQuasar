@@ -150,6 +150,8 @@ struct radv_physical_device {
    /* Xclipse 940 under the Winlator Wrapper, which emulates BC4-BC7: vkGetPhysicalDeviceFormatProperties2
     * reports for them the features the Wrapper reports in the legacy query. */
    bool xclipse_wrapper_bc_features;
+   /* Xclipse 940: expose POPS / VK_EXT_fragment_shader_interlock only on request, see radv_has_pops(). */
+   bool xclipse_pops;
 
    /* Whether to emulate ASTC image support on HW without support. */
    bool emulate_astc;
@@ -274,6 +276,12 @@ radv_has_shader_buffer_float_minmax(const struct radv_physical_device *pdev, uns
 static inline bool
 radv_has_pops(const struct radv_physical_device *pdev)
 {
+   /* Xclipse 940: the interlock neither orders nor excludes overlapping fragments (vk-pops-probe:
+    * 64 overlapping increments end at 18-21 with and without the critical section) and the Samsung
+    * driver does not expose it. D3D12 ROVs through vkd3d-proton then corrupt (God of War Ragnarok:
+    * black beard). RADV_XCLIPSE_POPS=1 re-enables it for experiments. */
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940 && !pdev->xclipse_pops)
+      return false;
    return pdev->info.gfx_level >= GFX9 && !pdev->use_llvm;
 }
 

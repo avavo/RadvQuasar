@@ -5191,7 +5191,17 @@ radv_emit_rast_samples_state(struct radv_cmd_buffer *cmd_buffer)
    const unsigned rasterization_samples = cmd_buffer->state.num_rast_samples;
    unsigned ps_iter_samples = radv_get_ps_iter_samples(cmd_buffer);
    const struct radv_dynamic_state *d = &cmd_buffer->state.dynamic;
-   unsigned spi_baryc_cntl = S_0286E0_FRONT_FACE_ALL_BITS(pdev->info.xclipse_model == AC_XCLIPSE_940);
+   /* Xclipse 940: the stock driver writes FRONT_FACE_ALL_BITS=1 because its compiler reads the
+    * front-face VGPR as an integer mask. ACO reads it as a float (+1.0 front / -1.0 back):
+    * load_front_face is fgt(face, 0) and "front ? a : -a" becomes fsign * a
+    * (optimize_load_front_face_fsign). With ALL_BITS=1 every two-sided (cull NONE) material that
+    * reads SV_IsFrontFace sees "back" everywhere and gets NaN/0 from the fsign multiply.
+    * Upstream RADV, radeonsi and JimVulkan (also on the 940) write 0.
+    * RADV_XCLIPSE_FFALLBITS=1 / debug.radv_xclipse_ffallbits=1 restores the stock value for A/B. */
+   const bool ff_all_bits =
+      pdev->info.xclipse_model == AC_XCLIPSE_940 &&
+      quasar_cached_integer("RADV_XCLIPSE_FFALLBITS", "debug.radv_xclipse_ffallbits", 10, 0) != 0;
+   unsigned spi_baryc_cntl = S_0286E0_FRONT_FACE_ALL_BITS(ff_all_bits);
    unsigned pa_sc_mode_cntl_1;
    bool walk_align8;
 

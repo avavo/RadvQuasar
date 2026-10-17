@@ -125,7 +125,7 @@ histórica do candidato testado antes da mesclagem. O perfil padrão
 integrada. As alterações de desempenho que já estavam pendentes na main são
 trabalho separado e foram preservadas sem incluí-las nesta integração.
 
-Resumo público dos testes anteriores: 
+Resumo público dos testes anteriores:
 `data/devices/SM-S926B/2026-10-17-zelda-materials/test-summary.json`.
 Capturas, configurações completas, dumps e logs brutos permanecem locais.
 
@@ -146,3 +146,8 @@ preexistentes na árvore principal não foram modificadas.
 
 
 Registro completo desta rodada: `C:/Users/usuario/Documents/Quasar/artifacts/zelda-adb-20261017/`.
+
+Validação da integração: identidade dos 13.012 inputs PASS, política de GPU
+host PASS, três probes Android compilados com `-Werror`, driver Android
+AArch64 compilado e linkado em 865 etapas. Nenhum teste novo no aparelho.
+Detalhes: `data/devices/SM-S926B/2026-10-17-zelda-materials/merge-validation.json`.
