@@ -484,6 +484,8 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
       /* Default codegen changed again: VM bit on the last PS export (aco xclipse_exp_valid_mask). */
       static const char policy_exp_vm[] = "quasar940-exp-vm-default-v1";
       _mesa_blake3_update(&ctx, policy_exp_vm, sizeof(policy_exp_vm));
+      static const char policy_astc_ldr[] = "quasar940-native-astc-ldr-v1";
+      _mesa_blake3_update(&ctx, policy_astc_ldr, sizeof(policy_astc_ldr));
       if (!quasar_environment_fingerprint(quasar_uuid_options, &ctx))
          return -1;
    }
@@ -1400,7 +1402,7 @@ radv_physical_device_get_features(const struct radv_physical_device *pdev, struc
       .multiViewport = true,
       .samplerAnisotropy = true,
       .textureCompressionETC2 = pdev->info.has_etc_support || pdev->emulate_etc2,
-      .textureCompressionASTC_LDR = pdev->emulate_astc,
+      .textureCompressionASTC_LDR = pdev->emulate_astc || pdev->info.xclipse_astc_ldr,
       .textureCompressionBC = !pdev->info.gfx11_shader_core || pdev->emulate_bc,
       .occlusionQueryPrecise = true,
       .pipelineStatisticsQuery = true,
@@ -3248,7 +3250,7 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
       pdev->xclipse_rgb8 = !rgb8 || !strcmp(rgb8, "1");
       const char *bc7 = getenv("RADV_XCLIPSE_BC7_ASTC");
       const char *memory_trace = getenv("RADV_XCLIPSE_MEMORY_TRACE");
-      const char *native = getenv("RADV_XCLIPSE_NATIVE_ASTC");
+      const unsigned native = quasar_cached_integer("RADV_XCLIPSE_NATIVE_ASTC", "debug.radv_xclipse_native_astc", 10, 1);
       pdev->xclipse_bc5_alias = pdev->emulate_bc &&
          quasar_cached_integer("RADV_XCLIPSE_BC5_ALIAS", "debug.radv_xclipse_bc5_alias", 10, 0);
       pdev->xclipse_bc7_alias = pdev->emulate_bc &&
@@ -3267,8 +3269,9 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
          }
       }
 #endif
-      pdev->xclipse_native_astc = native ? !strcmp(native, "1") : true;
+      pdev->xclipse_native_astc = native == 1 || native == 2;
       pdev->info.xclipse_astc_4x4 = pdev->xclipse_native_astc;
+      pdev->info.xclipse_astc_ldr = native == 2;
    }
 
    if (pdev->info.gfx11_shader_core) {

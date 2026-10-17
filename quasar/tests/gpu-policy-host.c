@@ -110,6 +110,13 @@ int main(void)
    assert(quasar_texture_native(VK_FORMAT_ASTC_8x8_UNORM_BLOCK, true, false));
    assert(!quasar_texture_native(VK_FORMAT_ASTC_6x6_UNORM_BLOCK, true, false));
    assert(!quasar_texture_native(VK_FORMAT_ASTC_8x8_UNORM_BLOCK, false, true));
+   for (unsigned format = VK_FORMAT_UNDEFINED; format <= VK_FORMAT_ASTC_12x12_SRGB_BLOCK + 1; ++format) {
+      bool astc_ldr = format >= VK_FORMAT_ASTC_4x4_UNORM_BLOCK && format <= VK_FORMAT_ASTC_12x12_SRGB_BLOCK;
+      assert(quasar_texture_native((VkFormat)format, 2, false) == astc_ldr);
+      assert(!quasar_texture_native((VkFormat)format, 0, false));
+   }
+   assert(!quasar_texture_native(VK_FORMAT_ASTC_4x4_SFLOAT_BLOCK, 2, false));
+   assert(!quasar_texture_native(VK_FORMAT_ASTC_12x12_SFLOAT_BLOCK, 2, false));
    for (unsigned format = VK_FORMAT_ETC2_R8G8B8_UNORM_BLOCK; format <= VK_FORMAT_EAC_R11G11_SNORM_BLOCK; ++format)
       assert(quasar_texture_native((VkFormat)format, false, true));
    printf("PASS gpu_policy configurations=%u attributes=%u capability_bits=%u nsa_boundaries=8 descriptor_guards=PASS format_targets=PASS\n",

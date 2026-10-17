@@ -327,7 +327,7 @@ radv_bc_target_format(const struct radv_physical_device *pdev, VkFormat format, 
 bool
 radv_xclipse_is_native_astc(const struct radv_physical_device *pdev, VkFormat format)
 {
-   return quasar_texture_native(format, pdev->xclipse_native_astc, false);
+   return quasar_texture_native(format, pdev->info.xclipse_astc_ldr ? 2 : pdev->xclipse_native_astc, false);
 }
 
 bool

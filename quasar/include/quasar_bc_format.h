@@ -56,13 +56,14 @@ quasar_bc_carrier(VkFormat compressed, bool astc_bc5, bool astc_bc7)
 }
 
 static inline bool
-quasar_texture_native(VkFormat format, bool astc, bool etc2)
+quasar_texture_native(VkFormat format, unsigned astc, bool etc2)
 {
    static const VkFormat astc_formats[] = {
       VK_FORMAT_ASTC_4x4_UNORM_BLOCK, VK_FORMAT_ASTC_4x4_SRGB_BLOCK,
       VK_FORMAT_ASTC_8x8_UNORM_BLOCK, VK_FORMAT_ASTC_8x8_SRGB_BLOCK,
    };
    if (etc2 && (uint32_t)format - VK_FORMAT_ETC2_R8G8B8_UNORM_BLOCK < 10) return true;
+   if (astc == 2 && (uint32_t)format - VK_FORMAT_ASTC_4x4_UNORM_BLOCK < 28) return true;
    if (astc)
       for (unsigned i = 0; i < sizeof(astc_formats) / sizeof(astc_formats[0]); ++i)
          if (format == astc_formats[i]) return true;

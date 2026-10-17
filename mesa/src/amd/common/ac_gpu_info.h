@@ -287,6 +287,7 @@ struct radeon_info {
    
    bool gfx11_shader_core;
    bool xclipse_astc_4x4;
+   bool xclipse_astc_ldr;
    /* GFX11 on Xclipse, gfx_level everywhere else. Use for descriptor (V#/T#) encoding. */
    enum amd_gfx_level desc_gfx_level;
    /* Which Xclipse. pci_id is 0x73A0 on all of them: key model-specific tuning on this. */

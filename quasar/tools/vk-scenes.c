@@ -96,6 +96,7 @@ static const char *const *probe_instance_extensions;
 static uint32_t probe_instance_extension_count;
 static void *probe_loader_override;
 static void *probe_device_features;
+static void (*probe_check_device_capabilities)(void);
 static uint32_t probe_api_version = VK_API_VERSION_1_1;
 static bool probe_clip_cull;
 static bool probe_fragment_stores;
@@ -2616,6 +2617,7 @@ static void init_vulkan(const char *driver)
 
     VkPhysicalDeviceFeatures have;
     vkGetPhysicalDeviceFeatures(phys, &have);
+    if (probe_check_device_capabilities) probe_check_device_capabilities();
 #define WANT(x) feats.x = have.x;
     WANT(dualSrcBlend) WANT(independentBlend) WANT(sampleRateShading) WANT(logicOp)
     WANT(multiDrawIndirect) WANT(drawIndirectFirstInstance) WANT(depthClamp)

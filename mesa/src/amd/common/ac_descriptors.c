@@ -539,6 +539,35 @@ ac_build_gfx10_texture_descriptor(const struct radeon_info *info, const struct a
       else if (state->format == PIPE_FORMAT_ASTC_8x8_SRGB)
          img_format = 168;
    }
+   if (info->xclipse_astc_ldr) {
+      switch (state->format) {
+      case PIPE_FORMAT_ASTC_5x4:        img_format = 134; break;
+      case PIPE_FORMAT_ASTC_5x5:        img_format = 135; break;
+      case PIPE_FORMAT_ASTC_6x5:        img_format = 136; break;
+      case PIPE_FORMAT_ASTC_6x6:        img_format = 137; break;
+      case PIPE_FORMAT_ASTC_8x5:        img_format = 138; break;
+      case PIPE_FORMAT_ASTC_8x6:        img_format = 139; break;
+      case PIPE_FORMAT_ASTC_10x5:       img_format = 141; break;
+      case PIPE_FORMAT_ASTC_10x6:       img_format = 142; break;
+      case PIPE_FORMAT_ASTC_10x8:       img_format = 143; break;
+      case PIPE_FORMAT_ASTC_10x10:      img_format = 144; break;
+      case PIPE_FORMAT_ASTC_12x10:      img_format = 145; break;
+      case PIPE_FORMAT_ASTC_12x12:      img_format = 146; break;
+      case PIPE_FORMAT_ASTC_5x4_SRGB:   img_format = 162; break;
+      case PIPE_FORMAT_ASTC_5x5_SRGB:   img_format = 163; break;
+      case PIPE_FORMAT_ASTC_6x5_SRGB:   img_format = 164; break;
+      case PIPE_FORMAT_ASTC_6x6_SRGB:   img_format = 165; break;
+      case PIPE_FORMAT_ASTC_8x5_SRGB:   img_format = 166; break;
+      case PIPE_FORMAT_ASTC_8x6_SRGB:   img_format = 167; break;
+      case PIPE_FORMAT_ASTC_10x5_SRGB:  img_format = 169; break;
+      case PIPE_FORMAT_ASTC_10x6_SRGB:  img_format = 170; break;
+      case PIPE_FORMAT_ASTC_10x8_SRGB:  img_format = 171; break;
+      case PIPE_FORMAT_ASTC_10x10_SRGB: img_format = 172; break;
+      case PIPE_FORMAT_ASTC_12x10_SRGB: img_format = 173; break;
+      case PIPE_FORMAT_ASTC_12x12_SRGB: img_format = 174; break;
+      default: break;
+      }
+   }
    const struct ac_surf_nbc_view *nbc_view = state->gfx10.nbc_view;
    uint32_t num_samples;
 
