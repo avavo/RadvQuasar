@@ -3289,6 +3289,7 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
    /* Native BC4 probes failed; retain the validated upload decoder. */
    pdev->xclipse_native_bc4 = false;
    pdev->xclipse_wrapper_bc_features = radv_xclipse_wrapper_bc_features(pdev);
+   pdev->xclipse_pops = quasar_cached_integer("RADV_XCLIPSE_POPS", "debug.radv_xclipse_pops", 10, 0) != 0;
    pdev->xclipse_pvrtc1 = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
                           !radv_transfer_queue_enabled(pdev) && debug_get_bool_option("RADV_XCLIPSE_PVRTC1", true);
 

@@ -2725,6 +2725,16 @@ int main(int argc, char **argv)
         sc = &dbg;
     }
     if (!sc) { printf("FAIL unknown scene %s\n", scene_name); return 2; }
+    /* QUASAR_UNIFIED_LAYOUTS=1: enable VK_KHR_unified_image_layouts like vkd3d-proton does, so every
+     * scene runs through the driver's layout-agnostic image path. */
+    static VkPhysicalDeviceUnifiedImageLayoutsFeaturesKHR unified = {
+        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_UNIFIED_IMAGE_LAYOUTS_FEATURES_KHR, .unifiedImageLayouts = VK_TRUE};
+    static const char *const unified_ext[] = {"VK_KHR_unified_image_layouts"};
+    if (getenv("QUASAR_UNIFIED_LAYOUTS") && !probe_device_features && !probe_device_extension_count) {
+        probe_device_extensions = unified_ext;
+        probe_device_extension_count = 1;
+        probe_device_features = &unified;
+    }
     init_vulkan(argv[1]);
     const int r = sc->fn(sc->arg);
     printf("SCENE %s status=%s skipped_parts=%d\n", scene_name, r == 3 ? "SKIP" : r ? "FAIL" : "DONE",
