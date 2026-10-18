@@ -1,0 +1,157 @@
+RE4 REMAKE — CONFIGURAÇÃO DO PERFIL QUASAR EM TESTE
+18/10/2026
+
+Este perfil evita misturar versões e reduz as buscas lentas de arquivos no
+armazenamento compartilhado. Ainda houve encerramento por falta de memória
+no aparelho de teste. Portanto, esta configuração não garante estabilidade
+nem resolve, sozinha, todos os casos de tela preta.
+
+1. ONDE COLOCAR O JOGO
+
+Para uma instalação simples, copie a pasta COMPLETA do jogo para uma pasta
+nova dentro do disco C: do próprio container do Winlator. Exemplo:
+
+C:\Games\RE4\re4.exe
+
+Copie também os arquivos .pak, patches, DLLs, pasta dlc e demais arquivos.
+Não copie somente o re4.exe. Reserve espaço para a pasta inteira.
+
+Essa orientação usa arquivos reais no armazenamento privado do Winlator.
+Não é necessário dividir o jogo entre discos nem criar links manualmente.
+Use uma pasta nova para não misturar a cópia com um espelho já existente.
+Não é preciso apagar a pasta original para fazer o teste.
+
+O caminho C: é recomendado para evitar as buscas de arquivos pelo FUSE do
+Android. Ele não comprime texturas nem reduz, por si só, o consumo de RAM.
+
+2. ATALHO E COMPONENTES
+
+Crie um atalho do re4.exe que está nessa pasta do C: e EDITE ESSE ATALHO.
+As opções do atalho podem substituir as do container. Abrir diretamente
+pelo gerenciador de arquivos pode usar configurações diferentes.
+
+Perfil de referência desta rodada:
+
+- Driver: Quasar v0.4.5 R4 REEngine.
+- Driver gráfico do Winlator: Wrapper.
+- Wine: 10 ARM64EC.
+- Emulador: FEX, versão 2610-0, preset INTERMEDIATE.
+- DX Wrapper: DXVK + VKD3D.
+- DXVK: 3.1.1-1-gplasync-arm64ec-0.
+- VKD3D: 3.0.1-arm64ec-0.
+- Feature Level: 12_1.
+- Resolução do container: 1280 x 720.
+- Present mode: Mailbox.
+- Disable Present Wait: ativado, valor 1.
+- BCN emulation do Wrapper: None. O Quasar faz a emulação necessária.
+- Resource type: Auto.
+- Limite de memória do Wrapper: Auto/0, como no perfil testado.
+
+Confira a versão da VKD3D no próprio atalho. Nesta investigação, um atalho
+novo herdou a 2.8 do container enquanto o atalho ajustado usava a 3.0.1
+ARM64EC. Isso invalidava a comparação entre as duas aberturas.
+
+O aparelho de teste também usa um Wrapper corrigido para subgrupos e ADPF.
+O ZIP do driver REEngine não instala esse Wrapper. A alteração experimental
+do Wine que elimina uma consulta à própria thread está em validação; ela
+não é um componente público obrigatório deste guia.
+
+3. VARIÁVEIS DO PERFIL
+
+Adicione estas variáveis na configuração do atalho do RE4. As opções FEX
+também podem ser definidas pelo preset; mantenha os mesmos valores efetivos.
+
+MESA_SHADER_CACHE_DISABLE=false
+MESA_SHADER_CACHE_MAX_SIZE=2G
+FEX_DISKCACHE=1
+FEX_TSOENABLED=1
+FEX_HALFBARRIERTSOENABLED=1
+FEX_VECTORTSOENABLED=0
+FEX_MEMCPYSETTSOENABLED=0
+FEX_MULTIBLOCK=1
+FEX_X87REDUCEDPRECISION=1
+QUASAR_PARTIAL_UNROLL=8
+QUASAR_REENGINE_FUSE_FIX=1
+WRAPPER_MAX_IMAGE_COUNT=0
+RADV_XCLIPSE_MEMORY_TRACE=0
+WRAPPER_GPU_TRACE_SUBMITS=0
+VKD3D_DEBUG=none
+VKD3D_SHADER_DEBUG=none
+DXVK_LOG_LEVEL=error
+WINEDEBUG=-all
+
+Deixe REMOVIDAS, sem forçar valor:
+
+VKD3D_SHADER_MODEL
+VKD3D_CONFIG
+WRAPPER_FRAME_TRACE_FILE
+
+Não force VKD3D_SHADER_MODEL=6_6 neste perfil. Não mantenha opções de testes
+anteriores em VKD3D_CONFIG.
+
+Remova VKD3D_SHADER_MODEL também das variáveis do CONTAINER. Apagar somente
+do atalho não basta: o Winlator combina as variáveis dos dois e pode herdar
+o 6_6 do container. Deixe a seleção do Shader Model automática. O Feature
+Level 12_1 é uma opção diferente e pode permanecer.
+
+O usuário relatou que a abertura voltou após retirar o shader level.
+A conferência pelo ADB confirmou VKD3D_SHADER_MODEL ausente no container,
+nos dois atalhos e no ambiente do re4.exe em execução. Isso registra o
+ajuste desta abertura; não encerra a investigação dos outros travamentos.
+
+O controle Disable Present Wait do Wrapper deve produzir o valor efetivo:
+
+WRAPPER_DISABLE_PRESENT_WAIT=1
+
+O Feature Level selecionado deve produzir o valor efetivo:
+
+VKD3D_FEATURE_LEVEL=12_1
+
+Prefira ajustar esses dois valores pelos controles do atalho, pois o
+Winlator pode gerar e substituir essas variáveis ao abrir o jogo.
+
+Opcional: para definir um local explícito do cache VKD3D, crie primeiro a
+pasta C:\QuasarCache\RE4-v301 e use:
+
+VKD3D_SHADER_CACHE_PATH=C:\QuasarCache\RE4-v301
+
+Quem já tem um cache funcional deve preservar a pasta e o caminho existentes.
+Trocar para uma pasta vazia pode exigir recompilação. O nome "unroll0" no
+cache usado no aparelho de teste é somente um nome de pasta; o valor atual
+de QUASAR_PARTIAL_UNROLL é 8.
+
+Opcional, para o HUD do DXVK:
+
+DXVK_HUD=devinfo,fps,frametimes,gpuload,version,api
+
+O contador próprio do Winlator pode ser usado no RE4. Nenhum desses
+contadores transforma FPS de uma tela preta em benchmark do jogo.
+
+MESA_SHADER_CACHE_MAX_SIZE limita cache EM DISCO. Não reserva RAM.
+As variáveis de diagnóstico acima desligadas evitam a coleta pesada durante
+o uso normal. Não é necessário copiar variáveis ZINK, TU_DEBUG ou
+mesa_glthread dos testes para configurar este jogo em D3D12.
+
+4. GRÁFICOS DO JOGO
+
+Comece com 1280 x 720, ray tracing desligado, texturas no menor nível,
+sombras baixas, sombras de contato desligadas e cabelo por fios desligado.
+O perfil atual usa FSR 2 no modo Ultra Performance. Avalie a imagem e o
+desempenho antes de aumentar a qualidade.
+
+O cache de sombras estava LIGADO no perfil capturado. Ainda não foi medido
+um A/B que permita recomendar desligá-lo como correção do encerramento.
+
+5. O QUE AINDA PRECISA SER RESOLVIDO
+
+O Android registrou LOW_MEMORY no encerramento de 18/10 às 16:59:03.
+Em outra execução, as alocações GPU passaram de aproximadamente 2,67 para
+5,66 GiB durante a janela capturada, enquanto o processo chegou a cerca de
+2,4 GiB em swap. A sessão terminou em seguida. Esses valores não devem ser
+somados diretamente para estimar RAM física.
+
+Mover a pasta completa para C: simplifica a instalação e evita o gargalo
+de buscas pelo armazenamento compartilhado. A configuração correta do
+atalho evita abrir com outra VKD3D. O pico de memória e a tela preta
+intermitente continuam sendo investigados; este perfil ainda não deve ser
+anunciado como uma correção definitiva.

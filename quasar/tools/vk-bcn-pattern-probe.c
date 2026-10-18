@@ -539,7 +539,8 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
     finish(target.cb);
     Buf readback = buf_new(pixel_bytes + 512, 0);
     read_image(&target.rt, &readback, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
-    unsigned wrong = 0, exact_diff = 0, max_delta = 0, guards = 0, first = 0;
+    unsigned wrong = 0, exact_diff = 0, max_delta = 0, guards = 0, first = 0, channel_max[4] = {0};
+    double channel_sum[4] = {0};
     unsigned native_tolerance = pattern_base(format) == VK_FORMAT_BC1_RGBA_UNORM_BLOCK ||
         pattern_base(format) == VK_FORMAT_BC2_UNORM_BLOCK || pattern_base(format) == VK_FORMAT_BC3_UNORM_BLOCK ? 2 : 1;
     const char *reference_dir = getenv("BCN_REFERENCE_DIR");
@@ -634,6 +635,8 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
             }
             int delta = abs((int)readback.map[256 + p * 4 + ch] - expected[p * 4 + ch]);
             max_delta = delta > (int)max_delta ? (unsigned)delta : max_delta;
+            channel_max[ch] = delta > (int)channel_max[ch] ? (unsigned)delta : channel_max[ch];
+            channel_sum[ch] += delta;
             bad |= delta > (int)native_tolerance;
             difference |= delta != 0;
         }
@@ -663,6 +666,11 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
            wrong || guards ? "FAIL" : "PASS", name, variant, w, h, wrong, exact_diff, max_delta,
            floating ? 0 : native_tolerance, guards, first, first_expected, first_actual, hdr_above_one, hdr_negative,
            max_float_delta, stock_oracle ? "stock" : "cpu");
+    if (!floating)
+        printf("bcn_channels=%s variant=%s max=%u,%u,%u,%u mean=%.4f,%.4f,%.4f,%.4f\n", name, variant,
+               channel_max[0], channel_max[1], channel_max[2], channel_max[3],
+               channel_sum[0] / ((double)w * h), channel_sum[1] / ((double)w * h),
+               channel_sum[2] / ((double)w * h), channel_sum[3] / ((double)w * h));
     if (dump_tiled) {
         if (!cuphead_size || format != VK_FORMAT_BC3_UNORM_BLOCK || !output_dir) exit(2);
         VkMemoryRequirements req;

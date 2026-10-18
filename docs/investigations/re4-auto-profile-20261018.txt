@@ -1,0 +1,25 @@
+Quasar 0.4.5 R4 RE4 Auto — 18/10/2026
+
+Instale Quasar-v0.4.5-R4-RE4-Auto.zip pelo gerenciador de drivers e selecione-o no atalho RE4. Reinicie o jogo para carregar o novo driver.
+
+O novo perfil reconhece o nome completo re4.exe, sem distinguir maiúsculas de minúsculas, no início de vkCreateInstance. Aplica MESA_SHADER_CACHE_MAX_SIZE=2G somente se não houver valor manual, incluindo o nome antigo MESA_GLSL_CACHE_MAX_SIZE. Outros executáveis mantêm seu limite anterior. O valor de 2 GiB é o limite do cache em disco; não reserva 2 GiB de RAM.
+
+QUASAR_PARTIAL_UNROLL=8 já é o padrão do Xclipse 940 nesta base. QUASAR_REENGINE_FUSE_FIX=1 também já é padrão. A correção FUSE continua condicionada ao arquivo re_chunk_000.pak junto ao executável e a uma pasta em armazenamento FUSE. Não há alteração de compilador, codecs BCN ou controles térmicos nesta atualização. A identidade do cache de pipelines foi preservada.
+
+Das 16 variáveis enviadas, 15 podem sair do campo manual do atalho, usando este driver e o preset FEX:
+- 7 opções FEX passam ao preset: DISKCACHE=1, TSOENABLED=1, HALFBARRIERTSOENABLED=1, VECTORTSOENABLED=0, MEMCPYSETTSOENABLED=0, MULTIBLOCK=1, X87REDUCEDPRECISION=1 (todas com prefixo FEX_).
+- WRAPPER_MAX_IMAGE_COUNT=0 e MESA_SHADER_CACHE_DISABLE=false já correspondem aos padrões.
+- ZINK_DESCRIPTORS=lazy e mesa_glthread=true não participam do caminho D3D12/VKD3D Vulkan do RE4.
+- WINEESYNC=1 é o padrão do launcher Winlator cmod usado como referência nesta investigação. Em outro fork, confirme esse padrão ou mantenha WINEESYNC=1 explicitamente.
+- As duas opções QUASAR acima já são padrão.
+- MESA_SHADER_CACHE_MAX_SIZE=2G passa ao perfil automático do driver.
+
+Para preservar o local do cache VKD3D já preparado, mantenha no Winlator:
+VKD3D_SHADER_CACHE_PATH=D:\quasar-re4-cache-v301-unroll0
+
+Essa variável é lida pela VKD3D no ambiente Windows do Wine. Não é aplicada pelo driver nativo. Sem ela, a VKD3D usa o diretório de trabalho, o que pode iniciar outro cache. O sufixo unroll0 do nome da pasta é apenas um nome histórico e não configura o compilador. Não apague nem renomeie o cache existente para instalar o novo ZIP.
+
+Preset: fexcore_RE4-Quasar.wbp. Formato obtido pela exportação nativa do Winlator: ID, Name e EnvVars. Importe no gerenciador de presets FEX e selecione RE4 Quasar no atalho. Para que o preset controle as opções, remova as entradas FEX duplicadas do atalho/container; não altere suas outras opções de inicialização. O perfil não inclui variáveis de logs. Não defina VKD3D_SHADER_MODEL: o usuário resolveu a falha recente removendo esse override do container e do atalho.
+
+Fonte do comportamento de cache VKD3D 3.0.1:
+https://github.com/HansKristian-Work/vkd3d-proton/blob/v3.0.1/libs/vkd3d/cache.c#L2930

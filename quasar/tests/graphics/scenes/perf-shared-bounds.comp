@@ -23,7 +23,7 @@ void main()
     if (lane < 16u) totals[lane] = 0u;
     if (MODE == 4u) {
         nestedData[lane & 3u][lane >> 2u] = seeded(lane, group);
-    } else if (MODE == 1u || MODE == 2u) {
+    } else if (MODE == 1u || MODE == 2u || MODE >= 5u) {
         for (uint i = lane; i < 1024u; i += size)
             sharedData[i] = seeded(i, group);
     } else {
@@ -33,7 +33,14 @@ void main()
     atomicAdd(totals[lane & 15u], lane + 1u);
     barrier();
     uvec4 value;
-    if (MODE == 0u) {
+    if (MODE >= 5u) {
+        value = seeded(lane, group);
+        uint limit = MODE == 5u ? 64u : MODE == 6u ? 128u :
+                     MODE == 7u ? 256u : MODE == 8u ? 257u : params.salt & 255u;
+        uint step = MODE == 7u ? 2u : 1u;
+        for (uint i = 0u; i < limit; i += step)
+            value = (value * uvec4(33u, 17u, 7u, 129u)) ^ sharedData[(i * 17u + lane) & 1023u];
+    } else if (MODE == 0u) {
         value = sharedData[(lane + 1u) % size];
     } else if (MODE == 1u) {
         value = sharedData[(lane ^ params.salt) & 1023u];

@@ -1,12 +1,14 @@
 # Investigations
 
-Current: [memory pressure, command buffers and upload throughput](memory-throughput-20261016.md),
-with the [BC1 and RE2 material review](bc1-material-review-20261016.md).
-The [platform integration review](port-contract-regression-20261016.md) and
-[independent BCn regression](independent-bcn-regression-20261016.md) preserve
-the preceding release evidence. See [current status](../../status/STATUS.md)
-for the active package and its limits. Older investigations below retain the
-assumptions and negative results recorded on their respective dates.
+Current: [Quasar 0.4.5 / BCN R4 / RE4 checkpoint, 18 October](quasar-045-re4-checkpoint-20261018.md).
+The [BC4–BC7 R4 round is completed](bcn-r4-20261017.md), with its selected
+representations, 118-process validation and precision/performance limits.
+[RE4 startup](re4-startup-performance-20261018.md),
+[reduced configuration](re4-auto-profile-20261018.txt),
+[Wine self-context experiment](wine-ntcontinue-server-calls-20261018.md) and
+[XVKD3D/GoW analysis](xvkd3d-gowr-memory-20261017.md) record separate scopes.
+See [current status](../../status/STATUS.md) for the active package.
+Older investigations below retain the assumptions and negative results of their dates.
 
 Investigações são separadas por objetivo e mantêm hipóteses, A/B, resultados
 e limites junto dos links para evidência. Código/patches continuam no módulo;

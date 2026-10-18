@@ -2,8 +2,8 @@
  * SPI_PS_IN_CONTROL... FRONT_FACE_ALL_BITS=1 like the Samsung driver, while ACO reads the face VGPR
  * as a float +-1.0 (fsign optimisation). Hair/beard cards are double-sided.
  *   vk-frontface-probe <icd.so|system> <spv_dir>
- * Cell 0: front-facing triangle, expected (255,255,255). Cell 1: same triangle back-facing, expected
- * (0,255,255). */
+ * Cell 0 is back-facing after the Vulkan Y flip, expected (0,255,255).
+ * Cell 1 is front-facing, expected (255,255,255). */
 #define main quasar_scenes_main
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wmissing-field-initializers"
@@ -40,9 +40,9 @@ int main(int argc, char **argv)
     unsigned bad = 0;
     for (uint32_t i = 0; i < 2; i++) {
         const uint8_t *p = (const uint8_t *)rb.map + ((size_t)(c / 2) * w + i * c + c / 2) * 4;
-        const bool ok = p[0] == (i ? 0 : 255) && p[1] == 255 && p[2] == 255;
+        const bool ok = p[0] == (i ? 255 : 0) && p[1] == 255 && p[2] == 255;
         bad += !ok;
-        printf("FRONTFACECASE face=%s result=%s rgba=(%u,%u,%u,%u)\n", i ? "back" : "front", ok ? "PASS" : "FAIL",
+        printf("FRONTFACECASE face=%s result=%s rgba=(%u,%u,%u,%u)\n", i ? "front" : "back", ok ? "PASS" : "FAIL",
                p[0], p[1], p[2], p[3]);
     }
     printf("frontface_probe=%s\n", bad ? "FAIL" : "PASS");

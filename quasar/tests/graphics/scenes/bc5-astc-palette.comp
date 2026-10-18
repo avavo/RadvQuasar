@@ -1,0 +1,16 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "quasar_astc_bc5.h"
+layout(local_size_x=8,local_size_y=8) in;
+layout(set=0,binding=0,std430) readonly buffer Input {uint source[];};
+layout(set=0,binding=1,std430) writeonly buffer Output {uint output_words[];};
+layout(push_constant) uniform Params {uint width;uint height;uint pitch;uint block_pitch;} p;
+void main()
+{
+    uvec2 block=gl_GlobalInvocationID.xy;
+    if (block.x>=p.block_pitch||block.y>=(p.height+3u)/4u) return;
+    uint index=(block.y*p.block_pitch+block.x)*4u;
+    uint words[4]=uint[4](source[index],source[index+1u],source[index+2u],source[index+3u]);
+    AstcBlock encoded=quasar_astc_bc5_palette(words,min(4u,p.width-block.x*4u),min(4u,p.height-block.y*4u));
+    for (uint i=0u;i<4u;i++) output_words[index+i]=encoded.word[i];
+}

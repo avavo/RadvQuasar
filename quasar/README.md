@@ -1,8 +1,9 @@
 # Quasar — módulo ativo
 
-O perfil entregue é [Quasar 4 Paridade](radv-integration/magellan-quasar4-parity/README.md),
-baseado na adaptação MAGELLAN 940 e na série Quasar 4. Graphics e compute geral
-usam RADV/NIR/ACO; o backend próprio NIR → XIR → Quasar permanece restrito e opt-in.
+O perfil entregue mais recente é [0.4.5 R4 RE4 Auto](../packages/quasar940-adrenotools/quasar4-r4-re4-auto-20261018/README.md),
+com base no [BC4–BC7 R4 concluído](../docs/investigations/bcn-r4-20261017.md).
+Graphics e compute geral usam RADV/NIR/ACO; o backend próprio NIR → XIR → Quasar
+permanece restrito e opt-in. [Estado, configuração e limites atuais](../status/STATUS.md).
 
 GPU integrada, quatro filas e proteção pelo heap DMA seguro Samsung foram
 validados no SM-S926B. Todos os 16 BCn são exportados; BC4–BC7 por computação.

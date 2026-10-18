@@ -1,0 +1,25 @@
+From: avavo <marikosanogo@gmail.com>
+Subject: [PATCH] ntdll: Skip the server round trip for GetCurrentThread() in NtGetContextThread on ARM64.
+
+Base: bylaws/wine arm64ec-10 (e7033e7d). Not compiled, not device-tested.
+See docs/investigations/wine-ntcontinue-server-calls-20261018.md.
+---
+--- a/dlls/ntdll/unix/signal_arm64.c	2026-10-18 14:54:54.701205100 -0300
++++ b/dlls/ntdll/unix/signal_arm64.c	2026-10-18 14:54:54.783748000 -0300
+@@ -475,8 +475,14 @@
+     NTSTATUS ret;
+     BOOL self;
+ 
+-    NtQueryInformationThread( handle, ThreadBasicInformation, &info, sizeof(info), NULL );
+-    self = HandleToULong( info.ClientId.UniqueThread ) == GetCurrentThreadId();
++    /* The pseudo-handle always names the calling thread: don't ask the server. NtContinue
++     * reaches this for every exception returning to x64 code on ARM64EC. */
++    if (handle == GetCurrentThread()) self = TRUE;
++    else
++    {
++        NtQueryInformationThread( handle, ThreadBasicInformation, &info, sizeof(info), NULL );
++        self = HandleToULong( info.ClientId.UniqueThread ) == GetCurrentThreadId();
++    }
+ 
+     if (!self)
+     {

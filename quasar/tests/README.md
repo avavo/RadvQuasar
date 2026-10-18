@@ -1,5 +1,10 @@
 # Testes ativos e auditorias
 
+Atual: [0.4.5 R4 RE4 Auto e fechamento BCN](../../docs/investigations/quasar-045-re4-checkpoint-20261018.md).
+Os 118 processos R4 e os 12 controles da atualização automática pertencem
+a bibliotecas distintas. [Resultados públicos](../../reports/validation-20261018/README.md).
+As entradas abaixo preservam testes e contratos históricos.
+
 Entrega atual: [Paridade](../radv-integration/magellan-quasar4-parity/README.md), com [resultados por hash](../../data/devices/SM-S926B/2026-10-14-parity-final/README.md). A bateria nativa anterior de 232 pares e os oito pares finais têm hashes distintos. Dois controles de min/max são SKIP, não PASS.
 
 Perfil histórico: [perf-restored](../../packages/quasar940-adrenotools/perf-restored/README.md).

@@ -1,0 +1,9 @@
+{
+  "zip_sha256": "542eb02f7e6eb1bc4a76a33bef8968dc53e1185e32a43ba75a55520fd0e546e1",
+  "driver_sha256": "be87bc68b1d47a0bf3510021d57161fdb3bd458b247392f4d54701bb861f9529",
+  "bytes": 4538006,
+  "source_profile_sha256": "0d1a4d3d34be2a2d06ccbe384b0c40d109ab2364c18851eeb056b1f07d2f9a4b",
+  "parent_driver_sha256": "0e1fc1ae4ba8a2ba40117f0517c53b6e2383f87c873e25b82529ea8598f8869f",
+  "pipeline_cache_uuid": "082f798adbd1f28276ad9acccb6fe7a9",
+  "validation": "PASS"
+}

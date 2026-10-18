@@ -307,7 +307,7 @@ radv_is_copy_image_indirect_format_supported(const struct radv_physical_device *
 VkFormat
 radv_bc_emulation_format(VkFormat format)
 {
-   const unsigned mode = quasar_cached_integer("QUASAR_BCN_COMPRESSED", "debug.quasar_bcn_compressed", 10, 0);
+   const unsigned mode = quasar_cached_integer("QUASAR_BCN_COMPRESSED", "debug.quasar_bcn_compressed", 10, 1);
    const bool exact_signed = mode == 2 &&
       quasar_cached_integer("RADV_XCLIPSE_BCSNORM_EXACT", "debug.radv_xclipse_bcsnorm_exact", 10, 0);
    const bool exact_srgb = mode == 2 && format == VK_FORMAT_BC7_SRGB_BLOCK &&
@@ -321,7 +321,14 @@ radv_bc_emulation_format(VkFormat format)
 VkFormat
 radv_bc_target_format(const struct radv_physical_device *pdev, VkFormat format, VkImageType type)
 {
-   return radv_bc_emulation_format(format);
+   const VkFormat storage = radv_bc_emulation_format(format);
+   if (pdev->xclipse_bc_astc && format == VK_FORMAT_BC5_UNORM_BLOCK && storage == VK_FORMAT_R8G8_UNORM &&
+       type == VK_IMAGE_TYPE_2D && radv_xclipse_is_native_astc(pdev, VK_FORMAT_ASTC_4x4_UNORM_BLOCK))
+      return VK_FORMAT_ASTC_4x4_UNORM_BLOCK;
+   if (pdev->xclipse_bc6h_rgb9e5 && format == VK_FORMAT_BC6H_UFLOAT_BLOCK &&
+       storage == VK_FORMAT_R16G16B16A16_SFLOAT)
+      return VK_FORMAT_E5B9G9R9_UFLOAT_PACK32;
+   return storage;
 }
 
 bool

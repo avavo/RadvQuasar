@@ -1,8 +1,8 @@
 # Documentação Quasar
 
-**Estado vigente: [Quasar v0.2.7 Paridade](current-status.md), 14/10/2026.**
-GPU integrada, quatro filas, proteção Samsung e 13 extensões adicionais;
-BC1–BC7 exportados. [Registro e limites](history/quasar4-parity-20261014.md).
+**Estado vigente: [Quasar 0.4.5 R4 RE4 Auto](../status/STATUS.md), 18/10/2026.**
+[Fechamento completo](investigations/quasar-045-re4-checkpoint-20261018.md):
+BC4–BC7 concluído, RE4/Winlator, configuração reduzida e evidências revisadas.
 Entradas datadas abaixo preservam o histórico de versões anteriores.
 
 Este diretório concentra informação vigente e índices. Relatos antigos ficam

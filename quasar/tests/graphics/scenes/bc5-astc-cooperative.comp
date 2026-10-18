@@ -1,0 +1,79 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "quasar_bc_decode.h"
+#include "quasar_astc_experiment.h"
+layout(local_size_x=64) in;
+layout(set=0,binding=0,std430) readonly buffer Input {uint source[];};
+layout(set=0,binding=1,std430) writeonly buffer Output {uint output_words[];};
+layout(push_constant) uniform Params {uint width;uint height;uint pitch;uint block_pitch;} p;
+shared uint fitted_endpoints[256];
+shared uint fitted_weights[2048];
+shared uint scores[128];
+shared uint spans[64];
+
+void main()
+{
+    uint slot=gl_LocalInvocationIndex/2u,c=gl_LocalInvocationIndex%2u;
+    uint block=gl_WorkGroupID.x*32u+slot,total=p.block_pitch*((p.height+3u)/4u);
+    uint words[4];for (uint i=0u;i<4u;i++) words[i]=block<total?source[4u*block+i]:0u;
+    uint pixels[16],lo=255u,hi=0u,bx=block%p.block_pitch,by=block/p.block_pitch;
+    for (uint i=0u;i<16u;i++) {
+        uint x=block<total?min(i%4u,min(4u,p.width-bx*4u)-1u):0u;
+        uint y=block<total?min(i/4u,min(4u,p.height-by*4u)-1u):0u;
+        uint selector=quasar_bc_field(words,int(c*64u+16u+3u*(4u*y+x)),3);
+        uint a=words[2u*c]&255u,b=(words[2u*c]>>8u)&255u;
+        uint value=selector==0u?a*35u:selector==1u?b*35u:
+            a>b?(a*(8u-selector)+b*(selector-1u))*5u:
+            selector<6u?(a*(6u-selector)+b*(selector-1u))*7u:selector==6u?0u:8925u;
+        pixels[i]=(value+17u)/35u;lo=min(lo,pixels[i]);hi=max(hi,pixels[i]);
+    }
+    spans[2u*slot+c]=hi-lo;
+    for (uint kind=0u;kind<2u;kind++) {
+        uint left=lo,right=hi,best=0xffffffffu,scale=kind==0u?4u:5u;
+        for (uint pass=0u;pass<3u;pass++) {
+            uint a=kind==0u?left:quasar_astc_endpoint6(left),b=kind==0u?right:quasar_astc_endpoint6(right);
+            uint error=0u,maximum=0u,chosen[16];
+            int aa=0,ab=0,cc=0,d=0,e=0;
+            for (uint i=0u;i<16u;i++) {
+                uint minimum=0xffffffffu,best_q=0u;
+                for (uint q=0u;q<=scale;q++) {
+                    uint weight=kind==0u?q*16u:quasar_astc_weight6(q);
+                    int delta=int((a*(64u-weight)+b*weight+32u)>>6u)-int(pixels[i]);
+                    uint squared=uint(delta*delta);
+                    if (squared<minimum) {minimum=squared;best_q=q;}
+                }
+                chosen[i]=best_q;error+=minimum;maximum=max(maximum,minimum);
+                int q=int(best_q),u=int(scale)-q,v=int(pixels[i]);
+                aa+=u*u;ab+=u*q;cc+=q*q;d+=v*u;e+=v*q;
+            }
+            uint score=error+16u*maximum;
+            if (score<best) {
+                best=score;fitted_endpoints[8u*slot+4u*kind+2u*c]=left;fitted_endpoints[8u*slot+4u*kind+2u*c+1u]=right;
+                for (uint i=0u;i<16u;i++) fitted_weights[64u*slot+32u*kind+2u*i+c]=chosen[i];
+            }
+            int det=aa*cc-ab*ab;
+            if (det>0) {
+                left=uint(clamp((int(scale)*(d*cc-e*ab)+det/2)/det,0,255));
+                right=uint(clamp((int(scale)*(e*aa-d*ab)+det/2)/det,0,255));
+            }
+        }
+        scores[4u*slot+2u*kind+c]=best;
+    }
+    barrier();
+    if (c!=0u||block>=total) return;
+    AstcBlock encoded;
+    if (spans[2u*slot]<=32u&&spans[2u*slot+1u]<=32u) {
+        int decoded[64];quasar_bc_decode(words,2,decoded);uint rgba[64];
+        for (uint i=0u;i<64u;i++) {
+            uint pixel=i/4u,x=min(pixel%4u,min(4u,p.width-bx*4u)-1u),y=min(pixel/4u,min(4u,p.height-by*4u)-1u);
+            rgba[i]=uint((decoded[(4u*y+x)*4u+i%4u]+17)/35);
+        }
+        encoded=astc_encode_rg(rgba);
+    } else {
+        uint kind=scores[4u*slot+2u]+scores[4u*slot+3u]<scores[4u*slot]+scores[4u*slot+1u]?1u:0u;
+        uint ep[8],weights[32];for (uint i=0u;i<8u;i++) ep[i]=i<4u?fitted_endpoints[8u*slot+4u*kind+i]:0u;
+        for (uint i=0u;i<32u;i++) weights[i]=fitted_weights[64u*slot+32u*kind+i];
+        encoded=kind==0u?astc_pack_rg5(ep,weights):quasar_astc_pack_rg6(ep,weights);
+    }
+    for (uint i=0u;i<4u;i++) output_words[block*4u+i]=encoded.word[i];
+}

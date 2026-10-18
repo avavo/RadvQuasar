@@ -29,6 +29,7 @@
 #include "util/u_debug.h"
 #include "vk_instance.h"
 #include "vk_log.h"
+#include "vk_xclipse_reengine.h"
 
 static const struct debug_control_bitset radv_debug_options[] = {
 #define OPT1(name, bit)                                                                                              \
@@ -254,6 +255,8 @@ radv_CreateInstance(const VkInstanceCreateInfo *pCreateInfo, const VkAllocationC
 {
    struct radv_instance *instance;
    VkResult result;
+
+   vk_xclipse_reengine_app_defaults();
 
    if (!pAllocator)
       pAllocator = vk_default_allocator();

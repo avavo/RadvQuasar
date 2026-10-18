@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar-v0.4.5-BCN-R4-Experimental",
+  "description": "Experimental Xclipse 940 build on top of BCN R3. Defaults: BC4 UNORM in a BC3 carrier (debug.quasar_bcn_compressed=0 restores R8); BC5 UNORM 2D in a native ASTC 4x4 carrier, lossy (debug.quasar_bc5_astc=0 restores RG8), with a build-time optimized encoder for a cheaper first upload; BC6H in RGBA16F with a build-time optimized decoder, byte-identical; BC7 unchanged from R3. Optional BC6H UFLOAT RGB9E5 storage with debug.quasar_bc6h_rgb9e5=1 (lossy, off by default). The four-lane BC6H/BC7 decoders were measured slower in the driver and are not used. BC6H RG16F+R16F split is not integrated. Focused device controls only; games, CTS and the full regression matrix were not run.\n\nPVRTC1 decoder/reference attribution:\nThe MIT License (MIT)\nCopyright (c) Imagination Technologies Ltd.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n\n\n",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.4.5-BCN-R4-Experimental-20261017",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel; Quasar 0.4.5 BCN R4 experimental",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

@@ -112,3 +112,19 @@ vendor/SM-S926B-opensource/SM-S926B_16_Opensource/Kernel/kernel/include/soc/arc/
 /packages/quasar940-adrenotools/quasar4-*/package.json
 /packages/quasar940-adrenotools/quasar4-*/elf-dynamic.txt
 /packages/quasar940-adrenotools/quasar4-*/cleanup-validation.json
+
+# Raw October 17-18 experiments remain local; reviewed derivatives live in reports/.
+/artifacts/bcn-followup-20261017/
+/artifacts/bcn-options-20261017/
+/artifacts/bcn-r4-20261017/
+/artifacts/bcn-r4-20261017-controls01.out
+/artifacts/bcn-round2-20261017/
+/artifacts/bcn-round3-20261017/
+/artifacts/bcn-storage-prototypes-20261017/
+/artifacts/re4-auto-profile-20261018/
+/artifacts/re4-startup-20261018/
+/artifacts/screenshots/
+/artifacts/wine-fuse-case-20261018/
+/artifacts/zelda-adb-20261016/
+/artifacts/zelda-adb-20261017/
+/data/devices/SM-S926B/2026-10-09-re2-dx12-39/attempt01-summary.json

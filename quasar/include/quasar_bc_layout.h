@@ -51,10 +51,15 @@ quasar_bc_layout_equal(const struct quasar_bc_layout *a, const struct quasar_bc_
 static inline VkComponentMapping
 quasar_bc_view_mapping(VkFormat source, VkFormat storage, VkComponentMapping app)
 {
-   if (source != VK_FORMAT_BC4_UNORM_BLOCK || storage != VK_FORMAT_BC3_UNORM_BLOCK)
+   /* BC4 lives in the BC3 alpha block; BC5 in the ASTC luminance/alpha endpoints. */
+   const bool bc4 = source == VK_FORMAT_BC4_UNORM_BLOCK && storage == VK_FORMAT_BC3_UNORM_BLOCK;
+   const bool bc5 = (source == VK_FORMAT_BC5_UNORM_BLOCK || source == VK_FORMAT_BC5_SNORM_BLOCK) &&
+                    storage == VK_FORMAT_ASTC_4x4_UNORM_BLOCK;
+   if (!bc4 && !bc5)
       return app;
    const VkComponentSwizzle selectors[] = {
-      VK_COMPONENT_SWIZZLE_A, VK_COMPONENT_SWIZZLE_ZERO,
+      bc4 ? VK_COMPONENT_SWIZZLE_A : VK_COMPONENT_SWIZZLE_R,
+      bc4 ? VK_COMPONENT_SWIZZLE_ZERO : VK_COMPONENT_SWIZZLE_A,
       VK_COMPONENT_SWIZZLE_ZERO, VK_COMPONENT_SWIZZLE_ONE,
    };
    VkComponentSwizzle channels[] = {app.r, app.g, app.b, app.a};

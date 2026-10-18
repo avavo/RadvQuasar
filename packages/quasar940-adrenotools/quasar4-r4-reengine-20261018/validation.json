@@ -1,0 +1,15 @@
+{
+  "status": "PARTIAL",
+  "driver_sha256": "0e1fc1ae4ba8a2ba40117f0517c53b6e2383f87c873e25b82529ea8598f8869f",
+  "device": "SM-S926B [DEVICE_SERIAL], Winlator vanilla, Wine 10 arm64ec, VKD3D 3.0.1, Wrapper 4a8d3f76",
+  "checked": "attempt34: driver loaded, logged 'created natives/STM/.ciopfs' 24 s after launch and the marker exists in the FUSE game folder",
+  "not_checked": "the Winlator session closed about 25 s after launch (same end state as attempt28 with the R4 driver); cause not identified; title/FPS with this build not measured",
+  "source_profile": "vendored-mesa-r4-reengine-20261018",
+  "_publication": {
+    "derivative": true,
+    "original_sha256": "350b0cfa95e10bcb8f85440b0596166aec2efd159c68f6ede6727f54a0e829f8",
+    "sanitization": [
+      "Device serial redacted; driver and ZIP identities unchanged"
+    ]
+  }
+}

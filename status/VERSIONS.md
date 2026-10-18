@@ -6,6 +6,9 @@ establish which library was selected in a launcher.
 
 | Version / family | Role | Record |
 | --- | --- | --- |
+| v0.4.5 R4 RE4 Auto | Delivered 18 October: automatic RE4 Mesa cache default, existing unroll/FUSE defaults, parent cache identity preserved; 12 focused native controls, game on this exact binary not tested. | [Package](../packages/quasar940-adrenotools/quasar4-r4-re4-auto-20261018/README.md) |
+| v0.4.5 BCN R3/R4 | BC4–BC7 rounds completed 17 October. R4: BC4/BC5 compressed carriers, optimized BC6H, exact BC7; 118 processes and documented lossy limits. | [R4 closure](../docs/investigations/bcn-r4-20261017.md) |
+| v0.4.5 | Delivered 17 October: merged VM/frontface fixes, POPS off, partial compute unroll 8, optional full native ASTC; focused controls, no complete v0.4.4 gate rerun. | [Package](../packages/quasar940-adrenotools/quasar4-v045-20261017/README.md) |
 | v0.4.4 | Delivered 16 October: memory reclamation/policy, BC4/BC5 uploads and expanded BC1 review; ABI v12. Native performance is case-dependent; games/8 GB remain open. | [Package](../packages/quasar940-adrenotools/quasar4-memory-throughput-20261016/README.md) |
 | v0.4.3 | Delivered 16 October: reviewed platform/BCn integration reimplemented, command-buffer lifetime repair and address32 validation; cache ABI v11. Shared bindings and port provenance remain. | [Package](../packages/quasar940-adrenotools/quasar4-platform-20261016/README.md) |
 | v0.4.2 | Delivered 16 October: local BCn controller/encoders, RGB/PVRTC fixes, expanded regression; cache ABI v10. | [Package](../packages/quasar940-adrenotools/quasar4-independent-bcn-20261016/README.md) |

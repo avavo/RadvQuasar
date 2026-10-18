@@ -1,6 +1,8 @@
 static void bcn_bench(VkFormat format, const char *name, bool draw)
 {
-    if (format != VK_FORMAT_BC4_UNORM_BLOCK && format != VK_FORMAT_BC5_UNORM_BLOCK && format != VK_FORMAT_BC7_UNORM_BLOCK) exit(2);
+    bool bc6 = format == VK_FORMAT_BC6H_UFLOAT_BLOCK || format == VK_FORMAT_BC6H_SFLOAT_BLOCK;
+    bool floating = pattern_signed(format) || bc6;
+    if (format != VK_FORMAT_BC4_UNORM_BLOCK && format != VK_FORMAT_BC5_UNORM_BLOCK && format != VK_FORMAT_BC7_UNORM_BLOCK && !floating) exit(2);
     PFN_vkCreateQueryPool create = (PFN_vkCreateQueryPool)vkGetDeviceProcAddr(dev, "vkCreateQueryPool");
     PFN_vkDestroyQueryPool destroy = (PFN_vkDestroyQueryPool)vkGetDeviceProcAddr(dev, "vkDestroyQueryPool");
     PFN_vkCmdResetQueryPool reset = (PFN_vkCmdResetQueryPool)vkGetDeviceProcAddr(dev, "vkCmdResetQueryPool");
@@ -18,7 +20,8 @@ static void bcn_bench(VkFormat format, const char *name, bool draw)
     const unsigned w = 512, h = 512, repeats = draw ? 256 : 64;
     unsigned bytes = block_size(format), cols = w / 4, rows = h / 4;
     Buf upload = buf_new((VkDeviceSize)cols * rows * bytes, 0);
-    uint8_t *expected = malloc((size_t)w * h * 4);
+    size_t pixel_bytes = (size_t)w * h * (floating ? 16 : 4);
+    uint8_t *expected = malloc(pixel_bytes);
     if (!expected) exit(1);
     const char *captured = getenv("BCN_BENCH_BLOCKS");
     if (captured) {
@@ -33,11 +36,13 @@ static void bcn_bench(VkFormat format, const char *name, bool draw)
     for (unsigned by = 0; by < rows; by++) for (unsigned bx = 0; bx < cols; bx++) {
         uint8_t *block = upload.map + ((size_t)by * cols + bx) * bytes;
         if (!captured) make_block(block, format, by * cols + bx);
-        uint8_t decoded[64];
-        decode_block(block, format, decoded);
+        union {float hdr[64];uint8_t bytes[256];} decoded;
+        if (bc6) decompress_rgb_float(4, 4, block, 16, decoded.hdr, 64, format == VK_FORMAT_BC6H_SFLOAT_BLOCK);
+        else if (floating) decode_signed_float(block, format, decoded.hdr);
+        else decode_block(block, format, decoded.bytes);
         for (unsigned y = 0; y < 4; y++) for (unsigned x = 0; x < 4; x++)
-            memcpy(expected + ((size_t)(by * 4 + y) * w + bx * 4 + x) * 4,
-                decoded + (y * 4 + x) * 4, 4);
+            memcpy(expected + ((size_t)(by * 4 + y) * w + bx * 4 + x) * (floating ? 16 : 4),
+                decoded.bytes + (y * 4 + x) * (floating ? 16 : 4), floating ? 16 : 4);
     }
     Img image = img_new(format, w, h, 1, 1, VK_SAMPLE_COUNT_1_BIT, U_TEX);
     struct timespec cold_begin, cold_recorded, cold_finished;
@@ -76,7 +81,7 @@ static void bcn_bench(VkFormat format, const char *name, bool draw)
     barrier(cb, &image, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     finish(cb);
     VkSampler sampler = smp_simple(VK_FILTER_NEAREST);
-    Target target = target_begin(VK_FORMAT_R8G8B8A8_UNORM, w, h);
+    Target target = target_begin(floating ? VK_FORMAT_R32G32B32A32_SFLOAT : VK_FORMAT_R8G8B8A8_UNORM, w, h);
     PipeDesc pd = pipe_defaults(target.rp, "fstri.vert", "tex.frag", 1);
     VkPipeline pipeline = pipe_new(&pd);
     vkCmdBindPipeline(target.cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
@@ -106,23 +111,28 @@ static void bcn_bench(VkFormat format, const char *name, bool draw)
     double gpu_ms = elapsed * (double)props.limits.timestampPeriod / 1000000.0;
     double record_ms = (b.tv_sec-a.tv_sec)*1000.0 + (b.tv_nsec-a.tv_nsec)/1000000.0;
     double submit_ms = (c.tv_sec-b.tv_sec)*1000.0 + (c.tv_nsec-b.tv_nsec)/1000000.0;
-    Buf readback = buf_new((VkDeviceSize)w * h * 4 + 512, 0);
+    Buf readback = buf_new(pixel_bytes + 512, 0);
     read_image(&target.rt, &readback, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
     unsigned wrong = 0, guards = 0;
     for (size_t p = 0; p < (size_t)w * h; p++) {
         bool bad = false;
-        for (unsigned ch = 0; ch < 4; ch++)
-            bad |= abs((int)readback.map[256+p*4+ch] - expected[p*4+ch]) > 1;
+        for (unsigned ch = 0; ch < 4; ch++) {
+            if (floating) {
+                float got = ((float *)(readback.map+256))[p*4+ch];
+                bad |= !isfinite(got) || fabsf(got - ((float *)expected)[p*4+ch]) > 0.0000002f;
+            } else bad |= abs((int)readback.map[256+p*4+ch] - expected[p*4+ch]) > 1;
+        }
         wrong += bad;
     }
-    for (unsigned i = 0; i < 256; i++) guards += readback.map[i] != 0xa5 || readback.map[256+(size_t)w*h*4+i] != 0xa5;
+    for (unsigned i = 0; i < 256; i++) guards += readback.map[i] != 0xa5 || readback.map[256+pixel_bytes+i] != 0xa5;
     const char *pixel_path = getenv("BCN_BENCH_PIXELS");
     if (pixel_path) {
         FILE *file = fopen(pixel_path, "wb");
-        if (!file || fwrite(readback.map + 256, 1, (size_t)w * h * 4, file) != (size_t)w * h * 4) exit(1);
+        if (!file || fwrite(readback.map + 256, 1, pixel_bytes, file) != pixel_bytes) exit(1);
         fclose(file);
     }
-    printf("bcn_bench_pixel0 actual=%u,%u,%u,%u expected=%u,%u,%u,%u\n",
+    if (floating) printf("bcn_bench_pixel0_float actual=%.9g,%.9g,%.9g,%.9g expected=%.9g,%.9g,%.9g,%.9g\n",((float *)(readback.map+256))[0],((float *)(readback.map+256))[1],((float *)(readback.map+256))[2],((float *)(readback.map+256))[3],((float *)expected)[0],((float *)expected)[1],((float *)expected)[2],((float *)expected)[3]);
+    else printf("bcn_bench_pixel0 actual=%u,%u,%u,%u expected=%u,%u,%u,%u\n",
         readback.map[256], readback.map[257], readback.map[258], readback.map[259],
         expected[0], expected[1], expected[2], expected[3]);
     printf("bcn_bench=%s mode=%s format=%s size=%ux%u repeats=%u gpu_ms=%.6f gpu_ms_per_operation=%.6f record_ms=%.6f submit_wait_ms=%.6f wrong=%u guard_violations=%u gpu_tested=1 game_tested=0\n",

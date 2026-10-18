@@ -12,6 +12,16 @@ static PFN_vkCmdResetQueryPool reset_queries;
 static PFN_vkGetQueryPoolResults query_results;
 static VkQueryPool queries;
 
+static long read_gpu_clock(const char *name)
+{
+    char path[128];
+    snprintf(path, sizeof(path), "/sys/kernel/gpu/%s", name);
+    FILE *file = fopen(path, "r");
+    long value = -1;
+    if (file) { if (fscanf(file, "%ld", &value) != 1) value = -1; fclose(file); }
+    return value;
+}
+
 static double middle(double *v, unsigned n)
 {
     for (unsigned i = 1; i < n; ++i)
@@ -116,6 +126,9 @@ static int run_case(unsigned w, unsigned h, VkFormat format)
         uint64_t ts[4];
         VKC(query_results(dev, queries, 0, 4, sizeof(ts), ts, sizeof(uint64_t), VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT));
         double scale = props.limits.timestampPeriod / 1e6;
+        printf("hdr_sample width=%u height=%u format=%u rep=%u gpu_ms=%.6f gpu_clock_raw=%ld gpu_max_clock_raw=%ld\n",
+               w, h, format, rep, (double)(ts[3] - ts[0]) * scale,
+               read_gpu_clock("gpu_clock"), read_gpu_clock("gpu_max_clock"));
         if (rep) {
             timing[0][rep - 1] = (double)(ts[3] - ts[0]) * scale;
             for (unsigned i = 1; i < 4; ++i) timing[i][rep - 1] = (double)(ts[i] - ts[i - 1]) * scale;

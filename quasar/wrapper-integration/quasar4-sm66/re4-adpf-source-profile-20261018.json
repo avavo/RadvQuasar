@@ -1,0 +1,23 @@
+{
+  "base": "b8663654f7eacad900d2a23958422c64878fdf79",
+  "parent_source_profile": "source-profile.json",
+  "parent_source_profile_sha256": "eab10618d7dce61affb9227ec079030a72cf92a24912cd74dd1dfb7efca0e229",
+  "patch_sha256": "6285fefcd5228853eb1ba9b6c0431a017134552404888f37159bc942f341a724",
+  "helper_source": "mesa/src/vulkan/runtime/vk_android_performance_loader.h",
+  "helper_sha256": "a0d33ac9a564bc0dbffa7bd88d9f7574d3477e05d010cf64805386ff6d0b478d",
+  "files_sha256": {
+    "src/vulkan/wrapper/wrapper_instance.c": "15c8f4fb1289bd3d1f9504eaf052d0222172e1507ff1de0d097c3dad8e71d902",
+    "src/vulkan/wrapper/vk_android_performance_loader.h": "a0d33ac9a564bc0dbffa7bd88d9f7574d3477e05d010cf64805386ff6d0b478d"
+  },
+  "android_strict": false,
+  "static_android_stubs": false,
+  "baseline_binary_sha256": "2d4bced05beae3a36d123635951590a0ec71e469afac396d31d18eae67fed0d2",
+  "candidate_binary_sha256": "4a8d3f760d29dbe41504c5675be4e7281c3b095e0bc79778f0c928475477dcfd",
+  "candidate_binary": "quasar/build-re4-startup-20261018/libvulkan_wrapper.adpf.so",
+  "scope_driver_name": "vulkan.quasar.so",
+  "global_symbol_injection": false,
+  "quasar_driver_changed": false,
+  "wine_changed": false,
+  "device_adpf_verified_on": true,
+  "device_attempt": "attempt25"
+}

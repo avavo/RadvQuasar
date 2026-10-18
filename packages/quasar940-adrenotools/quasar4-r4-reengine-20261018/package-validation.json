@@ -1,0 +1,9 @@
+{
+  "zip": "Quasar-v0.4.5-R4-REEngine.zip",
+  "zip_sha256": "1c22acba574bfb407fa519507d2c587c7e5b614d29971f9cbef257039517d1ae",
+  "bytes": 4392228,
+  "driver_sha256": "0e1fc1ae4ba8a2ba40117f0517c53b6e2383f87c873e25b82529ea8598f8869f",
+  "parent_driver_sha256": "09736ef61df8b97b430e9353b3c2c019e2a37d303c3783f1059f3076c5a7463b",
+  "radv_build_id": "da37cd5ba234fc53279cd58909e02d64bfd6708f",
+  "profile": "vendored-mesa-r4-reengine-20261018"
+}

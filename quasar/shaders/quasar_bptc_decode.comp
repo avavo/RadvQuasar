@@ -3,6 +3,9 @@
 #extension GL_EXT_samplerless_texture_functions : require
 #extension GL_GOOGLE_include_directive : require
 #include "quasar_bc_decode.h"
+#ifdef QBPTC_RGB9E5
+#define QBPTC_F16
+#endif
 
 layout(local_size_x=8, local_size_y=8, local_size_z=1) in;
 #ifdef QBPTC_3D
@@ -13,7 +16,16 @@ layout(local_size_x=8, local_size_y=8, local_size_z=1) in;
 #define OUTPUT_IMAGE image2DArray
 #endif
 layout(set=0, binding=0) uniform INPUT_TEXTURE blocks;
-#ifdef QBPTC_F16
+#ifdef QBPTC_RGB9E5
+#ifdef QBPTC_3D
+layout(set=0, binding=1, r32ui) uniform writeonly uimage3D pixels;
+#else
+layout(set=0, binding=1, r32ui) uniform writeonly uimage2DArray pixels;
+#endif
+#elif defined(QBPTC_SPLIT)
+layout(set=0, binding=1, rg16f) uniform writeonly OUTPUT_IMAGE pixels;
+layout(set=0, binding=2, r16f) uniform writeonly OUTPUT_IMAGE blue;
+#elif defined(QBPTC_F16)
 layout(set=0, binding=1, rgba16f) uniform writeonly OUTPUT_IMAGE pixels;
 #else
 layout(set=0, binding=1, rgba8) uniform writeonly OUTPUT_IMAGE pixels;
@@ -25,25 +37,78 @@ layout(push_constant) uniform Upload {
    int width;
    int height;
 } upload;
+layout(constant_id=0) const int codec = 4;
+#ifndef QBPTC_LANES
+#define QBPTC_LANES 1
+#endif
+#if QBPTC_LANES > 1
+#ifdef QBPTC_F16
+shared quasar_bc6_state prepared[64 / QBPTC_LANES];
+#else
+shared quasar_bc7_state prepared[64 / QBPTC_LANES];
+#endif
+#endif
+
+#ifdef QBPTC_RGB9E5
+/* Shared-exponent packing (VK_FORMAT_E5B9G9R9_UFLOAT_PACK32), rounding to nearest. */
+uint quasar_rgb9e5(vec3 value)
+{
+   value = clamp(value, vec3(0.0), vec3(65408.0));
+   float peak = max(value.r, max(value.g, value.b));
+   uint exponent = max(floatBitsToUint(peak) >> 23u, 111u) - 111u;
+   float divisor = uintBitsToFloat((exponent + 103u) << 23u);
+   if (floor(peak / divisor + 0.5) >= 512.0) { exponent++; divisor *= 2.0; }
+   uvec3 mantissa = uvec3(floor(value / divisor + vec3(0.5)));
+   return mantissa.r | (mantissa.g << 9u) | (mantissa.b << 18u) | (exponent << 27u);
+}
+#endif
 
 void main()
 {
+   #if QBPTC_LANES > 1
+   uint slot = gl_LocalInvocationIndex / QBPTC_LANES;
+   const uint columns = QBPTC_LANES == 4 ? 4u : 2u;
+   ivec2 block = ivec2(gl_WorkGroupID.xy * uvec2(columns, 64u / QBPTC_LANES / columns) + uvec2(slot % columns, slot / columns));
+   bool enabled_block = all(lessThan(block * 4, ivec2(upload.width, upload.height)));
+   #else
    ivec2 block = ivec2(gl_GlobalInvocationID.xy);
    if (any(greaterThanEqual(block * 4, ivec2(upload.width, upload.height)))) return;
+   #endif
    ivec3 origin = upload.origin + ivec3(block * 4, int(gl_GlobalInvocationID.z));
+   #if QBPTC_LANES > 1
+   uvec4 data = enabled_block ? texelFetch(blocks, ivec3(origin.xy / 4, origin.z), 0) : uvec4(0u);
+   #else
    uvec4 data = texelFetch(blocks, ivec3(origin.xy / 4, origin.z), 0);
+   #endif
    uint words[4] = uint[4](data.x, data.y, data.z, data.w);
+   #if QBPTC_LANES > 1
+   if (gl_LocalInvocationIndex % QBPTC_LANES == 0u) {
 #ifdef QBPTC_F16
-   quasar_bc6_state state = quasar_bc6_prepare(words, upload.codec == 5);
+      prepared[slot] = quasar_bc6_prepare(words, codec == 5);
+#else
+      prepared[slot] = quasar_bc7_prepare(words);
+#endif
+   }
+   barrier();
+   if (!enabled_block) return;
+#ifdef QBPTC_F16
+   quasar_bc6_state state = prepared[slot];
+#else
+   quasar_bc7_state state = prepared[slot];
+#endif
+   #else
+#ifdef QBPTC_F16
+   quasar_bc6_state state = quasar_bc6_prepare(words, codec == 5);
 #else
    quasar_bc7_state state = quasar_bc7_prepare(words);
 #endif
-   for (int pixel = 0; pixel < 16; ++pixel) {
+   #endif
+   for (int pixel = int(gl_LocalInvocationIndex % QBPTC_LANES); pixel < 16; pixel += QBPTC_LANES) {
       ivec2 delta = ivec2(pixel & 3, pixel >> 2);
       if (any(greaterThanEqual(block * 4 + delta, ivec2(upload.width, upload.height)))) continue;
 #ifdef QBPTC_F16
       int rgb[3];
-      quasar_bc6_state_pixel(state, words, upload.codec == 5, pixel, rgb);
+      quasar_bc6_state_pixel(state, words, codec == 5, pixel, rgb);
       vec4 value = vec4(unpackHalf2x16(uint(rgb[0]) | (uint(rgb[1]) << 16)),
                         unpackHalf2x16(uint(rgb[2])).x, 1.0);
 #else
@@ -51,6 +116,13 @@ void main()
       quasar_bc7_state_pixel(state, words, pixel, rgba);
       vec4 value = vec4(rgba[0], rgba[1], rgba[2], rgba[3]) / 255.0;
 #endif
+#ifdef QBPTC_RGB9E5
+      imageStore(pixels, origin + ivec3(delta, 0), uvec4(quasar_rgb9e5(value.rgb)));
+#else
       imageStore(pixels, origin + ivec3(delta, 0), value);
+#endif
+#ifdef QBPTC_SPLIT
+      imageStore(blue, origin + ivec3(delta, 0), value.baaa);
+#endif
    }
 }

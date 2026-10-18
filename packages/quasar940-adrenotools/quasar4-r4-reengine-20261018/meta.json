@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar-v0.4.5-R4-REEngine",
+  "description": "Quasar 0.4.5 BCN R4 (unchanged rendering, shader compiler and defaults) plus a fix for RE Engine games stored on Android shared storage: once per process, when the executable folder has re_chunk_000.pak and is on FUSE, the driver creates the empty natives/STM/.ciopfs marker so Wine stops scanning the game folder on every loose-file check (RE4 Remake: 6.4 -> 14.5 FPS in the same scene). Disable with QUASAR_REENGINE_FUSE_FIX=0 or debug.quasar_reengine_fuse_fix=0. No Wrapper change is required.\n\nPVRTC1 decoder/reference attribution:\nThe MIT License (MIT)\nCopyright (c) Imagination Technologies Ltd.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n\n\n",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.4.5-R4-REEngine-20261018",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel; Quasar 0.4.5 BCN R4 + RE Engine FUSE marker",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

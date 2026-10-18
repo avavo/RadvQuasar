@@ -1,0 +1,27 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "bc7-astc-structure.h"
+layout(local_size_x=8,local_size_y=8) in;
+layout(set=0,binding=0,std430) readonly buffer Input {uint source[];};
+layout(set=0,binding=1,std430) buffer Output {uint output_words[];};
+layout(set=0,binding=2,std430) readonly buffer Scores {uint scores[];};
+layout(push_constant) uniform Params {uint width;uint height;uint pitch;uint block_pitch;} p;
+void main()
+{
+    uvec2 block=gl_GlobalInvocationID.xy;
+    if (block.x>=p.block_pitch||block.y>=(p.height+3u)/4u) return;
+    uint number=block.y*p.block_pitch+block.x,index=number*4u;
+    uint words[4]=uint[4](source[index],source[index+1u],source[index+2u],source[index+3u]);
+    quasar_bc7_state state=quasar_bc7_prepare(words);
+    if (!state.valid||state.subsets<2) return;
+    uint score=scores[number];if (score<QASTC_EXTRA_THRESHOLD) return;
+    uint pixels[64];bool alpha=false;
+    for (uint i=0u;i<16u;i++) {
+        uint x=min(i%4u,min(4u,p.width-block.x*4u)-1u),y=min(i/4u,min(4u,p.height-block.y*4u)-1u);
+        int rgba[4];quasar_bc7_state_pixel(state,words,int(y*4u+x),rgba);
+        for (uint c=0u;c<4u;c++) pixels[4u*i+c]=uint(rgba[c]);alpha=alpha||rgba[3]!=255;
+    }
+    AstcBlock encoded;for (uint i=0u;i<4u;i++) encoded.word[i]=output_words[index+i];
+    structure_extra(pixels,state,alpha,encoded,score);
+    for (uint i=0u;i<4u;i++) output_words[index+i]=encoded.word[i];
+}

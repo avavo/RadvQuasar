@@ -1,0 +1,21 @@
+{
+  "version": "0.4.5",
+  "driver_sha256": "567e1ec60781aa8fb946c73397fe7b0ea6787ca5096c61853bcb9e70d2a94fcb",
+  "scope": "Focused changed-path controls; full v0.4.4 release gate not replayed",
+  "build": "PASS",
+  "source_identity_inputs": 13012,
+  "host_gpu_policy": "PASS",
+  "nir_cases": 27,
+  "frontface_stock_cases": 2,
+  "frontface_candidate_cases": 2,
+  "shared_array_cases": 80,
+  "material_export_cases": 2304,
+  "astc_regions": 1344,
+  "gpu_fault_counters_stable": true,
+  "native_astc_default": 1,
+  "native_astc_full_opt_in": 2,
+  "partial_unroll_default": 8,
+  "games_tested": false,
+  "cts_tested": false,
+  "full_regression_gate_replayed": false
+}

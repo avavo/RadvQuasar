@@ -1,0 +1,117 @@
+--- a/src/vulkan/wrapper/wrapper_instance.c
++++ b/src/vulkan/wrapper/wrapper_instance.c
+@@ -1,4 +1,6 @@
+ #include <sys/stat.h>
++#include <pthread.h>
++#include "vk_android_performance_loader.h"
+ 
+ #include "wrapper_private.h"
+ #include "wrapper_log.h"
+@@ -95,6 +97,22 @@
+   
+ }
+ 
++static pthread_once_t quasar_android_performance_once = PTHREAD_ONCE_INIT;
++static void *quasar_android_performance_library;
++static void *quasar_android_performance_dependency;
++
++static void
++wrapper_prepare_quasar_android_performance(void)
++{
++   const char *reason = NULL;
++   quasar_android_performance_library = vk_android_performance_open_with_reason(
++      &quasar_android_performance_dependency, &reason);
++   if (!quasar_android_performance_library)
++      WRAPPER_LOG(info, "Quasar Android performance API unavailable: %s", reason ? reason : "unknown");
++   else
++      WRAPPER_LOG(info, "Quasar Android performance API prepared");
++}
++
+ static void *get_vulkan_handle() 
+ {
+    /* Selecting this experimental Wrapper opts into the matching private ICD API. */
+@@ -118,6 +136,8 @@
+    }
+ 
+    if (hooks && path && (stat(path, &sb) == 0)) {
++      if (name && !strcmp(name, "vulkan.quasar.so"))
++         pthread_once(&quasar_android_performance_once, wrapper_prepare_quasar_android_performance);
+       char *temp;
+       asprintf(&temp, "%s%s", path, "temp");
+       mkdir(temp, S_IRWXU | S_IRWXG);
+--- /dev/null
++++ b/src/vulkan/wrapper/vk_android_performance_loader.h
+@@ -0,0 +1,73 @@
++/* Copyright 2026 Quasar. SPDX-License-Identifier: MIT */
++#ifndef VK_ANDROID_PERFORMANCE_LOADER_H
++#define VK_ANDROID_PERFORMANCE_LOADER_H
++#include <dlfcn.h>
++#include <string.h>
++
++/* Preserve the public-library fast path. The narrowly scoped platform fallback
++ * is Android-specific, and never replaces a foreign library or exports GLOBAL
++ * symbols. NODELETE protects Android/Binder TLS destructors after teardown. */
++static inline void *
++vk_android_performance_open_with_reason(void **dependency, const char **reason)
++{
++   *dependency = NULL;
++   if (reason) *reason = NULL;
++   void *library = dlopen("libandroid.so", RTLD_NOW | RTLD_LOCAL | RTLD_NODELETE);
++   if (library) return library;
++   const char *error = dlerror();
++   if (!error || !strstr(error, "OpenSSL_add_all_algorithms") || !strstr(error, "libsqlite.so")) {
++      if (reason) *reason = "libandroid initial load failed outside the sqlite/OpenSSL fallback";
++      return NULL;
++   }
++#ifdef __LP64__
++   const char *path = "/system/lib64/libcrypto.so";
++#else
++   const char *path = "/system/lib/libcrypto.so";
++#endif
++   void *existing = dlopen("libcrypto.so", RTLD_NOW | RTLD_LOCAL | RTLD_NOLOAD);
++   if (existing) {
++      void *symbol = dlsym(existing, "OpenSSL_add_all_algorithms");
++      Dl_info owner = {0};
++      const int platform_owner = symbol && dladdr(symbol, &owner) && owner.dli_fname &&
++                                 !strcmp(owner.dli_fname, path);
++      dlclose(existing);
++      if (!platform_owner) {
++         if (reason) *reason = "libcrypto already loaded with an unverified platform ABI/owner";
++         return NULL;
++      }
++      /* Reopen with NODELETE and an owned reference. A preloaded platform handle
++       * is valid; only foreign or unverifiable ownership remains unavailable. */
++   }
++   void *platform = dlopen(path, RTLD_NOW | RTLD_LOCAL | RTLD_NODELETE);
++   if (!platform) {
++      if (reason) *reason = "platform crypto dependency could not be opened";
++      return NULL;
++   }
++   if (!dlsym(platform, "OpenSSL_add_all_algorithms")) {
++      dlclose(platform);
++      if (reason) *reason = "platform crypto dependency lacks the required sqlite symbol";
++      return NULL;
++   }
++   library = dlopen("libandroid.so", RTLD_NOW | RTLD_LOCAL | RTLD_NODELETE);
++   if (!library) {
++      dlclose(platform);
++      if (reason) *reason = "libandroid retry failed after a verified LOCAL platform dependency";
++      return NULL;
++   }
++   *dependency = platform;
++   return library;
++}
++
++static inline void *
++vk_android_performance_open(void **dependency)
++{
++   return vk_android_performance_open_with_reason(dependency, NULL);
++}
++
++static inline void
++vk_android_performance_close(void *library, void *dependency)
++{
++   if (library) dlclose(library);
++   if (dependency) dlclose(dependency);
++}
++#endif

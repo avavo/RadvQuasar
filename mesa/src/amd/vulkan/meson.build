@@ -265,14 +265,14 @@ libradv_files += files(
   get_option('quasar-source-dir') / 'src/quasar_meta_bc.c',
   get_option('quasar-source-dir') / 'src/quasar_radv_platform.c',
 )
-foreach v : [['rgba8', 'QBPTC_RGBA8'], ['f16', 'QBPTC_F16']]
+foreach v : [['rgba8', 'QBPTC_RGBA8', []], ['f16', 'QBPTC_F16', ['-O']], ['rgb9e5', 'QBPTC_RGB9E5', ['-O']]]
   foreach dim : [2, 3]
     name = 'quasar_bptc_@0@_@1@d_spv.h'.format(v[0], dim)
     libradv_files += custom_target(
       name,
       input : get_option('quasar-source-dir') / 'shaders/quasar_bptc_decode.comp',
       output : name,
-      command : [prog_glslang, '-V', '-S', 'comp', '-x',
+      command : [prog_glslang, '-V', v[2], '-S', 'comp', '-x',
                  '-I' + get_option('quasar-source-dir') / 'include',
                  '-D@0@'.format(v[1]), dim == 3 ? '-DQBPTC_3D' : '-DQBPTC_2D',
                  '-o', '@OUTPUT@', '@INPUT@', glslang_quiet, glslang_depfile],
@@ -281,7 +281,7 @@ foreach v : [['rgba8', 'QBPTC_RGBA8'], ['f16', 'QBPTC_F16']]
   endforeach
 endforeach
 
-libradv_carriers = [['bc3', 'QCARRIER_BC3'], ['r11', 'QCARRIER_R11'], ['rg11', 'QCARRIER_RG11']]
+libradv_carriers = [['bc4', 'QCARRIER_BC4'], ['bc3', 'QCARRIER_BC3'], ['r11', 'QCARRIER_R11'], ['rg11', 'QCARRIER_RG11']]
 foreach v : libradv_carriers
   foreach dim : [2, 3]
     foreach source_buffer : [false, true]
@@ -300,6 +300,18 @@ foreach v : libradv_carriers
     endforeach
   endforeach
 endforeach
+
+libradv_files += custom_target(
+  'quasar_carrier_astc5_2d_spv.h',
+  input : get_option('quasar-source-dir') / 'shaders/quasar_bc_carrier.comp',
+  output : 'quasar_carrier_astc5_2d_spv.h',
+  command : [prog_glslang, '-V', '-O', '-S', 'comp', '-x',
+             '-I' + get_option('quasar-source-dir') / 'include',
+             '-I' + meson.project_source_root() / 'src/compiler/glsl',
+             '-DQCARRIER_ASTC5', '-DQCARRIER_2D', '-DQCARRIER_IMAGE',
+             '-o', '@OUTPUT@', '@INPUT@', glslang_quiet, glslang_depfile],
+  depfile : 'quasar_carrier_astc5_2d_spv.h.d',
+)
 
 libradv_files += custom_target(
   'pvrtc1_decoder_spv.h',

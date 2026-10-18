@@ -11,12 +11,22 @@ static PFN_vkCmdDispatch dispatch;
 static void expected(uint32_t result[4], unsigned lane, unsigned group, unsigned size,
                      unsigned mode, unsigned salt)
 {
-    unsigned i = mode == 0 ? (lane + 1) % size : mode == 1 ? (lane ^ salt) & 1023 :
+    unsigned i = mode >= 5 ? lane : mode == 0 ? (lane + 1) % size : mode == 1 ? (lane ^ salt) & 1023 :
                  mode == 2 ? 1023 : mode == 3 ? lane : size - lane - 1;
     result[0] = i ^ (salt + group * 131);
     result[1] = i * 17 + group;
     result[2] = ~(i + salt);
     result[3] = i * 41 + salt * 3;
+    if (mode >= 5) {
+        unsigned limit = mode == 5 ? 64 : mode == 6 ? 128 : mode == 7 ? 256 : mode == 8 ? 257 : salt & 255;
+        const uint32_t multipliers[4] = {33, 17, 7, 129};
+        for (unsigned j = 0; j < limit; j += mode == 7 ? 2 : 1) {
+            unsigned peer = (j * 17 + lane) & 1023;
+            uint32_t source[4] = {peer ^ (salt + group * 131), peer * 17 + group,
+                                   ~(peer + salt), peer * 41 + salt * 3};
+            for (unsigned c = 0; c < 4; ++c) result[c] = result[c] * multipliers[c] ^ source[c];
+        }
+    }
     if (mode == 3) {
         unsigned k = (lane ^ salt) & 7;
         result[0] += k * 3 + lane;
@@ -52,7 +62,8 @@ static int run_case(unsigned size, unsigned mode)
     VkSpecializationInfo spec = {2, entries, sizeof(values), values};
     VkComputePipelineCreateInfo pi = {.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
         .stage = {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-            .stage = VK_SHADER_STAGE_COMPUTE_BIT, .module = shader("perf-shared-bounds.comp"),
+            .stage = VK_SHADER_STAGE_COMPUTE_BIT,
+            .module = shader(getenv("QUASAR_ARRAY_SHADER") ? getenv("QUASAR_ARRAY_SHADER") : "perf-shared-bounds.comp"),
             .pName = "main", .pSpecializationInfo = &spec}, .layout = playout};
     VkPipeline pipeline;
     VKC(create_compute(dev, VK_NULL_HANDLE, 1, &pi, NULL, &pipeline));
@@ -122,10 +133,10 @@ int main(int argc, char **argv)
         .maxSets = 1, .poolSizeCount = 2, .pPoolSizes = sizes};
     VKC(vkCreateDescriptorPool(dev, &dp, NULL, &dpool));
     int failed = 0;
-    for (unsigned mode = 0; mode < 5 && !failed; ++mode)
+    for (unsigned mode = 0; mode < 10 && !failed; ++mode)
         for (unsigned size = 32; size <= 256 && !failed; size *= 2)
             failed = run_case(size, mode);
     vkDestroyDevice(dev, NULL);
-    printf("shared_array_probe=%s cases=20 game_tested=0\n", failed ? "FAIL" : "PASS");
+    printf("shared_array_probe=%s cases=40 game_tested=0\n", failed ? "FAIL" : "PASS");
     return failed;
 }

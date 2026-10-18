@@ -20,11 +20,12 @@ python quasar/scripts/mesa-source.py
 Choose a fresh output directory. The verifier checks source and Quasar build
 inputs, including required file removals. The builder records the toolchain and
 AArch64 library identity. The current source profile is
-[memory and upload throughput / ABI v12](radv-integration/vendored-mesa-memory-throughput-20261016/README.md).
-Its package and validation record are [v0.4.4](../packages/quasar940-adrenotools/quasar4-memory-throughput-20261016/README.md).
-Use `-Jobs 1` when the host has limited memory available. Release builds use a
-fresh output directory and serial compilation; the tested library must match
-the resulting artifact exactly.
+[R4 RE4 Auto](radv-integration/vendored-mesa-r4-re4-auto-20261018/source.json),
+with 13,017 pinned inputs. Its package and focused validation record are
+[0.4.5 R4 RE4 Auto](../packages/quasar940-adrenotools/quasar4-r4-re4-auto-20261018/README.md).
+Use `-Jobs 1` when host memory is limited. This package was freshly built with
+six jobs; no second identical rebuild or complete v0.4.4 regression is claimed.
+The tested library must match the resulting artifact exactly.
 
 Build the BCn probe with `build-bcn-pattern-probe.ps1`. The seeded runner
 `run-bcn-seeded-regression.py` tests deterministic compressed inputs against
@@ -50,3 +51,12 @@ Historical profiles and patch series remain under `quasar/radv-integration/`.
 They require matching repository revisions and source inputs; do not apply them
 on top of the current tree. [Versions and legacy work](../status/VERSIONS.md)
 links the dated packages, build profiles, and evidence.
+
+For the October 18 profile, `validate-re4-auto-profile.py` binds ten executable/
+override cases and two native graphics controls to the stripped library hash.
+`package-re4-auto-profile.py` refuses a mismatched validation. These dated
+helpers use the original laboratory output paths; configure them for your host.
+`QUASAR_ADB_SERIAL` selects the ADB target and `QUASAR_DEVICE_SERIAL` supplies
+the expected hardware identity for checks. Test runners record temperatures
+without automatic thermal/battery pauses; they do not change Android controls.
+See the [checkpoint](../docs/investigations/quasar-045-re4-checkpoint-20261018.md).

@@ -1,0 +1,76 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "bc7-astc-structure.h"
+layout(local_size_x=64) in;
+layout(set=0,binding=0,std430) readonly buffer Input {uint source[];};
+layout(set=0,binding=1,std430) writeonly buffer Output {uint output_words[];};
+layout(push_constant) uniform Params {uint width;uint height;uint pitch;uint block_pitch;} p;
+shared quasar_bc7_state states[4];
+shared uint endpoints[32];
+shared uint packed_weights[128];
+shared uint headers[16];
+shared uint plane_modes[4];
+
+void main()
+{
+    uint slot=gl_LocalInvocationIndex/16u,pixel=gl_LocalInvocationIndex%16u;
+    uint block=gl_WorkGroupID.x*4u+slot,total=p.block_pitch*((p.height+3u)/4u);
+    uint words[4];for (uint i=0u;i<4u;i++) words[i]=block<total?source[4u*block+i]:0u;
+    if (pixel==0u) {
+        states[slot]=quasar_bc7_prepare(words);plane_modes[slot]=0u;
+        if (states[slot].valid&&states[slot].subsets==1) {
+            quasar_bc7_state state=states[slot];bool dual=state.secondary>0;
+            uint component=state.rotation>0?uint(state.rotation-1):3u,ep[8];
+            for (uint c=0u;c<4u;c++) for (uint e=0u;e<2u;e++) {
+                uint channel=state.rotation>0?(c==3u?uint(state.rotation-1):c==uint(state.rotation-1)?3u:c):c;
+                ep[2u*c+e]=(state.endpoints[e]>>(8u*channel))&255u;
+            }
+            bool alpha=ep[6]!=255u||ep[7]!=255u||dual;
+            uint sum0=0u,sum1=0u;
+            for (uint c=0u;c<3u;c++) {sum0+=astc_endpoint_value(ep[2u*c],alpha);sum1+=astc_endpoint_value(ep[2u*c+1u],alpha);}
+            if (sum0>sum1) for (uint c=0u;c<4u;c++) {uint v=ep[2u*c];ep[2u*c]=ep[2u*c+1u];ep[2u*c+1u]=v;}
+            for (uint i=0u;i<8u;i++) endpoints[slot*8u+i]=astc_endpoint_value(ep[i],alpha);
+            AstcBlock header;for (uint i=0u;i<4u;i++) header.word[i]=0u;
+            header.word[0]=(dual?0x442u:0x242u)|((alpha?12u:8u)<<13u);
+            astc_write_endpoints(header,ep,alpha?8u:6u,alpha);
+            if (dual) astc_write(header,62u,component,2u);
+            for (uint i=0u;i<4u;i++) headers[slot*4u+i]=header.word[i];
+            plane_modes[slot]=(dual?1u:0u)|(component<<1u);
+        }
+    }
+    barrier();
+    quasar_bc7_state state=states[slot];
+    if (state.valid&&state.subsets==1) {
+        uint bx=block%p.block_pitch,by=block/p.block_pitch;
+        uint px=min(pixel%4u,min(4u,p.width-bx*4u)-1u),py=min(pixel/4u,min(4u,p.height-by*4u)-1u);
+        int decoded[4];quasar_bc7_state_pixel(state,words,int(py*4u+px),decoded);
+        bool dual=(plane_modes[slot]&1u)!=0u;uint component=plane_modes[slot]>>1u;
+        for (uint plane=0u;plane<(dual?2u:1u);plane++) {
+            int projection=0,length=0;
+            for (uint c=0u;c<4u;c++) if (!dual||((c==component)==(plane==1u))) {
+                int d=int(endpoints[slot*8u+2u*c+1u])-int(endpoints[slot*8u+2u*c]),factor=c==3u?8:1;
+                length+=d*d*factor;projection+=(decoded[c]-int(endpoints[slot*8u+2u*c]))*d*factor;
+            }
+            int center=length==0?0:(projection*15+length/2)/length;center=clamp(center,0,15);
+            uint best=0xffffffffu,chosen=0u,count=dual?4u:16u;
+            for (uint pass=0u;pass<2u;pass++) {
+                if (pass==1u&&(dual||best<67108864u)) break;
+                uint begin=!dual&&pass==0u?uint(max(center-1,0)):0u;
+                uint end=!dual&&pass==0u?uint(min(center+1,15)):count-1u;
+                for (uint q=begin;q<=end;q++) {
+                    uint raw=(q*255u+(count-1u)/2u)/(count-1u),w=astc_weight_value(raw,dual);
+                    uint cost=structure_weight_cost(projection,length,w,endpoints[slot*8u+6u],endpoints[slot*8u+7u],uint(decoded[3]),!dual||((component==3u)==(plane==1u)));
+                    if (cost<best) {best=cost;chosen=q;}
+                }
+            }
+            packed_weights[slot*32u+(dual?2u*pixel+plane:pixel)]=chosen;
+        }
+    }
+    barrier();
+    if (pixel==0u&&state.valid&&state.subsets==1) {
+        bool dual=(plane_modes[slot]&1u)!=0u;uint bits=dual?2u:4u;
+        AstcBlock encoded;for (uint i=0u;i<4u;i++) encoded.word[i]=headers[slot*4u+i];
+        for (uint i=0u;i<(dual?32u:16u);i++) astc_write(encoded,128u-bits*(i+1u),bitfieldReverse(packed_weights[slot*32u+i])>>(32u-bits),bits);
+        for (uint i=0u;i<4u;i++) output_words[block*4u+i]=encoded.word[i];
+    }
+}

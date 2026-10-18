@@ -1,0 +1,22 @@
+{
+  "status": "EXPERIMENTAL_PACKAGE_VERIFIED",
+  "driver_sha256": "09736ef61df8b97b430e9353b3c2c019e2a37d303c3783f1059f3076c5a7463b",
+  "driver_bytes": 18023304,
+  "source_profile_sha256": "8ec46abf4f99444af730897be769b8babd2789b1d09c7a7cdc098737b8645171",
+  "adrenotools_zip_sha256": "c65e5a93753024ed8664dde70741f4d01f8e14c11c00fbacc05ee4c6f417d704",
+  "source_evidence_zip_sha256": "6830b6333876e1a3161fc4c19d697a62617ff2127e99a466352e1453e8556e6d",
+  "elf_needed": [
+    "libhardware.so",
+    "liblog.so",
+    "libnativewindow.so",
+    "libsync.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+  ],
+  "radv_build_id_override": "da37cd5ba234fc53279cd58909e02d64bfd6708f",
+  "elf_build_id": "1cb462eb49282dbd2008ec403b3035691fa889fb",
+  "source_identity_files": 13015,
+  "corresponding_source_and_evidence_files": 13360,
+  "games_tested": false
+}

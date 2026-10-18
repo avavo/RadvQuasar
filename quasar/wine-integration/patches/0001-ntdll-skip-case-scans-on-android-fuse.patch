@@ -1,0 +1,230 @@
+From 455231f596a859cdc1f14782d75734612b226198 Mon Sep 17 00:00:00 2001
+From: avavo <marikosanogo@gmail.com>
+Date: Sun, 18 Oct 2026 14:37:18 -0300
+Subject: [PATCH] ntdll: Skip case-insensitive directory scans on Android FUSE
+ storage.
+
+Android's shared storage (/storage/emulated) is a FUSE mount served by
+MediaProvider. It is already case-insensitive, and every open, ioctl,
+statfs or getdents64 on it is a round trip to the FUSE daemon.
+
+When stat() of a path component fails, find_file_in_dir() checked the
+directory's case sensitivity (open, ioctl, fstatfs, fstatat .ciopfs,
+close) for long names and always scanned the directory for 8.3 names.
+RE Engine games constantly look up missing loose files such as
+natives/STM/..., so worker threads kept listing the game root through
+MediaProvider.
+
+On Android, probe each FUSE device once by looking up a path component
+or a directory entry with its case swapped, and cache the answer per
+st_dev. On a case-insensitive FUSE device, get_dir_case_sensitivity()
+then costs one stat(), and a missing 8.3 name is not scanned for unless
+it has the shape of a Wine hashed short name (XXXX~YYY), since that
+storage has no VFAT short names. Other platforms are unchanged.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ dlls/ntdll/unix/file.c | 176 +++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 176 insertions(+)
+
+diff --git a/dlls/ntdll/unix/file.c b/dlls/ntdll/unix/file.c
+index 8bc6955..c29cb55 100644
+--- a/dlls/ntdll/unix/file.c
++++ b/dlls/ntdll/unix/file.c
+@@ -1225,6 +1225,171 @@ static int get_dir_case_sensitivity_attr( const char *dir )
+ }
+ #endif
+ 
++#ifdef __ANDROID__
++
++#ifndef FUSE_SUPER_MAGIC
++#define FUSE_SUPER_MAGIC 0x65735546
++#endif
++
++/* Android's shared storage (/storage/emulated, served by MediaProvider over FUSE) is
++ * case-insensitive as a whole, and every open, ioctl, statfs or getdents on it is a
++ * round trip to the FUSE daemon. Probe each FUSE device once and remember the answer. */
++static struct
++{
++    dev_t dev;
++    int   state;   /* 1 case-insensitive FUSE, 0 anything else, -1 not known yet */
++    int   probes;  /* probes that could not tell */
++} fuse_case_cache[32];
++static unsigned int fuse_case_cache_count;
++static pthread_mutex_t fuse_case_mutex = PTHREAD_MUTEX_INITIALIZER;
++
++/***********************************************************************
++ *           swap_ascii_case
++ *
++ * Swap the case of the ASCII letters in [name, end). Returns FALSE if there are none.
++ */
++static BOOL swap_ascii_case( char *name, const char *end )
++{
++    BOOL swapped = FALSE;
++
++    for ( ; name < end; name++)
++    {
++        if (*name >= 'a' && *name <= 'z') *name += 'A' - 'a';
++        else if (*name >= 'A' && *name <= 'Z') *name += 'a' - 'A';
++        else continue;
++        swapped = TRUE;
++    }
++    return swapped;
++}
++
++/***********************************************************************
++ *           probe_name_case
++ *
++ * Look up path (relative to dir_fd) again with the case of [name, end) swapped.
++ * The entry must be on device dev. Returns 1 if the swapped name finds the same
++ * entry, 0 if it finds nothing or another entry, -1 if the entry can't be used.
++ */
++static int probe_name_case( int dir_fd, char *path, char *name, char *end, dev_t dev )
++{
++    struct stat st, st_swapped;
++    BOOL found;
++    int err;
++
++    if (!swap_ascii_case( name, end )) return -1;
++    found = !fstatat( dir_fd, path, &st_swapped, AT_SYMLINK_NOFOLLOW );
++    err = errno;
++    swap_ascii_case( name, end );
++    if (fstatat( dir_fd, path, &st, AT_SYMLINK_NOFOLLOW ) == -1 || st.st_dev != dev) return -1;
++    if (found) return st_swapped.st_dev == st.st_dev && st_swapped.st_ino == st.st_ino;
++    return err == ENOENT ? 0 : -1;
++}
++
++/***********************************************************************
++ *           probe_dir_case_insensitive
++ *
++ * Checks whether the file system of device dev, which contains dir, folds case.
++ * Tries the components of dir first, then a few entries of dir.
++ * Returns 1 if case-insensitive, 0 if case-sensitive, -1 if it can't tell.
++ */
++static int probe_dir_case_insensitive( const char *dir, dev_t dev )
++{
++    size_t len = strlen( dir );
++    char *path, *start, *end, saved;
++    struct dirent *de;
++    struct stat st;
++    int ret = -1, count = 0;
++    DIR *dirp;
++
++    if (!(path = malloc( len + 1 ))) return -1;
++    memcpy( path, dir, len + 1 );
++
++    /* each component must be looked up in a parent on the same device */
++    end = path + len;
++    while (ret == -1)
++    {
++        while (end > path && end[-1] == '/') end--;
++        for (start = end; start > path && start[-1] != '/'; start--) ;
++        if (start == end) break;
++        saved = *start;
++        *start = 0;
++        if (stat( start > path ? path : ".", &st ) == -1 || st.st_dev != dev) break;
++        *start = saved;
++        saved = *end;
++        *end = 0;
++        ret = probe_name_case( AT_FDCWD, path, start, end, dev );
++        *end = saved;
++        end = start;
++    }
++    free( path );
++
++    if (ret == -1 && (dirp = opendir( dir )))
++    {
++        while (ret == -1 && count++ < 64 && (de = readdir( dirp )))
++        {
++            char name[sizeof(de->d_name)];
++
++            len = strlen( de->d_name );
++            if (len >= sizeof(name)) continue;
++            memcpy( name, de->d_name, len + 1 );
++            ret = probe_name_case( dirfd( dirp ), name, name, name + len, dev );
++        }
++        closedir( dirp );
++    }
++    return ret;
++}
++
++/***********************************************************************
++ *           is_case_insensitive_fuse_dir
++ *
++ * Checks whether dir is on a case-insensitive FUSE mount. Each device is probed
++ * until one probe can tell, at most 16 times.
++ */
++static BOOLEAN is_case_insensitive_fuse_dir( const char *dir )
++{
++    struct statfs stfs;
++    struct stat st;
++    unsigned int i;
++    int ret = -1;
++
++    if (stat( dir, &st ) == -1) return FALSE;
++
++    mutex_lock( &fuse_case_mutex );
++    for (i = 0; i < fuse_case_cache_count; i++)
++    {
++        if (fuse_case_cache[i].dev != st.st_dev) continue;
++        ret = fuse_case_cache[i].state;
++        break;
++    }
++    mutex_unlock( &fuse_case_mutex );
++    if (ret != -1) return ret;
++
++    if (statfs( dir, &stfs ) == -1) return FALSE;
++    if (stfs.f_type != FUSE_SUPER_MAGIC) ret = 0;
++    else ret = probe_dir_case_insensitive( dir, st.st_dev );
++
++    mutex_lock( &fuse_case_mutex );
++    for (i = 0; i < fuse_case_cache_count; i++) if (fuse_case_cache[i].dev == st.st_dev) break;
++    if (i == fuse_case_cache_count && i < ARRAY_SIZE( fuse_case_cache ))
++    {
++        fuse_case_cache[i].dev = st.st_dev;
++        fuse_case_cache[i].state = -1;
++        fuse_case_cache[i].probes = 0;
++        fuse_case_cache_count++;
++    }
++    if (i < fuse_case_cache_count && fuse_case_cache[i].state == -1)
++    {
++        if (ret == -1 && ++fuse_case_cache[i].probes == 16) ret = 0;
++        fuse_case_cache[i].state = ret;
++    }
++    mutex_unlock( &fuse_case_mutex );
++
++    TRACE( "device %llx of %s: %s\n", (unsigned long long)st.st_dev, debugstr_a(dir),
++           ret == 1 ? "case-insensitive FUSE" : ret ? "unknown" : "not case-insensitive FUSE" );
++    return ret == 1;
++}
++
++#endif /* __ANDROID__ */
++
+ /***********************************************************************
+  *           get_dir_case_sensitivity_stat
+  *
+@@ -1291,6 +1456,10 @@ static BOOLEAN get_dir_case_sensitivity_stat( const char *dir )
+     struct stat st;
+     int fd, flags;
+ 
++#ifdef __ANDROID__
++    if (is_case_insensitive_fuse_dir( dir )) return FALSE;
++#endif
++
+     if ((fd = open( dir, O_RDONLY | O_NONBLOCK )) == -1)
+         return TRUE;
+ 
+@@ -2817,6 +2986,13 @@ static NTSTATUS find_file_in_dir( char *unix_name, int pos, const WCHAR *name, i
+ #endif
+ 
+     if (!is_name_8_dot_3 && !get_dir_case_sensitivity( unix_name )) goto not_found;
++#ifdef __ANDROID__
++    /* stat() already failed, so on case-insensitive FUSE storage only a short name
++     * generated by hash_short_file_name() can still match. That storage is not VFAT,
++     * so it has no other short names either. */
++    if (is_name_8_dot_3 && (length < 8 || name[4] != '~') && is_case_insensitive_fuse_dir( unix_name ))
++        goto not_found;
++#endif
+ 
+     /* now look for it through the directory */
+ 

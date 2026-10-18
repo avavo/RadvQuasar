@@ -41,6 +41,12 @@ static const uint32_t code_rgba8_3d[] = {
 static const uint32_t code_f16_3d[] = {
 #include "quasar_bptc_f16_3d_spv.h"
 };
+static const uint32_t code_rgb9e5_2d[] = {
+#include "quasar_bptc_rgb9e5_2d_spv.h"
+};
+static const uint32_t code_rgb9e5_3d[] = {
+#include "quasar_bptc_rgb9e5_3d_spv.h"
+};
 static const uint32_t code_bc3_2d[] = {
 #include "quasar_carrier_bc3_2d_spv.h"
 };
@@ -78,7 +84,23 @@ static const uint32_t code_rg11_buf_3d[] = {
 #include "quasar_carrier_rg11_buf_3d_spv.h"
 };
 
-struct quasar_bc_program { VkFormat target; bool volume; const uint32_t *code; size_t bytes; bool buffer; };
+static const uint32_t code_bc4_2d[] = {
+#include "quasar_carrier_bc4_2d_spv.h"
+};
+static const uint32_t code_bc4_3d[] = {
+#include "quasar_carrier_bc4_3d_spv.h"
+};
+static const uint32_t code_bc4_buf_2d[] = {
+#include "quasar_carrier_bc4_buf_2d_spv.h"
+};
+static const uint32_t code_bc4_buf_3d[] = {
+#include "quasar_carrier_bc4_buf_3d_spv.h"
+};
+static const uint32_t code_astc5_2d[] = {
+#include "quasar_carrier_astc5_2d_spv.h"
+};
+
+struct quasar_bc_program { VkFormat target; bool volume; const uint32_t *code; size_t bytes; bool buffer; bool bc4; };
 static const struct quasar_bc_program programs[] = {
    {VK_FORMAT_R8_UNORM, false, code_r8_2d, sizeof(code_r8_2d)},
    {VK_FORMAT_R8_SNORM, false, code_r8s_2d, sizeof(code_r8s_2d)},
@@ -104,6 +126,13 @@ static const struct quasar_bc_program programs[] = {
    {VK_FORMAT_EAC_R11_UNORM_BLOCK, true, code_r11_buf_3d, sizeof(code_r11_buf_3d), true},
    {VK_FORMAT_EAC_R11G11_UNORM_BLOCK, false, code_rg11_buf_2d, sizeof(code_rg11_buf_2d), true},
    {VK_FORMAT_EAC_R11G11_UNORM_BLOCK, true, code_rg11_buf_3d, sizeof(code_rg11_buf_3d), true},
+   {VK_FORMAT_BC3_UNORM_BLOCK, false, code_bc4_2d, sizeof(code_bc4_2d), false, true},
+   {VK_FORMAT_BC3_UNORM_BLOCK, true, code_bc4_3d, sizeof(code_bc4_3d), false, true},
+   {VK_FORMAT_BC3_UNORM_BLOCK, false, code_bc4_buf_2d, sizeof(code_bc4_buf_2d), true, true},
+   {VK_FORMAT_BC3_UNORM_BLOCK, true, code_bc4_buf_3d, sizeof(code_bc4_buf_3d), true, true},
+   {VK_FORMAT_E5B9G9R9_UFLOAT_PACK32, false, code_rgb9e5_2d, sizeof(code_rgb9e5_2d)},
+   {VK_FORMAT_E5B9G9R9_UFLOAT_PACK32, true, code_rgb9e5_3d, sizeof(code_rgb9e5_3d)},
+   {VK_FORMAT_ASTC_4x4_UNORM_BLOCK, false, code_astc5_2d, sizeof(code_astc5_2d)},
 };
 
 static VkResult
@@ -198,7 +227,8 @@ quasar_bc_record(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
    unsigned program = 0;
    while (program < ARRAY_SIZE(programs) &&
           (programs[program].target != target || programs[program].volume != volume ||
-           programs[program].buffer != (address != 0)))
+           programs[program].buffer != (address != 0) ||
+           programs[program].bc4 != (codec == 0 && target == VK_FORMAT_BC3_UNORM_BLOCK)))
       ++program;
    if (program == ARRAY_SIZE(programs)) {
       vk_command_buffer_set_error(&cmd_buffer->vk, VK_ERROR_FORMAT_NOT_SUPPORTED);
@@ -216,7 +246,8 @@ quasar_bc_record(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
    struct radv_image_view views[2];
    VkFormat block_format = vk_format_get_blocksize(image->vk.format) == 8 ? VK_FORMAT_R32G32_UINT : VK_FORMAT_R32G32B32A32_UINT;
    VkFormat write_format = compressed ? (vk_format_get_blocksize(carrier) == 8 ?
-      VK_FORMAT_R32G32_UINT : VK_FORMAT_R32G32B32A32_UINT) : target;
+      VK_FORMAT_R32G32_UINT : VK_FORMAT_R32G32B32A32_UINT) :
+      target == VK_FORMAT_E5B9G9R9_UFLOAT_PACK32 ? VK_FORMAT_R32_UINT : target;
    if (!address) quasar_bc_view(&views[0], device, image, subresource, block_format, false);
    quasar_bc_view(&views[1], device, image, subresource, write_format, true);
    VkDescriptorImageInfo images[2] = {0};

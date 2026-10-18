@@ -1,0 +1,123 @@
+{
+  "driver_sha256": "be87bc68b1d47a0bf3510021d57161fdb3bd458b247392f4d54701bb861f9529",
+  "status": "PASS",
+  "scope": "RE4 automatic cache policy and focused native Vulkan controls",
+  "games_tested": false,
+  "thermal_stop_enabled": false,
+  "runs": [
+    {
+      "name": "windows",
+      "passed": true,
+      "exit_code": 0,
+      "argv0": "C:\\Games\\RE4\\re4.exe",
+      "expected_cache": "2G",
+      "environment": []
+    },
+    {
+      "name": "case-spaces",
+      "passed": true,
+      "exit_code": 0,
+      "argv0": "F:\\Games emuladores\\RE4.EXE",
+      "expected_cache": "2G",
+      "environment": []
+    },
+    {
+      "name": "unix",
+      "passed": true,
+      "exit_code": 0,
+      "argv0": "/home/xuser/.wine/drive_c/RE4/re4.exe",
+      "expected_cache": "2G",
+      "environment": []
+    },
+    {
+      "name": "bare",
+      "passed": true,
+      "exit_code": 0,
+      "argv0": "re4.exe",
+      "expected_cache": "2G",
+      "environment": []
+    },
+    {
+      "name": "neighbor",
+      "passed": true,
+      "exit_code": 0,
+      "argv0": "C:\\Games\\re4.exe.bak",
+      "expected_cache": "<unset>",
+      "environment": []
+    },
+    {
+      "name": "other-game",
+      "passed": true,
+      "exit_code": 0,
+      "argv0": "C:\\Games\\re2.exe",
+      "expected_cache": "<unset>",
+      "environment": []
+    },
+    {
+      "name": "directory",
+      "passed": true,
+      "exit_code": 0,
+      "argv0": "/games/re4.exe/other.exe",
+      "expected_cache": "<unset>",
+      "environment": []
+    },
+    {
+      "name": "override",
+      "passed": true,
+      "exit_code": 0,
+      "argv0": "re4.exe",
+      "expected_cache": "512M",
+      "environment": [
+        "MESA_SHADER_CACHE_MAX_SIZE=512M"
+      ]
+    },
+    {
+      "name": "explicit-empty",
+      "passed": true,
+      "exit_code": 0,
+      "argv0": "re4.exe",
+      "expected_cache": "",
+      "environment": [
+        "MESA_SHADER_CACHE_MAX_SIZE="
+      ]
+    },
+    {
+      "name": "legacy-override",
+      "passed": true,
+      "exit_code": 0,
+      "argv0": "re4.exe",
+      "expected_cache": "<unset>",
+      "environment": [
+        "MESA_GLSL_CACHE_MAX_SIZE=128M"
+      ]
+    },
+    {
+      "name": "frontface",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "shared-array",
+      "passed": true,
+      "exit_code": 0
+    }
+  ],
+  "pipeline_cache_uuid": "082f798adbd1f28276ad9acccb6fe7a9",
+  "parent_cache_uuid_preserved": true,
+  "fault_counters_before": {
+    "GHG_S": 3,
+    "GPF_S": 3,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  },
+  "fault_counters_after": {
+    "GHG_S": 3,
+    "GPF_S": 3,
+    "GTO_S": 0,
+    "GCF_S": 0,
+    "GRH_S": 0,
+    "GRF_S": 0
+  }
+}

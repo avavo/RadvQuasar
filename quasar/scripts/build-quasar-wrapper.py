@@ -23,6 +23,7 @@ def main():
     parser.add_argument("--ndk", required=True, type=Path)
     parser.add_argument("--python-packages", required=True, type=Path)
     parser.add_argument("--glslang", required=True, type=Path)
+    parser.add_argument("--android-strict", action=argparse.BooleanOptionalAction, default=True)
     args = parser.parse_args()
     source, build = args.source.resolve(), args.build.resolve()
     build.mkdir(parents=True, exist_ok=True)
@@ -38,10 +39,8 @@ def main():
             link.write_bytes(target.read_bytes())
     stub_meson = source / "src/android_stub/meson.build"
     stub_text = stub_meson.read_text(encoding="utf-8")
-    # Keep Android build stubs local to this shared object, as in the RADV
-    # build. Do not require new fake system libraries in the target imagefs.
-    if "stub_libs += shared_library(" in stub_text:
-        stub_meson.write_text(stub_text.replace("stub_libs += shared_library(", "stub_libs += static_library("), encoding="utf-8", newline="\n")
+    if "stub_libs += static_library(" in stub_text:
+        stub_meson.write_text(stub_text.replace("stub_libs += static_library(", "stub_libs += shared_library("), encoding="utf-8", newline="\n")
     shims = build / "shims"
     with zipfile.ZipFile(args.shims) as z:
         for item in z.infolist():
@@ -107,7 +106,7 @@ void *adrenotools_open_libvulkan(int, int, const char *, const char *, const cha
     setup = [sys.executable, "-m", "mesonbuild.mesonmain", "setup", str(build), str(source), "--cross-file", str(cross), "--native-file", str(native),
              "-Dbuildtype=release", "-Db_ndebug=true", "-Dcpp_rtti=false", "-Dgbm=disabled", "-Dopengl=false",
              "-Dllvm=disabled", "-Dshared-llvm=disabled", "-Dplatforms=x11,android", "-Dplatform-sdk-version=34",
-             "-Dandroid-stub=true", "-Dandroid-libbacktrace=disabled", "-Dgallium-drivers=[]", "-Dxmlconfig=disabled",
+             "-Dandroid-stub=true", "-Dandroid-strict=" + str(args.android_strict).lower(), "-Dandroid-libbacktrace=disabled", "-Dgallium-drivers=[]", "-Dxmlconfig=disabled",
              "-Dvulkan-drivers=wrapper", "-Dvulkan-layers=[]", "-Dtools=[]", "-Dglx=disabled", "-Degl=disabled",
              "-Dgles1=disabled", "-Dgles2=disabled", "-Dzstd=disabled", "-Dlibunwind=disabled", "-Dlmsensors=disabled",
              "-Dc_args=" + repr(includes), "-Dcpp_args=" + repr(includes)]
@@ -118,6 +117,15 @@ void *adrenotools_open_libvulkan(int, int, const char *, const char *, const cha
     subprocess.run([str(ninja), "-C", str(build), "src/vulkan/wrapper/libvulkan_wrapper.so", "-j", "4"], env=env, check=True)
     binary = build / "src/vulkan/wrapper/libvulkan_wrapper.so"
     subprocess.run([str(toolchain / "llvm-strip.exe"), "--strip-unneeded", "-o", str(build / "libvulkan_wrapper.so"), str(binary)], check=True)
+    dynamic = subprocess.check_output([str(toolchain / "llvm-readelf.exe"), "-d", str(build / "libvulkan_wrapper.so")], text=True)
+    symbols = subprocess.check_output([str(toolchain / "llvm-readelf.exe"), "--dyn-syms", "--wide", str(build / "libvulkan_wrapper.so")], text=True)
+    for name in ("libnativewindow.so", "libhardware.so", "libsync.so", "liblog.so", "libcutils.so"):
+        if "Shared library: [" + name + "]" not in dynamic:
+            raise RuntimeError("Wrapper must load the real Android library: " + name)
+    for name in ("AHardwareBuffer_allocate", "AHardwareBuffer_describe", "hw_get_module", "property_get"):
+        rows = [line for line in symbols.splitlines() if line.split() and line.split()[-1].split("@")[0] == name]
+        if not rows or any(" UND " not in row for row in rows):
+            raise RuntimeError("Wrapper contains an Android stub or lacks an import: " + name)
     print("quasar4_wrapper_build=PASS", hashlib.sha256((build / "libvulkan_wrapper.so").read_bytes()).hexdigest())
 
 if __name__ == "__main__":

@@ -1,5 +1,16 @@
 # Scripts ativos
 
+Entrega atual: `build-vendored-mesa.ps1`, `validate-re4-auto-profile.py` e
+`package-re4-auto-profile.py`, com o perfil R4 RE4 Auto.
+[Reprodução, variantes e limites](../../docs/investigations/quasar-045-re4-checkpoint-20261018.md).
+`publish-re4-checkpoint.py` publica resumos revisados e logs sintéticos, mantendo
+os originais locais. `QUASAR_ADB_SERIAL` seleciona o alvo e
+`QUASAR_DEVICE_SERIAL` fornece o serial esperado para a guarda de identidade.
+Temperaturas são registradas sem pausa automática. Os helpers de diagnóstico
+podem ativar logs/reiniciar o aplicativo; não são presets de uso normal.
+
+Os perfis abaixo preservam os entrypoints históricos.
+
 Entrega de paridade 14/10: `prepare-quasar4-parity.py`, `build-quasar4-parity.ps1`,
 `build-parity-probes.py`, `summarize-parity-device.py` e `package-quasar4-parity.py`.
 [Perfil, reprodução e limites](../radv-integration/magellan-quasar4-parity/README.md).

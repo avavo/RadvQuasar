@@ -29,10 +29,12 @@ separate checkout or replaying the historical patch series. Quasar-specific
 code, shaders, and test tools live in [`quasar/`](quasar/). Source manifests pin
 the upstream base and build inputs.
 
-BC1–BC3 use the hardware texture decoder. BC4–BC7 use compute-based format
-handling, with exact decoded storage selected by default. Experimental
-compressed carriers are optional and can reduce texture quality. The restricted
-Quasar compiler backend is also optional; general workloads use ACO.
+BC1–BC3 use the hardware texture decoder. The current experimental R4 profile
+uses a BC3 carrier for BC4 UNORM and ASTC fast8 for BC5 UNORM 2D, with measured
+losses and exact decoded alternatives. BC6H defaults to RGBA16F and BC7 to
+RGBA8. See the [completed BC4–BC7 report](docs/investigations/bcn-r4-20261017.md)
+and [latest RE4 package](packages/quasar940-adrenotools/quasar4-r4-re4-auto-20261018/README.md).
+The restricted Quasar compiler backend remains optional; general workloads use ACO.
 
 Device results distinguish CPU-reference checks, paired image comparisons,
 capability queries, unsupported cases, and performance measurements. Passing

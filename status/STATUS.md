@@ -1,5 +1,67 @@
 # Current status
 
+Updated 2026-10-18. Latest delivered package:
+[Quasar v0.4.5 R4 RE4 Auto](../packages/quasar940-adrenotools/quasar4-r4-re4-auto-20261018/README.md).
+The ZIP was copied to PC and phone Download and its hash verified. Selection
+of this new package in the launcher and RE4 gameplay on this exact binary
+have not been confirmed.
+
+The [October 17–18 checkpoint](../docs/investigations/quasar-045-re4-checkpoint-20261018.md)
+records the completed BC4–BC7 work, Wrapper/Wine investigations, RE4 startup,
+memory and input latency, final configuration, and package identities.
+
+## Completed BC4–BC7 work
+
+[BCN R4](../docs/investigations/bcn-r4-20261017.md) completed 118 processes
+with stable GPU fault counters. BC4 UNORM defaults to the BC3 carrier and
+BC5 UNORM 2D to ASTC fast8. These are lossy: maximum measured errors were
+two and 18 levels respectively. Exact R8/RG8 alternatives remain available.
+BC4 SNORM and BC5 SNORM/3D retain exact decoded storage. BC6H defaults to
+RGBA16F with optimized SPIR-V; RGB9E5 is optional for unsigned BC6H. BC7
+remains RGBA8. BC6H split storage and the slower BC7 ASTC candidates were
+not integrated. These choices close the requested rounds; synthetic results
+do not certify game appearance or a general FPS improvement.
+
+## RE4 automatic configuration
+
+The new driver recognizes the exact executable basename `re4.exe` and sets
+the Mesa disk cache limit to 2 GiB before Vulkan instance initialization.
+Explicit and legacy cache limits take precedence. Other executables retain
+the previous limit. Partial unroll 8 and the RE Engine FUSE fix were already
+defaults. Shader compiler and pipeline-cache identity are unchanged from R4.
+Ten profile cases and two native graphics controls passed on the exact new
+library, with no GPU fault-counter delta and the parent cache UUID preserved.
+
+Use the [FEX preset and reduced configuration](../docs/investigations/re4-auto-profile-20261018.txt).
+Of the submitted 16 entries, 15 can leave the manual environment field with
+the new driver and selected preset. `VKD3D_SHADER_CACHE_PATH` stays in the
+launcher to preserve the existing cache. The 2 GiB limit is disk space,
+not reserved RAM. The final preset's import/selection was not confirmed.
+
+## Game evidence and remaining limits
+
+RE4 reached actual gameplay with the preceding REEngine driver and corrected
+Wrapper/launcher settings. The user resolved the latest opening failure by
+removing the Shader Model override inherited from the container. FUSE scans
+were mitigated by the empty `natives/STM/.ciopfs` marker and a local mirror.
+Read [startup and performance](../docs/investigations/re4-startup-performance-20261018.md)
+for scene and clock differences. Reported 20–38 FPS observations are not a
+controlled code A/B. A LOW_MEMORY exit was confirmed; another exit was
+EXIT_SELF. Sustained memory use, repeated startup and input latency remain
+open. The Wine self-context patch is experimental and excluded from driver ZIPs.
+The later Zelda report prevents marking its water, foliage and text defects fixed.
+
+Temperatures are recorded without automatic battery/temperature pauses,
+per the user's 17 October preference. Android/kernel thermal controls are
+unchanged. Workload, identity, timeout and GPU fault checks remain in force.
+Reviewed summaries and synthetic logs are in
+[public evidence](../reports/validation-20261018/README.md); raw captures stay local.
+
+## Historical v0.4.4 baseline (16 October)
+
+The following record belongs to the earlier v0.4.4 binary and is not a full
+regression run of the new R4 RE4 Auto package.
+
 Updated 2026-10-16. [Quasar v0.4.4](../packages/quasar940-adrenotools/quasar4-memory-throughput-20261016/README.md)
 is packaged and delivered to the phone's Download directory with its ZIP hash
 verified. The launcher's driver selection was preserved.

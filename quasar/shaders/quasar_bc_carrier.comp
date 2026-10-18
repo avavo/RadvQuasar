@@ -8,8 +8,17 @@
 #extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
 layout(buffer_reference, std430, buffer_reference_align=4) readonly buffer SourceWords { uint words[]; };
 #endif
+#ifdef QCARRIER_ASTC5
+/* Every loop of the BC5 encoder has a constant trip count. Asking for full unrolling lets the
+ * build-time SPIR-V optimizer (-O) scalarize the arrays, so the driver compiles straight-line
+ * SSA at the first BC5 upload instead of propagating thousands of array element copies. */
+#define for [[unroll]] for
+#include "quasar_astc_bc5.h"
+#elif !defined(QCARRIER_BC4)
 #include "quasar_bc_decode.h"
 #include "quasar_bc_encode.h"
+#endif
+layout(constant_id=0) const int codec = 0;
 layout(local_size_x=8, local_size_y=8, local_size_z=1) in;
 #ifdef QCARRIER_3D
 #define INPUT_TEXTURE utexture3D
@@ -46,7 +55,7 @@ void main()
    ivec3 location = ivec3(upload.origin.xy / 4, upload.origin.z) + block;
    uint words[4];
 #ifdef QCARRIER_BUFFER
-   uint stride = upload.codec < 2 ? 2u : 4u;
+   uint stride = codec < 2 ? 2u : 4u;
    uint index = (uint(block.z) * upload.slice_blocks + uint(block.y) * upload.row_blocks + uint(block.x)) * stride;
    SourceWords source = SourceWords(upload.address);
    words[0] = source.words[index]; words[1] = source.words[index + 1u];
@@ -57,18 +66,37 @@ void main()
    words = uint[4](fetched.x, fetched.y, fetched.z, fetched.w);
 #endif
    uint encoded[4];
-#ifdef QCARRIER_BC3
-   if (upload.codec == 0) {
+#ifdef QCARRIER_BC4
+   encoded = uint[4](words[0], words[1], 0u, 0u);
+#elif defined(QCARRIER_ASTC5)
+   int decoded[64];
+   for (int i = 0; i < 64; ++i) decoded[i] = (i & 3) == 3 ? 255 * 35 : 0;
+   quasar_bc_rgtc(words, 0, false, decoded);
+   quasar_bc_rgtc(words, 1, false, decoded);
+   /* Texels past a partial edge block repeat the last valid column/row. Copying the
+    * already clamped neighbour keeps every array index constant once unrolled. */
+   ivec2 valid = min(ivec2(4), ivec2(upload.width, upload.height) - block.xy * 4);
+   uint pixels[64];
+   for (int i = 0; i < 64; ++i) {
+      int x = (i >> 2) & 3, y = i >> 4;
+      if (x > 0 && x >= valid.x) pixels[i] = pixels[i - 4];
+      else if (y > 0 && y >= valid.y) pixels[i] = pixels[i - 16];
+      else pixels[i] = uint((decoded[i] + 17) / 35);
+   }
+   AstcBlock astc = quasar_astc_bc5_fast8(pixels);
+   encoded = uint[4](astc.word[0], astc.word[1], astc.word[2], astc.word[3]);
+#elif defined(QCARRIER_BC3)
+   if (codec == 0) {
       encoded = uint[4](words[0], words[1], 0u, 0u);
    } else {
       int decoded[64];
-      quasar_bc_decode(words, upload.codec, decoded);
+      quasar_bc_decode(words, codec, decoded);
       quasar_encode_bc3(decoded, encoded);
    }
 #else
    int decoded[64];
-   quasar_bc_decode(words, upload.codec, decoded);
-   bool snorm = (upload.codec & 1) != 0;
+   quasar_bc_decode(words, codec, decoded);
+   bool snorm = (codec & 1) != 0;
    int values[16];
    for (int pixel = 0; pixel < 16; ++pixel)
       values[pixel] = decoded[4 * pixel] * (snorm ? 1023 : 2047) / (snorm ? 4445 : 8925);

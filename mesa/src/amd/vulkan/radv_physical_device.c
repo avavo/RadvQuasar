@@ -491,13 +491,21 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
    }
 #endif
 
-   static const char format_abi[] = "quasar-mesa-memory-throughput-abi-v12";
+   static const char format_abi[] = "quasar-v0.4.5-abi-v15";
    _mesa_blake3_update(&ctx, format_abi, sizeof(format_abi));
+   const uint32_t partial_unroll = pdev->info.xclipse_model == AC_XCLIPSE_940
+      ? quasar_cached_u32("QUASAR_PARTIAL_UNROLL", 10, 8) : 0;
+   _mesa_blake3_update(&ctx, &partial_unroll, sizeof(partial_unroll));
    const uint32_t wave64_fallback = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
       quasar_cached_integer("QUASAR_WAVE64_FALLBACK", "debug.quasar_wave64_fallback", 10, 0);
    _mesa_blake3_update(&ctx, &wave64_fallback, sizeof(wave64_fallback));
-   const uint32_t bcn_compressed = quasar_cached_integer("QUASAR_BCN_COMPRESSED", "debug.quasar_bcn_compressed", 10, 0);
+   const uint32_t bcn_compressed = quasar_cached_integer("QUASAR_BCN_COMPRESSED", "debug.quasar_bcn_compressed", 10, 1);
    _mesa_blake3_update(&ctx, &bcn_compressed, sizeof(bcn_compressed));
+   const uint32_t bcn_carriers[2] = {
+      quasar_cached_integer("QUASAR_BC5_ASTC", "debug.quasar_bc5_astc", 10, 1) != 0,
+      quasar_cached_integer("QUASAR_BC6H_RGB9E5", "debug.quasar_bc6h_rgb9e5", 10, 0) != 0,
+   };
+   _mesa_blake3_update(&ctx, bcn_carriers, sizeof(bcn_carriers));
 
 #if AMD_LLVM_AVAILABLE
    if (pdev->use_llvm && !disk_cache_get_function_identifier(LLVMInitializeAMDGPUTargetInfo, &ctx))
@@ -3255,8 +3263,10 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
          quasar_cached_integer("RADV_XCLIPSE_BC5_ALIAS", "debug.radv_xclipse_bc5_alias", 10, 0);
       pdev->xclipse_bc7_alias = pdev->emulate_bc &&
          quasar_cached_integer("RADV_XCLIPSE_BC7_ALIAS", "debug.radv_xclipse_bc7_alias", 10, 0);
-      pdev->xclipse_bc_astc = false;
+      pdev->xclipse_bc_astc = quasar_cached_integer("QUASAR_BC5_ASTC", "debug.quasar_bc5_astc", 10, 1) != 0;
       pdev->xclipse_bc7_astc = false;
+      pdev->xclipse_bc6h_rgb9e5 =
+         quasar_cached_integer("QUASAR_BC6H_RGB9E5", "debug.quasar_bc6h_rgb9e5", 10, 0) != 0;
 #if DETECT_OS_ANDROID
       pdev->xclipse_memory_trace_fd = -1;
       if (memory_trace && !strcmp(memory_trace, "1")) {

@@ -1,6 +1,7 @@
 # Android custom-driver packages
 
-Latest delivered: [v0.4.4](quasar4-memory-throughput-20261016/README.md).
+Latest delivered: [v0.4.5 R4 RE4 Auto](quasar4-r4-re4-auto-20261018/README.md).
+[BC4–BC7 R4 closure](../../docs/investigations/bcn-r4-20261017.md) records the completed texture work.
 Check [status](../../status/STATUS.md)
 and [versions](../../status/VERSIONS.md) before selecting a package.
 

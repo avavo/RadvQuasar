@@ -46,6 +46,7 @@
 #include "git_sha1.h"
 #include "vk_sync.h"
 #include "vk_xclipse_adpf.h"
+#include "vk_xclipse_reengine.h"
 
 #include "aco_interface.h"
 
@@ -1754,6 +1755,7 @@ radv_CreateDevice(VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *pCr
    if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
       device->vk.xclipse_adpf = true;
       vk_xclipse_adpf_acquire();
+      vk_xclipse_reengine_fuse_fix();
    }
    *pDevice = radv_device_to_handle(device);
    return VK_SUCCESS;

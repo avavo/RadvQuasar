@@ -218,6 +218,49 @@ move_cf_list_into_loop_term(nir_cf_list *lst, nir_loop_terminator *term)
    nir_instr_remove(nir_block_last_instr(term->break_block));
 }
 
+static void
+chunk_unroll(nir_loop *loop, unsigned factor)
+{
+   nir_loop_terminator *term = loop->info->limiting_terminator;
+   loop_prepare_for_unroll(loop);
+
+   nir_block *first_break_block, *first_continue_block;
+   get_first_blocks_in_terminator(term, &first_break_block, &first_continue_block);
+
+   nir_cf_list continuing;
+   nir_cf_extract(&continuing, nir_before_block(first_continue_block),
+                  nir_after_block(term->continue_from_block));
+   nir_cf_reinsert(&continuing, nir_after_cf_node(&term->nif->cf_node));
+
+   nir_cf_list body, header, exit_test;
+   nir_cf_extract(&body, nir_after_cf_node(&term->nif->cf_node),
+                  nir_after_block(nir_loop_last_block(loop)));
+   nir_cf_extract(&header, nir_before_block(nir_loop_first_block(loop)),
+                  nir_before_cf_node(&term->nif->cf_node));
+   nir_cf_extract(&exit_test, nir_before_cf_node(&term->nif->cf_node),
+                  nir_after_cf_node(&term->nif->cf_node));
+
+   struct hash_table *remap = _mesa_pointer_hash_table_create(NULL);
+   nir_cf_list_clone_and_reinsert(&header, &loop->cf_node,
+                                  nir_after_block(nir_loop_last_block(loop)), remap);
+   nir_cf_list_clone_and_reinsert(&exit_test, &loop->cf_node,
+                                  nir_after_block(nir_loop_last_block(loop)), remap);
+   for (unsigned i = 0; i < factor; i++) {
+      if (i)
+         nir_cf_list_clone_and_reinsert(&header, &loop->cf_node,
+                                        nir_after_block(nir_loop_last_block(loop)), remap);
+      nir_cf_list_clone_and_reinsert(&body, &loop->cf_node,
+                                     nir_after_block(nir_loop_last_block(loop)), remap);
+   }
+
+   nir_cf_delete(&body);
+   nir_cf_delete(&header);
+   nir_cf_delete(&exit_test);
+   _mesa_hash_table_destroy(remap, NULL);
+   loop->partially_unrolled = true;
+   loop->control = nir_loop_control_dont_unroll;
+}
+
 static nir_cursor
 get_complex_unroll_insert_location(nir_cf_node *node, bool continue_from_then)
 {
@@ -892,6 +935,28 @@ can_pipeline_loads(nir_loop *loop)
    return interesting_loads;
 }
 
+static bool
+has_shared_loop_loads(nir_loop *loop)
+{
+   bool found = false;
+   foreach_list_typed(nir_cf_node, node, node, &loop->body) {
+      if (node == &loop->info->limiting_terminator->nif->cf_node)
+         continue;
+      if (node->type != nir_cf_node_block)
+         return false;
+      nir_foreach_instr(instr, nir_cf_node_as_block(node)) {
+         if (instr->type != nir_instr_type_intrinsic)
+            continue;
+         nir_intrinsic_instr *intrin = nir_instr_as_intrinsic(instr);
+         if (intrin->intrinsic == nir_intrinsic_load_shared ||
+             (intrin->intrinsic == nir_intrinsic_load_deref &&
+              nir_deref_mode_is(nir_src_as_deref(intrin->src[0]), nir_var_mem_shared)))
+            found = true;
+      }
+   }
+   return found;
+}
+
 /*
  * Returns true if we should unroll the loop, otherwise false.
  */
@@ -1112,6 +1177,21 @@ process_loops(nir_function_impl *impl, nir_cf_node *cf_node, bool *has_nested_lo
       if (!loop->info->limiting_terminator ||
           (!breaks_after_first_iteration && has_nested_loop))
          goto exit;
+
+      unsigned factor = impl->function->shader->options->partial_unroll_factor;
+      if (factor >= 2 && factor <= 64 && loop->control == nir_loop_control_none &&
+          !loop->partially_unrolled && loop->info->exact_trip_count_known &&
+          loop->info->max_trip_count >= factor * 4 &&
+          loop->info->max_trip_count % factor == 0 &&
+          (uint64_t)loop->info->instr_cost * factor <=
+             (uint64_t)impl->function->shader->options->max_unroll_iterations * LOOP_UNROLL_LIMIT &&
+          list_is_singular(&loop->info->loop_terminator_list) && has_shared_loop_loads(loop) &&
+          nir_is_trivial_loop_if(loop->info->limiting_terminator->nif,
+                                 loop->info->limiting_terminator->break_block)) {
+         chunk_unroll(loop, factor);
+         progress = true;
+         goto exit;
+      }
 
       if (!check_unrolling_restrictions(impl->function->shader, loop))
          goto exit;

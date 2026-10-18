@@ -1,0 +1,209 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "bc7-astc-structure.h"
+layout(local_size_x=64) in;
+layout(set=0,binding=0,std430) readonly buffer Input {uint source[];};
+layout(set=0,binding=1,std430) writeonly buffer Output {uint output_words[];};
+layout(push_constant) uniform Params {uint width;uint height;uint pitch;uint block_pitch;} p;
+shared quasar_bc7_state states[4];
+shared uint pixels[256];
+shared uint alpha_flags[4];
+shared uint endpoints[192];
+shared uint ranks[24];
+shared uint errors[24];
+shared uint blocks[96];
+shared uint totals[24];
+shared uint selected[4];
+shared uint linear_keys[64];
+uint value_at(uint slot,uint pixel,uint c) {return pixels[64u*slot+4u*pixel+c];}
+uvec2 pattern_at(uint slot,uint candidate)
+{
+    quasar_bc7_state state=states[slot];
+    if (state.subsets==3) return uvec2(partitions3[4u*uint(state.part)+2u*candidate],partitions3[4u*uint(state.part)+2u*candidate+1u]);
+    uint pattern=astc_bc7_partitions[2u*uint(state.part)+candidate],mask=0u;
+    for (uint i=0u;i<16u;i++) mask|=((pattern>>(10u+i))&1u)<<(2u*i);
+    return uvec2(pattern&1023u,mask);
+}
+void fit_part(uint slot,uint candidate,uint part)
+{
+    quasar_bc7_state state=states[slot];uint parts=uint(state.subsets),mask=pattern_at(slot,candidate).y;
+    bool alpha=alpha_flags[slot]!=0u;uint kind=alpha?0u:parts==2u?2u:3u;
+    uint population[3];for (uint i=0u;i<3u;i++) population[i]=0u;
+    for (uint i=0u;i<16u;i++) if (((mask>>(2u*i))&3u)==part) population[(state.partitions>>(2u*i))&3u]++;
+    uint source_part=population[1]>population[0]?1u:0u;if (population[2]>population[source_part]) source_part=2u;
+    uint best=0xffffffffu,index=slot*6u+candidate*3u+part;
+    for (uint fit=0u;fit<2u;fit++) {
+        uint ep[8];for (uint c=0u;c<4u;c++) for (uint e=0u;e<2u;e++) ep[2u*c+e]=(state.endpoints[2u*source_part+e]>>(8u*c))&255u;
+        if (fit==1u) {
+            uint first=0u,second=0u;
+            for (uint i=0u;i<16u;i++) if (((mask>>(2u*i))&3u)==part) {first=i;break;}
+#ifdef QASTC_LINEAR_FAST
+            uint lo=first,hi=first;
+            for (uint i=0u;i<16u;i++) if (((mask>>(2u*i))&3u)==part) {
+                if (linear_keys[16u*slot+i]<linear_keys[16u*slot+lo]) lo=i;
+                if (linear_keys[16u*slot+i]>linear_keys[16u*slot+hi]) hi=i;
+            }
+            uint bx=(gl_WorkGroupID.x*4u+slot)%p.block_pitch,by=(gl_WorkGroupID.x*4u+slot)/p.block_pitch;
+            bool linear=population[source_part]==population[0]+population[1]+population[2]&&bx*4u+3u<p.width&&by*4u+3u<p.height&&linear_keys[16u*slot+lo]!=linear_keys[16u*slot+hi];
+            if (linear) {
+                uint low_distance=0u,high_distance=0u;
+                for (uint c=0u;c<4u;c++) {
+                    int a=int(value_at(slot,lo,c))-int(value_at(slot,first,c)),b=int(value_at(slot,hi,c))-int(value_at(slot,first,c));
+                    low_distance+=uint(a*a)*(c==3u?8u:1u);high_distance+=uint(b*b)*(c==3u?8u:1u);
+                }
+                bool choose_hi=high_distance>low_distance||(high_distance==low_distance&&hi<lo);
+                first=choose_hi?hi:lo;second=choose_hi?lo:hi;
+            } else
+#endif
+            for (uint pass=0u;pass<2u;pass++) {
+                uint maximum=0u;
+                for (uint i=0u;i<16u;i++) if (((mask>>(2u*i))&3u)==part) {
+                    uint distance=0u;for (uint c=0u;c<4u;c++) {int d=int(value_at(slot,i,c))-int(value_at(slot,first,c));distance+=uint(d*d)*(c==3u?8u:1u);}
+                    if (distance>maximum) {maximum=distance;second=i;}
+                }
+                if (pass==0u) first=second;
+            }
+            for (uint c=0u;c<4u;c++) {ep[2u*c]=value_at(slot,first,c);ep[2u*c+1u]=value_at(slot,second,c);}
+        }
+        if (alpha) {
+            uint lo=255u,hi=0u;for (uint i=0u;i<16u;i++) if (((mask>>(2u*i))&3u)==part) {uint v=value_at(slot,i,3u);lo=min(lo,v);hi=max(hi,v);}
+            bool ascending=ep[6]<=ep[7];uint a=structure_endpoint(ep[6],kind,false),b=structure_endpoint(ep[7],kind,false);
+            if ((lo<128u&&a>=128u&&b>=128u)||lo==0u) ep[ascending?6u:7u]=lo;
+            if ((hi>=128u&&a<128u&&b<128u)||hi==255u) ep[ascending?7u:6u]=hi;
+        }
+        uint raw[8],sum0=0u,sum1=0u;
+        for (uint c=0u;c<8u;c++) {raw[c]=ep[c];ep[c]=c>=6u&&!alpha?255u:structure_endpoint(ep[c],kind,false);}
+        for (uint c=0u;c<3u;c++) {sum0+=ep[2u*c];sum1+=ep[2u*c+1u];}
+        if (sum0>sum1) for (uint c=0u;c<4u;c++) {
+            uint v=ep[2u*c];ep[2u*c]=ep[2u*c+1u];ep[2u*c+1u]=v;
+            v=raw[2u*c];raw[2u*c]=raw[2u*c+1u];raw[2u*c+1u]=v;
+        }
+        uint score=0u,packed=0u,maximum_rgb=0u;
+        for (uint i=0u;i<16u;i++) if (((mask>>(2u*i))&3u)==part) {
+            int projection=0,length=0;
+            for (uint c=0u;c<4u;c++) {
+                int d=int(ep[2u*c+1u])-int(ep[2u*c]),factor=c==3u?8:1;
+                length+=d*d*factor;projection+=(int(value_at(slot,i,c))-int(ep[2u*c]))*d*factor;
+            }
+            uint cost=0xffffffffu,q=0u;
+            for (uint rank=0u;rank<4u;rank++) {
+                uint w=rank==0u?0u:rank==1u?21u:rank==2u?43u:64u;
+                uint e=structure_weight_cost(projection,length,w,ep[6],ep[7],value_at(slot,i,3u),true);
+                if (e<cost) {cost=e;q=rank;}
+            }
+            packed|=q<<(2u*i);uint w=q==0u?0u:q==1u?21u:q==2u?43u:64u;
+            for (uint c=0u;c<4u;c++) {
+                uint value=(ep[2u*c]*(64u-w)+ep[2u*c+1u]*w+32u)>>6u;
+                int delta=int(value)-int(value_at(slot,i,c));score+=uint(delta*delta)*(c==3u?8u:1u);
+#ifdef QASTC_ROUND2
+                if (c<3u) maximum_rgb=max(maximum_rgb,uint(delta*delta));
+#endif
+                if (c==3u) {
+                    uint raw_alpha=ep[6]*(64u-w)+ep[7]*w,a=value_at(slot,i,3u);
+                    if (a>=128u?raw_alpha<8192u:raw_alpha>8128u) score+=16777216u;
+                    if ((a==0u||a==255u)&&value!=a) score+=8388608u;
+                }
+            }
+        }
+#ifdef QASTC_ROUND2
+        if (maximum_rgb>16384u) score+=16u*(maximum_rgb-16384u);
+#endif
+        if (score<best) {
+            best=score;ranks[index]=packed;
+            for (uint i=0u;i<8u;i++) endpoints[8u*index+i]=raw[i];
+        }
+    }
+    errors[index]=best;
+}
+#ifdef QASTC_ROUND2
+AstcBlock fallback_single(uint local_pixels[64],quasar_bc7_state state,bool alpha,uint candidate,out uint score)
+{
+    quasar_bc7_state fitted=state;fitted.subsets=1;fitted.rotation=0;fitted.secondary=alpha?2:0;
+    uint first=0u,second=0u;
+    for (uint pass=0u;pass<2u;pass++) {
+        uint maximum=0u;
+        for (uint i=0u;i<16u;i++) {
+            uint distance=0u;
+            for (uint c=0u;c<3u;c++) {int d=int(local_pixels[4u*i+c])-int(local_pixels[4u*first+c]);distance+=uint(d*d);}
+            if (distance>maximum) {maximum=distance;second=i;}
+        }
+        if (pass==0u) first=second;
+    }
+    fitted.endpoints[0]=0u;fitted.endpoints[1]=0u;
+    for (uint c=0u;c<4u;c++) {
+        uint a=local_pixels[4u*first+c],b=local_pixels[4u*second+c],lo=255u,hi=0u;
+        for (uint i=0u;i<16u;i++) {uint v=local_pixels[4u*i+c];lo=min(lo,v);hi=max(hi,v);}
+        if (candidate==1u||c==3u) {bool ascending=a<=b;a=ascending?lo:hi;b=ascending?hi:lo;}
+        fitted.endpoints[0]|=a<<(8u*c);fitted.endpoints[1]|=b<<(8u*c);
+    }
+    return structure_single(local_pixels,fitted,alpha,score);
+}
+#endif
+void main()
+{
+    uint slot=gl_LocalInvocationIndex/16u,lane=gl_LocalInvocationIndex%16u;
+    uint block=gl_WorkGroupID.x*4u+slot,total=p.block_pitch*((p.height+3u)/4u);
+    uint words[4];for (uint i=0u;i<4u;i++) words[i]=block<total?source[4u*block+i]:0u;
+    if (lane==0u) states[slot]=quasar_bc7_prepare(words);
+    barrier();quasar_bc7_state state=states[slot];bool eligible=state.valid&&state.subsets>1&&block<total;
+    if (eligible) {
+        uint bx=block%p.block_pitch,by=block/p.block_pitch;
+        uint x=min(lane%4u,min(4u,p.width-bx*4u)-1u),y=min(lane/4u,min(4u,p.height-by*4u)-1u);
+        int rgba[4];quasar_bc7_state_pixel(state,words,int(4u*y+x),rgba);
+        for (uint c=0u;c<4u;c++) pixels[64u*slot+4u*lane+c]=uint(rgba[c]);
+#ifdef QASTC_LINEAR_FAST
+        uint source_part=(state.partitions>>(2u*lane))&3u,key=0u;
+        for (uint c=0u;c<4u;c++) {int delta=rgba[c]-int((state.endpoints[2u*source_part]>>(8u*c))&255u);key+=uint(abs(delta));}
+        linear_keys[16u*slot+lane]=key;
+#endif
+    }
+    barrier();
+    if (lane==0u&&eligible) {uint alpha=0u;for (uint i=0u;i<16u;i++) alpha|=uint(value_at(slot,i,3u)!=255u);alpha_flags[slot]=alpha;}
+    if (lane<6u) totals[6u*slot+lane]=0xffffffffu;
+    barrier();
+    if (eligible&&lane<6u&&lane%3u<uint(state.subsets)) fit_part(slot,lane/3u,lane%3u);
+    barrier();
+    if (eligible&&lane<2u) {
+        uint parts=uint(state.subsets),base=slot*6u+lane*3u,packed=0u,score=0u;
+        for (uint part=0u;part<parts;part++) {packed|=ranks[base+part];score+=errors[base+part];}
+        bool alpha=alpha_flags[slot]!=0u;uint seed=pattern_at(slot,lane).x;
+        AstcBlock encoded;for (uint i=0u;i<4u;i++) encoded.word[i]=0u;
+        encoded.word[0]=0x42u|((parts-1u)<<11u)|(seed<<13u)|((alpha?48u:32u)<<23u);
+        if (alpha) for (uint i=0u;i<16u;i++) astc_write(encoded,29u+4u*i,(endpoints[8u*base+i]*15u+127u)/255u,4u);
+        else {
+            uint codes[18],kind=parts==2u?2u:3u;
+            for (uint i=0u;i<18u;i++) codes[i]=i<parts*6u?structure_endpoint(endpoints[8u*(base+i/6u)+i%6u],kind,true):0u;
+            structure_write_integer(encoded,codes,parts*6u,parts==2u?3u:2u,parts==3u);
+        }
+        for (uint i=0u;i<16u;i++) astc_write(encoded,126u-2u*i,bitfieldReverse((packed>>(2u*i))&3u)>>30u,2u);
+        for (uint i=0u;i<4u;i++) blocks[24u*slot+4u*lane+i]=encoded.word[i];totals[6u*slot+lane]=score;
+    }
+    barrier();
+    if (lane==0u&&eligible) selected[slot]=totals[6u*slot+1u]<totals[6u*slot]?1u:0u;
+    barrier();
+#ifdef QASTC_ROUND2
+    if (eligible&&lane>=6u&&lane<10u&&totals[6u*slot+selected[slot]]>=16384u) {
+        uint candidate=lane-6u,score=0xffffffffu;bool alpha=alpha_flags[slot]!=0u;
+        if (candidate>=2u||(state.subsets==2&&!alpha)) {
+            uint local_pixels[64];for (uint i=0u;i<64u;i++) local_pixels[i]=pixels[64u*slot+i];
+            AstcBlock encoded;
+            if (candidate<2u) {
+                uvec2 pattern=pattern_at(slot,candidate);
+                encoded=structure_partitioned(local_pixels,state,2u,pattern.x,pattern.y,false,true,score);
+            } else encoded=fallback_single(local_pixels,state,alpha,candidate-2u,score);
+            for (uint i=0u;i<4u;i++) blocks[24u*slot+4u*(candidate+2u)+i]=encoded.word[i];
+            totals[6u*slot+candidate+2u]=score;
+        }
+    }
+    barrier();
+#endif
+    if (lane==0u&&eligible) {
+        uint chosen=0u;
+        for (uint candidate=1u;candidate<6u;candidate++) if (totals[6u*slot+candidate]<totals[6u*slot+chosen]) chosen=candidate;
+        for (uint i=0u;i<4u;i++) output_words[4u*block+i]=blocks[24u*slot+4u*chosen+i];
+    }
+    if (lane==0u&&block<total&&!state.valid) {
+        output_words[4u*block]=0x18442u;output_words[4u*block+1u]=0xc0000000u;
+        output_words[4u*block+2u]=0u;output_words[4u*block+3u]=0u;
+    }
+}

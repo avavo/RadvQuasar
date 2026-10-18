@@ -1,0 +1,284 @@
+{
+  "status": "FOCUSED_RUNTIME_VALIDATED_BC4_COLUMN_DECODE",
+  "driver_sha256": "3071611650e03e74d2a3a34992310273283850f1f536b438c1fffedff26afb0b",
+  "source_profile_sha256": "0d2fac1c714ef8758ef001372e81149b4616a02fc8cbb66dcdc92a8308883dc6",
+  "raw_artifact_sha256": "b6966e452ba1194362e9a4b7adbdb2ddc750a4c477786f383ff944b6c0a77fb6",
+  "build_id": "e481783688f2623b96134832498219841a12153d",
+  "gpu_tested": true,
+  "games_tested": false,
+  "full_release_regression_tested": false,
+  "integrated_astc_encoder": false,
+  "integrated_split_sampling": false,
+  "new_runtime_behavior": [
+    "BC4 UNORM/SNORM column selectors with one horizontal bounds check at four lanes per block"
+  ],
+  "inherited_runtime_specialization": [
+    "Dedicated BC4 to BC3 carrier from followup",
+    "BC6H optional lane variants from round2; default remains unchanged"
+  ],
+  "controls_sha256": "646fada5648c35a9f986c715537ce6ac0a721b2642928099bbb90e0fb53a24df",
+  "default_pass_processes": 80,
+  "inherited_carrier_strict_fail_processes": 12,
+  "unsupported_harness_attempts": 2,
+  "baseline_candidate_metric_pairs": [
+    {
+      "format": "bc4",
+      "scene": "tight",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4",
+      "scene": "padded",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4",
+      "scene": "unaligned",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4",
+      "scene": "tiny",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4",
+      "scene": "mip",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4",
+      "scene": "array",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4",
+      "scene": "volume",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4",
+      "scene": "imagecopy",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4",
+      "scene": "blockcopy",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4",
+      "scene": "state",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4",
+      "scene": "linear",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4",
+      "scene": "multiregion",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4",
+      "scene": "mipbatch",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4sn",
+      "scene": "tight",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4sn",
+      "scene": "padded",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4sn",
+      "scene": "unaligned",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4sn",
+      "scene": "tiny",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4sn",
+      "scene": "mip",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4sn",
+      "scene": "array",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4sn",
+      "scene": "volume",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4sn",
+      "scene": "imagecopy",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4sn",
+      "scene": "blockcopy",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4sn",
+      "scene": "state",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4sn",
+      "scene": "multiregion",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4sn",
+      "scene": "mipbatch",
+      "mode": 0,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4",
+      "scene": "tight",
+      "mode": 1,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4",
+      "scene": "mip",
+      "mode": 1,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4",
+      "scene": "array",
+      "mode": 1,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4",
+      "scene": "volume",
+      "mode": 1,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4",
+      "scene": "imagecopy",
+      "mode": 1,
+      "metrics_identical": true
+    },
+    {
+      "format": "bc4",
+      "scene": "blockcopy",
+      "mode": 1,
+      "metrics_identical": true
+    }
+  ],
+  "performance": {
+    "bc4/baseline/cold_ms": {
+      "median": 6.153282,
+      "samples": [
+        6.08211,
+        6.227188,
+        6.153282
+      ]
+    },
+    "bc4/baseline/gpu_ms": {
+      "median": 0.083928,
+      "samples": [
+        0.083344,
+        0.083928,
+        0.09129
+      ]
+    },
+    "bc4/candidate/cold_ms": {
+      "median": 5.308829,
+      "samples": [
+        5.308829,
+        5.333594,
+        5.283516
+      ]
+    },
+    "bc4/candidate/gpu_ms": {
+      "median": 0.078525,
+      "samples": [
+        0.078036,
+        0.085154,
+        0.078525
+      ]
+    },
+    "bc4sn/baseline/cold_ms": {
+      "median": 7.762461,
+      "samples": [
+        7.762461,
+        6.404609,
+        8.788828
+      ]
+    },
+    "bc4sn/baseline/gpu_ms": {
+      "median": 0.090696,
+      "samples": [
+        0.089741,
+        0.095124,
+        0.090696
+      ]
+    },
+    "bc4sn/candidate/cold_ms": {
+      "median": 5.694492,
+      "samples": [
+        6.925664,
+        5.197539,
+        5.694492
+      ]
+    },
+    "bc4sn/candidate/gpu_ms": {
+      "median": 0.080879,
+      "samples": [
+        0.080879,
+        0.082723,
+        0.079559
+      ]
+    }
+  },
+  "fault_counters_stable": true,
+  "package": "Quasar-v0.4.5-BCN-R3-Experimental",
+  "research_gpu_timeout_recorded": true,
+  "research_timeout_included_in_runtime_passes": false,
+  "research_timeout_dataset": "bc7-4k-extra01",
+  "bc7_astc_probe_integrated": false,
+  "bcn_split_probe_integrated": false
+}

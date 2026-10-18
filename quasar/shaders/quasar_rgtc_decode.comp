@@ -2,6 +2,16 @@
 #version 460
 #extension GL_EXT_samplerless_texture_functions : require
 layout(local_size_x=8, local_size_y=8, local_size_z=1) in;
+#ifndef QRGTC_LANES
+#define QRGTC_LANES 4
+#endif
+#ifndef QRGTC_METHOD
+#if QRGTC_CHANNELS == 1 && QRGTC_LANES == 4
+#define QRGTC_METHOD 4
+#else
+#define QRGTC_METHOD 0
+#endif
+#endif
 #ifdef QRGTC_3D
 #define INPUT_TEXTURE utexture3D
 #define OUTPUT_IMAGE image3D
@@ -31,7 +41,7 @@ layout(push_constant) uniform Upload {
    int height;
 } upload;
 
-float channel_value(uvec2 data, uint pixel)
+float channel_selector(uvec2 data, uint selector)
 {
 #if QRGTC_SIGNED
    int a = max(-127, bitfieldExtract(int(data.x), 0, 8));
@@ -44,12 +54,18 @@ float channel_value(uvec2 data, uint pixel)
    const float scale = 255.0;
    const float minimum = 0.0;
 #endif
-   uint bit = 16u + 3u * pixel;
-   uint shift = bit & 31u;
-   uint selector = data[bit >> 5] >> shift;
-   if (shift > 29u)
-      selector |= data.y << (32u - shift);
-   selector &= 7u;
+#if QRGTC_METHOD == 1 || QRGTC_METHOD == 2
+   int steps = a > b ? 7 : 5;
+   int numerator = (steps + 1 - int(selector)) * a + (int(selector) - 1) * b;
+   if (selector < 2u) numerator = (selector == 0u ? a : b) * steps;
+   else if (steps == 5 && selector >= 6u) numerator = selector == 6u ? int(minimum * scale) * steps : int(scale) * steps;
+#if QRGTC_METHOD == 2
+   int rounded = numerator >= 0 ? (numerator + steps / 2) / steps : -((-numerator + steps / 2) / steps);
+   return float(rounded) / scale;
+#else
+   return float(numerator * (steps == 7 ? 5 : 7)) / (35.0 * scale);
+#endif
+#else
    if (selector < 2u)
       return float(selector == 0u ? a : b) / scale;
    int steps = a > b ? 7 : 5;
@@ -57,17 +73,68 @@ float channel_value(uvec2 data, uint pixel)
       return selector == 6u ? minimum : 1.0;
    int weight = int(selector) - 1;
    return float((steps - weight) * a + weight * b) / (float(steps) * scale);
+#endif
+}
+
+float channel_value(uvec2 data, uint pixel)
+{
+   uint bit=16u+3u*pixel,shift=bit&31u;
+   uint selector=data[bit>>5u]>>shift;
+   if (shift>29u) selector|=data.y<<(32u-shift);
+   return channel_selector(data,selector&7u);
+}
+
+uvec4 column_selectors(uvec2 data,uint column)
+{
+   return (uvec4(data.x>>16u,(data.x>>28u)|(data.y<<4u),data.y>>8u,data.y>>20u)>>(3u*column))&7u;
+}
+
+vec4 column_values(uvec2 data,uvec4 selectors)
+{
+#if QRGTC_SIGNED
+   int a=max(-127,bitfieldExtract(int(data.x),0,8)),b=max(-127,bitfieldExtract(int(data.x),8,8));
+   const int scale=127,minimum=-127;
+#else
+   int a=int(data.x&255u),b=int((data.x>>8u)&255u);
+   const int scale=255,minimum=0;
+#endif
+   int steps=a>b?7:5;
+   ivec4 s=ivec4(selectors),n=(steps+1-s)*a+(s-1)*b;
+   n=mix(n,ivec4(b*steps),equal(selectors,uvec4(1u)));
+   n=mix(n,ivec4(a*steps),equal(selectors,uvec4(0u)));
+   if (steps==5) {
+      n=mix(n,ivec4(minimum*steps),equal(selectors,uvec4(6u)));
+      n=mix(n,ivec4(scale*steps),equal(selectors,uvec4(7u)));
+   }
+   return vec4(n)/float(steps*scale);
 }
 
 void main()
 {
-   uint local_block = gl_LocalInvocationIndex / 4u;
-   ivec2 block = ivec2(gl_WorkGroupID.xy * 4u + uvec2(local_block % 4u, local_block / 4u));
+   uint local_block = gl_LocalInvocationIndex / QRGTC_LANES;
+   const uint columns = QRGTC_LANES <= 4 ? 4u : 2u;
+   ivec2 block = ivec2(gl_WorkGroupID.xy * uvec2(columns, 64u / QRGTC_LANES / columns) + uvec2(local_block % columns, local_block / columns));
    if (any(greaterThanEqual(block * 4, ivec2(upload.width, upload.height))))
       return;
    ivec3 origin = upload.origin + ivec3(block * 4, int(gl_GlobalInvocationID.z));
    uvec4 data = texelFetch(blocks, ivec3(origin.xy / 4, origin.z), 0);
-   for (uint pixel = gl_LocalInvocationIndex % 4u; pixel < 16u; pixel += 4u) {
+#if QRGTC_METHOD >= 3
+   uint column=gl_LocalInvocationIndex%4u;
+   if (block.x*4+int(column)>=upload.width) return;
+   uvec4 red=column_selectors(data.xy,column);
+   vec4 red_values=column_values(data.xy,red);
+   for (uint row=0u;row<4u;row++) {
+      ivec2 delta=ivec2(column,row);
+#if QRGTC_METHOD == 3
+      if (any(greaterThanEqual(block*4+delta,ivec2(upload.width,upload.height)))) continue;
+#else
+      if (block.y*4+int(row)>=upload.height) break;
+#endif
+      vec4 value=vec4(QRGTC_METHOD==5?red_values[row]:channel_selector(data.xy,red[row]),0.0,0.0,1.0);
+      imageStore(pixels,origin+ivec3(delta,0),value);
+   }
+#else
+   for (uint pixel = gl_LocalInvocationIndex % QRGTC_LANES; pixel < 16u; pixel += QRGTC_LANES) {
       ivec2 delta = ivec2(pixel & 3u, pixel >> 2);
       if (any(greaterThanEqual(block * 4 + delta, ivec2(upload.width, upload.height))))
          continue;
@@ -77,4 +144,5 @@ void main()
 #endif
       imageStore(pixels, origin + ivec3(delta, 0), value);
    }
+#endif
 }

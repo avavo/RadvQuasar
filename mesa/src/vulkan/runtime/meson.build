@@ -49,6 +49,7 @@ vulkan_lite_runtime_files = files(quasar_diagnostics_dir / 'src/quasar_diagnosti
   'vk_synchronization.c',
   'vk_video.c',
   'vk_xclipse_adpf.c',
+  'vk_xclipse_reengine.c',
   'vk_ycbcr_conversion.c',
 )
 

@@ -5,6 +5,7 @@
 #include "vk-image-memory-probe.c"
 #pragma clang diagnostic pop
 #include <math.h>
+#include <time.h>
 
 static PFN_vkCreateComputePipelines create_compute;
 static PFN_vkCmdDispatch dispatch;
@@ -12,6 +13,13 @@ static PFN_vkCmdWriteTimestamp stamp;
 static PFN_vkCmdResetQueryPool reset_queries;
 static PFN_vkGetQueryPoolResults query_results;
 static VkQueryPool queries;
+
+static uint64_t now_ns(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (uint64_t)t.tv_sec * 1000000000ull + t.tv_nsec;
+}
 typedef struct { float position[4], velocity[4]; } Particle;
 
 static long read_gpu_setting(const char *name)
@@ -71,7 +79,17 @@ static int run_case(unsigned count, unsigned group)
             .module = shader("particle_calculate.comp"), .pName = "main", .pSpecializationInfo = &spec},
         .layout = playout};
     VkPipeline pipeline;
+    uint64_t compile_begin = now_ns();
     VKC(create_compute(dev, VK_NULL_HANDLE, 1, &pi, NULL, &pipeline));
+    double compile_ms = (now_ns() - compile_begin) / 1e6;
+    printf("nbody_pipeline count=%u group=%u shared=%u cpu_ms=%.6f\n", count, group, shared, compile_ms);
+    if (getenv("QUASAR_NBODY_COMPILE_ONLY")) {
+        printf("nbody_compile=PASS count=%u group=%u shared=%u gpu_work_submitted=0\n", count, group, shared);
+        vkDestroyPipeline(dev, pipeline, NULL);
+        drop_buffer(&ssbo); drop_buffer(&ubo);
+        VKC(vkResetDescriptorPool(dev, dpool, 0));
+        return 0;
+    }
     float expected[16][3] = {{0}};
     for (unsigned k = 0; k < 16; ++k) {
         Particle p = seed(k * 197u % count);
@@ -180,6 +198,7 @@ int main(int argc, char **argv)
     if (!failed && !only_heavy) failed = run_case(heavy ? 18432 : 4096, 256);
     if (!failed) failed = run_case(heavy || only_heavy ? 36864 : 8192, 256);
     destroy(dev, queries, NULL); vkDestroyDevice(dev, NULL);
-    printf("nbody_throughput_probe=%s game_tested=0\n", failed ? "FAIL" : "PASS");
+    printf("%s=%s game_tested=0\n", getenv("QUASAR_NBODY_COMPILE_ONLY") ? "nbody_compile_probe" : "nbody_throughput_probe",
+           failed ? "FAIL" : "PASS");
     return failed;
 }
