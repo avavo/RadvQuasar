@@ -162,6 +162,7 @@ struct radv_physical_device {
    bool xclipse_bc5_alias;
    bool xclipse_bc7_alias;
    bool xclipse_bc_astc;
+   bool xclipse_bc5_astc_3d;
    bool xclipse_bc7_astc;
    bool xclipse_bc6h_rgb9e5;
    bool xclipse_memory_trace;

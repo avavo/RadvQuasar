@@ -99,6 +99,9 @@ static const uint32_t code_bc4_buf_3d[] = {
 static const uint32_t code_astc5_2d[] = {
 #include "quasar_carrier_astc5_2d_spv.h"
 };
+static const uint32_t code_astc5_3d[] = {
+#include "quasar_carrier_astc5_3d_spv.h"
+};
 
 struct quasar_bc_program { VkFormat target; bool volume; const uint32_t *code; size_t bytes; bool buffer; bool bc4; };
 static const struct quasar_bc_program programs[] = {
@@ -133,6 +136,7 @@ static const struct quasar_bc_program programs[] = {
    {VK_FORMAT_E5B9G9R9_UFLOAT_PACK32, false, code_rgb9e5_2d, sizeof(code_rgb9e5_2d)},
    {VK_FORMAT_E5B9G9R9_UFLOAT_PACK32, true, code_rgb9e5_3d, sizeof(code_rgb9e5_3d)},
    {VK_FORMAT_ASTC_4x4_UNORM_BLOCK, false, code_astc5_2d, sizeof(code_astc5_2d)},
+   {VK_FORMAT_ASTC_4x4_UNORM_BLOCK, true, code_astc5_3d, sizeof(code_astc5_3d)},
 };
 
 static VkResult

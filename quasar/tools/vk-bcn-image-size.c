@@ -44,6 +44,7 @@ int main(int argc, char **argv)
     const struct { const char *name; VkFormat format; } formats[] = {
         {"bc5", VK_FORMAT_BC5_UNORM_BLOCK}, {"bc5sn", VK_FORMAT_BC5_SNORM_BLOCK},
         {"bc6u", VK_FORMAT_BC6H_UFLOAT_BLOCK}, {"bc6s", VK_FORMAT_BC6H_SFLOAT_BLOCK},
+        {"bc4", VK_FORMAT_BC4_UNORM_BLOCK}, {"bc7", VK_FORMAT_BC7_UNORM_BLOCK}, {"bc7s", VK_FORMAT_BC7_SRGB_BLOCK},
     };
     for (unsigned i = 0; i < ARRAY_LEN(formats); i++) {
         measure(formats[i].name, formats[i].format, 4096, 1, 1, false);

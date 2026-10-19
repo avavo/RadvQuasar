@@ -6,6 +6,7 @@ establish which library was selected in a launcher.
 
 | Version / family | Role | Record |
 | --- | --- | --- |
+| v0.4.6 MM Memory | Delivered 18 October: BC storage alias fixed (never activated before), BC5 ASTC kept in BCn mode 2 and added for 3D; opt-in BC7→BC3/alias/RGB9E5 for Miles Morales OOM. 96 BCn controls, no failures; game on this exact binary not measured. | [Package](../packages/quasar940-adrenotools/quasar4-mm-memory-20261018/README.md) |
 | v0.4.5 R4 RE4 Auto | Delivered 18 October: automatic RE4 Mesa cache default, existing unroll/FUSE defaults, parent cache identity preserved; 12 focused native controls, game on this exact binary not tested. | [Package](../packages/quasar940-adrenotools/quasar4-r4-re4-auto-20261018/README.md) |
 | v0.4.5 BCN R3/R4 | BC4–BC7 rounds completed 17 October. R4: BC4/BC5 compressed carriers, optimized BC6H, exact BC7; 118 processes and documented lossy limits. | [R4 closure](../docs/investigations/bcn-r4-20261017.md) |
 | v0.4.5 | Delivered 17 October: merged VM/frontface fixes, POPS off, partial compute unroll 8, optional full native ASTC; focused controls, no complete v0.4.4 gate rerun. | [Package](../packages/quasar940-adrenotools/quasar4-v045-20261017/README.md) |

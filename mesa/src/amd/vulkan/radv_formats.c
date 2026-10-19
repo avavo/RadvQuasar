@@ -322,8 +322,11 @@ VkFormat
 radv_bc_target_format(const struct radv_physical_device *pdev, VkFormat format, VkImageType type)
 {
    const VkFormat storage = radv_bc_emulation_format(format);
-   if (pdev->xclipse_bc_astc && format == VK_FORMAT_BC5_UNORM_BLOCK && storage == VK_FORMAT_R8G8_UNORM &&
-       type == VK_IMAGE_TYPE_2D && radv_xclipse_is_native_astc(pdev, VK_FORMAT_ASTC_4x4_UNORM_BLOCK))
+   /* BC5 keeps the ASTC carrier in every BCn mode; EAC RG11 (mode 2) is used only with QUASAR_BC5_ASTC=0. */
+   if (pdev->xclipse_bc_astc && format == VK_FORMAT_BC5_UNORM_BLOCK &&
+       (storage == VK_FORMAT_R8G8_UNORM || storage == VK_FORMAT_EAC_R11G11_UNORM_BLOCK) &&
+       (type == VK_IMAGE_TYPE_2D || (type == VK_IMAGE_TYPE_3D && pdev->xclipse_bc5_astc_3d)) &&
+       radv_xclipse_is_native_astc(pdev, VK_FORMAT_ASTC_4x4_UNORM_BLOCK))
       return VK_FORMAT_ASTC_4x4_UNORM_BLOCK;
    if (pdev->xclipse_bc6h_rgb9e5 && format == VK_FORMAT_BC6H_UFLOAT_BLOCK &&
        storage == VK_FORMAT_R16G16B16A16_SFLOAT)

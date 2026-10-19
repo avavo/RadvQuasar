@@ -1254,7 +1254,8 @@ quasar_image_share_bc_storage(const struct radv_physical_device *pdev, const str
    if (image->disjoint || create->bo_metadata || image->vk.create_flags & VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR ||
        !radv_is_format_emulated(pdev, image->vk.format))
       return false;
-   if (!quasar_bc_alias_format(image->vk.format, image->planes[1].format,
+   /* planes[1].format is assigned only after this plane's layout is built; derive it here. */
+   if (!quasar_bc_alias_format(image->vk.format, radv_image_get_plane_format(pdev, image, 1),
                                pdev->xclipse_bc5_alias, pdev->xclipse_bc7_alias))
       return false;
    struct quasar_bc_layout planes[2];

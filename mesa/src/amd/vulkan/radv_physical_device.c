@@ -3259,12 +3259,11 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
       const char *bc7 = getenv("RADV_XCLIPSE_BC7_ASTC");
       const char *memory_trace = getenv("RADV_XCLIPSE_MEMORY_TRACE");
       const unsigned native = quasar_cached_integer("RADV_XCLIPSE_NATIVE_ASTC", "debug.radv_xclipse_native_astc", 10, 1);
-      pdev->xclipse_bc5_alias = pdev->emulate_bc &&
-         quasar_cached_integer("RADV_XCLIPSE_BC5_ALIAS", "debug.radv_xclipse_bc5_alias", 10, 0);
-      pdev->xclipse_bc7_alias = pdev->emulate_bc &&
-         quasar_cached_integer("RADV_XCLIPSE_BC7_ALIAS", "debug.radv_xclipse_bc7_alias", 10, 0);
       pdev->xclipse_bc_astc = quasar_cached_integer("QUASAR_BC5_ASTC", "debug.quasar_bc5_astc", 10, 1) != 0;
       pdev->xclipse_bc7_astc = false;
+      /* BC5 volumes use the same ASTC carrier; the volume probe matched the 2D array error profile. */
+      pdev->xclipse_bc5_astc_3d = pdev->xclipse_bc_astc &&
+         quasar_cached_integer("QUASAR_BC5_ASTC_3D", "debug.quasar_bc5_astc_3d", 10, 1) != 0;
       pdev->xclipse_bc6h_rgb9e5 =
          quasar_cached_integer("QUASAR_BC6H_RGB9E5", "debug.quasar_bc6h_rgb9e5", 10, 0) != 0;
 #if DETECT_OS_ANDROID
@@ -3298,6 +3297,13 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
       }
 #endif
       pdev->emulate_bc = bc != 0;
+   }
+   /* Storage aliasing depends on emulate_bc, which is only known here. */
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
+      pdev->xclipse_bc5_alias = pdev->emulate_bc &&
+         quasar_cached_integer("RADV_XCLIPSE_BC5_ALIAS", "debug.radv_xclipse_bc5_alias", 10, 0);
+      pdev->xclipse_bc7_alias = pdev->emulate_bc &&
+         quasar_cached_integer("RADV_XCLIPSE_BC7_ALIAS", "debug.radv_xclipse_bc7_alias", 10, 0);
    }
    /* Native BC4 probes failed; retain the validated upload decoder. */
    pdev->xclipse_native_bc4 = false;

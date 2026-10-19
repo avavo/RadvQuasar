@@ -314,6 +314,18 @@ libradv_files += custom_target(
 )
 
 libradv_files += custom_target(
+  'quasar_carrier_astc5_3d_spv.h',
+  input : get_option('quasar-source-dir') / 'shaders/quasar_bc_carrier.comp',
+  output : 'quasar_carrier_astc5_3d_spv.h',
+  command : [prog_glslang, '-V', '-O', '-S', 'comp', '-x',
+             '-I' + get_option('quasar-source-dir') / 'include',
+             '-I' + meson.project_source_root() / 'src/compiler/glsl',
+             '-DQCARRIER_ASTC5', '-DQCARRIER_3D', '-DQCARRIER_IMAGE',
+             '-o', '@OUTPUT@', '@INPUT@', glslang_quiet, glslang_depfile],
+  depfile : 'quasar_carrier_astc5_3d_spv.h.d',
+)
+
+libradv_files += custom_target(
   'pvrtc1_decoder_spv.h',
   input : files('meta/pvrtc1_decoder.comp'),
   output : 'pvrtc1_decoder_spv.h',
