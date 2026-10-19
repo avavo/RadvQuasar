@@ -38,6 +38,11 @@ See [BCn defaults and variables](docs/bcn-configuration.md), the
 and the [r2 review and open limits](docs/investigations/mm-memory-r2-review-20261019.md).
 The restricted Quasar compiler backend remains optional; general workloads use ACO.
 
+The latest source [residual review r8](docs/investigations/port-policy-residuals-r8-20261019.md)
+rewrites two remaining compute-ID/streamout integrations. All 33,600 host pairs
+agree and the Android build passes; device validation of the new library is pending.
+Its broader audit retains 12 reviewed lexical matches and does not certify zero ancestry.
+
 The working source includes the [seventh port-policy round, 19 October](docs/investigations/port-policy-schema-r7-20261019.md),
 following [runtime r6](docs/investigations/port-policy-runtime-r6-20261019.md).
 Explicit descriptor, hardware-key and metadata contracts, grouped stage/layout

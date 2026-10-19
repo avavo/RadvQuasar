@@ -9,26 +9,30 @@ and glslang 16.6.0. The reviewed Windows toolchain targets Android API 34 / arm6
 From the repository root:
 
 ```powershell
-python quasar/scripts/mesa-source.py --profile quasar/radv-integration/vendored-mesa-bc7-astc8-20261019/source.json
+python quasar/scripts/mesa-source.py --profile quasar/radv-integration/vendored-mesa-port-residuals-20261019/source.json
 ./quasar/scripts/build-vendored-mesa.ps1 `
   -OutputDirectory C:/work/quasar-build `
   -GlslangDirectory C:/tools/glslang-16.6.0/bin `
   -PythonPackages C:/tools/python-packages `
   -Ninja C:/tools/python-packages/bin/ninja.exe `
-  -SourceProfile quasar/radv-integration/vendored-mesa-bc7-astc8-20261019/source.json
+  -SourceProfile quasar/radv-integration/vendored-mesa-port-residuals-20261019/source.json
 ```
 
 Choose a fresh output directory. The verifier checks source and Quasar build
 inputs, including required file removals. The builder records the toolchain and
 AArch64 library identity. The current source profile is
-[BC7 ASTC 8×8 opt-in](radv-integration/vendored-mesa-bc7-astc8-20261019/source.json),
-with 13,036 pinned inputs. Its [implementation and tests](../docs/investigations/bc7-astc8-option-20261019.md)
-extend the [r7 baseline](../docs/investigations/port-policy-schema-r7-20261019.md) and remain
+[port residual integration r8](radv-integration/vendored-mesa-port-residuals-20261019/source.json),
+with 13,037 pinned inputs. Its [implementation and tests](../docs/investigations/port-policy-residuals-r8-20261019.md)
+compare 33,600 actual compute-ID/streamout assignments. A fresh Android build
+passes; device validation of this library is pending because ADB had no device.
+It extends [BC7 ASTC 8×8 opt-in](../docs/investigations/bc7-astc8-option-20261019.md)
+and the [r7 baseline](../docs/investigations/port-policy-schema-r7-20261019.md), and remains
 separate from the latest delivered package,
 [0.4.6 MM Memory r2](../packages/quasar940-adrenotools/quasar4-mm-memory-20261018/README.md).
-The ASTC 8×8 candidate has eight default-path pairs, 19 option/fallback cases
+The prior ASTC 8×8 library has eight default-path pairs, 19 option/fallback cases
 and six identity/allocation queries on its final binary; 17 of the option
-cases compare against the independent Arm decoder. CPU quality losses remain.
+cases compare against the independent Arm decoder. Those device results belong
+to its original hash, not the r8 library. CPU quality losses remain.
 The r7 baseline's earlier 21 controls and 32 release frames belong to its own
 library hash. Game/FPS validation remains separate from these controls.
 Both helpers still default to the previous R4 RE4 Auto profile: the explicit

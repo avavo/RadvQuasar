@@ -13,6 +13,14 @@ not been confirmed.
 
 ## Working-source port-policy candidate
 
+The latest [residual review r8](../docs/investigations/port-policy-residuals-r8-20261019.md)
+rewrites the compute local-ID and NGG streamout integrations. All 33,600 actual
+assignment comparisons agree. The new source profile pins 13,037 inputs.
+The broader cross-file scan retains 12 reviewed lexical matches; zero in the
+older comparator is not a zero-Jim certificate. ADB had no devices, so runtime
+validation of this new library remains pending. Previously delivered ZIPs and
+their device results keep their original hashes.
+
 The next source profile adds [optional BC7→ASTC 8×8](../docs/investigations/bc7-astc8-option-20261019.md)
 using `QUASAR_BC7_ASTC_8X8=1`, default off. Original blocks are retained, with
 whole-block partial updates, matching UNORM/sRGB views and a separate opt-in

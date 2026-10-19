@@ -1,4 +1,9 @@
-# Auditorias publicadas — Quasar v0.3.1
+# Auditorias publicadas
+
+- [Revisão ampliada de 19/10 — r8](quasar-port-policy-r8-20261019/README.md): duas integrações reescritas, 33.600 pares host e busca entre arquivos. Doze coincidências revistas permanecem; não certifica zero Jim. ADB indisponível nesta rodada.
+- [r7 e seus limites](quasar-port-policy-r7-20261019/README.md): zero no comparador contextual original, sem certificar ausência de código derivado.
+
+## Histórico da v0.3.1
 
 - [Revisão atual dos resíduos](jimvulkan-residual-review-20261014/README.md): 206 coincidências em contexto, incluindo 117 linhas de código executável de compatibilidade. Não certifica zero JimVulkan nem autoria exclusiva.
 - [Validação da v0.3.1](jimvulkan-residual-review-20261014/public/validation.json): fonte, reconstrução da biblioteca e registros de GPU conferidos.

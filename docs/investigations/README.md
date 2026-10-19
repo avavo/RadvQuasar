@@ -1,5 +1,10 @@
 # Investigations
 
+Latest source review: [port residuals r8](port-policy-residuals-r8-20261019.md).
+Two inherited integrations rewritten; 33,600 host comparisons agree. The broader
+cross-file audit retains 12 reviewed matches and does not certify zero ancestry.
+Device validation of the new library is pending.
+
 Latest source addition: [optional BC7 ASTC 8×8](bc7-astc8-option-20261019.md),
 default off, with separate cache identity, partial-update handling and measured
 image requirements. The encoder is lossy and the delivered package is separate.

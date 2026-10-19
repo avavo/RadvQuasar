@@ -7,7 +7,12 @@
 O [checkpoint R4/RE4](investigations/quasar-045-re4-checkpoint-20261018.md)
 preserva o fechamento anterior e a configuração reduzida do RE4.
 
-O fonte atual inclui a [sétima rodada das políticas do port](investigations/port-policy-schema-r7-20261019.md),
+O fonte atual inclui a [revisão ampliada r8](investigations/port-policy-residuals-r8-20261019.md):
+duas integrações reescritas, 33.600 pares host e build Android concluída.
+A validação desta biblioteca no celular fica pendente. A busca entre arquivos
+mantém 12 coincidências revistas e não certifica zero origem Jim.
+
+Também inclui a [sétima rodada das políticas do port](investigations/port-policy-schema-r7-20261019.md),
 com schemas explícitos, dispatch agrupado e exportações geradas: 9 → 0 no
 comparador textual. A revisão mantém as atribuições e separa nomes/representação
 de implementação; zero não certifica autoria exclusiva.

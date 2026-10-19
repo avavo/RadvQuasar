@@ -379,9 +379,9 @@ ac_fill_compiler_info(struct radeon_info *info, const struct drm_amdgpu_info_dev
    out->has_ngg_passthru_no_msg =
       info->family >= CHIP_NAVI23 || info->xclipse_model != AC_XCLIPSE_NONE;
 
-   out->local_invocation_ids_packed =
-      info->gfx_level >= GFX11 || info->gfx11_shader_core ||
-      (!info->has_graphics && info->family >= CHIP_MI200);
+   out->local_invocation_ids_packed = quasar_gpu_packed_local_ids(
+      quasar_isa_level(info->gfx_level, GFX11, info->gfx11_shader_core), GFX11,
+      info->has_graphics, info->family, CHIP_MI200);
    /* P7.0: the Xclipse 940's CB is GFX11-style and has no FMASK. With it, every MSAA target read
     * back as a grid of stray samples on the S721B; without it (RADV_DEBUG=nofmask) 4x colour,
     * depth, FP16 and vkCmdResolveImage are byte-identical to the vendor ICD. */

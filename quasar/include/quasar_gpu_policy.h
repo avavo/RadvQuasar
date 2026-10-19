@@ -9,6 +9,25 @@ struct quasar_gpu_encoding {
    unsigned descriptor_level;
 };
 
+static inline bool
+quasar_gpu_packed_local_ids(unsigned isa, unsigned packed_since, bool graphics,
+                            unsigned family, unsigned accelerator_since)
+{
+   if (isa >= packed_since)
+      return true;
+   if (graphics)
+      return false;
+   return family >= accelerator_since;
+}
+
+static inline bool
+quasar_gpu_streamout_supported(unsigned generation, unsigned first, bool geometry_engine)
+{
+   if (geometry_engine)
+      return true;
+   return generation >= first;
+}
+
 enum quasar_geometry_lowering {
    QUASAR_GEOMETRY_PASSTHROUGH = 1u << 0,
    QUASAR_GEOMETRY_VIEWPORT_MASK = 1u << 1,
