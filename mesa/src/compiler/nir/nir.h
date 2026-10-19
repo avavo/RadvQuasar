@@ -764,7 +764,7 @@ typedef struct nir_variable {
       unsigned per_vertex : 1;
 
       /** SPV_NV_geometry_shader_passthrough input copied to every output vertex. */
-      unsigned passthrough : 1;
+      unsigned gs_copy_input : 1;
 
       /**
        * Whether the shared memory block that this variable represent alias

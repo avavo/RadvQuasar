@@ -43,7 +43,7 @@ get_native_buffer_fds(const native_handle_t *handle, int fds[3])
    return handle->numFds;
 }
 
-#ifdef HAS_SAMSUNG_GRALLOC
+#ifdef QUASAR_GRALLOC_LAYOUT
 static int
 quasar_gralloc_buffer_layout(struct u_gralloc_buffer_handle *buffer,
                             struct u_gralloc_buffer_basic_info *info)
@@ -146,7 +146,7 @@ fallback_gralloc_get_buffer_info(struct u_gralloc *gralloc,
    if (hnd->handle->numFds == 0)
       return -EINVAL;
 
-#ifdef HAS_SAMSUNG_GRALLOC
+#ifdef QUASAR_GRALLOC_LAYOUT
    int sec_ret = quasar_gralloc_buffer_layout(hnd, out);
    if (sec_ret != -ENOENT)
       return sec_ret;

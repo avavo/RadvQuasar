@@ -3,6 +3,37 @@
 #define QUASAR_REGISTER_POLICY_H
 #include <stdbool.h>
 #include <stdint.h>
+
+enum quasar_color_register_layout {
+   QUASAR_COLOR_REG_LEGACY, QUASAR_COLOR_REG_COMPACT,
+   QUASAR_COLOR_REG_EXTENDED, QUASAR_COLOR_REG_PACKED64,
+};
+static inline enum quasar_color_register_layout
+quasar_color_register_layout(unsigned generation, unsigned extended_first,
+                              unsigned packed_generation, bool compact)
+{
+   if (compact) return QUASAR_COLOR_REG_COMPACT;
+   if (generation >= extended_first) return QUASAR_COLOR_REG_EXTENDED;
+   return generation == packed_generation ? QUASAR_COLOR_REG_PACKED64 : QUASAR_COLOR_REG_LEGACY;
+}
+
+struct quasar_register_route { uint32_t address; bool uconfig; };
+static inline struct quasar_register_route
+quasar_gs_output_route(unsigned generation, unsigned modern, unsigned mapping,
+                       uint32_t modern_address, uint32_t mapped_address, uint32_t legacy_address)
+{
+   if (generation >= modern)
+      return (struct quasar_register_route){modern_address, true};
+   if (mapping >= 5)
+      return (struct quasar_register_route){mapped_address, true};
+   return (struct quasar_register_route){legacy_address, false};
+}
+static inline uint32_t
+quasar_register_packet_word(uint32_t mapped_offset, unsigned index)
+{
+   const uint32_t index_mask = UINT32_C(0xf0000000);
+   return mapped_offset | (((uint32_t)index << 28) & index_mask);
+}
 #ifdef __cplusplus
 extern "C" {
 #endif

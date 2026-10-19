@@ -177,7 +177,7 @@ os_log_message(const char *message)
  *
  */
 static const char *
-os_get_android_option_uncached(const char *name)
+os_get_android_option(const char *name)
 {
    static thread_local char os_android_option_value[PROP_VALUE_MAX];
    char key[PROP_NAME_MAX];
@@ -216,12 +216,6 @@ os_get_android_option_uncached(const char *name)
    return NULL;
 }
 
-static const char *
-os_get_android_option(const char *name)
-{
-   return quasar_cache_option(name, os_get_android_option_uncached);
-}
-
 #endif
 
 #if DETECT_OS_WINDOWS
@@ -255,7 +249,7 @@ os_get_option_internal(const char *name, bool use_secure_getenv)
    }
 #if DETECT_OS_ANDROID
    if (!opt) {
-      opt = os_get_android_option(name);
+      opt = quasar_cache_option(name, os_get_android_option);
    }
 #endif
    return opt;

@@ -11,7 +11,6 @@
 #include "aco_nir_call_attribs.h"
 
 #include "amdgfxregs.h"
-#include "ac_shader_util.h"
 #include <array>
 #include <utility>
 #include <vector>

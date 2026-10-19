@@ -5,7 +5,36 @@
 #include <stdint.h>
 #include <string.h>
 
-enum quasar_soc { QUASAR_SOC_OTHER, QUASAR_SOC_SGPU_UNKNOWN, QUASAR_SOC_940 };
+enum { QUASAR_DRM_FAMILY_SGPU = 0x93 };
+
+enum quasar_soc {
+   QUASAR_SOC_OTHER = 0, QUASAR_SOC_940 = 3, QUASAR_SOC_SGPU_UNKNOWN = 8,
+   AC_XCLIPSE_NONE = QUASAR_SOC_OTHER, AC_XCLIPSE_940 = QUASAR_SOC_940,
+   AC_XCLIPSE_UNKNOWN = QUASAR_SOC_SGPU_UNKNOWN,
+};
+
+static inline bool
+quasar_device_accepts_drm(bool render_node, bool platform_bus, bool pci_bus,
+                          unsigned vendor, unsigned native_vendor, unsigned virtual_vendor,
+                          bool virtual_enabled)
+{
+   const bool native = platform_bus || (pci_bus && vendor == native_vendor);
+   const bool virtual_gpu = virtual_enabled && pci_bus && vendor == virtual_vendor;
+   return render_node && (native || virtual_gpu);
+}
+
+static inline unsigned
+quasar_device_identification_family(unsigned reported, unsigned platform, unsigned compatible)
+{
+   return reported == platform ? compatible : reported;
+}
+
+static inline unsigned
+quasar_device_identification_fallback(unsigned detected, unsigned unknown, unsigned compatible,
+                                      bool platform_revision)
+{
+   return detected == unknown && platform_revision ? compatible : detected;
+}
 
 static inline enum quasar_soc
 quasar_soc_identify(uint32_t device, uint32_t revision, const char *soc)

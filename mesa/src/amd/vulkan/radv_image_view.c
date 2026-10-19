@@ -599,10 +599,7 @@ radv_image_view_init(struct radv_image_view *iview, struct radv_device *device,
       assert(radv_is_format_emulated(pdev, image->vk.format));
       iview->plane_id = 1;
       iview->vk.view_format = image->planes[1].format;
-      if (requested == VK_FORMAT_BC7_SRGB_BLOCK)
-         iview->vk.view_format = vk_format_is_compressed(iview->vk.view_format) ? VK_FORMAT_BC3_SRGB_BLOCK : VK_FORMAT_R8G8B8A8_SRGB;
-      else if (requested == VK_FORMAT_BC7_UNORM_BLOCK)
-         iview->vk.view_format = vk_format_is_compressed(iview->vk.view_format) ? VK_FORMAT_BC3_UNORM_BLOCK : VK_FORMAT_R8G8B8A8_UNORM;
+      iview->vk.view_format = quasar_bc7_view_format(requested, iview->vk.view_format);
       iview->vk.format = iview->vk.view_format;
       components = quasar_bc_view_mapping(requested, iview->vk.view_format, components);
       plane_count = 1;
@@ -707,10 +704,9 @@ radv_image_view_init(struct radv_image_view *iview, struct radv_device *device,
    bool enable_compression = extra_create_info ? extra_create_info->enable_compression : false;
    for (unsigned i = 0; i < plane_count; ++i) {
       VkFormat format = vk_format_get_plane_format(iview->vk.view_format, i);
-      radv_image_view_make_descriptor(iview, device, format, &components, false, disable_compression,
-                                      enable_compression, iview->plane_id + i, i, NULL);
-      radv_image_view_make_descriptor(iview, device, format, &components, true, disable_compression,
-                                      enable_compression, iview->plane_id + i, i, sliced_3d);
+      for (unsigned storage = 0; storage < 2; ++storage)
+         radv_image_view_make_descriptor(iview, device, format, &components, storage != 0, disable_compression,
+                                        enable_compression, iview->plane_id + i, i, storage ? sliced_3d : NULL);
    }
 
    if (iview->vk.usage & VK_IMAGE_USAGE_2_COLOR_ATTACHMENT_BIT_KHR)

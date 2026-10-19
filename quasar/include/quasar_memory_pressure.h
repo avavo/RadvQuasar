@@ -3,6 +3,7 @@
 #define QUASAR_MEMORY_PRESSURE_H
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdlib.h>
 
 struct quasar_memory_snapshot {
    uint64_t total, available, cma_total, cma_free, gtt_used;
@@ -13,6 +14,46 @@ static inline uint64_t
 quasar_memory_reserve(uint64_t total)
 {
    return total && total <= (UINT64_C(9) << 30) ? UINT64_C(1) << 30 : UINT64_C(512) << 20;
+}
+
+static inline uint64_t
+quasar_memory_reserve_option(uint64_t total, const char *text)
+{
+   if (text && *text) {
+      char *tail;
+      unsigned long megabytes = strtoul(text, &tail, 10);
+      if (tail != text && !*tail && megabytes <= 2048)
+         return (uint64_t)megabytes << 20;
+   }
+   return quasar_memory_reserve(total);
+}
+
+static inline void
+quasar_memory_distribute_budget(uint64_t available, uint64_t reserve, uint32_t count,
+                                const uint64_t *sizes, const uint64_t *usage, uint64_t *budget)
+{
+   uint64_t capacity[16];
+   if (count > 16) return;
+   for (unsigned i = 0; i < count; ++i) {
+      const uint64_t used = usage[i] < sizes[i] ? usage[i] : sizes[i];
+      const uint64_t cap = budget[i] < sizes[i] ? budget[i] : sizes[i];
+      capacity[i] = cap > used ? cap - used : 0;
+      budget[i] = used;
+   }
+   uint64_t left = available > reserve ? available - reserve : 0;
+   while (left) {
+      unsigned active = 0;
+      for (unsigned i = 0; i < count; ++i) active += capacity[i] != 0;
+      if (!active) return;
+      const uint64_t slice = left / active ? left / active : 1;
+      for (unsigned i = 0; i < count && left; ++i) {
+         uint64_t amount = capacity[i] < slice ? capacity[i] : slice;
+         if (amount > left) amount = left;
+         budget[i] += amount;
+         capacity[i] -= amount;
+         left -= amount;
+      }
+   }
 }
 
 static inline uint64_t

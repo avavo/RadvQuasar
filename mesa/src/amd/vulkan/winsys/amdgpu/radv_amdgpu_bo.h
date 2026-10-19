@@ -38,7 +38,6 @@ struct radv_amdgpu_winsys_bo {
 
    bool emulate_sparse_residency;
 
-   /* The alignment this BO was created with (the IB reuse cache matches on it at destroy). */
    unsigned quasar_alignment;
 
    /* Counted by radv_xclipse_bo_churn() at create? Read back at destroy, so imports (never counted)

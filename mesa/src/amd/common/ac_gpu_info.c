@@ -31,12 +31,10 @@
 #include <stdio.h>
 #include <ctype.h>
 #include <inttypes.h>
+#include <stddef.h>
 
 #include <string.h>
 #include <stdlib.h>
-#ifdef __ANDROID__
-#include <sys/system_properties.h>
-#endif
 
 
 #define AC_MGFX_GEN(rev) (((rev) >> 24) & 0xff)
@@ -272,13 +270,12 @@ ac_fill_compiler_info(struct radeon_info *info, const struct drm_amdgpu_info_dev
 {
    /* We use ac_compiler_info for shader cache keys, so make sure there is no padding. */
    STATIC_ASSERT(sizeof(enum amd_gfx_level) == 4);
-   /* desc_gfx_level adds one padding-free enum to the shader-cache key. */
-   STATIC_ASSERT(sizeof(struct ac_compiler_info) == 64);
+   STATIC_ASSERT(sizeof(struct ac_compiler_info) == 64 &&
+                 offsetof(struct ac_compiler_info, descriptors) == sizeof(enum amd_gfx_level));
 
    struct ac_compiler_info *out = &info->compiler_info;
 
    out->gfx_level = info->gfx_level;
-   out->desc_gfx_level = info->desc_gfx_level;
 
    if (info->gfx_level >= GFX10_3)
       out->max_waves_per_simd = 16;
@@ -485,29 +482,19 @@ ac_fill_compiler_info(struct radeon_info *info, const struct drm_amdgpu_info_dev
       out->has_vrs_frag_pos_z_bug = true;
    }
 
-   out->has_desc_resource_level = ((info->gfx_level >= GFX10 && info->gfx_level < GFX11) ||
-                                   info->family == CHIP_GFX1156) &&
-                                  !info->gfx11_shader_core;
+   out->has_desc_resource_level = quasar_gpu_resource_level(
+      info->gfx_level, GFX10, GFX11, info->family == CHIP_GFX1156, info->gfx11_shader_core);
 }
 
 void
 ac_fill_tiling_info(struct radeon_info *info, const struct amdgpu_gpu_info *amdinfo)
 {
    info->mc_arb_ramcfg = amdinfo->mc_arb_ramcfg;
-   info->gb_addr_config = amdinfo->gb_addr_cfg;
-
-   
-   {
-      const char *src = "default";
-      int want = xclipse_knob_hex("RADV_XCLIPSE_GBCFG", "debug.radv_xclipse_gbcfg", &src);
-      if (want >= 0) {
-         info->gb_addr_config = (uint32_t)want;
-      }
-   }
+   const char *src = "default";
+   const int requested = xclipse_knob_hex("RADV_XCLIPSE_GBCFG", "debug.radv_xclipse_gbcfg", &src);
+   info->gb_addr_config = quasar_gpu_tiling_config(
+      amdinfo->gb_addr_cfg, requested, info->gfx_level >= GFX9 && !info->has_graphics && info->family >= CHIP_GFX940);
    if (info->gfx_level >= GFX9) {
-      if (!info->has_graphics && info->family >= CHIP_GFX940)
-         info->gb_addr_config = 0;
-
       info->num_tile_pipes = 1 << G_0098F8_NUM_PIPES(info->gb_addr_config);
       assert((256 << G_0098F8_PIPE_INTERLEAVE_SIZE_GFX9(info->gb_addr_config)) ==
              AMD_MEMCHANNEL_INTERLEAVE_BYTES);
@@ -565,19 +552,18 @@ ac_fill_hw_ip_info(struct radeon_info *info, const struct drm_amdgpu_info_device
       info->ip[ip_type].ver_minor = ip_info->hw_ip_version_minor;
 
       if (ip_type == AMD_IP_GFX) {
-         /* Fix incorrect IP versions reported by the kernel. */
-         if (device_info->family == FAMILY_NV &&
+         const unsigned family = quasar_device_identification_family(device_info->family, QUASAR_DRM_FAMILY_SGPU, FAMILY_VGH);
+         if (family == FAMILY_NV &&
                (ASICREV_IS(device_info->external_rev, NAVI10) ||
                ASICREV_IS(device_info->external_rev, NAVI12) ||
                ASICREV_IS(device_info->external_rev, NAVI14) ||
                ASICREV_IS(device_info->external_rev, GFX1013)))
             info->ip[AMD_IP_GFX].ver_minor = info->ip[AMD_IP_COMPUTE].ver_minor = 1;
-         else if (device_info->family == FAMILY_NV ||
-                  device_info->family == FAMILY_VGH ||
-                  device_info->family == FAMILY_MGFX ||
-                  device_info->family == FAMILY_RMB ||
-                  device_info->family == FAMILY_RPL ||
-                  device_info->family == FAMILY_MDN)
+         else if (family == FAMILY_NV ||
+                  family == FAMILY_VGH ||
+                  family == FAMILY_RMB ||
+                  family == FAMILY_RPL ||
+                  family == FAMILY_MDN)
             info->ip[AMD_IP_GFX].ver_minor = info->ip[AMD_IP_COMPUTE].ver_minor = 3;
       }
    }
@@ -620,17 +606,7 @@ ac_fill_memory_info(struct radeon_info *info, const struct drm_amdgpu_info_devic
    info->all_vram_visible = memory.expose_vram;
    info->max_heap_size_kb = memory.largest_heap_kb;
 
-   /* Build marker (logcat -s RADV_BUILD:I). Emulators cache the extracted .so, so confirm the marker
-    * before trusting a run; pass -DRADV_XCLIPSE_BUILD=\"name\" in c_args to tell builds apart. */
-#ifndef RADV_XCLIPSE_BUILD
-#define RADV_XCLIPSE_BUILD "Mesa " PACKAGE_VERSION
-#endif
-   /* api= matters: ANDROID_API_LEVEL gates the AHB import and format paths in vk_android.c. */
-#ifndef ANDROID_API_LEVEL
-#define ANDROID_API_LEVEL 0
-#endif
-   QUASAR_DIAG(ANDROID_LOG_INFO, "RADV_BUILD", "[BUILD] %s api=%d", RADV_XCLIPSE_BUILD,
-                       (int)ANDROID_API_LEVEL);
+   quasar_diag_build();
    QUASAR_TRACE("[MEM_INFO] vram_size=%u KB gart_size=%u KB vram_vis=%" PRIu64 " KB", info->vram_size_kb, info->gart_size_kb, info->vram_vis_size_kb);
 
    info->vram_type = device_info->vram_type;
@@ -727,16 +703,9 @@ ac_identify_chip(struct radeon_info *info, const struct drm_amdgpu_info_device *
    /* Set chip identification. */
    info->pci_id = device_info->device_id;
    info->pci_rev_id = device_info->pci_rev;
-   /* Resolve the Xclipse model before anything consults it (0x73A0 covers several parts). */
-   const char *soc_name = NULL;
-#ifdef __ANDROID__
-   char soc_property[PROP_VALUE_MAX];
-   if (__system_property_get("ro.soc.model", soc_property) > 0)
-      soc_name = soc_property;
-#endif
-   const enum quasar_soc soc = quasar_soc_identify(device_info->device_id, device_info->chip_rev, soc_name);
-   static const enum ac_xclipse_model models[] = {AC_XCLIPSE_NONE, AC_XCLIPSE_UNKNOWN, AC_XCLIPSE_940};
-   info->xclipse_model = models[soc];
+   char soc_property[92];
+   quasar_read_property("ro.soc.model", soc_property, sizeof(soc_property));
+   info->xclipse_model = quasar_soc_identify(device_info->device_id, device_info->chip_rev, soc_property);
    info->vce_harvest_config = device_info->vce_harvest_config;
 
    info->family = CHIP_UNKNOWN;
@@ -747,7 +716,7 @@ ac_identify_chip(struct radeon_info *info, const struct drm_amdgpu_info_device *
    }
 #define identify_chip(chipname) identify_chip2(chipname, chipname)
 
-   switch (device_info->family) {
+   switch (quasar_device_identification_family(device_info->family, QUASAR_DRM_FAMILY_SGPU, FAMILY_VGH)) {
       case FAMILY_SI:
          identify_chip(TAHITI);
          identify_chip(PITCAIRN);
@@ -803,13 +772,9 @@ ac_identify_chip(struct radeon_info *info, const struct drm_amdgpu_info_device *
          break;
       case FAMILY_VGH:
          identify_chip(VANGOGH);
-         break;
-      case FAMILY_MGFX:
-         
-         identify_chip(VANGOGH);
-         if (info->family == CHIP_UNKNOWN &&
-             device_info->external_rev == QUASAR_XCLIPSE940_CHIP_REV)
-            info->family = CHIP_VANGOGH;
+         info->family = quasar_device_identification_fallback(
+            info->family, CHIP_UNKNOWN, CHIP_VANGOGH,
+            device_info->family == QUASAR_DRM_FAMILY_SGPU && device_info->external_rev == QUASAR_XCLIPSE940_CHIP_REV);
          break;
       case FAMILY_RMB:
          identify_chip(REMBRANDT);
@@ -940,7 +905,7 @@ ac_identify_chip(struct radeon_info *info, const struct drm_amdgpu_info_device *
       quasar_cached_integer("RADV_XCLIPSE_SHADERCORE", "debug.radv_xclipse_shadercore", 10, -1),
       quasar_cached_integer("RADV_XCLIPSE_DESCGFX", "debug.radv_xclipse_descgfx", 10, -1));
    info->gfx11_shader_core = encoding.modern_core;
-   info->desc_gfx_level = (enum amd_gfx_level)encoding.descriptor_level;
+   info->compiler_info.descriptors.generation = (enum amd_gfx_level)encoding.descriptor_level;
 
 #define VCN_IP_VERSION(mj, mn, rv) (((mj) << 16) | ((mn) << 8) | (rv))
 
@@ -1068,7 +1033,7 @@ ac_identify_chip(struct radeon_info *info, const struct drm_amdgpu_info_device *
 
    info->family_id = device_info->family;
    
-   if (info->family_id == FAMILY_MGFX)
+   if (info->family_id == QUASAR_DRM_FAMILY_SGPU)
       info->family_id = FAMILY_VGH;
    info->chip_external_rev = device_info->external_rev;
    info->chip_rev = device_info->chip_rev;
@@ -1652,12 +1617,10 @@ ac_query_gpu_info(int fd, void *dev_p, struct radeon_info *info,
 
    if (info->drm_minor < AC_AMDGPU_DRM_MINOR) {
       bool is_xclipse_soc = false;
-#ifdef __ANDROID__
-      char soc[PROP_VALUE_MAX] = {0};
-      if (__system_property_get("ro.soc.model", soc) > 0)
+      char soc[92];
+      if (quasar_read_property("ro.soc.model", soc, sizeof(soc)) > 0)
          is_xclipse_soc = !strcmp(soc, "s5e8845") || !strcmp(soc, "s5e9925") ||
                           !strcmp(soc, "s5e9935") || !strcmp(soc, "s5e9945");
-#endif
       if (!is_xclipse_soc) {
          fprintf(stderr, "amdgpu: DRM version is %u.%u.%u, but this driver is "
                          "only compatible with 3.54.0 (kernel 6.6+) or later.\n",

@@ -124,15 +124,15 @@ check_geometry(enum mesa_prim primitive, unsigned inputs, unsigned emits, unsign
       var->data.location = VARYING_SLOT_VAR0 + i / 4;
       var->data.location_frac = i % 4;
       var->data.interpolation = INTERP_MODE_FLAT;
-      var->data.passthrough = true;
+      var->data.gs_copy_input = true;
       b.shader->info.inputs_read |= BITFIELD64_BIT(var->data.location);
    }
-   CHECK(quasar_nir_expand_passthrough(b.shader));
+   CHECK(quasar_nir_prepare_interfaces(b.shader));
    CHECK(!quasar_nir_expand_passthrough(b.shader));
    CHECK(b.shader->info.gs.vertices_out == emits);
    unsigned copied = 0, emitted = 0, ended = 0, outputs = 0;
    nir_foreach_shader_out_variable(var, b.shader) {
-      CHECK(!var->data.passthrough);
+      CHECK(!var->data.gs_copy_input);
       CHECK(var->data.location_frac < 4);
       CHECK(var->data.interpolation == INTERP_MODE_FLAT);
       outputs++;

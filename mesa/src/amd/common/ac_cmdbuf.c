@@ -16,10 +16,6 @@
 #include "util/u_math.h"
 
 
-#include <stdlib.h>
-#ifdef __ANDROID__
-#include <sys/system_properties.h>
-#endif
 
 #define SI_GS_PER_ES 128
 
@@ -413,7 +409,7 @@ gfx10_init_graphics_preamble_state(const struct ac_preamble_state *state,
     * even though info->gfx_level stays GFX10_3 for PM4/CP compatibility, so this must key off
     * info->desc_gfx_level (same reasoning as the P6.6 descriptor-format fix). Captured evidence:
     * stock programs COLOR_RD_POLICY=2 here, Quasar (gfx_level-keyed) programs 1. */
-   unsigned cache_no_alloc = info->desc_gfx_level >= GFX11 ? V_02807C_CACHE_NOA_GFX11:
+   unsigned cache_no_alloc = info->compiler_info.descriptors.generation >= GFX11 ? V_02807C_CACHE_NOA_GFX11:
                                                              V_02807C_CACHE_NOA_GFX10;
 
 
@@ -569,7 +565,7 @@ gfx10_init_graphics_preamble_state(const struct ac_preamble_state *state,
                      S_028410_DCC_RD_POLICY(dcc_read_policy));
    } else
    ac_pm4_set_reg(pm4, R_028410_CB_RMI_GL2_CACHE_CONTROL,
-                  (info->desc_gfx_level >= GFX11 ?
+                  (info->compiler_info.descriptors.generation >= GFX11 ?
                       S_028410_COLOR_WR_POLICY_GFX11(color_write_policy) |
                       S_028410_COLOR_RD_POLICY(color_read_policy) |
                       S_028410_DCC_WR_POLICY_GFX11(dcc_write_policy) |

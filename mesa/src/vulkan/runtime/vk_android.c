@@ -34,6 +34,8 @@
 #include "vk_log.h"
 #include "vk_physical_device.h"
 #include "vk_queue.h"
+#include "vk_xclipse_adpf.h"
+#include "quasar_diagnostics.h"
 #include "vk_util.h"
 
 #include "c11/threads.h"
@@ -592,6 +594,8 @@ vk_common_QueueSignalReleaseImageANDROID(VkQueue _queue,
    VK_FROM_HANDLE(vk_queue, queue, _queue);
    struct vk_device *device = queue->base.device;
    VkResult result;
+
+   quasar_profile_frame(device->xclipse_adpf, vk_xclipse_adpf_frame);
 
    result = vk_anb_semaphore_init_once(queue, device);
    if (result != VK_SUCCESS)

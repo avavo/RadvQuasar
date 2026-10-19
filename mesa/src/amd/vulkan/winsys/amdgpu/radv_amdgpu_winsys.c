@@ -165,8 +165,6 @@ radv_amdgpu_winsys_destroy(struct radeon_winsys *rws)
 {
    struct radv_amdgpu_winsys *ws = (struct radv_amdgpu_winsys *)rws;
 
-   /* Nothing freed below may park in the IB cache, and what this winsys parked goes now
-    * (radv_xclipse_ibcache_purge_ws()). */
    quasar_bo_pool_close(ws->quasar_pool, radv_quasar_release_cached_bo, ws);
 
    if (ws->info.compiler_info.has_smem_with_null_prt_bug) {

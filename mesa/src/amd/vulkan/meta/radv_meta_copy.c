@@ -1076,7 +1076,7 @@ radv_CmdCopyImage2(VkCommandBuffer commandBuffer, const VkCopyImageInfo2 *pCopyI
                                       radv_dst_access_flush(cmd_buffer, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
                                                             VK_ACCESS_2_TRANSFER_READ_BIT, 0, dst_image, NULL);
 
-      const enum util_format_layout format_layout = radv_format_description(dst_image->vk.format)->layout;
+      const enum quasar_texture_decoder decoder = radv_format_decoder(dst_image->vk.format);
       for (unsigned r = 0; r < pCopyImageInfo->regionCount; r++) {
          VkExtent3D dst_extent = pCopyImageInfo->pRegions[r].extent;
 
@@ -1092,26 +1092,28 @@ radv_CmdCopyImage2(VkCommandBuffer commandBuffer, const VkCopyImageInfo2 *pCopyI
             dst_extent.height = dst_extent.height / vk_format_get_blockheight(src_image->vk.format) *
                                 vk_format_get_blockheight(dst_image->vk.format);
          }
-         if (format_layout == UTIL_FORMAT_LAYOUT_ASTC) {
+         switch (decoder) {
+         case QUASAR_DECODE_ASTC:
             radv_meta_decode_astc(cmd_buffer, dst_image, pCopyImageInfo->dstImageLayout,
                                   &pCopyImageInfo->pRegions[r].dstSubresource, pCopyImageInfo->pRegions[r].dstOffset,
                                   dst_extent);
-         } else {
-            if (radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED) {
-               if (!(dst_image->xclipse_bc_alias && (src_image->xclipse_bc_alias || carrier_blocks)))
-                  quasar_meta_decode_bc(cmd_buffer, dst_image, pCopyImageInfo->dstImageLayout,
-                                   &pCopyImageInfo->pRegions[r].dstSubresource,
-                                   pCopyImageInfo->pRegions[r].dstOffset, dst_extent);
-            } else {
-               radv_meta_decode_etc(cmd_buffer, dst_image, pCopyImageInfo->dstImageLayout,
+            break;
+         case QUASAR_DECODE_BC:
+            if (!(dst_image->xclipse_bc_alias && (src_image->xclipse_bc_alias || carrier_blocks)))
+               quasar_meta_decode_bc(cmd_buffer, dst_image, pCopyImageInfo->dstImageLayout,
+                                    &pCopyImageInfo->pRegions[r].dstSubresource,
+                                    pCopyImageInfo->pRegions[r].dstOffset, dst_extent);
+            break;
+         case QUASAR_DECODE_ETC:
+            radv_meta_decode_etc(cmd_buffer, dst_image, pCopyImageInfo->dstImageLayout,
                                  &pCopyImageInfo->pRegions[r].dstSubresource, pCopyImageInfo->pRegions[r].dstOffset,
                                  dst_extent);
-            }
+            break;
          }
       }
 
       /* Once for the whole run of decodes, not once per region. */
-      if (format_layout != UTIL_FORMAT_LAYOUT_ASTC && radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED)
+      if (decoder == QUASAR_DECODE_BC)
          quasar_meta_finish_bc_upload(cmd_buffer, dst_image, pCopyImageInfo->regionCount);
    }
 

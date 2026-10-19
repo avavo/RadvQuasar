@@ -9,6 +9,72 @@ struct quasar_gpu_encoding {
    unsigned descriptor_level;
 };
 
+enum quasar_geometry_lowering {
+   QUASAR_GEOMETRY_PASSTHROUGH = 1u << 0,
+   QUASAR_GEOMETRY_VIEWPORT_MASK = 1u << 1,
+   QUASAR_GEOMETRY_VIEWPORT_SWIZZLE = 1u << 2,
+   QUASAR_GEOMETRY_LOWERINGS = QUASAR_GEOMETRY_PASSTHROUGH |
+                              QUASAR_GEOMETRY_VIEWPORT_MASK | QUASAR_GEOMETRY_VIEWPORT_SWIZZLE,
+};
+
+static inline bool
+quasar_gpu_geometry_lowering(unsigned lowering)
+{
+   return lowering && (QUASAR_GEOMETRY_LOWERINGS & lowering) == lowering;
+}
+
+enum quasar_texture_capability {
+   QUASAR_TEXTURE_BC = 1u << 0, QUASAR_TEXTURE_ETC2 = 1u << 1, QUASAR_TEXTURE_ASTC = 1u << 2,
+};
+
+static inline unsigned
+quasar_gpu_texture_capabilities(bool hybrid, bool native_etc2, bool native_astc,
+                                bool decoded_bc, bool decoded_etc2, bool decoded_astc)
+{
+   const unsigned hardware = (!hybrid ? QUASAR_TEXTURE_BC : 0) |
+                             (native_etc2 ? QUASAR_TEXTURE_ETC2 : 0) |
+                             (native_astc ? QUASAR_TEXTURE_ASTC : 0);
+   const unsigned converted = (decoded_bc ? QUASAR_TEXTURE_BC : 0) |
+                              (decoded_etc2 ? QUASAR_TEXTURE_ETC2 : 0) |
+                              (decoded_astc ? QUASAR_TEXTURE_ASTC : 0);
+   return hardware | converted;
+}
+
+static inline uint32_t
+quasar_gpu_tiling_config(uint32_t reported, int requested, bool compute_only)
+{
+   const uint32_t selected = requested >= 0 ? (uint32_t)requested : reported;
+   return compute_only ? 0 : selected;
+}
+
+static inline bool
+quasar_gpu_resource_level(unsigned command_level, unsigned first_level, unsigned next_level,
+                          bool special_family, bool hybrid)
+{
+   if (hybrid)
+      return false;
+   return special_family || (command_level >= first_level && command_level < next_level);
+}
+
+static inline uint64_t
+quasar_gpu_cmask_bytes(uint64_t bytes, bool hybrid, unsigned samples)
+{
+   return hybrid && samples > 1 ? 0 : bytes;
+}
+
+static inline bool
+quasar_gpu_disable_blend_hints(bool hybrid, bool native_hints, bool dual_source)
+{
+   const unsigned reason = (hybrid && !native_hints) | ((unsigned)dual_source << 1);
+   return reason != 0;
+}
+
+static inline uint32_t
+quasar_gpu_program_high(uint64_t address)
+{
+   return (uint32_t)(address / (UINT64_C(1) << 40)) & UINT32_C(0xff);
+}
+
 static inline void
 quasar_gpu_descriptor_lod(uint32_t words[8], bool modern, unsigned mip, unsigned lod)
 {

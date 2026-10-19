@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar-BC7-ASTC8-Experimental-20261019",
+  "description": "Experimental Quasar build, ASTC8 option disabled by default. QUASAR_BC7_ASTC_8X8=1 enables lossy BC7 UNORM/sRGB to native ASTC 8x8 on supported Xclipse 940 images. Original BC7 blocks remain; supports arrays, volumes, mipmaps, mutable views and partial 4x4 updates. It overrides BC7 mode/alias selectors while active. Default behavior and cache UUID remain unchanged; enabled mode uses a separate cache UUID. Focused native tests and Arm decoder comparisons pass; losses against original textures remain, and games/FPS are not validated. \n\nPVRTC1 decoder/reference attribution:\nThe MIT License (MIT)\nCopyright (c) Imagination Technologies Ltd.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n\n\n",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-BC7-ASTC8-Experimental-20261019",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel; Quasar r7 + optional BC7 ASTC 8x8 experiment",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

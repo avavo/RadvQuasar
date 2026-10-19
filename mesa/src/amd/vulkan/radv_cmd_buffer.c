@@ -1,4 +1,5 @@
 #include "quasar_radv_platform.h"
+#include "quasar_gpu_policy.h"
 #include "quasar_options.h"
 /*
  * Copyright © 2016 Red Hat.
@@ -10,7 +11,6 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <sys/system_properties.h>
 #include "radv_cmd_buffer.h"
 #include "meta/radv_meta.h"
 #include "quasar_diagnostics.h"
@@ -2205,8 +2205,8 @@ radv_xclipse_disable_mrt_sharing(const struct radv_physical_device *pdev)
       return false;
    const char *value = getenv("RADV_XCLIPSE_MRT_SHARE_DISABLE");
 #ifdef __ANDROID__
-   char property[PROP_VALUE_MAX] = {0};
-   if (!(value && value[0]) && __system_property_get("debug.radv_xclipse_mrt_share_disable", property) > 0)
+   char property[92] = {0};
+   if (!(value && value[0]) && quasar_read_property("debug.radv_xclipse_mrt_share_disable", property, sizeof(property)) > 0)
       value = property;
 #endif
    const bool disabled = value && !strcmp(value, "1");
@@ -2245,8 +2245,8 @@ radv_xclipse_hang_wa(const struct radv_physical_device *pdev)
       int v = (e && e[0]) ? atoi(e) : -1;
 #ifdef __ANDROID__
       if (v < 0) {
-         char p[PROP_VALUE_MAX] = {0};
-         if (__system_property_get("debug.radv_xclipse_hang_wa", p) > 0 && p[0])
+         char p[92] = {0};
+         if (quasar_read_property("debug.radv_xclipse_hang_wa", p, sizeof(p)) > 0 && p[0])
             v = atoi(p);
       }
 #endif
@@ -2274,8 +2274,8 @@ radv_xclipse_pws(const struct radv_physical_device *pdev)
       int v = (e && e[0]) ? atoi(e) : -1;
 #ifdef __ANDROID__
       if (v < 0) {
-         char p[PROP_VALUE_MAX] = {0};
-         if (__system_property_get("debug.radv_xclipse_pws", p) > 0 && p[0])
+         char p[92] = {0};
+         if (quasar_read_property("debug.radv_xclipse_pws", p, sizeof(p)) > 0 && p[0])
             v = atoi(p);
       }
 #endif
@@ -3322,8 +3322,8 @@ radv_xclipse_prefetch(const struct radv_physical_device *pdev)
       int v = (e && e[0]) ? atoi(e) : -1;
 #ifdef __ANDROID__
       if (v < 0) {
-         char p[PROP_VALUE_MAX] = {0};
-         if (__system_property_get("debug.radv_xclipse_prefetch", p) > 0 && p[0])
+         char p[92] = {0};
+         if (quasar_read_property("debug.radv_xclipse_prefetch", p, sizeof(p)) > 0 && p[0])
             v = atoi(p);
       }
 #endif
@@ -3533,7 +3533,7 @@ radv_emit_compute_shader(const struct radv_physical_device *pdev, struct radv_cm
    } else {
       radeon_set_sh_reg(shader->regs.pgm_lo, va >> 8);
       RADV_MGFX2_EMIT_PGM_HI(va);
-      radeon_set_sh_reg(R_00B834_COMPUTE_PGM_HI, S_00B834_DATA(va >> 40));
+      radeon_set_sh_reg(R_00B834_COMPUTE_PGM_HI, quasar_gpu_program_high(va));
       radeon_set_sh_reg_seq(shader->regs.pgm_rsrc1, 2);
       radeon_emit(shader->config.rsrc1);
       radeon_emit(shader->config.rsrc2);
@@ -4115,14 +4115,13 @@ radv_emit_vgt_gs_out(struct radv_cmd_buffer *cmd_buffer, uint32_t vgt_gs_out_pri
    struct radv_cmd_stream *cs = cmd_buffer->cs;
 
    radeon_begin(cs);
-   if (pdev->info.gfx_level >= GFX11) {
-      radeon_set_uconfig_reg(R_030998_VGT_GS_OUT_PRIM_TYPE, vgt_gs_out_prim_type);
-   } else if (ac_mgfx2_regmap_level >= 5) {
-      
-      radeon_set_uconfig_reg(0x030904, vgt_gs_out_prim_type);
-   } else {
-      radeon_opt_set_context_reg(R_028A6C_VGT_GS_OUT_PRIM_TYPE, AC_TRACKED_VGT_GS_OUT_PRIM_TYPE, vgt_gs_out_prim_type);
-   }
+   const struct quasar_register_route route = quasar_gs_output_route(
+      pdev->info.gfx_level, GFX11, ac_mgfx2_regmap_level,
+      R_030998_VGT_GS_OUT_PRIM_TYPE, 0x030904, R_028A6C_VGT_GS_OUT_PRIM_TYPE);
+   if (route.uconfig)
+      radeon_set_uconfig_reg(route.address, vgt_gs_out_prim_type);
+   else
+      radeon_opt_set_context_reg(route.address, AC_TRACKED_VGT_GS_OUT_PRIM_TYPE, vgt_gs_out_prim_type);
    radeon_end();
 }
 
@@ -5357,7 +5356,9 @@ radv_gfx6_emit_fb_color_state(struct radv_cmd_buffer *cmd_buffer, int index, con
 
    radeon_begin(cmd_buffer->cs);
 
-   if (ac_mgfx2_regmap_active && ac_mgfx2_regmap_level >= 9) {
+   switch (quasar_color_register_layout(pdev->info.gfx_level, GFX10, GFX9,
+                                         ac_mgfx2_regmap_active && ac_mgfx2_regmap_level >= 9)) {
+   case QUASAR_COLOR_REG_COMPACT: {
       /* MGFX1/MGFX2 use a compact 9-dword MRT block and keep INFO in a separate array. The
        * GFX10 11-dword run below cannot be remapped by moving only its first register, so emit
        * every live field independently and let the kernel-derived name map place it. */
@@ -5380,7 +5381,9 @@ radv_gfx6_emit_fb_color_state(struct radv_cmd_buffer *cmd_buffer, int index, con
                              S_028EA0_BASE_256B(cb->ac.cb_dcc_base >> 32));
       radeon_set_context_reg(R_028EC0_CB_COLOR0_ATTRIB2 + index * 4, cb->ac.cb_color_attrib2);
       radeon_set_context_reg(R_028EE0_CB_COLOR0_ATTRIB3 + index * 4, cb->ac.cb_color_attrib3);
-   } else if (pdev->info.gfx_level >= GFX10) {
+      break;
+   }
+   case QUASAR_COLOR_REG_EXTENDED: {
       radeon_set_context_reg_seq(R_028C60_CB_COLOR0_BASE + index * 0x3c, 11);
       radeon_emit(cb->ac.cb_color_base);
       radeon_emit(0);
@@ -5404,7 +5407,9 @@ radv_gfx6_emit_fb_color_state(struct radv_cmd_buffer *cmd_buffer, int index, con
       radeon_set_context_reg(R_028EA0_CB_COLOR0_DCC_BASE_EXT + index * 4, S_028EA0_BASE_256B(cb->ac.cb_dcc_base >> 32));
       radeon_set_context_reg(R_028EC0_CB_COLOR0_ATTRIB2 + index * 4, cb->ac.cb_color_attrib2);
       radeon_set_context_reg(R_028EE0_CB_COLOR0_ATTRIB3 + index * 4, cb->ac.cb_color_attrib3);
-   } else if (pdev->info.gfx_level == GFX9) {
+      break;
+   }
+   case QUASAR_COLOR_REG_PACKED64: {
       radeon_set_context_reg_seq(R_028C60_CB_COLOR0_BASE + index * 0x3c, 11);
       radeon_emit(cb->ac.cb_color_base);
       radeon_emit(S_028C64_BASE_256B(cb->ac.cb_color_base >> 32));
@@ -5423,7 +5428,9 @@ radv_gfx6_emit_fb_color_state(struct radv_cmd_buffer *cmd_buffer, int index, con
       radeon_emit(S_028C98_BASE_256B(cb->ac.cb_dcc_base >> 32));
 
       radeon_set_context_reg(R_0287A0_CB_MRT0_EPITCH + index * 4, cb->ac.cb_mrt_epitch);
-   } else {
+      break;
+   }
+   case QUASAR_COLOR_REG_LEGACY: {
       radeon_set_context_reg_seq(R_028C60_CB_COLOR0_BASE + index * 0x3c, 6);
       radeon_emit(cb->ac.cb_color_base);
       radeon_emit(cb->ac.cb_color_pitch);
@@ -5444,6 +5451,8 @@ radv_gfx6_emit_fb_color_state(struct radv_cmd_buffer *cmd_buffer, int index, con
       if (is_vi) { /* DCC BASE */
          radeon_set_context_reg(R_028C94_CB_COLOR0_DCC_BASE + index * 0x3c, cb->ac.cb_dcc_base);
       }
+      break;
+   }
    }
 
    radeon_end();
@@ -10440,7 +10449,7 @@ radv_CmdSetVertexInputEXT(VkCommandBuffer commandBuffer, uint32_t vertexBindingD
    vertex_input->nontrivial_formats = 0;
    vertex_input->bindings_match_attrib = true;
 
-   enum amd_gfx_level chip = pdev->info.desc_gfx_level;
+   enum amd_gfx_level chip = pdev->info.compiler_info.descriptors.generation;
    bool alpha_adjust = pdev->info.compiler_info.has_vtx_format_alpha_adjust_bug;
    const struct ac_vtx_format_info *vtx_info_table = ac_get_vtx_format_info_table(chip, alpha_adjust);
 
@@ -14086,19 +14095,9 @@ radv_emit_cb_render_state(struct radv_cmd_buffer *cmd_buffer)
       
       /* P7.0: not on the 940, whose vendor ICD programs the real hints (0x06000600 unblended,
        * 0x01010111 for ONE/ONE/ADD); forcing NONE there broke partially masked/blended MRTs. */
-      if (pdev->info.gfx11_shader_core && pdev->info.xclipse_model != AC_XCLIPSE_940) {
-         for (unsigned i = 0; i < MAX_RTS; i++) {
-            sx_mrt_blend_opt[i] =
-               S_028760_COLOR_COMB_FCN(V_028760_OPT_COMB_NONE) | S_028760_ALPHA_COMB_FCN(V_028760_OPT_COMB_NONE);
-         }
-      }
-
-      if (mrt0_is_dual_src) {
-         for (unsigned i = 0; i < MAX_RTS; i++) {
-            sx_mrt_blend_opt[i] =
-               S_028760_COLOR_COMB_FCN(V_028760_OPT_COMB_NONE) | S_028760_ALPHA_COMB_FCN(V_028760_OPT_COMB_NONE);
-         }
-      }
+      if (quasar_gpu_disable_blend_hints(pdev->info.gfx11_shader_core,
+                                          pdev->info.xclipse_model == AC_XCLIPSE_940, mrt0_is_dual_src))
+         memset(sx_mrt_blend_opt, 0, sizeof(sx_mrt_blend_opt));
 
       /* Disable RB+ blend optimizations on GFX11 when alpha-to-coverage is enabled. */
       if (pdev->info.gfx_level >= GFX11 && d->vk.ms.alpha_to_coverage_enable) {
@@ -15099,8 +15098,8 @@ xclipse_cbflush_policy(void)
       int v = XCLIPSE_CBFLUSH_END;
       const char *e = getenv("RADV_XCLIPSE_CBFLUSH");
 #ifdef __ANDROID__
-      char p[PROP_VALUE_MAX] = {0};
-      if (!(e && e[0]) && __system_property_get("debug.radv_xclipse_cbflush", p) > 0 && p[0])
+      char p[92] = {0};
+      if (!(e && e[0]) && quasar_read_property("debug.radv_xclipse_cbflush", p, sizeof(p)) > 0 && p[0])
          e = p;
 #endif
       if (e && e[0]) {
@@ -17143,8 +17142,8 @@ radv_xclipse_depth_sync(const struct radv_physical_device *pdev)
    if (cached < 0) {
       const char *e = getenv("RADV_XCLIPSE_DEPTH_SYNC");
 #ifdef __ANDROID__
-      char p[PROP_VALUE_MAX] = {0};
-      if (!(e && e[0]) && __system_property_get("debug.radv_xclipse_depth_sync", p) > 0 && p[0])
+      char p[92] = {0};
+      if (!(e && e[0]) && quasar_read_property("debug.radv_xclipse_depth_sync", p, sizeof(p)) > 0 && p[0])
          e = p;
 #endif
       cached = e && (!strcmp(e, "1") || !strcmp(e, "true"));

@@ -1,5 +1,21 @@
 # Investigations
 
+Latest source addition: [optional BC7 ASTC 8×8](bc7-astc8-option-20261019.md),
+default off, with separate cache identity, partial-update handling and measured
+image requirements. The encoder is lossy and the delivered package is separate.
+
+Working source: [seventh port-policy round, 19 October](port-policy-schema-r7-20261019.md),
+nine remaining context matches to zero through explicit contracts, grouped
+dispatch and canonical exports. Zero is not an authorship certificate.
+[Expanded r7 validation](../../reports/audits/quasar-port-policy-r7-expanded-20261019/README.md)
+adds 88 paired BCn cases, descriptor/reset and synchronization controls and
+actual pipeline-cache interchange, preserving CPU failures and default-policy SKIPs.
+[Runtime r6](port-policy-runtime-r6-20261019.md), [identity r5](port-policy-identity-r5-20261019.md),
+[platform r4](port-policy-platform-r4-20261019.md), [routing r3](port-policy-routing-r3-20261019.md),
+[integration r2](port-policy-integration-r2-20261019.md) and the
+[first review](port-policy-reimplementation-20261019.md) retain their validation
+and limits. The original 190 fragments remain documented.
+
 Current: [Quasar 0.4.6 MM Memory r2 review, 19 October](mm-memory-r2-review-20261019.md),
 [BCn defaults and variables](../bcn-configuration.md), and
 [Miles Morales memory investigation](spiderman-mm-memory-20261018.md).

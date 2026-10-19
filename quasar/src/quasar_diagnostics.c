@@ -13,6 +13,31 @@
 #include <sys/system_properties.h>
 #endif
 
+void
+quasar_diag_build(void)
+{
+#if defined(RADV_XCLIPSE_BUILD)
+    const char *identity = RADV_XCLIPSE_BUILD;
+#elif defined(PACKAGE_VERSION)
+    const char *identity = "Mesa " PACKAGE_VERSION;
+#else
+    const char *identity = "Mesa";
+#endif
+#if defined(ANDROID_API_LEVEL)
+    const int api = ANDROID_API_LEVEL;
+#else
+    const int api = 0;
+#endif
+    QUASAR_DIAG(4, "RADV_BUILD", "[BUILD] %s api=%d", identity, api);
+}
+
+void
+quasar_profile_frame(bool performance_hint, void (*hint)(void))
+{
+    quasar_profile_present();
+    if (performance_hint && hint) hint();
+}
+
 #ifdef QUASAR_DIAGNOSTICS_TEST
 uint64_t quasar_test_clock(bool cpu);
 int quasar_test_property(const char *name, char *value);

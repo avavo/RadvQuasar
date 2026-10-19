@@ -35,9 +35,8 @@ if with_freedreno_vk or with_gallium_freedreno
   c_args_for_u_gralloc += '-DHAS_FREEDRENO'
 endif
 
-# XCLIPSE: read Samsung gralloc handles directly.
 if with_amd_vk
-  c_args_for_u_gralloc += '-DHAS_SAMSUNG_GRALLOC'
+  c_args_for_u_gralloc += '-DQUASAR_GRALLOC_LAYOUT'
 endif
 
 _libmesa_u_gralloc = static_library(

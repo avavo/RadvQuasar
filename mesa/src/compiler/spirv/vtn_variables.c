@@ -6,6 +6,7 @@
 #include "vtn_private.h"
 #include "spirv_info.h"
 #include "nir_deref.h"
+#include "quasar_spirv_io.h"
 #include <vulkan/vulkan_core.h>
 
 static struct vtn_pointer*
@@ -1363,6 +1364,16 @@ apply_var_decoration(struct vtn_builder *b,
                      struct nir_variable_data *var_data,
                      const struct vtn_decoration *dec)
 {
+   const struct quasar_spirv_io_rule *io = quasar_spirv_io_rule(dec->decoration);
+   if (io) {
+      vtn_fail_if(b->shader->info.stage != io->stage, "%s", io->error);
+      switch (io->field) {
+      case QUASAR_SPIRV_IO_VIEW: var_data->per_view = true; break;
+      case QUASAR_SPIRV_IO_VERTEX: var_data->per_vertex = true; break;
+      case QUASAR_SPIRV_IO_GS_COPY: var_data->gs_copy_input = true; break;
+      }
+      return;
+   }
    switch (dec->decoration) {
    case SpvDecorationRelaxedPrecision:
       var_data->precision = GLSL_PRECISION_MEDIUM;
@@ -1541,25 +1552,6 @@ apply_var_decoration(struct vtn_builder *b,
           b->shader->info.stage != MESA_SHADER_TASK) ||
          var_data->mode != nir_var_mem_task_payload,
          "PerTaskNV decoration only allowed on Task/Mesh payload variables.");
-      break;
-
-   case SpvDecorationPerViewNV:
-      vtn_fail_if(b->shader->info.stage != MESA_SHADER_MESH,
-                  "PerViewNV decoration only allowed in Mesh shaders");
-      var_data->per_view = true;
-      break;
-
-   case SpvDecorationPerVertexKHR:
-      vtn_fail_if(b->shader->info.stage != MESA_SHADER_FRAGMENT,
-                  "PerVertexKHR decoration only allowed in Fragment shaders");
-      var_data->per_vertex = true;
-      break;
-
-   case SpvDecorationPassthroughNV:
-      if (b->shader->info.stage == MESA_SHADER_GEOMETRY)
-         var_data->passthrough = true;
-      else
-         vtn_fail("passthrough input requires a geometry stage");
       break;
 
    case SpvDecorationNodeMaxPayloadsAMDX:

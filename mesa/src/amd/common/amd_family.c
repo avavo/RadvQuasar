@@ -167,15 +167,13 @@ const char *ac_get_llvm_processor_name(enum radeon_family family)
       return "gfx1032";
    case CHIP_VANGOGH:
       return "gfx1033";
-   case CHIP_MAGELLAN:
-      
-      return "gfx1100";
    case CHIP_NAVI24:
       return "gfx1034";
    case CHIP_REMBRANDT:
       return "gfx1035";
    case CHIP_RAPHAEL_MENDOCINO:
       return "gfx1036";
+   case CHIP_MAGELLAN:
    case CHIP_NAVI31:
       return "gfx1100";
    case CHIP_NAVI32:

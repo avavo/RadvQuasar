@@ -6,7 +6,6 @@
 
 #include "util/os_drm.h"
 #include "ac_linux_drm.h"
-#include "util/simple_mtx.h"
 #include "util/os_misc.h"
 #include "util/os_time.h"
 #include "util/u_atomic.h"
@@ -14,8 +13,6 @@
 #include "util/u_math.h"
 #include "util/u_sync_provider.h"
 #include "ac_gpu_info.h"
-#include <android/log.h>
-#include "drm-uapi/drm.h"
 
 #include <stdlib.h>
 #include <time.h>
@@ -490,13 +487,17 @@ quasar_drm_wait_fence(void *context, uint32_t handle, uint64_t deadline, bool av
    return dev->p->wait(dev->p, &handle, 1, deadline, DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, NULL);
 }
 
+static int
+quasar_drm_export_fence(void *context, uint32_t handle, int *fd)
+{
+   ac_drm_device *dev = context;
+   return dev->p->export_sync_file(dev->p, handle, fd);
+}
+
 int ac_drm_cs_syncobj_export_sync_file(ac_drm_device *dev, uint32_t syncobj, int *sync_file_fd)
 {
-   int ret = quasar_sync_prepare_export(dev, syncobj, os_time_get_absolute_timeout(UINT64_C(5000000000)),
-                                             dev->p->timeline_wait != NULL, quasar_drm_wait_fence);
-   if (ret)
-      return ret;
-   return dev->p->export_sync_file(dev->p, syncobj, sync_file_fd);
+   return quasar_sync_export_external(dev, syncobj, os_time_get_absolute_timeout(UINT64_C(5000000000)),
+      dev->p->timeline_wait != NULL, quasar_drm_wait_fence, quasar_drm_export_fence, sync_file_fd);
 }
 
 int ac_drm_cs_syncobj_import_sync_file(ac_drm_device *dev, uint32_t syncobj, int sync_file_fd)

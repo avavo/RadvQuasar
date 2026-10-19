@@ -26,12 +26,8 @@
 #include "ac_cmdbuf.h"
 #include "ac_debug.h"
 #include "ac_descriptors.h"
-#include "amdgfxregs.h"
 #include "quasar_radv_platform.h"
 
-#ifdef __ANDROID__
-#include <sys/system_properties.h>
-#endif
 
 enum radeon_ctx_priority
 radv_get_queue_global_priority(const VkDeviceQueueGlobalPriorityCreateInfo *pObj)

@@ -794,7 +794,7 @@ radv_pipeline_init_vertex_input_state(const struct radv_device *device, struct r
    struct radv_dynamic_state *dynamic = &pipeline->dynamic_state;
 
    if (vs->info.vs.use_per_attribute_vb_descs) {
-      const enum amd_gfx_level gfx_level = pdev->info.desc_gfx_level;
+      const enum amd_gfx_level gfx_level = pdev->info.compiler_info.descriptors.generation;
       const bool alpha_adjust = pdev->info.compiler_info.has_vtx_format_alpha_adjust_bug;
       const struct ac_vtx_format_info *vtx_info_table = ac_get_vtx_format_info_table(gfx_level, alpha_adjust);
 

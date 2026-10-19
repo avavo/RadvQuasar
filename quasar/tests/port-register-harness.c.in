@@ -1,0 +1,69 @@
+/* SPDX-License-Identifier: MIT */
+#include "quasar_gpu_policy.h"
+#include "quasar_register_policy.h"
+#include "quasar_register_map.h"
+#include "amdgfxregs.h"
+#include <assert.h>
+#include <stdio.h>
+
+static uint32_t output[2], check_base, check_offset, check_count;
+static unsigned emitted;
+static void ac_cmdbuf_emit(uint32_t word) { assert(emitted < 2); output[emitted++] = word; }
+static uint32_t ac_xclipse_remap_dw(uint32_t base, uint32_t offset)
+{ return quasar_register_translate(base == 0x28000 ? QUASAR_REGISTER_CONTEXT : QUASAR_REGISTER_SHADER, offset); }
+static void ac_xclipse_check_run(uint32_t base, uint32_t offset, uint32_t count)
+{ check_base = base; check_offset = offset; check_count = count; }
+#define PKT3(packet, count, predicate) (((packet) << 8) | ((count) << 16) | (predicate))
+#define PKT3_RESET_FILTER_CAM_S(value) ((value) << 1)
+#define TEST_REG_OFFSET base
+#define TEST_REG_END (base + 4096)
+
+@BASELINE_PACKET@
+
+@CANDIDATE_SEQUENCE@
+
+@CANDIDATE_PACKET@
+
+int main(void)
+{
+   unsigned packets = 0, capabilities = 0;
+   for (unsigned space = 0; space < 2; ++space)
+   for (unsigned offset = 0; offset < 1024; ++offset)
+   for (unsigned index = 0; index < 16; ++index)
+   for (unsigned count = 1; count <= 4; ++count) {
+      uint32_t base = space ? 0xb000 : 0x28000;
+      emitted = 0;
+      baseline_packet(base + offset * 4, count, index, TEST, 0x69, 0);
+      assert(emitted == 2 && check_base == base && check_offset == offset && check_count == count);
+      uint32_t expected[2] = {output[0], output[1]};
+      emitted = 0;
+      candidate_packet(base + offset * 4, count, index, TEST, 0x69, 0);
+      assert(emitted == 2 && output[0] == expected[0] && output[1] == expected[1]);
+      assert(check_base == base && check_offset == offset && check_count == count);
+      ++packets;
+   }
+   for (unsigned level = 0; level < 256; ++level)
+   for (unsigned special = 0; special < 2; ++special)
+   for (unsigned hybrid = 0; hybrid < 2; ++hybrid) {
+      bool expected = ((level >= 100 && level < 110) || special) && !hybrid;
+      assert(quasar_gpu_resource_level(level, 100, 110, special, hybrid) == expected);
+      ++capabilities;
+   }
+   for (unsigned hybrid = 0; hybrid < 2; ++hybrid)
+   for (unsigned native = 0; native < 2; ++native)
+   for (unsigned dual = 0; dual < 2; ++dual)
+      assert(quasar_gpu_disable_blend_hints(hybrid, native, dual) == ((hybrid && !native) || dual));
+   assert((S_028760_COLOR_COMB_FCN(V_028760_OPT_COMB_NONE) |
+           S_028760_ALPHA_COMB_FCN(V_028760_OPT_COMB_NONE)) == 0);
+   uint64_t state = UINT64_C(0x123456789abcdef0);
+   for (unsigned i = 0; i < 65536; ++i) {
+      state = state * UINT64_C(6364136223846793005) + 1;
+      assert(quasar_gpu_program_high(state) == S_00B834_DATA(state >> 40));
+      for (unsigned hybrid = 0; hybrid < 2; ++hybrid)
+      for (unsigned samples = 0; samples <= 16; samples += 2)
+         assert(quasar_gpu_cmask_bytes(state, hybrid, samples) == (hybrid && samples > 1 ? 0 : state));
+   }
+   printf("PASS port_bindings packet_pairs=%u capability_cases=%u program_addresses=65536 cmask_cases=1179648 blend_modes=8\n",
+          packets, capabilities);
+   return 0;
+}

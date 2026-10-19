@@ -32,6 +32,8 @@ void quasar_profile_submit(uint64_t wall_ns);
 void quasar_profile_wait(uint64_t wall_ns);
 void quasar_profile_pipeline(uint64_t wall_ns, uint32_t pipelines, uint32_t geometry_pipelines);
 void quasar_profile_present(void);
+void quasar_profile_frame(bool performance_hint, void (*hint)(void));
+void quasar_diag_build(void);
 void quasar_profile_cpu_add(enum quasar_cpu_scope scope, uint64_t cpu_ns);
 void quasar_profile_flush(void);
 

@@ -11,6 +11,8 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "amd_family.h"
+#include "quasar_device_contract.h"
+#include "quasar_shader_contract.h"
 #include "ac_video.h"
 
 #ifdef __cplusplus
@@ -106,9 +108,7 @@ struct amd_ip_info {
 
 struct ac_compiler_info {
    enum amd_gfx_level gfx_level;
-   /* Generation of the shader core: the ISA to emit and the descriptor encoding the texture unit
-    * reads. Differs from gfx_level only on Xclipse (see radeon_info::gfx11_shader_core). */
-   enum amd_gfx_level desc_gfx_level;
+   struct quasar_descriptor_encoding descriptors;
    uint32_t max_waves_per_simd;
    uint32_t num_physical_sgprs_per_simd;
    uint32_t num_physical_wave64_vgprs_per_simd;
@@ -236,13 +236,6 @@ struct ac_compiler_info {
    uint32_t reserved : 2;
 };
 
-/* Samsung Xclipse variants: same pci_id 0x73A0, sgpu kernel, ioctl ABI and shader core design;
- * they differ in scale and kernel family id. Resolved from ro.soc.model, checked against chip_rev. */
-enum ac_xclipse_model {
-   AC_XCLIPSE_NONE = 0,
-   AC_XCLIPSE_940 = 3,
-   AC_XCLIPSE_UNKNOWN = 8,
-};
 
 struct radeon_info {
    /* Device info. */
@@ -288,10 +281,7 @@ struct radeon_info {
    bool gfx11_shader_core;
    bool xclipse_astc_4x4;
    bool xclipse_astc_ldr;
-   /* GFX11 on Xclipse, gfx_level everywhere else. Use for descriptor (V#/T#) encoding. */
-   enum amd_gfx_level desc_gfx_level;
-   /* Which Xclipse. pci_id is 0x73A0 on all of them: key model-specific tuning on this. */
-   enum ac_xclipse_model xclipse_model;
+   enum quasar_soc xclipse_model;
    /* P6.9c experiments, Xclipse 940 only, all off by default (see ac_gpu_info.c). */
    bool xclipse_cvc_init;          /* zero the CVC block + PA_SC_TILE_STEERING_OVERRIDE in ctx init */
    bool xclipse_rsrc4_gs_gfx11;    /* SPI_SHADER_PGM_RSRC4_GS in the MGFX2 (GFX11-shaped) layout */

@@ -21,16 +21,12 @@
 #include <unistd.h>
 #endif /* DETECT_OS_ANDROID */
 
-#include "drm-uapi/drm_fourcc.h"
 #include "util/os_file.h"
 
 #include "vk_android.h"
-#include "vk_common_entrypoints.h"
 #include "vk_format.h"
 #include "vk_log.h"
 #include "vk_util.h"
-#include "vk_xclipse_adpf.h"
-#include "quasar_diagnostics.h"
 #include "quasar_android_layout.h"
 #include <sys/stat.h>
 
@@ -213,21 +209,6 @@ fail_create_image:
    return result;
 }
 
-VKAPI_ATTR VkResult VKAPI_CALL
-radv_QueueSignalReleaseImageANDROID(VkQueue queue_h, uint32_t waitSemaphoreCount,
-                                    const VkSemaphore *pWaitSemaphores, VkImage image_h,
-                                    int *pNativeFenceFd)
-{
-   /* The frame boundary on Android: the platform loader implements VK_KHR_swapchain and drives the
-    * ICD through VK_ANDROID_native_buffer, so wsi_QueuePresentKHR is never reached. */
-   quasar_profile_present();
-   VK_FROM_HANDLE(radv_queue, queue, queue_h);
-   if (queue->vk.base.device->xclipse_adpf)
-      vk_xclipse_adpf_frame();
-
-   return vk_common_QueueSignalReleaseImageANDROID(queue_h, waitSemaphoreCount, pWaitSemaphores,
-                                                   image_h, pNativeFenceFd);
-}
 
 VkResult
 radv_android_get_wsi_memory(VkDevice device_h, const VkBindImageMemoryInfo *bind_info, VkDeviceMemory *out_memory_h)

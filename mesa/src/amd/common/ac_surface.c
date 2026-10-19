@@ -4275,8 +4275,7 @@ int ac_compute_surface(struct ac_addrlib *addrlib, const struct radeon_info *inf
    }
 
    
-   if (quasar_gpu_plain_msaa(info->gfx11_shader_core, config->info.samples))
-      surf->cmask_size = 0;
+   surf->cmask_size = quasar_gpu_cmask_bytes(surf->cmask_size, info->gfx11_shader_core, config->info.samples);
 
    /* Single-sample CMASK is in a separate buffer. */
    if (surf->cmask_size && config->info.samples >= 2) {

@@ -519,7 +519,7 @@ ac_build_gfx10_texture_descriptor(const struct radeon_info *info, const struct a
     * silently reads it as an unrecognized/invalid format and returns zero. See
     * radeon_info::desc_gfx_level's own comment: "Use for descriptor (V#/T#) encoding."
     */
-   uint32_t img_format = ac_get_gfx10_img_format(info->desc_gfx_level, state);
+   uint32_t img_format = ac_get_gfx10_img_format(info->compiler_info.descriptors.generation, state);
    if (info->xclipse_model == AC_XCLIPSE_940) {
       switch (state->format) {
       case PIPE_FORMAT_ETC2_R11_UNORM:  img_format = 127; break;
@@ -609,7 +609,7 @@ ac_build_gfx10_texture_descriptor(const struct radeon_info *info, const struct a
       max_mip = nbc_view->num_levels - 1;
 
    const uint32_t min_lod_clamped = util_unsigned_fixed(CLAMP(state->min_lod, 0, 15), 8);
-   quasar_gpu_descriptor_lod(desc, info->desc_gfx_level >= GFX11, max_mip, min_lod_clamped);
+   quasar_gpu_descriptor_lod(desc, info->compiler_info.descriptors.generation >= GFX11, max_mip, min_lod_clamped);
 
    if (state->dcc_enabled) {
       desc[6] |= S_00A018_MAX_UNCOMPRESSED_BLOCK_SIZE(V_028C78_MAX_BLOCK_SIZE_256B) |

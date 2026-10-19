@@ -11,6 +11,19 @@ Winlator e encerre e abra o jogo após mudar valores. Remover uma entrada do
 atalho pode deixar o valor herdado do container; confira os dois locais.
 Os exemplos abaixo não ativam logs.
 
+O fonte posterior à r7 tem também [BC7→ASTC 8×8 opcional](investigations/bc7-astc8-option-20261019.md).
+Essa opção pertence ao candidato novo; não existe no ZIP r2 identificado acima.
+
+```ini
+QUASAR_BC7_ASTC_8X8=1
+```
+
+Seu padrão é `0`. Quando ligada e com suporte ASTC nativo no 940, seleciona
+ASTC 8×8 para BC7 UNORM/sRGB 2D/3D, com precedência sobre o modo e os seletores
+BC7 abaixo. Os originais permanecem separados, sem alias BC3. O requisito
+medido para uma imagem 4096² cai de 80 para 20 MiB; há perdas de qualidade.
+Os padrões do pacote r2 continuam documentados a seguir.
+
 ## Padrões, sem variáveis extras
 
 | Textura da aplicação | Armazenamento usado |

@@ -36,11 +36,6 @@
 #include "util/u_math.h"
 #include "util/u_memory.h"
 
-#include <stdint.h>
-#include <stdlib.h>
-#ifdef __ANDROID__
-#include <sys/system_properties.h>
-#endif
 
 static void radv_amdgpu_winsys_bo_destroy(struct radeon_winsys *_ws, struct radeon_winsys_bo *_bo);
 
@@ -382,11 +377,13 @@ static bool
 quasar_park_command_bo(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsys_bo *bo)
 {
    const uint32_t required = RADEON_FLAG_XCLIPSE_CACHEABLE | RADEON_FLAG_NO_INTERPROCESS_SHARING;
-   if (!ws->quasar_pool || bo->base.is_virtual || bo->base.imported || bo->emulate_sparse_residency ||
-       (bo->flags & required) != required || (bo->flags & (RADEON_FLAG_VIRTUAL | RADEON_FLAG_REPLAYABLE)))
+   const uint32_t forbidden = RADEON_FLAG_VIRTUAL | RADEON_FLAG_REPLAYABLE;
+   if (!ws->quasar_pool || !quasar_bo_cache_eligible(bo->flags, required, forbidden,
+                                                   bo->base.imported, bo->base.is_virtual,
+                                                   bo->emulate_sparse_residency, 0))
       return false;
    uint64_t limit = quasar_memory_cache_limit(quasar_memory_snapshot());
-   if (!limit || bo->base.size > limit || quasar_bo_pool_bytes(ws->quasar_pool) > limit - bo->base.size)
+   if (!quasar_bo_cache_fits(bo->base.size, quasar_bo_pool_bytes(ws->quasar_pool), limit))
       return false;
    if (bo->cpu_map) {
       munmap(bo->cpu_map, bo->base.size);
@@ -396,17 +393,31 @@ quasar_park_command_bo(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsys_
    return quasar_bo_pool_put(ws->quasar_pool, key, bo);
 }
 
-static struct radv_amdgpu_winsys_bo *
+static bool
 quasar_reuse_command_bo(struct radv_amdgpu_winsys *ws, uint64_t bytes, unsigned alignment,
-                        enum radeon_bo_domain domain, uint32_t flags)
+                        enum radeon_bo_domain domain, uint32_t flags, uint64_t replay_address,
+                        unsigned priority, struct radeon_winsys_bo **result)
 {
    const uint32_t required = RADEON_FLAG_XCLIPSE_CACHEABLE | RADEON_FLAG_NO_INTERPROCESS_SHARING;
-   if ((flags & required) != required)
-      return NULL;
-   if (!ws->info.vram_size_kb && (domain & RADEON_DOMAIN_VRAM))
-      domain = (domain & ~RADEON_DOMAIN_VRAM) | RADEON_DOMAIN_GTT;
+   const uint32_t forbidden = RADEON_FLAG_VIRTUAL | RADEON_FLAG_REPLAYABLE;
+   if (!quasar_bo_cache_eligible(flags, required, forbidden, false, false, false, replay_address))
+      return false;
+   domain = quasar_memory_domain(domain, ws->info.vram_size_kb != 0, RADEON_DOMAIN_VRAM, RADEON_DOMAIN_GTT);
    struct quasar_bo_key key = {bytes, alignment, flags, domain};
-   return quasar_bo_pool_take(ws->quasar_pool, key);
+   struct radv_amdgpu_winsys_bo *cached = quasar_bo_pool_take(ws->quasar_pool, key);
+   if (!cached)
+      return false;
+   cached->priority = priority;
+   *result = &cached->base;
+   return true;
+}
+
+static void
+quasar_initialize_imported_bo(struct radeon_winsys_bo *resource, bool kernel_resident)
+{
+   resource->use_global_list = false;
+   resource->imported = true;
+   resource->is_local |= kernel_resident;
 }
 
 void
@@ -424,8 +435,6 @@ radv_amdgpu_winsys_bo_destroy(struct radeon_winsys *_ws, struct radeon_winsys_bo
    struct radv_amdgpu_winsys *ws = radv_amdgpu_winsys(_ws);
    struct radv_amdgpu_winsys_bo *bo = radv_amdgpu_winsys_bo(_bo);
 
-   /* Park an IB/command BO instead of destroying it. Before churn accounting, so [BO_CHURN] still
-    * counts only real kernel create/destroy events. */
    if (quasar_park_command_bo(ws, bo))
       return;
 
@@ -648,14 +657,8 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned 
 
    /* Reuse a parked exact match: still GART-bound, so the next submit costs no flush. No churn
     * accounting: no kernel BO was created. */
-   if (!replay_address) {
-      struct radv_amdgpu_winsys_bo *reused = quasar_reuse_command_bo(ws, size, alignment, initial_domain, flags);
-      if (reused) {
-         reused->priority = priority;
-         *out_bo = &reused->base;
-         return VK_SUCCESS;
-      }
-   }
+   if (quasar_reuse_command_bo(ws, size, alignment, initial_domain, flags, replay_address, priority, out_bo))
+      return VK_SUCCESS;
 
    bo = CALLOC_STRUCT(radv_amdgpu_winsys_bo);
    if (!bo) {
@@ -991,8 +994,7 @@ radv_amdgpu_winsys_bo_from_ptr(struct radeon_winsys *_ws, void *pointer, uint64_
    bo->bo = buf_handle;
    bo->bo_handle = kms_handle;
    bo->base.initial_domain = RADEON_DOMAIN_GTT;
-   bo->base.use_global_list = false;
-   bo->base.imported = true;
+   quasar_initialize_imported_bo(&bo->base, false);
    bo->priority = priority;
    bo->cpu_map = NULL;
    bo->base.obj_id = (uintptr_t)(buf_handle.abo);
@@ -1090,16 +1092,13 @@ radv_amdgpu_winsys_bo_from_fd(struct radeon_winsys *_ws, int fd, unsigned priori
    bo->base.va = va;
    bo->va_handle = va_handle;
    bo->base.initial_domain = initial;
-   bo->base.use_global_list = false;
    bo->base.size = result.alloc_size;
-   bo->base.imported = true;
+   quasar_initialize_imported_bo(&bo->base, quasar_import_kernel_resident(ws->info.pci_id, bo->base.is_local));
    bo->priority = priority;
    bo->flags = flags;
 
    if (ws->info.xclipse_model == AC_XCLIPSE_940 && (flags & RADEON_FLAG_ENCRYPTED))
       p_atomic_add(&ws->alloc_tracker->allocated_secure, align64(bo->base.size, ws->info.gart_page_size));
-
-   bo->base.is_local = quasar_import_kernel_resident(ws->info.pci_id, bo->base.is_local);
 
    bo->cpu_map = NULL;
    bo->base.obj_id = (uintptr_t)(result.bo.abo);
@@ -1361,28 +1360,12 @@ radv_amdgpu_winsys_bo_make_resident(struct radeon_winsys *_ws, struct radeon_win
 {
    struct radv_amdgpu_winsys *ws = radv_amdgpu_winsys(_ws);
    struct radv_amdgpu_winsys_bo *bo = radv_amdgpu_winsys_bo(_bo);
-   VkResult result = VK_SUCCESS;
-
-   /* Do not add the BO to the global list if it's a local BO because the
-    * kernel maintains a list for us.
-    */
-   if (bo->base.is_local)
+   if (bo->base.is_local || ws->debug_all_bos)
       return VK_SUCCESS;
-
-   /* Do not add the BO twice to the global list if the allbos debug
-    * option is enabled.
-    */
-   if (ws->debug_all_bos)
-      return VK_SUCCESS;
-
-   if (resident) {
-      /* Imports are is_local (from_fd), so only non-resident BOs reach this path. */
-      result = radv_amdgpu_global_bo_list_add(ws, bo);
-   } else {
-      radv_amdgpu_global_bo_list_del(ws, bo);
-   }
-
-   return result;
+   if (resident)
+      return radv_amdgpu_global_bo_list_add(ws, bo);
+   radv_amdgpu_global_bo_list_del(ws, bo);
+   return VK_SUCCESS;
 }
 
 static int

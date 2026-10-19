@@ -7,10 +7,67 @@
 #include <string.h>
 #ifdef __ANDROID__
 #include <dlfcn.h>
+#include <link.h>
 #include <sys/stat.h>
 #include <sys/system_properties.h>
 #include <unistd.h>
 #endif
+
+bool
+quasar_module_name_matches(const char *path, const char *name)
+{
+   if (!path || !name || !*name) return false;
+   const char *last = strrchr(path, '/');
+   return strcmp(last ? last + 1 : path, name) == 0;
+}
+
+#ifdef __ANDROID__
+static int
+module_named(struct dl_phdr_info *entry, size_t size, void *name)
+{
+   (void)size;
+   return quasar_module_name_matches(entry->dlpi_name, name);
+}
+#endif
+
+bool
+quasar_module_loaded(const char *name)
+{
+#ifdef __ANDROID__
+   return name && *name && dl_iterate_phdr(module_named, (void *)name) != 0;
+#else
+   (void)name;
+   return false;
+#endif
+}
+
+bool
+quasar_cache_platform_fingerprint(bool platform_device, quasar_fingerprint_sink sink, void *context)
+{
+#ifdef __ANDROID__
+   if (platform_device) {
+      static const char policies[][36] = {
+         "quasar940-alu-delay-default-v1", "quasar940-exp-vm-default-v1", "quasar940-native-astc-ldr-v1",
+      };
+      for (unsigned i = 0; i < sizeof(policies) / sizeof(policies[0]); ++i)
+         sink(context, policies[i], strlen(policies[i]) + 1);
+      return quasar_environment_fingerprint(sink, context);
+   }
+#else
+   (void)platform_device; (void)sink; (void)context;
+#endif
+   return true;
+}
+
+void
+quasar_cache_platform_path(bool platform_device, const void *module_address)
+{
+#ifdef __ANDROID__
+   if (platform_device) quasar_cache_choose_path(module_address);
+#else
+   (void)platform_device; (void)module_address;
+#endif
+}
 
 static int order_records(const void *a, const void *b) { return strcmp(*(const char *const *)a, *(const char *const *)b); }
 static void

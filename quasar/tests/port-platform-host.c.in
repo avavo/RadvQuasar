@@ -1,0 +1,207 @@
+/* SPDX-License-Identifier: MIT */
+#include "quasar_options.h"
+#include "quasar_cache_policy.h"
+#include "quasar_memory_layout.h"
+#include "quasar_sync_policy.h"
+#include "radv_magellan_budget.h"
+#include <assert.h>
+#include <errno.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+
+#define PROP_VALUE_MAX 92
+#define AC_XCLIPSE_940 3
+#define RADV_BUILD_ID_OVERRIDE "aabbccdd"
+#define AMD_LLVM_AVAILABLE 0
+#define BLAKE3_KEY_LEN 32
+typedef struct { size_t size; unsigned char bytes[8192]; } blake3_hasher;
+static blake3_hasher material;
+static void _mesa_blake3_init(blake3_hasher *h) { memset(h, 0, sizeof(*h)); }
+static void _mesa_blake3_update(void *context, const void *data, size_t size) {
+   blake3_hasher *h = context; assert(size <= sizeof(h->bytes) - h->size);
+   memcpy(h->bytes + h->size, data, size); h->size += size;
+}
+static void _mesa_blake3_final(blake3_hasher *h, unsigned char *out) {
+   material = *h; memset(out, 0, BLAKE3_KEY_LEN);
+   for (size_t i = 0; i < h->size; ++i) out[i % BLAKE3_KEY_LEN] ^= h->bytes[i];
+}
+static bool environment_ok, wrapper_loaded;
+bool quasar_module_loaded(const char *name) { assert(!strcmp(name, "libvulkan_wrapper.so")); return TEST_ANDROID && wrapper_loaded; }
+static const char *env_value, *property_value, *wrapper_value, *reserve_value;
+static const char *fixture_getenv(const char *name) {
+   if (!strcmp(name, "WRAPPER_EMULATE_BCN")) return wrapper_value;
+   if (!strcmp(name, "RADV_XCLIPSE_MEMORY_RESERVE_MB")) return reserve_value;
+   return env_value;
+}
+static int __system_property_get(const char *name, char *out) {
+   assert(name); size_t n = property_value ? strlen(property_value) : 0;
+   assert(n < PROP_VALUE_MAX); memcpy(out, property_value ? property_value : "", n + 1); return n;
+}
+bool quasar_environment_fingerprint(quasar_fingerprint_sink sink, void *context) {
+   static const char record[] = "fixture-environment";
+   if (environment_ok) sink(context, record, sizeof(record));
+   return environment_ok;
+}
+static unsigned path_calls;
+void quasar_cache_choose_path(const void *address) { assert(address == &path_calls); ++path_calls; }
+int quasar_cached_integer(const char *n, const char *p, int base, int fallback) {
+   (void)n; (void)p; (void)base; return fallback;
+}
+uint32_t quasar_cached_u32(const char *n, int base, uint32_t fallback) { (void)n; (void)base; return fallback; }
+struct radv_physical_device { struct { uint32_t pci_id; int xclipse_model; } info; bool emulate_bc; };
+static int radv_xclipse_is_wrapper(void) { return 0; }
+static int dl_iterate_phdr(int (*callback)(void), void *data) { (void)callback; (void)data; return wrapper_loaded; }
+static int silent_fprintf(FILE *f, const char *format, ...) { (void)f; (void)format; return 0; }
+#define fprintf silent_fprintf
+static struct quasar_memory_snapshot snapshot;
+struct quasar_memory_snapshot quasar_memory_snapshot(void) { return snapshot; }
+struct radeon_winsys { bool debug_all_bos; };
+struct radeon_winsys_bo { bool is_local; };
+struct radv_amdgpu_winsys { bool debug_all_bos; };
+struct radv_amdgpu_winsys_bo { struct radeon_winsys_bo base; };
+static struct radv_amdgpu_winsys *radv_amdgpu_winsys(struct radeon_winsys *w) { return (void *)w; }
+static struct radv_amdgpu_winsys_bo *radv_amdgpu_winsys_bo(struct radeon_winsys_bo *b) { return (void *)b; }
+static unsigned add_calls, del_calls;
+static VkResult add_status;
+static VkResult radv_amdgpu_global_bo_list_add(void *w, void *b) { (void)w; (void)b; ++add_calls; return add_status; }
+static void radv_amdgpu_global_bo_list_del(void *w, void *b) { (void)w; (void)b; ++del_calls; }
+static bool profile_enabled;
+static uint64_t clock_value, wait_duration;
+static unsigned presents, hints;
+int quasar_diag_level(void) { return 0; }
+void quasar_diag_write(int p, const char *t, const char *f, ...) { (void)p; (void)t; (void)f; }
+bool quasar_profile_enabled(void) { return profile_enabled; }
+uint64_t quasar_time_ns(void) { return clock_value; }
+void quasar_profile_submit(uint64_t t) { (void)t; assert(false); }
+void quasar_profile_wait(uint64_t t) { wait_duration += t; }
+void quasar_profile_present(void) { ++presents; }
+static void hint(void) { assert(presents > hints); ++hints; }
+struct vk_device { int unused; };
+struct vk_sync_wait { uint64_t value; };
+enum vk_sync_wait_flags { WAIT_COMPLETE = 0, WAIT_ANY = 1 };
+static VkResult wait_status;
+static VkResult vk_sync_wait_many(struct vk_device *d, uint32_t n, const struct vk_sync_wait *w,
+                                  enum vk_sync_wait_flags f, uint64_t deadline) {
+   assert(!d && n == 1 && w->value == 123 && (unsigned)f < 2 && deadline == 456);
+   clock_value += 7; return wait_status;
+}
+#define MESA_SHADER_GEOMETRY 3
+typedef struct { struct { unsigned stage; } info; } nir_shader;
+static unsigned pass_sequence, pass_bits;
+static bool nir_split_var_copies(nir_shader *n) { (void)n; pass_sequence = pass_sequence * 10 + 1; return pass_bits & 1; }
+static bool nir_split_per_member_structs(nir_shader *n) { (void)n; pass_sequence = pass_sequence * 10 + 2; return pass_bits & 2; }
+static bool quasar_nir_expand_passthrough(nir_shader *n) { (void)n; pass_sequence = pass_sequence * 10 + 3; return pass_bits & 4; }
+#define NIR_PASS(progress, shader, fn) do { progress |= fn(shader); } while (0)
+
+@FUNCTIONS@
+
+struct fence_script { int first, error, second, exported, calls, exports; bool availability; };
+static int scripted_wait(void *context, uint32_t handle, uint64_t deadline, bool available) {
+   struct fence_script *s = context; assert(handle == 42 && deadline == 9876);
+   s->availability = available; errno = s->error; return ++s->calls == 1 ? s->first : s->second;
+}
+static int scripted_export(void *context, uint32_t handle, int *fd) {
+   struct fence_script *s = context; assert(handle == 42); ++s->exports; *fd = 123; return s->exported;
+}
+static uint64_t random_state = 123;
+static uint64_t random64(void) { random_state ^= random_state << 13; random_state ^= random_state >> 7; random_state ^= random_state << 17; return random_state; }
+int main(void) {
+   unsigned property_cases = 0, options = 0, uuids = 0, budgets = 0, fences = 0, residency = 0;
+   char value[92]; memset(value, 'q', 91); value[91] = 0;
+   const char *texts[] = {NULL, "", "0", "1", "2", "bad", "samsung", "radv", value};
+   for (unsigned v = 0; v < sizeof(texts)/sizeof(texts[0]); ++v) {
+      property_value = texts[v];
+      for (unsigned cap = 0; cap <= 100; ++cap) {
+         unsigned char guarded[140]; memset(guarded, 0xa5, sizeof(guarded));
+         size_t length = quasar_read_property("fixture", (char *)guarded + 16, cap);
+         size_t expected = TEST_ANDROID && property_value ? strlen(property_value) : 0;
+         if (!cap) expected = 0; else if (expected >= cap) expected = cap - 1;
+         assert(length == expected);
+         if (cap) { assert(guarded[16 + length] == 0); if (length) assert(!memcmp(guarded + 16, property_value, length)); }
+         for (unsigned i = 0; i < 16; ++i) assert(guarded[i] == 0xa5);
+         for (unsigned i = 16 + cap; i < sizeof(guarded); ++i) assert(guarded[i] == 0xa5);
+         ++property_cases;
+      }
+      for (unsigned e = 0; e < sizeof(texts)/sizeof(texts[0]); ++e)
+      for (unsigned wrapper = 0; wrapper < 2; ++wrapper)
+      for (unsigned emulated = 0; emulated < 2; ++emulated)
+      for (unsigned model = 0; model < 2; ++model) {
+         env_value = texts[e]; wrapper_loaded = wrapper; wrapper_value = texts[(e + v) % 9];
+         struct radv_physical_device device = {{0x73a0, model ? AC_XCLIPSE_940 : 0}, emulated};
+         assert(prior_driver(&device) == current_driver(&device));
+         assert(prior_wrapper(&device) == current_wrapper(&device));
+         assert(prior_extensions(&device) == current_extensions(&device)); ++options;
+      }
+   }
+   for (unsigned pci = 0; pci < 2; ++pci)
+   for (unsigned model = 0; model < 2; ++model)
+   for (unsigned ok = 0; ok < 2; ++ok) {
+      struct radv_physical_device device = {{pci ? 0x73a0 : 0x1234, model ? 3 : 0}, false};
+      environment_ok = ok; unsigned char left[16], right[16];
+      int l = prior_uuid(&device, left); blake3_hasher saved = material;
+      int r = current_uuid(&device, right); assert(l == r);
+      if (!l) { assert(!memcmp(left, right, 16)); assert(saved.size == material.size && !memcmp(saved.bytes, material.bytes, saved.size)); }
+      ++uuids;
+   }
+   path_calls = 0; quasar_cache_platform_path(false, &path_calls); assert(!path_calls);
+   quasar_cache_platform_path(true, &path_calls); assert(path_calls == TEST_ANDROID);
+   const char *reserves[] = {NULL, "", "0", "1", "512", "2048", "2049", "-1", "bad", " 20", "+3", "1x", "999999999999999999999999999"};
+   const uint64_t totals[] = {0, UINT64_C(1) << 30, UINT64_C(9) << 30, (UINT64_C(9) << 30) + 1};
+   for (unsigned trial = 0; trial < 131072; ++trial) {
+      VkPhysicalDeviceMemoryProperties props = {0}; VkPhysicalDeviceMemoryBudgetPropertiesEXT left = {0}, right;
+      props.memoryHeapCount = trial % 17;
+      for (unsigned i = 0; i < props.memoryHeapCount; ++i) {
+         props.memoryHeaps[i].size = random64() >> 20;
+         left.heapUsage[i] = random64() >> 20; left.heapBudget[i] = random64() >> 20;
+      }
+      right = left; VkPhysicalDeviceMemoryProperties saved = props;
+      snapshot = (struct quasar_memory_snapshot){.total = trial & 4 ? totals[(trial >> 3) % 4] : random64() >> 20, .available = random64() >> 20, .available_valid = trial & 1};
+      struct radv_physical_device device = {{0x73a0, trial & 2 ? 3 : 0}, false};
+      reserve_value = reserves[trial % (sizeof(reserves)/sizeof(reserves[0]))];
+      prior_budget(&device, &props, &left); current_budget(&device, &props, &right);
+      assert(!memcmp(&left, &right, sizeof(left))); assert(!memcmp(&props, &saved, sizeof(props))); ++budgets;
+   }
+   const int results[] = {0, -EINVAL, -EOPNOTSUPP, -ETIME, -EIO, -1};
+   for (unsigned available = 0; available < 2; ++available)
+   for (unsigned first = 0; first < 6; ++first)
+   for (unsigned second = 0; second < 6; ++second)
+   for (unsigned exported = 0; exported < 6; ++exported)
+   for (unsigned error = 0; error < 3; ++error) {
+      struct fence_script a = {results[first], error == 0 ? EINVAL : error == 1 ? EOPNOTSUPP : EIO, results[second], results[exported], 0, 0, false}, b = a;
+      int lfd = -1, rfd = -1;
+      int l = quasar_sync_prepare_export(&a, 42, 9876, available, scripted_wait);
+      if (!l) l = scripted_export(&a, 42, &lfd);
+      int r = quasar_sync_export_external(&b, 42, 9876, available, scripted_wait, scripted_export, &rfd);
+      assert(l == r && lfd == rfd && !memcmp(&a, &b, sizeof(a))); ++fences;
+   }
+   for (unsigned local = 0; local < 2; ++local)
+   for (unsigned debug = 0; debug < 2; ++debug)
+   for (unsigned resident = 0; resident < 2; ++resident)
+   for (unsigned error = 0; error < 2; ++error) {
+      struct radeon_winsys ws = {debug}; struct radv_amdgpu_winsys_bo bo = {{local}};
+      add_status = error ? VK_ERROR_OUT_OF_HOST_MEMORY : VK_SUCCESS; add_calls = del_calls = 0;
+      VkResult l = prior_resident(&ws, &bo.base, resident); unsigned added = add_calls, deleted = del_calls;
+      add_calls = del_calls = 0; VkResult r = current_resident(&ws, &bo.base, resident);
+      assert(l == r && added == add_calls && deleted == del_calls); ++residency;
+   }
+   for (unsigned enabled = 0; enabled < 2; ++enabled)
+   for (unsigned any = 0; any < 2; ++any)
+   for (unsigned error = 0; error < 2; ++error) {
+      profile_enabled = enabled; clock_value = 10; wait_duration = 0;
+      wait_status = error ? VK_TIMEOUT : VK_SUCCESS; struct vk_sync_wait wait = {123};
+      assert(quasar_vk_sync_wait_many(NULL, 1, &wait, any, 456) == wait_status);
+      assert(wait_duration == (enabled ? 7 : 0));
+   }
+   presents = hints = 0; quasar_profile_frame(false, hint); assert(presents == 1 && !hints);
+   quasar_profile_frame(true, hint); assert(presents == 2 && hints == 1);
+   for (unsigned stage = 0; stage < 6; ++stage)
+   for (pass_bits = 0; pass_bits < 8; ++pass_bits) {
+      nir_shader shader = {{stage}}; pass_sequence = 0;
+      bool progress = quasar_nir_prepare_interfaces(&shader);
+      assert(pass_sequence == (stage == MESA_SHADER_GEOMETRY ? 123 : 12));
+      assert(progress == ((pass_bits & (stage == MESA_SHADER_GEOMETRY ? 7 : 3)) != 0));
+   }
+   printf("platform=PASS android=%d properties=%u options=%u uuid_inputs=%u budgets=%u exports=%u residency=%u waits=8 frames=2 nir_orders=48\n", TEST_ANDROID, property_cases, options, uuids, budgets, fences, residency);
+   return 0;
+}

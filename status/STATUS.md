@@ -1,11 +1,65 @@
 # Current status
 
-Updated 2026-10-19. Latest delivered package:
+Updated 2026-10-19. Latest experimental delivery:
+[BC7 ASTC8 option](../packages/quasar940-adrenotools/quasar4-bc7-astc8-20261019/README.md),
+default off, with ZIP/TXT verified in PC and phone Download.
+Latest regular package:
 [Quasar v0.4.6 MM Memory r2](../packages/quasar940-adrenotools/quasar4-mm-memory-20261018/README.md),
 built on R4 RE4 Auto. Its ZIP and library hashes match the recorded package;
-the 13,017-input source profile verifies. The delivery record places r2 in PC
+its historical source profile pins 13,017 inputs and requires the matching
+revision to reproduce. The delivery record places r2 in PC
 and phone Download; selection and game FPS/memory on this exact library have
 not been confirmed.
+
+## Working-source port-policy candidate
+
+The next source profile adds [optional BC7→ASTC 8×8](../docs/investigations/bc7-astc8-option-20261019.md)
+using `QUASAR_BC7_ASTC_8X8=1`, default off. Original blocks are retained, with
+whole-block partial updates, matching UNORM/sRGB views and a separate opt-in
+cache UUID. Image requirements for 4096² drop from 80 to 20 MiB, or 106.75 to
+26.75 MiB with 13 mips. This fast encoder is lossy; game/FPS validation remains
+open. The delivered MM Memory r2 package is separate. The r7 evidence below
+remains tied to its original library hash.
+
+The [seventh 19 October round](../docs/investigations/port-policy-schema-r7-20261019.md)
+follows [runtime r6](../docs/investigations/port-policy-runtime-r6-20261019.md).
+It extracts explicit descriptor/hardware/meta-key contracts, names the GS
+copy-input metadata, groups three SPIR-V stage rules and four register layouts,
+and generates export maps from existing canonical symbol lists.
+Textual context matches move 190 → 180 → 155 → 102 → 52 → 28 → 9 → 0.
+Schema, namespace and metadata changes are separated from dispatcher work.
+Zero overlap in this comparator is not exclusive-authorship or clean-room
+certification. The three standard ICD names remain in the library and lists;
+compiler/hardware/meta keys and the NIR flag preserve their bytes.
+
+Host actual-type/body comparisons pass for 65,536 compiler-key, hardware-key
+and NIR-layout pairs each, 256 meta keys, 1,048,576 stage/decoration cases and
+1,048,576 register traces. The schema also passes on Android. The real NIR
+module passes 4,242 debug-validator cases; the real SPIR-V parser accepts two
+valid GS/fragment shaders and rejects three invalid stage/decorations. A
+negative-fixture ID correction is disclosed. Valid Mesh PerView has extracted
+callback coverage, without a complete Mesh SPIR-V case.
+
+The fresh 875-step build and 13,034-input source identity pass. Four exports,
+cache UUID, 317 capability rows and 153 feature values match r6. Twenty-one
+native controls pass. Twenty-eight BCn pairs preserve exact pixels/status in
+56 processes: 32 CPU PASS and 24 FAIL equally in both libraries. Two Android
+release controls pass for 32 frames, zero/one wait semaphore, real gralloc,
+native fences and zero incorrect pixels; no concurrent compositor or ADPF
+service delivery test. All six GPU counters stay zero. GPU 50–56 C,
+battery 42.2–43.9 C, without temperature/battery pauses.
+Game/FPS, RAM pressure and full CTS remain open. This source candidate remains
+separate from the delivered MM Memory r2 ZIP; Winlator selection is unchanged.
+
+[Expanded validation of this same binary](../reports/audits/quasar-port-policy-r7-expanded-20261019/README.md)
+records 88 identical r6/r7 BCn pairs and 204 processes with device states:
+12 descriptor/reset, six synchronization and eight cache controls pass; two
+default-policy async-upload controls are SKIP. Split-family controls use a
+per-process opt-in. Four warm cache loads confirm eight application pipeline
+hits with compilation prohibited, including r6↔r7. CPU quality remains separate:
+59 PASS/29 FAIL per driver. RGBA16F HDR is exact in the float control; RGB9E5
+loses precision. BC7 partial-copy output remains unchanged when aliasing is
+disabled. GPU counters stay zero. No production source or app settings change.
 
 ## MM Memory r2 and configuration
 

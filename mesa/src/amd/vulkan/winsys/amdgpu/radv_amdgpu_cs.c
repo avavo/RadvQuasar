@@ -11,7 +11,6 @@
 #include "quasar_diagnostics.h"
 #include <libsync.h>
 #include <pthread.h>
-#include <sys/system_properties.h>
 #include <stdlib.h>
 #include "drm-uapi/amdgpu_drm.h"
 
@@ -24,7 +23,6 @@
 #include "ac_linux_drm.h"
 #include "radv_amdgpu_bo.h"
 #include "radv_amdgpu_cs.h"
-#include <android/log.h>
 #include "radv_amdgpu_winsys.h"
 #include "radv_radeon_winsys.h"
 #include "sid.h"
@@ -1877,7 +1875,6 @@ radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request
     */
    uint64_t abs_timeout_ns = os_time_get_absolute_timeout(1000000000ull); /* 1s */
 
-   /* Submit ioctl cost for perf accounting. Off by default. */
    const uint64_t quasar_span = quasar_profile_span_begin();
 
    r = 0;

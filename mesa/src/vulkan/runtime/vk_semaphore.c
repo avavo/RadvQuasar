@@ -1,4 +1,4 @@
-#include "quasar_sync_policy.h"
+#include "quasar_vk_sync.h"
 /*
  * Copyright © 2021 Intel Corporation
  *
@@ -360,13 +360,8 @@ vk_common_WaitSemaphores(VkDevice _device,
    if (pWaitInfo->flags & VK_SEMAPHORE_WAIT_ANY_BIT)
       wait_flags |= VK_SYNC_WAIT_ANY;
 
-   /* Perf accounting: timeline-semaphore waits are GPU waits too. */
-   const uint64_t quasar_span = quasar_profile_span_begin();
-
-   VkResult result = vk_sync_wait_many(device, wait_count, waits,
+   VkResult result = quasar_vk_sync_wait_many(device, wait_count, waits,
                                        wait_flags, abs_timeout_ns);
-
-   quasar_profile_span_end(quasar_span, false);
 
    STACK_ARRAY_FINISH(waits);
 

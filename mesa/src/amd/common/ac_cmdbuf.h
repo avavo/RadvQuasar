@@ -14,6 +14,7 @@
 #include "ac_pm4.h"
 #include "sid.h"
 #include "ac_mgfx2_regmap.h"
+#include "quasar_register_policy.h"
 
 #include "util/bitset.h"
 
@@ -313,16 +314,21 @@ ac_xclipse_check_run(uint32_t base, uint32_t dw, uint32_t num)
    ac_mgfx2_check_run(base, dw, num);
 }
 
+static inline uint32_t
+quasar_cmdbuf_register_sequence(uint32_t base, uint32_t reg, unsigned count, unsigned index)
+{
+   const uint32_t offset = (reg - base) / sizeof(uint32_t);
+   ac_xclipse_check_run(base, offset, count);
+   return quasar_register_packet_word(ac_xclipse_remap_dw(base, offset), index);
+}
+
 /* Packet building helpers. Don't use directly. */
 #define __ac_cmdbuf_set_reg_seq(reg, num, idx, prefix_name, packet, reset_filter_cam)     \
    do {                                                                                   \
       assert((reg) >= prefix_name##_REG_OFFSET && (reg) < prefix_name##_REG_END);         \
       ac_cmdbuf_emit(PKT3(packet, num, 0) | PKT3_RESET_FILTER_CAM_S(reset_filter_cam));   \
-      ac_xclipse_check_run(prefix_name##_REG_OFFSET,                                       \
-                         ((reg) - prefix_name##_REG_OFFSET) >> 2, (num));                  \
-      ac_cmdbuf_emit(ac_xclipse_remap_dw(prefix_name##_REG_OFFSET,                         \
-                                       ((reg) - prefix_name##_REG_OFFSET) >> 2) |          \
-                     ((idx) << 28));                                                       \
+      ac_cmdbuf_emit(quasar_cmdbuf_register_sequence(prefix_name##_REG_OFFSET, (reg),       \
+                                                     (num), (idx)));                     \
    } while (0)
 
 #define __ac_cmdbuf_set_reg(reg, idx, value, prefix_name, packet)                         \

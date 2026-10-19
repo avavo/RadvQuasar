@@ -6,7 +6,13 @@
 [revisão do r2](investigations/mm-memory-r2-review-20261019.md).
 O [checkpoint R4/RE4](investigations/quasar-045-re4-checkpoint-20261018.md)
 preserva o fechamento anterior e a configuração reduzida do RE4.
-Entradas datadas abaixo preservam o histórico de versões anteriores.
+
+O fonte atual inclui a [sétima rodada das políticas do port](investigations/port-policy-schema-r7-20261019.md),
+com schemas explícitos, dispatch agrupado e exportações geradas: 9 → 0 no
+comparador textual. A revisão mantém as atribuições e separa nomes/representação
+de implementação; zero não certifica autoria exclusiva.
+O [candidato seguinte](investigations/bc7-astc8-option-20261019.md) acrescenta
+BC7→ASTC 8×8 por `QUASAR_BC7_ASTC_8X8=1`, desligado por padrão.
 
 Este diretório concentra informação vigente e índices. Relatos antigos ficam
 em `archive/documentation/`, separados da leitura do dia a dia.
@@ -15,6 +21,7 @@ em `archive/documentation/`, separados da leitura do dia a dia.
 | --- | --- |
 | Estado vigente | [current-status](current-status.md) |
 | BC4–BC7: padrões, compressão, RGB9E5 e alias | [Configuração e combinações](bcn-configuration.md) |
+| Políticas residuais do port: candidato de 19/10 | [Sétima rodada, histórico e testes](investigations/port-policy-schema-r7-20261019.md) |
 | Extensões Vulkan / extensions3 e extensions250 | [Contratos e contagens](../quasar/docs/vulkan-extensions.md), [triagem de 20](../quasar/docs/vulkan-extension-expansion.md), [provas extensions3](../data/devices/SM-S926B/2026-10-06-vulkan-extensions-37/RESULTS.md), [lote 250](../data/devices/SM-S926B/2026-10-06-vulkan-extensions-250/RESULTS.md) |
 | Cuphead/perf6 retornou / candidato perf6-r2 | [0039 e A/B causal](../data/devices/SM-S926B/2026-10-06-cuphead-name-35/RESULTS.md), [pacote](../packages/quasar940-adrenotools/perf6-r2/README.md) |
 | Perf6 revisado / perf6-r1 | [Auditoria e resultados](../data/devices/SM-S926B/2026-10-06-perf6-audit-34/RESULTS.md), [pacote](../packages/quasar940-adrenotools/perf6-r1/README.md) |

@@ -1,4 +1,4 @@
-#include "quasar_sync_policy.h"
+#include "quasar_vk_sync.h"
 /*
  * Copyright © 2021 Intel Corporation
  *
@@ -281,13 +281,8 @@ vk_common_WaitForFences(VkDevice _device,
    if (!waitAll)
       wait_flags |= VK_SYNC_WAIT_ANY;
 
-   /* Perf accounting: time blocked on the GPU (GPU-limited vs app-CPU-limited). Off by default. */
-   const uint64_t quasar_span = quasar_profile_span_begin();
-
-   VkResult result = vk_sync_wait_many(device, fenceCount, waits,
+   VkResult result = quasar_vk_sync_wait_many(device, fenceCount, waits,
                                        wait_flags, abs_timeout_ns);
-
-   quasar_profile_span_end(quasar_span, false);
 
    STACK_ARRAY_FINISH(waits);
 

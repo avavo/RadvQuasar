@@ -38,6 +38,22 @@ See [BCn defaults and variables](docs/bcn-configuration.md), the
 and the [r2 review and open limits](docs/investigations/mm-memory-r2-review-20261019.md).
 The restricted Quasar compiler backend remains optional; general workloads use ACO.
 
+The working source includes the [seventh port-policy round, 19 October](docs/investigations/port-policy-schema-r7-20261019.md),
+following [runtime r6](docs/investigations/port-policy-runtime-r6-20261019.md).
+Explicit descriptor, hardware-key and metadata contracts, grouped stage/layout
+dispatch and canonical export generation move the unchanged context comparator
+9 → 0. Namespace/schema changes are disclosed; zero does not certify exclusive
+authorship or clean-room origin. Required binary exports and key bytes remain.
+The fresh build, host/Android comparisons, 4,242 real NIR cases, real SPIR-V
+parser, 21 native controls, 28 BCn pairs and two 16-frame release controls pass
+within their recorded limits. Existing BCn CPU quality losses remain.
+The delivered MM Memory r2 package retains its original profile and hash.
+
+The current source adds [BC7→ASTC 8×8](docs/investigations/bc7-astc8-option-20261019.md)
+through `QUASAR_BC7_ASTC_8X8=1`, default off. It retains the original blocks,
+handles partial updates and uses a separate cache identity when enabled.
+The fast encoder is lossy; it is separate from the delivered package.
+
 Device results distinguish CPU-reference checks, paired image comparisons,
 capability queries, unsupported cases, and performance measurements. Passing
 synthetic Vulkan probes does not establish game compatibility or general FPS

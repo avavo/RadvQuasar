@@ -171,7 +171,7 @@ struct radeon_winsys_bo {
    bool use_global_list;
    bool gfx12_allow_dcc;
    bool is_virtual; /* sparse buffers */
-   bool imported; /* came in via from_fd/from_ptr, not created here */
+   bool imported;
    enum radeon_bo_domain initial_domain;
    uint64_t obj_id;
 };

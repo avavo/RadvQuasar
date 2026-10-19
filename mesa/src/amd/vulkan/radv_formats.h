@@ -14,6 +14,7 @@
 #include <assert.h>
 #include <util/macros.h>
 #include <vulkan/vulkan.h>
+#include "quasar_bc_format.h"
 
 #include "amd_family.h"
 
@@ -152,8 +153,8 @@ bool radv_is_buffer_format_supported(VkFormat format, bool *scaled);
 bool radv_is_colorbuffer_format_supported(const struct radv_physical_device *pdev, VkFormat format);
 
 bool radv_is_format_emulated(const struct radv_physical_device *pdev, VkFormat format);
+enum quasar_texture_decoder radv_format_decoder(VkFormat format);
 bool radv_xclipse_is_native_astc(const struct radv_physical_device *pdev, VkFormat format);
-bool radv_xclipse_is_native_etc2(const struct radv_physical_device *pdev, VkFormat format);
 bool radv_xclipse_rgb8_format(const struct radv_physical_device *pdev, VkFormat format);
 struct vk_image;
 bool radv_xclipse_rgb_image(const struct radv_physical_device *pdev, const struct vk_image *image);

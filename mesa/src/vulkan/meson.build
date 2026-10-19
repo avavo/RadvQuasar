@@ -6,18 +6,22 @@ vk_api_xml = files('registry/vk.xml')
 vulkan_icd_link_args = []
 vulkan_icd_link_depends = []
 
+vulkan_icd_map_inputs = files('vulkan-icd-symbols.txt')
 if with_platform_android
   vulkan_icd_symbols = files('vulkan-icd-android-symbols.txt')
-  if with_ld_version_script
-    vulkan_icd_link_args += ['-Wl,--version-script', join_paths(meson.current_source_dir(), 'vulkan-android.sym')]
-    vulkan_icd_link_depends += files('vulkan-android.sym')
-  endif
+  vulkan_icd_map_inputs += vulkan_icd_symbols
 else
   vulkan_icd_symbols = files('vulkan-icd-symbols.txt')
-  if with_ld_version_script
-    vulkan_icd_link_args += ['-Wl,--version-script', join_paths(meson.current_source_dir(), 'vulkan.sym')]
-    vulkan_icd_link_depends += files('vulkan.sym')
-  endif
+endif
+if with_ld_version_script
+  vulkan_icd_map = custom_target(
+    'vulkan-icd.map',
+    input : vulkan_icd_map_inputs,
+    output : 'vulkan-icd.map',
+    command : [prog_python, files('vk_icd_map.py'), '@INPUT@', '--output', '@OUTPUT@'],
+  )
+  vulkan_icd_link_args += ['-Wl,--version-script', vulkan_icd_map.full_path()]
+  vulkan_icd_link_depends += vulkan_icd_map
 endif
 
 inc_vulkan_util = include_directories('util')

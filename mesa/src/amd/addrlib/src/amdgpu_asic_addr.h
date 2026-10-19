@@ -28,7 +28,6 @@
 #define FAMILY_VGH     0x90 //# 144 / Van Gogh
 #define FAMILY_NV3     0x91 //# 145 / Navi: 3x
 
-#define FAMILY_MGFX    0x93 //# 147 / Samsung Xclipse (MGFX gen 1-2)
 #define FAMILY_STX     0x96
 #define FAMILY_PHX     0x94 //# 148 / Phoenix
 #define FAMILY_GFX1170 0x9A

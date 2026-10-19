@@ -16,6 +16,7 @@
 #include "vk_shader_module.h"
 
 #include "ac_formats.h"
+#include "quasar_linear_clear.h"
 
 static bool
 radv_is_clear_rect_full(const struct radv_image_view *iview, const VkClearRect *clear_rect, uint32_t view_mask,
@@ -1612,38 +1613,36 @@ radv_try_linear_fill_clear(struct radv_cmd_buffer *cmd_buffer, const VkClearAtta
    if (!iview)
       return false;
    const struct radv_image *image = iview->image;
-   if (!image->planes[0].surface.is_linear || image->vk.image_type != VK_IMAGE_TYPE_2D ||
-       image->vk.samples != 1 || image->vk.mip_levels != 1 || image->vk.array_layers != 1 ||
-       image->plane_count != 1 || image->disjoint ||
-       (image->vk.create_flags & (VK_IMAGE_CREATE_PROTECTED_BIT | VK_IMAGE_CREATE_SPARSE_BINDING_BIT)))
-      return false;
-   if (radv_image_has_dcc(image) || radv_image_has_cmask(image) || radv_image_has_fmask(image) ||
-       !radv_is_clear_rect_full(iview, clear_rect, 0, true) ||
-       vk_format_get_blocksizebits(iview->vk.format) != vk_format_get_blocksizebits(image->vk.format))
-      return false;
-   unsigned bits_per_pixel = vk_format_get_blocksizebits(iview->vk.format);
-   if (bits_per_pixel != 8 && bits_per_pixel != 16 && bits_per_pixel != 32 && bits_per_pixel != 64)
+   const struct quasar_linear_clear_surface surface = {
+      .bytes = image->planes[0].surface.surf_size,
+      .texel_bits = vk_format_get_blocksizebits(image->vk.format),
+      .view_bits = vk_format_get_blocksizebits(iview->vk.format),
+      .samples = image->vk.samples, .levels = image->vk.mip_levels,
+      .layers = image->vk.array_layers, .planes = image->plane_count,
+      .linear = image->planes[0].surface.is_linear,
+      .image_2d = image->vk.image_type == VK_IMAGE_TYPE_2D,
+      .disjoint = image->disjoint,
+      .restricted = (image->vk.create_flags &
+                     (VK_IMAGE_CREATE_PROTECTED_BIT | VK_IMAGE_CREATE_SPARSE_BINDING_BIT)) != 0,
+      .metadata = radv_image_has_dcc(image) || radv_image_has_cmask(image) || radv_image_has_fmask(image),
+      .full_coverage = radv_is_clear_rect_full(iview, clear_rect, 0, true),
+   };
+   if (!quasar_linear_clear_surface_supported(&surface))
       return false;
    VkClearColorValue value = clear_att->clearValue.color;
    uint32_t packed[2] = {0, 0};
    if (!radv_format_pack_clear_color(iview->vk.format, packed, &value))
       return false;
-   uint32_t pattern = packed[0];
-   if (bits_per_pixel == 8)
-      pattern = (packed[0] & 0xff) * 0x01010101u;
-   else if (bits_per_pixel == 16)
-      pattern = (packed[0] & 0xffff) | (packed[0] << 16);
-   else if (bits_per_pixel == 64 && packed[0] != packed[1])
-      return false;
-   uint64_t size = image->planes[0].surface.surf_size;
-   if (size < 1048576 || (size & 3) || !quasar_cached_integer("QUASAR_LINEAR_FILL_CLEAR", NULL, 10, 1))
+   struct quasar_linear_clear_plan plan;
+   if (!quasar_linear_clear_plan(&surface, packed, &plan) ||
+       !quasar_cached_integer("QUASAR_LINEAR_FILL_CLEAR", NULL, 10, 1))
       return false;
    enum ac_barrier_flags bits = AC_BARRIER_SYNC_PS |
       radv_src_access_flush(cmd_buffer, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
                             VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, 0, image, NULL);
    cmd_buffer->state.flush_bits |= bits & ~*pre_flush;
    *pre_flush |= cmd_buffer->state.flush_bits;
-   *post_flush |= radv_fill_image(cmd_buffer, image, 0, size, pattern);
+   *post_flush |= radv_fill_image(cmd_buffer, image, 0, plan.bytes, plan.word);
    return true;
 }
 

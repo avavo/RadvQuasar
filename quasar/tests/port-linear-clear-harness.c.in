@@ -1,0 +1,121 @@
+/* SPDX-License-Identifier: MIT */
+#include "quasar_linear_clear.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+enum ac_barrier_flags { AC_BARRIER_SYNC_PS = 1, TEST_PRODUCER = 2, TEST_FILL = 4 };
+enum { AC_XCLIPSE_940 = 940, VK_IMAGE_ASPECT_COLOR_BIT = 1, VK_IMAGE_TYPE_2D = 2,
+       VK_IMAGE_CREATE_PROTECTED_BIT = 1, VK_IMAGE_CREATE_SPARSE_BINDING_BIT = 2,
+       VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT = 1, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT = 1 };
+typedef union { uint32_t uint32[4]; float float32[4]; } VkClearColorValue;
+typedef struct { unsigned aspectMask, colorAttachment; struct { VkClearColorValue color; } clearValue; } VkClearAttachment;
+typedef struct { unsigned unused; } VkClearRect;
+struct radv_image {
+   struct { struct { bool is_linear; uint64_t surf_size; } surface; } planes[1];
+   struct { unsigned image_type, samples, mip_levels, array_layers, create_flags, format; } vk;
+   unsigned plane_count;
+   bool disjoint, dcc, cmask, fmask;
+};
+struct radv_image_view { struct radv_image *image; struct { unsigned format; } vk; };
+struct radv_rendering_state { unsigned view_mask; struct { struct radv_image_view *iview; } color_att[1]; };
+struct radv_cmd_buffer { struct { struct radv_rendering_state render; unsigned flush_bits; } state; };
+struct radv_physical_device { struct { unsigned xclipse_model; } info; };
+struct radv_device { struct radv_physical_device *physical; };
+static struct radv_physical_device physical;
+static struct radv_device device = {&physical};
+static bool full_coverage, pack_allowed;
+static int enabled;
+static uint32_t packed_words[2], fill_word;
+static uint64_t fill_bytes;
+static unsigned fill_count;
+static struct radv_device *radv_cmd_buffer_device(struct radv_cmd_buffer *cb) { (void)cb; return &device; }
+static struct radv_physical_device *radv_device_physical(struct radv_device *d) { return d->physical; }
+static bool radv_image_has_dcc(const struct radv_image *i) { return i->dcc; }
+static bool radv_image_has_cmask(const struct radv_image *i) { return i->cmask; }
+static bool radv_image_has_fmask(const struct radv_image *i) { return i->fmask; }
+static bool radv_is_clear_rect_full(const struct radv_image_view *v, const VkClearRect *r, unsigned mask, bool slices)
+{ (void)v; (void)r; assert(!mask && slices); return full_coverage; }
+static unsigned vk_format_get_blocksizebits(unsigned f) { return f; }
+static bool radv_format_pack_clear_color(unsigned f, uint32_t *p, VkClearColorValue *v)
+{ (void)f; (void)v; memcpy(p, packed_words, sizeof(packed_words)); return pack_allowed; }
+static int quasar_cached_integer(const char *n, const char *property, int base, int fallback)
+{ assert(!strcmp(n, "QUASAR_LINEAR_FILL_CLEAR") && !property && base == 10 && fallback == 1); return enabled; }
+static enum ac_barrier_flags radv_src_access_flush(struct radv_cmd_buffer *cb, unsigned stage, unsigned access,
+                                                   unsigned flags, const struct radv_image *i, const void *range)
+{ (void)cb; (void)i; assert(stage == 1 && access == 1 && flags == 0 && !range); return TEST_PRODUCER; }
+static enum ac_barrier_flags radv_fill_image(struct radv_cmd_buffer *cb, const struct radv_image *i,
+                                              uint64_t offset, uint64_t bytes, uint32_t word)
+{ (void)cb; (void)i; assert(offset == 0); ++fill_count; fill_word = word; fill_bytes = bytes; return TEST_FILL; }
+
+@BASELINE_CLEAR@
+
+@CANDIDATE_CLEAR@
+
+struct observed { bool accepted; unsigned flush, pre, post, fills; uint32_t word; uint64_t bytes; };
+static unsigned comparisons;
+static void compare(unsigned flags, unsigned bits, unsigned view_bits, uint64_t bytes, uint32_t lo, uint32_t hi)
+{
+   struct radv_image image = {0};
+   image.planes[0].surface.is_linear = !(flags & (1u << 4));
+   image.planes[0].surface.surf_size = bytes;
+   image.vk.image_type = flags & (1u << 5) ? 3 : VK_IMAGE_TYPE_2D;
+   image.vk.samples = flags & (1u << 6) ? 2 : 1;
+   image.vk.mip_levels = flags & (1u << 7) ? 2 : 1;
+   image.vk.array_layers = flags & (1u << 8) ? 2 : 1;
+   image.plane_count = flags & (1u << 9) ? 2 : 1;
+   image.disjoint = !!(flags & (1u << 10));
+   image.vk.create_flags = ((flags >> 11) & 1) | (((flags >> 12) & 1) << 1);
+   image.dcc = !!(flags & (1u << 13)); image.cmask = !!(flags & (1u << 14));
+   image.fmask = !!(flags & (1u << 15)); image.vk.format = bits;
+   struct radv_image_view view = {&image, {view_bits}};
+   struct radv_cmd_buffer cb = {0};
+   cb.state.render.color_att[0].iview = flags & (1u << 3) ? NULL : &view;
+   cb.state.render.view_mask = !!(flags & (1u << 2));
+   VkClearAttachment att = {.aspectMask = flags & (1u << 1) ? 2 : VK_IMAGE_ASPECT_COLOR_BIT};
+   VkClearRect rect = {0};
+   physical.info.xclipse_model = flags & 1 ? 0 : AC_XCLIPSE_940;
+   full_coverage = !(flags & (1u << 16)); enabled = !(flags & (1u << 17));
+   pack_allowed = !(flags & (1u << 18)); packed_words[0] = lo; packed_words[1] = hi;
+   struct observed result[2] = {0};
+   for (unsigned which = 0; which < 2; ++which) {
+      enum ac_barrier_flags pre = (comparisons & 1) ? TEST_PRODUCER : 0, post = 8;
+      cb.state.flush_bits = 16; fill_count = fill_word = 0; fill_bytes = 0;
+      bool accepted = which ? candidate_clear(&cb, &att, &rect, &pre, &post) :
+                              baseline_clear(&cb, &att, &rect, &pre, &post);
+      result[which] = (struct observed){accepted, cb.state.flush_bits, pre, post,
+                                        fill_count, fill_word, fill_bytes};
+   }
+   assert(result[0].accepted == result[1].accepted && result[0].flush == result[1].flush &&
+          result[0].pre == result[1].pre && result[0].post == result[1].post &&
+          result[0].fills == result[1].fills && result[0].word == result[1].word &&
+          result[0].bytes == result[1].bytes);
+   ++comparisons;
+}
+
+int main(void)
+{
+   for (unsigned flags = 0; flags < (1u << 19); ++flags)
+      compare(flags, 32, 32, 1048576, 0x12345678, 0x12345678);
+   const unsigned formats[] = {0, 8, 16, 24, 32, 64, 96, 128};
+   const uint64_t sizes[] = {0, 4, 1048572, 1048575, 1048576, 1048577, 1048580, UINT64_MAX - 3};
+   uint32_t random = 0x284c117e;
+   for (unsigned bits = 0; bits < 8; ++bits)
+   for (unsigned view = 0; view < 8; ++view)
+   for (unsigned size = 0; size < 8; ++size)
+   for (unsigned i = 0; i < 128; ++i) {
+      random = random * 1664525u + 1013904223u;
+      compare(0, formats[bits], formats[view], sizes[size], random, i & 1 ? random : ~random);
+   }
+   struct quasar_linear_clear_surface surface = {.bytes = 1048576, .texel_bits = 32, .view_bits = 32,
+      .samples = 1, .levels = 1, .layers = 1, .planes = 1, .linear = true, .image_2d = true, .full_coverage = true};
+   struct quasar_linear_clear_plan plan = {77, 99};
+   uint32_t packed[2] = {0x12345678, 0};
+   assert(!quasar_linear_clear_plan(NULL, packed, &plan) && plan.bytes == 77 && plan.word == 99);
+   assert(!quasar_linear_clear_plan(&surface, NULL, &plan) && plan.bytes == 77 && plan.word == 99);
+   assert(!quasar_linear_clear_plan(&surface, packed, NULL));
+   surface.metadata = true;
+   assert(!quasar_linear_clear_plan(&surface, packed, &plan) && plan.bytes == 77 && plan.word == 99);
+   printf("PASS linear_clear actual_driver_comparisons=%u flags=524288 rejected_output_preserved=PASS\n", comparisons);
+   return 0;
+}

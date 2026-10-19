@@ -1,0 +1,123 @@
+/* SPDX-License-Identifier: MIT */
+#include "quasar_bc_format.h"
+#include "quasar_register_policy.h"
+#include "amd_family.h"
+#include "amdgfxregs.h"
+#include <assert.h>
+#include <limits.h>
+#include <stdio.h>
+#include <string.h>
+
+@FORMATS@
+enum util_format_layout { UTIL_FORMAT_LAYOUT_OTHER, UTIL_FORMAT_LAYOUT_ASTC };
+struct util_format_description { enum util_format_layout layout; };
+static const struct util_format_description *radv_format_description(VkFormat format)
+{
+   static const struct util_format_description desc[]={{UTIL_FORMAT_LAYOUT_OTHER},{UTIL_FORMAT_LAYOUT_ASTC}};
+   for(unsigned i=0;i<sizeof(astc_formats)/sizeof(astc_formats[0]);++i) if(format==astc_formats[i]) return &desc[1];
+   return &desc[0];
+}
+struct radv_physical_device { struct { unsigned gfx_level; bool xclipse_astc_ldr; } info;
+   bool emulate_etc2,emulate_astc,emulate_bc,xclipse_native_bc4,xclipse_bc_astc,xclipse_bc5_astc_3d,xclipse_bc6h_rgb9e5;
+   unsigned xclipse_native_astc; };
+struct vk_image { VkFormat format; VkImageType image_type; };
+struct radv_image { struct vk_image vk; bool xclipse_bc_alias; };
+static unsigned mode; static bool exact_signed,exact_srgb,rgb,pvrtc;
+static int quasar_cached_integer(const char *name,const char *property,int base,int fallback)
+{
+   (void)property;(void)base;(void)fallback;
+   if(!strcmp(name,"QUASAR_BCN_COMPRESSED"))return mode;
+   if(!strcmp(name,"RADV_XCLIPSE_BCSNORM_EXACT"))return exact_signed;
+   assert(!strcmp(name,"RADV_XCLIPSE_BC7SRGB_RGBA8"));return exact_srgb;
+}
+static bool radv_xclipse_rgb_image(const struct radv_physical_device *p,const struct vk_image *i){(void)p;(void)i;return rgb;}
+static VkFormat radv_xclipse_rgb8_backing_format(VkFormat f){(void)f;return VK_FORMAT_R8G8B8A8_UNORM;}
+static bool radv_xclipse_pvrtc1_format(const struct radv_physical_device *p,VkFormat f){(void)p;(void)f;return pvrtc;}
+static VkFormat radv_pvrtc1_backing_format(VkFormat f){(void)f;return VK_FORMAT_R8G8B8A8_SRGB;}
+static VkFormat vk_format_get_plane_format(VkFormat f,unsigned plane){return (VkFormat)((unsigned)f+plane);}
+static bool radv_xclipse_is_native_astc(const struct radv_physical_device *pdev,VkFormat format);
+static uint32_t trace[128],trace_count;
+static void record(uint32_t n){assert(trace_count<128);trace[trace_count++]=n;}
+struct radv_device { struct radv_physical_device *physical; };
+struct radv_cmd_stream { int ignored; };
+struct radv_cmd_buffer { struct radv_device *device; struct radv_cmd_stream *cs; };
+static uint32_t primitive_override,ac_mgfx2_regmap_level;
+static uint32_t quasar_cached_u32(const char *name,int base,uint32_t fallback){(void)name;(void)base;return primitive_override==UINT32_MAX?fallback:primitive_override;}
+static const struct radv_device *radv_cmd_buffer_device(struct radv_cmd_buffer *c){return c->device;}
+static const struct radv_physical_device *radv_device_physical(const struct radv_device *d){return d->physical;}
+#define AC_TRACKED_VGT_GS_OUT_PRIM_TYPE 37
+#define radeon_begin(cs) do{(void)(cs);}while(0)
+#define radeon_end() do{}while(0)
+#define radeon_set_uconfig_reg(a,v) do{record(1);record(a);record(v);}while(0)
+#define radeon_opt_set_context_reg(a,t,v) do{record(2);record(a);record(t);record(v);}while(0)
+struct radv_image_view { struct { VkFormat view_format; } vk; unsigned plane_id; };
+static void radv_image_view_make_descriptor(struct radv_image_view *iv,struct radv_device *d,VkFormat f,
+   const VkComponentMapping *components,bool storage,bool disable,bool enable,unsigned plane,unsigned descriptor,
+   const VkImageViewSlicedCreateInfoEXT *sliced)
+{
+   (void)iv;(void)d;record(f);record(components->r);record(components->g);record(components->b);record(components->a);
+   record(storage);record(disable);record(enable);record(plane);record(descriptor);record(sliced!=NULL);
+   if(sliced){record(sliced->sliceOffset);record(sliced->sliceCount);}
+}
+static void decode_trace(unsigned decoder,void *cmd,struct radv_image *image,VkImageLayout layout,
+   const VkImageSubresourceLayers *sub,VkOffset3D offset,VkExtent3D extent)
+{
+   (void)cmd;record(decoder);record(image->vk.format);record(layout);record(sub->aspectMask);record(sub->mipLevel);
+   record(sub->baseArrayLayer);record(sub->layerCount);record(offset.x);record(offset.y);record(offset.z);
+   record(extent.width);record(extent.height);record(extent.depth);
+}
+#define radv_meta_decode_astc(...) decode_trace(0,__VA_ARGS__)
+#define quasar_meta_decode_bc(...) decode_trace(1,__VA_ARGS__)
+#define radv_meta_decode_etc(...) decode_trace(2,__VA_ARGS__)
+static void quasar_meta_finish_bc_upload(void *cmd,struct radv_image *image,unsigned regions)
+{(void)cmd;record(3);record(image->vk.format);record(regions);}
+
+@COMMON@
+@FUNCTIONS@
+
+int main(void)
+{
+   unsigned long long format_cases=0,plane_cases=0,copy_cases=0,view_cases=0,register_cases=0;
+   for(mode=0;mode<3;++mode) for(unsigned flags=0;flags<256;++flags) for(unsigned astc=0;astc<3;++astc) {
+      struct radv_physical_device p={.info={.xclipse_astc_ldr=flags&128},.emulate_etc2=flags&1,.emulate_astc=flags&2,
+         .emulate_bc=flags&4,.xclipse_native_bc4=flags&8,.xclipse_bc_astc=flags&16,.xclipse_bc5_astc_3d=flags&32,
+         .xclipse_bc6h_rgb9e5=flags&64,.xclipse_native_astc=astc};
+      exact_signed=flags&64;exact_srgb=flags&128;rgb=pvrtc=false;
+      for(unsigned i=0;i<sizeof(formats)/sizeof(formats[0]);++i) {
+         VkFormat f=formats[i];assert(baseline_emulated(&p,f)==candidate_emulated(&p,f));++format_cases;
+         for(unsigned type=0;type<3;++type)for(unsigned plane=0;plane<3;++plane){
+            struct radv_image image={.vk={.format=f,.image_type=type}};
+            assert(baseline_plane(&p,&image,plane)==candidate_plane(&p,&image,plane));++plane_cases;
+         }
+      }
+   }
+   for(unsigned special=1;special<4;++special)for(unsigned plane=0;plane<3;++plane){
+      struct radv_physical_device p={0};struct radv_image image={.vk={.format=VK_FORMAT_R8G8B8_UNORM}};
+      rgb=special&1;pvrtc=special&2;assert(baseline_plane(&p,&image,plane)==candidate_plane(&p,&image,plane));++plane_cases;
+   }
+   rgb=pvrtc=false;
+   for(mode=0;mode<3;++mode)for(unsigned i=0;i<sizeof(formats)/sizeof(formats[0]);++i)for(unsigned flags=0;flags<8;++flags){
+      uint32_t expected[128];trace_count=0;baseline_copy(formats[i],flags);unsigned n=trace_count;memcpy(expected,trace,n*4);
+      trace_count=0;candidate_copy(formats[i],flags);assert(n==trace_count&&!memcmp(expected,trace,n*4));++copy_cases;
+   }
+   struct radv_physical_device p={0};struct radv_device device={&p};struct radv_cmd_stream cs={0};struct radv_cmd_buffer cb={&device,&cs};
+   const unsigned mappings[]={0,1,4,5,6,10,UINT_MAX};
+   for(unsigned gfx=0;gfx<256;++gfx)for(unsigned m=0;m<7;++m)for(unsigned v=0;v<16;++v){
+      p.info.gfx_level=gfx;ac_mgfx2_regmap_level=mappings[m];primitive_override=v&1?UINT32_MAX:v*0x12345678u;
+      trace_count=0;baseline_gs(&cb,~v);uint32_t expected[128];unsigned n=trace_count;memcpy(expected,trace,n*4);
+      trace_count=0;candidate_gs(&cb,~v);assert(n==trace_count&&!memcmp(expected,trace,n*4));++register_cases;
+   }
+   for(unsigned planes=0;planes<4;++planes)for(unsigned base=0;base<4;++base)for(unsigned flags=0;flags<8;++flags)
+      for(unsigned swizzle=0;swizzle<7;++swizzle){
+         struct radv_image_view iv={.vk={.view_format=VK_FORMAT_R8G8B8A8_UNORM},.plane_id=base};
+         VkComponentMapping components={swizzle,6-swizzle,swizzle,6-swizzle};
+         VkImageViewSlicedCreateInfoEXT slices={.sliceOffset=3,.sliceCount=7};
+         trace_count=0;baseline_views(&iv,&device,components,planes,flags&1,flags&2,flags&4?&slices:NULL);
+         unsigned n=trace_count;uint32_t expected[128];memcpy(expected,trace,n*4);
+         trace_count=0;candidate_views(&iv,&device,components,planes,flags&1,flags&2,flags&4?&slices:NULL);
+         assert(n==trace_count&&!memcmp(expected,trace,n*4));++view_cases;
+      }
+   printf("PASS port_routing formats=%llu planes=%llu decoder_callbacks=%llu descriptor_orders=%llu gs_packets=%llu\n",
+          format_cases,plane_cases,copy_cases,view_cases,register_cases);
+   return 0;
+}

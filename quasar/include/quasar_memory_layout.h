@@ -4,6 +4,22 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <vulkan/vulkan_core.h>
+#include "quasar_memory_pressure.h"
+
+static inline void
+quasar_memory_limit_report(struct quasar_memory_snapshot memory, const char *reserve_option,
+                           const VkPhysicalDeviceMemoryProperties *properties,
+                           VkPhysicalDeviceMemoryBudgetPropertiesEXT *report)
+{
+   if (!memory.available_valid) return;
+   uint64_t sizes[VK_MAX_MEMORY_HEAPS];
+   for (unsigned i = 0; i < properties->memoryHeapCount; ++i)
+      sizes[i] = properties->memoryHeaps[i].size;
+   quasar_memory_distribute_budget(memory.available, quasar_memory_reserve_option(memory.total, reserve_option),
+      properties->memoryHeapCount, sizes, report->heapUsage, report->heapBudget);
+}
+
+struct quasar_memory_heap_indices { int alias, secure; };
 
 struct quasar_memory_alias {
    uint32_t heap, first_type, source_types[2];

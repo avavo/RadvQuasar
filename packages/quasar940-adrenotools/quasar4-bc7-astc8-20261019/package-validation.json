@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "experimental": true,
+  "driver_sha256": "32fed8c3d69cb87cca29a3d3c23de3f37f0bb654e098351268de601f6918ccbb",
+  "default_enabled": false,
+  "variable": "QUASAR_BC7_ASTC_8X8",
+  "default_pairs": 8,
+  "enabled_controls": 19,
+  "arm_oracle_cases": 17,
+  "queries": 6,
+  "native_processes": 41,
+  "games_tested": false,
+  "fps_claim": false,
+  "quality_losses_retained": true,
+  "device_results_sha256": "f9c0e6afd5d9365af815dce51886100fc863ca56b9a8c1e9f0795c774458caed",
+  "host_results_sha256": "2a4280d05d4f0e6836eb3868f3a1566fddbb33f8dc1611089c9fa0836979571e",
+  "source_profile_sha256": "609419b7914fc056583285f0247f9572621ace1275b5845d127b5abc5192cf6c",
+  "zip_sha256": "04c715489be190da3d401f660a83de861e50a874e9ea961519b102121f6885c1",
+  "zip_bytes": 5187514,
+  "txt_sha256": "152cf248abbc1c04bfe8d424625c24c0929daf7cace60c317e4225ea973ba7b5",
+  "entries": [
+    "meta.json",
+    "vulkan.quasar.so",
+    "THIRD_PARTY_NOTICES.txt",
+    "validation.json",
+    "source-profile.json",
+    "Quasar-BC7-ASTC8-LEIA-ME.txt"
+  ]
+}

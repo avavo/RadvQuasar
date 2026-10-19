@@ -1,3 +1,4 @@
+#include "quasar_memory_layout.h"
 /*
  * Copyright © 2016 Red Hat.
  * Copyright © 2016 Bas Nieuwenhuizen
@@ -164,20 +165,16 @@ struct radv_physical_device {
    bool xclipse_bc_astc;
    bool xclipse_bc5_astc_3d;
    bool xclipse_bc7_astc;
+   bool xclipse_bc7_astc8;
    bool xclipse_bc6h_rgb9e5;
    bool xclipse_memory_trace;
    int xclipse_memory_trace_fd;
-
-   /* Xclipse: same for ETC2/EAC (codes 123..132). Implies !emulate_etc2. */
-   bool xclipse_native_etc2;
 
    VkPhysicalDeviceMemoryProperties memory_properties;
    enum radeon_bo_domain memory_domains[VK_MAX_MEMORY_TYPES];
    enum radeon_bo_flag memory_flags[VK_MAX_MEMORY_TYPES];
    unsigned heaps;
-   /* Index of the synthesized PAL-parity heap, or -1. */
-   int xclipse_pal_heap_index;
-   int xclipse_secure_heap_index;
+   struct quasar_memory_heap_indices quasar_heaps;
 
    /* Bitmask of memory types that use the 32-bit address space. */
    uint32_t memory_types_32bit;

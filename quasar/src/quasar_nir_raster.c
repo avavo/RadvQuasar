@@ -7,6 +7,17 @@
 #include "nir_builder.h"
 #include "util/u_dynarray.h"
 
+bool
+quasar_nir_prepare_interfaces(nir_shader *shader)
+{
+   bool progress = false;
+   NIR_PASS(progress, shader, nir_split_var_copies);
+   NIR_PASS(progress, shader, nir_split_per_member_structs);
+   if (shader->info.stage == MESA_SHADER_GEOMETRY)
+      NIR_PASS(progress, shader, quasar_nir_expand_passthrough);
+   return progress;
+}
+
 struct quasar_varying_pair {
    nir_variable *input;
    nir_variable *output;
@@ -45,7 +56,7 @@ quasar_nir_expand_passthrough(nir_shader *shader)
 
    bool found = false;
    nir_foreach_shader_in_variable(var, shader) {
-      if (!var->data.passthrough)
+      if (!var->data.gs_copy_input)
          continue;
       found = true;
       if (var->data.location < 0 || var->data.location >= 64)
@@ -60,7 +71,7 @@ quasar_nir_expand_passthrough(nir_shader *shader)
    struct util_dynarray pairs;
    util_dynarray_init(&pairs, shader);
    nir_foreach_shader_in_variable(var, shader) {
-      if (!var->data.passthrough)
+      if (!var->data.gs_copy_input)
          continue;
       const struct glsl_type *element = glsl_type_is_array(var->type) ?
          glsl_get_array_element(var->type) : var->type;
@@ -71,10 +82,10 @@ quasar_nir_expand_passthrough(nir_shader *shader)
       out->type = element;
       out->data.mode = nir_var_shader_out;
       out->data.read_only = false;
-      out->data.passthrough = false;
+      out->data.gs_copy_input = false;
       out->data.driver_location = 0;
       nir_shader_add_variable(shader, out);
-      var->data.passthrough = false;
+      var->data.gs_copy_input = false;
 
       unsigned slots = glsl_count_attribute_slots(element, false);
       slots = MIN2(slots, 64 - var->data.location);

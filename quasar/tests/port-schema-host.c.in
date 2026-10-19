@@ -1,0 +1,135 @@
+/* SPDX-License-Identifier: MIT */
+#include "nir.h"
+#include "ac_gpu_info.h"
+#include "amdgfxregs.h"
+#include "quasar_shader_contract.h"
+#include "quasar_spirv_io.h"
+#include "quasar_register_policy.h"
+#include <assert.h>
+#include <setjmp.h>
+#include <stdarg.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+
+@OLD_KEY@
+@OLD_HW@
+@OLD_DATA@
+struct test_builder { nir_shader *shader; };
+struct test_decoration { unsigned decoration; };
+static jmp_buf failed;
+static char error[128];
+static void test_error(const char *format, ...) {
+   va_list args; va_start(args, format); vsnprintf(error, sizeof(error), format, args); va_end(args); longjmp(failed, 1);
+}
+#define vtn_fail(...) test_error(__VA_ARGS__)
+#define vtn_fail_if(condition, ...) do { if (condition) test_error(__VA_ARGS__); } while (0)
+@PRIOR_RULES@
+@CURRENT_RULES@
+
+typedef unsigned VkImageLayout;
+typedef unsigned VkImageSubresourceRange;
+struct radv_image { unsigned unused; };
+struct radv_image_view { struct radv_image *image; struct { unsigned base_mip_level; } vk; bool disable_tc_compat_cmask_mrt; };
+struct radv_color_buffer_info { struct {
+   uint64_t cb_color_base, cb_color_cmask, cb_color_fmask, cb_dcc_base;
+   uint32_t cb_color_view, cb_color_info, cb_color_attrib, cb_dcc_control;
+   uint32_t cb_color_attrib2, cb_color_attrib3, cb_mrt_epitch;
+   uint32_t cb_color_pitch, cb_color_slice, cb_color_cmask_slice, cb_color_fmask_slice;
+} ac; };
+struct radv_physical_device { struct { unsigned gfx_level; } info; };
+struct radv_device { struct radv_physical_device *physical; };
+struct radv_cmd_buffer { struct radv_device *device; void *cs; unsigned qf; };
+static unsigned ac_mgfx2_regmap_level;
+static bool ac_mgfx2_regmap_active, compressed;
+enum radv_fmask_compression { RADV_FMASK_COMPRESSION_NONE, RADV_FMASK_COMPRESSION_FULL };
+static enum radv_fmask_compression fmask;
+static uint32_t words[128], count;
+static void record(uint32_t word) { assert(count < 128); words[count++] = word; }
+static struct radv_device *radv_cmd_buffer_device(struct radv_cmd_buffer *cb) { return cb->device; }
+static const struct radv_physical_device *radv_device_physical(struct radv_device *d) { return d->physical; }
+static bool radv_layout_dcc_compressed(struct radv_device *d, struct radv_image *i, unsigned mip, VkImageLayout l, unsigned mask)
+{ (void)d; (void)i; (void)mip; (void)l; (void)mask; return compressed; }
+static unsigned radv_image_queue_family_mask(struct radv_image *i, unsigned qf) { (void)i; return qf; }
+static enum radv_fmask_compression radv_layout_fmask_compression(struct radv_device *d, struct radv_image *i, VkImageLayout l, unsigned mask)
+{ (void)d; (void)i; (void)l; (void)mask; return fmask; }
+static VkImageSubresourceRange vk_image_view_subresource_range(const void *v) { (void)v; return 17; }
+static void radv_update_dcc_metadata(struct radv_cmd_buffer *c, struct radv_image *i, const VkImageSubresourceRange *r, bool enabled)
+{ (void)c; (void)i; record(4); record(*r); record(enabled); }
+#define radeon_begin(cs) do { (void)(cs); record(1); } while (0)
+#define radeon_end() record(2)
+#define radeon_set_context_reg(address, value) do { record(3); record(address); record(value); } while (0)
+#define radeon_set_context_reg_seq(address, length) do { record(5); record(address); record(length); } while (0)
+#define radeon_emit(value) record(value)
+#define VK_META_OBJECT_KEY_DRIVER_OFFSET 0x80000000u
+@FUNCTIONS@
+
+int main(void) {
+   _Static_assert(sizeof(struct prior_compiler_key) == sizeof(struct ac_compiler_info), "compiler key ABI");
+   _Static_assert(sizeof(struct ac_compiler_info) == 64, "compiler bytes");
+   _Static_assert(offsetof(struct ac_compiler_info, descriptors) == offsetof(struct prior_compiler_key, desc_gfx_level), "descriptor offset");
+   _Static_assert(sizeof(struct prior_hardware_key) == sizeof(struct quasar_shader_hardware_key), "hardware key ABI");
+   _Static_assert(sizeof(struct prior_variable_data) == sizeof(struct nir_variable_data), "NIR variable ABI");
+   _Static_assert((uint32_t)PRIOR_META_BC_DECODE == (uint32_t)CURRENT_META_QUASAR && (uint32_t)PRIOR_META_COPY_BUFFER_TO_IMAGE == (uint32_t)CURRENT_META_COPY_BUFFER_TO_IMAGE && (uint32_t)PRIOR_META_XCLIPSE_MESH_INDIRECT == (uint32_t)CURRENT_META_XCLIPSE_MESH_INDIRECT, "meta enum slots");
+   _Static_assert(sizeof(struct quasar_texture_pipeline_key) == 12, "pipeline key ABI");
+   for (unsigned program = 0; program < 32; ++program)
+   for (unsigned codec = 0; codec < 8; ++codec) {
+      struct { enum prior_meta_key type; uint32_t program, codec; } before = {PRIOR_META_BC_DECODE, program, codec};
+      struct quasar_texture_pipeline_key after = {CURRENT_META_QUASAR, program, codec};
+      assert(sizeof(before) == sizeof(after) && !memcmp(&before, &after, sizeof(before)));
+   }
+   for (unsigned seed = 0; seed < 65536; ++seed) {
+      struct prior_compiler_key old; struct ac_compiler_info current;
+      memset(&old, seed, sizeof(old)); memcpy(&current, &old, sizeof(old));
+      uint32_t bits = seed * 0x9e3779b9u;
+      old.desc_gfx_level = (enum amd_gfx_level)bits; current.descriptors.generation = bits;
+      assert(!memcmp(&old, &current, 64));
+      struct prior_hardware_key a = {0}; struct quasar_shader_hardware_key b = {0};
+      a.address32_hi = b.address32_hi = bits;
+      a.instr_prefetch_distance = b.instr_prefetch_distance = seed;
+      a.rbplus_allowed = b.rbplus_allowed = seed >> 8;
+      a.address_prt_wa_control_bit = b.address_prt_wa_control_bit = seed >> 2;
+      a.gfx11_isa = b.gfx11_isa = seed >> 4; a.xclipse940 = b.xclipse940 = seed >> 5;
+      a.gfx11_ge = b.gfx11_ge = seed >> 6; a.padding = b.reserved = seed >> 4;
+      assert(!memcmp(&a, &b, sizeof(a)));
+      struct prior_variable_data x; struct nir_variable_data y;
+      memset(&x, seed, sizeof(x)); memcpy(&y, &x, sizeof(x));
+      x.passthrough = y.gs_copy_input = seed & 1;
+      x.per_view = y.per_view = seed >> 1; x.per_vertex = y.per_vertex = seed >> 2;
+      assert(!memcmp(&x, &y, sizeof(x)));
+   }
+   unsigned parser = 0;
+   nir_shader shader = {0}; struct test_builder builder = {&shader};
+   for (unsigned decoration = 0; decoration < 65536; ++decoration)
+   for (unsigned stage = 0; stage < 16; ++stage) {
+      shader.info.stage = stage; struct test_decoration dec = {decoration};
+      struct prior_variable_data before = {0}; struct nir_variable_data after = {0};
+      error[0] = 0;
+      if (!setjmp(failed)) prior_rules(&builder, &before, &dec);
+      char previous[128]; memcpy(previous, error, sizeof(error)); error[0] = 0;
+      if (!setjmp(failed)) current_rules(&builder, &after, &dec);
+      assert(!strcmp(previous, error) && !memcmp(&before, &after, sizeof(before))); ++parser;
+   }
+   unsigned packets = 0;
+   struct radv_physical_device physical = {0}; struct radv_device device = {&physical};
+   struct radv_cmd_buffer command = {&device, NULL, 0}; struct radv_image image = {0};
+   struct radv_image_view view = {.image = &image};
+   for (unsigned generation = 0; generation < 256; ++generation)
+   for (unsigned mapping = 0; mapping < 32; ++mapping)
+   for (unsigned flags = 0; flags < 16; ++flags)
+   for (unsigned index = 0; index < 8; ++index) {
+      physical.info.gfx_level = generation; ac_mgfx2_regmap_level = mapping;
+      ac_mgfx2_regmap_active = flags & 1; compressed = flags & 2;
+      fmask = flags & 4 ? RADV_FMASK_COMPRESSION_FULL : RADV_FMASK_COMPRESSION_NONE;
+      view.disable_tc_compat_cmask_mrt = flags & 8;
+      struct radv_color_buffer_info color;
+      unsigned char *p = (void *)&color;
+      for (unsigned i = 0; i < sizeof(color); ++i) p[i] = generation * 17 + mapping * 13 + flags * 19 + i * 37;
+      count = 0; prior_color(&command, index, &color, &view, 3);
+      unsigned expected_count = count; uint32_t expected[128]; memcpy(expected, words, count * 4);
+      count = 0; current_color(&command, index, &color, &view, 3);
+      assert(count == expected_count && !memcmp(expected, words, count * 4)); ++packets;
+   }
+   printf("schema=PASS compiler_key_pairs=65536 hardware_key_pairs=65536 nir_layout_pairs=65536 decoration_stage_pairs=%u color_packet_pairs=%u compiler_bytes=64 hardware_bytes=%zu nir_data_bytes=%zu\n", parser, packets, sizeof(struct quasar_shader_hardware_key), sizeof(struct nir_variable_data));
+   return 0;
+}

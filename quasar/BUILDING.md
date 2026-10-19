@@ -9,27 +9,37 @@ and glslang 16.6.0. The reviewed Windows toolchain targets Android API 34 / arm6
 From the repository root:
 
 ```powershell
-python quasar/scripts/mesa-source.py --profile quasar/radv-integration/vendored-mesa-spiderman-alias-20261018/source.json
+python quasar/scripts/mesa-source.py --profile quasar/radv-integration/vendored-mesa-bc7-astc8-20261019/source.json
 ./quasar/scripts/build-vendored-mesa.ps1 `
   -OutputDirectory C:/work/quasar-build `
   -GlslangDirectory C:/tools/glslang-16.6.0/bin `
   -PythonPackages C:/tools/python-packages `
   -Ninja C:/tools/python-packages/bin/ninja.exe `
-  -SourceProfile quasar/radv-integration/vendored-mesa-spiderman-alias-20261018/source.json
+  -SourceProfile quasar/radv-integration/vendored-mesa-bc7-astc8-20261019/source.json
 ```
 
 Choose a fresh output directory. The verifier checks source and Quasar build
 inputs, including required file removals. The builder records the toolchain and
 AArch64 library identity. The current source profile is
-[MM Memory r2](radv-integration/vendored-mesa-spiderman-alias-20261018/source.json),
-with 13,017 pinned inputs. Its package and focused validation record are
+[BC7 ASTC 8×8 opt-in](radv-integration/vendored-mesa-bc7-astc8-20261019/source.json),
+with 13,036 pinned inputs. Its [implementation and tests](../docs/investigations/bc7-astc8-option-20261019.md)
+extend the [r7 baseline](../docs/investigations/port-policy-schema-r7-20261019.md) and remain
+separate from the latest delivered package,
 [0.4.6 MM Memory r2](../packages/quasar940-adrenotools/quasar4-mm-memory-20261018/README.md).
+The ASTC 8×8 candidate has eight default-path pairs, 19 option/fallback cases
+and six identity/allocation queries on its final binary; 17 of the option
+cases compare against the independent Arm decoder. CPU quality losses remain.
+The r7 baseline's earlier 21 controls and 32 release frames belong to its own
+library hash. Game/FPS validation remains separate from these controls.
 Both helpers still default to the previous R4 RE4 Auto profile: the explicit
 profile arguments above are required for the current tree. An older manifest
 cannot reproduce older source without restoring its matching revision.
 Use `-Jobs 1` when host memory is limited. No second identical rebuild or
 complete v0.4.4 regression is claimed for this checkpoint.
-The tested library must match the resulting artifact exactly.
+The tested library must match the resulting artifact exactly. The r7 export
+map is generated from the canonical ICD lists; its three required ICD exports
+and HMI are verified after linking. Use test-port-schema.py for r7; historical
+profiles/tests require their matching inputs.
 
 Build the BCn probe with `build-bcn-pattern-probe.ps1`. The seeded runner
 `run-bcn-seeded-regression.py` tests deterministic compressed inputs against

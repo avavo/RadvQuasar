@@ -217,6 +217,7 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
     VkFormat sample_format = alias ? (VkFormat)(format + (pattern_srgb(format) ? -1 : 1)) : format;
     bool imagecopy = !strcmp(variant, "imagecopy");
     bool blockcopy = !strcmp(variant, "blockcopy");
+    bool subblocks = !strcmp(variant, "subblocks");
     bool floating = !strcmp(variant, "float");
     bool reduction = !strcmp(variant, "min") || !strcmp(variant, "max");
     bool reduce_max = !strcmp(variant, "max");
@@ -233,13 +234,15 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
     bool padded = strcmp(variant, "tight") != 0 && !cuphead_size;
     uint32_t base_w = cuphead_size ? 1024 : !strcmp(variant, "tiny") ? 1 : (!strcmp(variant, "tight") || blockcopy || multi_region || reduction) ? 128 : mipmap ? 512 : 257;
     uint32_t base_h = cuphead_size ? 512 : !strcmp(variant, "tiny") ? 1 : (!strcmp(variant, "tight") || blockcopy || multi_region || reduction) ? 128 : mipmap ? 256 : 129;
+    if (subblocks) { base_w = 20; base_h = 12; }
     const char *asset_size = getenv("BCN_ASSET_SIZE");
     if (asset_size) {
         unsigned aw, ah; char tail;
         bool asset_variant = !strcmp(variant, "tight") || !strcmp(variant, "array") ||
             !strcmp(variant, "float") || !strcmp(variant, "padded") || !strcmp(variant, "mip") ||
             !strcmp(variant, "mipbatch") || !strcmp(variant, "volume") || !strcmp(variant, "imagecopy") ||
-            !strcmp(variant, "blockcopy") || !strcmp(variant, "unaligned") || !strcmp(variant, "swizzle");
+            !strcmp(variant, "blockcopy") || !strcmp(variant, "unaligned") || !strcmp(variant, "swizzle") ||
+            !strcmp(variant, "viewalias");
         if (!asset_variant ||
             sscanf(asset_size, "%ux%u%c", &aw, &ah, &tail) != 2 ||
             !aw || !ah || aw > 4096 || ah > 4096 || !getenv("BCN_INPUT_BLOCKS")) exit(2);
@@ -322,6 +325,13 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
     Img texture = img_new_ex(uncompressed_control ? VK_FORMAT_R8G8B8A8_UNORM : format, base_w, base_h, volumecase ? slices : 1,
         levels, arraycase ? slices : 1, VK_SAMPLE_COUNT_1_BIT,
         U_TEX | extra_usage | ((imagecopy || blockcopy) ? VK_IMAGE_USAGE_TRANSFER_SRC_BIT : 0), volumecase ? IMG_3D : IMG_2D);
+    if (getenv("BCN_REPORT_ALLOCATION")) {
+        VkMemoryRequirements requirement;
+        vkGetImageMemoryRequirements(dev, texture.img, &requirement);
+        printf("bcn_allocation bytes=%llu alignment=%llu width=%u height=%u levels=%u slices=%u\n",
+               (unsigned long long)requirement.size, (unsigned long long)requirement.alignment,
+               base_w, base_h, levels, slices);
+    }
     for (unsigned i = 1; i < batch_count; i++)
         batch_images[i - 1] = img_new(format, base_w, base_h, 1, 1, VK_SAMPLE_COUNT_1_BIT, U_TEX | extra_usage);
     probe_image_create_flags = 0;
@@ -450,6 +460,35 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
     if (batch_mips) {
         finish(mip_batch_cb);
         for (unsigned level = 0; level < levels; level++) drop_buffer(&retained_uploads[level]);
+    }
+    if (subblocks) {
+        if (format != VK_FORMAT_BC7_UNORM_BLOCK && format != VK_FORMAT_BC7_SRGB_BLOCK) exit(2);
+        const unsigned positions[5][2] = {{4,0},{0,4},{4,4},{12,4},{8,4}};
+        Buf changes = buf_new(256+5*16+256, 0);
+        memset(changes.map, 0xa5, (size_t)changes.size);
+        VkCommandBuffer update = cb_begin();
+        rng_state = 0x8bc70001u;
+        for (unsigned i = 0; i < 5; i++) {
+            uint8_t *block = changes.map+256+16*i, decoded[64];
+            make_block(block, format, 1000+i);
+            decode_block(block, sample_format, decoded);
+            for (unsigned y = 0; y < 4; y++) for (unsigned x = 0; x < 4; x++)
+                memcpy(expected+((positions[i][1]+y)*w+positions[i][0]+x)*4, decoded+(y*4+x)*4, 4);
+            VkBufferImageCopy copy = {.bufferOffset=256+16*i,
+                .imageSubresource={VK_IMAGE_ASPECT_COLOR_BIT,0,0,1},
+                .imageOffset={(int)positions[i][0],(int)positions[i][1],0},.imageExtent={4,4,1}};
+            if (copy_buffer_to_image2) {
+                VkBufferImageCopy2 region = {.sType=VK_STRUCTURE_TYPE_BUFFER_IMAGE_COPY_2,
+                    .bufferOffset=copy.bufferOffset,.imageSubresource=copy.imageSubresource,
+                    .imageOffset=copy.imageOffset,.imageExtent=copy.imageExtent};
+                VkCopyBufferToImageInfo2 info = {.sType=VK_STRUCTURE_TYPE_COPY_BUFFER_TO_IMAGE_INFO_2,
+                    .srcBuffer=changes.buf,.dstImage=texture.img,.dstImageLayout=VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                    .regionCount=1,.pRegions=&region};
+                copy_buffer_to_image2(update, &info);
+            } else vkCmdCopyBufferToImage(update, changes.buf, texture.img, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
+        }
+        finish(update);drop_buffer(&changes);
+        printf("bcn_subblocks updates=5 extent=4x4 overlapping_astc_blocks=1 api=%s\n",upload_api);
     }
     if (imagecopy || blockcopy) {
         Img destination = img_new(format, w, h, 1, 1, VK_SAMPLE_COUNT_1_BIT, U_TEX);
@@ -664,6 +703,12 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
         size_t written = fwrite(readback.map + 256, 1, pixel_bytes, file);
         int closed = fclose(file);
         if (written != pixel_bytes || closed) exit(1);
+        if (getenv("BCN_DUMP_REFERENCE")) {
+            length = snprintf(path, sizeof(path), "%s/%s-%s.reference.rgba", output_dir, name, variant);
+            if (length < 0 || (size_t)length >= sizeof(path)) exit(1);
+            file = fopen(path, "wb");
+            if (!file || fwrite(expected, 1, pixel_bytes, file) != pixel_bytes || fclose(file)) exit(1);
+        }
     }
     printf("bcn_pattern=%s format=%s variant=%s size=%ux%u wrong=%u exact_diff=%u max_delta=%u tolerance=%u guard_violations=%u first=%u expected=0x%08x actual=0x%08x hdr_above_one=%u hdr_negative=%u max_float_delta=%.9g oracle=%s gpu_tested=1 game_tested=0\n",
            wrong || guards ? "FAIL" : "PASS", name, variant, w, h, wrong, exact_diff, max_delta,
@@ -729,7 +774,7 @@ int main(int argc, char **argv)
         !strcmp(argv[4], "alpha-blend") || !strcmp(argv[4], "alpha-derivative") ||
         !strcmp(argv[4], "sample-grad") || !strcmp(argv[4], "sample-bias") ||
         !strcmp(argv[4], "mipbatch") || !strcmp(argv[4], "multiregion");
-    if (!extended && (strcmp(argv[4], "tight") && strcmp(argv[4], "padded") && strcmp(argv[4], "mip") && strcmp(argv[4], "state") && strcmp(argv[4], "unaligned") && strcmp(argv[4], "tiny") && strcmp(argv[4], "imagecopy") && strcmp(argv[4], "blockcopy") && strcmp(argv[4], "float") && strcmp(argv[4], "array") && strcmp(argv[4], "volume") && strcmp(argv[4], "swizzle") && strcmp(argv[4], "bench") && strcmp(argv[4], "drawbench") && strcmp(argv[4], "cuphead"))) return 2;
+    if (!extended && (strcmp(argv[4], "tight") && strcmp(argv[4], "padded") && strcmp(argv[4], "mip") && strcmp(argv[4], "state") && strcmp(argv[4], "unaligned") && strcmp(argv[4], "tiny") && strcmp(argv[4], "imagecopy") && strcmp(argv[4], "blockcopy") && strcmp(argv[4], "subblocks") && strcmp(argv[4], "float") && strcmp(argv[4], "array") && strcmp(argv[4], "volume") && strcmp(argv[4], "swizzle") && strcmp(argv[4], "bench") && strcmp(argv[4], "drawbench") && strcmp(argv[4], "cuphead"))) return 2;
     if (argc == 6) {
         upload_api = argv[5];
         if (strcmp(upload_api, "legacy") && strcmp(upload_api, "core") && strcmp(upload_api, "khr")) return 2;

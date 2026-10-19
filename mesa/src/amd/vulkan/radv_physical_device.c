@@ -1,4 +1,6 @@
 #include "quasar_cache_policy.h"
+#include "quasar_device_contract.h"
+#include "quasar_gpu_policy.h"
 #include "quasar_memory_layout.h"
 #include "quasar_memory_pressure.h"
 #include "quasar_options.h"
@@ -21,7 +23,6 @@
 #include "radv_formats.h"
 #include <unistd.h>
 #include "util/os_file.h"
-#include "util/os_time.h"
 #include "util/os_misc.h"
 #include "vulkan/vulkan_core.h"
 
@@ -45,7 +46,6 @@
 #include "radv_entrypoints.h"
 #include "radv_instance.h"
 #include "radv_physical_device.h"
-#include "radv_magellan_budget.h"
 #include <pthread.h>
 #include "radv_pipeline_rt.h"
 #include "radv_video.h"
@@ -68,27 +68,6 @@ typedef void *drmDevicePtr;
 #define RADV_SUPPORT_CALIBRATED_TIMESTAMPS 0
 #else
 #define RADV_SUPPORT_CALIBRATED_TIMESTAMPS 1
-#endif
-
-#if DETECT_OS_ANDROID
-#include <sys/system_properties.h>
-#include <android/log.h>
-#include <dlfcn.h>
-#include <link.h>
-#endif
-
-#if DETECT_OS_ANDROID
-static int
-radv_xclipse_is_wrapper(struct dl_phdr_info *info, size_t size, void *data)
-{
-   static const char wrapper[] = "libvulkan_wrapper.so";
-   const size_t len = sizeof(wrapper) - 1;
-   const size_t n = info->dlpi_name ? strlen(info->dlpi_name) : 0;
-   (void)size;
-   (void)data;
-   return n >= len && !strcmp(info->dlpi_name + n - len, wrapper) &&
-          (n == len || info->dlpi_name[n - len - 1] == '/');
-}
 #endif
 
 /* Xclipse 940 under the Winlator-family Vulkan Wrapper (libvulkan_wrapper.so, the ICD that loads
@@ -114,7 +93,7 @@ radv_xclipse_driver_id(const struct radv_physical_device *pdev)
       snprintf(val, sizeof(val), "%s", e);
 #if DETECT_OS_ANDROID
    else
-      __system_property_get("debug.radv_xclipse_driver_id", val);
+      quasar_read_property("debug.radv_xclipse_driver_id", val, sizeof(val));
 #endif
 
    bool samsung;
@@ -126,11 +105,7 @@ radv_xclipse_driver_id(const struct radv_physical_device *pdev)
       samsung = true;
       why = "forced";
    } else {
-#if DETECT_OS_ANDROID
-      samsung = dl_iterate_phdr(radv_xclipse_is_wrapper, NULL) != 0;
-#else
-      samsung = false;
-#endif
+      samsung = quasar_module_loaded("libvulkan_wrapper.so");
       why = samsung ? "Wrapper loaded" : "no Wrapper";
    }
 
@@ -156,16 +131,15 @@ radv_xclipse_wrapper_bc_features(const struct radv_physical_device *pdev)
    if (pdev->info.xclipse_model != AC_XCLIPSE_940 || pdev->emulate_bc)
       return false;
 
-#if DETECT_OS_ANDROID
-   if (!dl_iterate_phdr(radv_xclipse_is_wrapper, NULL))
+   if (!quasar_module_loaded("libvulkan_wrapper.so"))
       return false;
 
    const char *e = getenv("RADV_XCLIPSE_WRAPPER_BC_FEATURES");
-   char val[PROP_VALUE_MAX] = {0};
+   char val[92] = {0};
    if (e && e[0])
       snprintf(val, sizeof(val), "%s", e);
    else
-      __system_property_get("debug.radv_xclipse_wrapper_bc_features", val);
+      quasar_read_property("debug.radv_xclipse_wrapper_bc_features", val, sizeof(val));
    const bool enabled = !val[0] || atoi(val) != 0;
 
    const char *w = getenv("WRAPPER_EMULATE_BCN");
@@ -175,9 +149,6 @@ radv_xclipse_wrapper_bc_features(const struct radv_physical_device *pdev)
    fprintf(stderr, "radv: Xclipse 940 BC4-BC7 FormatProperties2 = Wrapper legacy answer: %s (WRAPPER_EMULATE_BCN=%d, "
                    "RADV_XCLIPSE_WRAPPER_BC_FEATURES)\n", on ? "on" : "off", wrapper_bcn);
    return on;
-#else
-   return false;
-#endif
 }
 
 static bool
@@ -446,13 +417,11 @@ parse_hex(char *out, const char *in, unsigned length)
    }
 }
 
-#if DETECT_OS_ANDROID
 static void
 quasar_uuid_options(void *context, const void *bytes, size_t size)
 {
    _mesa_blake3_update(context, bytes, size);
 }
-#endif
 
 static int
 radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
@@ -475,21 +444,8 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
       return -1;
 #endif
 
-#if DETECT_OS_ANDROID
-   if (pdev->info.pci_id == 0x73a0) {
-      /* Default code generation changed. Keep this separate even when
-       * RADV_BUILD_ID_OVERRIDE pins the build identity across candidates. */
-      static const char policy[] = "quasar940-alu-delay-default-v1";
-      _mesa_blake3_update(&ctx, policy, sizeof(policy));
-      /* Default codegen changed again: VM bit on the last PS export (aco xclipse_exp_valid_mask). */
-      static const char policy_exp_vm[] = "quasar940-exp-vm-default-v1";
-      _mesa_blake3_update(&ctx, policy_exp_vm, sizeof(policy_exp_vm));
-      static const char policy_astc_ldr[] = "quasar940-native-astc-ldr-v1";
-      _mesa_blake3_update(&ctx, policy_astc_ldr, sizeof(policy_astc_ldr));
-      if (!quasar_environment_fingerprint(quasar_uuid_options, &ctx))
-         return -1;
-   }
-#endif
+   if (!quasar_cache_platform_fingerprint(pdev->info.pci_id == 0x73a0, quasar_uuid_options, &ctx))
+      return -1;
 
    static const char format_abi[] = "quasar-v0.4.5-abi-v15";
    _mesa_blake3_update(&ctx, format_abi, sizeof(format_abi));
@@ -506,6 +462,11 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
       quasar_cached_integer("QUASAR_BC6H_RGB9E5", "debug.quasar_bc6h_rgb9e5", 10, 0) != 0,
    };
    _mesa_blake3_update(&ctx, bcn_carriers, sizeof(bcn_carriers));
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
+       quasar_cached_integer("QUASAR_BC7_ASTC_8X8", "debug.quasar_bc7_astc_8x8", 10, 0) != 0) {
+      static const char astc8_abi[] = "quasar-bc7-astc8-v1";
+      _mesa_blake3_update(&ctx, astc8_abi, sizeof(astc8_abi));
+   }
 
 #if AMD_LLVM_AVAILABLE
    if (pdev->use_llvm && !disk_cache_get_function_identifier(LLVMInitializeAMDGPUTargetInfo, &ctx))
@@ -649,8 +610,7 @@ radv_physical_device_init_mem_types(struct radv_physical_device *pdev)
 
    pdev->memory_properties.memoryHeapCount = 0;
    pdev->heaps = 0;
-   pdev->xclipse_pal_heap_index = -1;
-   pdev->xclipse_secure_heap_index = -1;
+   pdev->quasar_heaps = (struct quasar_memory_heap_indices){-1, -1};
 
    if (!pdev->info.has_dedicated_vram) {
       const uint64_t total_size = gtt_size + visible_vram_size;
@@ -787,7 +747,7 @@ radv_physical_device_init_mem_types(struct radv_physical_device *pdev)
 
    if (pdev->xclipse_secure_heap && radv_tmz_enabled(pdev)) {
       const unsigned secure_heap = pdev->memory_properties.memoryHeapCount++;
-      pdev->xclipse_secure_heap_index = secure_heap;
+      pdev->quasar_heaps.secure = secure_heap;
       pdev->memory_properties.memoryHeaps[secure_heap] = (VkMemoryHeap){
          .size = 64ull << 20,
          .flags = VK_MEMORY_HEAP_DEVICE_LOCAL_BIT,
@@ -879,7 +839,7 @@ radv_physical_device_init_mem_types(struct radv_physical_device *pdev)
    struct quasar_memory_alias alias;
    if (gart_index >= 0 && vram_index < 0 && visible_vram_index < 0 && radv_xclipse_pal_heaps(pdev) &&
        quasar_memory_append_alias(&pdev->memory_properties, gart_index, &alias)) {
-      pdev->xclipse_pal_heap_index = alias.heap;
+      pdev->quasar_heaps.alias = alias.heap;
       for (unsigned i = 0; i < 2; ++i) {
          pdev->memory_domains[alias.first_type + i] = pdev->memory_domains[alias.source_types[i]];
          pdev->memory_flags[alias.first_type + i] = pdev->memory_flags[alias.source_types[i]];
@@ -902,8 +862,8 @@ radv_physical_device_init_mem_types(struct radv_physical_device *pdev)
       bool allow_host_visible = value && atoi(value);
 #if DETECT_OS_ANDROID
       if (!value) {
-         char prop[PROP_VALUE_MAX] = {0};
-         __system_property_get("debug.radv_xclipse_import_host_visible", prop);
+         char prop[92] = {0};
+         quasar_read_property("debug.radv_xclipse_import_host_visible", prop, sizeof(prop));
          allow_host_visible = atoi(prop);
       }
 #endif
@@ -988,7 +948,7 @@ radv_xclipse_hide_extensions(struct vk_device_extension_table *ext)
       snprintf(list, sizeof(list), "%s", e);
 #if DETECT_OS_ANDROID
    else
-      __system_property_get("debug.radv_xclipse_noext", list);
+      quasar_read_property("debug.radv_xclipse_noext", list, sizeof(list));
 #endif
 
    char *save = NULL;
@@ -1009,8 +969,8 @@ radv_quasar_extensions_enabled(const struct radv_physical_device *pdev)
       return false;
    const char *option = getenv("RADV_QUASAR_EXPERIMENTAL_EXTENSIONS");
 #ifdef __ANDROID__
-   char value[PROP_VALUE_MAX];
-   if (!option && __system_property_get("debug.radv_quasar_extensions", value) > 0)
+   char value[92];
+   if (!option && quasar_read_property("debug.radv_quasar_extensions", value, sizeof(value)) > 0)
       return strcmp(value, "1") == 0;
 #endif
    /* This package explicitly opts in on Xclipse 940; explicit 0 still disables. */
@@ -1346,9 +1306,9 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device 
       /* NV extensions, lowered in NIR: a passthrough GS is rebuilt as an ordinary one,
        * gl_ViewportMask[] becomes gl_ViewportIndex (multi-bit broadcast is not implemented), and
        * the swizzle is folded into the last pre-raster stage. */
-      .NV_geometry_shader_passthrough = true,
-      .NV_viewport_array2 = true,
-      .NV_viewport_swizzle = true,
+      .NV_geometry_shader_passthrough = quasar_gpu_geometry_lowering(QUASAR_GEOMETRY_PASSTHROUGH),
+      .NV_viewport_array2 = quasar_gpu_geometry_lowering(QUASAR_GEOMETRY_VIEWPORT_MASK),
+      .NV_viewport_swizzle = quasar_gpu_geometry_lowering(QUASAR_GEOMETRY_VIEWPORT_SWIZZLE),
       .VALVE_mutable_descriptor_type = true,
       .VALVE_buffer_device_address_allocation_alignment = pdev->info.xclipse_model == AC_XCLIPSE_940,
       .VALVE_descriptor_set_host_mapping = pdev->info.xclipse_model == AC_XCLIPSE_940,
@@ -1363,6 +1323,9 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device 
 static void
 radv_physical_device_get_features(const struct radv_physical_device *pdev, struct vk_features *features)
 {
+   const unsigned texture_caps = quasar_gpu_texture_capabilities(
+      pdev->info.gfx11_shader_core, pdev->info.has_etc_support, pdev->info.xclipse_astc_ldr,
+      pdev->emulate_bc, pdev->emulate_etc2, pdev->emulate_astc);
    const struct radv_instance *instance = radv_physical_device_instance(pdev);
    bool taskmesh_en = radv_taskmesh_enabled(pdev);
    bool has_perf_query = radv_perf_query_supported(pdev);
@@ -1409,9 +1372,9 @@ radv_physical_device_get_features(const struct radv_physical_device *pdev, struc
       .alphaToOne = true,
       .multiViewport = true,
       .samplerAnisotropy = true,
-      .textureCompressionETC2 = pdev->info.has_etc_support || pdev->emulate_etc2,
-      .textureCompressionASTC_LDR = pdev->emulate_astc || pdev->info.xclipse_astc_ldr,
-      .textureCompressionBC = !pdev->info.gfx11_shader_core || pdev->emulate_bc,
+      .textureCompressionETC2 = (texture_caps & QUASAR_TEXTURE_ETC2) != 0,
+      .textureCompressionASTC_LDR = (texture_caps & QUASAR_TEXTURE_ASTC) != 0,
+      .textureCompressionBC = (texture_caps & QUASAR_TEXTURE_BC) != 0,
       .occlusionQueryPrecise = true,
       .pipelineStatisticsQuery = true,
       .vertexPipelineStoresAndAtomics = true,
@@ -2959,7 +2922,7 @@ radv_xclipse_memory_trace_log(const struct radv_physical_device *pdev, const cha
       written = write(pdev->xclipse_memory_trace_fd, line, length);
    } while (written < 0 && errno == EINTR);
    if (written != length)
-      __android_log_print(ANDROID_LOG_ERROR, "RADV_MEM", "memory trace write incomplete; census invalid");
+      QUASAR_DIAG(6, "RADV_MEM", "memory trace write incomplete; census invalid");
 #else
    (void)pdev;
    (void)fmt;
@@ -3052,7 +3015,7 @@ radv_init_dri_options(struct radv_physical_device *pdev)
 
 
 static const char *
-radv_xclipse_display_name(enum ac_xclipse_model model)
+radv_xclipse_display_name(enum quasar_soc model)
 {
    return model == AC_XCLIPSE_940 ? "MAGELLAN" : NULL;
 }
@@ -3261,6 +3224,8 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
       const unsigned native = quasar_cached_integer("RADV_XCLIPSE_NATIVE_ASTC", "debug.radv_xclipse_native_astc", 10, 1);
       pdev->xclipse_bc_astc = quasar_cached_integer("QUASAR_BC5_ASTC", "debug.quasar_bc5_astc", 10, 1) != 0;
       pdev->xclipse_bc7_astc = false;
+      pdev->xclipse_bc7_astc8 =
+         quasar_cached_integer("QUASAR_BC7_ASTC_8X8", "debug.quasar_bc7_astc_8x8", 10, 0) != 0;
       /* BC5 volumes use the same ASTC carrier; the volume probe matched the 2D array error profile. */
       pdev->xclipse_bc5_astc_3d = pdev->xclipse_bc_astc &&
          quasar_cached_integer("QUASAR_BC5_ASTC_3D", "debug.quasar_bc5_astc_3d", 10, 1) != 0;
@@ -3291,8 +3256,8 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
       }
 #ifdef __ANDROID__
       else {
-         char pbuf[PROP_VALUE_MAX] = {0};
-         if (__system_property_get("debug.radv_xclipse_bc_emulation", pbuf) > 0 && pbuf[0])
+         char pbuf[92] = {0};
+         if (quasar_read_property("debug.radv_xclipse_bc_emulation", pbuf, sizeof(pbuf)) > 0 && pbuf[0])
             bc = atoi(pbuf);
       }
 #endif
@@ -3468,10 +3433,7 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
     */
    char buf[VK_UUID_SIZE * 2 + 1];
    mesa_bytes_to_hex(buf, pdev->cache_uuid, VK_UUID_SIZE);
-#if DETECT_OS_ANDROID
-   if (pdev->info.pci_id == 0x73a0)
-      quasar_cache_choose_path((const void *)radv_device_get_cache_uuid);
-#endif
+   quasar_cache_platform_path(pdev->info.pci_id == 0x73a0, (const void *)radv_device_get_cache_uuid);
    pdev->vk.disk_cache = disk_cache_create("RADV", buf, 0);
 
    pdev->disk_cache_meta =
@@ -3535,21 +3497,20 @@ VkResult
 create_drm_physical_device(struct vk_instance *vk_instance, struct _drmDevice *device, struct vk_physical_device **out)
 {
 #ifndef _WIN32
-   bool supported_device = false;
-
    if (!(device->available_nodes & (1 << DRM_NODE_RENDER)))
       return VK_ERROR_INCOMPATIBLE_DRIVER;
-
 #ifdef HAVE_AMDGPU_VIRTIO
-   supported_device |= device->bustype == DRM_BUS_PCI && device->deviceinfo.pci->vendor_id == VIRTGPU_PCI_VENDOR_ID;
-   supported_device |= device->bustype == DRM_BUS_PLATFORM; /* virtio-mmio */
+   const unsigned virtual_vendor = VIRTGPU_PCI_VENDOR_ID;
+   const bool virtual_enabled = true;
+#else
+   const unsigned virtual_vendor = 0;
+   const bool virtual_enabled = false;
 #endif
-
-   supported_device |= device->bustype == DRM_BUS_PCI && device->deviceinfo.pci->vendor_id == ATI_VENDOR_ID;
-
-   supported_device |= device->bustype == DRM_BUS_PLATFORM;
-
-   if (!supported_device)
+   const bool pci = device->bustype == DRM_BUS_PCI;
+   if (!quasar_device_accepts_drm((device->available_nodes & (1 << DRM_NODE_RENDER)) != 0,
+                                 device->bustype == DRM_BUS_PLATFORM, pci,
+                                 pci ? device->deviceinfo.pci->vendor_id : 0,
+                                 ATI_VENDOR_ID, virtual_vendor, virtual_enabled))
       return VK_ERROR_INCOMPATIBLE_DRIVER;
 
    return radv_physical_device_try_create((struct radv_instance *)vk_instance, device,
@@ -4033,31 +3994,14 @@ radv_get_memory_budget_properties(VkPhysicalDevice physicalDevice,
          }
 
          heap += quasar_memory_report_auxiliary(memory_properties, memoryBudget,
-            pdev->xclipse_pal_heap_index, pdev->xclipse_secure_heap_index, heap_info.allocated_secure);
+            pdev->quasar_heaps.alias, pdev->quasar_heaps.secure, heap_info.allocated_secure);
          assert(heap == memory_properties->memoryHeapCount);
       }
    }
 
-   /* Honest budget. has_dedicated_vram is true on this APU, so the discrete branch reports
-    * heap_size - usage and ignores system memory (budget 7432MB with 3.5GB MemAvailable). Clamp the
-    * budget to real available memory. Never clamp the heap size: that hard-crashed the phone. */
-   struct quasar_memory_snapshot memory = {0};
    if (pdev->info.xclipse_model == AC_XCLIPSE_940)
-      memory = quasar_memory_snapshot();
-   if (memory.available_valid) {
-      uint64_t reserve = quasar_memory_reserve(memory.total);
-      const char *value = getenv("RADV_XCLIPSE_MEMORY_RESERVE_MB");
-      if (value && value[0]) {
-         char *end;
-         unsigned long mb = strtoul(value, &end, 10);
-         if (end != value && !*end && mb <= 2048) reserve = (uint64_t)mb << 20;
-      }
-      uint64_t sizes[VK_MAX_MEMORY_HEAPS];
-      for (uint32_t i = 0; i < memory_properties->memoryHeapCount; i++)
-         sizes[i] = memory_properties->memoryHeaps[i].size;
-      radv_magellan_budget(memory.available, reserve, memory_properties->memoryHeapCount,
-                           sizes, memoryBudget->heapUsage, memoryBudget->heapBudget);
-   }
+      quasar_memory_limit_report(quasar_memory_snapshot(), getenv("RADV_XCLIPSE_MEMORY_RESERVE_MB"),
+         memory_properties, memoryBudget);
 
    /* The heapBudget value must be less than or equal to VkMemoryHeap::size for each heap. */
    for (uint32_t i = 0; i < memory_properties->memoryHeapCount; i++) {

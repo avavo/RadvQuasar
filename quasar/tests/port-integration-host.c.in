@@ -1,0 +1,153 @@
+/* SPDX-License-Identifier: MIT */
+#include "quasar_device_contract.h"
+#include "quasar_gpu_policy.h"
+#include "quasar_cache_policy.h"
+#include "quasar_bo_pool.h"
+#include "amd_family.h"
+#include "amdgpu_asic_addr.h"
+#include <assert.h>
+#include <limits.h>
+#include <stdio.h>
+#include <vulkan/vulkan_core.h>
+#undef _WIN32
+
+@ENUMS@
+#define QUASAR_XCLIPSE940_CHIP_REV 0x02600200u
+#define DRM_NODE_RENDER 2
+#define DRM_BUS_PCI 0
+#define DRM_BUS_PLATFORM 2
+#define VIRTGPU_PCI_VENDOR_ID 0x1af4u
+struct vk_instance { int unused; };
+struct radv_instance { int unused; };
+struct vk_physical_device { int unused; };
+struct radv_physical_device;
+struct pci_info { unsigned vendor_id; };
+struct _drmDevice { unsigned available_nodes, bustype; union { struct pci_info *pci; } deviceinfo; };
+static unsigned create_calls;
+static VkResult radv_physical_device_try_create(struct radv_instance *i, struct _drmDevice *d, struct radv_physical_device **p)
+{ (void)i; (void)d; ++create_calls; *p = (void *)(uintptr_t)16; return VK_SUCCESS; }
+static bool normal_user, path_present, legacy_present, io_disabled;
+static int cache_request;
+static bool __normal_user(void) { return normal_user; }
+static const char *quasar_cache_path(void) { return path_present ? "/data/private" : NULL; }
+#if !DETECT_OS_ANDROID
+static const char *os_get_option(const char *n) { return !strcmp(n,"MESA_GLSL_CACHE_DISABLE") && legacy_present ? "0" : NULL; }
+#endif
+static bool debug_get_bool_option(const char *n, bool fallback)
+{ return !strcmp(n, "MESA_GLSL_DISABLE_IO_OPT") ? io_disabled : cache_request < 0 ? fallback : cache_request != 0; }
+struct radeon_info { unsigned gfx_level, family; bool has_graphics; uint32_t mc_arb_ramcfg, gb_addr_config;
+                    bool gfx11_shader_core, has_etc_support, xclipse_astc_ldr; };
+struct radv_physical_device { struct radeon_info info; bool emulate_bc, emulate_etc2, emulate_astc; };
+struct texture_features { bool textureCompressionBC, textureCompressionETC2, textureCompressionASTC_LDR; };
+struct geometry_features { bool NV_geometry_shader_passthrough, NV_viewport_array2, NV_viewport_swizzle; };
+struct tiling_info { uint32_t mc_arb_ramcfg, gb_addr_cfg; };
+static int tiling_request;
+static int xclipse_knob_hex(const char *n, const char *p, const char **s) { (void)n; (void)p; (void)s; return tiling_request; }
+struct kernel_identity { unsigned family, external_rev; };
+struct identity { unsigned family; };
+#define identify_chip(chip) do { if (ASICREV_IS(device_info->external_rev, chip)) info->family = CHIP_##chip; } while (0)
+struct radeon_winsys_bo { bool imported, is_local, is_virtual, use_global_list; uint64_t size; unsigned initial_domain; };
+struct radv_amdgpu_winsys_bo { struct radeon_winsys_bo base; bool emulate_sparse_residency; uint32_t flags, quasar_alignment, priority; void *cpu_map; };
+struct radv_amdgpu_winsys { struct quasar_bo_pool *quasar_pool; struct { uint64_t vram_size_kb; uint32_t pci_id; } info; };
+static uint64_t cache_limit, cached_bytes;
+static bool pool_hit;
+static struct radv_amdgpu_winsys_bo pooled;
+static unsigned unmapped, put_calls;
+static struct quasar_bo_key last_key;
+static uint64_t quasar_memory_snapshot(void) { return 0; }
+static uint64_t quasar_memory_cache_limit(uint64_t ignored) { (void)ignored; return cache_limit; }
+uint64_t quasar_bo_pool_bytes(struct quasar_bo_pool *pool) { return pool ? cached_bytes : 0; }
+static int munmap(void *address, uint64_t bytes) { (void)address; (void)bytes; ++unmapped; return 0; }
+bool quasar_bo_pool_put(struct quasar_bo_pool *pool, struct quasar_bo_key key, void *object)
+{ (void)pool; (void)object; ++put_calls; last_key = key; return true; }
+void *quasar_bo_pool_take(struct quasar_bo_pool *pool, struct quasar_bo_key key)
+{
+   if (!pool || !pool_hit || !(key.flags & RADEON_FLAG_XCLIPSE_CACHEABLE) ||
+       !(key.flags & RADEON_FLAG_NO_INTERPROCESS_SHARING) ||
+       (key.flags & (RADEON_FLAG_VIRTUAL | RADEON_FLAG_REPLAYABLE))) return NULL;
+   last_key = key; return &pooled;
+}
+
+@FUNCTIONS@
+
+int main(void)
+{
+   unsigned drm_cases=0, cache_cases=0, texture_cases=0, identity_cases=0, tiling_cases=0, park_cases=0, reuse_cases=0, import_cases=0;
+   struct _drmDevice no_render={.available_nodes=0,.bustype=DRM_BUS_PCI,.deviceinfo={.pci=NULL}};
+   struct vk_physical_device *absent=(void *)(uintptr_t)32;
+   assert(baseline_drm(NULL,&no_render,&absent)==VK_ERROR_INCOMPATIBLE_DRIVER);
+   assert(candidate_drm(NULL,&no_render,&absent)==VK_ERROR_INCOMPATIBLE_DRIVER && absent==(void *)(uintptr_t)32);
+   for (unsigned bus=0; bus<5; ++bus) for (unsigned nodes=0; nodes<16; ++nodes)
+      for (unsigned vendor=0; vendor<=0xffff; ++vendor) {
+         struct pci_info pci={vendor}; struct _drmDevice d={nodes,bus,{.pci=bus==DRM_BUS_PCI ? &pci : NULL}};
+         struct vk_physical_device *old=(void *)(uintptr_t)32, *current=old;
+         create_calls=0; VkResult before=baseline_drm(NULL,&d,&old); unsigned calls=create_calls;
+         create_calls=0; VkResult after=candidate_drm(NULL,&d,&current);
+         assert(before==after && old==current && create_calls==calls); ++drm_cases;
+      }
+   for (unsigned flags=0; flags<32; ++flags) for (int request=-1; request<=1; ++request) {
+      normal_user=flags&1; path_present=flags&2; legacy_present=flags&4; io_disabled=flags&8; cache_request=request;
+      assert(baseline_cache()==candidate_cache()); ++cache_cases;
+   }
+   for (unsigned flags=0; flags<64; ++flags) {
+      struct radv_physical_device p={.info={.gfx11_shader_core=flags&1,.has_etc_support=flags&2,.xclipse_astc_ldr=flags&4},
+         .emulate_bc=flags&8,.emulate_etc2=flags&16,.emulate_astc=flags&32};
+      struct texture_features old=baseline_features(&p), current=candidate_features(&p);
+      assert(old.textureCompressionBC==current.textureCompressionBC && old.textureCompressionETC2==current.textureCompressionETC2 &&
+             old.textureCompressionASTC_LDR==current.textureCompressionASTC_LDR); ++texture_cases;
+   }
+   struct geometry_features old_geometry=baseline_geometry(), current_geometry=candidate_geometry();
+   assert(old_geometry.NV_geometry_shader_passthrough==current_geometry.NV_geometry_shader_passthrough &&
+          old_geometry.NV_viewport_array2==current_geometry.NV_viewport_array2 && old_geometry.NV_viewport_swizzle==current_geometry.NV_viewport_swizzle);
+   assert(!quasar_gpu_geometry_lowering(0) && !quasar_gpu_geometry_lowering(8));
+   const unsigned revisions[]={0,1,254,255,256,0x026001ffu,0x02600200u,0x02600201u,UINT_MAX};
+   for (unsigned family=0; family<256; ++family) for (unsigned rev=0; rev<sizeof(revisions)/sizeof(revisions[0]); ++rev) {
+      struct kernel_identity k={family,revisions[rev]}; assert(baseline_identify(&k)==candidate_identify(&k)); ++identity_cases;
+   }
+   const int requests[]={INT_MIN,-1,0,1,INT_MAX};
+   for (unsigned generation=0; generation<256; ++generation) for (unsigned f=0; f<4; ++f)
+      for (unsigned r=0; r<5; ++r) for (unsigned word=0; word<32; ++word) {
+         struct tiling_info tile={0xabcdefu,word*0x1020304u};
+         struct radeon_info old={.gfx_level=generation,.family=(f&1)?CHIP_GFX940:CHIP_VANGOGH,.has_graphics=f&2}, current=old;
+         tiling_request=requests[r]; baseline_tiling(&old,&tile); candidate_tiling(&current,&tile);
+         assert(old.gb_addr_config==current.gb_addr_config && old.mc_arb_ramcfg==current.mc_arb_ramcfg); ++tiling_cases;
+      }
+   const unsigned flag_bits[]={RADEON_FLAG_XCLIPSE_CACHEABLE,RADEON_FLAG_NO_INTERPROCESS_SHARING,RADEON_FLAG_VIRTUAL,
+      RADEON_FLAG_REPLAYABLE,RADEON_FLAG_GTT_WC,RADEON_FLAG_READ_ONLY,RADEON_FLAG_ENCRYPTED,RADEON_FLAG_CPU_ACCESS};
+   const uint64_t values[]={0,1,4095,4096,4097,UINT64_MAX-1,UINT64_MAX};
+   for (unsigned bits=0; bits<256; ++bits) {
+      unsigned flags=0; for (unsigned i=0;i<8;++i) if (bits&(1u<<i)) flags|=flag_bits[i];
+      for (unsigned state=0; state<32; ++state) for (unsigned v=0;v<7;++v) {
+         struct radv_amdgpu_winsys ws={.quasar_pool=(state&1)?(void *)(uintptr_t)1:NULL};
+         struct radv_amdgpu_winsys_bo before={.base={.size=values[v],.imported=state&2,.is_virtual=state&4},
+            .flags=flags,.emulate_sparse_residency=state&8,.cpu_map=(state&16)?(void *)(uintptr_t)1:NULL}, after=before;
+         cache_limit=4096; cached_bytes=values[(v+3)%7]; put_calls=unmapped=0;
+         bool accepted=baseline_park(&ws,&before); unsigned puts=put_calls, unmaps=unmapped; struct quasar_bo_key key=last_key;
+         put_calls=unmapped=0; assert(accepted==candidate_park(&ws,&after));
+         assert(puts==put_calls && unmaps==unmapped && before.cpu_map==after.cpu_map);
+         if(accepted) assert(!memcmp(&key,&last_key,sizeof(key))); ++park_cases;
+      }
+      for(unsigned domain=0;domain<32;++domain) for(unsigned state=0;state<16;++state) {
+         struct radv_amdgpu_winsys ws={.quasar_pool=(state&1)?(void *)(uintptr_t)1:NULL,.info={.vram_size_kb=state&2}};
+         pool_hit=state&4; uint64_t replay=(state&8)?0x100000000ull:0;
+         pooled.priority=7; struct radeon_winsys_bo *before=(void *)(uintptr_t)32;
+         struct radv_amdgpu_winsys_bo *hit=replay?NULL:baseline_reuse(&ws,4096,256,domain,flags);
+         if(hit){hit->priority=42;before=&hit->base;}
+         unsigned priority=pooled.priority; struct quasar_bo_key key=last_key;
+         pooled.priority=7; struct radeon_winsys_bo *after=(void *)(uintptr_t)32;
+         bool current=candidate_reuse(&ws,4096,256,domain,flags,replay,42,&after);
+         assert(current==(hit!=NULL) && before==after && priority==pooled.priority);
+         if(current) assert(!memcmp(&key,&last_key,sizeof(key))); ++reuse_cases;
+      }
+   }
+   for(unsigned state=0;state<32;++state) for(unsigned device=0;device<3;++device) {
+      struct radv_amdgpu_winsys ws={.info={.pci_id=device==0?0x73a0u:device==1?0x1002u:0u}};
+      struct radv_amdgpu_winsys_bo old={.base={.is_local=state&1,.imported=state&2,.use_global_list=state&4,.is_virtual=state&8,.size=12345}}, current=old;
+      baseline_import(&old,&ws,state&16); candidate_import(&current,&ws,state&16);
+      assert(!memcmp(&old,&current,sizeof(old))); ++import_cases;
+   }
+   puts("PASS port_integration actual_baseline_candidate=1");
+   printf("drm=%u cache=%u texture=%u geometry=1 identity=%u tiling=%u bo_park=%u bo_reuse=%u bo_import=%u\n",
+          drm_cases,cache_cases,texture_cases,identity_cases,tiling_cases,park_cases,reuse_cases,import_cases);
+   return 0;
+}

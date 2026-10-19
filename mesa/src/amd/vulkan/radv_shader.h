@@ -1,4 +1,5 @@
 #include "quasar_viewport_state.h"
+#include "quasar_shader_contract.h"
 /*
  * Copyright © 2016 Red Hat.
  * Copyright © 2016 Bas Nieuwenhuizen
@@ -173,9 +174,6 @@ struct radv_graphics_state_key {
       uint8_t polygon_mode : 2; /* VK_POLYGON_MODE_FILL/LINE_POINT */
    } rs;
 
-   /* VK_NV_viewport_swizzle: lowered into the last VGT stage, so it is part of
-    * the shader key. swizzle_count == 0 means no swizzle (or the identity).
-    */
    struct quasar_viewport_swizzles viewport_transform;
 
    struct {
@@ -542,16 +540,7 @@ struct radv_compiler_info {
    /* Hardware info */
    const struct ac_compiler_info *ac;
 
-   struct {
-      uint32_t address32_hi;
-      uint32_t instr_prefetch_distance : 8;
-      uint32_t rbplus_allowed : 1;
-      uint32_t address_prt_wa_control_bit : 8;
-      uint32_t gfx11_isa : 1;
-      uint32_t xclipse940 : 1; /* P6.9e: colour exports as 32_ABGR, see radv_pipeline_graphics.c */
-      uint32_t gfx11_ge : 1;   /* 0025: see radv_physical_device::gfx11_ge */
-      uint32_t padding : 12;
-   } hw;
+   struct quasar_shader_hardware_key hw;
 
    /* Misc values included as part of the cache key */
    struct {

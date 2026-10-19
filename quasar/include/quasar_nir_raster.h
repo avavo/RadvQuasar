@@ -11,6 +11,7 @@ extern "C" {
 
 struct nir_shader;
 
+bool quasar_nir_prepare_interfaces(struct nir_shader *shader);
 bool quasar_nir_expand_passthrough(struct nir_shader *shader);
 bool quasar_nir_resolve_viewport_mask(struct nir_shader *shader, bool *multiple);
 bool quasar_nir_swizzles_identity(const uint8_t (*table)[4], unsigned count);

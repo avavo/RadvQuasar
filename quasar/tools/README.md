@@ -52,3 +52,19 @@ referenciam os nomes. [Scripts](../scripts/README.md), [estado](../../docs/curre
 do kernel. Apenas para o probe controlado, nunca injetar no jogo: a recusa
 é deliberada e não um VkResult real do RDR2. Sem a variável, preserva o
 retorno/errno original. [Evidência e limites](../../data/devices/SM-S926B/2026-10-05-rdr2-sync-ab-21/kernel-lifetime-review.md).
+
+[vk-pipeline-cache-reuse-probe.c](vk-pipeline-cache-reuse-probe.c) grava/recarrega
+um cache explícito com GS comum e NV passthrough. A recarga exige feedback de
+hit e `FAIL_ON_PIPELINE_COMPILE_REQUIRED`; cache vazio deve exigir compilação.
+Compara o desenho dos dois GS, cobertura e guards.
+[Build](../scripts/build-cache-reuse-probe.py),
+[r6/r7 e limites](../../reports/audits/quasar-port-policy-r7-expanded-20261019/README.md).
+
+[bc7-astc8-host.cpp](bc7-astc8-host.cpp) usa o mesmo encoder 8×8 da GPU, com
+entrada RGBA ou blocos BC7 decodificados pela referência CPU Mesa. Os blocos
+gerados são conferidos pelo decoder independente Arm.
+[vk-bc7-astc8-allocation-probe.c](vk-bc7-astc8-allocation-probe.c) consulta os requisitos
+BC7 UNORM/sRGB 4096² sem alocar memória nem submeter comandos GPU.
+A sonda de padrões tem `subblocks` para cinco atualizações 4×4 em blocos
+ASTC compartilhados e dumps opcionais da referência CPU.
+[Evidência](../../reports/bc7-astc8-20261019/README.md).

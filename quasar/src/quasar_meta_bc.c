@@ -102,6 +102,12 @@ static const uint32_t code_astc5_2d[] = {
 static const uint32_t code_astc5_3d[] = {
 #include "quasar_carrier_astc5_3d_spv.h"
 };
+static const uint32_t code_astc8_2d[] = {
+#include "quasar_bc7_astc8_2d_spv.h"
+};
+static const uint32_t code_astc8_3d[] = {
+#include "quasar_bc7_astc8_3d_spv.h"
+};
 
 struct quasar_bc_program { VkFormat target; bool volume; const uint32_t *code; size_t bytes; bool buffer; bool bc4; };
 static const struct quasar_bc_program programs[] = {
@@ -137,16 +143,15 @@ static const struct quasar_bc_program programs[] = {
    {VK_FORMAT_E5B9G9R9_UFLOAT_PACK32, true, code_rgb9e5_3d, sizeof(code_rgb9e5_3d)},
    {VK_FORMAT_ASTC_4x4_UNORM_BLOCK, false, code_astc5_2d, sizeof(code_astc5_2d)},
    {VK_FORMAT_ASTC_4x4_UNORM_BLOCK, true, code_astc5_3d, sizeof(code_astc5_3d)},
+   {VK_FORMAT_ASTC_8x8_UNORM_BLOCK, false, code_astc8_2d, sizeof(code_astc8_2d)},
+   {VK_FORMAT_ASTC_8x8_UNORM_BLOCK, true, code_astc8_3d, sizeof(code_astc8_3d)},
 };
 
 static VkResult
 quasar_bc_pipeline(struct radv_device *device, unsigned program, unsigned codec,
                     VkPipelineLayout *layout, VkPipeline *pipeline)
 {
-   const struct {
-      enum radv_meta_object_key_type type;
-      uint32_t program, codec;
-   } key = {RADV_META_OBJECT_KEY_BC_DECODE, program, codec};
+   const struct quasar_texture_pipeline_key key = {RADV_META_OBJECT_KEY_QUASAR, program, codec};
    VkDescriptorSetLayoutBinding bindings[2] = {0};
    for (unsigned i = 0; i < 2; ++i) {
       bindings[i].binding = i;
@@ -225,7 +230,7 @@ quasar_bc_record(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
    unsigned codec = quasar_bc_codec(image->vk.format);
    bool volume = image->vk.image_type == VK_IMAGE_TYPE_3D;
    bool compressed = vk_format_is_compressed(carrier);
-   VkFormat target = vk_format_is_srgb(carrier) ? vk_format_no_srgb(carrier) : carrier;
+   VkFormat target = vk_format_srgb_to_linear(carrier);
    if (target == VK_FORMAT_EAC_R11_SNORM_BLOCK) target = VK_FORMAT_EAC_R11_UNORM_BLOCK;
    if (target == VK_FORMAT_EAC_R11G11_SNORM_BLOCK) target = VK_FORMAT_EAC_R11G11_UNORM_BLOCK;
    unsigned program = 0;
@@ -246,6 +251,14 @@ quasar_bc_record(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
    }
    offset = vk_image_sanitize_offset(&image->vk, offset);
    extent = vk_image_sanitize_extent(&image->vk, extent);
+   const bool astc8 = target == VK_FORMAT_ASTC_8x8_UNORM_BLOCK;
+   const VkExtent3D level_extent = vk_image_mip_level_extent(&image->vk, subresource->mipLevel);
+   if (astc8) {
+      const uint32_t end_x = MIN2((offset.x + extent.width + 7u) & ~7u, level_extent.width);
+      const uint32_t end_y = MIN2((offset.y + extent.height + 7u) & ~7u, level_extent.height);
+      offset.x &= ~7; offset.y &= ~7;
+      extent.width = end_x - offset.x; extent.height = end_y - offset.y;
+   }
    unsigned layers = volume ? extent.depth : vk_image_subresource_layer_count(&image->vk, subresource);
    struct radv_image_view views[2];
    VkFormat block_format = vk_format_get_blocksize(image->vk.format) == 8 ? VK_FORMAT_R32G32_UINT : VK_FORMAT_R32G32B32A32_UINT;
@@ -267,10 +280,15 @@ quasar_bc_record(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
    radv_meta_bind_descriptors(cmd_buffer, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline_layout, 2, descriptors);
    radv_meta_bind_compute_pipeline(cmd_buffer, pipeline);
    const uint32_t arguments[12] = {offset.x, offset.y, volume ? (uint32_t)offset.z : subresource->baseArrayLayer,
-      codec, image->vk.image_type, extent.width, extent.height, 0, address, address >> 32, row_blocks, slice_blocks};
+      codec, image->vk.image_type, extent.width, extent.height, astc8 ? level_extent.width : 0,
+      astc8 ? level_extent.height : address, address >> 32, row_blocks, slice_blocks};
    radv_meta_push_constants(cmd_buffer, pipeline_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(arguments), arguments);
-   const unsigned tile = !compressed && codec < 4 ? 16 : 32;
+   const unsigned tile = astc8 ? 8 : !compressed && codec < 4 ? 16 : 32;
    const struct radv_dispatch_info dispatch = {.blocks = {DIV_ROUND_UP(extent.width, tile), DIV_ROUND_UP(extent.height, tile), layers}};
+   if (astc8)
+      cmd_buffer->state.flush_bits |= AC_BARRIER_SYNC_CS |
+         radv_src_access_flush(cmd_buffer, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                               VK_ACCESS_2_SHADER_WRITE_BIT, 0, image, NULL);
    ++cmd_buffer->state.bc_decode_active;
    radv_compute_dispatch(cmd_buffer, &dispatch);
    --cmd_buffer->state.bc_decode_active;

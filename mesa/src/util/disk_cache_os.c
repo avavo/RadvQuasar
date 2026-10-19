@@ -1,4 +1,5 @@
 #include "quasar_options.h"
+#include "quasar_cache_policy.h"
 /*
  * Copyright © 2014 Intel Corporation
  *
@@ -1004,9 +1005,9 @@ disk_cache_generate_cache_dir(void *mem_ctx, const char *gpu_name,
          return NULL;
    }
 
-   /* Android: the driver-supplied app-private directory, ahead of XDG/HOME. */
-   if (path == NULL && quasar_cache_path()) {
-      path = concatenate_and_mkdir(mem_ctx, quasar_cache_path(), cache_dir_name, mkdir);
+   const char *private_path = path ? NULL : quasar_cache_path();
+   if (private_path) {
+      path = concatenate_and_mkdir(mem_ctx, private_path, cache_dir_name, mkdir);
       if (!path)
          return NULL;
    }
@@ -1099,16 +1100,14 @@ disk_cache_enabled()
     * Don't forget to also set the shader cache path to something readable
     * and writable by the application via `mesa.shader.cache.dir`.
     */
-#if defined(SHADER_CACHE_DISABLE_BY_DEFAULT) || DETECT_OS_ANDROID
-   bool disable_by_default = true;
+#if defined(SHADER_CACHE_DISABLE_BY_DEFAULT)
+   const bool build_disabled = true;
 #else
-   bool disable_by_default = false;
+   const bool build_disabled = false;
 #endif
-#if DETECT_OS_ANDROID && !defined(SHADER_CACHE_DISABLE_BY_DEFAULT)
    /* Xclipse: a driver that supplied a writable app-private directory opts in by default. */
-   if (quasar_cache_path())
-      disable_by_default = false;
-#endif
+   const bool disable_by_default = quasar_cache_default_disabled(
+      DETECT_OS_ANDROID, build_disabled, DETECT_OS_ANDROID && !build_disabled ? quasar_cache_path() : NULL);
    char *envvar_name = "MESA_SHADER_CACHE_DISABLE";
 #if !DETECT_OS_ANDROID
    if (!os_get_option(envvar_name)) {

@@ -15,16 +15,13 @@
 #include "radv_shader_args.h"
 
 typedef struct {
-   enum amd_gfx_level gfx_level;
-   enum amd_gfx_level desc_gfx_level;
+   const struct ac_compiler_info *ac;
    uint32_t address32_hi;
    uint32_t sampled_image_desc_size;
    uint32_t combined_image_sampler_desc_size;
    uint32_t combined_image_sampler_offset;
    bool disable_aniso_single_level;
-   bool has_image_load_dcc_bug;
    bool disable_tg4_trunc_coord;
-   bool has_desc_resource_level;
    bool enable_custom_border_on_compute_queue;
    bool gfx10_descriptor_alias_robust;
    bool identity_fmask;
@@ -183,7 +180,7 @@ load_inline_buffer_descriptor(nir_builder *b, lower_descriptors_state *state, ni
 {
    uint32_t desc[4];
 
-   ac_build_raw_buffer_descriptor(state->desc_gfx_level, state->has_desc_resource_level,
+   ac_build_raw_buffer_descriptor(state->ac->descriptors.generation, state->ac->has_desc_resource_level,
                                   (uint64_t)state->address32_hi << 32,
                                   0xffffffff, desc);
 
@@ -312,7 +309,7 @@ get_sampler_desc(nir_builder *b, lower_descriptors_state *state, nir_deref_instr
    nir_def *addr = convert_pointer_to_64_bit(b, state, desc_ptr);
    nir_def *desc = ac_nir_load_smem(b, size, addr, index_offset, size * 4u, 0);
 
-   if (desc_type == AC_DESC_IMAGE && state->has_image_load_dcc_bug && !tex && !write) {
+   if (desc_type == AC_DESC_IMAGE && state->ac->has_image_load_dcc_bug && !tex && !write) {
       nir_def *rsrc6 = nir_channel(b, desc, 6);
 
       /* WRITE_COMPRESS_ENABLE must be 0 for all image loads to workaround a
@@ -538,7 +535,7 @@ load_push_constant(nir_builder *b, lower_descriptors_state *state, nir_intrinsic
 
       /* Decrease to supported size. */
       unsigned size = count - start;
-      size = state->gfx_level >= GFX12 && size == 3 ? 3 : (1 << (util_last_bit(size) - 1));
+      size = state->ac->gfx_level >= GFX12 && size == 3 ? 3 : (1 << (util_last_bit(size) - 1));
 
       /* Try to round up to power of two instead. */
       if (size < (count - start) && can_increase_load_size(intrin, start * 4, size, size * 2))
@@ -783,17 +780,14 @@ radv_nir_lower_descriptors(nir_shader *shader, const struct radv_compiler_info *
    bool progress = false;
 
    lower_descriptors_state state = {
-      .gfx_level = compiler_info->ac->gfx_level,
-      .desc_gfx_level = compiler_info->ac->desc_gfx_level,
+      .ac = compiler_info->ac,
       .address32_hi = compiler_info->hw.address32_hi,
       .sampled_image_desc_size = compiler_info->sampled_image_desc_size,
       .combined_image_sampler_desc_size = compiler_info->combined_image_sampler_desc_size,
       .combined_image_sampler_offset = compiler_info->combined_image_sampler_offset,
       .disable_aniso_single_level =
          compiler_info->key.disable_aniso_single_level && compiler_info->ac->gfx_level < GFX8,
-      .has_image_load_dcc_bug = compiler_info->ac->has_image_load_dcc_bug,
       .disable_tg4_trunc_coord = !compiler_info->ac->conformant_trunc_coord && !compiler_info->key.disable_trunc_coord,
-      .has_desc_resource_level = compiler_info->ac->has_desc_resource_level,
       .enable_custom_border_on_compute_queue = compiler_info->key.enable_custom_border_on_compute_queue,
       .gfx10_descriptor_alias_robust = compiler_info->key.gfx10_descriptor_alias_robust,
       .identity_fmask = compiler_info->hw.xclipse940 && !compiler_info->key.use_fmask,

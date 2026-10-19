@@ -653,17 +653,7 @@ radv_shader_spirv_to_nir(const struct radv_compiler_info *compiler_info, struct 
 
       NIR_PASS(_, nir, nir_lower_disordered_control_barriers);
 
-      /* Split member structs.  We do this before lower_io_to_temporaries so that
-       * it doesn't lower system values to temporaries by accident.
-       */
-      NIR_PASS(_, nir, nir_split_var_copies);
-      NIR_PASS(_, nir, nir_split_per_member_structs);
-
-      /* Lower VK_NV_geometry_shader_passthrough here, after nir_split_per_member_structs: later the
-       * marker is gone, earlier gl_PerVertex is still one block with no real locations.
-       * nir_split_per_member_structs carries the passthrough bit down to the members. */
-      if (nir->info.stage == MESA_SHADER_GEOMETRY)
-         NIR_PASS(_, nir, quasar_nir_expand_passthrough);
+      NIR_PASS(_, nir, quasar_nir_prepare_interfaces);
 
       if (nir->info.stage == MESA_SHADER_FRAGMENT)
          NIR_PASS(_, nir, nir_lower_input_attachments,

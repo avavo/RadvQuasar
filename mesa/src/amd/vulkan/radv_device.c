@@ -1215,9 +1215,6 @@ radv_device_init_compiler_info(struct radv_device *device)
     * feature and have pipelines which may enable smooth lines.
     */
 
-   /* Xclipse exposes a GFX11 shader core behind a GFX10.3 command processor. */
-   bool gfx11_isa = pdev->info.gfx11_shader_core;
-
    struct radv_compiler_info info = {
       /* Hardware info */
       .ac = &pdev->info.compiler_info,
@@ -1227,7 +1224,7 @@ radv_device_init_compiler_info(struct radv_device *device)
             .instr_prefetch_distance = pdev->info.instr_prefetch_distance,
             .address_prt_wa_control_bit = pdev->info.address_prt_wa_control_bit,
             .rbplus_allowed = pdev->info.rbplus_allowed,
-            .gfx11_isa = gfx11_isa,
+            .gfx11_isa = pdev->info.gfx11_shader_core,
             .xclipse940 = pdev->info.xclipse_model == AC_XCLIPSE_940,
             .gfx11_ge = pdev->gfx11_ge,
          },

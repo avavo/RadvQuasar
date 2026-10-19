@@ -4,6 +4,14 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <vulkan/vulkan_core.h>
+
+enum quasar_texture_decoder { QUASAR_DECODE_ASTC, QUASAR_DECODE_BC, QUASAR_DECODE_ETC };
+static inline enum quasar_texture_decoder
+quasar_texture_decoder_kind(bool astc, bool bc)
+{
+   const enum quasar_texture_decoder remaining[2] = {QUASAR_DECODE_ETC, QUASAR_DECODE_BC};
+   return astc ? QUASAR_DECODE_ASTC : remaining[bc];
+}
 static inline VkFormat
 quasar_bc_decoded_format(VkFormat compressed)
 {
@@ -68,6 +76,30 @@ quasar_texture_native(VkFormat format, unsigned astc, bool etc2)
       for (unsigned i = 0; i < sizeof(astc_formats) / sizeof(astc_formats[0]); ++i)
          if (format == astc_formats[i]) return true;
    return false;
+}
+
+static inline VkFormat
+quasar_bc7_astc8_format(VkFormat format, bool enabled)
+{
+   if (enabled && format == VK_FORMAT_BC7_UNORM_BLOCK) return VK_FORMAT_ASTC_8x8_UNORM_BLOCK;
+   if (enabled && format == VK_FORMAT_BC7_SRGB_BLOCK) return VK_FORMAT_ASTC_8x8_SRGB_BLOCK;
+   return VK_FORMAT_UNDEFINED;
+}
+
+static inline VkFormat
+quasar_bc7_view_format(VkFormat requested, VkFormat storage)
+{
+   if (requested != VK_FORMAT_BC7_UNORM_BLOCK && requested != VK_FORMAT_BC7_SRGB_BLOCK) return storage;
+   const struct { VkFormat linear, srgb; } pairs[] = {
+      {VK_FORMAT_R8G8B8A8_UNORM, VK_FORMAT_R8G8B8A8_SRGB},
+      {VK_FORMAT_BC3_UNORM_BLOCK, VK_FORMAT_BC3_SRGB_BLOCK},
+      {VK_FORMAT_ASTC_4x4_UNORM_BLOCK, VK_FORMAT_ASTC_4x4_SRGB_BLOCK},
+      {VK_FORMAT_ASTC_8x8_UNORM_BLOCK, VK_FORMAT_ASTC_8x8_SRGB_BLOCK},
+   };
+   for (unsigned i = 0; i < sizeof(pairs)/sizeof(pairs[0]); i++)
+      if (storage == pairs[i].linear || storage == pairs[i].srgb)
+         return requested == VK_FORMAT_BC7_SRGB_BLOCK ? pairs[i].srgb : pairs[i].linear;
+   return storage;
 }
 
 struct quasar_format_features {

@@ -34,6 +34,15 @@ quasar_sync_prepare_export(void *context, uint32_t handle, uint64_t deadline,
 }
 
 int
+quasar_sync_export_external(void *context, uint32_t handle, uint64_t deadline,
+                            bool has_availability, quasar_fence_wait wait, quasar_fence_export emit, int *fd)
+{
+   if (!emit) return -EINVAL;
+   int status = quasar_sync_prepare_export(context, handle, deadline, has_availability, wait);
+   return status ? status : emit(context, handle, fd);
+}
+
+int
 quasar_sync_wait_fd(int fd, unsigned timeout_ms)
 {
    if (fd < 0)

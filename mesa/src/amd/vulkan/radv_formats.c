@@ -321,6 +321,9 @@ radv_bc_emulation_format(VkFormat format)
 VkFormat
 radv_bc_target_format(const struct radv_physical_device *pdev, VkFormat format, VkImageType type)
 {
+   const VkFormat astc8 = quasar_bc7_astc8_format(format, pdev->xclipse_bc7_astc8 && type != VK_IMAGE_TYPE_1D);
+   if (astc8 != VK_FORMAT_UNDEFINED && radv_xclipse_is_native_astc(pdev, astc8))
+      return astc8;
    const VkFormat storage = radv_bc_emulation_format(format);
    /* BC5 keeps the ASTC carrier in every BCn mode; EAC RG11 (mode 2) is used only with QUASAR_BC5_ASTC=0. */
    if (pdev->xclipse_bc_astc && format == VK_FORMAT_BC5_UNORM_BLOCK &&
@@ -340,10 +343,11 @@ radv_xclipse_is_native_astc(const struct radv_physical_device *pdev, VkFormat fo
    return quasar_texture_native(format, pdev->info.xclipse_astc_ldr ? 2 : pdev->xclipse_native_astc, false);
 }
 
-bool
-radv_xclipse_is_native_etc2(const struct radv_physical_device *pdev, VkFormat format)
+enum quasar_texture_decoder
+radv_format_decoder(VkFormat format)
 {
-   return quasar_texture_native(format, false, pdev->xclipse_native_etc2);
+   const bool astc = radv_format_description(format)->layout == UTIL_FORMAT_LAYOUT_ASTC;
+   return quasar_texture_decoder_kind(astc, !astc && radv_bc_emulation_format(format) != VK_FORMAT_UNDEFINED);
 }
 
 bool
@@ -352,15 +356,14 @@ radv_is_format_emulated(const struct radv_physical_device *pdev, VkFormat format
    if ((pdev->xclipse_native_bc4 && format == VK_FORMAT_BC4_UNORM_BLOCK) ||
        radv_xclipse_is_native_astc(pdev, format))
       return false;
-   if (pdev->emulate_etc2 && vk_texcompress_etc2_emulation_format(format) != VK_FORMAT_UNDEFINED)
-      return true;
-
-   if (pdev->emulate_astc && vk_texcompress_astc_emulation_format(format) != VK_FORMAT_UNDEFINED)
-      return true;
-
-   if (pdev->emulate_bc && radv_bc_emulation_format(format) != VK_FORMAT_UNDEFINED)
-      return true;
-
+   switch (radv_format_decoder(format)) {
+   case QUASAR_DECODE_ASTC:
+      return pdev->emulate_astc && vk_texcompress_astc_emulation_format(format) != VK_FORMAT_UNDEFINED;
+   case QUASAR_DECODE_BC:
+      return pdev->emulate_bc;
+   case QUASAR_DECODE_ETC:
+      return pdev->emulate_etc2 && vk_texcompress_etc2_emulation_format(format) != VK_FORMAT_UNDEFINED;
+   }
    return false;
 }
 

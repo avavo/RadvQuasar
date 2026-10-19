@@ -1,5 +1,41 @@
 # Testes ativos e auditorias
 
+Sétima rodada de 19/10: `port-schema-host.c.in`, via `test-port-schema.py`,
+compara bytes de chaves/metadados, regras de estágio e emissões de registradores.
+O mesmo harness roda no Android. `raster-nir.c` usa `gs_copy_input` e mantém
+4.242 casos com o validador real. A evidência inclui dois shaders reais
+SPIR-V válidos e três rejeições esperadas por estágio/decoração.
+[Resultados e limites](../../docs/investigations/port-policy-schema-r7-20261019.md).
+
+Sexta rodada de 19/10: `test-port-runtime.py` extrai os corpos reais e os
+tipos de compilação para comparar 665.600 pares e reinicialização, sem submeter
+trabalho GPU. Verificações estruturais Android ficam separadas da sonda real
+`vk-android-release-probe.c`, executada em 16 frames por biblioteca.
+[Resultados e limites](../../docs/investigations/port-policy-runtime-r6-20261019.md).
+A [r5](../../docs/investigations/port-policy-identity-r5-20261019.md) cobre modelo,
+IP, módulos e layout do compilador.
+
+Quarta rodada de 19/10: `port-platform-host.c.in`, via `test-port-platform.py`,
+compara adaptadores reais de propriedades, cache, orçamento e residência, e
+exercita os wrappers de exportação/espera, frames e ordem NIR. O teste
+`raster-nir.c` usa a preparação agrupada com o módulo NIR real e validador de debug.
+[Escopo e evidência](../../docs/investigations/port-policy-platform-r4-20261019.md).
+
+Terceira rodada de 19/10: `port-routing-host.c.in`, via `test-port-routing.py`,
+compara os corpos/call blocks reais de seleção de formato, planos, decode,
+descritores e registradores GS. O runner verifica o header sync em C/C++ pelo
+NDK nas duas ordens de include.
+
+Segunda rodada de 19/10: `port-integration-host.c.in` compara corpos reais de
+DRM/cache/BO e expressões de capacidades contra snapshot anterior, em oito
+configurações Android/build/virtio. `test-port-integration.py` extrai as funções
+e aplica os mocks de dependências.
+
+Fonte candidato de 19/10: [políticas residuais do port](../../docs/investigations/port-policy-reimplementation-20261019.md).
+Os templates `port-linear-clear-harness.c.in` e `port-register-harness.c.in`
+recebem os corpos reais anterior/candidato via `test-port-policy.py`. São
+comparações no host com dependências simuladas, separadas de execução GPU.
+
 Atual: [revisão de MM Memory r2](../../docs/investigations/mm-memory-r2-review-20261019.md),
 com 96 logs existentes reexaminados e limites de alias/avaliador ainda abertos.
 Os 50 retornos 0 e 46 retornos 1 incluem caminhos com perdas; o total de PASS

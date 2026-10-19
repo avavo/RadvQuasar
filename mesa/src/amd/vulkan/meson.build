@@ -325,6 +325,21 @@ libradv_files += custom_target(
   depfile : 'quasar_carrier_astc5_3d_spv.h.d',
 )
 
+foreach dim : [2, 3]
+  name = 'quasar_bc7_astc8_@0@d_spv.h'.format(dim)
+  libradv_files += custom_target(
+    name,
+    input : get_option('quasar-source-dir') / 'shaders/quasar_bc7_astc8.comp',
+    output : name,
+    command : [prog_glslang, '-V', '-O', '-S', 'comp', '-x',
+               '-I' + get_option('quasar-source-dir') / 'include',
+               '-I' + meson.project_source_root() / 'src/compiler/glsl',
+               dim == 3 ? '-DQASTC8_3D' : '-DQASTC8_2D',
+               '-o', '@OUTPUT@', '@INPUT@', glslang_quiet, glslang_depfile],
+    depfile : name + '.d',
+  )
+endforeach
+
 libradv_files += custom_target(
   'pvrtc1_decoder_spv.h',
   input : files('meta/pvrtc1_decoder.comp'),

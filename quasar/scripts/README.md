@@ -1,5 +1,43 @@
 # Scripts ativos
 
+Sétima rodada de 19/10: `prepare-port-schema.py` fixa 13.034 entradas e duas
+remoções. `test-port-schema.py` compara tipos/corpos reais de cache, metadados,
+parser e registradores; `review-port-schema.py` registra as nove decisões.
+`mesa/src/vulkan/vk_icd_map.py` gera o mapa das listas de símbolos existentes.
+[Implementação e evidência](../../docs/investigations/port-policy-schema-r7-20261019.md).
+Os testes datados anteriores exigem seus snapshots correspondentes.
+
+Sexta rodada de 19/10: `prepare-port-runtime.py` fixa o perfil r6;
+`test-port-runtime.py` compara os 64 bytes da chave do compilador em 665.600
+pares e confere a consolidação Android/opções/gralloc. `review-port-runtime.py`
+classifica todas as 28 ocorrências anteriores, mantendo nove resultados brutos.
+[Implementação e evidência](../../docs/investigations/port-policy-runtime-r6-20261019.md).
+`prepare-port-identity.py`, `test-port-identity.py` e `review-port-identity.py`
+registram a [r5](../../docs/investigations/port-policy-identity-r5-20261019.md).
+
+Quarta rodada de 19/10: `prepare-port-platform.py` cria o perfil;
+`test-port-platform.py` compara propriedades, opções, bytes da assinatura de cache,
+orçamentos, exportações de fences, residência e ordem NIR contra o snapshot r3.
+`review-port-platform.py` separa código, comentários, diretivas e contexto.
+[Escopo e evidência](../../docs/investigations/port-policy-platform-r4-20261019.md).
+
+Terceira rodada de 19/10: `prepare-port-routing.py` cria o perfil;
+`test-port-routing.py` compara os caminhos reais de formatos/planos, callbacks
+de decode, descritores, registradores GS e o encaminhamento do header sync;
+`review-port-routing.py` separa deduplicação, dependências e lógica substituída.
+[Escopo e evidência](../../docs/investigations/port-policy-routing-r3-20261019.md).
+
+Segunda rodada de 19/10: `prepare-port-integration.py` cria o novo perfil;
+`test-port-integration.py` compara funções reais e capacidades em oito
+configurações; `review-port-integration.py` separa código substituído de
+mudanças de contexto no detector. [Escopo e evidência](../../docs/investigations/port-policy-integration-r2-20261019.md).
+
+Primeira rodada do fonte de 19/10: `prepare-port-policy.py` cria o manifesto sem
+sobrescrever o pai entregue; `test-port-policy.py` compara os corpos reais de
+clear/PM4 no host; `review-port-policy.py` registra a decisão para cada um dos
+190 trechos e aceita `--native` para vincular os nove controles USB ao registro.
+[Escopo, build e evidência](../../docs/investigations/port-policy-reimplementation-20261019.md).
+
 Entrega atual: MM Memory r2, compilado com `build-vendored-mesa.ps1` e o
 perfil explícito `vendored-mesa-spiderman-alias-20261018/source.json`.
 Os helpers ainda têm R4 RE4 Auto como padrão; siga o [build](../BUILDING.md).
@@ -86,6 +124,21 @@ Cada addon tem ordem/base própria. [Probes](../tools/README.md),
 [testes](../tests/README.md), [evidência](../../docs/validation-and-evidence.md).
 
 Helpers de captura/instalação datados usam `QUASAR_ADB_SERIAL` em vez de um número de série no fonte. Definir a variável localmente para o aparelho desejado; os logs integrais ficam privados. A publicação usa derivados separados e hashes de origem.
+
+Validação ampliada r7: [matriz](test-port-expanded-device.py),
+[retomada após SKIP de família compute](resume-port-expanded-device.py),
+[controles das perdas](test-port-expanded-followups-device.py),
+[build](build-cache-reuse-probe.py) e [teste de cache entre versões](test-port-cache-reuse-device.py).
+Os runners reutilizam as mesmas definições de guarda/execução por AST, sem
+executar a matriz no import. Exigem sessão nova ou retomada específica, fixam
+hashes e preservam FAIL de qualidade/SKIP separadamente da equivalência entre
+drivers. [Resultados e reprodução](../../reports/audits/quasar-port-policy-r7-expanded-20261019/README.md).
+
+BC7 ASTC 8×8: [perfil](prepare-bc7-astc8.py),
+[decoder Arm/qualidade host](test-bc7-astc8-host.py) e
+[matriz Android](run-bc7-astc8-device.py). O caminho é opt-in, mantém FAIL de
+qualidade separado da comparação GPU/Arm e verifica os padrões contra a r7.
+[Variável, memória e limites](../../docs/investigations/bc7-astc8-option-20261019.md).
 
 `publish-investigation-evidence.py SESSION` gera os JSON públicos e
 `public/publication.json`, preservando os originais. `--synthetic-logs` exige
