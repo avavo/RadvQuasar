@@ -1,6 +1,9 @@
 # Android custom-driver packages
 
-Latest delivered: [v0.4.5 R4 RE4 Auto](quasar4-r4-re4-auto-20261018/README.md).
+Latest delivered: [v0.4.6 MM Memory r2](quasar4-mm-memory-20261018/README.md).
+[BCn defaults and variables](../../docs/bcn-configuration.md) describe the opt-in
+memory paths and their dependencies. The [r2 review](../../docs/investigations/mm-memory-r2-review-20261019.md)
+records the open alias and evaluator limits.
 [BC4–BC7 R4 closure](../../docs/investigations/bcn-r4-20261017.md) records the completed texture work.
 Check [status](../../status/STATUS.md)
 and [versions](../../status/VERSIONS.md) before selecting a package.

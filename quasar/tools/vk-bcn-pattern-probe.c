@@ -559,9 +559,12 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
     }
     /* The CPU decoder above produces texels. Apply the actual sampler's
      * bilinear footprint before comparing a linear-filtered UNORM image.
-     * Trilinear, signed/HDR and sRGB filtering need another reference. */
+     * sRGB texels were already converted to linear by the decoder, so the
+     * footprint is applied in linear space as the sampler does; the 8-bit
+     * quantization of those texels stays within the one-level tolerance.
+     * Trilinear and signed/HDR filtering need another reference. */
     if (linear && !stock_oracle) {
-        if (filtered_mip || floating || pattern_signed(format) || pattern_srgb(format) ||
+        if (filtered_mip || floating || pattern_signed(format) ||
             format == VK_FORMAT_BC6H_UFLOAT_BLOCK || format == VK_FORMAT_BC6H_SFLOAT_BLOCK)
             exit(2);
         uint8_t *texels = malloc(pixel_bytes);

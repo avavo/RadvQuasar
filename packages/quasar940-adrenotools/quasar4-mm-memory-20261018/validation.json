@@ -1,15 +1,13 @@
 {
- "library_sha256": "2596e9b99737bcd0fd62ab1e7de3d1f914288cc781be56e7fee0ba69c83bcdcf",
+ "library_sha256": "14cb16130a4169d8f23d8e1b5a903abe4ce6b512ec83055fd494817ee3f21ed9",
  "device": "SM-S926B (Xclipse 940)",
- "date": "2026-10-18",
+ "date": "2026-10-19",
  "source_profile": "quasar/radv-integration/vendored-mesa-spiderman-alias-20261018/source.json",
  "controls": {
   "cases": 96,
   "failures": [],
   "verdicts": {
-   "KNOWN_LIMIT": 2,
-   "PASS": 92,
-   "UNSUPPORTED": 2
+   "PASS": 96
   },
   "gpu_fault_counters_before": {
    "GHG_S": "19",
@@ -28,7 +26,7 @@
    "GRF_S": "0"
   },
   "gpu_fault_counters_unchanged": true,
-  "candidate_sha256": "2596e9b99737bcd0fd62ab1e7de3d1f914288cc781be56e7fee0ba69c83bcdcf"
+  "candidate_sha256": "14cb16130a4169d8f23d8e1b5a903abe4ce6b512ec83055fd494817ee3f21ed9"
  },
  "image_size_bc7_4096_13_mips_mib": {
   "default_rgba8": 106.75,
@@ -36,11 +34,10 @@
   "bc3_with_alias": 21.375
  },
  "known_limits": [
-  "With RADV_XCLIPSE_BC7_ALIAS=1, copying raw BC7 blocks out of an aliased image (to a UINT image or buffer) returns BC3 carrier blocks."
+  "With RADV_XCLIPSE_BC7_ALIAS=1, a CPU readback of raw BC7 blocks from an aliased image (or a copy through a buffer) returns BC3 carrier blocks."
  ],
  "not_tested": [
   "Game FPS with this exact library",
-  "complete CTS",
-  "repeated game sessions"
+  "complete CTS"
  ]
 }

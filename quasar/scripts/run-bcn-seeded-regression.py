@@ -78,7 +78,8 @@ def main():
     parser.add_argument('--probe-directory', required=True, type=Path)
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--driver', action='append', required=True, help='label=local shared object')
-    parser.add_argument('--battery-limit', type=float, default=42)
+    parser.add_argument('--env', action='append', default=[],
+                        help='extra KEY=VALUE for every probe run, e.g. QUASAR_BC5_ASTC=0 for exact BC5')
     parser.add_argument('--batch-size', type=int, default=8, choices=range(1, 17))
     args = parser.parse_args()
     output = args.output.resolve()
@@ -149,7 +150,7 @@ def main():
     manifest = {'identity_sha256': identity, 'generator': 'xorshift32, legal BPTC modes cycled per fixture',
                 'cases_per_driver': len(cases), 'cases': cases, 'artifacts': artifacts,
                 'drivers': [{k: v for k, v in d.items() if k != 'local'} for d in drivers],
-                'battery_pause_c': args.battery_limit, 'faux_operated': False,
+                'temperature_pause': False, 'extra_environment': args.env, 'faux_operated': False,
                 'oracle': 'Mesa CPU BCn decode; original probe thresholds unchanged',
                 'guards': '256 bytes before and after each pixel readback',
                 'game_tested': False, 'physical_scanout_tested': False}
@@ -167,11 +168,14 @@ def main():
     environment = {'LD_LIBRARY_PATH': '/data/user/0/' + args.app + '/files/imagefs/usr/lib:/system/lib64',
                    'LD_PRELOAD': '/system/lib64/libcrypto.so', 'RADV_XCLIPSE_ADPF': '0',
                    'QUASAR_LOG': '0', 'QUASAR_DIAG': '0', 'QUASAR_BCN_COMPRESSED': '0'}
+    for item in args.env:
+        key, value = item.split('=', 1)
+        if not re.fullmatch(r'[A-Z][A-Z0-9_]*', key) or not re.fullmatch(r'[A-Za-z0-9_.:/-]*', value):
+            raise ValueError('Invalid environment entry: ' + item)
+        environment[key] = value
     print('SEEDED_PLAN', len(cases), 'per driver;', len(pending), 'pending', flush=True)
     for batch_start in range(0, len(pending), args.batch_size):
-        while battery() >= args.battery_limit:
-            print('THERMAL_PAUSE battery limit', args.battery_limit, flush=True)
-            time.sleep(20)
+        # Temperatures are recorded per batch as evidence; the runner never pauses on them (AGENTS.md).
         if faux_active():
             raise RuntimeError('Faux benchmark active; no GPU batch submitted')
         temperature = battery()

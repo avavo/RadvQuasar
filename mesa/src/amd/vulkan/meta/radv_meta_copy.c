@@ -8,6 +8,7 @@
 #include "radv_formats.h"
 #include "radv_meta.h"
 #include "radv_sdma.h"
+#include "util/u_atomic.h"
 #include "vk_format.h"
 
 #include "quasar_diagnostics.h"
@@ -1028,6 +1029,11 @@ radv_CmdCopyImage2(VkCommandBuffer commandBuffer, const VkCopyImageInfo2 *pCopyI
    struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
    const struct radv_physical_device *pdev = radv_device_physical(device);
    struct radv_cmd_stream *cs = cmd_buffer->cs;
+   /* Raw blocks that an earlier copy of this recording read out of an aliased BCn image are already
+    * in carrier form. Copying them back into an aliased image must not decode them a second time. */
+   const bool carrier_blocks = dst_image->xclipse_bc_alias && !radv_is_format_emulated(pdev, src_image->vk.format) &&
+      p_atomic_read(&src_image->xclipse_carrier_epoch) == cmd_buffer->state.xclipse_copy_epoch &&
+      src_image->xclipse_carrier_format == dst_image->planes[1].format;
 
    radv_suspend_conditional_rendering(cmd_buffer);
 
@@ -1092,7 +1098,7 @@ radv_CmdCopyImage2(VkCommandBuffer commandBuffer, const VkCopyImageInfo2 *pCopyI
                                   dst_extent);
          } else {
             if (radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED) {
-               if (!(dst_image->xclipse_bc_alias && src_image->xclipse_bc_alias))
+               if (!(dst_image->xclipse_bc_alias && (src_image->xclipse_bc_alias || carrier_blocks)))
                   quasar_meta_decode_bc(cmd_buffer, dst_image, pCopyImageInfo->dstImageLayout,
                                    &pCopyImageInfo->pRegions[r].dstSubresource,
                                    pCopyImageInfo->pRegions[r].dstOffset, dst_extent);
@@ -1107,6 +1113,15 @@ radv_CmdCopyImage2(VkCommandBuffer commandBuffer, const VkCopyImageInfo2 *pCopyI
       /* Once for the whole run of decodes, not once per region. */
       if (format_layout != UTIL_FORMAT_LAYOUT_ASTC && radv_bc_emulation_format(dst_image->vk.format) != VK_FORMAT_UNDEFINED)
          quasar_meta_finish_bc_upload(cmd_buffer, dst_image, pCopyImageInfo->regionCount);
+   }
+
+   if (!radv_is_format_emulated(pdev, dst_image->vk.format)) {
+      if (src_image->xclipse_bc_alias && cmd_buffer->qf != RADV_QUEUE_TRANSFER) {
+         dst_image->xclipse_carrier_format = src_image->planes[1].format;
+         p_atomic_set(&dst_image->xclipse_carrier_epoch, cmd_buffer->state.xclipse_copy_epoch);
+      } else if (p_atomic_read(&dst_image->xclipse_carrier_epoch)) {
+         p_atomic_set(&dst_image->xclipse_carrier_epoch, 0);
+      }
    }
 
    radv_meta_end(cmd_buffer);

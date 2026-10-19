@@ -12,3 +12,6 @@ Relatórios preservam o raciocínio conhecido na data original.
 
 `bringup-2026-09-06-raw/` permanece como material recebido.
 Resultados novos ficam em [data/devices](../data/devices/README.md).
+
+Derivados revisados de [Miles Morales / MM Memory](spiderman-mm-20261018/README.md)
+e [R4/RE4](validation-20261018/README.md) mantêm seus escopos e hashes separados.

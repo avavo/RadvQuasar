@@ -1,6 +1,10 @@
 # Investigations
 
-Current: [Quasar 0.4.5 / BCN R4 / RE4 checkpoint, 18 October](quasar-045-re4-checkpoint-20261018.md).
+Current: [Quasar 0.4.6 MM Memory r2 review, 19 October](mm-memory-r2-review-20261019.md),
+[BCn defaults and variables](../bcn-configuration.md), and
+[Miles Morales memory investigation](spiderman-mm-memory-20261018.md).
+The [0.4.5 / BCN R4 / RE4 checkpoint](quasar-045-re4-checkpoint-20261018.md)
+preserves the preceding release's evidence.
 The [BC4–BC7 R4 round is completed](bcn-r4-20261017.md), with its selected
 representations, 118-process validation and precision/performance limits.
 [RE4 startup](re4-startup-performance-20261018.md),

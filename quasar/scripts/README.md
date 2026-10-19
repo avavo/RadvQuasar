@@ -1,8 +1,18 @@
 # Scripts ativos
 
-Entrega atual: `build-vendored-mesa.ps1`, `validate-re4-auto-profile.py` e
-`package-re4-auto-profile.py`, com o perfil R4 RE4 Auto.
-[Reprodução, variantes e limites](../../docs/investigations/quasar-045-re4-checkpoint-20261018.md).
+Entrega atual: MM Memory r2, compilado com `build-vendored-mesa.ps1` e o
+perfil explícito `vendored-mesa-spiderman-alias-20261018/source.json`.
+Os helpers ainda têm R4 RE4 Auto como padrão; siga o [build](../BUILDING.md).
+`run-spiderman-alias-controls.sh` executa a matriz focada;
+`evaluate-spiderman-alias-controls.py` tem limitações de aprovação descritas na
+[revisão de 19/10](../../docs/investigations/mm-memory-r2-review-20261019.md).
+`analyze-xclipse-memory-trace.py` analisa capturas existentes;
+`configure-spiderman-logs.py` altera o atalho e pode ativar logs/iniciar o jogo.
+Use os [seletores BCn](../../docs/bcn-configuration.md) para configuração normal.
+
+`validate-re4-auto-profile.py` e `package-re4-auto-profile.py` pertencem à
+entrega anterior R4 RE4 Auto.
+[Reprodução e limites desse checkpoint](../../docs/investigations/quasar-045-re4-checkpoint-20261018.md).
 `publish-re4-checkpoint.py` publica resumos revisados e logs sintéticos, mantendo
 os originais locais. `QUASAR_ADB_SERIAL` seleciona o alvo e
 `QUASAR_DEVICE_SERIAL` fornece o serial esperado para a guarda de identidade.

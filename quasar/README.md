@@ -1,7 +1,10 @@
 # Quasar — módulo ativo
 
-O perfil entregue mais recente é [0.4.5 R4 RE4 Auto](../packages/quasar940-adrenotools/quasar4-r4-re4-auto-20261018/README.md),
-com base no [BC4–BC7 R4 concluído](../docs/investigations/bcn-r4-20261017.md).
+O perfil entregue mais recente é [0.4.6 MM Memory r2](../packages/quasar940-adrenotools/quasar4-mm-memory-20261018/README.md),
+com base no R4 RE4 Auto e no [BC4–BC7 R4 concluído](../docs/investigations/bcn-r4-20261017.md).
+[Padrões e variáveis](../docs/bcn-configuration.md) e
+[revisão do r2](../docs/investigations/mm-memory-r2-review-20261019.md) registram
+os caminhos opcionais de memória e suas pendências.
 Graphics e compute geral usam RADV/NIR/ACO; o backend próprio NIR → XIR → Quasar
 permanece restrito e opt-in. [Estado, configuração e limites atuais](../status/STATUS.md).
 

@@ -337,6 +337,8 @@ struct radv_cmd_state {
    enum ac_pws_acquire_point pws_acquire_point;
    bool bc_decode_pending;
    unsigned bc_decode_active;
+   /* Unique per recording (global base) and bumped by every draw, dispatch, clear and render pass. */
+   uint64_t xclipse_copy_epoch;
    unsigned active_occlusion_queries;
    bool perfect_occlusion_queries_enabled;
    unsigned active_pipeline_queries;
@@ -771,6 +773,8 @@ struct radv_dispatch_info {
 };
 
 void radv_compute_dispatch(struct radv_cmd_buffer *cmd_buffer, const struct radv_dispatch_info *info);
+
+void radv_xclipse_copy_epoch_reset(struct radv_cmd_buffer *cmd_buffer);
 
 /*
  * Takes x,y,z as exact numbers of invocations, instead of blocks.

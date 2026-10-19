@@ -1,5 +1,10 @@
 # Miles Morales: memória, BC storage alias e BC5 ASTC 3D — 18/10/2026
 
+Atualização documental de 19/10: [configuração completa e padrões](../bcn-configuration.md),
+[revisão do r2 e pendências de cópias/avaliador](mm-memory-r2-review-20261019.md).
+O resultado histórico 96/96 abaixo usa os critérios do avaliador existente;
+a revisão diferencia perdas aceitas, comparação exata e falhas do gate.
+
 Aparelho SM-S926B (Xclipse 940, 11 GB), Winlator vanilla, FEX 2610, DXVK 3.1.1 gplasync +
 vkd3d-proton 3.0.1, 1280x720, gráficos do jogo todos no mínimo (registro `Graphics`: texturas 0,
 RT desligado). Evidência bruta em `artifacts/spiderman-mm-adb-20261018/` (local); derivados revisados
@@ -55,12 +60,26 @@ nativo continua não anunciado para imagens 3D da aplicação.
 
 ## Controles do pacote 0.4.6 MM Memory
 
-Biblioteca `2596e9b9…`, `quasar/scripts/run-spiderman-alias-controls.sh` +
-`evaluate-spiderman-alias-controls.py`: 96 casos, 92 PASS, 0 falhas, contadores de falha da GPU
-inalterados. Padrões BC6H/BC7/BC4 SNORM/BC5 SNORM exatos; BC5 ASTC dentro dos limites; BC7/BC7
-sRGB com alias idênticos ao BC3 sem alias em 12 cenas cada. Limite conhecido (2 casos): copiar
-blocos BC7 crus de uma imagem com alias (para UINT ou buffer) devolve blocos BC3. Duas cenas sem
-suporte no harness. FPS do jogo e CTS completo não foram medidos com este binário.
+Primeira entrega (`2596e9b9…`): 96 casos, 92 PASS, 2 limites do alias (`blockcopy`) e 2 cenas sem
+suporte no harness (`linear` em BC7 sRGB).
+
+r2 (`14cb1613…`) cobre esses quatro casos nos controles existentes:
+
+- Blocos crus copiados de uma imagem com alias para uma imagem não-BCn levam a marca do carrier
+  (época única por gravação, atômica). Voltando para uma imagem com alias na mesma gravação, sem
+  draw, dispatch, trace rays, clear de cor ou render pass no meio, não são decodificados de novo.
+  O seletor preserva a conversão quando a marca não se aplica. A marca ainda é por imagem inteira,
+  sem distinguir regiões/mips; cópias parciais mistas são uma pendência da revisão de 19/10.
+  Leitura de blocos crus pela CPU, ou cópia via buffer, ainda devolve BC3.
+- A sonda aceita `linear` em sRGB: os texels já são convertidos para linear antes do bilinear, e a
+  quantização de 8 bits fica dentro da tolerância de 1 nível já usada.
+
+`run-spiderman-alias-controls.sh` + `evaluate-spiderman-alias-controls.py`: 96/96 PASS, contadores de
+falha da GPU inalterados ([resultado](../../reports/spiderman-mm-20261018/controls-final2.json)).
+A revisão dos logs encontrou 50 saídas 0 e 46 saídas 1, todas com resultados; as saídas 1
+incluem perdas aceitas, não identidade com o BCn original. O avaliador tem caminhos de falso PASS
+reproduzidos no host e não limita o erro RGB9E5/EAC. FPS do jogo e CTS completo não foram medidos
+com este binário. Consulte a revisão para o alcance exato da evidência.
 
 ## XVKD3D (souza60029-wq/XVKD3D @ b90bcfd)
 
@@ -80,6 +99,12 @@ RADV_XCLIPSE_BC7_ALIAS=1
 RADV_XCLIPSE_MEMORY_RESERVE_MB=2048
 ```
 
-BC7→BC3 e RGB9E5 perdem qualidade (BC3 tem erro médio ~19/255 nos padrões aleatórios da sonda;
-textura real costuma errar bem menos). Fechar apps em segundo plano e não carregar durante o jogo
-reduz o SIOP.
+BC5 UNORM já usa ASTC sem declaração extra. `RADV_XCLIPSE_BC7_ALIAS=1` exige
+`QUASAR_BCN_COMPRESSED=2`. Para manter BC4/BC5 SNORM exatos nesse modo, use também
+`RADV_XCLIPSE_BCSNORM_EXACT=1`; para preservar BC7 sRGB em RGBA8, use
+`RADV_XCLIPSE_BC7SRGB_RGBA8=1`. A reserva de orçamento não é uma alocação física de RAM.
+
+BC7→BC3 e RGB9E5 perdem qualidade (BC3 tem erro médio ~19/255 nos padrões aleatórios da sonda).
+A qualidade em texturas reais e a estabilidade do r2 no jogo continuam sem medição controlada.
+Evitar carga USB durante o jogo reduz a fonte adicional de calor observada nessas sessões;
+a resposta de SIOP depende das condições do aparelho.

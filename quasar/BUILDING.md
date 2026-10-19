@@ -9,22 +9,26 @@ and glslang 16.6.0. The reviewed Windows toolchain targets Android API 34 / arm6
 From the repository root:
 
 ```powershell
-python quasar/scripts/mesa-source.py
+python quasar/scripts/mesa-source.py --profile quasar/radv-integration/vendored-mesa-spiderman-alias-20261018/source.json
 ./quasar/scripts/build-vendored-mesa.ps1 `
   -OutputDirectory C:/work/quasar-build `
   -GlslangDirectory C:/tools/glslang-16.6.0/bin `
   -PythonPackages C:/tools/python-packages `
-  -Ninja C:/tools/python-packages/bin/ninja.exe
+  -Ninja C:/tools/python-packages/bin/ninja.exe `
+  -SourceProfile quasar/radv-integration/vendored-mesa-spiderman-alias-20261018/source.json
 ```
 
 Choose a fresh output directory. The verifier checks source and Quasar build
 inputs, including required file removals. The builder records the toolchain and
 AArch64 library identity. The current source profile is
-[R4 RE4 Auto](radv-integration/vendored-mesa-r4-re4-auto-20261018/source.json),
+[MM Memory r2](radv-integration/vendored-mesa-spiderman-alias-20261018/source.json),
 with 13,017 pinned inputs. Its package and focused validation record are
-[0.4.5 R4 RE4 Auto](../packages/quasar940-adrenotools/quasar4-r4-re4-auto-20261018/README.md).
-Use `-Jobs 1` when host memory is limited. This package was freshly built with
-six jobs; no second identical rebuild or complete v0.4.4 regression is claimed.
+[0.4.6 MM Memory r2](../packages/quasar940-adrenotools/quasar4-mm-memory-20261018/README.md).
+Both helpers still default to the previous R4 RE4 Auto profile: the explicit
+profile arguments above are required for the current tree. An older manifest
+cannot reproduce older source without restoring its matching revision.
+Use `-Jobs 1` when host memory is limited. No second identical rebuild or
+complete v0.4.4 regression is claimed for this checkpoint.
 The tested library must match the resulting artifact exactly.
 
 Build the BCn probe with `build-bcn-pattern-probe.ps1`. The seeded runner
@@ -60,3 +64,11 @@ helpers use the original laboratory output paths; configure them for your host.
 the expected hardware identity for checks. Test runners record temperatures
 without automatic thermal/battery pauses; they do not change Android controls.
 See the [checkpoint](../docs/investigations/quasar-045-re4-checkpoint-20261018.md).
+
+For MM Memory r2, `run-spiderman-alias-controls.sh` executes the focused BCn
+matrix and `evaluate-spiderman-alias-controls.py` interprets its logs. Its
+existing 96-PASS report includes lossy comparisons and has open evaluator
+issues; read the [19 October review](../docs/investigations/mm-memory-r2-review-20261019.md)
+before treating it as a release gate. Game validation on the exact r2 library
+is still open. [BCn configuration](../docs/bcn-configuration.md) documents the
+current runtime defaults and opt-in memory modes.

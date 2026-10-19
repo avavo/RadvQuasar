@@ -1979,6 +1979,8 @@ VKAPI_ATTR void VKAPI_CALL
 radv_CmdClearColorImage(VkCommandBuffer commandBuffer, VkImage image_h, VkImageLayout imageLayout,
                         const VkClearColorValue *pColor, uint32_t rangeCount, const VkImageSubresourceRange *pRanges)
 {
+   /* Fast clears may not draw or dispatch; still invalidate carrier blocks copied into this image. */
+   radv_cmd_buffer_from_handle(commandBuffer)->state.xclipse_copy_epoch++;
    radv_cmd_clear_image(commandBuffer, image_h, imageLayout, (const VkClearValue *)pColor, rangeCount, pRanges);
 }
 

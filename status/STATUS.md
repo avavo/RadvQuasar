@@ -1,36 +1,66 @@
 # Current status
 
-Updated 2026-10-18. Latest delivered package:
-[Quasar v0.4.5 R4 RE4 Auto](../packages/quasar940-adrenotools/quasar4-r4-re4-auto-20261018/README.md).
-The ZIP was copied to PC and phone Download and its hash verified. Selection
-of this new package in the launcher and RE4 gameplay on this exact binary
-have not been confirmed.
+Updated 2026-10-19. Latest delivered package:
+[Quasar v0.4.6 MM Memory r2](../packages/quasar940-adrenotools/quasar4-mm-memory-20261018/README.md),
+built on R4 RE4 Auto. Its ZIP and library hashes match the recorded package;
+the 13,017-input source profile verifies. The delivery record places r2 in PC
+and phone Download; selection and game FPS/memory on this exact library have
+not been confirmed.
+
+## MM Memory r2 and configuration
+
+BC storage aliasing now activates after two initialization/layout fixes.
+BC5 UNORM stays ASTC in compressed mode 2 and now defaults to ASTC for 3D
+images as well. BC4 UNORM still defaults to BC3, BC6H to RGBA16F and BC7 to
+RGBA8. See [defaults and variables](../docs/bcn-configuration.md).
+
+RGB9E5 is enabled by `QUASAR_BC6H_RGB9E5=1`. BC7→BC3 with shared storage
+requires both `QUASAR_BCN_COMPRESSED=2` and `RADV_XCLIPSE_BC7_ALIAS=1`;
+the alias has no effect on BC7 RGBA8 in mode 1. BC5 UNORM remains ASTC.
+Mode 2 also selects signed EAC unless `RADV_XCLIPSE_BCSNORM_EXACT=1`;
+`RADV_XCLIPSE_BC7SRGB_RGBA8=1` separately preserves BC7 sRGB as RGBA8.
+
+The r2 copy workaround covers a focused same-recording carrier round trip.
+The [19 October review](../docs/investigations/mm-memory-r2-review-20261019.md)
+found an image-wide marker with no partial-region/mip scope and false-PASS
+paths in the evaluator. The 96 actual logs all contain results, with 50 exit 0
+and 46 exit 1 including expected lossy comparisons; GPU counters had no delta.
+RGB9E5/EAC quality bounds and game validation remain open. The alias is opt-in
+and experimental. The historical 96-PASS report is not a complete release gate.
+
+The [Miles Morales investigation](../docs/investigations/spiderman-mm-memory-20261018.md)
+records Android lmkd exits and earlier memory-option runs. Their memory
+reduction is not a measurement of this exact r2 binary. Build with the
+[explicit MM Memory source profile](../quasar/BUILDING.md); helper defaults
+still select the preceding R4 RE4 Auto manifest.
 
 The [October 17–18 checkpoint](../docs/investigations/quasar-045-re4-checkpoint-20261018.md)
 records the completed BC4–BC7 work, Wrapper/Wine investigations, RE4 startup,
 memory and input latency, final configuration, and package identities.
 
-## Completed BC4–BC7 work
+## Completed BC4–BC7 R4 baseline
 
 [BCN R4](../docs/investigations/bcn-r4-20261017.md) completed 118 processes
 with stable GPU fault counters. BC4 UNORM defaults to the BC3 carrier and
 BC5 UNORM 2D to ASTC fast8. These are lossy: maximum measured errors were
 two and 18 levels respectively. Exact R8/RG8 alternatives remain available.
-BC4 SNORM and BC5 SNORM/3D retain exact decoded storage. BC6H defaults to
+In that R4 baseline, BC4 SNORM and BC5 SNORM/3D retain exact decoded storage.
+The current 0.4.6 defaults for BC5 3D are described above. BC6H defaults to
 RGBA16F with optimized SPIR-V; RGB9E5 is optional for unsigned BC6H. BC7
 remains RGBA8. BC6H split storage and the slower BC7 ASTC candidates were
 not integrated. These choices close the requested rounds; synthetic results
 do not certify game appearance or a general FPS improvement.
 
-## RE4 automatic configuration
+## RE4 automatic configuration inherited from 0.4.5
 
-The new driver recognizes the exact executable basename `re4.exe` and sets
+The inherited profile recognizes the exact executable basename `re4.exe` and sets
 the Mesa disk cache limit to 2 GiB before Vulkan instance initialization.
 Explicit and legacy cache limits take precedence. Other executables retain
 the previous limit. Partial unroll 8 and the RE Engine FUSE fix were already
 defaults. Shader compiler and pipeline-cache identity are unchanged from R4.
-Ten profile cases and two native graphics controls passed on the exact new
-library, with no GPU fault-counter delta and the parent cache UUID preserved.
+Ten profile cases and two native graphics controls passed on the preceding
+R4 RE4 Auto library, with no GPU fault-counter delta and its parent cache UUID
+preserved. Those controls were not rerun on MM Memory r2.
 
 Use the [FEX preset and reduced configuration](../docs/investigations/re4-auto-profile-20261018.txt).
 Of the submitted 16 entries, 15 can leave the manual environment field with

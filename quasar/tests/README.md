@@ -1,6 +1,10 @@
 # Testes ativos e auditorias
 
-Atual: [0.4.5 R4 RE4 Auto e fechamento BCN](../../docs/investigations/quasar-045-re4-checkpoint-20261018.md).
+Atual: [revisão de MM Memory r2](../../docs/investigations/mm-memory-r2-review-20261019.md),
+com 96 logs existentes reexaminados e limites de alias/avaliador ainda abertos.
+Os 50 retornos 0 e 46 retornos 1 incluem caminhos com perdas; o total de PASS
+do avaliador não representa 96 comparações exatas nem teste no jogo.
+Anterior: [0.4.5 R4 RE4 Auto e fechamento BCN](../../docs/investigations/quasar-045-re4-checkpoint-20261018.md).
 Os 118 processos R4 e os 12 controles da atualização automática pertencem
 a bibliotecas distintas. [Resultados públicos](../../reports/validation-20261018/README.md).
 As entradas abaixo preservam testes e contratos históricos.
