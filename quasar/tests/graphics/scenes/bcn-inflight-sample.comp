@@ -1,0 +1,18 @@
+#version 450
+layout(local_size_x = 32) in;
+layout(set = 0, binding = 0) uniform sampler2DArray image;
+layout(set = 0, binding = 1, std430) writeonly buffer Output { uvec4 values[]; } output_data;
+layout(push_constant) uniform Parameters { uint levels; uint layers; } parameters;
+void main()
+{
+    uint index = gl_GlobalInvocationID.x;
+    if (index >= 8u * parameters.levels * parameters.layers) return;
+    uint point = index % 8u;
+    uint subresource = index / 8u;
+    int level = int(subresource % parameters.levels);
+    int layer = int(subresource / parameters.levels);
+    ivec2 size = textureSize(image, level).xy;
+    ivec2 positions[8] = ivec2[8](ivec2(0), ivec2(size.x - 1, 0), ivec2(0, size.y - 1),
+        size - 1, size / 2, min(ivec2(4), size - 1), min(ivec2(7), size - 1), min(ivec2(8), size - 1));
+    output_data.values[index] = floatBitsToUint(texelFetch(image, ivec3(positions[point], layer), level));
+}

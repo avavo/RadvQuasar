@@ -1,0 +1,172 @@
+{
+  "status": "PASS",
+  "game_crash_cause_established": false,
+  "game_stability_established": false,
+  "device_8gb_tested": false,
+  "raw_game_logs_collected": false,
+  "production_delta": [
+    "quasar/src/quasar_meta_bc.c"
+  ],
+  "pairs": [
+    {
+      "name": "bc7-alias-1",
+      "before_hwm_bytes": 182456320,
+      "after_hwm_bytes": 182226944,
+      "before_record_ns": 1347171328,
+      "after_record_ns": 1318382187,
+      "raw_blocks_equal": true,
+      "threads": 1
+    },
+    {
+      "name": "bc7-alias-4",
+      "before_hwm_bytes": 505278464,
+      "after_hwm_bytes": 182018048,
+      "before_record_ns": 1840399219,
+      "after_record_ns": 2041016719,
+      "raw_blocks_equal": true,
+      "threads": 4
+    },
+    {
+      "name": "bc7-alias-8",
+      "before_hwm_bytes": 986845184,
+      "after_hwm_bytes": 182378496,
+      "before_record_ns": 3702675000,
+      "after_record_ns": 1343889414,
+      "raw_blocks_equal": true,
+      "threads": 8
+    },
+    {
+      "name": "bc7-astc8-1",
+      "before_hwm_bytes": 54771712,
+      "after_hwm_bytes": 54067200,
+      "before_record_ns": 934067227,
+      "after_record_ns": 1016363633,
+      "raw_blocks_equal": true,
+      "threads": 1
+    },
+    {
+      "name": "bc7-astc8-4",
+      "before_hwm_bytes": 109912064,
+      "after_hwm_bytes": 54624256,
+      "before_record_ns": 987657656,
+      "after_record_ns": 934539609,
+      "raw_blocks_equal": true,
+      "threads": 4
+    },
+    {
+      "name": "bc7-astc8-8",
+      "before_hwm_bytes": 212361216,
+      "after_hwm_bytes": 55361536,
+      "before_record_ns": 1364443554,
+      "after_record_ns": 924685625,
+      "raw_blocks_equal": true,
+      "threads": 8
+    },
+    {
+      "name": "bc4-1",
+      "before_hwm_bytes": 19341312,
+      "after_hwm_bytes": 19197952,
+      "before_record_ns": 13053516,
+      "after_record_ns": 15589961,
+      "raw_blocks_equal": true,
+      "threads": 1
+    },
+    {
+      "name": "bc4-8",
+      "before_hwm_bytes": 22392832,
+      "after_hwm_bytes": 21139456,
+      "before_record_ns": 11948008,
+      "after_record_ns": 9666446,
+      "raw_blocks_equal": true,
+      "threads": 8
+    },
+    {
+      "name": "bc5-1",
+      "before_hwm_bytes": 43188224,
+      "after_hwm_bytes": 42762240,
+      "before_record_ns": 198929062,
+      "after_record_ns": 212690742,
+      "raw_blocks_equal": true,
+      "threads": 1
+    },
+    {
+      "name": "bc5-8",
+      "before_hwm_bytes": 144302080,
+      "after_hwm_bytes": 43151360,
+      "before_record_ns": 363452929,
+      "after_record_ns": 183865195,
+      "raw_blocks_equal": true,
+      "threads": 8
+    },
+    {
+      "name": "bc6-1",
+      "before_hwm_bytes": 50249728,
+      "after_hwm_bytes": 50450432,
+      "before_record_ns": 1891438203,
+      "after_record_ns": 1641814102,
+      "raw_blocks_equal": true,
+      "threads": 1
+    },
+    {
+      "name": "bc6-8",
+      "before_hwm_bytes": 206069760,
+      "after_hwm_bytes": 51453952,
+      "before_record_ns": 2485350313,
+      "after_record_ns": 1698001601,
+      "raw_blocks_equal": true,
+      "threads": 8
+    },
+    {
+      "name": "mixed-6",
+      "before_hwm_bytes": 331239424,
+      "after_hwm_bytes": 183836672,
+      "before_record_ns": 1960757773,
+      "after_record_ns": 4946184102,
+      "raw_blocks_equal": true,
+      "threads": 6
+    }
+  ],
+  "embedded_shaders_unchanged": 34,
+  "cache_identity_pairs_unchanged": 5,
+  "source_inputs": 13049,
+  "source_profile_sha256": "5944ecd80de729be748380b04b87cb5904685c1f05b4e914f97724d507a66f88",
+  "driver_sha256": "4620d259615c736172f636e39756bbee8c35faed6d93d9f075820501cf15734a",
+  "series": {
+    "raw-copy-device.json": {
+      "processes": 9,
+      "textures": 1836,
+      "sampled_rgba_values": 0,
+      "guard_bytes": 123118848
+    },
+    "sampled-device.json": {
+      "processes": 9,
+      "textures": 1836,
+      "sampled_rgba_values": 179712,
+      "guard_bytes": 124058880
+    },
+    "fixed-inflight.json": {
+      "processes": 3,
+      "textures": 612,
+      "sampled_rgba_values": 59904,
+      "guard_bytes": 41352960
+    }
+  },
+  "public_probe_build_reproduces_tested_binaries": true,
+  "thermal_stop_enabled": false,
+  "battery_stop_enabled": false,
+  "gpu_temperature_c_range": [
+    32.0,
+    54.0
+  ],
+  "sha256": {
+    "build-validation.json": "13b24cd4e43566be172ece5896654f5440c4e164d0e4c37fb92d0f9568aa92e1",
+    "cache-validation.json": "b816d72380eba0d483da81f1d14ac72d2de00b521e48fc5526e188b7ed2a2254",
+    "fixed-inflight.json": "bada701715527f9cb2570aba6b475cbe613806241195345a7bf39573ec47dddc",
+    "parallel-fixed.json": "ed8729be5abee4b1c610f00df16c8d5a02286f48e9941bc8e69b6e9702989af2",
+    "parallel-parent.json": "a38466d36399881e7af9534a9d43b19725fdc785aaf088b6b9fcd87709e51648",
+    "raw-copy-device.json": "159023d00afd2868a51377e001495a7466ada4ca7ff7948308548b0bb398d629",
+    "raw-copy-probe-source.c": "cacb3822006912297cccf948a38095ed048ff0bb6932c5fb8bf1719de199739f",
+    "sampled-device.json": "f437ca26ab7793a51735d6bb2099a1d8df9278b140c9ead55e2f90c9ddee5f0e",
+    "sampled-probe-source.c": "ad802213ede9eae62b121eb03a404f73089fb585b7fb06929af7cbf1db2dce84"
+  }
+}

@@ -44,6 +44,10 @@ reports/bc7-memory-preference-20261020/** -text -whitespace
 reports/bc6h-astc-hdr-r2-20261020/** -text -whitespace
 reports/audits/extension-contract-20261020/** -text -whitespace
 packages/quasar940-adrenotools/quasar4-bc7-memory-preference-20261020/** -text -whitespace
+quasar/radv-integration/vendored-mesa-bcn-prepare-memory-20261020/** -text -whitespace
+packages/quasar940-adrenotools/quasar4-bcn-prepare-memory-20261020/** -text -whitespace
+reports/bcn-prepare-memory-20261020/** -text -whitespace
+reports/audits/extension-followup-20261020/** -text -whitespace
 
 # Binary artifacts that may appear locally (all git-ignored, listed for safety).
 *.so binary

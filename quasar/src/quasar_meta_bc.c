@@ -172,6 +172,12 @@ quasar_bc_pipeline(struct radv_device *device, unsigned program, unsigned codec,
    *pipeline = vk_meta_lookup_pipeline(&device->meta_state.device, &key, sizeof(key));
    if (*pipeline)
       return VK_SUCCESS;
+   mtx_lock(&device->meta_state.mtx);
+   *pipeline = vk_meta_lookup_pipeline(&device->meta_state.device, &key, sizeof(key));
+   if (*pipeline) {
+      mtx_unlock(&device->meta_state.mtx);
+      return VK_SUCCESS;
+   }
    const struct vk_device_dispatch_table *dispatch = &device->vk.dispatch_table;
    VkShaderModuleCreateInfo source = {
       .sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
@@ -179,8 +185,10 @@ quasar_bc_pipeline(struct radv_device *device, unsigned program, unsigned codec,
    };
    VkShaderModule module;
    result = dispatch->CreateShaderModule(radv_device_to_handle(device), &source, &device->meta_state.alloc, &module);
-   if (result != VK_SUCCESS)
+   if (result != VK_SUCCESS) {
+      mtx_unlock(&device->meta_state.mtx);
       return result;
+   }
    VkSpecializationMapEntry map = {0, 0, sizeof(codec)};
    VkSpecializationInfo specialization = {1, &map, sizeof(codec), &codec};
    VkComputePipelineCreateInfo create = {
@@ -194,6 +202,7 @@ quasar_bc_pipeline(struct radv_device *device, unsigned program, unsigned codec,
    result = vk_meta_create_compute_pipeline(&device->vk, &device->meta_state.device, &create, &key, sizeof(key), pipeline);
    QUASAR_CPU_END(QUASAR_CPU_COMPILE);
    dispatch->DestroyShaderModule(radv_device_to_handle(device), module, &device->meta_state.alloc);
+   mtx_unlock(&device->meta_state.mtx);
    return result;
 }
 
