@@ -26,6 +26,11 @@ Os padrões do pacote r2 continuam documentados a seguir.
 
 ## Padrões, sem variáveis extras
 
+O [encoder BC6H→ASTC HDR experimental](investigations/bc6h-astc-hdr-prototype-20261019.md)
+foi testado isoladamente no host e em compute. A amostragem HDR nativa e a
+qualidade geral continuam abertas; ele não altera os seletores desta página
+e não possui variável ativa no driver.
+
 | Textura da aplicação | Armazenamento usado |
 | --- | --- |
 | BC1–BC3 | Formato original, decodificação nativa |

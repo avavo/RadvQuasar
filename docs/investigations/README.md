@@ -1,5 +1,10 @@
 # Investigations
 
+Latest standalone encoder prototype: [BC6H→ASTC HDR](bc6h-astc-hdr-prototype-20261019.md).
+34,304 independent host blocks and 3,585 GPU compute cases pass. Native HDR
+sampling is not exposed for the queried formats, and lossy quality is still
+open; there is no new runtime selector or driver ZIP.
+
 Latest encoder work: [ASTC optimization](astc-optimization-20261019.md).
 Palette/selector reuse for BC5 and invariant reuse for BC7; exact prior output
 on 1,376,512 host blocks. Arm decoder and SPIR-V validation pass. No ADB was

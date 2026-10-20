@@ -44,6 +44,11 @@ calculations. Host comparisons preserve 1,310,720 BC5 and 65,792 BC7 blocks
 exactly. CPU timings improve substantially for BC5 and modestly for most BC7
 cases; GPU performance is unmeasured. No ADB was used for this round.
 
+A separate [BC6H→ASTC HDR prototype](docs/investigations/bc6h-astc-hdr-prototype-20261019.md)
+passes independent host decoding and 3,585 GPU compute cases. Native HDR
+sampling remains unvalidated and the queried formats are unsupported by both
+current drivers, so this prototype does not add a runtime option or package.
+
 The [contract review r9](docs/investigations/port-contract-r9-20261019.md)
 rewrites preamble PM4 routing, shares eleven geometry decisions, consolidates
 the DCC-MSAA gate and removes two unused macros. All 4,981,600 host pairs and

@@ -14,6 +14,11 @@ estão documentados; esta rodada foi feita sem ADB e não mede desempenho na GPU
 O [ZIP experimental e TXT](../packages/quasar940-adrenotools/quasar4-astc-opt-20261019/README.md)
 foram entregues posteriormente em Downloads do computador, com a mesma biblioteca.
 
+O [protótipo BC6H→ASTC HDR](investigations/bc6h-astc-hdr-prototype-20261019.md)
+passa no host e em 3.585 casos de compute no celular. A amostragem HDR nativa
+continua sem validação, com os formatos consultados indisponíveis no stock e
+Quasar. O protótipo não adiciona variável ativa ou ZIP de driver.
+
 O fonte também inclui a [continuação r9](investigations/port-contract-r9-20261019.md):
 remapeamento PM4 reescrito, onze decisões de geometria no contrato Quasar,
 regra DCC/MSAA e retirada de dois macros sem uso. Passam 4.981.600 pares host

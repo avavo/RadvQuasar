@@ -16,6 +16,13 @@ not been confirmed.
 
 ## Working-source candidates
 
+The standalone [BC6H ASTC HDR encoder](../docs/investigations/bc6h-astc-hdr-prototype-20261019.md)
+passes 34,304 Arm-decoded host blocks and 3,585 GPU compute cases. Its 31,744
+constant cases preserve FP16 exactly. Native HDR sampling remains unvalidated;
+stock and Quasar expose no sampled support for the queried HDR formats. Lossy
+quality also remains open. This prototype does not add a runtime variable,
+production carrier pipeline, new driver library or ZIP.
+
 The [ASTC encoder optimization](../docs/investigations/astc-optimization-20261019.md)
 pins 13,041 inputs. It reduces repeated BC5 palette/weight work and reuses BC7
 endpoint/projection calculations. All 1,310,720 BC5 and 65,792 BC7 host blocks

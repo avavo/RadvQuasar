@@ -1,0 +1,27 @@
+/* SPDX-License-Identifier: MIT */
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "quasar_bc_decode.h"
+#include "quasar_astc_hdr.h"
+layout(local_size_x=64) in;
+struct Record { uvec4 words; uvec4 info; };
+layout(set=0,binding=0,std430) readonly buffer Input { Record cases[]; };
+layout(set=0,binding=1,std430) writeonly buffer Output { Record results[]; };
+layout(push_constant) uniform Size { uint count; } params;
+void main()
+{
+   uint index=gl_GlobalInvocationID.x;
+   if(index>=params.count)return;
+   uint words[4]=uint[4](cases[index].words.x,cases[index].words.y,cases[index].words.z,cases[index].words.w);
+   bool sign=cases[index].info.z!=0u;
+   quasar_bc6_state state=quasar_bc6_prepare(words,sign);
+   uint rgb[48];
+   for(int p=0;p<16;p++) {
+      int value[3];quasar_bc6_state_pixel(state,words,sign,p,value);
+      for(int c=0;c<3;c++)rgb[3*p+c]=uint(value[c]);
+   }
+   AstcBlock block;
+   bool accepted=quasar_astc_hdr4x4(rgb,cases[index].info.x,cases[index].info.y,block);
+   results[index].words=uvec4(block.word[0],block.word[1],block.word[2],block.word[3]);
+   results[index].info=uvec4(accepted?1u:0u,0u,0u,0u);
+}

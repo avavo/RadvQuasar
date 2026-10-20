@@ -1,0 +1,51 @@
+{
+  "kind": "standalone-encoder-prototype",
+  "date": "2026-10-19",
+  "integrated_driver": false,
+  "native_hdr_sampling_validated": false,
+  "gpu_encoder_tested": true,
+  "new_driver_zip": false,
+  "parent_source_commit": "156a63f8d",
+  "parent_driver_sha256": "be9474f98cf080e0bfdc4b9dc2e134dfbf9e9df5d18168c304b9960869a1de7a",
+  "parent_source_profile": "quasar/radv-integration/vendored-mesa-astc-opt-20261019/source.json",
+  "parent_source_profile_sha256": "1c58df5a4d0ea66b11ebf6c836926d0b6b16affedddd1f1b7de8c7920d344d25",
+  "source_lf_sha256": {
+    "mesa/src/compiler/glsl/bc_astc_pack.h": "154e63df0895da115c1b871469306cb0150ed11a8db7466bffa6c7785151715a",
+    "mesa/src/util/format/texcompress_bptc_tmp.h": "64180433c24c42842d9936a0042fd97e982f5da92e3eade2767a7b82513f4965",
+    "quasar/include/quasar_astc_hdr.h": "8f6cde3a9a6b71890a3f254ce230f1185b1ea5254a316240ae789e36bd058931",
+    "quasar/include/quasar_bc_decode.h": "311c1509d47235277941cd0247ec8c88fddf4509717c42194689eaebd3a195a0",
+    "quasar/include/quasar_bc_tables.h": "afade5cb29e0dd0eb61e90cefd1429d67e9f1275634ceeb8320693ad10591106",
+    "quasar/scripts/astc-hdr-exr.py": "101e7b4c942e007b17bcf9f42b452fb2008367c727b05daac94b7ed1396e9d1f",
+    "quasar/scripts/run-bc6-astc-hdr-device.py": "bc129eeb1d1f09c10eced4ecb6216e812fc1c0565425c2a46636cffb011b4a97",
+    "quasar/scripts/test-bc6-astc-hdr.py": "22df298e1200855df35c4ab991b3241f25d6a68ae5a7a3e57837d048eda67d9a",
+    "quasar/shaders/quasar_bc6_astc_hdr_test.comp": "132cd928270f0f7a323e00c7a80855a040563786608e26e7df04bd5d075e95dc",
+    "quasar/tests/graphics/scenes/fstri.vert": "e7c8d9d5235dde8687ab71c91489b24994858e60adf2b5b2a11eaf944c2c94b5",
+    "quasar/tests/graphics/scenes/tex.frag": "18eaa31ba68c847709a22b003c36b398a85f669d291de46dbc36852ce524d7d2",
+    "quasar/tools/bc6-astc-hdr-host.cpp": "1101cbd30a50682a268e2f115e7b9caee974950d2e0673e90de9397becfb3e8a",
+    "quasar/tools/vk-astc-hdr-probe.c": "b6a90e89a522e62d60ef59e619b59bdab229b23a587c323f31b068d3622031f6",
+    "quasar/tools/vk-astc-hdr-query.c": "d532fc54649e6ef25b91f28f9507213225f52589b8741d7c3a4e84d4ac68fb40",
+    "quasar/tools/vk-bc6-astc-hdr-compute.c": "d43506b356b4940fa051add1c611a38880bae60e0ebdc881a6aecf6687494923",
+    "quasar/tools/vk-image-memory-probe.c": "a6860bb660dbf1fdb883744499b17eaaa50f1ae9c479c657bf1d6688b185de15",
+    "quasar/tools/vk-scenes.c": "f9ffedaf7cb8ea96cbadc83114566c94e6b46de02de0fd5beb67163d422e48e4"
+  },
+  "host_result_sha256": "b77cc154a2794e7a72d7409ae25c670f3973fdfc6374f8049b3303586e48d69a",
+  "device_result_sha256": "4acb345eeb38a926d6b11aa17b802dba847fb9988515f8c2b4900305fdc4f2df",
+  "encoder_spirv_sha256": "52ae6006ad63b03a4889afcff5cc4631868b99648d876f3a9f0ea04ccc9738d4",
+  "encoder_spirv_bytes": 29392,
+  "oracle_sha256": "ded446f477755af96875c7f4f8e85216a73c06367fdba3fda2744f6bb15b87aa",
+  "specification": {
+    "url": "https://raw.githubusercontent.com/KhronosGroup/DataFormat/main/astc.txt",
+    "downloaded_raw_sha256": "a29b7686f41e989cdff296291e0f7fd6d678fce7f91723ab641d04d0615284b8"
+  },
+  "references": {
+    "arm_astcenc_version": "5.7.0",
+    "arm_astcenc_source_commit": "baff485b0ff36d2f95d28961605106502c653966"
+  },
+  "limits": [
+    "Simple direct CEM11 encoder; lossy quality is not sufficient evidence for general promotion.",
+    "Unsigned finite input first; negative/nonfinite patterns rejected, no signed driver integration.",
+    "Stock and Quasar return HDR=false and no sampled support for queried SFLOAT formats.",
+    "HDR payload in an LDR image is only a diagnostic, not a valid native HDR capability test.",
+    "No new runtime variable, production pipeline, driver library or ZIP was generated."
+  ]
+}
