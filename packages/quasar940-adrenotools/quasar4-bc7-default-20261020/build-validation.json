@@ -1,0 +1,190 @@
+{
+  "status": "PASS",
+  "scope": "Regenerated dependency build in the existing Android directory; not a fresh isolated build. The directory previous source manifest is stale and is not used as source proof.",
+  "source_profile_sha256": "a262f83241ef822811f9c66c9cda18144232c0f5e69f538781fa58d52a059e6d",
+  "source_inputs_verified": 13063,
+  "driver_sha256": "0af1643ad036460f8c69fed427482eb8109a8615b5ff4390d9a5fefc48fea478",
+  "driver_bytes": 18160856,
+  "exports": [
+    "HMI",
+    "vk_icdGetInstanceProcAddr",
+    "vk_icdGetPhysicalDeviceProcAddr",
+    "vk_icdNegotiateLoaderICDInterfaceVersion"
+  ],
+  "embedded_shaders_unchanged": 34,
+  "shaders": [
+    {
+      "header": "quasar_bc7_astc8_2d_spv.h",
+      "sha256": "9d996ed6c3db746cc5f978c102efc7df4e1e214dfb077cbc916b4569aaf1f230",
+      "bytes": 53144
+    },
+    {
+      "header": "quasar_bc7_astc8_3d_spv.h",
+      "sha256": "4e01f9bc6bc8f9ffcf12cdadcce6c30580ff7f9195caa95e3308f3d2cd088854",
+      "bytes": 53144
+    },
+    {
+      "header": "quasar_bptc_f16_2d_spv.h",
+      "sha256": "3d6f397e7df0ed25292ce5d5a6e2579f3d84befc2f12fc3335d8dc8570de81b3",
+      "bytes": 22424
+    },
+    {
+      "header": "quasar_bptc_f16_3d_spv.h",
+      "sha256": "42e20f4afdaae9f05874c72b605e24cd9a1204922cb0db9033ced7c229a4849b",
+      "bytes": 22424
+    },
+    {
+      "header": "quasar_bptc_rgb9e5_2d_spv.h",
+      "sha256": "2fceee4999745a6f81cccdcc0a2b8e8aae0411048ec230b59db6034af0556b7c",
+      "bytes": 23520
+    },
+    {
+      "header": "quasar_bptc_rgb9e5_3d_spv.h",
+      "sha256": "5550aec15ac7a5ba13e3d458bb3d2e5d6ec86febbd898cd8399c7fbf28b075a6",
+      "bytes": 23520
+    },
+    {
+      "header": "quasar_bptc_rgba8_2d_spv.h",
+      "sha256": "2ec3e5f93acc20c4b9e74e2f8f2e68b728b8fdb5b4ae40d0dc92b76256c2c5ab",
+      "bytes": 31672
+    },
+    {
+      "header": "quasar_bptc_rgba8_3d_spv.h",
+      "sha256": "89bf0e33980d830714b6f049ac2206b221bcc69b8e08b8461305bd834f72b3c8",
+      "bytes": 31672
+    },
+    {
+      "header": "quasar_carrier_astc5_2d_spv.h",
+      "sha256": "86a75c016aab14d29ccf38b306cd1259c4a895966d0a8481ece9e67ceaacc2e1",
+      "bytes": 87736
+    },
+    {
+      "header": "quasar_carrier_astc5_3d_spv.h",
+      "sha256": "55a973ded9ba3ec9fa2f898e03d8930d2e1fc3d4559184f51c794224927e4ca5",
+      "bytes": 87736
+    },
+    {
+      "header": "quasar_carrier_bc3_2d_spv.h",
+      "sha256": "79b6fa44bb99fc38d303e968ba1a48f7b086bd56e13b58017e13cd57ddc2fbd2",
+      "bytes": 58552
+    },
+    {
+      "header": "quasar_carrier_bc3_3d_spv.h",
+      "sha256": "dac7dfdc6b31fb0855a65821d6b40b492ab3ac6fe6ea340a8c95dc0bcfe2e602",
+      "bytes": 58552
+    },
+    {
+      "header": "quasar_carrier_bc3_buf_2d_spv.h",
+      "sha256": "b8e8400256765f34b870f8c7dee065199c6dd527fbbea569cedde89f67e9b885",
+      "bytes": 60096
+    },
+    {
+      "header": "quasar_carrier_bc3_buf_3d_spv.h",
+      "sha256": "e10bd5e1a7d2a4b3efbad8eff09e782e4741deaacea5a876e1e1d0644d83d8ee",
+      "bytes": 60096
+    },
+    {
+      "header": "quasar_carrier_bc4_2d_spv.h",
+      "sha256": "5c987fc040243dd0fb4e79947d8b7229d807b03e5dc1577cc73c4b3536b93bf2",
+      "bytes": 2788
+    },
+    {
+      "header": "quasar_carrier_bc4_3d_spv.h",
+      "sha256": "f7d7742a39323012a79790089b33462fab0064102b30658b4e42bf60f270ceb5",
+      "bytes": 2788
+    },
+    {
+      "header": "quasar_carrier_bc4_buf_2d_spv.h",
+      "sha256": "9cc046109a62207bc73dcabdbb5b6dec7dd5cf0a98817d27b2d28f69bffb8eea",
+      "bytes": 4396
+    },
+    {
+      "header": "quasar_carrier_bc4_buf_3d_spv.h",
+      "sha256": "45dae811c37d76a5841e855baaec9c729bad642fdbde26cece8ae472dc73e34a",
+      "bytes": 4396
+    },
+    {
+      "header": "quasar_carrier_r11_2d_spv.h",
+      "sha256": "a9ee038678b2fbd6ccf9a22cad2bad713345d8e874751049188d85bf53205959",
+      "bytes": 61280
+    },
+    {
+      "header": "quasar_carrier_r11_3d_spv.h",
+      "sha256": "61fa49a6413ddf474ea538d365e7b872ba16fbc980d1cea76141377181079688",
+      "bytes": 61280
+    },
+    {
+      "header": "quasar_carrier_r11_buf_2d_spv.h",
+      "sha256": "01e7fedac17d539d09b026460a579ac269c72ebf31d721ba973c5f7765539f1d",
+      "bytes": 62824
+    },
+    {
+      "header": "quasar_carrier_r11_buf_3d_spv.h",
+      "sha256": "f3d7292e6bc11972c540beb4c5e237dabbcfe12d79a6383a1ea2b60ba5ca6560",
+      "bytes": 62824
+    },
+    {
+      "header": "quasar_carrier_rg11_2d_spv.h",
+      "sha256": "fe21553153504d2977e3a4c604a308f577148850e940492a9a1ab679876bb604",
+      "bytes": 62140
+    },
+    {
+      "header": "quasar_carrier_rg11_3d_spv.h",
+      "sha256": "4373fbba437841079b5c1928854e1ac05569ea71cc8359b50a9325b5257ece45",
+      "bytes": 62140
+    },
+    {
+      "header": "quasar_carrier_rg11_buf_2d_spv.h",
+      "sha256": "604006578cd77fb57e135dc877958f295b94ff50e6d06526d29550bd1bb05287",
+      "bytes": 63684
+    },
+    {
+      "header": "quasar_carrier_rg11_buf_3d_spv.h",
+      "sha256": "549e4704042ffd778e478f07d319a2e0c7478d063f487fd378c0015a02535fc8",
+      "bytes": 63684
+    },
+    {
+      "header": "quasar_rgtc_r8_2d_spv.h",
+      "sha256": "ff4a9950661acf42c410710a23a875721b9e33a9a6705cb492a11f3b6a8a2789",
+      "bytes": 8656
+    },
+    {
+      "header": "quasar_rgtc_r8_3d_spv.h",
+      "sha256": "0882fafa74df82baec16dcc50dbade1f916442a89c89eca4008cd7aed2ae278b",
+      "bytes": 8656
+    },
+    {
+      "header": "quasar_rgtc_r8s_2d_spv.h",
+      "sha256": "e16c3a1939a5f5e22c3327b941ad698d23f841b68e4878167528c1abc3d9bcda",
+      "bytes": 8760
+    },
+    {
+      "header": "quasar_rgtc_r8s_3d_spv.h",
+      "sha256": "b8e84e7e4bbbdc783e8f6bb1ce092cef27bb745306f610ee64f6682d6842d6e1",
+      "bytes": 8760
+    },
+    {
+      "header": "quasar_rgtc_rg8_2d_spv.h",
+      "sha256": "3748381b4068096f0de14c5f2ccbfe1181f645ccb1073a721472fe61b03da491",
+      "bytes": 6360
+    },
+    {
+      "header": "quasar_rgtc_rg8_3d_spv.h",
+      "sha256": "d37e34ca60f29dd90b6caf3c8898032aa8470336a1017ed19c4d9ac389ff5264",
+      "bytes": 6360
+    },
+    {
+      "header": "quasar_rgtc_rg8s_2d_spv.h",
+      "sha256": "0c7f5f1c8fa13d4b6f0d78c2711402db08bf8dffbb058ab9a27709a387a27e62",
+      "bytes": 6420
+    },
+    {
+      "header": "quasar_rgtc_rg8s_3d_spv.h",
+      "sha256": "2eea3dae6d054b1e2b76fd9c8c8e48bb6afc5cceff5a7009051cee8179f7985f",
+      "bytes": 6420
+    }
+  ],
+  "cache_policy_tag": "quasar-bc7-default-bc3-astc8-priority-v1",
+  "game_stability_established": false,
+  "raw_game_logs_collected": false
+}

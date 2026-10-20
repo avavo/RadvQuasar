@@ -1,7 +1,8 @@
 # Quasar — módulo ativo
 
-O perfil entregue mais recente é [0.4.6 MM Memory r2](../packages/quasar940-adrenotools/quasar4-mm-memory-20261018/README.md),
-com base no R4 RE4 Auto e no [BC4–BC7 R4 concluído](../docs/investigations/bcn-r4-20261017.md).
+O candidato atual é [BC7 padrão BC3 / prioridade ASTC8](../docs/investigations/bc7-default-20261020.md),
+com a correção do pico de preparação BCn. O pacote histórico [0.4.6 MM Memory r2](../packages/quasar940-adrenotools/quasar4-mm-memory-20261018/README.md)
+foi baseado no R4 RE4 Auto e no [BC4–BC7 R4 concluído](../docs/investigations/bcn-r4-20261017.md).
 [Padrões e variáveis](../docs/bcn-configuration.md) e
 [revisão do r2](../docs/investigations/mm-memory-r2-review-20261019.md) registram
 os caminhos opcionais de memória e suas pendências.

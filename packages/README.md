@@ -4,6 +4,7 @@ Android arm64 custom-driver packages record their library hash, source identity,
 validation scope, and installation instructions. A ZIP in Download does not
 establish which library a launcher selected.
 
+- [BC7 default BC3 / ASTC8 override candidate, native probes tested](quasar940-adrenotools/quasar4-bc7-default-20261020/README.md)
 - [Loader packages and history](quasar940-adrenotools/README.md)
 - [Current status](../status/STATUS.md)
 - [Versions and legacy work](../status/VERSIONS.md)

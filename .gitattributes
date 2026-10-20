@@ -48,6 +48,11 @@ quasar/radv-integration/vendored-mesa-bcn-prepare-memory-20261020/** -text -whit
 packages/quasar940-adrenotools/quasar4-bcn-prepare-memory-20261020/** -text -whitespace
 reports/bcn-prepare-memory-20261020/** -text -whitespace
 reports/audits/extension-followup-20261020/** -text -whitespace
+quasar/radv-integration/vendored-mesa-bc7-default-20261020/** -text -whitespace
+packages/quasar940-adrenotools/quasar4-bc7-default-20261020/** -text -whitespace
+reports/bc7-default-20261020/** -text -whitespace
+reports/bc6h-astc-hdr-r3-20261020/** -text -whitespace
+reports/audits/quasar-current-20261020/** -text -whitespace
 
 # Binary artifacts that may appear locally (all git-ignored, listed for safety).
 *.so binary

@@ -33,8 +33,12 @@ quasar_bc_codec(VkFormat compressed)
 static inline VkFormat
 quasar_bc_storage(VkFormat compressed, unsigned mode)
 {
-   if (mode == 1 && compressed == VK_FORMAT_BC4_UNORM_BLOCK)
-      return VK_FORMAT_BC3_UNORM_BLOCK;
+   if (mode == 1) {
+      if (compressed == VK_FORMAT_BC4_UNORM_BLOCK || compressed == VK_FORMAT_BC7_UNORM_BLOCK)
+         return VK_FORMAT_BC3_UNORM_BLOCK;
+      if (compressed == VK_FORMAT_BC7_SRGB_BLOCK)
+         return VK_FORMAT_BC3_SRGB_BLOCK;
+   }
    if (mode == 2) {
       switch (compressed) {
       case VK_FORMAT_BC4_UNORM_BLOCK:

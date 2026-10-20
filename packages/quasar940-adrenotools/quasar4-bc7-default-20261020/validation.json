@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "driver_sha256": "0af1643ad036460f8c69fed427482eb8109a8615b5ff4390d9a5fefc48fea478",
+  "source_profile_sha256": "a262f83241ef822811f9c66c9cda18144232c0f5e69f538781fa58d52a059e6d",
+  "host_cases": 24576,
+  "sampled_textures": 432,
+  "sampled_values": 46080,
+  "hdr_prototype_compute_cases": 3585,
+  "game_stability_established": false,
+  "device_8gb_tested": false,
+  "raw_game_logs_collected": false,
+  "newly_enabled_extensions": [],
+  "native_astc_hdr_sampling_validated": false
+}

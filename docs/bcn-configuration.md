@@ -1,162 +1,108 @@
-# Configuração BC4–BC7 — Quasar 0.4.6 MM Memory r2
+# Configuração BC4–BC7 — candidato de 20/10/2026
 
-Conferido em 19/10/2026 no código e nos seletores presentes na biblioteca
-`14cb16130a4169d8f23d8e1b5a903abe4ce6b512ec83055fd494817ee3f21ed9`.
-O [pacote](../packages/quasar940-adrenotools/quasar4-mm-memory-20261018/README.md)
-identifica o ZIP entregue; a [revisão](investigations/mm-memory-r2-review-20261019.md)
-separa os resultados medidos dos limites ainda abertos.
+O [candidato atual](investigations/bc7-default-20261020.md) muda BC7 para BC3
+por padrão. O ZIP 0.4.6 MM Memory r2 mantém seus
+[padrões históricos](history/bcn-configuration-r2-20261019.md).
+Os valores desta página correspondem ao fonte e ao novo ZIP, não aos antigos.
 
-As variáveis são lidas pelo processo do jogo. Configure no atalho/container do
-Winlator e encerre e abra o jogo após mudar valores. Remover uma entrada do
-atalho pode deixar o valor herdado do container; confira os dois locais.
-Os exemplos abaixo não ativam logs.
+Configure as variáveis no atalho/container e encerre/reabra o jogo ao mudar.
+Uma variável removida do atalho pode continuar herdada do container.
+Os exemplos não habilitam logs. Sem overrides herdados, nenhuma variável extra
+é necessária para o padrão BC7 → BC3.
 
-O fonte posterior à r7 tem também [BC7→ASTC 8×8 opcional](investigations/bc7-astc8-option-20261019.md).
-Essa opção pertence ao candidato novo; não existe no ZIP r2 identificado acima.
+| Textura | Padrão atual |
+| --- | --- |
+| BC1–BC3 | Original; decodificação nativa |
+| BC4 UNORM | BC3, canal R no bloco alfa |
+| BC4 SNORM | R8 SNORM |
+| BC5 UNORM 2D/3D | ASTC 4×4, canais R/G de luminância/alfa |
+| BC5 UNORM 1D | RG8 UNORM |
+| BC5 SNORM | RG8 SNORM |
+| BC6H unsigned/signed | RGBA16F |
+| BC7 UNORM/sRGB | BC3 correspondente; planos compartilhados quando elegíveis |
+
+```ini
+QUASAR_BCN_COMPRESSED=1
+RADV_XCLIPSE_BC7_ALIAS=1
+QUASAR_BC7_ASTC_8X8=0
+QUASAR_BC5_ASTC=1
+QUASAR_BC5_ASTC_3D=1
+QUASAR_BC6H_RGB9E5=0
+```
+
+Esses são os padrões, não uma lista obrigatória para copiar.
+`RADV_XCLIPSE_BC5_ALIAS`, `RADV_XCLIPSE_BCSNORM_EXACT` e
+`RADV_XCLIPSE_BC7SRGB_RGBA8` continuam com padrão `0`.
+
+## BC7 ASTC8 opcional
 
 ```ini
 QUASAR_BC7_ASTC_8X8=1
 ```
 
-No [candidato de 20/10](investigations/bc7-memory-preference-20261020.md), o trio
-`QUASAR_BCN_COMPRESSED=2`, `RADV_XCLIPSE_BC7_ALIAS=1` e
-`QUASAR_BC7_ASTC_8X8=1` dá preferência ao BC3 elegível para alias. Para usar
-ASTC8 nesse candidato, deixe `RADV_XCLIPSE_BC7_ALIAS=0`. Essa regra restaura
-a preferência de memória da r2 nas imagens compatíveis; não altera os padrões
-globais nem comprova correção dos fechamentos dos jogos.
+É suficiente para selecionar ASTC8 suportado em BC7 2D/3D. Ele tem prioridade
+sobre o modo e desativa o alias BC3 mesmo se `RADV_XCLIPSE_BC7_ALIAS=1` estiver
+presente. Não muda BC4 para outro formato. Imagens 1D usam o fallback BC3
+sem alias enquanto essa opção está ligada; não usam ASTC nativo.
+ASTC8 conserva o original separado e tem perdas de qualidade.
 
-Nos ZIPs ASTC8/otimizado de 19/10, seu padrão é `0`. Quando ligada e com suporte ASTC nativo no 940, seleciona
-ASTC 8×8 para BC7 UNORM/sRGB 2D/3D, com precedência sobre o modo e os seletores
-BC7 abaixo. Os originais permanecem separados, sem alias BC3. O requisito
-medido para uma imagem 4096² cai de 80 para 20 MiB; há perdas de qualidade.
-Os padrões do pacote r2 continuam documentados a seguir.
+## Seletores
 
-## Padrões, sem variáveis extras
-
-O [encoder BC6H→ASTC HDR experimental](investigations/bc6h-astc-hdr-prototype-20261019.md)
-foi testado isoladamente no host e em compute. A amostragem HDR nativa e a
-qualidade geral continuam abertas; ele não altera os seletores desta página
-e não possui variável ativa no driver.
-
-| Textura da aplicação | Armazenamento usado |
+| Opção | Efeito |
 | --- | --- |
-| BC1–BC3 | Formato original, decodificação nativa |
-| BC4 UNORM | Carrier BC3, canal R armazenado no bloco alfa |
-| BC4 SNORM | R8 SNORM |
-| BC5 UNORM 2D e 3D | Carrier ASTC 4×4; R/G recuperados de luminância/alfa |
-| BC5 UNORM de outros tipos | RG8 UNORM |
-| BC5 SNORM | RG8 SNORM |
-| BC6H unsigned e signed | RGBA16F |
-| BC7 UNORM e sRGB | RGBA8 UNORM ou sRGB correspondente |
+| `QUASAR_BCN_COMPRESSED=0` | BC4→R8, BC5→RG8, BC6H→RGBA16F, BC7→RGBA8, antes dos overrides ASTC/RGB9E5 |
+| `QUASAR_BCN_COMPRESSED=1` | Padrão: BC4 UNORM e BC7→BC3; signed BC4/BC5 expandidos |
+| `QUASAR_BCN_COMPRESSED=2` | BC4 UNORM/BC7→BC3; BC4 SNORM→EAC R11 e BC5 UNORM/SNORM→EAC RG11, antes dos overrides |
+| `RADV_XCLIPSE_BC7_ALIAS=0` | BC3 separado do original; não muda a seleção BC3 para RGBA8 |
+| `QUASAR_BC5_ASTC=0` | BC5 UNORM usa RG8 nos modos 0/1 ou EAC RG11 no modo 2 |
+| `QUASAR_BC5_ASTC_3D=0` | Desliga ASTC apenas para volumes BC5 |
+| `QUASAR_BC6H_RGB9E5=1` | BC6H unsigned→RGB9E5, com perda de precisão; signed permanece RGBA16F |
+| `RADV_XCLIPSE_BCSNORM_EXACT=1` | No modo 2, BC4/BC5 SNORM voltam para R8/RG8 SNORM |
+| `RADV_XCLIPSE_BC7SRGB_RGBA8=1` | No modo 2 e sem ASTC8, BC7 sRGB usa RGBA8 sRGB |
+| `RADV_XCLIPSE_BC5_ALIAS=1` | Compartilha os carriers EAC quando formato/layout permitem; não compartilha ASTC |
 
-Os quatro valores discutidos com o usuário já são padrão:
-
-```ini
-QUASAR_BC5_ASTC=1
-QUASAR_BCN_COMPRESSED=1
-QUASAR_BC6H_RGB9E5=0
-RADV_XCLIPSE_BC7_ALIAS=0
-```
-
-Também são padrão `QUASAR_BC5_ASTC_3D=1`, `RADV_XCLIPSE_BC5_ALIAS=0`,
-`RADV_XCLIPSE_BCSNORM_EXACT=0` e `RADV_XCLIPSE_BC7SRGB_RGBA8=0`.
-Entradas explícitas só são necessárias para substituir um valor herdado ou
-selecionar outra opção. BC7→ASTC está desabilitado neste pacote.
-
-## Seletores e dependências
-
-| Variável | Comportamento |
-| --- | --- |
-| `QUASAR_BCN_COMPRESSED=0` | BC4→R8; BC5→RG8 antes da seleção ASTC; BC6H→RGBA16F; BC7→RGBA8 |
-| `QUASAR_BCN_COMPRESSED=1` | Padrão: BC4 UNORM→BC3; demais formatos como no modo 0 antes das opções ASTC/RGB9E5 |
-| `QUASAR_BCN_COMPRESSED=2` | BC4 UNORM e BC7→BC3; BC4 SNORM→EAC R11; BC5 UNORM/SNORM→EAC RG11 antes das opções ASTC/exatas |
-| `QUASAR_BC5_ASTC=1` | BC5 UNORM 2D/3D→ASTC nos modos 0, 1 e 2; tem precedência sobre RG8/EAC |
-| `QUASAR_BC5_ASTC=0` | BC5 UNORM→RG8 nos modos 0/1, ou EAC RG11 no modo 2 |
-| `QUASAR_BC5_ASTC_3D=0` | Desliga ASTC só para volumes BC5; volta a RG8 nos modos 0/1 ou EAC no modo 2 |
-| `QUASAR_BC6H_RGB9E5=1` | BC6H unsigned→RGB9E5, com perda de precisão; BC6H signed permanece RGBA16F |
-| `QUASAR_BC6H_RGB9E5=0` | Mantém RGBA16F para os dois BC6H |
-| `RADV_XCLIPSE_BC7_ALIAS=1` | Com modo 2 e layout compatível, BC7 e o carrier BC3 compartilham a mesma área |
-| `RADV_XCLIPSE_BC5_ALIAS=1` | Compartilha BC4 SNORM/BC5 com seus carriers EAC quando formato e layout permitem; não compartilha BC5→ASTC |
-| `RADV_XCLIPSE_BCSNORM_EXACT=1` | No modo 2, mantém BC4 SNORM→R8 e BC5 SNORM→RG8, evitando EAC signed |
-| `RADV_XCLIPSE_BC7SRGB_RGBA8=1` | No modo 2, mantém apenas BC7 sRGB→RGBA8 sRGB; BC7 UNORM continua BC3 |
-
-`RADV_XCLIPSE_BC7_ALIAS=1` sozinho não muda BC7→RGBA8 para BC3. A dependência
-é `QUASAR_BCN_COMPRESSED=2`. O alias fica inativo nos formatos mantidos em
-RGBA8 pela opção sRGB. As flags de alias só compartilham planos com layouts
-compatíveis; ativar uma flag não garante que toda imagem seja elegível.
-
-## Combinações prontas
-
-Para ativar RGB9E5 e BC7→BC3 com armazenamento compartilhado, o trio é:
-
-```ini
-QUASAR_BC6H_RGB9E5=1
-QUASAR_BCN_COMPRESSED=2
-RADV_XCLIPSE_BC7_ALIAS=1
-```
-
-BC5 UNORM continua ASTC pelo padrão. O modo 2 também seleciona EAC para
-BC4/BC5 SNORM; acrescente `RADV_XCLIPSE_BCSNORM_EXACT=1` se quiser manter
-essas variantes exatas. Acrescente `RADV_XCLIPSE_BC7SRGB_RGBA8=1` para manter
-BC7 sRGB expandido. Essas exceções diminuem a economia de memória.
-
-Para usar BC7→BC3 em uma área separada, com BC6H em RGBA16F:
-
-```ini
-QUASAR_BCN_COMPRESSED=2
-RADV_XCLIPSE_BC7_ALIAS=0
-QUASAR_BC6H_RGB9E5=0
-```
-
-Para expandir todos os BC4–BC7, desativando os carriers com perdas:
+Para BC7 expandido, use modo 0 e ASTC8 desligado. Para desativar todos os
+carriers BC4–BC7, incluindo BC5 ASTC e RGB9E5:
 
 ```ini
 QUASAR_BCN_COMPRESSED=0
+QUASAR_BC7_ASTC_8X8=0
 QUASAR_BC5_ASTC=0
 QUASAR_BC6H_RGB9E5=0
 ```
 
-Nesse último caso BC4 usa R8, BC5 RG8, BC6H RGBA16F e BC7 RGBA8. Não há
-seletor geral de BC7 UNORM→RGBA8 dentro do modo 2; use modo 0 ou 1.
+Não existe variável BC6H → ASTC HDR ativa. O
+[protótipo HDR r3](investigations/bc6h-astc-hdr-r3-20261020.md) continua fora
+do caminho de amostragem do jogo. RGB9E5 não ativa HDR10 de tela nem recupera
+precisão perdida.
 
-## Memória, qualidade e limites
+## Memória e limites
 
-[Tamanhos medidos](../reports/spiderman-mm-20261018/image-size-mm-memory.txt)
-para BC7 4096² com 13 mipmaps:
+Requisitos medidos de uma imagem BC7 4096², iguais para UNORM/sRGB:
 
-| Caminho | Memória solicitada pela imagem |
-| --- | ---: |
-| Original + RGBA8 | 106,75 MiB |
-| Original + BC3 separado | 42,75 MiB |
-| BC3 compartilhando o armazenamento | 21,375 MiB |
+| Caminho | 1 nível | 13 níveis |
+| --- | ---: | ---: |
+| BC3 com alias elegível, padrão | 16 MiB | 21,375 MiB |
+| Original + BC3 separado | 32 MiB | 42,75 MiB |
+| Original + ASTC8 | 20 MiB | 26,75 MiB |
+| Original + RGBA8 | 80 MiB | 106,75 MiB |
 
-São requisitos de memória de uma imagem, não uma medição de RSS ou da economia
-total de um jogo. Sem alias, a representação original continua retida; com
-alias, o carrier substitui seus blocos. A conversão acontece no upload/cópia,
-não a cada apresentação da tela.
+ASTC8 tem representação convertida menor, mas retém o original: pode usar mais
+memória total que BC3 compartilhado. Alias depende de layouts compatíveis;
+nem toda imagem é elegível. Com alias, uma leitura dos blocos crus pode devolver
+BC3 para uma imagem declarada BC7. O caminho continua experimental e com perdas.
 
-BC4→BC3 e BC5→ASTC têm perdas medidas no [R4](investigations/bcn-r4-20261017.md).
-BC7→BC3 e RGB9E5 também perdem qualidade. Nos padrões aleatórios do controle
-BC7 `blockcopy`, o erro médio RGB foi próximo de 19/255 e o máximo chegou a
-215/255. O controle RGB9E5 float registrou erro absoluto máximo de 96 nas
-amostras HDR; o avaliador atual não impõe um limite de qualidade nesse caminho.
-Esses números não caracterizam todas as texturas de jogos.
+A conversão ocorre no upload/cópia, não em cada apresentação da tela.
+Esses tamanhos não são RSS, RAM total de jogo ou picos de compilação. A
+[correção de preparação](investigations/bcn-prepare-memory-20261020.md) reduz
+compilação interna duplicada, mas pode alongar a primeira preparação de vários
+formatos diferentes. Não comprova correção dos fechamentos relatados.
 
-O alias ainda altera o conteúdo dos blocos crus lidos pela CPU ou por buffer:
-uma imagem declarada BC7 devolve blocos BC3. O r2 cobre a ida e volta por imagem
-na mesma gravação e janela de comandos, com limites adicionais descritos na
-[revisão](investigations/mm-memory-r2-review-20261019.md). Permanece experimental.
+`RADV_XCLIPSE_MEMORY_RESERVE_MB=2048` é uma opção separada de orçamento, com
+teto de 2048 MiB. Ela não reserva RAM física nem impede encerramento pelo Android.
 
-`RADV_XCLIPSE_MEMORY_RESERVE_MB=2048` é uma opção separada de orçamento de
-memória, com teto de 2048 MiB; não seleciona compressão, não reserva fisicamente
-2 GiB nem elimina o risco de o Android encerrar o jogo por pressão de memória.
-RGB9E5 é armazenamento HDR e não habilita HDR10 na tela nem recupera precisão
-perdida. O RGB9E5 opcional não substitui BC6H signed.
-
-## Fontes da configuração
-
-- [Modo 0/1/2 e formatos expandidos](../quasar/include/quasar_bc_format.h).
-- [Precedência ASTC, RGB9E5 e exceções signed/sRGB](../mesa/src/amd/vulkan/radv_formats.c).
-- [Padrões, flags de alias e orçamento](../mesa/src/amd/vulkan/radv_physical_device.c).
-- [Pares de alias, layouts e composição de swizzle](../quasar/include/quasar_bc_layout.h).
-- [Resultados e limites de validação do r2](investigations/mm-memory-r2-review-20261019.md).
+Fonte: [seleção](../quasar/include/quasar_bc_format.h),
+[prioridades](../mesa/src/amd/vulkan/radv_formats.c),
+[padrões](../mesa/src/amd/vulkan/radv_physical_device.c),
+[alias/layout](../quasar/include/quasar_bc_layout.h) e
+[evidência atual](../reports/bc7-default-20261020/README.md).

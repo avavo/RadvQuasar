@@ -467,12 +467,9 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
       static const char astc8_abi[] = "quasar-bc7-astc8-v1";
       _mesa_blake3_update(&ctx, astc8_abi, sizeof(astc8_abi));
    }
-   if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
-       quasar_cached_integer("QUASAR_BC7_ASTC_8X8", "debug.quasar_bc7_astc_8x8", 10, 0) != 0 &&
-       quasar_cached_integer("QUASAR_BCN_COMPRESSED", "debug.quasar_bcn_compressed", 10, 1) == 2 &&
-       quasar_cached_integer("RADV_XCLIPSE_BC7_ALIAS", "debug.radv_xclipse_bc7_alias", 10, 0) != 0) {
-      static const char alias_preference_abi[] = "quasar-bc7-alias-preference-v1";
-      _mesa_blake3_update(&ctx, alias_preference_abi, sizeof(alias_preference_abi));
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
+      static const char bc7_policy_abi[] = "quasar-bc7-default-bc3-astc8-priority-v1";
+      _mesa_blake3_update(&ctx, bc7_policy_abi, sizeof(bc7_policy_abi));
    }
 
 #if AMD_LLVM_AVAILABLE
@@ -3274,8 +3271,8 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
    if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
       pdev->xclipse_bc5_alias = pdev->emulate_bc &&
          quasar_cached_integer("RADV_XCLIPSE_BC5_ALIAS", "debug.radv_xclipse_bc5_alias", 10, 0);
-      pdev->xclipse_bc7_alias = pdev->emulate_bc &&
-         quasar_cached_integer("RADV_XCLIPSE_BC7_ALIAS", "debug.radv_xclipse_bc7_alias", 10, 0);
+      pdev->xclipse_bc7_alias = pdev->emulate_bc && !pdev->xclipse_bc7_astc8 &&
+         quasar_cached_integer("RADV_XCLIPSE_BC7_ALIAS", "debug.radv_xclipse_bc7_alias", 10, 1);
    }
    /* Native BC4 probes failed; retain the validated upload decoder. */
    pdev->xclipse_native_bc4 = false;

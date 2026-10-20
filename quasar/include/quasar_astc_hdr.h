@@ -74,12 +74,18 @@ bool quasar_astc_hdr4x4_base(QHDR_INPUT, uint width, uint height, QHDR_OUTPUT)
    }
    block.word[0] = 0x53u | (11u << 13u);
    for (uint i = 0u; i < 6u; i++) astc_write(block,17u+8u*i,ep[i],8u);
+   uint palette[24];
+   for (uint q = 0u; q < 8u; q++) {
+      uint w = q*9u+(q >= 4u ? 1u : 0u);
+      for (uint c = 0u; c < 3u; c++)
+         palette[3u*q+c] = (decoded[2u*c]*(64u-w)+decoded[2u*c+1u]*w+32u) >> 6u;
+   }
    for (uint i = 0u; i < 16u; i++) {
       uint best = 0xffffffffu, rank = 0u;
       for (uint q = 0u; q < 8u; q++) {
-         uint w = q*9u+(q >= 4u ? 1u : 0u), error = 0u;
+         uint error = 0u;
          for (uint c = 0u; c < 3u; c++) {
-            uint v = (decoded[2u*c]*(64u-w)+decoded[2u*c+1u]*w+32u) >> 6u;
+            uint v = palette[3u*q+c];
             int d = int(v)-int(values[3u*i+c]); error += uint(d*d);
          }
          if (error < best) { best = error; rank = q; }
@@ -147,16 +153,21 @@ AstcBlock quasar_astc_hdr_candidate(QHDR_VALUES, QHDR_ENDPOINTS, bool dual, uint
    } else {
       astc_write_endpoints(block, ep, 6u, false);
    }
+   uint palette[48];
+   for (uint q = 0u; q < (dual ? 4u : 16u); q++) {
+      uint w = dual ? (q == 0u ? 0u : q == 1u ? 21u : q == 2u ? 43u : 64u) :
+               q < 4u ? q*4u : q < 8u ? q*4u+1u : q < 12u ? q*4u+3u : q*4u+4u;
+      for (uint c = 0u; c < 3u; c++)
+         palette[3u*q+c] = (decoded[2u*c]*(64u-w)+decoded[2u*c+1u]*w+32u) >> 6u;
+   }
    score = 0u;
    for (uint i = 0u; i < 16u; i++) for (uint plane = 0u; plane < (dual ? 2u : 1u); plane++) {
       uint minimum = 0xffffffffu, rank = 0u;
       for (uint q = 0u; q < (dual ? 4u : 16u); q++) {
-         uint w = dual ? (q == 0u ? 0u : q == 1u ? 21u : q == 2u ? 43u : 64u) :
-                  q < 4u ? q*4u : q < 8u ? q*4u+1u : q < 12u ? q*4u+3u : q*4u+4u;
          uint error = 0u;
          for (uint c = 0u; c < 3u; c++) {
             if (dual && ((c == component) != (plane == 1u))) continue;
-            uint v = (decoded[2u*c]*(64u-w)+decoded[2u*c+1u]*w+32u) >> 6u;
+            uint v = palette[3u*q+c];
             int delta = int(v)-int(values[3u*i+c]); error += uint(delta*delta);
          }
          if (error < minimum) { minimum = error; rank = q; }

@@ -24,13 +24,15 @@ library hash that was tested.
 
 ## Source and development
 
-The [20 October BC7 memory candidate](docs/investigations/bc7-memory-preference-20261020.md)
-resolves an explicit mode-2/alias/ASTC8 option conflict in favor of BC3 alias,
-restoring the r2 image allocation size on compatible layouts. Seventeen paired
-image cases and bounded upload controls pass; reported game exits remain
-unresolved. [Extension contracts](docs/investigations/extension-contract-review-20261020.md)
-and the improved [BC6H ASTC HDR prototype](docs/investigations/bc6h-astc-hdr-r2-20261020.md)
-remain limited by failed interlock and native HDR sampling tests.
+The [20 October BC7-default candidate](docs/investigations/bc7-default-20261020.md)
+uses BC3/shared storage by default. Explicit ASTC8 takes priority and disables
+BC3 alias. It includes the cold BCn compilation memory fix; 432 sampled textures
+pass guarded native controls. Reported game exits and 8 GB sessions remain
+unresolved. Interlock/pageable are not newly enabled; the marker extension
+already present passes functional checks. The [BC6H HDR r3 prototype](docs/investigations/bc6h-astc-hdr-r3-20261020.md)
+reduces synthetic CPU time by 27.6% with identical output, while native HDR
+sampling remains unvalidated. [Current provenance audit](reports/audits/quasar-current-20261020/README.md)
+retains ten windows and 42 short lines; no zero-Jim ancestry claim is made.
 
 The active Mesa tree lives in [`mesa/`](mesa/); a new build does not require a
 separate checkout or replaying the historical patch series. Quasar-specific
@@ -40,9 +42,10 @@ the upstream base and build inputs.
 BC1–BC3 use the hardware texture decoder. The experimental 0.4.6 MM
 Memory r2 profile uses a BC3 carrier for BC4 UNORM and ASTC fast8 for BC5 UNORM
 2D/3D, with measured losses and exact decoded alternatives. BC6H defaults to
-RGBA16F and BC7 to RGBA8. BC7→BC3/shared storage and BC6H RGB9E5 are opt-in.
+RGBA16F. The new candidate changes BC7 to BC3/shared storage by default;
+the historical r2 package retains RGBA8. BC6H RGB9E5 remains opt-in.
 See [BCn defaults and variables](docs/bcn-configuration.md), the
-[latest package](packages/quasar940-adrenotools/quasar4-mm-memory-20261018/README.md),
+[r2 package](packages/quasar940-adrenotools/quasar4-mm-memory-20261018/README.md),
 and the [r2 review and open limits](docs/investigations/mm-memory-r2-review-20261019.md).
 The restricted Quasar compiler backend remains optional; general workloads use ACO.
 
