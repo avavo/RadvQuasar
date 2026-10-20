@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "destination": "PC Downloads",
+  "phone_transfer_attempted": false,
+  "zip": "Quasar-ASTC-Otimizado-Experimental-20261019.zip",
+  "zip_sha256": "8912b166703f85c365890f00578e199c50028a9d198b078e4d3dd5e81d516d96",
+  "zip_bytes": 5177735,
+  "txt": "Quasar-ASTC-Otimizado-LEIA-ME.txt",
+  "txt_sha256": "8302e9db26f5e43d41159284d491a76bace0b20e207ba18855f3a86e46d73677",
+  "driver_sha256": "be9474f98cf080e0bfdc4b9dc2e134dfbf9e9df5d18168c304b9960869a1de7a",
+  "gpu_tested": false,
+  "adb_used": false
+}

@@ -129,3 +129,10 @@ python quasar/scripts/mesa-source.py --profile quasar/radv-integration/vendored-
 
 `--cpu` fixa afinidade no Windows; pode ser omitido para execução sem afinidade.
 Os relatórios registram hashes dos fontes, ferramentas, executável e bitstreams.
+
+## Entrega posterior solicitada
+
+O [ZIP ASTC Otimizado Experimental](../../packages/quasar940-adrenotools/quasar4-astc-opt-20261019/README.md)
+foi colocado em Downloads do computador após a rodada de análise acima,
+usando a mesma biblioteca `be9474f9…`. Inclui TXT, licenças, perfil e evidência
+host. Essa entrega não acrescenta validação no aparelho e não usa ADB.

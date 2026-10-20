@@ -11,6 +11,8 @@ A [otimização ASTC atual](investigations/astc-optimization-20261019.md) evita
 trabalho repetido no BC5 e reaproveita cálculos do BC7. Passam 1.310.720 blocos
 BC5 e 65.792 BC7 com saída idêntica. Tempos no host, decoder Arm e SPIR-V
 estão documentados; esta rodada foi feita sem ADB e não mede desempenho na GPU.
+O [ZIP experimental e TXT](../packages/quasar940-adrenotools/quasar4-astc-opt-20261019/README.md)
+foram entregues posteriormente em Downloads do computador, com a mesma biblioteca.
 
 O fonte também inclui a [continuação r9](investigations/port-contract-r9-20261019.md):
 remapeamento PM4 reescrito, onze decisões de geometria no contrato Quasar,

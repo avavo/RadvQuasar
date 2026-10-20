@@ -8,6 +8,7 @@ establish which library a launcher selected.
 - [Current status](../status/STATUS.md)
 - [Versions and legacy work](../status/VERSIONS.md)
 - [Build and validation](../quasar/BUILDING.md)
+- [ASTC optimized experimental candidate, host/build tested](quasar940-adrenotools/quasar4-astc-opt-20261019/README.md)
 - [BC7 ASTC 8×8 experimental, default off](quasar940-adrenotools/quasar4-bc7-astc8-20261019/README.md)
 
 Metadata and reviewed public evidence are versioned. Binaries, ZIPs,

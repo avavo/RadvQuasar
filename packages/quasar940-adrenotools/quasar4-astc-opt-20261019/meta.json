@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar-ASTC-Otimizado-Experimental-20261019",
+  "description": "Experimental Xclipse 940 candidate, validated on the host and in a fresh Android build only. No device/GPU/ADB tests on this exact library. BC5 UNORM ASTC 4x4 uses indexed palettes; QUASAR_BC7_ASTC_8X8=1 enables the optional lossy BC7 ASTC 8x8 path, off by default. Existing output matches the recorded host corpus; CPU timing improvements do not prove GPU/FPS gains. BC6H ASTC HDR is not included. \n\nPVRTC1 decoder/reference attribution:\nThe MIT License (MIT)\nCopyright (c) Imagination Technologies Ltd.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n\n\n",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-ASTC-Otimizado-Experimental-20261019",
+  "vendor": "AMD",
+  "driverVersion": "26.3.0-devel; Quasar r9 + ASTC optimization f4d078100",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

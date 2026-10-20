@@ -1,6 +1,9 @@
 # Current status
 
-Updated 2026-10-19. Latest experimental delivery:
+Updated 2026-10-19. Latest experimental PC delivery:
+[ASTC optimized candidate](../packages/quasar940-adrenotools/quasar4-astc-opt-20261019/README.md),
+source `f4d078100`, host/build tested only; no ADB or device tests, as requested.
+ZIP/TXT hashes are verified in PC Downloads. The preceding experimental delivery:
 [BC7 ASTC8 option](../packages/quasar940-adrenotools/quasar4-bc7-astc8-20261019/README.md),
 default off, with ZIP/TXT verified in PC and phone Download.
 Latest regular package:

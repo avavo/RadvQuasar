@@ -38,6 +38,7 @@ reports/bc7-astc8-20261019/** -text -whitespace
 reports/astc-optimization-20261019/** -text -whitespace
 packages/quasar940-adrenotools/quasar4-bc7-astc8-20261019/Quasar-BC7-ASTC8-LEIA-ME.txt -text whitespace=cr-at-eol
 packages/quasar940-adrenotools/quasar4-bc7-astc8-20261019/THIRD_PARTY_NOTICES.txt -text -whitespace
+packages/quasar940-adrenotools/quasar4-astc-opt-20261019/** -text -whitespace
 
 # Binary artifacts that may appear locally (all git-ignored, listed for safety).
 *.so binary

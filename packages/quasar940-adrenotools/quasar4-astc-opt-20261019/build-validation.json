@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "fresh_build": true,
+  "steps": 877,
+  "jobs": 4,
+  "target": "aarch64-linux-android34",
+  "source_profile": "quasar/radv-integration/vendored-mesa-astc-opt-20261019/source.json",
+  "source_profile_sha256": "1c58df5a4d0ea66b11ebf6c836926d0b6b16affedddd1f1b7de8c7920d344d25",
+  "pinned_inputs": 13041,
+  "unstripped": {
+    "path": "quasar/build-astc-opt-20261019/driver/src/amd/vulkan/libvulkan_radeon.so",
+    "bytes": 112234288,
+    "sha256": "066802ec4e75e12846efca9cce1d2897d9e71d135e7b97c28a92741752187da3"
+  },
+  "stripped": {
+    "path": "quasar/build-astc-opt-20261019/vulkan.quasar.so",
+    "bytes": 18160904,
+    "sha256": "be9474f98cf080e0bfdc4b9dc2e134dfbf9e9df5d18168c304b9960869a1de7a"
+  },
+  "parent_library": {
+    "path": "quasar/build-port-contract-r9-20261019/vulkan.quasar.so",
+    "bytes": 18246520,
+    "sha256": "87bde1d083340ccba60cf6bb7f3a4efe855e43bc7e605d0e9017677637721e62"
+  },
+  "same_exports": [
+    "HMI",
+    "vk_icdGetInstanceProcAddr",
+    "vk_icdGetPhysicalDeviceProcAddr",
+    "vk_icdNegotiateLoaderICDInterfaceVersion"
+  ],
+  "gpu_tested": false,
+  "adb_used": false,
+  "device_test_reason": "User explicitly requested no ADB. No device discovery, connection or execution attempted.",
+  "new_zip_delivered": false,
+  "local_raw_build_console_sha256": "4945552d244f0ad9a7dab5e6054024cc7d42b2c58294b6c4584d775cbb0240a7",
+  "public_build_log_sha256": "0cba773b2f52b27f8e136163c39f8b123c9070077d1c55c010c354595d63d364"
+}

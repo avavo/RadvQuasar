@@ -1,0 +1,73 @@
+{
+  "status": "PASS",
+  "scope": "Independent bitstream decode and exact solid colours; lossy quality characterized separately.",
+  "encoder_experimental": true,
+  "gpu_tested": false,
+  "games_tested": false,
+  "block_footprint": [
+    8,
+    8
+  ],
+  "groups": {
+    "solid": {
+      "blocks": 256,
+      "max_error_255": 0,
+      "mean_error_255": 0.0,
+      "nonzero_error_components": 0
+    },
+    "gradient": {
+      "blocks": 128,
+      "max_error_255": 4,
+      "mean_error_255": 0.892822265625,
+      "nonzero_error_components": 19664
+    },
+    "random": {
+      "blocks": 128,
+      "max_error_255": 222,
+      "mean_error_255": 54.74493408203125,
+      "nonzero_error_components": 28536
+    }
+  },
+  "compiler_command": [
+    "<home>\\tools\\zigx\\zig-x86_64-windows-0.15.2\\zig.exe",
+    "c++",
+    "-std=c++17",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-DHAVE___BUILTIN_FFS",
+    "-DHAVE___BUILTIN_FFSLL",
+    "-DHAVE___BUILTIN_CLZ",
+    "-DHAVE___BUILTIN_CLZLL",
+    "-DHAVE___BUILTIN_CTZ",
+    "-DHAVE___BUILTIN_UNREACHABLE",
+    "-DHAVE_STRUCT_TIMESPEC",
+    "-I<workspace>\\quasar\\include",
+    "-I<workspace>\\mesa\\src\\compiler\\glsl",
+    "-I<workspace>\\mesa\\include",
+    "-I<workspace>\\mesa\\src",
+    "<workspace>\\quasar\\tools\\bc7-astc8-host.cpp",
+    "-o",
+    "<workspace>\\quasar\\build-astc-opt-20261019\\oracle-control\\bc7-astc8-host.exe"
+  ],
+  "oracle_sha256": "ded446f477755af96875c7f4f8e85216a73c06367fdba3fda2744f6bb15b87aa",
+  "source_sha256": {
+    "quasar/include/quasar_astc_bc7_8x8.h": "08dd00c723037b42082b1764e64dfe83e5b6ee29a9c9dbf9a0b1b68a5f362b5a",
+    "quasar/tools/bc7-astc8-host.cpp": "02fe236bf52fa9a1dcdb64a7e6f7bf8ad747fb1717885023b0782d3e40d7ebfe",
+    "quasar/shaders/quasar_bc7_astc8.comp": "a0c015f9d1795697557450a9aa0cec9a96dab15a0568a25e11bb30e0a76a0437",
+    "mesa/src/compiler/glsl/bc_astc_pack.h": "154e63df0895da115c1b871469306cb0150ed11a8db7466bffa6c7785151715a",
+    "mesa/src/util/format/texcompress_bptc_tmp.h": "64180433c24c42842d9936a0042fd97e982f5da92e3eade2767a7b82513f4965",
+    "quasar/scripts/test-astc-pack.py": "7ba6b1fbb59e0ebb1061858300ab4fd4ea4ba5a184ad52920593e06eba7cc17a",
+    "quasar/scripts/test-bc7-astc8-host.py": "3fbc48ef3cb879f58d656c908d78719f94220cbfd267fe84a633f0172d612eba"
+  },
+  "output_sha256": {
+    "bc7-astc8-host.exe": "a170f4f78cc15d03212cd68e5f1c32dbb6941431b609db140afd1393b8e58c67",
+    "bc7-astc8-host.pdb": "218f0f5a32c9fccdc78fc3484f704c9d767234eba69fed3c9778474d5ab4ce34",
+    "corpus.astc": "12a7ba32b5dcb80c193727251873a3f1196acf3812539f64b6d6c953421671d3",
+    "corpus.decoded.rgba": "2d28eebf564d24ca95eebc8206b19d7cf6f0c89f937f68ba65d53c2506360b48",
+    "corpus.rgba": "87ca4c82e14f930cb70589b0abda006b277c70d8c9850d32f9efd902311ca9fd",
+    "corpus.tga": "992ffac5b551d7679b872f893f5e905cbbf3bd580f2d584a53eed7768fabe91e"
+  },
+  "public_derivative_of_raw_sha256": "2fae2f37cba8e6bfacce8f398d86548101de398c2d697d81c6e122f829e48611"
+}

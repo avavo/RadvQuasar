@@ -1,0 +1,20 @@
+{
+  "packaging_status": "PASS",
+  "experimental": true,
+  "validation_scope": "host-and-build-only",
+  "driver_source_commit": "f4d0781008159bd62fc8cdfbd29f9f11c724fba6",
+  "driver_sha256": "be9474f98cf080e0bfdc4b9dc2e134dfbf9e9df5d18168c304b9960869a1de7a",
+  "gpu_tested": false,
+  "games_tested": false,
+  "adb_used": false,
+  "fps_gain_measured": false,
+  "bc5_astc_default": true,
+  "bc7_astc8_default": false,
+  "bc7_astc8_variable": "QUASAR_BC7_ASTC_8X8",
+  "bc6h_astc_implemented": false,
+  "quality_losses_retained": true,
+  "source_profile_sha256": "1c58df5a4d0ea66b11ebf6c836926d0b6b16affedddd1f1b7de8c7920d344d25",
+  "host_validation_sha256": "36e05f6b092817153173bd4b2a1f5c95e3b4bf66c4de3aeaafea7e46e48b16ec",
+  "build_validation_sha256": "fe5575eb6c557f1568e4638cda52fa429c3106e27dbde8ce7a7f9b9bb3c40503",
+  "packager_lf_sha256": "1df8287322b853fad90cd9b46a8dc87cffb8b591ba0130d26f94574670409fd2"
+}
