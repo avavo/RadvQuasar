@@ -1,5 +1,6 @@
 #include "quasar_bc_layout.h"
 #include "quasar_device_contract.h"
+#include "quasar_gpu_policy.h"
 /*
  * Copyright © 2016 Red Hat.
  * Copyright © 2016 Bas Nieuwenhuizen
@@ -345,7 +346,7 @@ radv_use_dcc_for_image_early(struct radv_device *device, struct radv_image *imag
    /* DCC MSAA can't work on GFX10.3 and earlier without FMASK. P7.0: test use_fmask, not only the
     * debug flag, so a GFX10_3 chip without FMASK (Xclipse 940) keeps DCC off its MSAA images too;
     * with DCC, 4x MSAA read back wrong on the S721B. */
-   if (image->vk.samples > 1 && pdev->info.gfx_level < GFX11 && !pdev->use_fmask)
+   if (!quasar_gpu_dcc_msaa_supported(image->vk.samples, pdev->info.gfx_level, GFX11, pdev->use_fmask))
       return false;
 
    return radv_are_formats_dcc_compatible(pdev, pCreateInfo->pNext, format, image->vk.create_flags, sign_reinterpret);

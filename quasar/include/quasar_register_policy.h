@@ -4,6 +4,20 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+struct quasar_register_window { uint32_t opcode, base; };
+static inline uint32_t
+quasar_register_preamble_offset(uint32_t bytes, uint32_t opcode, bool enabled,
+                                const struct quasar_register_window *windows, unsigned count,
+                                uint32_t (*translate)(uint32_t, uint32_t))
+{
+   if (enabled) {
+      for (unsigned i = 0; i < count; ++i)
+         if (windows[i].opcode == opcode)
+            return 4 * translate(windows[i].base, bytes / 4);
+   }
+   return bytes;
+}
+
 enum quasar_color_register_layout {
    QUASAR_COLOR_REG_LEGACY, QUASAR_COLOR_REG_COMPACT,
    QUASAR_COLOR_REG_EXTENDED, QUASAR_COLOR_REG_PACKED64,

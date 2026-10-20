@@ -8,6 +8,7 @@
 #include "ac_cmdbuf.h"
 #include "ac_gpu_info.h"
 #include "ac_pm4.h"
+#include "quasar_register_policy.h"
 
 #include "sid.h"
 
@@ -388,13 +389,12 @@ void ac_pm4_set_reg(struct ac_pm4_state *state, unsigned reg, uint32_t val)
       return;
    }
 
-   
-   if (ac_mgfx2_regmap_active && ac_mgfx2_preamble_remap()) {
-      if (opcode == PKT3_SET_CONTEXT_REG)
-         reg = ac_mgfx2_remap_dw(SI_CONTEXT_REG_OFFSET, reg >> 2) << 2;
-      else if (opcode == PKT3_SET_SH_REG)
-         reg = ac_mgfx2_remap_dw(SI_SH_REG_OFFSET, reg >> 2) << 2;
-   }
+   const struct quasar_register_window windows[] = {
+      {PKT3_SET_CONTEXT_REG, SI_CONTEXT_REG_OFFSET},
+      {PKT3_SET_SH_REG, SI_SH_REG_OFFSET},
+   };
+   reg = quasar_register_preamble_offset(reg, opcode,
+      ac_mgfx2_regmap_active && ac_mgfx2_preamble_remap(), windows, ARRAY_SIZE(windows), ac_mgfx2_remap_dw);
 
    if (is_privileged_reg(state, original_reg)) {
       ac_pm4_set_privileged_reg(state, original_reg, val);

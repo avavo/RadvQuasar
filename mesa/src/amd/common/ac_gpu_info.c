@@ -37,8 +37,6 @@
 #include <stdlib.h>
 
 
-#define AC_MGFX_GEN(rev) (((rev) >> 24) & 0xff)
-#define AC_MGFX_MOD(rev) (((rev) >> 16) & 0xff)
 #define QUASAR_XCLIPSE940_CHIP_REV 0x02600200u
 
 static int

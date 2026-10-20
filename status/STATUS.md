@@ -13,7 +13,14 @@ not been confirmed.
 
 ## Working-source port-policy candidate
 
-The latest [residual review r8](../docs/investigations/port-policy-residuals-r8-20261019.md)
+The latest [contract review r9](../docs/investigations/port-contract-r9-20261019.md)
+rewrites PM4 preamble routing, shares eleven geometry decisions, consolidates
+the DCC-MSAA gate and removes two unused macros. All 4,981,600 main host pairs
+and 33,600 r8 controls agree. Its profile pins 13,038 inputs. The lexical scans
+retain ten windows and 42 short lines with manual decisions. No zero-ancestry
+claim is made. ADB remains empty; device validation is pending.
+
+The previous [residual review r8](../docs/investigations/port-policy-residuals-r8-20261019.md)
 rewrites the compute local-ID and NGG streamout integrations. All 33,600 actual
 assignment comparisons agree. The new source profile pins 13,037 inputs.
 The broader cross-file scan retains 12 reviewed lexical matches; zero in the

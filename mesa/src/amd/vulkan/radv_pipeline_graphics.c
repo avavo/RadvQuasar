@@ -1,3 +1,4 @@
+#include "quasar_gpu_policy.h"
 /*
  * Copyright © 2016 Red Hat.
  * Copyright © 2016 Bas Nieuwenhuizen
@@ -1947,7 +1948,7 @@ radv_fill_shader_info_ngg(const struct radv_compiler_info *compiler_info, struct
    }
 
    /* The Xclipse 940 has no legacy VS/GS hardware stages (0025): NGG always, as on GFX11. */
-   if (compiler_info->ac->gfx_level >= GFX11 || compiler_info->hw.gfx11_ge) {
+   if (quasar_gpu_uses_modern_geometry(compiler_info->ac->gfx_level, GFX11, compiler_info->hw.gfx11_ge)) {
       if (stages[MESA_SHADER_GEOMETRY].nir)
          stages[MESA_SHADER_GEOMETRY].info.is_ngg = true;
    } else {

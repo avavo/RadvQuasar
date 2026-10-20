@@ -7,7 +7,13 @@
 O [checkpoint R4/RE4](investigations/quasar-045-re4-checkpoint-20261018.md)
 preserva o fechamento anterior e a configuração reduzida do RE4.
 
-O fonte atual inclui a [revisão ampliada r8](investigations/port-policy-residuals-r8-20261019.md):
+O fonte atual inclui a [continuação r9](investigations/port-contract-r9-20261019.md):
+remapeamento PM4 reescrito, onze decisões de geometria no contrato Quasar,
+regra DCC/MSAA e retirada de dois macros sem uso. Passam 4.981.600 pares host
+e 33.600 controles r8. O teste no celular fica pendente; as buscas mantêm
+dez janelas e 42 linhas curtas revistas, sem certificar origem independente.
+
+A [revisão ampliada r8](investigations/port-policy-residuals-r8-20261019.md) acrescentou:
 duas integrações reescritas, 33.600 pares host e build Android concluída.
 A validação desta biblioteca no celular fica pendente. A busca entre arquivos
 mantém 12 coincidências revistas e não certifica zero origem Jim.

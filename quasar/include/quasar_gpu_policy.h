@@ -21,11 +21,25 @@ quasar_gpu_packed_local_ids(unsigned isa, unsigned packed_since, bool graphics,
 }
 
 static inline bool
+quasar_gpu_uses_modern_geometry(unsigned generation, unsigned first, bool geometry_engine)
+{
+   const unsigned geometry_generation = geometry_engine ? first : generation;
+   return geometry_generation >= first;
+}
+
+static inline bool
 quasar_gpu_streamout_supported(unsigned generation, unsigned first, bool geometry_engine)
 {
-   if (geometry_engine)
+   return quasar_gpu_uses_modern_geometry(generation, first, geometry_engine);
+}
+
+static inline bool
+quasar_gpu_dcc_msaa_supported(unsigned samples, unsigned generation, unsigned without_fmask,
+                              bool fmask)
+{
+   if (samples <= 1)
       return true;
-   return generation >= first;
+   return fmask || generation >= without_fmask;
 }
 
 enum quasar_geometry_lowering {

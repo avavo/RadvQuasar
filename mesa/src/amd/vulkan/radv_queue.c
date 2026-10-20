@@ -1,3 +1,4 @@
+#include "quasar_gpu_policy.h"
 #include "quasar_options.h"
 /*
  * Copyright © 2016 Red Hat.
@@ -580,7 +581,7 @@ radv_emit_graphics_shader_pointers(struct radv_device *device, struct radv_cmd_s
       for (int i = 0; i < ARRAY_SIZE(regs); ++i) {
          radeon_emit_64bit_pointer(regs[i], va);
       }
-   } else if (pdev->info.gfx_level >= GFX11 || pdev->gfx11_ge) {
+   } else if (quasar_gpu_uses_modern_geometry(pdev->info.gfx_level, GFX11, pdev->gfx11_ge)) {
       /* 0025: on the Xclipse 940 the merged HS/GS stages take s[0:1] from SPI_SHADER_PGM_LO/HI_HS
        * and _GS as on GFX11 (their program addresses already live in PGM_LO_LS/ES). The GFX10
        * USER_DATA_ADDR registers left the ring table pointer unset: tessellation read its ring

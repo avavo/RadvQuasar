@@ -1,5 +1,6 @@
 # Auditorias publicadas
 
+- [Continuação de 19/10 — r9](quasar-port-policy-r9-20261019/README.md): PM4, geometria, DCC/MSAA e macros sem uso; 4.981.600 pares host mais 33.600 controles. Dez janelas e 42 linhas curtas revistas permanecem. ADB indisponível.
 - [Revisão ampliada de 19/10 — r8](quasar-port-policy-r8-20261019/README.md): duas integrações reescritas, 33.600 pares host e busca entre arquivos. Doze coincidências revistas permanecem; não certifica zero Jim. ADB indisponível nesta rodada.
 - [r7 e seus limites](quasar-port-policy-r7-20261019/README.md): zero no comparador contextual original, sem certificar ausência de código derivado.
 

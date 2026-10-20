@@ -1,6 +1,11 @@
 # Investigations
 
-Latest source review: [port residuals r8](port-policy-residuals-r8-20261019.md).
+Latest source review: [port contract r9](port-contract-r9-20261019.md).
+Preamble routing, eleven geometry decisions, DCC/MSAA and unused macros;
+4,981,600 host pairs plus 33,600 r8 controls agree. Device validation is pending.
+Ten windows and 42 short lines remain reviewed, with no zero-ancestry claim.
+
+Previous source review: [port residuals r8](port-policy-residuals-r8-20261019.md).
 Two inherited integrations rewritten; 33,600 host comparisons agree. The broader
 cross-file audit retains 12 reviewed matches and does not certify zero ancestry.
 Device validation of the new library is pending.

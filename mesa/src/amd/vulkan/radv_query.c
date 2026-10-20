@@ -1,3 +1,4 @@
+#include "quasar_gpu_policy.h"
 /*
  * Copyrigh 2016 Red Hat Inc.
  * Based on anv:
@@ -43,7 +44,7 @@ static void radv_query_shader(struct radv_cmd_buffer *cmd_buffer, VkQueryType qu
 static bool
 radv_gfx11_shader_queries(const struct radv_physical_device *pdev)
 {
-   return pdev->info.gfx_level >= GFX11 || pdev->gfx11_ge;
+   return quasar_gpu_uses_modern_geometry(pdev->info.gfx_level, GFX11, pdev->gfx11_ge);
 }
 
 static enum ac_barrier_flags
