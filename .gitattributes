@@ -35,6 +35,7 @@ reports/audits/jimvulkan-11-commits-20261014/generated-registry-0b22e72.diff -wh
 # Reviewed probe evidence carries raw SHA-256 values, including Windows newlines.
 reports/audits/quasar-port-policy*-20261019/** -text -whitespace
 reports/bc7-astc8-20261019/** -text -whitespace
+reports/astc-optimization-20261019/** -text -whitespace
 packages/quasar940-adrenotools/quasar4-bc7-astc8-20261019/Quasar-BC7-ASTC8-LEIA-ME.txt -text whitespace=cr-at-eol
 packages/quasar940-adrenotools/quasar4-bc7-astc8-20261019/THIRD_PARTY_NOTICES.txt -text -whitespace
 

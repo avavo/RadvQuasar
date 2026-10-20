@@ -38,7 +38,13 @@ See [BCn defaults and variables](docs/bcn-configuration.md), the
 and the [r2 review and open limits](docs/investigations/mm-memory-r2-review-20261019.md).
 The restricted Quasar compiler backend remains optional; general workloads use ACO.
 
-The latest source [contract review r9](docs/investigations/port-contract-r9-20261019.md)
+The latest [ASTC encoder optimization](docs/investigations/astc-optimization-20261019.md)
+reduces BC5 conversion work using palette histograms and reuses BC7 endpoint
+calculations. Host comparisons preserve 1,310,720 BC5 and 65,792 BC7 blocks
+exactly. CPU timings improve substantially for BC5 and modestly for most BC7
+cases; GPU performance is unmeasured. No ADB was used for this round.
+
+The [contract review r9](docs/investigations/port-contract-r9-20261019.md)
 rewrites preamble PM4 routing, shares eleven geometry decisions, consolidates
 the DCC-MSAA gate and removes two unused macros. All 4,981,600 host pairs and
 33,600 r8 controls agree, and the fresh Android build passes. Device validation remains pending. The broader scans

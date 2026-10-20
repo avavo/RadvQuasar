@@ -11,14 +11,23 @@ revision to reproduce. The delivery record places r2 in PC
 and phone Download; selection and game FPS/memory on this exact library have
 not been confirmed.
 
-## Working-source port-policy candidate
+## Working-source candidates
+
+The [ASTC encoder optimization](../docs/investigations/astc-optimization-20261019.md)
+pins 13,041 inputs. It reduces repeated BC5 palette/weight work and reuses BC7
+endpoint/projection calculations. All 1,310,720 BC5 and 65,792 BC7 host blocks
+match prior output; Arm decoding and SPIR-V validation pass. Measured CPU time
+falls 36–69% for BC5 and 3–9% for most BC7 cases; two adversarial BC7 cohorts
+are effectively tied. No ADB was used as requested, and GPU/game performance
+is unmeasured. Previous deliveries retain their original identities.
+The fresh 877-step Android build passes; its other 30 Quasar shaders match r9.
 
 The latest [contract review r9](../docs/investigations/port-contract-r9-20261019.md)
 rewrites PM4 preamble routing, shares eleven geometry decisions, consolidates
 the DCC-MSAA gate and removes two unused macros. All 4,981,600 main host pairs
 and 33,600 r8 controls agree. Its profile pins 13,038 inputs. The lexical scans
 retain ten windows and 42 short lines with manual decisions. No zero-ancestry
-claim is made. ADB remains empty; device validation is pending.
+claim is made. ADB was empty in that round; device validation is pending.
 
 The previous [residual review r8](../docs/investigations/port-policy-residuals-r8-20261019.md)
 rewrites the compute local-ID and NGG streamout integrations. All 33,600 actual

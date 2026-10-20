@@ -1,5 +1,10 @@
 # Investigations
 
+Latest encoder work: [ASTC optimization](astc-optimization-20261019.md).
+Palette/selector reuse for BC5 and invariant reuse for BC7; exact prior output
+on 1,376,512 host blocks. Arm decoder and SPIR-V validation pass. No ADB was
+used; GPU performance remains unmeasured. BC7 8×8 stays optional and lossy.
+
 Latest source review: [port contract r9](port-contract-r9-20261019.md).
 Preamble routing, eleven geometry decisions, DCC/MSAA and unused macros;
 4,981,600 host pairs plus 33,600 r8 controls agree. Device validation is pending.

@@ -7,7 +7,12 @@
 O [checkpoint R4/RE4](investigations/quasar-045-re4-checkpoint-20261018.md)
 preserva o fechamento anterior e a configuração reduzida do RE4.
 
-O fonte atual inclui a [continuação r9](investigations/port-contract-r9-20261019.md):
+A [otimização ASTC atual](investigations/astc-optimization-20261019.md) evita
+trabalho repetido no BC5 e reaproveita cálculos do BC7. Passam 1.310.720 blocos
+BC5 e 65.792 BC7 com saída idêntica. Tempos no host, decoder Arm e SPIR-V
+estão documentados; esta rodada foi feita sem ADB e não mede desempenho na GPU.
+
+O fonte também inclui a [continuação r9](investigations/port-contract-r9-20261019.md):
 remapeamento PM4 reescrito, onze decisões de geometria no contrato Quasar,
 regra DCC/MSAA e retirada de dois macros sem uso. Passam 4.981.600 pares host
 e 33.600 controles r8. O teste no celular fica pendente; as buscas mantêm

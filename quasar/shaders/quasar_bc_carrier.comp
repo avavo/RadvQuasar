@@ -69,21 +69,8 @@ void main()
 #ifdef QCARRIER_BC4
    encoded = uint[4](words[0], words[1], 0u, 0u);
 #elif defined(QCARRIER_ASTC5)
-   int decoded[64];
-   for (int i = 0; i < 64; ++i) decoded[i] = (i & 3) == 3 ? 255 * 35 : 0;
-   quasar_bc_rgtc(words, 0, false, decoded);
-   quasar_bc_rgtc(words, 1, false, decoded);
-   /* Texels past a partial edge block repeat the last valid column/row. Copying the
-    * already clamped neighbour keeps every array index constant once unrolled. */
    ivec2 valid = min(ivec2(4), ivec2(upload.width, upload.height) - block.xy * 4);
-   uint pixels[64];
-   for (int i = 0; i < 64; ++i) {
-      int x = (i >> 2) & 3, y = i >> 4;
-      if (x > 0 && x >= valid.x) pixels[i] = pixels[i - 4];
-      else if (y > 0 && y >= valid.y) pixels[i] = pixels[i - 16];
-      else pixels[i] = uint((decoded[i] + 17) / 35);
-   }
-   AstcBlock astc = quasar_astc_bc5_fast8(pixels);
+   AstcBlock astc = quasar_astc_bc5_blocks(words, uint(valid.x), uint(valid.y));
    encoded = uint[4](astc.word[0], astc.word[1], astc.word[2], astc.word[3]);
 #elif defined(QCARRIER_BC3)
    if (codec == 0) {
