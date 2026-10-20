@@ -467,6 +467,13 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
       static const char astc8_abi[] = "quasar-bc7-astc8-v1";
       _mesa_blake3_update(&ctx, astc8_abi, sizeof(astc8_abi));
    }
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
+       quasar_cached_integer("QUASAR_BC7_ASTC_8X8", "debug.quasar_bc7_astc_8x8", 10, 0) != 0 &&
+       quasar_cached_integer("QUASAR_BCN_COMPRESSED", "debug.quasar_bcn_compressed", 10, 1) == 2 &&
+       quasar_cached_integer("RADV_XCLIPSE_BC7_ALIAS", "debug.radv_xclipse_bc7_alias", 10, 0) != 0) {
+      static const char alias_preference_abi[] = "quasar-bc7-alias-preference-v1";
+      _mesa_blake3_update(&ctx, alias_preference_abi, sizeof(alias_preference_abi));
+   }
 
 #if AMD_LLVM_AVAILABLE
    if (pdev->use_llvm && !disk_cache_get_function_identifier(LLVMInitializeAMDGPUTargetInfo, &ctx))

@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "driver_selected_in_launcher": false,
+  "files": [
+    {
+      "file": "Quasar-BC7-Memoria-Candidato-20261020.zip",
+      "sha256": "f10b48cbd3ed62fe85af801c5e1e74558ecae5e7fb73cfe0bf91ad6620573151",
+      "bytes": 5176329,
+      "pc_download_verified": true,
+      "phone_download_verified": true
+    },
+    {
+      "file": "Quasar-BC7-Memoria-Candidato-20261020-LEIA-ME.txt",
+      "sha256": "4563629d535b8736c245e2ae0b1c947513f4a7a0022ecec65bdea5816fa22af8",
+      "bytes": 2981,
+      "pc_download_verified": true,
+      "phone_download_verified": true
+    }
+  ]
+}

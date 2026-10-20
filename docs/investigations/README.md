@@ -1,5 +1,12 @@
 # Investigations
 
+Latest memory candidate: [BC7 option conflict](bc7-memory-preference-20261020.md).
+Seventeen paired image comparisons and bounded uploads pass. Game exits
+remain unresolved. [Extension review](extension-contract-review-20261020.md)
+records a rejected interlock attempt and missing pageable-memory contract.
+The [BC6H HDR r2 prototype](bc6h-astc-hdr-r2-20261020.md) improves quality,
+but native sampling is still blocked and no carrier is enabled.
+
 Latest standalone encoder prototype: [BC6H→ASTC HDR](bc6h-astc-hdr-prototype-20261019.md).
 34,304 independent host blocks and 3,585 GPU compute cases pass. Native HDR
 sampling is not exposed for the queried formats, and lossy quality is still

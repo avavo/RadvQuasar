@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "result": "bc7_option_conflict=PASS cases=24576 intentional_changes=96 unaffected=24480",
+  "baseline_commit": "9fa22be4b",
+  "scope": "Actual target selector; runtime and native capabilities are host fixtures.",
+  "gpu_tested": false,
+  "source_lf_sha256": {
+    "mesa/src/amd/vulkan/radv_formats.c": "b60ba03f556aab428e81e47bed98be22c913cfab9aefe3a17b60440bd7cf2d55",
+    "quasar/include/quasar_bc_format.h": "42a03b4978499c32dd2981eadd2ab3928278922b7f44d702ecb2f9a3f09cfc6b",
+    "quasar/include/quasar_bc_layout.h": "5944be1f2bc9cf6fa5f9998e9326257719105fb9be68c2f94623fc16135e528d",
+    "quasar/scripts/test-bc7-option-conflict.py": "5e73426ee25a59bbc797c06b1ba7132195f8654df882c62ba68383471b4ef085"
+  },
+  "baseline_body_sha256": "19edb22272625c3b6a0694607e5171273a51db7a2f65ce6e6591ba6bcf89c88d",
+  "candidate_body_sha256": "cbe45788c01eb53754399782914bdd2b6b12c3ebd3c099b91fcd2f5a833b0365"
+}

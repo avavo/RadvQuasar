@@ -1,6 +1,13 @@
 # Documentação Quasar
 
-**Estado vigente: [Quasar 0.4.6 MM Memory r2](../status/STATUS.md), 19/10/2026.**
+**Estado vigente: [candidato de memória BC7](investigations/bc7-memory-preference-20261020.md), 20/10/2026.**
+O conflito das três opções explícitas volta a preferir alias BC3. Dezessete
+pares de imagem e controles de memória passam; os fechamentos em jogos
+continuam sem causa comprovada. A 0.4.6 r2 permanece a referência de
+estabilidade relatada pelo usuário. A revisão de
+[extensões](investigations/extension-contract-review-20261020.md) e o
+[protótipo BC6H HDR r2](investigations/bc6h-astc-hdr-r2-20261020.md)
+registram as pendências que não foram incorporadas ao driver.
 [Padrões e variáveis BCn](bcn-configuration.md),
 [Miles Morales/memória](investigations/spiderman-mm-memory-20261018.md) e
 [revisão do r2](investigations/mm-memory-r2-review-20261019.md).

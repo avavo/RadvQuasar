@@ -9,22 +9,30 @@ and glslang 16.6.0. The reviewed Windows toolchain targets Android API 34 / arm6
 From the repository root:
 
 ```powershell
-python quasar/scripts/mesa-source.py --profile quasar/radv-integration/vendored-mesa-astc-opt-20261019/source.json
+python quasar/scripts/mesa-source.py --profile quasar/radv-integration/vendored-mesa-bc7-memory-preference-20261020/source.json
 ./quasar/scripts/build-vendored-mesa.ps1 `
   -OutputDirectory C:/work/quasar-build `
   -GlslangDirectory C:/tools/glslang-16.6.0/bin `
   -PythonPackages C:/tools/python-packages `
   -Ninja C:/tools/python-packages/bin/ninja.exe `
-  -SourceProfile quasar/radv-integration/vendored-mesa-astc-opt-20261019/source.json
+  -SourceProfile quasar/radv-integration/vendored-mesa-bc7-memory-preference-20261020/source.json
 ```
 
 Choose a fresh output directory. The verifier checks source and Quasar build
 inputs, including required file removals. The builder records the toolchain and
 AArch64 library identity. The current source profile is
-[ASTC optimization](radv-integration/vendored-mesa-astc-opt-20261019/source.json),
-with 13,041 pinned inputs. Its [host tests](../docs/investigations/astc-optimization-20261019.md)
+[BC7 memory preference](radv-integration/vendored-mesa-bc7-memory-preference-20261020/source.json),
+with 13,045 pinned inputs. The [current evidence](../reports/bc7-memory-preference-20261020/README.md)
+includes 24,576 actual-selector host cases, 17 paired-image cases and bounded
+upload controls. The delivered candidate used a 121-step rebuild after a full
+877-step Android build; the commands above reproduce it from a fresh directory.
+Reported game exits remain unresolved. Rejected POPS edits are excluded and
+BC6H ASTC HDR remains a separate prototype.
+
+The preceding [ASTC optimization](../docs/investigations/astc-optimization-20261019.md)
+has host tests that
 compare 1,310,720 BC5 and 65,792 BC7 blocks with exact prior output, independent
-Arm decoding and validated 2D/3D SPIR-V. No ADB was used for this candidate,
+Arm decoding and validated 2D/3D SPIR-V. No ADB was used in that earlier round,
 as requested; GPU performance remains unmeasured. The build identity is in the
 [evidence](../reports/astc-optimization-20261019/README.md).
 It extends [contract review r9](../docs/investigations/port-contract-r9-20261019.md),

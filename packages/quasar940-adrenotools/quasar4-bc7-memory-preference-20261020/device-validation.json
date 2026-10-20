@@ -1,0 +1,3554 @@
+{
+  "status": "PASS",
+  "validation_scope": "Synthetic format allocation, option cache identity, bytewise paired sampled pixels and bounded upload cycles.",
+  "candidate_sha256": "1ec21e2658fd0e6882c6bd5b3377bd30f781f1c6be164e271caa4d33e5037f37",
+  "parent_sha256": "be9474f98cf080e0bfdc4b9dc2e134dfbf9e9df5d18168c304b9960869a1de7a",
+  "games_tested": false,
+  "game_crash_fix_established": false,
+  "device_8gb_tested": false,
+  "raw_logs_collected": false,
+  "thermal_stop_enabled": false,
+  "battery_stop_enabled": false,
+  "pixel_pairs": [
+    {
+      "label": "default",
+      "format": "bc4",
+      "variant": "tight",
+      "pixels_equal": true
+    },
+    {
+      "label": "default",
+      "format": "bc5",
+      "variant": "tight",
+      "pixels_equal": true
+    },
+    {
+      "label": "default",
+      "format": "bc6u",
+      "variant": "float",
+      "pixels_equal": true
+    },
+    {
+      "label": "default",
+      "format": "bc7",
+      "variant": "tight",
+      "pixels_equal": true
+    },
+    {
+      "label": "conflict",
+      "format": "bc7",
+      "variant": "tight",
+      "pixels_equal": true
+    },
+    {
+      "label": "conflict",
+      "format": "bc7s",
+      "variant": "tight",
+      "pixels_equal": true
+    },
+    {
+      "label": "conflict",
+      "format": "bc7",
+      "variant": "mipbatch",
+      "pixels_equal": true
+    },
+    {
+      "label": "conflict",
+      "format": "bc7",
+      "variant": "array",
+      "pixels_equal": true
+    },
+    {
+      "label": "conflict",
+      "format": "bc7",
+      "variant": "volume",
+      "pixels_equal": true
+    },
+    {
+      "label": "conflict",
+      "format": "bc7",
+      "variant": "blockcopy",
+      "pixels_equal": true
+    },
+    {
+      "label": "conflict",
+      "format": "bc7",
+      "variant": "subblocks",
+      "pixels_equal": true
+    },
+    {
+      "label": "conflict",
+      "format": "bc7",
+      "variant": "multiregion",
+      "pixels_equal": true
+    },
+    {
+      "label": "conflict",
+      "format": "bc7",
+      "variant": "viewalias",
+      "pixels_equal": true
+    },
+    {
+      "label": "conflict",
+      "format": "bc7",
+      "variant": "alpha-test",
+      "pixels_equal": true
+    },
+    {
+      "label": "astc-only",
+      "format": "bc7",
+      "variant": "tight",
+      "pixels_equal": true
+    },
+    {
+      "label": "astc-only",
+      "format": "bc7",
+      "variant": "subblocks",
+      "pixels_equal": true
+    },
+    {
+      "label": "astc-only",
+      "format": "bc7",
+      "variant": "mipbatch",
+      "pixels_equal": true
+    }
+  ],
+  "records": [
+    {
+      "name": "default-allocation-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "1",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 0.6773166000002675,
+      "before": {
+        "gpu_c": 34.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 34.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "d227df93195b114e270880f6a349b656364217c9aa974b35d1980ca0588711f2",
+      "allocation": [
+        {
+          "format": "bc1",
+          "levels": 1,
+          "bytes": 8388608
+        },
+        {
+          "format": "bc1",
+          "levels": 13,
+          "bytes": 11206656
+        },
+        {
+          "format": "bc2",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc2",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc3",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc3",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc4",
+          "levels": 1,
+          "bytes": 25165824
+        },
+        {
+          "format": "bc4",
+          "levels": 13,
+          "bytes": 33619968
+        },
+        {
+          "format": "bc4sn",
+          "levels": 1,
+          "bytes": 25165824
+        },
+        {
+          "format": "bc4sn",
+          "levels": 13,
+          "bytes": 33619968
+        },
+        {
+          "format": "bc5",
+          "levels": 1,
+          "bytes": 33554432
+        },
+        {
+          "format": "bc5",
+          "levels": 13,
+          "bytes": 44826624
+        },
+        {
+          "format": "bc5sn",
+          "levels": 1,
+          "bytes": 50331648
+        },
+        {
+          "format": "bc5sn",
+          "levels": 13,
+          "bytes": 67174400
+        },
+        {
+          "format": "bc6u",
+          "levels": 1,
+          "bytes": 150994944
+        },
+        {
+          "format": "bc6u",
+          "levels": 13,
+          "bytes": 201392128
+        },
+        {
+          "format": "bc6s",
+          "levels": 1,
+          "bytes": 150994944
+        },
+        {
+          "format": "bc6s",
+          "levels": 13,
+          "bytes": 201392128
+        },
+        {
+          "format": "bc7",
+          "levels": 1,
+          "bytes": 83886080
+        },
+        {
+          "format": "bc7",
+          "levels": 13,
+          "bytes": 111935488
+        },
+        {
+          "format": "bc7s",
+          "levels": 1,
+          "bytes": 83886080
+        },
+        {
+          "format": "bc7s",
+          "levels": 13,
+          "bytes": 111935488
+        }
+      ]
+    },
+    {
+      "name": "default-cache-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "1",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 1.030904499999906,
+      "before": {
+        "gpu_c": 34.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "ad1bfdef60f49c96066fe6cdcf7e6e5c76ff59bb9088cb316dad147966f05363",
+      "cache_uuid": "7362635fc288b4165f38c9471c94ead8"
+    },
+    {
+      "name": "default-allocation-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "1",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 0.6703688999996302,
+      "before": {
+        "gpu_c": 34.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 34.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "d227df93195b114e270880f6a349b656364217c9aa974b35d1980ca0588711f2",
+      "allocation": [
+        {
+          "format": "bc1",
+          "levels": 1,
+          "bytes": 8388608
+        },
+        {
+          "format": "bc1",
+          "levels": 13,
+          "bytes": 11206656
+        },
+        {
+          "format": "bc2",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc2",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc3",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc3",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc4",
+          "levels": 1,
+          "bytes": 25165824
+        },
+        {
+          "format": "bc4",
+          "levels": 13,
+          "bytes": 33619968
+        },
+        {
+          "format": "bc4sn",
+          "levels": 1,
+          "bytes": 25165824
+        },
+        {
+          "format": "bc4sn",
+          "levels": 13,
+          "bytes": 33619968
+        },
+        {
+          "format": "bc5",
+          "levels": 1,
+          "bytes": 33554432
+        },
+        {
+          "format": "bc5",
+          "levels": 13,
+          "bytes": 44826624
+        },
+        {
+          "format": "bc5sn",
+          "levels": 1,
+          "bytes": 50331648
+        },
+        {
+          "format": "bc5sn",
+          "levels": 13,
+          "bytes": 67174400
+        },
+        {
+          "format": "bc6u",
+          "levels": 1,
+          "bytes": 150994944
+        },
+        {
+          "format": "bc6u",
+          "levels": 13,
+          "bytes": 201392128
+        },
+        {
+          "format": "bc6s",
+          "levels": 1,
+          "bytes": 150994944
+        },
+        {
+          "format": "bc6s",
+          "levels": 13,
+          "bytes": 201392128
+        },
+        {
+          "format": "bc7",
+          "levels": 1,
+          "bytes": 83886080
+        },
+        {
+          "format": "bc7",
+          "levels": 13,
+          "bytes": 111935488
+        },
+        {
+          "format": "bc7s",
+          "levels": 1,
+          "bytes": 83886080
+        },
+        {
+          "format": "bc7s",
+          "levels": 13,
+          "bytes": 111935488
+        }
+      ]
+    },
+    {
+      "name": "default-cache-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "1",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 0.6562232999999651,
+      "before": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "ad1bfdef60f49c96066fe6cdcf7e6e5c76ff59bb9088cb316dad147966f05363",
+      "cache_uuid": "7362635fc288b4165f38c9471c94ead8"
+    },
+    {
+      "name": "conflict-allocation-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 0.6676624000001539,
+      "before": {
+        "gpu_c": 34.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "90a724eb651001b1a4e84409139bd4f7154fd413d6a463f59f12da77b7347c97",
+      "allocation": [
+        {
+          "format": "bc1",
+          "levels": 1,
+          "bytes": 8388608
+        },
+        {
+          "format": "bc1",
+          "levels": 13,
+          "bytes": 11206656
+        },
+        {
+          "format": "bc2",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc2",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc3",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc3",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc4",
+          "levels": 1,
+          "bytes": 25165824
+        },
+        {
+          "format": "bc4",
+          "levels": 13,
+          "bytes": 33619968
+        },
+        {
+          "format": "bc4sn",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc4sn",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc5",
+          "levels": 1,
+          "bytes": 33554432
+        },
+        {
+          "format": "bc5",
+          "levels": 13,
+          "bytes": 44826624
+        },
+        {
+          "format": "bc5sn",
+          "levels": 1,
+          "bytes": 33554432
+        },
+        {
+          "format": "bc5sn",
+          "levels": 13,
+          "bytes": 44826624
+        },
+        {
+          "format": "bc6u",
+          "levels": 1,
+          "bytes": 150994944
+        },
+        {
+          "format": "bc6u",
+          "levels": 13,
+          "bytes": 201392128
+        },
+        {
+          "format": "bc6s",
+          "levels": 1,
+          "bytes": 150994944
+        },
+        {
+          "format": "bc6s",
+          "levels": 13,
+          "bytes": 201392128
+        },
+        {
+          "format": "bc7",
+          "levels": 1,
+          "bytes": 20971520
+        },
+        {
+          "format": "bc7",
+          "levels": 13,
+          "bytes": 28049408
+        },
+        {
+          "format": "bc7s",
+          "levels": 1,
+          "bytes": 20971520
+        },
+        {
+          "format": "bc7s",
+          "levels": 13,
+          "bytes": 28049408
+        }
+      ]
+    },
+    {
+      "name": "conflict-cache-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 0.5697936999999911,
+      "before": {
+        "gpu_c": 34.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 34.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "e33a29f75d2f9c9e8b38511677fdb9f5eb9bd6279db3d80062162fc8ace2a85f",
+      "cache_uuid": "5be23c98bddb95180e0ae7fa98d3015f"
+    },
+    {
+      "name": "conflict-allocation-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 0.6587844000000587,
+      "before": {
+        "gpu_c": 34.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 34.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "dc5c6ffcec2a16c566e0825842c16737a3062053af123bc29ff8c769b9575dc6",
+      "allocation": [
+        {
+          "format": "bc1",
+          "levels": 1,
+          "bytes": 8388608
+        },
+        {
+          "format": "bc1",
+          "levels": 13,
+          "bytes": 11206656
+        },
+        {
+          "format": "bc2",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc2",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc3",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc3",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc4",
+          "levels": 1,
+          "bytes": 25165824
+        },
+        {
+          "format": "bc4",
+          "levels": 13,
+          "bytes": 33619968
+        },
+        {
+          "format": "bc4sn",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc4sn",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc5",
+          "levels": 1,
+          "bytes": 33554432
+        },
+        {
+          "format": "bc5",
+          "levels": 13,
+          "bytes": 44826624
+        },
+        {
+          "format": "bc5sn",
+          "levels": 1,
+          "bytes": 33554432
+        },
+        {
+          "format": "bc5sn",
+          "levels": 13,
+          "bytes": 44826624
+        },
+        {
+          "format": "bc6u",
+          "levels": 1,
+          "bytes": 150994944
+        },
+        {
+          "format": "bc6u",
+          "levels": 13,
+          "bytes": 201392128
+        },
+        {
+          "format": "bc6s",
+          "levels": 1,
+          "bytes": 150994944
+        },
+        {
+          "format": "bc6s",
+          "levels": 13,
+          "bytes": 201392128
+        },
+        {
+          "format": "bc7",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc7",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc7s",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc7s",
+          "levels": 13,
+          "bytes": 22413312
+        }
+      ]
+    },
+    {
+      "name": "conflict-cache-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 0.6623896000000968,
+      "before": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "8e035b3c8a6f3d3b601b47cc8d957d6d44119445b234d76ab9125bb3c4c13ee2",
+      "cache_uuid": "bc03517bfdcbd63614047d85b7e7068a"
+    },
+    {
+      "name": "alias-control-allocation-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 0.6983579999996437,
+      "before": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "dc5c6ffcec2a16c566e0825842c16737a3062053af123bc29ff8c769b9575dc6",
+      "allocation": [
+        {
+          "format": "bc1",
+          "levels": 1,
+          "bytes": 8388608
+        },
+        {
+          "format": "bc1",
+          "levels": 13,
+          "bytes": 11206656
+        },
+        {
+          "format": "bc2",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc2",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc3",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc3",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc4",
+          "levels": 1,
+          "bytes": 25165824
+        },
+        {
+          "format": "bc4",
+          "levels": 13,
+          "bytes": 33619968
+        },
+        {
+          "format": "bc4sn",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc4sn",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc5",
+          "levels": 1,
+          "bytes": 33554432
+        },
+        {
+          "format": "bc5",
+          "levels": 13,
+          "bytes": 44826624
+        },
+        {
+          "format": "bc5sn",
+          "levels": 1,
+          "bytes": 33554432
+        },
+        {
+          "format": "bc5sn",
+          "levels": 13,
+          "bytes": 44826624
+        },
+        {
+          "format": "bc6u",
+          "levels": 1,
+          "bytes": 150994944
+        },
+        {
+          "format": "bc6u",
+          "levels": 13,
+          "bytes": 201392128
+        },
+        {
+          "format": "bc6s",
+          "levels": 1,
+          "bytes": 150994944
+        },
+        {
+          "format": "bc6s",
+          "levels": 13,
+          "bytes": 201392128
+        },
+        {
+          "format": "bc7",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc7",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc7s",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc7s",
+          "levels": 13,
+          "bytes": 22413312
+        }
+      ]
+    },
+    {
+      "name": "alias-control-cache-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 0.575332200000048,
+      "before": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "53f6c6c68861a4b5ac37a8157ec6bd02a61e6c5e2fa773a0ec7ca086f302c193",
+      "cache_uuid": "33d2b6c8cd39a250ebff196be20d6509"
+    },
+    {
+      "name": "alias-control-allocation-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 0.6106328000000758,
+      "before": {
+        "gpu_c": 34.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "dc5c6ffcec2a16c566e0825842c16737a3062053af123bc29ff8c769b9575dc6",
+      "allocation": [
+        {
+          "format": "bc1",
+          "levels": 1,
+          "bytes": 8388608
+        },
+        {
+          "format": "bc1",
+          "levels": 13,
+          "bytes": 11206656
+        },
+        {
+          "format": "bc2",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc2",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc3",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc3",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc4",
+          "levels": 1,
+          "bytes": 25165824
+        },
+        {
+          "format": "bc4",
+          "levels": 13,
+          "bytes": 33619968
+        },
+        {
+          "format": "bc4sn",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc4sn",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc5",
+          "levels": 1,
+          "bytes": 33554432
+        },
+        {
+          "format": "bc5",
+          "levels": 13,
+          "bytes": 44826624
+        },
+        {
+          "format": "bc5sn",
+          "levels": 1,
+          "bytes": 33554432
+        },
+        {
+          "format": "bc5sn",
+          "levels": 13,
+          "bytes": 44826624
+        },
+        {
+          "format": "bc6u",
+          "levels": 1,
+          "bytes": 150994944
+        },
+        {
+          "format": "bc6u",
+          "levels": 13,
+          "bytes": 201392128
+        },
+        {
+          "format": "bc6s",
+          "levels": 1,
+          "bytes": 150994944
+        },
+        {
+          "format": "bc6s",
+          "levels": 13,
+          "bytes": 201392128
+        },
+        {
+          "format": "bc7",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc7",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc7s",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc7s",
+          "levels": 13,
+          "bytes": 22413312
+        }
+      ]
+    },
+    {
+      "name": "alias-control-cache-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 0.5877889000003051,
+      "before": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "53f6c6c68861a4b5ac37a8157ec6bd02a61e6c5e2fa773a0ec7ca086f302c193",
+      "cache_uuid": "33d2b6c8cd39a250ebff196be20d6509"
+    },
+    {
+      "name": "astc-only-allocation-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 0.6892301999996562,
+      "before": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "90a724eb651001b1a4e84409139bd4f7154fd413d6a463f59f12da77b7347c97",
+      "allocation": [
+        {
+          "format": "bc1",
+          "levels": 1,
+          "bytes": 8388608
+        },
+        {
+          "format": "bc1",
+          "levels": 13,
+          "bytes": 11206656
+        },
+        {
+          "format": "bc2",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc2",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc3",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc3",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc4",
+          "levels": 1,
+          "bytes": 25165824
+        },
+        {
+          "format": "bc4",
+          "levels": 13,
+          "bytes": 33619968
+        },
+        {
+          "format": "bc4sn",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc4sn",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc5",
+          "levels": 1,
+          "bytes": 33554432
+        },
+        {
+          "format": "bc5",
+          "levels": 13,
+          "bytes": 44826624
+        },
+        {
+          "format": "bc5sn",
+          "levels": 1,
+          "bytes": 33554432
+        },
+        {
+          "format": "bc5sn",
+          "levels": 13,
+          "bytes": 44826624
+        },
+        {
+          "format": "bc6u",
+          "levels": 1,
+          "bytes": 150994944
+        },
+        {
+          "format": "bc6u",
+          "levels": 13,
+          "bytes": 201392128
+        },
+        {
+          "format": "bc6s",
+          "levels": 1,
+          "bytes": 150994944
+        },
+        {
+          "format": "bc6s",
+          "levels": 13,
+          "bytes": 201392128
+        },
+        {
+          "format": "bc7",
+          "levels": 1,
+          "bytes": 20971520
+        },
+        {
+          "format": "bc7",
+          "levels": 13,
+          "bytes": 28049408
+        },
+        {
+          "format": "bc7s",
+          "levels": 1,
+          "bytes": 20971520
+        },
+        {
+          "format": "bc7s",
+          "levels": 13,
+          "bytes": 28049408
+        }
+      ]
+    },
+    {
+      "name": "astc-only-cache-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 0.5817360000000917,
+      "before": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "1f75d449560846ef859834f4039935ae371e43931744fce4eb653c9e5fbccdca",
+      "cache_uuid": "c0d538e9d01fda0fb1a1ff0fd165a8a6"
+    },
+    {
+      "name": "astc-only-allocation-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 0.5309468999998899,
+      "before": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "90a724eb651001b1a4e84409139bd4f7154fd413d6a463f59f12da77b7347c97",
+      "allocation": [
+        {
+          "format": "bc1",
+          "levels": 1,
+          "bytes": 8388608
+        },
+        {
+          "format": "bc1",
+          "levels": 13,
+          "bytes": 11206656
+        },
+        {
+          "format": "bc2",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc2",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc3",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc3",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc4",
+          "levels": 1,
+          "bytes": 25165824
+        },
+        {
+          "format": "bc4",
+          "levels": 13,
+          "bytes": 33619968
+        },
+        {
+          "format": "bc4sn",
+          "levels": 1,
+          "bytes": 16777216
+        },
+        {
+          "format": "bc4sn",
+          "levels": 13,
+          "bytes": 22413312
+        },
+        {
+          "format": "bc5",
+          "levels": 1,
+          "bytes": 33554432
+        },
+        {
+          "format": "bc5",
+          "levels": 13,
+          "bytes": 44826624
+        },
+        {
+          "format": "bc5sn",
+          "levels": 1,
+          "bytes": 33554432
+        },
+        {
+          "format": "bc5sn",
+          "levels": 13,
+          "bytes": 44826624
+        },
+        {
+          "format": "bc6u",
+          "levels": 1,
+          "bytes": 150994944
+        },
+        {
+          "format": "bc6u",
+          "levels": 13,
+          "bytes": 201392128
+        },
+        {
+          "format": "bc6s",
+          "levels": 1,
+          "bytes": 150994944
+        },
+        {
+          "format": "bc6s",
+          "levels": 13,
+          "bytes": 201392128
+        },
+        {
+          "format": "bc7",
+          "levels": 1,
+          "bytes": 20971520
+        },
+        {
+          "format": "bc7",
+          "levels": 13,
+          "bytes": 28049408
+        },
+        {
+          "format": "bc7s",
+          "levels": 1,
+          "bytes": 20971520
+        },
+        {
+          "format": "bc7s",
+          "levels": 13,
+          "bytes": 28049408
+        }
+      ]
+    },
+    {
+      "name": "astc-only-cache-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 0.6930077000001802,
+      "before": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "1f75d449560846ef859834f4039935ae371e43931744fce4eb653c9e5fbccdca",
+      "cache_uuid": "c0d538e9d01fda0fb1a1ff0fd165a8a6"
+    },
+    {
+      "name": "default-bc4-tight-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "1",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 0.6578657999998541,
+      "before": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "dc71282fbbaf9f70fda038a3a77c6b26770a508e75f66c05821a4d77c946c292",
+      "pattern_result": "bcn_pattern=FAIL format=bc4 variant=tight size=128x128 wrong=1051 exact_diff=8250 max_delta=2 tolerance=1 guard_violations=0 first=0 expected=0xff00008e actual=0xff000090 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "1580e941194dc16c545d3c762d8cf6e833bab9923c96417a4bf8156181b4432f"
+    },
+    {
+      "name": "default-bc4-tight-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "1",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 0.6150966999998673,
+      "before": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "dc71282fbbaf9f70fda038a3a77c6b26770a508e75f66c05821a4d77c946c292",
+      "pattern_result": "bcn_pattern=FAIL format=bc4 variant=tight size=128x128 wrong=1051 exact_diff=8250 max_delta=2 tolerance=1 guard_violations=0 first=0 expected=0xff00008e actual=0xff000090 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "1580e941194dc16c545d3c762d8cf6e833bab9923c96417a4bf8156181b4432f"
+    },
+    {
+      "name": "default-bc5-tight-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "1",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 0.7266629000000648,
+      "before": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "1e757f15d0fc1a46acccb92f5375fae85c07534fc8c3e5564ca0226c4c83a1fa",
+      "pattern_result": "bcn_pattern=FAIL format=bc5 variant=tight size=128x128 wrong=15875 exact_diff=15880 max_delta=18 tolerance=1 guard_violations=0 first=0 expected=0xff00ed8e actual=0xff00db93 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "ef0dc59160f2a15afbebb2255c72e355678028e97dc7de04df25deb4852342e0"
+    },
+    {
+      "name": "default-bc5-tight-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "1",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 0.6376424000000043,
+      "before": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "1e757f15d0fc1a46acccb92f5375fae85c07534fc8c3e5564ca0226c4c83a1fa",
+      "pattern_result": "bcn_pattern=FAIL format=bc5 variant=tight size=128x128 wrong=15875 exact_diff=15880 max_delta=18 tolerance=1 guard_violations=0 first=0 expected=0xff00ed8e actual=0xff00db93 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "ef0dc59160f2a15afbebb2255c72e355678028e97dc7de04df25deb4852342e0"
+    },
+    {
+      "name": "default-bc6u-float-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "1",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 1.4398310000001402,
+      "before": {
+        "gpu_c": 35.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 40.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "3952266647d2386c76fd8656d0b8b767414590b0abb35f6d399eb071a557f71d",
+      "pattern_result": "bcn_pattern=PASS format=bc6u variant=float size=257x129 wrong=0 exact_diff=0 max_delta=0 tolerance=0 guard_violations=0 first=0 expected=0x00000000 actual=0x00000000 hdr_above_one=45360 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "63a127d75efb1875d2460f3ccc35aab500ccffa3ee6c56c4e6e7bdda241c26bc"
+    },
+    {
+      "name": "default-bc6u-float-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "1",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 1.4648631999998543,
+      "before": {
+        "gpu_c": 37.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 41.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "3952266647d2386c76fd8656d0b8b767414590b0abb35f6d399eb071a557f71d",
+      "pattern_result": "bcn_pattern=PASS format=bc6u variant=float size=257x129 wrong=0 exact_diff=0 max_delta=0 tolerance=0 guard_violations=0 first=0 expected=0x00000000 actual=0x00000000 hdr_above_one=45360 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "63a127d75efb1875d2460f3ccc35aab500ccffa3ee6c56c4e6e7bdda241c26bc"
+    },
+    {
+      "name": "default-bc7-tight-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "1",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 0.6842286999999487,
+      "before": {
+        "gpu_c": 39.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 38.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "32f3dedaacfffe748ff34385d84b447864c684a5150f333851b8a0ae9a1d4f8a",
+      "pattern_result": "bcn_pattern=PASS format=bc7 variant=tight size=128x128 wrong=0 exact_diff=0 max_delta=0 tolerance=1 guard_violations=0 first=0 expected=0x00000000 actual=0x00000000 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "23ce306c26bb548ab2365f0b0ca97ea4c467c2715154649c266f80982a5a8caa"
+    },
+    {
+      "name": "default-bc7-tight-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "1",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 0.7183340999999928,
+      "before": {
+        "gpu_c": 38.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 37.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "32f3dedaacfffe748ff34385d84b447864c684a5150f333851b8a0ae9a1d4f8a",
+      "pattern_result": "bcn_pattern=PASS format=bc7 variant=tight size=128x128 wrong=0 exact_diff=0 max_delta=0 tolerance=1 guard_violations=0 first=0 expected=0x00000000 actual=0x00000000 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "23ce306c26bb548ab2365f0b0ca97ea4c467c2715154649c266f80982a5a8caa"
+    },
+    {
+      "name": "conflict-bc7-tight-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.4168029000002207,
+      "before": {
+        "gpu_c": 37.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 40.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "de90a42d4d6c940fe1b2fcaea70a3dc7991d32e4b1e4a5fbb6defc415e1b38f8",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=tight size=128x128 wrong=14971 exact_diff=15909 max_delta=215 tolerance=1 guard_violations=0 first=0 expected=0xff684282 actual=0xff5d7546 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "6183b30e92d000dc15eb9d682685085ca00d992a7a675911d46a8b06f1411366"
+    },
+    {
+      "name": "conflict-bc7-tight-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.443041699999867,
+      "before": {
+        "gpu_c": 39.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 41.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "de90a42d4d6c940fe1b2fcaea70a3dc7991d32e4b1e4a5fbb6defc415e1b38f8",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=tight size=128x128 wrong=14971 exact_diff=15909 max_delta=215 tolerance=1 guard_violations=0 first=0 expected=0xff684282 actual=0xff5d7546 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "6183b30e92d000dc15eb9d682685085ca00d992a7a675911d46a8b06f1411366"
+    },
+    {
+      "name": "conflict-bc7s-tight-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.509602200000245,
+      "before": {
+        "gpu_c": 41.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 42.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "20a97633b3bb8e415ca90c8b2420f4561835a08f3af489c5c592ce61cf1a19a7",
+      "pattern_result": "bcn_pattern=FAIL format=bc7s variant=tight size=128x128 wrong=14804 exact_diff=15754 max_delta=248 tolerance=1 guard_violations=0 first=0 expected=0xff230e39 actual=0xff1c2d10 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "a11cda4647e5683356e438bc0772cd3a59829c6ad2272b6f3ea84efd608a3b0d"
+    },
+    {
+      "name": "conflict-bc7s-tight-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.3671061000000009,
+      "before": {
+        "gpu_c": 41.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 43.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "20a97633b3bb8e415ca90c8b2420f4561835a08f3af489c5c592ce61cf1a19a7",
+      "pattern_result": "bcn_pattern=FAIL format=bc7s variant=tight size=128x128 wrong=14804 exact_diff=15754 max_delta=248 tolerance=1 guard_violations=0 first=0 expected=0xff230e39 actual=0xff1c2d10 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "a11cda4647e5683356e438bc0772cd3a59829c6ad2272b6f3ea84efd608a3b0d"
+    },
+    {
+      "name": "conflict-bc7-mipbatch-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.5375685000003614,
+      "before": {
+        "gpu_c": 41.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 32.6,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 43.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "138837a27545fcc8fdd4c9c12ac34f11b619cb46198dc1519dfd3205835dc58a",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=mipbatch size=64x32 wrong=1900 exact_diff=2009 max_delta=198 tolerance=1 guard_violations=0 first=0 expected=0xff8d903d actual=0xffabb09f hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "b80c03da56679b06d9c30a6c1f24d428ab0386855f023d61ffa30bd7a9f7ab41"
+    },
+    {
+      "name": "conflict-bc7-mipbatch-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.6261601999999584,
+      "before": {
+        "gpu_c": 41.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 43.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "138837a27545fcc8fdd4c9c12ac34f11b619cb46198dc1519dfd3205835dc58a",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=mipbatch size=64x32 wrong=1900 exact_diff=2009 max_delta=198 tolerance=1 guard_violations=0 first=0 expected=0xff8d903d actual=0xffabb09f hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "b80c03da56679b06d9c30a6c1f24d428ab0386855f023d61ffa30bd7a9f7ab41"
+    },
+    {
+      "name": "conflict-bc7-array-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.530383300000267,
+      "before": {
+        "gpu_c": 41.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 43.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "e79287a5a3ee70bf622c69f0fdd705c7503b65ab6e2a2c27b3857260da4c55d0",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=array size=257x129 wrong=30449 exact_diff=32277 max_delta=244 tolerance=1 guard_violations=0 first=0 expected=0xffd6ded6 actual=0xff7bcfe7 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "93f90b1e01c762267ab7a6ade86e433becf6913bc3836fc71c9d591fd71c584d"
+    },
+    {
+      "name": "conflict-bc7-array-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.300174099999822,
+      "before": {
+        "gpu_c": 41.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 44.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "e79287a5a3ee70bf622c69f0fdd705c7503b65ab6e2a2c27b3857260da4c55d0",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=array size=257x129 wrong=30449 exact_diff=32277 max_delta=244 tolerance=1 guard_violations=0 first=0 expected=0xffd6ded6 actual=0xff7bcfe7 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "93f90b1e01c762267ab7a6ade86e433becf6913bc3836fc71c9d591fd71c584d"
+    },
+    {
+      "name": "conflict-bc7-volume-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.4355866999999307,
+      "before": {
+        "gpu_c": 42.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 43.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "2438ae20590496e1a1a817b3e2b180b841398291098e745825cb9c73cfecfed0",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=volume size=257x129 wrong=30449 exact_diff=32277 max_delta=244 tolerance=1 guard_violations=0 first=0 expected=0xffd6ded6 actual=0xff7bcfe7 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "93f90b1e01c762267ab7a6ade86e433becf6913bc3836fc71c9d591fd71c584d"
+    },
+    {
+      "name": "conflict-bc7-volume-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.4488304000001335,
+      "before": {
+        "gpu_c": 42.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 44.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "2438ae20590496e1a1a817b3e2b180b841398291098e745825cb9c73cfecfed0",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=volume size=257x129 wrong=30449 exact_diff=32277 max_delta=244 tolerance=1 guard_violations=0 first=0 expected=0xffd6ded6 actual=0xff7bcfe7 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "93f90b1e01c762267ab7a6ade86e433becf6913bc3836fc71c9d591fd71c584d"
+    },
+    {
+      "name": "conflict-bc7-blockcopy-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.5528839999997217,
+      "before": {
+        "gpu_c": 42.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 45.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "56396a68a3268e9ae4981f5d054dd4ab2aa12410f6a654607c178fb3eca0d432",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=blockcopy size=128x128 wrong=14971 exact_diff=15909 max_delta=215 tolerance=1 guard_violations=0 first=0 expected=0xff684282 actual=0xff5d7546 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "6183b30e92d000dc15eb9d682685085ca00d992a7a675911d46a8b06f1411366"
+    },
+    {
+      "name": "conflict-bc7-blockcopy-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.420511599999827,
+      "before": {
+        "gpu_c": 42.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 44.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "56396a68a3268e9ae4981f5d054dd4ab2aa12410f6a654607c178fb3eca0d432",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=blockcopy size=128x128 wrong=14971 exact_diff=15909 max_delta=215 tolerance=1 guard_violations=0 first=0 expected=0xff684282 actual=0xff5d7546 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "6183b30e92d000dc15eb9d682685085ca00d992a7a675911d46a8b06f1411366"
+    },
+    {
+      "name": "conflict-bc7-subblocks-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.4248622000000069,
+      "before": {
+        "gpu_c": 43.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 45.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "32d1d1ca188fdea31640afb9bb88396f4dcb7b035dcbe9808d70dbe8b0f3d67b",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=subblocks size=20x12 wrong=208 exact_diff=226 max_delta=119 tolerance=1 guard_violations=0 first=0 expected=0xff684282 actual=0xff5d7546 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "f2e8defdc800fc50994006fff0d07ec877951e72507ca2b7db7361289574a3b6"
+    },
+    {
+      "name": "conflict-bc7-subblocks-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.3714099000003444,
+      "before": {
+        "gpu_c": 43.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 45.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "32d1d1ca188fdea31640afb9bb88396f4dcb7b035dcbe9808d70dbe8b0f3d67b",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=subblocks size=20x12 wrong=208 exact_diff=226 max_delta=119 tolerance=1 guard_violations=0 first=0 expected=0xff684282 actual=0xff5d7546 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "f2e8defdc800fc50994006fff0d07ec877951e72507ca2b7db7361289574a3b6"
+    },
+    {
+      "name": "conflict-bc7-multiregion-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.4223387000001821,
+      "before": {
+        "gpu_c": 43.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 45.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "015a1cc6ef75578a96304d24868b58ee8208b958774045731d1b3171ea44a014",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=multiregion size=128x128 wrong=14971 exact_diff=15909 max_delta=215 tolerance=1 guard_violations=0 first=0 expected=0xff684282 actual=0xff5d7546 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "6183b30e92d000dc15eb9d682685085ca00d992a7a675911d46a8b06f1411366"
+    },
+    {
+      "name": "conflict-bc7-multiregion-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.2960801999997784,
+      "before": {
+        "gpu_c": 44.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 46.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "015a1cc6ef75578a96304d24868b58ee8208b958774045731d1b3171ea44a014",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=multiregion size=128x128 wrong=14971 exact_diff=15909 max_delta=215 tolerance=1 guard_violations=0 first=0 expected=0xff684282 actual=0xff5d7546 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "6183b30e92d000dc15eb9d682685085ca00d992a7a675911d46a8b06f1411366"
+    },
+    {
+      "name": "conflict-bc7-viewalias-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.3942826000002242,
+      "before": {
+        "gpu_c": 43.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 45.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "644cf9504e8af7acb3598c4ff42c732a448061b3d1838efe8d0efbf3e9643d9e",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=viewalias size=257x129 wrong=30003 exact_diff=31896 max_delta=248 tolerance=1 guard_violations=0 first=0 expected=0xff230e39 actual=0xff1c2d10 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "9fa26645e7841ede13f5ab9bd78289141cd44370c8cba360335ba17d81d1ec4a"
+    },
+    {
+      "name": "conflict-bc7-viewalias-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.4314300999999432,
+      "before": {
+        "gpu_c": 44.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 46.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "644cf9504e8af7acb3598c4ff42c732a448061b3d1838efe8d0efbf3e9643d9e",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=viewalias size=257x129 wrong=30003 exact_diff=31896 max_delta=248 tolerance=1 guard_violations=0 first=0 expected=0xff230e39 actual=0xff1c2d10 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "9fa26645e7841ede13f5ab9bd78289141cd44370c8cba360335ba17d81d1ec4a"
+    },
+    {
+      "name": "conflict-bc7-alpha-test-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.4983299000000443,
+      "before": {
+        "gpu_c": 44.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 33.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 45.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "30c605b90408ea9f8c70300b4c43ce282b18fa597740d5290aa181733307f3ff",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=alpha-test size=257x129 wrong=31081 exact_diff=32460 max_delta=255 tolerance=1 guard_violations=0 first=0 expected=0xff684282 actual=0xff5d7546 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "a6bfb9e98ad6e43886f3baba4768e62f3c5516038e3fb9fc26b1c8a8d6449f57"
+    },
+    {
+      "name": "conflict-bc7-alpha-test-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.5854043999997884,
+      "before": {
+        "gpu_c": 43.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 46.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "30c605b90408ea9f8c70300b4c43ce282b18fa597740d5290aa181733307f3ff",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=alpha-test size=257x129 wrong=31081 exact_diff=32460 max_delta=255 tolerance=1 guard_violations=0 first=0 expected=0xff684282 actual=0xff5d7546 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "a6bfb9e98ad6e43886f3baba4768e62f3c5516038e3fb9fc26b1c8a8d6449f57"
+    },
+    {
+      "name": "astc-only-bc7-tight-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.1291241000003538,
+      "before": {
+        "gpu_c": 43.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 44.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "537bad16e919d52e0bae3583cf8f9df1e41fad9a166df6ae4c8fccae26d6a1cd",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=tight size=128x128 wrong=16355 exact_diff=16377 max_delta=240 tolerance=1 guard_violations=0 first=0 expected=0xff684282 actual=0xff66705a hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "81b35df64889cb8b5c98f90851da27ed3507c0895658d6cc6f60469b3d633356"
+    },
+    {
+      "name": "astc-only-bc7-tight-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.0128456000002188,
+      "before": {
+        "gpu_c": 42.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 44.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "537bad16e919d52e0bae3583cf8f9df1e41fad9a166df6ae4c8fccae26d6a1cd",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=tight size=128x128 wrong=16355 exact_diff=16377 max_delta=240 tolerance=1 guard_violations=0 first=0 expected=0xff684282 actual=0xff66705a hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "81b35df64889cb8b5c98f90851da27ed3507c0895658d6cc6f60469b3d633356"
+    },
+    {
+      "name": "astc-only-bc7-subblocks-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.009274699999878,
+      "before": {
+        "gpu_c": 42.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 44.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "f401c094be7633434897012e403d5b7b53921ce7db662a106ae5ae2a493cdfce",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=subblocks size=20x12 wrong=237 exact_diff=239 max_delta=183 tolerance=1 guard_violations=0 first=0 expected=0xff684282 actual=0xff7e56c7 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "857f8d4ebddf333c6155a2aadc3f6b1e52d3adce0a582056f0791405c2058a74"
+    },
+    {
+      "name": "astc-only-bc7-subblocks-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.0361234000001787,
+      "before": {
+        "gpu_c": 42.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 44.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "f401c094be7633434897012e403d5b7b53921ce7db662a106ae5ae2a493cdfce",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=subblocks size=20x12 wrong=237 exact_diff=239 max_delta=183 tolerance=1 guard_violations=0 first=0 expected=0xff684282 actual=0xff7e56c7 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "857f8d4ebddf333c6155a2aadc3f6b1e52d3adce0a582056f0791405c2058a74"
+    },
+    {
+      "name": "astc-only-bc7-mipbatch-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.0318570999997974,
+      "before": {
+        "gpu_c": 42.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 43.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "e032120d0d2555f1731ddd2bf2bc2c245a328104e600d85117a314f87452fcbe",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=mipbatch size=64x32 wrong=2041 exact_diff=2045 max_delta=208 tolerance=1 guard_violations=0 first=0 expected=0xff8d903d actual=0xff9da3a5 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "4d8872ca4d1984e2c7bbffc585e69a3933019176d17e5fedbfdeb0520b55eb15"
+    },
+    {
+      "name": "astc-only-bc7-mipbatch-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "0",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 1,
+      "seconds": 1.0969159999999647,
+      "before": {
+        "gpu_c": 42.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 43.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "e032120d0d2555f1731ddd2bf2bc2c245a328104e600d85117a314f87452fcbe",
+      "pattern_result": "bcn_pattern=FAIL format=bc7 variant=mipbatch size=64x32 wrong=2041 exact_diff=2045 max_delta=208 tolerance=1 guard_violations=0 first=0 expected=0xff8d903d actual=0xff9da3a5 hdr_above_one=0 hdr_negative=0 max_float_delta=0 oracle=cpu gpu_tested=1 game_tested=0",
+      "sampled_pixels_sha256": "4d8872ca4d1984e2c7bbffc585e69a3933019176d17e5fedbfdeb0520b55eb15"
+    },
+    {
+      "name": "lifetime-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 2.661469600000146,
+      "before": {
+        "gpu_c": 42.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 47.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "048f480fe5c91b1b8b1d02e6c26552b61320254ea3d85836585d181b2ee96d22",
+      "metrics": {
+        "cycles": 12,
+        "textures": 48,
+        "reset_freed_bytes": 1048576,
+        "cycle_first": 2502656,
+        "cycle_last": 2502656,
+        "cycle_peak": 2502656,
+        "game_tested": 0,
+        "device_8gb_tested": 0
+      }
+    },
+    {
+      "name": "stream-parent",
+      "driver": "parent",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "0",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 4.0540022000000135,
+      "before": {
+        "gpu_c": 47.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 48.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "5abd1345adf9fb915966fccd87f26affed2833590a9f7a6091fdaa0dedce1096",
+      "metrics": {
+        "rounds": 8,
+        "textures": 48,
+        "mip_uploads": 288,
+        "side": 2048,
+        "gpu_first": 1536000,
+        "gpu_last": 1536000,
+        "gpu_released_peak": 1536000,
+        "gpu_live_sampled_peak": 138924032,
+        "rss_kib": 41608,
+        "hwm_kib": 180420,
+        "game_tested": 0
+      }
+    },
+    {
+      "name": "lifetime-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 2.7130495000001247,
+      "before": {
+        "gpu_c": 46.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 49.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "048f480fe5c91b1b8b1d02e6c26552b61320254ea3d85836585d181b2ee96d22",
+      "metrics": {
+        "cycles": 12,
+        "textures": 48,
+        "reset_freed_bytes": 1048576,
+        "cycle_first": 2502656,
+        "cycle_last": 2502656,
+        "cycle_peak": 2502656,
+        "game_tested": 0,
+        "device_8gb_tested": 0
+      }
+    },
+    {
+      "name": "stream-candidate",
+      "driver": "candidate",
+      "environment": {
+        "MESA_SHADER_CACHE_DISABLE": "true",
+        "QUASAR_BCN_COMPRESSED": "2",
+        "QUASAR_BC5_ASTC": "1",
+        "QUASAR_BC5_ASTC_3D": "1",
+        "QUASAR_BC6H_RGB9E5": "0",
+        "RADV_XCLIPSE_BC7_ALIAS": "1",
+        "QUASAR_BC7_ASTC_8X8": "1",
+        "RADV_XCLIPSE_BCSNORM_EXACT": "0",
+        "RADV_XCLIPSE_BC7SRGB_RGBA8": "0"
+      },
+      "exit_code": 0,
+      "seconds": 3.841209600000184,
+      "before": {
+        "gpu_c": 47.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "after": {
+        "gpu_c": 49.0,
+        "gpu_fault_counters": {
+          "GHG_S": 141,
+          "GPF_S": 101,
+          "GTO_S": 40,
+          "GCF_S": 0,
+          "GRH_S": 0,
+          "GRF_S": 0
+        },
+        "battery_c": 34.1,
+        "battery_percent": 33
+      },
+      "synthetic_output_sha256": "51c6af457996f9e7ad65e2baa4caf4c447fa0f2b1c40d17f29c7f0fe1759bd85",
+      "metrics": {
+        "rounds": 8,
+        "textures": 48,
+        "mip_uploads": 288,
+        "side": 2048,
+        "gpu_first": 1536000,
+        "gpu_last": 1536000,
+        "gpu_released_peak": 1536000,
+        "gpu_live_sampled_peak": 138924032,
+        "rss_kib": 42004,
+        "hwm_kib": 180800,
+        "game_tested": 0
+      }
+    }
+  ],
+  "initial": {
+    "gpu_c": 34.0,
+    "gpu_fault_counters": {
+      "GHG_S": 141,
+      "GPF_S": 101,
+      "GTO_S": 40,
+      "GCF_S": 0,
+      "GRH_S": 0,
+      "GRF_S": 0
+    },
+    "battery_c": 32.6,
+    "battery_percent": 33
+  },
+  "final": {
+    "gpu_c": 47.0,
+    "gpu_fault_counters": {
+      "GHG_S": 141,
+      "GPF_S": 101,
+      "GTO_S": 40,
+      "GCF_S": 0,
+      "GRH_S": 0,
+      "GRF_S": 0
+    },
+    "battery_c": 34.1,
+    "battery_percent": 33
+  },
+  "file_sha256": {
+    "bcn-array.frag.spv": "79af128e80887b5539b68f1278ed2e6a51030cfa334c009d22bb13e4fec9c403",
+    "bcn-state.comp.spv": "9c943e2e1c9e4e9ae9d1e738d21ade91fc6817b83f2751c951b30fd4e88a1e80",
+    "bcn-volume.frag.spv": "5e1124e87f8191db23d6a969b192194392050b02fe13643afd1cd817a3351372",
+    "fstri.vert.spv": "78476f3d36e4cb3a1d456d3d556e3b1687fbdf814cd4b8c9d83ae6049d6d8d8a",
+    "tex-material.frag.spv": "129adcfd10eaf8dc6c5d11a7e389d0c8540dd36d997bb8a177f4954b93a0aa94",
+    "tex.frag.spv": "5b486520b917ea2fdbbadb0fcf623789479a2eb6b2302ce292e2e6301e72f1bb",
+    "vk-bcn-allocation-probe": "46d1cc96833fd8d1e99bf7792bcedb7ca4a902ad765fb0da92852ee0d6f5edfd",
+    "vk-bcn-pattern-probe": "53fa2ff0211b12df805da0dbd100b10ca8f529dc3a1b5e3218e47876dd458b3f",
+    "vk-cache-identity-probe": "6f6a3163706d7f3f105d607fcdc038099b390a84c60681f46dc936c409281e8e",
+    "vk-memory-lifetime-probe": "f089d9e849099ccb3ab2634dfad4f097ffd386dbc80c94c64ca36c950a0031a0",
+    "vk-texture-stream-stability": "dd5e2771f55e3c53a72083f8daeb0dd1ad49f67f0fc84e6785410886f4b99469",
+    "candidate.so": "1ec21e2658fd0e6882c6bd5b3377bd30f781f1c6be164e271caa4d33e5037f37",
+    "parent.so": "be9474f98cf080e0bfdc4b9dc2e134dfbf9e9df5d18168c304b9960869a1de7a"
+  },
+  "runner_sha256": "18f86c06f137dd35dd688ebf4a2e01c740ecff89b0ff4ddcb429757b96054b73"
+}

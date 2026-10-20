@@ -6,6 +6,7 @@ establish which library was selected in a launcher.
 
 | Version / family | Role | Record |
 | --- | --- | --- |
+| BC7 memory candidate, 20 October | Conflicting mode-2/BC7-alias/ASTC8 options prefer BC3 alias; other selections and 34 texture shaders preserved. 17 paired-image cases and bounded uploads pass. Game exits remain unresolved; no new HDR/pageable/interlock support. | [Investigation](../docs/investigations/bc7-memory-preference-20261020.md) |
 | v0.4.6 MM Memory r2 | Delivered 19 October, following the first 18 October package: BC alias activation, BC5 ASTC 3D and focused carrier round trip. Existing evaluator reports 96 PASS; review found partial-copy/evaluator limits. Game on this exact binary not measured. | [Package](../packages/quasar940-adrenotools/quasar4-mm-memory-20261018/README.md), [variables](../docs/bcn-configuration.md), [review](../docs/investigations/mm-memory-r2-review-20261019.md) |
 | v0.4.5 R4 RE4 Auto | Delivered 18 October: automatic RE4 Mesa cache default, existing unroll/FUSE defaults, parent cache identity preserved; 12 focused native controls, game on this exact binary not tested. | [Package](../packages/quasar940-adrenotools/quasar4-r4-re4-auto-20261018/README.md) |
 | v0.4.5 BCN R3/R4 | BC4–BC7 rounds completed 17 October. R4: BC4/BC5 compressed carriers, optimized BC6H, exact BC7; 118 processes and documented lossy limits. | [R4 closure](../docs/investigations/bcn-r4-20261017.md) |

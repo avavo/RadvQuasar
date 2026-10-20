@@ -1,6 +1,16 @@
 # Current status
 
-Updated 2026-10-19. Latest experimental PC delivery:
+Updated 2026-10-20. The latest [BC7 memory candidate](../docs/investigations/bc7-memory-preference-20261020.md)
+restores the requested BC3 alias preference when mode 2, BC7 alias and ASTC8
+are all enabled. Compatible 4K BC7 allocations return from 20 to 16 MiB.
+The final library passes 17 paired pixel comparisons and 54 synthetic native
+processes, without game log collection. Game exits and 8 GB sessions remain
+unresolved. Interlock's attempted fix was rejected after a GPU timeout;
+pageable memory and native BC6H ASTC HDR are not newly exposed. See
+[extension contracts](../docs/investigations/extension-contract-review-20261020.md)
+and [BC6H r2](../docs/investigations/bc6h-astc-hdr-r2-20261020.md).
+
+Previous experimental PC delivery:
 [ASTC optimized candidate](../packages/quasar940-adrenotools/quasar4-astc-opt-20261019/README.md),
 source `f4d078100`, host/build tested only; no ADB or device tests, as requested.
 ZIP/TXT hashes are verified in PC Downloads. The preceding experimental delivery:

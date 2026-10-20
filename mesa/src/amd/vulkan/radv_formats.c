@@ -1,4 +1,5 @@
 #include "quasar_bc_format.h"
+#include "quasar_bc_layout.h"
 #include "quasar_options.h"
 /*
  * Copyright © 2016 Red Hat.
@@ -321,10 +322,12 @@ radv_bc_emulation_format(VkFormat format)
 VkFormat
 radv_bc_target_format(const struct radv_physical_device *pdev, VkFormat format, VkImageType type)
 {
-   const VkFormat astc8 = quasar_bc7_astc8_format(format, pdev->xclipse_bc7_astc8 && type != VK_IMAGE_TYPE_1D);
+   const VkFormat storage = radv_bc_emulation_format(format);
+   const bool prefer_alias = quasar_bc_alias_format(format, storage, false, pdev->xclipse_bc7_alias);
+   const VkFormat astc8 = quasar_bc7_astc8_format(format,
+      pdev->xclipse_bc7_astc8 && !prefer_alias && type != VK_IMAGE_TYPE_1D);
    if (astc8 != VK_FORMAT_UNDEFINED && radv_xclipse_is_native_astc(pdev, astc8))
       return astc8;
-   const VkFormat storage = radv_bc_emulation_format(format);
    /* BC5 keeps the ASTC carrier in every BCn mode; EAC RG11 (mode 2) is used only with QUASAR_BC5_ASTC=0. */
    if (pdev->xclipse_bc_astc && format == VK_FORMAT_BC5_UNORM_BLOCK &&
        (storage == VK_FORMAT_R8G8_UNORM || storage == VK_FORMAT_EAC_R11G11_UNORM_BLOCK) &&

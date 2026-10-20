@@ -1,0 +1,242 @@
+{
+  "status": "PASS",
+  "target": "aarch64-linux-android34",
+  "fresh_build": false,
+  "build_method": "121-step dependency rebuild of the 877-step Android build; rejected ACO POPS edits reverted before the rebuild.",
+  "source_profile": "quasar/radv-integration/vendored-mesa-bc7-memory-preference-20261020/source.json",
+  "source_profile_sha256": "0f7445afea8022b80c9a5dc9f5762399164562ab8898c0ac179de64d43692544",
+  "source_inputs": 13045,
+  "production_delta": [
+    "mesa/src/amd/vulkan/radv_formats.c",
+    "mesa/src/amd/vulkan/radv_physical_device.c"
+  ],
+  "parent_astc_driver_sha256": "be9474f98cf080e0bfdc4b9dc2e134dfbf9e9df5d18168c304b9960869a1de7a",
+  "exports": [
+    "HMI",
+    "vk_icdGetInstanceProcAddr",
+    "vk_icdGetPhysicalDeviceProcAddr",
+    "vk_icdNegotiateLoaderICDInterfaceVersion"
+  ],
+  "stripped": {
+    "sha256": "1ec21e2658fd0e6882c6bd5b3377bd30f781f1c6be164e271caa4d33e5037f37",
+    "bytes": 18161048
+  },
+  "unstripped": {
+    "sha256": "e685d3dc0ab4f692d83ad226566e72579bfc32088fbef381c87b9a5168e13453",
+    "bytes": 112223120
+  },
+  "embedded_shaders_unchanged": 34,
+  "shaders": [
+    {
+      "header": "quasar_bc7_astc8_2d_spv.h",
+      "bytes": 53144,
+      "sha256": "9d996ed6c3db746cc5f978c102efc7df4e1e214dfb077cbc916b4569aaf1f230",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_bc7_astc8_3d_spv.h",
+      "bytes": 53144,
+      "sha256": "4e01f9bc6bc8f9ffcf12cdadcce6c30580ff7f9195caa95e3308f3d2cd088854",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_bptc_f16_2d_spv.h",
+      "bytes": 22424,
+      "sha256": "3d6f397e7df0ed25292ce5d5a6e2579f3d84befc2f12fc3335d8dc8570de81b3",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_bptc_f16_3d_spv.h",
+      "bytes": 22424,
+      "sha256": "42e20f4afdaae9f05874c72b605e24cd9a1204922cb0db9033ced7c229a4849b",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_bptc_rgb9e5_2d_spv.h",
+      "bytes": 23520,
+      "sha256": "2fceee4999745a6f81cccdcc0a2b8e8aae0411048ec230b59db6034af0556b7c",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_bptc_rgb9e5_3d_spv.h",
+      "bytes": 23520,
+      "sha256": "5550aec15ac7a5ba13e3d458bb3d2e5d6ec86febbd898cd8399c7fbf28b075a6",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_bptc_rgba8_2d_spv.h",
+      "bytes": 31672,
+      "sha256": "2ec3e5f93acc20c4b9e74e2f8f2e68b728b8fdb5b4ae40d0dc92b76256c2c5ab",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_bptc_rgba8_3d_spv.h",
+      "bytes": 31672,
+      "sha256": "89bf0e33980d830714b6f049ac2206b221bcc69b8e08b8461305bd834f72b3c8",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_carrier_astc5_2d_spv.h",
+      "bytes": 87736,
+      "sha256": "86a75c016aab14d29ccf38b306cd1259c4a895966d0a8481ece9e67ceaacc2e1",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_carrier_astc5_3d_spv.h",
+      "bytes": 87736,
+      "sha256": "55a973ded9ba3ec9fa2f898e03d8930d2e1fc3d4559184f51c794224927e4ca5",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_carrier_bc3_2d_spv.h",
+      "bytes": 58552,
+      "sha256": "79b6fa44bb99fc38d303e968ba1a48f7b086bd56e13b58017e13cd57ddc2fbd2",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_carrier_bc3_3d_spv.h",
+      "bytes": 58552,
+      "sha256": "dac7dfdc6b31fb0855a65821d6b40b492ab3ac6fe6ea340a8c95dc0bcfe2e602",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_carrier_bc3_buf_2d_spv.h",
+      "bytes": 60096,
+      "sha256": "b8e8400256765f34b870f8c7dee065199c6dd527fbbea569cedde89f67e9b885",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_carrier_bc3_buf_3d_spv.h",
+      "bytes": 60096,
+      "sha256": "e10bd5e1a7d2a4b3efbad8eff09e782e4741deaacea5a876e1e1d0644d83d8ee",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_carrier_bc4_2d_spv.h",
+      "bytes": 2788,
+      "sha256": "5c987fc040243dd0fb4e79947d8b7229d807b03e5dc1577cc73c4b3536b93bf2",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_carrier_bc4_3d_spv.h",
+      "bytes": 2788,
+      "sha256": "f7d7742a39323012a79790089b33462fab0064102b30658b4e42bf60f270ceb5",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_carrier_bc4_buf_2d_spv.h",
+      "bytes": 4396,
+      "sha256": "9cc046109a62207bc73dcabdbb5b6dec7dd5cf0a98817d27b2d28f69bffb8eea",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_carrier_bc4_buf_3d_spv.h",
+      "bytes": 4396,
+      "sha256": "45dae811c37d76a5841e855baaec9c729bad642fdbde26cece8ae472dc73e34a",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_carrier_r11_2d_spv.h",
+      "bytes": 61280,
+      "sha256": "a9ee038678b2fbd6ccf9a22cad2bad713345d8e874751049188d85bf53205959",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_carrier_r11_3d_spv.h",
+      "bytes": 61280,
+      "sha256": "61fa49a6413ddf474ea538d365e7b872ba16fbc980d1cea76141377181079688",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_carrier_r11_buf_2d_spv.h",
+      "bytes": 62824,
+      "sha256": "01e7fedac17d539d09b026460a579ac269c72ebf31d721ba973c5f7765539f1d",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_carrier_r11_buf_3d_spv.h",
+      "bytes": 62824,
+      "sha256": "f3d7292e6bc11972c540beb4c5e237dabbcfe12d79a6383a1ea2b60ba5ca6560",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_carrier_rg11_2d_spv.h",
+      "bytes": 62140,
+      "sha256": "fe21553153504d2977e3a4c604a308f577148850e940492a9a1ab679876bb604",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_carrier_rg11_3d_spv.h",
+      "bytes": 62140,
+      "sha256": "4373fbba437841079b5c1928854e1ac05569ea71cc8359b50a9325b5257ece45",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_carrier_rg11_buf_2d_spv.h",
+      "bytes": 63684,
+      "sha256": "604006578cd77fb57e135dc877958f295b94ff50e6d06526d29550bd1bb05287",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_carrier_rg11_buf_3d_spv.h",
+      "bytes": 63684,
+      "sha256": "549e4704042ffd778e478f07d319a2e0c7478d063f487fd378c0015a02535fc8",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_rgtc_r8_2d_spv.h",
+      "bytes": 8656,
+      "sha256": "ff4a9950661acf42c410710a23a875721b9e33a9a6705cb492a11f3b6a8a2789",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_rgtc_r8_3d_spv.h",
+      "bytes": 8656,
+      "sha256": "0882fafa74df82baec16dcc50dbade1f916442a89c89eca4008cd7aed2ae278b",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_rgtc_r8s_2d_spv.h",
+      "bytes": 8760,
+      "sha256": "e16c3a1939a5f5e22c3327b941ad698d23f841b68e4878167528c1abc3d9bcda",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_rgtc_r8s_3d_spv.h",
+      "bytes": 8760,
+      "sha256": "b8e84e7e4bbbdc783e8f6bb1ce092cef27bb745306f610ee64f6682d6842d6e1",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_rgtc_rg8_2d_spv.h",
+      "bytes": 6360,
+      "sha256": "3748381b4068096f0de14c5f2ccbfe1181f645ccb1073a721472fe61b03da491",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_rgtc_rg8_3d_spv.h",
+      "bytes": 6360,
+      "sha256": "d37e34ca60f29dd90b6caf3c8898032aa8470336a1017ed19c4d9ac389ff5264",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_rgtc_rg8s_2d_spv.h",
+      "bytes": 6420,
+      "sha256": "0c7f5f1c8fa13d4b6f0d78c2711402db08bf8dffbb058ab9a27709a387a27e62",
+      "unchanged": true
+    },
+    {
+      "header": "quasar_rgtc_rg8s_3d_spv.h",
+      "bytes": 6420,
+      "sha256": "2eea3dae6d054b1e2b76fd9c8c8e48bb6afc5cceff5a7009051cee8179f7985f",
+      "unchanged": true
+    }
+  ],
+  "rejected_pops_patch_included": false,
+  "bc6_astc_carrier_included": false,
+  "original_build_manifest_sha256": "8985618fb79d584b4448b6a33a2e2b4c4702f3ead7bebf26fb66c89f20d3d780",
+  "incremental_build_output_sha256": "edf9b944469d4c59dd97c259081db62a96d38040e4e40c77b173ddce5dc1f211",
+  "verifier_sha256": "32bf6438ea4d1a4d9cd77a0cf9f1af9e2069d64546278188bfb6498455d68bce",
+  "gpu_tested": false,
+  "games_tested": false
+}

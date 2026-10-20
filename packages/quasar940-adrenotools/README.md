@@ -1,6 +1,8 @@
 # Android custom-driver packages
 
-Latest delivered: [v0.4.6 MM Memory r2](quasar4-mm-memory-20261018/README.md).
+Latest experimental delivery: [BC7 memory candidate](quasar4-bc7-memory-preference-20261020/README.md),
+20 October. It resolves an explicit option conflict; reported game exits
+remain unresolved. Latest regular delivery: [v0.4.6 MM Memory r2](quasar4-mm-memory-20261018/README.md).
 [BCn defaults and variables](../../docs/bcn-configuration.md) describe the opt-in
 memory paths and their dependencies. The [r2 review](../../docs/investigations/mm-memory-r2-review-20261019.md)
 records the open alias and evaluator limits.

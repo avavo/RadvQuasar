@@ -24,12 +24,20 @@ library hash that was tested.
 
 ## Source and development
 
+The [20 October BC7 memory candidate](docs/investigations/bc7-memory-preference-20261020.md)
+resolves an explicit mode-2/alias/ASTC8 option conflict in favor of BC3 alias,
+restoring the r2 image allocation size on compatible layouts. Seventeen paired
+image cases and bounded upload controls pass; reported game exits remain
+unresolved. [Extension contracts](docs/investigations/extension-contract-review-20261020.md)
+and the improved [BC6H ASTC HDR prototype](docs/investigations/bc6h-astc-hdr-r2-20261020.md)
+remain limited by failed interlock and native HDR sampling tests.
+
 The active Mesa tree lives in [`mesa/`](mesa/); a new build does not require a
 separate checkout or replaying the historical patch series. Quasar-specific
 code, shaders, and test tools live in [`quasar/`](quasar/). Source manifests pin
 the upstream base and build inputs.
 
-BC1–BC3 use the hardware texture decoder. The current experimental 0.4.6 MM
+BC1–BC3 use the hardware texture decoder. The experimental 0.4.6 MM
 Memory r2 profile uses a BC3 carrier for BC4 UNORM and ASTC fast8 for BC5 UNORM
 2D/3D, with measured losses and exact decoded alternatives. BC6H defaults to
 RGBA16F and BC7 to RGBA8. BC7→BC3/shared storage and BC6H RGB9E5 are opt-in.

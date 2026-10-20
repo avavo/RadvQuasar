@@ -18,7 +18,14 @@ Essa opção pertence ao candidato novo; não existe no ZIP r2 identificado acim
 QUASAR_BC7_ASTC_8X8=1
 ```
 
-Seu padrão é `0`. Quando ligada e com suporte ASTC nativo no 940, seleciona
+No [candidato de 20/10](investigations/bc7-memory-preference-20261020.md), o trio
+`QUASAR_BCN_COMPRESSED=2`, `RADV_XCLIPSE_BC7_ALIAS=1` e
+`QUASAR_BC7_ASTC_8X8=1` dá preferência ao BC3 elegível para alias. Para usar
+ASTC8 nesse candidato, deixe `RADV_XCLIPSE_BC7_ALIAS=0`. Essa regra restaura
+a preferência de memória da r2 nas imagens compatíveis; não altera os padrões
+globais nem comprova correção dos fechamentos dos jogos.
+
+Nos ZIPs ASTC8/otimizado de 19/10, seu padrão é `0`. Quando ligada e com suporte ASTC nativo no 940, seleciona
 ASTC 8×8 para BC7 UNORM/sRGB 2D/3D, com precedência sobre o modo e os seletores
 BC7 abaixo. Os originais permanecem separados, sem alias BC3. O requisito
 medido para uma imagem 4096² cai de 80 para 20 MiB; há perdas de qualidade.

@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "experimental": true,
+  "validation_scope": "Synthetic format allocation, option cache identity, bytewise paired sampled pixels and bounded upload cycles.",
+  "driver_sha256": "1ec21e2658fd0e6882c6bd5b3377bd30f781f1c6be164e271caa4d33e5037f37",
+  "source_profile_sha256": "0f7445afea8022b80c9a5dc9f5762399164562ab8898c0ac179de64d43692544",
+  "host_cases": 24576,
+  "pixel_pairs": 17,
+  "native_processes": 54,
+  "gpu_tested": true,
+  "games_tested": false,
+  "game_crash_fix_established": false,
+  "device_8gb_tested": false,
+  "raw_logs_collected": false,
+  "default_changed": false,
+  "bc6_astc_carrier_included": false,
+  "rejected_pops_patch_included": false,
+  "build_validation_sha256": "386e169f963e7682ee5178f84b8e09d6b72079e421a423389c3b3f70fc2606c9",
+  "device_validation_sha256": "dd64a78a86a23e08766c785e0a85da8bf9c2aae891a6c016d5dc52f66776de1d",
+  "host_validation_sha256": "b872483d9d5bff704dc220cc55c06907e2d72c815e02a4fb9001518b59327bba",
+  "packager_sha256": "0f2233082039793bd15b356180319ee225cba6906fb8737cf07c3513a343b673"
+}
