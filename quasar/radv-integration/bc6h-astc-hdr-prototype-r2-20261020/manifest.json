@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "date": "2026-10-20",
+  "kind": "standalone_encoder_prototype",
+  "parent_driver_sha256": "be9474f98cf080e0bfdc4b9dc2e134dfbf9e9df5d18168c304b9960869a1de7a",
+  "parent_build_profile": "quasar/radv-integration/vendored-mesa-astc-opt-20261019/source.json",
+  "parent_build_profile_lf_sha256": "1c58df5a4d0ea66b11ebf6c836926d0b6b16affedddd1f1b7de8c7920d344d25",
+  "integrated_driver": false,
+  "native_hdr_sampling_validated": false,
+  "quality_suitable_for_general_use": false,
+  "new_driver_zip": false,
+  "game_logs_collected": false,
+  "encoder_gpu_cases": 3585,
+  "encoder_spirv_sha256": "7641770e6cc6ed64aa21ef4ddc5788f1d875f27d82141f1122ba992ea3d55b35",
+  "source_lf_sha256": {
+    "quasar/include/quasar_astc_hdr.h": "2c5f160d9133b2da2dca770099a6bd0c48d05ce786eabf5262402e565f4ff6fa",
+    "quasar/include/quasar_bc_decode.h": "311c1509d47235277941cd0247ec8c88fddf4509717c42194689eaebd3a195a0",
+    "quasar/include/quasar_bc_tables.h": "afade5cb29e0dd0eb61e90cefd1429d67e9f1275634ceeb8320693ad10591106",
+    "mesa/src/compiler/glsl/bc_astc_pack.h": "154e63df0895da115c1b871469306cb0150ed11a8db7466bffa6c7785151715a",
+    "mesa/src/util/format/texcompress_bptc_tmp.h": "64180433c24c42842d9936a0042fd97e982f5da92e3eade2767a7b82513f4965",
+    "quasar/tools/bc6-astc-hdr-host.cpp": "892cbcdaacd3011c11cf09424a432479482362dd8efc7413296aa64e6737b386",
+    "quasar/shaders/quasar_bc6_astc_hdr_test.comp": "132cd928270f0f7a323e00c7a80855a040563786608e26e7df04bd5d075e95dc",
+    "quasar/scripts/test-bc6-astc-hdr.py": "c1b7eb8b62a9345a2d801920f4448a3065634f91e53476bdc04ab90aa894a415",
+    "quasar/scripts/astc-hdr-exr.py": "101e7b4c942e007b17bcf9f42b452fb2008367c727b05daac94b7ed1396e9d1f",
+    "quasar/tools/vk-astc-hdr-descriptor-probe.c": "5bd90ba6bf9305c8eecfbb13e3789e532cdcf808be597402e156402ffb87ed52",
+    "quasar/tools/vk-bc6-astc-hdr-compute.c": "d43506b356b4940fa051add1c611a38880bae60e0ebdc881a6aecf6687494923",
+    "quasar/tools/vk-image-memory-probe.c": "a6860bb660dbf1fdb883744499b17eaaa50f1ae9c479c657bf1d6688b185de15",
+    "quasar/tools/vk-scenes.c": "f9ffedaf7cb8ea96cbadc83114566c94e6b46de02de0fd5beb67163d422e48e4",
+    "quasar/scripts/verify-bc6-astc-hdr-r2.py": "2cfa7af961c82af9a75d42cc966d1752fe9507e50d234861b50caa29d283646d",
+    "quasar/tests/graphics/scenes/fstri.vert": "e7c8d9d5235dde8687ab71c91489b24994858e60adf2b5b2a11eaf944c2c94b5",
+    "quasar/tests/graphics/scenes/tex.frag": "18eaa31ba68c847709a22b003c36b398a85f669d291de46dbc36852ce524d7d2",
+    "mesa/src/amd/registers/gfx11-rsrc.json": "838e540d6adcb58f3fce9e561d38dc727563102bd02d47938fc6e170db46c164"
+  },
+  "evidence_lf_sha256": {
+    "reports/bc6h-astc-hdr-r2-20261020/compute.json": "1ebfd8cbef0642c64c1e766ff739890774b27e40842349eeebbbd653a4a8b22d",
+    "reports/bc6h-astc-hdr-r2-20261020/host.json": "507ff81925bfd5c237f6d016d5f35e32ae997fd7b3732eeb372c8c0d9b19577c",
+    "reports/bc6h-astc-hdr-r2-20261020/sampling.json": "e7759e20759ea5306cadb0f42836be7a92b12d12ab5cdb54c0d5bcaae5dd1746",
+    "reports/bc6h-astc-hdr-r2-20261020/verification.json": "cef851c6275e5d3e199a585a72799d61f3a1139e4745a2e2999c65e4feab265d"
+  }
+}
