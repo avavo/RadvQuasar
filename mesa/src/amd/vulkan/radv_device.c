@@ -1389,6 +1389,9 @@ radv_destroy_device(struct radv_device *device, const VkAllocationCallbacks *pAl
    radv_device_finish_anti_lag(device);
    radv_device_finish_perf_counter(device);
 
+   if (device->xclipse_indirect_guard_bo)
+      radv_bo_destroy(device, NULL, device->xclipse_indirect_guard_bo);
+
    if (device->zero_bo) {
       device->ws->buffer_make_resident(device->ws, device->zero_bo, false);
       radv_bo_destroy(device, NULL, device->zero_bo);
@@ -1744,6 +1747,22 @@ radv_CreateDevice(VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *pCr
    }
 
    radv_device_init_accel_struct_build_state(device);
+
+   if (pdev->info.has_graphics && debug_get_bool_option("RADV_XCLIPSE_INDIRECT_GUARD", false)) {
+      result = radv_bo_create(device, NULL, 4096, 4096, RADEON_DOMAIN_GTT,
+                              RADEON_FLAG_CPU_ACCESS | RADEON_FLAG_NO_INTERPROCESS_SHARING,
+                              RADV_BO_PRIORITY_UPLOAD_BUFFER, 0, true, &device->xclipse_indirect_guard_bo);
+      if (result != VK_SUCCESS)
+         goto fail;
+      device->xclipse_indirect_guard_map = radv_buffer_map(device->ws, device->xclipse_indirect_guard_bo);
+      if (!device->xclipse_indirect_guard_map) {
+         result = VK_ERROR_OUT_OF_DEVICE_MEMORY;
+         goto fail;
+      }
+      memset((void *)device->xclipse_indirect_guard_map, 0, 4096);
+      device->xclipse_indirect_guard = true;
+      QUASAR_DIAG(4, "QUASAR", "indirect guard enabled: draws with counts >= 2^24 are skipped");
+   }
 
    if (device->vk.enabled_features.rayTracingPipelineShaderGroupHandleCaptureReplay) {
       device->capture_replay_arena_vas = _mesa_hash_table_u64_create(NULL);

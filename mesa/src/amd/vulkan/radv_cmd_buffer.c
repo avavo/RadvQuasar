@@ -12857,6 +12857,85 @@ radv_emit_indirect_taskmesh_draw_packets(const struct radv_device *device, struc
    radv_cs_end_compute_predication(ace_cs, ace_predication);
 }
 
+#define RADV_XCLIPSE_INDIRECT_GUARD_SLOTS 16
+#define RADV_XCLIPSE_INDIRECT_GUARD_MASK  0xff000000u
+
+static void
+radv_emit_cond_write(struct radv_cmd_stream *cs, uint64_t poll_va, uint32_t mask, uint64_t dst_va, uint32_t value)
+{
+   radeon_begin(cs);
+   radeon_emit(PKT3(PKT3_COND_WRITE, 7, 0));
+   /* function = not equal, poll space = memory, write space = memory, write confirm */
+   radeon_emit(4 | (1u << 4) | (1u << 8) | (1u << 20));
+   radeon_emit(poll_va);
+   radeon_emit(poll_va >> 32);
+   radeon_emit(0); /* reference */
+   radeon_emit(mask);
+   radeon_emit(dst_va);
+   radeon_emit(dst_va >> 32);
+   radeon_emit(value);
+   radeon_end();
+}
+
+/* Xclipse workaround for RE9: the game's indirect arguments can be overwritten by an aliased placed
+ * image, and drawing ~2^30 vertices x ~2^30 instances hangs the GPU until the kernel timeout.
+ * The CP checks the vertex/index and instance counts of every draw slot it can see before the draw;
+ * if any has one of the top 8 bits set, it clears a flag that a COND_EXEC around the draw packet
+ * tests. Count-buffer draws only check slot 0 because later slots may legitimately hold garbage.
+ * Returns the flag VA, or 0 when the guard is not emitted.
+ */
+static uint64_t
+radv_emit_xclipse_indirect_guard(struct radv_cmd_buffer *cmd_buffer, const struct radv_draw_info *info,
+                                 unsigned num_views)
+{
+   struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
+   const struct radv_physical_device *pdev = radv_device_physical(device);
+   struct radv_cmd_stream *cs = cmd_buffer->cs;
+
+   if (!device->xclipse_indirect_guard || !info->indirect_va)
+      return 0;
+
+   const unsigned slots = info->count_va ? 1 : MIN2(info->count, RADV_XCLIPSE_INDIRECT_GUARD_SLOTS);
+   if (!slots)
+      return 0;
+
+   unsigned offset;
+   void *ptr;
+   if (!radv_cmd_buffer_upload_alloc_aligned(cmd_buffer, 8, 8, &offset, &ptr))
+      return 0;
+   const uint64_t ok_va = radv_buffer_get_va(cmd_buffer->upload.upload_bo) + offset;
+   const uint64_t bad_va = ok_va + 4;
+   const uint64_t record_va = radv_buffer_get_va(device->xclipse_indirect_guard_bo);
+   const uint32_t stamp = p_atomic_inc_return(&device->xclipse_indirect_guard_stamp);
+   const uint32_t stride = info->stride ? info->stride : (info->indexed ? 20 : 16);
+
+   radv_cs_add_buffer(device->ws, cs->b, device->xclipse_indirect_guard_bo);
+   radeon_check_space(device->ws, cs->b, 16 + slots * 2 * 9 + 2 + 4 + 5 * 6 + 4 * num_views + 64 * num_views);
+
+   radv_emit_copy_data_imm(pdev, cs, 1, ok_va);
+   radv_emit_copy_data_imm(pdev, cs, 0, bad_va);
+   for (unsigned s = 0; s < slots; s++) {
+      for (unsigned d = 0; d < 2; d++) {
+         const uint64_t arg_va = info->indirect_va + (uint64_t)s * stride + d * 4;
+         radv_emit_cond_write(cs, arg_va, RADV_XCLIPSE_INDIRECT_GUARD_MASK, ok_va, 0);
+         radv_emit_cond_write(cs, arg_va, RADV_XCLIPSE_INDIRECT_GUARD_MASK, bad_va, 1);
+      }
+   }
+   ac_emit_cp_pfp_sync_me(cs->b, false);
+
+   /* Record the skipped draw for the submit-time log. */
+   ac_emit_cp_cond_exec(cs->b, pdev->info.gfx_level, bad_va, 5 * 6);
+   radv_emit_copy_data_imm(pdev, cs, info->indirect_va, record_va + 4);
+   radv_emit_copy_data_imm(pdev, cs, info->indirect_va >> 32, record_va + 8);
+   ac_emit_cp_copy_data(cs->b, COPY_DATA_SRC_MEM, COPY_DATA_DST_MEM, info->indirect_va, record_va + 12,
+                        AC_CP_COPY_DATA_WR_CONFIRM, false);
+   ac_emit_cp_copy_data(cs->b, COPY_DATA_SRC_MEM, COPY_DATA_DST_MEM, info->indirect_va + 4, record_va + 16,
+                        AC_CP_COPY_DATA_WR_CONFIRM, false);
+   radv_emit_copy_data_imm(pdev, cs, stamp, record_va);
+
+   return ok_va;
+}
+
 static void
 radv_emit_indirect_draw_packets(struct radv_cmd_buffer *cmd_buffer, const struct radv_draw_info *info)
 {
@@ -12869,15 +12948,32 @@ radv_emit_indirect_draw_packets(struct radv_cmd_buffer *cmd_buffer, const struct
 
    radv_emit_indirect_buffer(cs, info->indirect_va, false);
 
+   const uint64_t guard_va =
+      radv_emit_xclipse_indirect_guard(cmd_buffer, info, state->render.view_mask ? util_bitcount(state->render.view_mask) : 1);
+
    if (!state->render.view_mask) {
+      uint32_t guard_dw = 0;
+      if (guard_va) {
+         ac_emit_cp_cond_exec(cs->b, pdev->info.gfx_level, guard_va, 0);
+         guard_dw = cs->b->cdw;
+      }
       radv_cs_emit_indirect_draw_packet(cmd_buffer, info->indexed, info->count, info->count_va, info->stride,
                                         use_multi);
+      if (guard_va)
+         cs->b->buf[guard_dw - 1] = cs->b->cdw - guard_dw;
    } else {
       u_foreach_bit (i, state->render.view_mask) {
          radv_emit_view_index(pdev, &cmd_buffer->state, cs, i);
 
+         uint32_t guard_dw = 0;
+         if (guard_va) {
+            ac_emit_cp_cond_exec(cs->b, pdev->info.gfx_level, guard_va, 0);
+            guard_dw = cs->b->cdw;
+         }
          radv_cs_emit_indirect_draw_packet(cmd_buffer, info->indexed, info->count, info->count_va, info->stride,
                                            use_multi);
+         if (guard_va)
+            cs->b->buf[guard_dw - 1] = cs->b->cdw - guard_dw;
       }
    }
 

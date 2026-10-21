@@ -1973,6 +1973,17 @@ radv_queue_submit(struct vk_queue *vqueue, struct vk_queue_submit *submission)
       result = radv_queue_submit_normal(queue, submission);
    }
 
+   if (device->xclipse_indirect_guard_map) {
+      /* Reports draws skipped by earlier submissions that have completed by now. */
+      const volatile uint32_t *record = device->xclipse_indirect_guard_map;
+      const uint32_t stamp = record[0];
+      if (stamp && stamp != device->xclipse_indirect_guard_logged) {
+         device->xclipse_indirect_guard_logged = stamp;
+         QUASAR_DIAG(5, "QUASAR", "indirect guard skipped draw stamp=%u args=0x%08x%08x count=0x%08x instances=0x%08x",
+                     stamp, record[2], record[1], record[3], record[4]);
+      }
+   }
+
 fail:
    if (result != VK_SUCCESS) {
       /* When something bad happened during the submission, such as
