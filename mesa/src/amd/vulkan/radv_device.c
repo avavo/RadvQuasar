@@ -1748,7 +1748,8 @@ radv_CreateDevice(VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *pCr
 
    radv_device_init_accel_struct_build_state(device);
 
-   if (pdev->info.has_graphics && debug_get_bool_option("RADV_XCLIPSE_INDIRECT_GUARD", false)) {
+   const unsigned indirect_guard = debug_get_num_option("RADV_XCLIPSE_INDIRECT_GUARD", 0);
+   if (pdev->info.has_graphics && indirect_guard) {
       result = radv_bo_create(device, NULL, 4096, 4096, RADEON_DOMAIN_GTT,
                               RADEON_FLAG_CPU_ACCESS | RADEON_FLAG_NO_INTERPROCESS_SHARING,
                               RADV_BO_PRIORITY_UPLOAD_BUFFER, 0, true, &device->xclipse_indirect_guard_bo);
@@ -1760,8 +1761,9 @@ radv_CreateDevice(VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *pCr
          goto fail;
       }
       memset((void *)device->xclipse_indirect_guard_map, 0, 4096);
-      device->xclipse_indirect_guard = true;
-      QUASAR_DIAG(4, "QUASAR", "indirect guard enabled: draws with counts >= 2^24 are skipped");
+      device->xclipse_indirect_guard = indirect_guard;
+      QUASAR_DIAG(4, "QUASAR", "indirect guard %u enabled: indirect draws with counts >= 2^24 are dropped",
+                  indirect_guard);
    }
 
    if (device->vk.enabled_features.rayTracingPipelineShaderGroupHandleCaptureReplay) {

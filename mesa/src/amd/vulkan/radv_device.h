@@ -304,11 +304,11 @@ struct radv_device {
    /* Interleaved lock/unlock commandbuffers for perfcounter passes. */
    struct radv_cmd_stream **perf_counter_lock_cs;
 
-   /* RADV_XCLIPSE_INDIRECT_GUARD: the CP skips indirect draws whose vertex/index or instance count
-    * has any of the top 8 bits set. The BO records the last skipped draw: dword 0 is a stamp
-    * written by the skipped draw, dwords 1-2 its argument VA and dwords 3-4 its first two arguments.
+   /* RADV_XCLIPSE_INDIRECT_GUARD (1, or 2 for debug copies): the CP zeroes the counts of indirect
+    * draw slots whose vertex/index or instance count has any of the top 8 bits set. The BO records
+    * the last such slot: dword 0 is the stamp of its draw and dwords 1-2 its argument VA.
     */
-   bool xclipse_indirect_guard;
+   unsigned xclipse_indirect_guard;
    struct radeon_winsys_bo *xclipse_indirect_guard_bo;
    volatile uint32_t *xclipse_indirect_guard_map;
    uint32_t xclipse_indirect_guard_stamp;

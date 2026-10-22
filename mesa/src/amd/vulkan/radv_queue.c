@@ -1979,9 +1979,14 @@ radv_queue_submit(struct vk_queue *vqueue, struct vk_queue_submit *submission)
       const uint32_t stamp = record[0];
       if (stamp && stamp != device->xclipse_indirect_guard_logged) {
          device->xclipse_indirect_guard_logged = stamp;
-         QUASAR_DIAG(5, "QUASAR", "indirect guard skipped draw stamp=%u args=0x%08x%08x count=0x%08x instances=0x%08x",
-                     stamp, record[2], record[1], record[3], record[4]);
+         QUASAR_DIAG(5, "QUASAR", "indirect guard dropped draw stamp=%u args=0x%08x%08x", stamp, record[2],
+                     record[1]);
       }
+      if (device->xclipse_indirect_guard > 1 && record[5])
+         QUASAR_DIAG(4, "QUASAR",
+                     "indirect guard debug stamp=%u before=0x%08x,0x%08x after=0x%08x,0x%08x selftest=0x%x,0x%x,0x%x,0x%x",
+                     record[5], record[6], record[7], record[8], record[9], record[10], record[11], record[12],
+                     record[13]);
    }
 
 fail:

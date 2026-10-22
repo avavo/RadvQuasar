@@ -12858,35 +12858,41 @@ radv_emit_indirect_taskmesh_draw_packets(const struct radv_device *device, struc
 }
 
 #define RADV_XCLIPSE_INDIRECT_GUARD_SLOTS 16
-#define RADV_XCLIPSE_INDIRECT_GUARD_MASK  0xff000000u
 
+/* CP DMA copy of a few (possibly unaligned) bytes through L2. CP_SYNC makes the ME wait for it. */
 static void
-radv_emit_cond_write(struct radv_cmd_stream *cs, uint64_t poll_va, uint32_t mask, uint64_t dst_va, uint32_t value)
+radv_emit_xclipse_dma_bytes(struct radv_cmd_buffer *cmd_buffer, uint64_t dst_va, uint64_t src_va, unsigned size)
 {
-   radeon_begin(cs);
-   radeon_emit(PKT3(PKT3_COND_WRITE, 7, 0));
-   /* function = not equal, poll space = memory, write space = memory, write confirm */
-   radeon_emit(4 | (1u << 4) | (1u << 8) | (1u << 20));
-   radeon_emit(poll_va);
-   radeon_emit(poll_va >> 32);
-   radeon_emit(0); /* reference */
-   radeon_emit(mask);
+   const struct radv_physical_device *pdev = radv_device_physical(radv_cmd_buffer_device(cmd_buffer));
+   uint32_t header = S_501_CP_SYNC(1);
+
+   if (pdev->info.cp_dma_use_L2)
+      header |= S_501_DST_SEL(V_501_DST_ADDR_USING_L2) | S_501_SRC_SEL(V_501_SRC_ADDR_USING_L2);
+
+   radeon_begin(cmd_buffer->cs);
+   radeon_emit(PKT3(PKT3_DMA_DATA, 5, 0));
+   radeon_emit(header);
+   radeon_emit(src_va);
+   radeon_emit(src_va >> 32);
    radeon_emit(dst_va);
    radeon_emit(dst_va >> 32);
-   radeon_emit(value);
+   radeon_emit(S_506_BYTE_COUNT(size));
    radeon_end();
 }
 
 /* Xclipse workaround for RE9: the game's indirect arguments can be overwritten by an aliased placed
  * image, and drawing ~2^30 vertices x ~2^30 instances hangs the GPU until the kernel timeout.
- * The CP checks the vertex/index and instance counts of every draw slot it can see before the draw;
- * if any has one of the top 8 bits set, it clears a flag that a COND_EXEC around the draw packet
- * tests. Count-buffer draws only check slot 0 because later slots may legitimately hold garbage.
- * Returns the flag VA, or 0 when the guard is not emitted.
+ * This CP ignores COND_WRITE, so the check is built from packets it does execute: CP DMA copies the
+ * top byte of the vertex/index count and of the instance count of each draw slot it can see into
+ * zeroed dwords, a COND_EXEC on each of those clears an "ok" dword when it is non-zero, and a
+ * COND_EXEC on "ok" around the draw packet skips the whole draw. Count-buffer draws only check
+ * slot 0 because later slots may legitimately hold garbage. The device BO records the stamp and
+ * argument VA of the last skipped draw for the submit-time log.
+ * RADV_XCLIPSE_INDIRECT_GUARD=3 runs a self-test on slot 0 instead and draws normally.
+ * Returns the "ok" VA, or 0 when the guard is not emitted.
  */
 static uint64_t
-radv_emit_xclipse_indirect_guard(struct radv_cmd_buffer *cmd_buffer, const struct radv_draw_info *info,
-                                 unsigned num_views)
+radv_emit_xclipse_indirect_guard(struct radv_cmd_buffer *cmd_buffer, const struct radv_draw_info *info)
 {
    struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
    const struct radv_physical_device *pdev = radv_device_physical(device);
@@ -12899,40 +12905,49 @@ radv_emit_xclipse_indirect_guard(struct radv_cmd_buffer *cmd_buffer, const struc
    if (!slots)
       return 0;
 
+   const unsigned checks = slots * 2;
    unsigned offset;
    void *ptr;
-   if (!radv_cmd_buffer_upload_alloc_aligned(cmd_buffer, 8, 8, &offset, &ptr))
+   if (!radv_cmd_buffer_upload_alloc_aligned(cmd_buffer, 4 + 4 * checks, 8, &offset, &ptr))
       return 0;
    const uint64_t ok_va = radv_buffer_get_va(cmd_buffer->upload.upload_bo) + offset;
-   const uint64_t bad_va = ok_va + 4;
+   const uint64_t top_va = ok_va + 4;
    const uint64_t record_va = radv_buffer_get_va(device->xclipse_indirect_guard_bo);
    const uint32_t stamp = p_atomic_inc_return(&device->xclipse_indirect_guard_stamp);
    const uint32_t stride = info->stride ? info->stride : (info->indexed ? 20 : 16);
 
    radv_cs_add_buffer(device->ws, cs->b, device->xclipse_indirect_guard_bo);
-   radeon_check_space(device->ws, cs->b, 16 + slots * 2 * 9 + 2 + 4 + 5 * 6 + 4 * num_views + 64 * num_views);
+   radeon_check_space(device->ws, cs->b, 32 + checks * (6 + 7 + 5 + 4 * 6) + 16 * 6);
+
+   if (device->xclipse_indirect_guard == 3) {
+      /* Self-test on slot 0: top bytes of both counts, the full first dword, and a COND_EXEC on it. */
+      for (unsigned i = 0; i < 4; i++)
+         radv_emit_copy_data_imm(pdev, cs, 0, record_va + 40 + i * 4);
+      radv_emit_xclipse_dma_bytes(cmd_buffer, record_va + 40, info->indirect_va + 3, 1);
+      radv_emit_xclipse_dma_bytes(cmd_buffer, record_va + 44, info->indirect_va + 7, 1);
+      radv_emit_xclipse_dma_bytes(cmd_buffer, record_va + 48, info->indirect_va, 4);
+      ac_emit_cp_pfp_sync_me(cs->b, false);
+      ac_emit_cp_cond_exec(cs->b, pdev->info.gfx_level, record_va + 48, 6);
+      radv_emit_copy_data_imm(pdev, cs, stamp, record_va + 52);
+      radv_emit_copy_data_imm(pdev, cs, stamp, record_va + 20);
+      return 0;
+   }
 
    radv_emit_copy_data_imm(pdev, cs, 1, ok_va);
-   radv_emit_copy_data_imm(pdev, cs, 0, bad_va);
-   for (unsigned s = 0; s < slots; s++) {
-      for (unsigned d = 0; d < 2; d++) {
-         const uint64_t arg_va = info->indirect_va + (uint64_t)s * stride + d * 4;
-         radv_emit_cond_write(cs, arg_va, RADV_XCLIPSE_INDIRECT_GUARD_MASK, ok_va, 0);
-         radv_emit_cond_write(cs, arg_va, RADV_XCLIPSE_INDIRECT_GUARD_MASK, bad_va, 1);
-      }
+   for (unsigned c = 0; c < checks; c++) {
+      radv_emit_copy_data_imm(pdev, cs, 0, top_va + c * 4);
+      radv_emit_xclipse_dma_bytes(cmd_buffer, top_va + c * 4, info->indirect_va + (uint64_t)(c / 2) * stride + (c % 2) * 4 + 3,
+                                  1);
    }
    ac_emit_cp_pfp_sync_me(cs->b, false);
-
-   /* Record the skipped draw for the submit-time log. */
-   ac_emit_cp_cond_exec(cs->b, pdev->info.gfx_level, bad_va, 5 * 6);
-   radv_emit_copy_data_imm(pdev, cs, info->indirect_va, record_va + 4);
-   radv_emit_copy_data_imm(pdev, cs, info->indirect_va >> 32, record_va + 8);
-   ac_emit_cp_copy_data(cs->b, COPY_DATA_SRC_MEM, COPY_DATA_DST_MEM, info->indirect_va, record_va + 12,
-                        AC_CP_COPY_DATA_WR_CONFIRM, false);
-   ac_emit_cp_copy_data(cs->b, COPY_DATA_SRC_MEM, COPY_DATA_DST_MEM, info->indirect_va + 4, record_va + 16,
-                        AC_CP_COPY_DATA_WR_CONFIRM, false);
-   radv_emit_copy_data_imm(pdev, cs, stamp, record_va);
-
+   for (unsigned c = 0; c < checks; c++) {
+      ac_emit_cp_cond_exec(cs->b, pdev->info.gfx_level, top_va + c * 4, 4 * 6);
+      radv_emit_copy_data_imm(pdev, cs, 0, ok_va);
+      radv_emit_copy_data_imm(pdev, cs, info->indirect_va, record_va + 4);
+      radv_emit_copy_data_imm(pdev, cs, info->indirect_va >> 32, record_va + 8);
+      radv_emit_copy_data_imm(pdev, cs, stamp, record_va);
+   }
+   ac_emit_cp_pfp_sync_me(cs->b, false);
    return ok_va;
 }
 
@@ -12946,14 +12961,14 @@ radv_emit_indirect_draw_packets(struct radv_cmd_buffer *cmd_buffer, const struct
    const bool use_multi = info->count > 1 || info->count_va || draw_id_enable;
    struct radv_cmd_stream *cs = cmd_buffer->cs;
 
-   radv_emit_indirect_buffer(cs, info->indirect_va, false);
+   const uint64_t guard_va = radv_emit_xclipse_indirect_guard(cmd_buffer, info);
 
-   const uint64_t guard_va =
-      radv_emit_xclipse_indirect_guard(cmd_buffer, info, state->render.view_mask ? util_bitcount(state->render.view_mask) : 1);
+   radv_emit_indirect_buffer(cs, info->indirect_va, false);
 
    if (!state->render.view_mask) {
       uint32_t guard_dw = 0;
       if (guard_va) {
+         radeon_check_space(device->ws, cs->b, 5 + 16);
          ac_emit_cp_cond_exec(cs->b, pdev->info.gfx_level, guard_va, 0);
          guard_dw = cs->b->cdw;
       }
@@ -12967,6 +12982,7 @@ radv_emit_indirect_draw_packets(struct radv_cmd_buffer *cmd_buffer, const struct
 
          uint32_t guard_dw = 0;
          if (guard_va) {
+            radeon_check_space(device->ws, cs->b, 5 + 16);
             ac_emit_cp_cond_exec(cs->b, pdev->info.gfx_level, guard_va, 0);
             guard_dw = cs->b->cdw;
          }
