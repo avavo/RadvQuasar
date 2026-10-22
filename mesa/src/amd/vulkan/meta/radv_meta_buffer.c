@@ -261,8 +261,8 @@ radv_fill_buffer(struct radv_cmd_buffer *cmd_buffer, struct radeon_winsys_bo *bo
    return radv_fill_memory(cmd_buffer, va, size, value, copy_flags, cp_coherent);
 }
 
-VKAPI_ATTR void VKAPI_CALL
-radv_CmdFillBuffer(VkCommandBuffer commandBuffer, VkBuffer dstBuffer, VkDeviceSize dstOffset, VkDeviceSize fillSize,
+static void
+radv_CmdFillBuffer_impl(VkCommandBuffer commandBuffer, VkBuffer dstBuffer, VkDeviceSize dstOffset, VkDeviceSize fillSize,
                    uint32_t data)
 {
    VK_FROM_HANDLE(radv_cmd_buffer, cmd_buffer, commandBuffer);
@@ -325,8 +325,8 @@ radv_copy_memory(struct radv_cmd_buffer *cmd_buffer, uint64_t src_va, uint64_t d
    }
 }
 
-VKAPI_ATTR void VKAPI_CALL
-radv_CmdCopyBuffer2(VkCommandBuffer commandBuffer, const VkCopyBufferInfo2 *pCopyBufferInfo)
+static void
+radv_CmdCopyBuffer2_impl(VkCommandBuffer commandBuffer, const VkCopyBufferInfo2 *pCopyBufferInfo)
 {
    VK_FROM_HANDLE(radv_cmd_buffer, cmd_buffer, commandBuffer);
    VK_FROM_HANDLE(radv_buffer, src_buffer, pCopyBufferInfo->srcBuffer);
@@ -424,8 +424,8 @@ radv_update_memory(struct radv_cmd_buffer *cmd_buffer, uint64_t va, uint64_t siz
    }
 }
 
-VKAPI_ATTR void VKAPI_CALL
-radv_CmdUpdateBuffer(VkCommandBuffer commandBuffer, VkBuffer dstBuffer, VkDeviceSize dstOffset, VkDeviceSize dataSize,
+static void
+radv_CmdUpdateBuffer_impl(VkCommandBuffer commandBuffer, VkBuffer dstBuffer, VkDeviceSize dstOffset, VkDeviceSize dataSize,
                      const void *pData)
 {
    VK_FROM_HANDLE(radv_cmd_buffer, cmd_buffer, commandBuffer);
@@ -466,4 +466,37 @@ radv_CmdUpdateMemoryKHR(VkCommandBuffer commandBuffer, const VkDeviceAddressRang
    radv_meta_end(cmd_buffer);
 
    radv_resume_conditional_rendering(cmd_buffer);
+}
+
+VKAPI_ATTR void VKAPI_CALL
+radv_CmdFillBuffer(VkCommandBuffer commandBuffer, VkBuffer dstBuffer, VkDeviceSize dstOffset, VkDeviceSize fillSize, uint32_t data)
+{
+   radv_CmdFillBuffer_impl(commandBuffer, dstBuffer, dstOffset, fillSize, data);
+   if (radv_cmd_buffer_device(radv_cmd_buffer_from_handle(commandBuffer))->xclipse_wt) {
+      VK_FROM_HANDLE(radv_buffer, buffer, dstBuffer);
+      const uint64_t va = vk_buffer_address(&buffer->vk, dstOffset);
+      radv_xclipse_wt_record(radv_cmd_buffer_from_handle(commandBuffer), RADV_XCLIPSE_WT_FILL_BUFFER, va, va >> 32, fillSize);
+   }
+}
+
+VKAPI_ATTR void VKAPI_CALL
+radv_CmdCopyBuffer2(VkCommandBuffer commandBuffer, const VkCopyBufferInfo2 *pCopyBufferInfo)
+{
+   radv_CmdCopyBuffer2_impl(commandBuffer, pCopyBufferInfo);
+   if (radv_cmd_buffer_device(radv_cmd_buffer_from_handle(commandBuffer))->xclipse_wt) {
+      VK_FROM_HANDLE(radv_buffer, buffer, pCopyBufferInfo->dstBuffer);
+      const uint64_t va = vk_buffer_address(&buffer->vk, pCopyBufferInfo->regionCount ? pCopyBufferInfo->pRegions[0].dstOffset : 0);
+      radv_xclipse_wt_record(radv_cmd_buffer_from_handle(commandBuffer), RADV_XCLIPSE_WT_COPY_BUFFER, va, va >> 32, pCopyBufferInfo->regionCount ? pCopyBufferInfo->pRegions[0].size : 0);
+   }
+}
+
+VKAPI_ATTR void VKAPI_CALL
+radv_CmdUpdateBuffer(VkCommandBuffer commandBuffer, VkBuffer dstBuffer, VkDeviceSize dstOffset, VkDeviceSize dataSize, const void *pData)
+{
+   radv_CmdUpdateBuffer_impl(commandBuffer, dstBuffer, dstOffset, dataSize, pData);
+   if (radv_cmd_buffer_device(radv_cmd_buffer_from_handle(commandBuffer))->xclipse_wt) {
+      VK_FROM_HANDLE(radv_buffer, buffer, dstBuffer);
+      const uint64_t va = vk_buffer_address(&buffer->vk, dstOffset);
+      radv_xclipse_wt_record(radv_cmd_buffer_from_handle(commandBuffer), RADV_XCLIPSE_WT_UPDATE_BUFFER, va, va >> 32, dataSize);
+   }
 }

@@ -29,6 +29,8 @@
 
 #ifdef RADV_QUASAR_SHADOW
 #include <inttypes.h>
+#include <unistd.h>
+#include "vk_shader_module.h"
 #include "sgpu_config.h"
 #include "sgpu_nir.h"
 #include "sgpu_program.h"
@@ -404,6 +406,26 @@ radv_compute_pipeline_compile(const VkComputePipelineCreateInfo *pCreateInfo, st
 #endif
 
    pipeline->base.pipeline_hash = *(uint64_t *)pipeline->base.blake3;
+
+   if (device->xclipse_wt && !pipeline->base.is_internal) {
+      /* RADV_XCLIPSE_WRITER_TRACE: keep the SPIR-V of every application compute pipeline so the
+       * pipelines named in the trace can be inspected and replayed.
+       */
+      VK_FROM_HANDLE(vk_shader_module, module, pStage->module);
+      const VkShaderModuleCreateInfo *module_info =
+         vk_find_struct_const(pStage->pNext, SHADER_MODULE_CREATE_INFO);
+      const void *code = module ? (const void *)module->data : module_info ? (const void *)module_info->pCode : NULL;
+      const size_t code_size = module ? module->size : module_info ? module_info->codeSize : 0;
+      const char *dir = getenv("RADV_XCLIPSE_DUMP_DIR");
+      char path[512];
+      snprintf(path, sizeof(path), "%s/wt-cs-%016" PRIx64 ".spv", dir && dir[0] ? dir : "/data/local/tmp",
+               pipeline->base.pipeline_hash);
+      FILE *file = code && access(path, F_OK) ? fopen(path, "wb") : NULL;
+      if (file) {
+         fwrite(code, code_size, 1, file);
+         fclose(file);
+      }
+   }
 
    bool found_in_application_cache = true;
    if (!skip_shaders_cache &&

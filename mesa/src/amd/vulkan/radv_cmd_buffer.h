@@ -339,6 +339,13 @@ struct radv_cmd_state {
    unsigned bc_decode_active;
    /* Unique per recording (global base) and bumped by every draw, dispatch, clear and render pass. */
    uint64_t xclipse_copy_epoch;
+   /* RADV_XCLIPSE_WRITER_TRACE: recording serial (0 until the first record) and op counter. */
+   uint32_t xclipse_wt_serial;
+   uint32_t xclipse_wt_op;
+   uint64_t xclipse_wt_indirect_va;
+   uint64_t xclipse_wt_count_va;
+   uint32_t xclipse_wt_count;
+   uint32_t xclipse_wt_stride;
    unsigned active_occlusion_queries;
    bool perfect_occlusion_queries_enabled;
    unsigned active_pipeline_queries;
@@ -775,6 +782,25 @@ struct radv_dispatch_info {
 void radv_compute_dispatch(struct radv_cmd_buffer *cmd_buffer, const struct radv_dispatch_info *info);
 
 void radv_xclipse_copy_epoch_reset(struct radv_cmd_buffer *cmd_buffer);
+
+enum radv_xclipse_wt_op {
+   RADV_XCLIPSE_WT_DISPATCH = 1,
+   RADV_XCLIPSE_WT_DRAW = 2,
+   RADV_XCLIPSE_WT_BARRIER = 3,
+   RADV_XCLIPSE_WT_COPY_BUFFER = 4,
+   RADV_XCLIPSE_WT_FILL_BUFFER = 5,
+   RADV_XCLIPSE_WT_UPDATE_BUFFER = 6,
+   RADV_XCLIPSE_WT_END_RENDERING = 7,
+   RADV_XCLIPSE_WT_BEGIN_RENDERING = 8,
+   RADV_XCLIPSE_WT_END = 9,
+   RADV_XCLIPSE_WT_COPY_TO_IMAGE = 10,
+   RADV_XCLIPSE_WT_COPY_TO_BUFFER = 11,
+   RADV_XCLIPSE_WT_CLEAR_IMAGE = 12,
+   RADV_XCLIPSE_WT_COPY_IMAGE = 13,
+};
+
+void radv_xclipse_wt_record(struct radv_cmd_buffer *cmd_buffer, enum radv_xclipse_wt_op op, uint32_t aux0,
+                            uint32_t aux1, uint32_t aux2);
 
 /*
  * Takes x,y,z as exact numbers of invocations, instead of blocks.

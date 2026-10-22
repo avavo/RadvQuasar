@@ -387,8 +387,8 @@ gfx_or_compute_copy_memory_to_image(struct radv_cmd_buffer *cmd_buffer, VkAddres
    }
 }
 
-VKAPI_ATTR void VKAPI_CALL
-radv_CmdCopyBufferToImage2(VkCommandBuffer commandBuffer, const VkCopyBufferToImageInfo2 *pCopyBufferToImageInfo)
+static void
+radv_CmdCopyBufferToImage2_impl(VkCommandBuffer commandBuffer, const VkCopyBufferToImageInfo2 *pCopyBufferToImageInfo)
 {
    VK_FROM_HANDLE(radv_cmd_buffer, cmd_buffer, commandBuffer);
    VK_FROM_HANDLE(radv_buffer, src_buffer, pCopyBufferToImageInfo->srcBuffer);
@@ -627,8 +627,8 @@ compute_copy_image_to_memory(struct radv_cmd_buffer *cmd_buffer, VkAddressCopyFl
    }
 }
 
-VKAPI_ATTR void VKAPI_CALL
-radv_CmdCopyImageToBuffer2(VkCommandBuffer commandBuffer, const VkCopyImageToBufferInfo2 *pCopyImageToBufferInfo)
+static void
+radv_CmdCopyImageToBuffer2_impl(VkCommandBuffer commandBuffer, const VkCopyImageToBufferInfo2 *pCopyImageToBufferInfo)
 {
    VK_FROM_HANDLE(radv_cmd_buffer, cmd_buffer, commandBuffer);
    VK_FROM_HANDLE(radv_image, src_image, pCopyImageToBufferInfo->srcImage);
@@ -1020,8 +1020,8 @@ radv_copy_pvrtc1_image(struct radv_cmd_buffer *cmd_buffer, struct radv_image *sr
    return true;
 }
 
-VKAPI_ATTR void VKAPI_CALL
-radv_CmdCopyImage2(VkCommandBuffer commandBuffer, const VkCopyImageInfo2 *pCopyImageInfo)
+static void
+radv_CmdCopyImage2_impl(VkCommandBuffer commandBuffer, const VkCopyImageInfo2 *pCopyImageInfo)
 {
    VK_FROM_HANDLE(radv_cmd_buffer, cmd_buffer, commandBuffer);
    VK_FROM_HANDLE(radv_image, src_image, pCopyImageInfo->srcImage);
@@ -1225,4 +1225,35 @@ radv_CmdCopyMemoryToImageIndirectKHR(VkCommandBuffer commandBuffer,
    radv_meta_end(cmd_buffer);
 
    radv_resume_conditional_rendering(cmd_buffer);
+}
+
+VKAPI_ATTR void VKAPI_CALL
+radv_CmdCopyBufferToImage2(VkCommandBuffer commandBuffer, const VkCopyBufferToImageInfo2 *pCopyBufferToImageInfo)
+{
+   radv_CmdCopyBufferToImage2_impl(commandBuffer, pCopyBufferToImageInfo);
+   if (radv_cmd_buffer_device(radv_cmd_buffer_from_handle(commandBuffer))->xclipse_wt) {
+      VK_FROM_HANDLE(radv_image, image, pCopyBufferToImageInfo->dstImage);
+      radv_xclipse_wt_record(radv_cmd_buffer_from_handle(commandBuffer), RADV_XCLIPSE_WT_COPY_TO_IMAGE, image->bindings[0].addr, image->bindings[0].addr >> 32, image->size);
+   }
+}
+
+VKAPI_ATTR void VKAPI_CALL
+radv_CmdCopyImageToBuffer2(VkCommandBuffer commandBuffer, const VkCopyImageToBufferInfo2 *pCopyImageToBufferInfo)
+{
+   radv_CmdCopyImageToBuffer2_impl(commandBuffer, pCopyImageToBufferInfo);
+   if (radv_cmd_buffer_device(radv_cmd_buffer_from_handle(commandBuffer))->xclipse_wt) {
+      VK_FROM_HANDLE(radv_buffer, buffer, pCopyImageToBufferInfo->dstBuffer);
+      const uint64_t va = vk_buffer_address(&buffer->vk, pCopyImageToBufferInfo->regionCount ? pCopyImageToBufferInfo->pRegions[0].bufferOffset : 0);
+      radv_xclipse_wt_record(radv_cmd_buffer_from_handle(commandBuffer), RADV_XCLIPSE_WT_COPY_TO_BUFFER, va, va >> 32, pCopyImageToBufferInfo->regionCount);
+   }
+}
+
+VKAPI_ATTR void VKAPI_CALL
+radv_CmdCopyImage2(VkCommandBuffer commandBuffer, const VkCopyImageInfo2 *pCopyImageInfo)
+{
+   radv_CmdCopyImage2_impl(commandBuffer, pCopyImageInfo);
+   if (radv_cmd_buffer_device(radv_cmd_buffer_from_handle(commandBuffer))->xclipse_wt) {
+      VK_FROM_HANDLE(radv_image, image, pCopyImageInfo->dstImage);
+      radv_xclipse_wt_record(radv_cmd_buffer_from_handle(commandBuffer), RADV_XCLIPSE_WT_COPY_IMAGE, image->bindings[0].addr, image->bindings[0].addr >> 32, image->size);
+   }
 }

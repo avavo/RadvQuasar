@@ -1391,6 +1391,10 @@ radv_destroy_device(struct radv_device *device, const VkAllocationCallbacks *pAl
 
    if (device->xclipse_indirect_guard_bo)
       radv_bo_destroy(device, NULL, device->xclipse_indirect_guard_bo);
+   if (device->xclipse_wt_bo)
+      radv_bo_destroy(device, NULL, device->xclipse_wt_bo);
+   if (device->xclipse_wt_file)
+      fclose(device->xclipse_wt_file);
 
    if (device->zero_bo) {
       device->ws->buffer_make_resident(device->ws, device->zero_bo, false);
@@ -1764,6 +1768,37 @@ radv_CreateDevice(VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *pCr
       device->xclipse_indirect_guard = indirect_guard;
       QUASAR_DIAG(4, "QUASAR", "indirect guard %u enabled: indirect draws with counts >= 2^24 are dropped",
                   indirect_guard);
+   }
+
+   const unsigned writer_trace = debug_get_num_option("RADV_XCLIPSE_WRITER_TRACE", 0);
+   if (pdev->info.has_graphics && writer_trace) {
+      result = radv_bo_create(device, NULL, RADV_XCLIPSE_WT_ENTRIES * RADV_XCLIPSE_WT_ENTRY_SIZE, 4096,
+                              RADEON_DOMAIN_GTT, RADEON_FLAG_CPU_ACCESS | RADEON_FLAG_NO_INTERPROCESS_SHARING,
+                              RADV_BO_PRIORITY_UPLOAD_BUFFER, 0, true, &device->xclipse_wt_bo);
+      if (result != VK_SUCCESS)
+         goto fail;
+      device->xclipse_wt_map = radv_buffer_map(device->ws, device->xclipse_wt_bo);
+      if (!device->xclipse_wt_map) {
+         result = VK_ERROR_OUT_OF_DEVICE_MEMORY;
+         goto fail;
+      }
+      memset((void *)device->xclipse_wt_map, 0, RADV_XCLIPSE_WT_ENTRIES * RADV_XCLIPSE_WT_ENTRY_SIZE);
+      simple_mtx_init(&device->xclipse_wt_mtx, mtx_plain);
+      device->xclipse_wt = writer_trace;
+      device->xclipse_wt_max = debug_get_num_option("RADV_XCLIPSE_WRITER_TRACE_MAX", 120000);
+      const char *watch = getenv("RADV_XCLIPSE_WATCH_ADDRESS");
+      if (watch && watch[0]) {
+         char *end;
+         device->xclipse_wt_va[0] = strtoull(watch, &end, 16);
+         if (*end == ',')
+            device->xclipse_wt_va[1] = strtoull(end + 1, NULL, 16);
+      }
+      const char *dir = getenv("RADV_XCLIPSE_DUMP_DIR");
+      char path[512];
+      snprintf(path, sizeof(path), "%s/writer-trace-%d.bin", dir && dir[0] ? dir : "/data/local/tmp", (int)getpid());
+      device->xclipse_wt_file = fopen(path, "ab");
+      QUASAR_DIAG(4, "QUASAR", "writer trace %u enabled: file=%s (%s) watch=0x%" PRIx64 ",0x%" PRIx64, writer_trace,
+                  path, device->xclipse_wt_file ? "open" : "FAILED", device->xclipse_wt_va[0], device->xclipse_wt_va[1]);
    }
 
    if (device->vk.enabled_features.rayTracingPipelineShaderGroupHandleCaptureReplay) {

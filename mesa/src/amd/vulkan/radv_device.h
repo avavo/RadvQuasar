@@ -314,6 +314,24 @@ struct radv_device {
    uint32_t xclipse_indirect_guard_stamp;
    uint32_t xclipse_indirect_guard_logged;
 
+   /* RADV_XCLIPSE_WRITER_TRACE (1: shader drains, 2: also CB/DB flushes): after every dispatch, draw,
+    * buffer op and barrier the CP copies 16 bytes at each watched VA into a ring entry with a GPU
+    * timestamp. The watched VAs come from RADV_XCLIPSE_WATCH_ADDRESS or the first two guard drops.
+    * Completed entries are appended to <RADV_XCLIPSE_DUMP_DIR>/writer-trace-<pid>.bin at submit time.
+    */
+#define RADV_XCLIPSE_WT_ENTRIES 32768
+#define RADV_XCLIPSE_WT_ENTRY_SIZE 128
+   unsigned xclipse_wt;
+   struct radeon_winsys_bo *xclipse_wt_bo;
+   volatile uint32_t *xclipse_wt_map;
+   uint32_t xclipse_wt_next;
+   uint32_t xclipse_wt_serial;
+   uint64_t xclipse_wt_va[2];
+   uint64_t xclipse_wt_written;
+   uint64_t xclipse_wt_max;
+   FILE *xclipse_wt_file;
+   simple_mtx_t xclipse_wt_mtx;
+
    bool uses_shadow_regs;
 
    struct hash_table *rt_handles;

@@ -1974,8 +1974,8 @@ radv_cmd_clear_image(VkCommandBuffer commandBuffer, VkImage image_h, VkImageLayo
    radv_resume_conditional_rendering(cmd_buffer);
 }
 
-VKAPI_ATTR void VKAPI_CALL
-radv_CmdClearColorImage(VkCommandBuffer commandBuffer, VkImage image_h, VkImageLayout imageLayout,
+static void
+radv_CmdClearColorImage_impl(VkCommandBuffer commandBuffer, VkImage image_h, VkImageLayout imageLayout,
                         const VkClearColorValue *pColor, uint32_t rangeCount, const VkImageSubresourceRange *pRanges)
 {
    /* Fast clears may not draw or dispatch; still invalidate carrier blocks copied into this image. */
@@ -1983,8 +1983,8 @@ radv_CmdClearColorImage(VkCommandBuffer commandBuffer, VkImage image_h, VkImageL
    radv_cmd_clear_image(commandBuffer, image_h, imageLayout, (const VkClearValue *)pColor, rangeCount, pRanges);
 }
 
-VKAPI_ATTR void VKAPI_CALL
-radv_CmdClearDepthStencilImage(VkCommandBuffer commandBuffer, VkImage image_h, VkImageLayout imageLayout,
+static void
+radv_CmdClearDepthStencilImage_impl(VkCommandBuffer commandBuffer, VkImage image_h, VkImageLayout imageLayout,
                                const VkClearDepthStencilValue *pDepthStencil, uint32_t rangeCount,
                                const VkImageSubresourceRange *pRanges)
 {
@@ -2010,4 +2010,24 @@ radv_CmdClearAttachments(VkCommandBuffer commandBuffer, uint32_t attachmentCount
 
    radv_meta_end_rendering(cmd_buffer);
    cmd_buffer->state.flush_bits |= post_flush;
+}
+
+VKAPI_ATTR void VKAPI_CALL
+radv_CmdClearColorImage(VkCommandBuffer commandBuffer, VkImage image_h, VkImageLayout imageLayout, const VkClearColorValue *pColor, uint32_t rangeCount, const VkImageSubresourceRange *pRanges)
+{
+   radv_CmdClearColorImage_impl(commandBuffer, image_h, imageLayout, pColor, rangeCount, pRanges);
+   if (radv_cmd_buffer_device(radv_cmd_buffer_from_handle(commandBuffer))->xclipse_wt) {
+      VK_FROM_HANDLE(radv_image, image, image_h);
+      radv_xclipse_wt_record(radv_cmd_buffer_from_handle(commandBuffer), RADV_XCLIPSE_WT_CLEAR_IMAGE, image->bindings[0].addr, image->bindings[0].addr >> 32, image->size);
+   }
+}
+
+VKAPI_ATTR void VKAPI_CALL
+radv_CmdClearDepthStencilImage(VkCommandBuffer commandBuffer, VkImage image_h, VkImageLayout imageLayout, const VkClearDepthStencilValue *pDepthStencil, uint32_t rangeCount, const VkImageSubresourceRange *pRanges)
+{
+   radv_CmdClearDepthStencilImage_impl(commandBuffer, image_h, imageLayout, pDepthStencil, rangeCount, pRanges);
+   if (radv_cmd_buffer_device(radv_cmd_buffer_from_handle(commandBuffer))->xclipse_wt) {
+      VK_FROM_HANDLE(radv_image, image, image_h);
+      radv_xclipse_wt_record(radv_cmd_buffer_from_handle(commandBuffer), RADV_XCLIPSE_WT_CLEAR_IMAGE, image->bindings[0].addr, image->bindings[0].addr >> 32, image->size);
+   }
 }
