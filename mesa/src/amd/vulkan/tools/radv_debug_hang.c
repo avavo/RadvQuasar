@@ -700,6 +700,19 @@ radv_dump_queue_state(struct radv_queue *queue, const char *dump_dir, const char
             else
                fprintf(f, "firstInstance=%u\n\n", trace->indirect_draw_data[3]);
          }
+         /* Indirect draw ring, oldest first: done != seq means the draw never finished. */
+         uint32_t newest = 0;
+         for (unsigned i = 0; i < 16; i++)
+            newest = MAX2(newest, trace->indirect_ring[i].seq);
+         for (uint32_t s = newest > 15 ? newest - 15 : 1; newest && s <= newest; s++) {
+            const __typeof__(trace->indirect_ring[0]) *e = &trace->indirect_ring[s % 16];
+            if (e->seq != s)
+               continue;
+            fprintf(f, "Indirect ring seq=%u trace=%u va=0x%08x%08x args=%u,%u,%u,%u,%u guard_ok=%d %s\n", e->seq,
+                    e->trace_id, e->va[1], e->va[0], e->data[0], e->data[1], e->data[2], e->data[3], e->data[4],
+                    (int)e->guard_ok, e->done == e->seq ? "finished" : "NOT FINISHED");
+         }
+         fprintf(f, "\n");
          struct radv_graphics_pipeline *graphics_pipeline = radv_pipeline_to_graphics(pipeline);
 
          radv_dump_vs_prolog(device, graphics_pipeline, f);

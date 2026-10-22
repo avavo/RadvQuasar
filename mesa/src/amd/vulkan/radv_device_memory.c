@@ -253,6 +253,37 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
       mem->alloc_size = alloc_size;
 
       radv_va_validation_update_page(device, radv_buffer_get_va(mem->bo), alloc_size, true);
+
+      /* RADV_XCLIPSE_ZERO_MEMORY (1: check and zero, 2: check only): D3D12 heaps must start zeroed and vkd3d
+       * relies on the kernel for that. Reports new allocations that are not zero and clears them through a
+       * CPU mapping (all Xclipse memory types are host visible).
+       */
+      static int zero_memory = -1;
+      if (zero_memory < 0)
+         zero_memory = debug_get_num_option("RADV_XCLIPSE_ZERO_MEMORY", 0);
+      if (zero_memory && !is_internal && !import_info) {
+         uint32_t *map = radv_buffer_map(device->ws, mem->bo);
+         if (map) {
+            const uint64_t words = alloc_size / 4;
+            uint64_t dirty = 0, first = ~0ull;
+            for (uint64_t w = 0; w < words; w += 1024) {
+               if (map[w]) {
+                  dirty++;
+                  if (first == ~0ull)
+                     first = w * 4;
+               }
+            }
+            if (dirty)
+               QUASAR_DIAG(4, "QUASAR", "memory not zeroed: size=%" PRIu64 " dirty_samples=%" PRIu64 "/%" PRIu64
+                           " first=0x%" PRIx64 " value=0x%08x va=0x%" PRIx64, alloc_size, dirty, (words + 1023) / 1024,
+                           first, map[first / 4], radv_buffer_get_va(mem->bo));
+            if (zero_memory == 1 && dirty)
+               memset(map, 0, alloc_size);
+            device->ws->buffer_unmap(device->ws, mem->bo, false);
+         } else {
+            QUASAR_DIAG(4, "QUASAR", "memory zero check: cannot map size=%" PRIu64, alloc_size);
+         }
+      }
    }
 
    if (!wsi_info) {
