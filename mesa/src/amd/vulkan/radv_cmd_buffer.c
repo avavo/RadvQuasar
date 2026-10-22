@@ -13048,6 +13048,22 @@ radv_xclipse_wt_record_rts(struct radv_cmd_buffer *cmd_buffer, const struct radv
                         AC_CP_COPY_DATA_WR_CONFIRM | AC_CP_COPY_DATA_COUNT_SEL, false);
 }
 
+/* Xclipse: COND_EXEC is evaluated by the PFP, which did not see the guard's flags while they were still
+ * dirty in L2 (RE9 drew a command whose top byte was 0x40 with guard_ok=1). Write L2 back before the PFP
+ * reads them.
+ */
+static void
+radv_xclipse_guard_writeback(struct radv_cmd_buffer *cmd_buffer)
+{
+   struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
+   const struct radv_physical_device *pdev = radv_device_physical(device);
+   enum ac_rgp_flush_bits rgp_flush_bits = 0;
+   radeon_check_space(device->ws, cmd_buffer->cs->b, 64);
+   radv_cs_emit_cache_flush(device->ws, cmd_buffer->cs, pdev->info.gfx_level, &cmd_buffer->eop_fence_idx,
+                            cmd_buffer->eop_fence_va, AC_BARRIER_WB_L2, &rgp_flush_bits, AC_PWS_ACQUIRE_POINT_PFP,
+                            cmd_buffer->eop_bug_va);
+}
+
 /* Emits the CP side of the Xclipse indirect guard for the given checks: CP DMA copies "bytes" bytes at
  * each check VA into a zeroed dword, and a COND_EXEC on each of those clears an "ok" dword when it is
  * non-zero and records args_va/stamp in the device BO. With nonzero_va (two dwords, e.g. vertex and
@@ -13088,7 +13104,9 @@ radv_emit_xclipse_guard_checks(struct radv_cmd_buffer *cmd_buffer, const uint64_
          radv_emit_xclipse_dma_bytes(cmd_buffer, nonzero_copy_va + c * 4, nonzero_va[c], 4);
       }
    }
+   radv_xclipse_guard_writeback(cmd_buffer);
    ac_emit_cp_pfp_sync_me(cs->b, false);
+   radeon_check_space(device->ws, cs->b, 5 + 5 + 6 + checks * (5 + 4 * 6) + 8);
    if (nonzero_va) {
       ac_emit_cp_cond_exec(cs->b, pdev->info.gfx_level, nonzero_copy_va, 5 + 6);
       ac_emit_cp_cond_exec(cs->b, pdev->info.gfx_level, nonzero_copy_va + 4, 6);
@@ -13101,6 +13119,7 @@ radv_emit_xclipse_guard_checks(struct radv_cmd_buffer *cmd_buffer, const uint64_
       radv_emit_copy_data_imm(pdev, cs, args_va >> 32, record_va + 8);
       radv_emit_copy_data_imm(pdev, cs, stamp, record_va);
    }
+   radv_xclipse_guard_writeback(cmd_buffer);
    ac_emit_cp_pfp_sync_me(cs->b, false);
    return ok_va;
 }
@@ -13192,6 +13211,43 @@ radv_emit_xclipse_indirect_guard(struct radv_cmd_buffer *cmd_buffer, const struc
  * the draw, so a hang dump shows the arguments of the draw that hung.
  */
 static uint64_t
+radv_xclipse_ring_record(struct radv_cmd_buffer *cmd_buffer, uint64_t src_va, uint64_t api_va, uint32_t kind,
+                         uint32_t *seq_out)
+{
+   struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
+   struct radv_cmd_stream *cs = cmd_buffer->cs;
+   const uint64_t trace_va = radv_buffer_get_va(device->trace_bo);
+   static uint32_t ring_seq;
+   const uint32_t seq = p_atomic_inc_return(&ring_seq);
+   const uint64_t entry_va = trace_va + offsetof(struct radv_trace_data, indirect_ring) +
+                             (seq % 16) * sizeof(device->trace_data->indirect_ring[0]);
+   const uint32_t entry[] = {api_va, api_va >> 32, cmd_buffer->state.trace_id, seq, 0, 0, 0, 0, 0, 0xffffffff, 0,
+                             kind};
+   radv_cs_write_data(device, cs, V_371_MICRO_ENGINE, entry_va, ARRAY_SIZE(entry), entry, false);
+   radeon_check_space(device->ws, cs->b, 32);
+   for (uint32_t i = 0; i < 5; ++i)
+      ac_emit_cp_copy_data(cs->b, COPY_DATA_SRC_MEM, COPY_DATA_DST_MEM, src_va + i * 4, entry_va + 16 + i * 4,
+                           AC_CP_COPY_DATA_WR_CONFIRM, false);
+   *seq_out = seq;
+   return entry_va;
+}
+
+static void
+radv_xclipse_ring_finish(struct radv_cmd_buffer *cmd_buffer, uint64_t entry_va, uint32_t seq, uint64_t guard_va)
+{
+   struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
+   const struct radv_physical_device *pdev = radv_device_physical(device);
+   struct radv_cmd_stream *cs = cmd_buffer->cs;
+   radeon_check_space(device->ws, cs->b, 24);
+   if (guard_va)
+      ac_emit_cp_copy_data(cs->b, COPY_DATA_SRC_MEM, COPY_DATA_DST_MEM, guard_va, entry_va + 36,
+                           AC_CP_COPY_DATA_WR_CONFIRM, false);
+   radv_cs_emit_write_event_eop(cs, pdev->info.gfx_level, V_028A90_BOTTOM_OF_PIPE_TS, 0, EOP_DST_SEL_MEM,
+                                EOP_INT_SEL_SEND_DATA_AFTER_WR_CONFIRM, EOP_DATA_SEL_VALUE_32BIT, entry_va + 40, seq,
+                                cmd_buffer->eop_bug_va);
+}
+
+static uint64_t
 radv_save_indirect_draw(struct radv_cmd_buffer *cmd_buffer, const struct radv_draw_info *info, uint32_t *seq_out)
 {
    struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
@@ -13208,20 +13264,8 @@ radv_save_indirect_draw(struct radv_cmd_buffer *cmd_buffer, const struct radv_dr
                            AC_CP_COPY_DATA_WR_CONFIRM, false);
    }
 
-   /* Ring entry: identity and arguments as the CP reads them right before the guard and the draw. */
-   static uint32_t ring_seq;
-   const uint32_t seq = p_atomic_inc_return(&ring_seq);
-   const uint64_t entry_va = trace_va + offsetof(struct radv_trace_data, indirect_ring) +
-                             (seq % 16) * sizeof(device->trace_data->indirect_ring[0]);
-   const uint32_t entry[] = {info->indirect_va, info->indirect_va >> 32, cmd_buffer->state.trace_id, seq,
-                             0, 0, 0, 0, 0, 0xffffffff, 0};
-   radv_cs_write_data(device, cs, V_371_MICRO_ENGINE, entry_va, ARRAY_SIZE(entry), entry, false);
-   radeon_check_space(device->ws, cs->b, 30);
-   for (uint32_t i = 0; i < (info->indexed ? 5 : 4); ++i)
-      ac_emit_cp_copy_data(cs->b, COPY_DATA_SRC_MEM, COPY_DATA_DST_MEM, info->indirect_va + i * 4,
-                           entry_va + 16 + i * 4, AC_CP_COPY_DATA_WR_CONFIRM, false);
-   *seq_out = seq;
-   return entry_va;
+   *seq_out = 0;
+   return 1;
 }
 
 static void
@@ -13241,12 +13285,9 @@ radv_emit_indirect_draw_packets(struct radv_cmd_buffer *cmd_buffer, const struct
 
    uint64_t draw_va;
    const uint64_t guard_va = radv_emit_xclipse_indirect_guard(cmd_buffer, info, &draw_va);
-   if (ring_va && guard_va) {
-      /* The guard's verdict: 1 draws, 0 skips. */
-      radeon_check_space(device->ws, cs->b, 8);
-      ac_emit_cp_copy_data(cs->b, COPY_DATA_SRC_MEM, COPY_DATA_DST_MEM, guard_va, ring_va + 36,
-                           AC_CP_COPY_DATA_WR_CONFIRM, false);
-   }
+   /* Ring entry with the bytes the draw will fetch (the guard's copy when there is one). */
+   if (ring_va)
+      ring_va = radv_xclipse_ring_record(cmd_buffer, draw_va, info->indirect_va, 1, &ring_seq);
    cmd_buffer->state.xclipse_wt_indirect_va = info->indirect_va;
    cmd_buffer->state.xclipse_wt_count_va = info->count_va;
    cmd_buffer->state.xclipse_wt_count = info->count;
@@ -13282,13 +13323,9 @@ radv_emit_indirect_draw_packets(struct radv_cmd_buffer *cmd_buffer, const struct
       }
    }
 
-   if (ring_va) {
-      /* Written by the bottom of the pipe once this draw has really finished. */
-      radeon_check_space(device->ws, cs->b, 16);
-      radv_cs_emit_write_event_eop(cs, pdev->info.gfx_level, V_028A90_BOTTOM_OF_PIPE_TS, 0, EOP_DST_SEL_MEM,
-                                   EOP_INT_SEL_SEND_DATA_AFTER_WR_CONFIRM, EOP_DATA_SEL_VALUE_32BIT, ring_va + 40,
-                                   ring_seq, cmd_buffer->eop_bug_va);
-   }
+   /* Guard verdict, then a bottom-of-pipe marker once this draw has really finished. */
+   if (ring_va)
+      radv_xclipse_ring_finish(cmd_buffer, ring_va, ring_seq, guard_va);
 
    if (device->sqtt.bo && !use_multi)
       radv_emit_thread_trace_marker(device, cmd_buffer->cs, cmd_buffer->state.cond_render.enabled);
@@ -16555,15 +16592,27 @@ radv_emit_dispatch_packets(struct radv_cmd_buffer *cmd_buffer, const struct radv
          /* Xclipse indirect guard (RE9): D3D12 limits each dimension to 65535 groups, so a dispatch is
           * skipped when the upper half of any group count is non-zero. Only the GFX queue is guarded.
           */
-         uint64_t guard_va = 0;
+         uint64_t guard_va = 0, dispatch_va = info->indirect_va;
          if (device->xclipse_indirect_guard && device->xclipse_indirect_guard != 3 &&
              cmd_buffer->qf == RADV_QUEUE_GENERAL) {
-            const uint64_t check_va[3] = {info->indirect_va + 2, info->indirect_va + 6, info->indirect_va + 10};
+            /* Same as draws: check and dispatch from one CP copy of the group counts. */
+            unsigned copy_offset;
+            void *copy_ptr;
+            if (radv_cmd_buffer_upload_alloc_aligned(cmd_buffer, 12, 16, &copy_offset, &copy_ptr)) {
+               dispatch_va = radv_buffer_get_va(cmd_buffer->upload.upload_bo) + copy_offset;
+               radeon_check_space(ws, cs->b, 8);
+               radv_emit_xclipse_dma_bytes(cmd_buffer, dispatch_va, info->indirect_va, 12);
+            }
+            const uint64_t check_va[3] = {dispatch_va + 2, dispatch_va + 6, dispatch_va + 10};
             guard_va = radv_emit_xclipse_guard_checks(cmd_buffer, check_va, 2, 3, info->indirect_va, NULL, NULL);
          }
+         uint64_t ring_va = 0;
+         uint32_t ring_seq = 0;
+         if (radv_device_fault_detection_enabled(device))
+            ring_va = radv_xclipse_ring_record(cmd_buffer, dispatch_va, info->indirect_va, 2, &ring_seq);
 
          radeon_check_space(ws, cs->b, 4 + 5 + 4);
-         radv_emit_indirect_buffer(cs, info->indirect_va, true);
+         radv_emit_indirect_buffer(cs, dispatch_va, true);
 
          if (cmd_buffer->qf == RADV_QUEUE_COMPUTE) {
             ace_predication = radv_cs_begin_compute_predication(device, &cmd_buffer->state, cs);
@@ -16582,6 +16631,8 @@ radv_emit_dispatch_packets(struct radv_cmd_buffer *cmd_buffer, const struct radv
          radeon_end();
          if (guard_va)
             cs->b->buf[guard_dw - 1] = cs->b->cdw - guard_dw;
+         if (ring_va)
+            radv_xclipse_ring_finish(cmd_buffer, ring_va, ring_seq, guard_va);
       }
    } else {
       if (cmd_buffer->qf == RADV_QUEUE_COMPUTE) {
