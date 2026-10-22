@@ -12982,6 +12982,63 @@ radv_xclipse_wt_record(struct radv_cmd_buffer *cmd_buffer, enum radv_xclipse_wt_
                         AC_CP_COPY_DATA_WR_CONFIRM | AC_CP_COPY_DATA_COUNT_SEL, false);
 }
 
+/* RADV_XCLIPSE_WRITER_TRACE=4: after every indirect draw, drains the shader engines and snapshots the
+ * 528 bytes starting at the 512-byte aligned block that holds the draw's arguments, as 6 ring entries.
+ * Entry dwords: 0 op ARGS | queue << 8, 1 serial, 2 op index, 3 chunk | stride << 8 | min(count, 255) << 24,
+ * 4-5 argument VA, 6-7 pipeline hash, 8-15 bytes [88 * chunk, +32), 16-17 timestamp, 18-31 bytes
+ * [88 * chunk + 32, +56).
+ */
+#define RADV_XCLIPSE_WT_ARGS_CHUNKS 6
+void
+radv_xclipse_wt_record_args(struct radv_cmd_buffer *cmd_buffer, uint64_t args_va)
+{
+   struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
+   const struct radv_physical_device *pdev = radv_device_physical(device);
+
+   if (device->xclipse_wt != 4 || !args_va || cmd_buffer->qf != RADV_QUEUE_GENERAL ||
+       p_atomic_read(&device->xclipse_wt_next) + RADV_XCLIPSE_WT_ARGS_CHUNKS > device->xclipse_wt_max)
+      return;
+
+   struct radv_cmd_stream *cs = cmd_buffer->cs;
+   if (!cmd_buffer->state.xclipse_wt_serial)
+      cmd_buffer->state.xclipse_wt_serial = p_atomic_inc_return(&device->xclipse_wt_serial);
+   const uint64_t pipeline_hash =
+      cmd_buffer->state.graphics_pipeline ? cmd_buffer->state.graphics_pipeline->base.pipeline_hash : 0;
+   const uint64_t base = args_va & ~0x1ffull;
+   const uint32_t op_index = cmd_buffer->state.xclipse_wt_op++;
+
+   enum ac_barrier_flags flags = AC_BARRIER_SYNC_CS | AC_BARRIER_SYNC_VS | AC_BARRIER_SYNC_PS;
+   if (radv_xclipse_pws(pdev))
+      flags |= RADV_CMD_FLAG_XCLIPSE_PWS;
+   enum ac_rgp_flush_bits rgp_flush_bits = 0;
+   radv_cs_emit_cache_flush(device->ws, cs, pdev->info.gfx_level, &cmd_buffer->eop_fence_idx,
+                            cmd_buffer->eop_fence_va, flags, &rgp_flush_bits, AC_PWS_ACQUIRE_POINT_PFP,
+                            cmd_buffer->eop_bug_va);
+   radv_cs_add_buffer(device->ws, cs->b, device->xclipse_wt_bo);
+
+   for (unsigned k = 0; k < RADV_XCLIPSE_WT_ARGS_CHUNKS; k++) {
+      radeon_check_space(device->ws, cs->b, 48);
+      const uint32_t slot = (p_atomic_inc_return(&device->xclipse_wt_next) - 1) % RADV_XCLIPSE_WT_ENTRIES;
+      const uint64_t entry_va =
+         radv_buffer_get_va(device->xclipse_wt_bo) + (uint64_t)slot * RADV_XCLIPSE_WT_ENTRY_SIZE;
+      const uint32_t header[] = {
+         RADV_XCLIPSE_WT_ARGS | (cmd_buffer->qf << 8),
+         cmd_buffer->state.xclipse_wt_serial,
+         op_index,
+         k | (cmd_buffer->state.xclipse_wt_stride & 0xffff) << 8 | MIN2(cmd_buffer->state.xclipse_wt_count, 255) << 24,
+         args_va,
+         args_va >> 32,
+         pipeline_hash,
+         pipeline_hash >> 32,
+      };
+      radv_cs_write_data(device, cs, V_371_MICRO_ENGINE, entry_va, ARRAY_SIZE(header), header, false);
+      radv_emit_xclipse_dma_bytes(cmd_buffer, entry_va + 32, base + 88 * k, 32);
+      radv_emit_xclipse_dma_bytes(cmd_buffer, entry_va + 72, base + 88 * k + 32, 56);
+      ac_emit_cp_copy_data(cs->b, COPY_DATA_TIMESTAMP, COPY_DATA_DST_MEM, 0, entry_va + 64,
+                           AC_CP_COPY_DATA_WR_CONFIRM | AC_CP_COPY_DATA_COUNT_SEL, false);
+   }
+}
+
 /* RADV_XCLIPSE_WRITER_TRACE=3: after each render pass, flushes CB/DB and samples 4 dwords (at 1/8, 3/8,
  * 5/8 and 7/8 of the image memory) of up to 4 color targets (or the depth target of a depth-only pass).
  * Entry dwords: 0 op END_RENDERING | queue << 8, 1 serial, 2 op index, 3-4 width/height of target 0,
@@ -15650,6 +15707,7 @@ radv_after_draw(struct radv_cmd_buffer *cmd_buffer)
       const uint64_t indirect_va = cmd_buffer->state.xclipse_wt_indirect_va;
       radv_xclipse_wt_record(cmd_buffer, RADV_XCLIPSE_WT_DRAW, indirect_va, indirect_va >> 32,
                              cmd_buffer->state.render.color_att_count);
+      radv_xclipse_wt_record_args(cmd_buffer, indirect_va);
       cmd_buffer->state.xclipse_wt_indirect_va = 0;
       cmd_buffer->state.xclipse_wt_count_va = 0;
       cmd_buffer->state.xclipse_wt_count = 0;
@@ -19052,7 +19110,7 @@ radv_CmdEndRendering2KHR(VkCommandBuffer commandBuffer, const VkRenderingEndInfo
    struct radv_cmd_buffer *cmd_buffer = radv_cmd_buffer_from_handle(commandBuffer);
    const struct radv_image *rts[4] = {NULL};
    uint32_t rt_count = 0;
-   if (radv_cmd_buffer_device(cmd_buffer)->xclipse_wt >= 3) {
+   if (radv_cmd_buffer_device(cmd_buffer)->xclipse_wt == 3) {
       rt_count = MIN2(cmd_buffer->state.render.color_att_count, 4);
       for (uint32_t i = 0; i < rt_count; i++)
          rts[i] = cmd_buffer->state.render.color_att[i].iview ? cmd_buffer->state.render.color_att[i].iview->image : NULL;
@@ -19062,7 +19120,7 @@ radv_CmdEndRendering2KHR(VkCommandBuffer commandBuffer, const VkRenderingEndInfo
       }
    }
    radv_CmdEndRendering2KHR_impl(commandBuffer, pRenderingEndInfo);
-   if (radv_cmd_buffer_device(cmd_buffer)->xclipse_wt >= 3)
+   if (radv_cmd_buffer_device(cmd_buffer)->xclipse_wt == 3)
       radv_xclipse_wt_record_rts(cmd_buffer, rts, rt_count);
    else if (radv_cmd_buffer_device(cmd_buffer)->xclipse_wt)
       radv_xclipse_wt_record(cmd_buffer, RADV_XCLIPSE_WT_END_RENDERING, 0, 0, 0);

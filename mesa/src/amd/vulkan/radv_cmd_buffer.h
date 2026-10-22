@@ -797,10 +797,12 @@ enum radv_xclipse_wt_op {
    RADV_XCLIPSE_WT_COPY_TO_BUFFER = 11,
    RADV_XCLIPSE_WT_CLEAR_IMAGE = 12,
    RADV_XCLIPSE_WT_COPY_IMAGE = 13,
+   RADV_XCLIPSE_WT_ARGS = 14,
 };
 
 void radv_xclipse_wt_record(struct radv_cmd_buffer *cmd_buffer, enum radv_xclipse_wt_op op, uint32_t aux0,
                             uint32_t aux1, uint32_t aux2);
+void radv_xclipse_wt_record_args(struct radv_cmd_buffer *cmd_buffer, uint64_t args_va);
 struct radv_image;
 void radv_xclipse_wt_record_rts(struct radv_cmd_buffer *cmd_buffer, const struct radv_image *const *rts,
                                 uint32_t count);
