@@ -8330,21 +8330,6 @@ radv_stage_flush(struct radv_cmd_buffer *cmd_buffer, VkPipelineStageFlags2 src_s
       cmd_buffer->state.flush_bits |= AC_BARRIER_PFP_SYNC_ME;
 }
 
-/* Xclipse 940: CP/GE reads that may not see data still dirty in GL2 (unlike desktop RDNA).
- * RADV_XCLIPSE_CP_L2 is a bitmask, default RADV_XCLIPSE_CP_L2_DEFAULT:
- *   1 = write L2 back before the CP reads indirect args, counts and predicates
- *   2 = write L2 back before the GE fetches indices
- *   4 = write back and invalidate L2 after transfer writes (CP WRITE_DATA / CP DMA) that shaders read
- */
-#define RADV_XCLIPSE_CP_L2_DEFAULT 0x3
-DEBUG_GET_ONCE_NUM_OPTION(xclipse_cp_l2, "RADV_XCLIPSE_CP_L2", RADV_XCLIPSE_CP_L2_DEFAULT)
-
-static unsigned
-radv_xclipse_cp_l2(const struct radv_physical_device *pdev)
-{
-   return pdev->info.xclipse_model == AC_XCLIPSE_940 ? debug_get_option_xclipse_cp_l2() : 0;
-}
-
 static bool
 can_skip_buffer_l2_flushes(struct radv_device *device)
 {
@@ -8452,8 +8437,6 @@ radv_src_access_flush(struct radv_cmd_buffer *cmd_buffer, VkPipelineStageFlags2 
          flush_bits |= AC_BARRIER_SYNC_AND_INV_CB_META;
       if (pdev->info.gfx_level < GFX10 && has_DB_meta)
          flush_bits |= AC_BARRIER_SYNC_AND_INV_DB_META;
-      if (!image && (radv_xclipse_cp_l2(pdev) & 4))
-         flush_bits |= AC_BARRIER_INV_L2;
    }
 
    return flush_bits;
@@ -8541,8 +8524,7 @@ radv_dst_access_flush(struct radv_cmd_buffer *cmd_buffer, VkPipelineStageFlags2 
        * RE9 drew from stale memory (old pixels of an aliased image). Write L2 back before the CP reads
        * them. RADV_XCLIPSE_INDIRECT_WB=0 disables this.
        */
-      if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
-          (debug_get_option_xclipse_indirect_wb() || (radv_xclipse_cp_l2(pdev) & 1)))
+      if (pdev->info.xclipse_model == AC_XCLIPSE_940 && debug_get_option_xclipse_indirect_wb())
          flush_bits |= AC_BARRIER_WB_L2;
 
       /* SMEM loads are used to read compute dispatch size in shaders */
@@ -8557,12 +8539,6 @@ radv_dst_access_flush(struct radv_cmd_buffer *cmd_buffer, VkPipelineStageFlags2 
             flush_bits |= AC_BARRIER_INV_L2;
       }
    }
-
-   if ((dst_flags & VK_ACCESS_2_TRANSFORM_FEEDBACK_COUNTER_READ_BIT_EXT) && (radv_xclipse_cp_l2(pdev) & 1))
-      flush_bits |= AC_BARRIER_WB_L2;
-
-   if ((dst_flags & VK_ACCESS_2_INDEX_READ_BIT) && (radv_xclipse_cp_l2(pdev) & 2))
-      flush_bits |= AC_BARRIER_WB_L2;
 
    if (dst_flags & (VK_ACCESS_2_UNIFORM_READ_BIT | VK_ACCESS_2_RESOURCE_HEAP_READ_BIT_EXT)) {
       /* Resources backed by heap data might use VMEM. */
