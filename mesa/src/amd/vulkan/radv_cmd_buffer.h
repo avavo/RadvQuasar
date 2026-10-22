@@ -801,6 +801,9 @@ enum radv_xclipse_wt_op {
 
 void radv_xclipse_wt_record(struct radv_cmd_buffer *cmd_buffer, enum radv_xclipse_wt_op op, uint32_t aux0,
                             uint32_t aux1, uint32_t aux2);
+struct radv_image;
+void radv_xclipse_wt_record_rts(struct radv_cmd_buffer *cmd_buffer, const struct radv_image *const *rts,
+                                uint32_t count);
 
 /*
  * Takes x,y,z as exact numbers of invocations, instead of blocks.

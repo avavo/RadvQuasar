@@ -684,6 +684,22 @@ radv_dump_queue_state(struct radv_queue *queue, const char *dump_dir, const char
       fprintf(f, "Pipeline hash: %" PRIx64 "\n", pipeline->pipeline_hash);
 
       if (pipeline->type == RADV_PIPELINE_GRAPHICS) {
+         const struct radv_trace_data *trace = device->trace_data;
+         const uint64_t address = (uint64_t)trace->indirect_draw_address[0] |
+                                  (uint64_t)trace->indirect_draw_address[1] << 32;
+         if (address) {
+            fprintf(f, "Indirect draw snapshot: address=0x%016" PRIx64
+                       " preceding_trace=%u indexed=%u max_draw_count=%u stride=%u\n",
+                    address, trace->indirect_draw_trace_id, trace->indirect_draw_indexed,
+                    trace->indirect_draw_count, trace->indirect_draw_stride);
+            fprintf(f, "First command: count=%u instanceCount=%u first=%u ", trace->indirect_draw_data[0],
+                    trace->indirect_draw_data[1], trace->indirect_draw_data[2]);
+            if (trace->indirect_draw_indexed)
+               fprintf(f, "vertexOffset=%d firstInstance=%u\n\n", (int32_t)trace->indirect_draw_data[3],
+                       trace->indirect_draw_data[4]);
+            else
+               fprintf(f, "firstInstance=%u\n\n", trace->indirect_draw_data[3]);
+         }
          struct radv_graphics_pipeline *graphics_pipeline = radv_pipeline_to_graphics(pipeline);
 
          radv_dump_vs_prolog(device, graphics_pipeline, f);

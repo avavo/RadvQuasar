@@ -12906,7 +12906,7 @@ radv_xclipse_wt_record(struct radv_cmd_buffer *cmd_buffer, enum radv_xclipse_wt_
       return;
    const uint64_t watch0 = p_atomic_read(&device->xclipse_wt_va[0]);
    const uint64_t watch1 = p_atomic_read(&device->xclipse_wt_va[1]);
-   if (!watch0 || p_atomic_read(&device->xclipse_wt_next) >= device->xclipse_wt_max)
+   if (!watch0 || device->xclipse_wt >= 3 || p_atomic_read(&device->xclipse_wt_next) >= device->xclipse_wt_max)
       return;
 
    struct radv_cmd_stream *cs = cmd_buffer->cs;
@@ -12982,14 +12982,83 @@ radv_xclipse_wt_record(struct radv_cmd_buffer *cmd_buffer, enum radv_xclipse_wt_
                         AC_CP_COPY_DATA_WR_CONFIRM | AC_CP_COPY_DATA_COUNT_SEL, false);
 }
 
+/* RADV_XCLIPSE_WRITER_TRACE=3: after each render pass, flushes CB/DB and samples 4 dwords (at 1/8, 3/8,
+ * 5/8 and 7/8 of the image memory) of up to 4 color targets (or the depth target of a depth-only pass).
+ * Entry dwords: 0 op END_RENDERING | queue << 8, 1 serial, 2 op index, 3-4 width/height of target 0,
+ * 5 count | format << 8, 6-7 target 0 VA, 8-15 targets 0-1 samples, 16-17 timestamp, 18-21 target 2
+ * samples, 22-25 target 3 samples, 26-31 VAs of targets 1-3 (low 32 bits and high 16 bits packed).
+ */
+void
+radv_xclipse_wt_record_rts(struct radv_cmd_buffer *cmd_buffer, const struct radv_image *const *rts, uint32_t count)
+{
+   struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
+   const struct radv_physical_device *pdev = radv_device_physical(device);
+
+   /* Armed by the first indirect guard drop (RE9 reaches its menu), so intros do not use up the limit. */
+   if (cmd_buffer->qf != RADV_QUEUE_GENERAL || !count || !rts[0] || !p_atomic_read(&device->xclipse_wt_va[0]) ||
+       p_atomic_read(&device->xclipse_wt_next) >= device->xclipse_wt_max)
+      return;
+
+   struct radv_cmd_stream *cs = cmd_buffer->cs;
+   if (!cmd_buffer->state.xclipse_wt_serial)
+      cmd_buffer->state.xclipse_wt_serial = p_atomic_inc_return(&device->xclipse_wt_serial);
+   const uint32_t slot = (p_atomic_inc_return(&device->xclipse_wt_next) - 1) % RADV_XCLIPSE_WT_ENTRIES;
+   const uint64_t entry_va = radv_buffer_get_va(device->xclipse_wt_bo) + (uint64_t)slot * RADV_XCLIPSE_WT_ENTRY_SIZE;
+
+   enum ac_barrier_flags flags = AC_BARRIER_SYNC_VS | AC_BARRIER_SYNC_PS | AC_BARRIER_SYNC_CS |
+                                 AC_BARRIER_SYNC_AND_INV_CB | AC_BARRIER_SYNC_AND_INV_DB;
+   if (radv_xclipse_pws(pdev))
+      flags |= RADV_CMD_FLAG_XCLIPSE_PWS;
+   enum ac_rgp_flush_bits rgp_flush_bits = 0;
+   radv_cs_emit_cache_flush(device->ws, cs, pdev->info.gfx_level, &cmd_buffer->eop_fence_idx,
+                            cmd_buffer->eop_fence_va, flags, &rgp_flush_bits, AC_PWS_ACQUIRE_POINT_PFP,
+                            cmd_buffer->eop_bug_va);
+
+   radv_cs_add_buffer(device->ws, cs->b, device->xclipse_wt_bo);
+   radeon_check_space(device->ws, cs->b, 64 + 16 * 7 + 6);
+
+   uint64_t va[4] = {0};
+   for (uint32_t i = 0; i < count; i++)
+      va[i] = rts[i] ? rts[i]->bindings[0].addr : 0;
+   const uint32_t meta[] = {
+      RADV_XCLIPSE_WT_END_RENDERING | (cmd_buffer->qf << 8),
+      cmd_buffer->state.xclipse_wt_serial,
+      cmd_buffer->state.xclipse_wt_op++,
+      rts[0]->vk.extent.width,
+      rts[0]->vk.extent.height,
+      count | (rts[0]->vk.format << 8),
+      va[0],
+      va[0] >> 32,
+   };
+   radv_cs_write_data(device, cs, V_371_MICRO_ENGINE, entry_va, ARRAY_SIZE(meta), meta, false);
+   const uint32_t vas[] = {va[1], (va[1] >> 32) | (va[2] >> 32) << 16, va[2], va[3], va[3] >> 32, rts[0]->vk.format};
+   radv_cs_write_data(device, cs, V_371_MICRO_ENGINE, entry_va + 104, ARRAY_SIZE(vas), vas, false);
+   static const unsigned sample_offset[4] = {32, 48, 72, 88};
+   for (uint32_t i = 0; i < count; i++) {
+      if (!va[i])
+         continue;
+      /* Centers of the first four 64 KiB tiles: top-left of the image, where a dynamic-resolution
+       * render area lies; smaller images use 1/8, 3/8, 5/8, 7/8 of their memory. */
+      for (unsigned s = 0; s < 4; s++) {
+         const uint64_t offset = rts[i]->size >= 4 * 65536 ? s * 65536 + 32768 : rts[i]->size * (2 * s + 1) / 8;
+         radv_emit_xclipse_dma_bytes(cmd_buffer, entry_va + sample_offset[i] + s * 4, va[i] + (offset & ~3ull), 4);
+      }
+   }
+   ac_emit_cp_copy_data(cs->b, COPY_DATA_TIMESTAMP, COPY_DATA_DST_MEM, 0, entry_va + 64,
+                        AC_CP_COPY_DATA_WR_CONFIRM | AC_CP_COPY_DATA_COUNT_SEL, false);
+}
+
 /* Emits the CP side of the Xclipse indirect guard for the given checks: CP DMA copies "bytes" bytes at
  * each check VA into a zeroed dword, and a COND_EXEC on each of those clears an "ok" dword when it is
- * non-zero and records args_va/stamp in the device BO. Returns the "ok" VA for a COND_EXEC around the
- * guarded packet, or 0 when nothing was emitted.
+ * non-zero and records args_va/stamp in the device BO. With nonzero_va (two dwords, e.g. vertex and
+ * instance count of a single draw), "ok" also starts cleared and nested COND_EXECs only set it when
+ * both are non-zero, so empty draws are skipped too (silently). Returns the "ok" VA for a COND_EXEC
+ * around the guarded packet, or 0 when nothing was emitted.
  */
 static uint64_t
 radv_emit_xclipse_guard_checks(struct radv_cmd_buffer *cmd_buffer, const uint64_t *check_va, unsigned bytes,
-                               unsigned checks, uint64_t args_va)
+                               unsigned checks, uint64_t args_va, const uint64_t *nonzero_va,
+                               const unsigned *check_bytes)
 {
    struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
    const struct radv_physical_device *pdev = radv_device_physical(device);
@@ -12997,22 +13066,34 @@ radv_emit_xclipse_guard_checks(struct radv_cmd_buffer *cmd_buffer, const uint64_
 
    unsigned offset;
    void *ptr;
-   if (!radv_cmd_buffer_upload_alloc_aligned(cmd_buffer, 4 + 4 * checks, 8, &offset, &ptr))
+   if (!radv_cmd_buffer_upload_alloc_aligned(cmd_buffer, 4 + 4 * checks + 8, 8, &offset, &ptr))
       return 0;
    const uint64_t ok_va = radv_buffer_get_va(cmd_buffer->upload.upload_bo) + offset;
    const uint64_t top_va = ok_va + 4;
+   const uint64_t nonzero_copy_va = top_va + 4 * checks;
    const uint64_t record_va = radv_buffer_get_va(device->xclipse_indirect_guard_bo);
    const uint32_t stamp = p_atomic_inc_return(&device->xclipse_indirect_guard_stamp);
 
    radv_cs_add_buffer(device->ws, cs->b, device->xclipse_indirect_guard_bo);
-   radeon_check_space(device->ws, cs->b, 16 + checks * (6 + 7 + 5 + 4 * 6));
+   radeon_check_space(device->ws, cs->b, 16 + 2 * (6 + 7) + 5 + 5 + 6 + checks * (6 + 7 + 5 + 4 * 6));
 
-   radv_emit_copy_data_imm(pdev, cs, 1, ok_va);
+   radv_emit_copy_data_imm(pdev, cs, nonzero_va ? 0 : 1, ok_va);
    for (unsigned c = 0; c < checks; c++) {
       radv_emit_copy_data_imm(pdev, cs, 0, top_va + c * 4);
-      radv_emit_xclipse_dma_bytes(cmd_buffer, top_va + c * 4, check_va[c], bytes);
+      radv_emit_xclipse_dma_bytes(cmd_buffer, top_va + c * 4, check_va[c], check_bytes ? check_bytes[c] : bytes);
+   }
+   if (nonzero_va) {
+      for (unsigned c = 0; c < 2; c++) {
+         radv_emit_copy_data_imm(pdev, cs, 0, nonzero_copy_va + c * 4);
+         radv_emit_xclipse_dma_bytes(cmd_buffer, nonzero_copy_va + c * 4, nonzero_va[c], 4);
+      }
    }
    ac_emit_cp_pfp_sync_me(cs->b, false);
+   if (nonzero_va) {
+      ac_emit_cp_cond_exec(cs->b, pdev->info.gfx_level, nonzero_copy_va, 5 + 6);
+      ac_emit_cp_cond_exec(cs->b, pdev->info.gfx_level, nonzero_copy_va + 4, 6);
+      radv_emit_copy_data_imm(pdev, cs, 1, ok_va);
+   }
    for (unsigned c = 0; c < checks; c++) {
       ac_emit_cp_cond_exec(cs->b, pdev->info.gfx_level, top_va + c * 4, 4 * 6);
       radv_emit_copy_data_imm(pdev, cs, 0, ok_va);
@@ -13068,10 +13149,42 @@ radv_emit_xclipse_indirect_guard(struct radv_cmd_buffer *cmd_buffer, const struc
 
    const uint32_t stride = info->stride ? info->stride : (info->indexed ? 20 : 16);
    uint64_t check_va[RADV_XCLIPSE_INDIRECT_GUARD_SLOTS * 2];
-   for (unsigned c = 0; c < slots * 2; c++)
-      check_va[c] = info->indirect_va + (uint64_t)(c / 2) * stride + (c % 2) * 4 + 3;
+   unsigned check_bytes[RADV_XCLIPSE_INDIRECT_GUARD_SLOTS * 2];
+   /* Level 4 (tight): the instance count is checked from its third byte, i.e. >= 2^16 instances is
+    * dropped; vertex/index counts keep the 2^24 bound. CP DMA only works on whole bytes. */
+   const bool tight = device->xclipse_indirect_guard == 4;
+   for (unsigned c = 0; c < slots * 2; c++) {
+      const bool instance = c % 2;
+      check_bytes[c] = tight && instance ? 2 : 1;
+      check_va[c] = info->indirect_va + (uint64_t)(c / 2) * stride + instance * 4 + 4 - check_bytes[c];
+   }
 
-   return radv_emit_xclipse_guard_checks(cmd_buffer, check_va, 1, slots * 2, info->indirect_va);
+   /* A single draw with a zero vertex/index or instance count draws nothing: skip it as well. */
+   const uint64_t nonzero_va[2] = {info->indirect_va, info->indirect_va + 4};
+   const bool single = slots == 1 && !info->count_va && info->count == 1;
+   return radv_emit_xclipse_guard_checks(cmd_buffer, check_va, 1, slots * 2, info->indirect_va,
+                                         single ? nonzero_va : NULL, check_bytes);
+}
+
+/* RADV_DEBUG=hang: records the indirect VA and copies the first command's dwords into the trace BO before
+ * the draw, so a hang dump shows the arguments of the draw that hung.
+ */
+static void
+radv_save_indirect_draw(struct radv_cmd_buffer *cmd_buffer, const struct radv_draw_info *info)
+{
+   struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
+   struct radv_cmd_stream *cs = cmd_buffer->cs;
+   const uint64_t trace_va = radv_buffer_get_va(device->trace_bo);
+   const uint32_t metadata[] = {info->indirect_va, info->indirect_va >> 32, cmd_buffer->state.trace_id,
+                                info->indexed, info->count, info->stride};
+   radv_cs_write_data(device, cs, V_371_MICRO_ENGINE, trace_va + offsetof(struct radv_trace_data, indirect_draw_address),
+                      ARRAY_SIZE(metadata), metadata, false);
+   radeon_check_space(device->ws, cs->b, 30);
+   for (uint32_t i = 0; i < (info->indexed ? 5 : 4); ++i) {
+      ac_emit_cp_copy_data(cs->b, COPY_DATA_SRC_MEM, COPY_DATA_DST_MEM, info->indirect_va + i * 4,
+                           trace_va + offsetof(struct radv_trace_data, indirect_draw_data) + i * 4,
+                           AC_CP_COPY_DATA_WR_CONFIRM, false);
+   }
 }
 
 static void
@@ -13083,6 +13196,9 @@ radv_emit_indirect_draw_packets(struct radv_cmd_buffer *cmd_buffer, const struct
    const bool draw_id_enable = cmd_buffer->state.uses_drawid;
    const bool use_multi = info->count > 1 || info->count_va || draw_id_enable;
    struct radv_cmd_stream *cs = cmd_buffer->cs;
+
+   if (radv_device_fault_detection_enabled(device) && info->count)
+      radv_save_indirect_draw(cmd_buffer, info);
 
    const uint64_t guard_va = radv_emit_xclipse_indirect_guard(cmd_buffer, info);
    cmd_buffer->state.xclipse_wt_indirect_va = info->indirect_va;
@@ -16389,7 +16505,7 @@ radv_emit_dispatch_packets(struct radv_cmd_buffer *cmd_buffer, const struct radv
          if (device->xclipse_indirect_guard && device->xclipse_indirect_guard != 3 &&
              cmd_buffer->qf == RADV_QUEUE_GENERAL) {
             const uint64_t check_va[3] = {info->indirect_va + 2, info->indirect_va + 6, info->indirect_va + 10};
-            guard_va = radv_emit_xclipse_guard_checks(cmd_buffer, check_va, 2, 3, info->indirect_va);
+            guard_va = radv_emit_xclipse_guard_checks(cmd_buffer, check_va, 2, 3, info->indirect_va, NULL, NULL);
          }
 
          radeon_check_space(ws, cs->b, 4 + 5 + 4);
@@ -18828,8 +18944,21 @@ radv_CmdBeginRendering(VkCommandBuffer commandBuffer, const VkRenderingInfo *pRe
 VKAPI_ATTR void VKAPI_CALL
 radv_CmdEndRendering2KHR(VkCommandBuffer commandBuffer, const VkRenderingEndInfoKHR *pRenderingEndInfo)
 {
-   radv_CmdEndRendering2KHR_impl(commandBuffer, pRenderingEndInfo);
-   if (radv_cmd_buffer_device(radv_cmd_buffer_from_handle(commandBuffer))->xclipse_wt) {
-      radv_xclipse_wt_record(radv_cmd_buffer_from_handle(commandBuffer), RADV_XCLIPSE_WT_END_RENDERING, 0, 0, 0);
+   struct radv_cmd_buffer *cmd_buffer = radv_cmd_buffer_from_handle(commandBuffer);
+   const struct radv_image *rts[4] = {NULL};
+   uint32_t rt_count = 0;
+   if (radv_cmd_buffer_device(cmd_buffer)->xclipse_wt >= 3) {
+      rt_count = MIN2(cmd_buffer->state.render.color_att_count, 4);
+      for (uint32_t i = 0; i < rt_count; i++)
+         rts[i] = cmd_buffer->state.render.color_att[i].iview ? cmd_buffer->state.render.color_att[i].iview->image : NULL;
+      if (!rt_count && cmd_buffer->state.render.ds_att.iview) {
+         rts[0] = cmd_buffer->state.render.ds_att.iview->image;
+         rt_count = 1;
+      }
    }
+   radv_CmdEndRendering2KHR_impl(commandBuffer, pRenderingEndInfo);
+   if (radv_cmd_buffer_device(cmd_buffer)->xclipse_wt >= 3)
+      radv_xclipse_wt_record_rts(cmd_buffer, rts, rt_count);
+   else if (radv_cmd_buffer_device(cmd_buffer)->xclipse_wt)
+      radv_xclipse_wt_record(cmd_buffer, RADV_XCLIPSE_WT_END_RENDERING, 0, 0, 0);
 }

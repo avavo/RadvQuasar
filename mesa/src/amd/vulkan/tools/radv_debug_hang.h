@@ -44,6 +44,13 @@ struct radv_trace_data {
    uint64_t ps_epilog;
    uint64_t descriptor_sets[MAX_SETS];
    VkDispatchIndirectCommand indirect_dispatch;
+   /* Last indirect draw (RADV_DEBUG=hang): its VA, preceding trace point, kind and first command. */
+   uint32_t indirect_draw_address[2];
+   uint32_t indirect_draw_trace_id;
+   uint32_t indirect_draw_indexed;
+   uint32_t indirect_draw_count;
+   uint32_t indirect_draw_stride;
+   uint32_t indirect_draw_data[5];
 };
 
 struct radv_address_binding_report {
