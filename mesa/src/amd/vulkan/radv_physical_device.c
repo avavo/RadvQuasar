@@ -3406,10 +3406,15 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
    /* Xclipse shares system RAM with the CPU, so the GTT heap advertises ~8 GiB as device-local VRAM
     * and engines (RE9) size their streaming pools for that, until lmkd kills the game.
     * RADV_XCLIPSE_HEAP_MB caps the reported size of every device-local heap (the budget follows,
-    * see radv_get_memory_budget_properties). Allocations beyond it are not refused.
+    * see radv_get_memory_budget_properties). Allocations beyond it are not refused. Builds can set
+    * the default with -DRADV_XCLIPSE_HEAP_MB_DEFAULT; RADV_XCLIPSE_HEAP_MB=0 removes the cap.
     */
+#ifndef RADV_XCLIPSE_HEAP_MB_DEFAULT
+#define RADV_XCLIPSE_HEAP_MB_DEFAULT 0
+#endif
    if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
-      const uint64_t heap_cap = (uint64_t)debug_get_num_option("RADV_XCLIPSE_HEAP_MB", 0) << 20;
+      const uint64_t heap_cap =
+         (uint64_t)debug_get_num_option("RADV_XCLIPSE_HEAP_MB", RADV_XCLIPSE_HEAP_MB_DEFAULT) << 20;
       for (uint32_t i = 0; heap_cap && i < pdev->memory_properties.memoryHeapCount; i++) {
          VkMemoryHeap *heap = &pdev->memory_properties.memoryHeaps[i];
          if ((heap->flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) && heap->size > heap_cap)
