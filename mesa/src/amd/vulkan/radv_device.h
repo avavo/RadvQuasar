@@ -354,6 +354,9 @@ struct radv_device {
    uint64_t xclipse_mem[RADV_XCLIPSE_MEM_COUNT];
    uint64_t xclipse_mem_peak;
    uint64_t xclipse_mem_bcn_format[16]; /* bound bytes per BC format, index = format - BC1_RGB_UNORM */
+   uint64_t xclipse_mem_bcn_width[4];   /* bound BCn bytes by width: >=4096, >=2048, >=1024, smaller */
+   uint64_t xclipse_mem_bcn_single_mip; /* bound BCn bytes of images >= 2048 wide with one mip level */
+   uint64_t xclipse_mem_sparse_bcn[2];  /* live sparse BCn images: count, bytes (image size) */
    uint64_t xclipse_mem_last_ns;
 
    bool uses_shadow_regs;

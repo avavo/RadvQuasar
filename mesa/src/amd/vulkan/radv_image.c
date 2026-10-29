@@ -1456,8 +1456,10 @@ radv_destroy_image(struct radv_device *device, const VkAllocationCallbacks *pAll
    struct radv_physical_device *pdev = radv_device_physical(device);
    struct radv_instance *instance = radv_physical_device_instance(pdev);
 
-   if ((image->vk.create_flags & VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR) && image->bindings[0].bo)
+   if ((image->vk.create_flags & VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR) && image->bindings[0].bo) {
+      radv_xclipse_mem_sparse_image(device, image, -1);
       radv_bo_destroy(device, &image->vk.base, image->bindings[0].bo);
+   }
 
 #if DETECT_OS_ANDROID
    /* Bind-time ANB memory is allocated with the device allocator because
@@ -1708,8 +1710,10 @@ radv_image_create(VkDevice _device, const struct radv_image_create_info *create_
    }
 
    *pImage = radv_image_to_handle(image);
-   if (!is_internal)
+   if (!is_internal) {
       radv_xclipse_mem_created(device, image, NULL);
+      radv_xclipse_mem_sparse_image(device, image, 1);
+   }
 
    radv_rmv_log_image_create(device, pCreateInfo, is_internal, *pImage);
    if (image->bindings[0].bo)

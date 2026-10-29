@@ -27,8 +27,7 @@
 #include <android/log.h>
 #define RADV_XCLIPSE_MEM_PRINT(...) __android_log_print(ANDROID_LOG_INFO, "QUASAR_MEM", __VA_ARGS__)
 #else
-#define RADV_XCLIPSE_MEM_PRINT(...) do { fprintf(stderr, "QUASAR_MEM: " __VA_ARGS__); fputc('
-', stderr); } while (0)
+#define RADV_XCLIPSE_MEM_PRINT(...) do { fprintf(stderr, "QUASAR_MEM: " __VA_ARGS__); fputc(10, stderr); } while (0)
 #endif
 
 static bool
@@ -54,8 +53,25 @@ radv_xclipse_mem_image_bound(struct radv_device *device, const struct radv_image
       : radv_xclipse_mem_is_bcn(format)                                               ? RADV_XCLIPSE_MEM_BOUND_BCN
                                                                                        : RADV_XCLIPSE_MEM_BOUND_IMAGE;
    radv_xclipse_mem_add(device, category, sign * (int64_t)size);
-   if (radv_xclipse_mem_is_bcn(format))
-      p_atomic_add(&device->xclipse_mem_bcn_format[format - VK_FORMAT_BC1_RGB_UNORM_BLOCK], (uint64_t)(sign * (int64_t)size));
+   if (radv_xclipse_mem_is_bcn(format)) {
+      const uint64_t delta = (uint64_t)(sign * (int64_t)size);
+      const uint32_t width = image->vk.extent.width;
+      p_atomic_add(&device->xclipse_mem_bcn_format[format - VK_FORMAT_BC1_RGB_UNORM_BLOCK], delta);
+      p_atomic_add(&device->xclipse_mem_bcn_width[width >= 4096 ? 0 : width >= 2048 ? 1 : width >= 1024 ? 2 : 3], delta);
+      if (width >= 2048 && image->vk.mip_levels == 1)
+         p_atomic_add(&device->xclipse_mem_bcn_single_mip, delta);
+   }
+}
+
+/* Live sparse (reserved) BCn images: their memory is the app's tile heaps, not counted as bound. */
+void
+radv_xclipse_mem_sparse_image(struct radv_device *device, const struct radv_image *image, int64_t sign)
+{
+   if (!device->xclipse_mem_log || !(image->vk.create_flags & VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR) ||
+       !radv_xclipse_mem_is_bcn(image->vk.format))
+      return;
+   p_atomic_add(&device->xclipse_mem_sparse_bcn[0], (uint64_t)sign);
+   p_atomic_add(&device->xclipse_mem_sparse_bcn[1], (uint64_t)(sign * (int64_t)image->size));
 }
 
 void
@@ -122,6 +138,16 @@ radv_xclipse_mem_tick(struct radv_device *device)
          length += snprintf(formats + length, sizeof(formats) - length, " %s=%" PRIu64, names[i], mib);
    }
    RADV_XCLIPSE_MEM_PRINT("summary bound BCn MiB by format:%s", formats);
+   RADV_XCLIPSE_MEM_PRINT("summary bound BCn MiB by width: >=4096=%" PRIu64 " 2048=%" PRIu64 " 1024=%" PRIu64
+                          " smaller=%" PRIu64 " | >=2048 single-mip=%" PRIu64 " | sparse BCn images=%" PRIu64
+                          " size=%" PRIu64 " MiB",
+                          p_atomic_read(&device->xclipse_mem_bcn_width[0]) >> 20,
+                          p_atomic_read(&device->xclipse_mem_bcn_width[1]) >> 20,
+                          p_atomic_read(&device->xclipse_mem_bcn_width[2]) >> 20,
+                          p_atomic_read(&device->xclipse_mem_bcn_width[3]) >> 20,
+                          p_atomic_read(&device->xclipse_mem_bcn_single_mip) >> 20,
+                          p_atomic_read(&device->xclipse_mem_sparse_bcn[0]),
+                          p_atomic_read(&device->xclipse_mem_sparse_bcn[1]) >> 20);
    RADV_XCLIPSE_MEM_PRINT("summary MiB: all_bos=%" PRIu64 " driver_internal=%" PRId64,
                           m[RADV_XCLIPSE_MEM_ALL_BOS] >> 20,
                           ((int64_t)m[RADV_XCLIPSE_MEM_ALL_BOS] - (int64_t)m[RADV_XCLIPSE_MEM_ALLOCATED]) >> 20);

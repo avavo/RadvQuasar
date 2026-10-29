@@ -43,6 +43,7 @@ struct radv_buffer;
 void radv_xclipse_mem_image_bound(struct radv_device *device, const struct radv_image *image, int64_t sign,
                                   uint64_t size);
 void radv_xclipse_mem_tick(struct radv_device *device);
+void radv_xclipse_mem_sparse_image(struct radv_device *device, const struct radv_image *image, int64_t sign);
 void radv_xclipse_mem_bo(struct radv_device *device, int64_t delta);
 void radv_xclipse_mem_internal_bo(struct radv_device *device, const struct vk_object_base *object, uint64_t size,
                                   uint32_t domain, uint32_t flags);
