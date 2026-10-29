@@ -18,6 +18,7 @@ static inline bool
 quasar_bc_alias_format(VkFormat source, VkFormat storage, bool rgtc, bool bptc)
 {
    static const struct { VkFormat source, storage; bool bptc; } pairs[] = {
+      {VK_FORMAT_BC4_UNORM_BLOCK, VK_FORMAT_EAC_R11_UNORM_BLOCK, false},
       {VK_FORMAT_BC4_SNORM_BLOCK, VK_FORMAT_EAC_R11_SNORM_BLOCK, false},
       {VK_FORMAT_BC5_UNORM_BLOCK, VK_FORMAT_EAC_R11G11_UNORM_BLOCK, false},
       /* ASTC 4x4 has BC5's 16-byte 4x4 blocks; the layouts are still compared before sharing. */

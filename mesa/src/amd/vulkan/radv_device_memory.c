@@ -54,6 +54,8 @@ radv_xclipse_mem_image_bound(struct radv_device *device, const struct radv_image
       : radv_xclipse_mem_is_bcn(format)                                               ? RADV_XCLIPSE_MEM_BOUND_BCN
                                                                                        : RADV_XCLIPSE_MEM_BOUND_IMAGE;
    radv_xclipse_mem_add(device, category, sign * (int64_t)size);
+   if (radv_xclipse_mem_is_bcn(format))
+      p_atomic_add(&device->xclipse_mem_bcn_format[format - VK_FORMAT_BC1_RGB_UNORM_BLOCK], (uint64_t)(sign * (int64_t)size));
 }
 
 void
@@ -109,6 +111,17 @@ radv_xclipse_mem_tick(struct radv_device *device)
                           m[RADV_XCLIPSE_MEM_DEDICATED_BCN] >> 20, m[RADV_XCLIPSE_MEM_DEDICATED_IMAGE] >> 20,
                           m[RADV_XCLIPSE_MEM_DEDICATED_BUFFER] >> 20, m[RADV_XCLIPSE_MEM_BOUND_BC6H] >> 20,
                           m[RADV_XCLIPSE_MEM_BOUND_BCN] >> 20, m[RADV_XCLIPSE_MEM_BOUND_IMAGE] >> 20);
+   char formats[256];
+   int length = 0;
+   static const char *const names[16] = {"bc1rgb", "bc1rgbs", "bc1", "bc1s", "bc2", "bc2s", "bc3", "bc3s",
+                                         "bc4", "bc4sn", "bc5", "bc5sn", "bc6u", "bc6s", "bc7", "bc7s"};
+   formats[0] = 0;
+   for (unsigned i = 0; i < 16 && length < (int)sizeof(formats) - 24; i++) {
+      const uint64_t mib = p_atomic_read(&device->xclipse_mem_bcn_format[i]) >> 20;
+      if (mib)
+         length += snprintf(formats + length, sizeof(formats) - length, " %s=%" PRIu64, names[i], mib);
+   }
+   RADV_XCLIPSE_MEM_PRINT("summary bound BCn MiB by format:%s", formats);
    RADV_XCLIPSE_MEM_PRINT("summary MiB: all_bos=%" PRIu64 " driver_internal=%" PRId64,
                           m[RADV_XCLIPSE_MEM_ALL_BOS] >> 20,
                           ((int64_t)m[RADV_XCLIPSE_MEM_ALL_BOS] - (int64_t)m[RADV_XCLIPSE_MEM_ALLOCATED]) >> 20);

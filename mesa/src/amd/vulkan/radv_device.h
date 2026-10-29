@@ -353,6 +353,7 @@ struct radv_device {
    bool xclipse_mem_log;
    uint64_t xclipse_mem[RADV_XCLIPSE_MEM_COUNT];
    uint64_t xclipse_mem_peak;
+   uint64_t xclipse_mem_bcn_format[16]; /* bound bytes per BC format, index = format - BC1_RGB_UNORM */
    uint64_t xclipse_mem_last_ns;
 
    bool uses_shadow_regs;

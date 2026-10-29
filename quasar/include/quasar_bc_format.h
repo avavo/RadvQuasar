@@ -41,7 +41,9 @@ quasar_bc_storage(VkFormat compressed, unsigned mode)
    }
    if (mode == 2) {
       switch (compressed) {
-      case VK_FORMAT_BC4_UNORM_BLOCK:
+      /* EAC R11 keeps BC4's 8-byte blocks so the carrier can share the BC4 storage (BC3 is lossless
+       * for BC4 but twice its size plus the original plane). */
+      case VK_FORMAT_BC4_UNORM_BLOCK: return VK_FORMAT_EAC_R11_UNORM_BLOCK;
       case VK_FORMAT_BC7_UNORM_BLOCK: return VK_FORMAT_BC3_UNORM_BLOCK;
       case VK_FORMAT_BC7_SRGB_BLOCK: return VK_FORMAT_BC3_SRGB_BLOCK;
       case VK_FORMAT_BC5_UNORM_BLOCK: return VK_FORMAT_EAC_R11G11_UNORM_BLOCK;
