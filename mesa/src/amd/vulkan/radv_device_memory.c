@@ -19,6 +19,7 @@
 
 #include "vk_debug_utils.h"
 #include "vk_log.h"
+#include "vk_enum_to_str.h"
 #include "util/os_time.h"
 #include "util/u_atomic.h"
 
@@ -60,6 +61,18 @@ radv_xclipse_mem_bo(struct radv_device *device, int64_t delta)
 {
    if (device->xclipse_mem_log)
       radv_xclipse_mem_add(device, RADV_XCLIPSE_MEM_ALL_BOS, delta);
+}
+
+/* Logs driver-internal BOs of 4 MiB or more with the type of the object that owns them. */
+void
+radv_xclipse_mem_internal_bo(struct radv_device *device, const struct vk_object_base *object, uint64_t size,
+                             uint32_t domain, uint32_t flags)
+{
+   if (!device->xclipse_mem_log || size < (4ull << 20))
+      return;
+   RADV_XCLIPSE_MEM_PRINT("internal bo %" PRIu64 " MiB owner=%s domain=0x%x flags=0x%x all_bos=%" PRIu64 " MiB",
+                          size >> 20, object ? vk_ObjectType_to_str(object->type) : "device", domain, flags,
+                          p_atomic_read(&device->xclipse_mem[RADV_XCLIPSE_MEM_ALL_BOS]) >> 20);
 }
 
 /* Logs application images and buffers whose memory size is 16 MiB or more. */

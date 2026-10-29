@@ -102,6 +102,12 @@ static const uint32_t code_astc5_2d[] = {
 static const uint32_t code_astc5_3d[] = {
 #include "quasar_carrier_astc5_3d_spv.h"
 };
+static const uint32_t code_astc5_buf_2d[] = {
+#include "quasar_carrier_astc5_buf_2d_spv.h"
+};
+static const uint32_t code_astc5_buf_3d[] = {
+#include "quasar_carrier_astc5_buf_3d_spv.h"
+};
 static const uint32_t code_astc8_2d[] = {
 #include "quasar_bc7_astc8_2d_spv.h"
 };
@@ -143,6 +149,8 @@ static const struct quasar_bc_program programs[] = {
    {VK_FORMAT_E5B9G9R9_UFLOAT_PACK32, true, code_rgb9e5_3d, sizeof(code_rgb9e5_3d)},
    {VK_FORMAT_ASTC_4x4_UNORM_BLOCK, false, code_astc5_2d, sizeof(code_astc5_2d)},
    {VK_FORMAT_ASTC_4x4_UNORM_BLOCK, true, code_astc5_3d, sizeof(code_astc5_3d)},
+   {VK_FORMAT_ASTC_4x4_UNORM_BLOCK, false, code_astc5_buf_2d, sizeof(code_astc5_buf_2d), true},
+   {VK_FORMAT_ASTC_4x4_UNORM_BLOCK, true, code_astc5_buf_3d, sizeof(code_astc5_buf_3d), true},
    {VK_FORMAT_ASTC_8x8_UNORM_BLOCK, false, code_astc8_2d, sizeof(code_astc8_2d)},
    {VK_FORMAT_ASTC_8x8_UNORM_BLOCK, true, code_astc8_3d, sizeof(code_astc8_3d)},
 };

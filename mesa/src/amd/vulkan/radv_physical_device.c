@@ -72,6 +72,9 @@ typedef void *drmDevicePtr;
 #ifndef QUASAR_BC6H_RGB9E5_DEFAULT
 #define QUASAR_BC6H_RGB9E5_DEFAULT 0
 #endif
+#ifndef RADV_XCLIPSE_BC5_ALIAS_DEFAULT
+#define RADV_XCLIPSE_BC5_ALIAS_DEFAULT 0
+#endif
 
 #ifdef _WIN32
 #define RADV_SUPPORT_CALIBRATED_TIMESTAMPS 0
@@ -3279,7 +3282,7 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
    /* Storage aliasing depends on emulate_bc, which is only known here. */
    if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
       pdev->xclipse_bc5_alias = pdev->emulate_bc &&
-         quasar_cached_integer("RADV_XCLIPSE_BC5_ALIAS", "debug.radv_xclipse_bc5_alias", 10, 0);
+         quasar_cached_integer("RADV_XCLIPSE_BC5_ALIAS", "debug.radv_xclipse_bc5_alias", 10, RADV_XCLIPSE_BC5_ALIAS_DEFAULT);
       pdev->xclipse_bc7_alias = pdev->emulate_bc && !pdev->xclipse_bc7_astc8 &&
          quasar_cached_integer("RADV_XCLIPSE_BC7_ALIAS", "debug.radv_xclipse_bc7_alias", 10, 1);
    }

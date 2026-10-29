@@ -300,6 +300,8 @@ radv_bo_create(struct radv_device *device, struct vk_object_base *object, uint64
    if (result != VK_SUCCESS)
       return result;
    radv_xclipse_mem_bo(device, (*out_bo)->size);
+   if (is_internal)
+      radv_xclipse_mem_internal_bo(device, object, (*out_bo)->size, domain, flags);
 
    radv_rmv_log_bo_allocate(device, *out_bo, is_internal);
 
