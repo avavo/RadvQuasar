@@ -39,8 +39,11 @@ VkResult radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInf
                            const VkAllocationCallbacks *pAllocator, VkDeviceMemory *pMem, bool is_internal);
 
 struct radv_image;
+struct radv_buffer;
 void radv_xclipse_mem_image_bound(struct radv_device *device, const struct radv_image *image, int64_t sign,
                                   uint64_t size);
 void radv_xclipse_mem_tick(struct radv_device *device);
+void radv_xclipse_mem_bo(struct radv_device *device, int64_t delta);
+void radv_xclipse_mem_created(struct radv_device *device, const struct radv_image *image, const struct radv_buffer *buffer);
 
 #endif /* RADV_DEVICE_MEMORY_H */

@@ -125,6 +125,7 @@ enum radv_xclipse_mem_category {
    RADV_XCLIPSE_MEM_BOUND_BC6H,
    RADV_XCLIPSE_MEM_BOUND_BCN,
    RADV_XCLIPSE_MEM_BOUND_IMAGE,
+   RADV_XCLIPSE_MEM_ALL_BOS, /* every BO from radv_bo_create, driver-internal ones included */
    RADV_XCLIPSE_MEM_COUNT,
 };
 

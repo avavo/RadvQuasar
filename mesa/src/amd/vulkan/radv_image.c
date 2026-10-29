@@ -1708,6 +1708,8 @@ radv_image_create(VkDevice _device, const struct radv_image_create_info *create_
    }
 
    *pImage = radv_image_to_handle(image);
+   if (!is_internal)
+      radv_xclipse_mem_created(device, image, NULL);
 
    radv_rmv_log_image_create(device, pCreateInfo, is_internal, *pImage);
    if (image->bindings[0].bo)

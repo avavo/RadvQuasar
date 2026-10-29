@@ -1483,6 +1483,12 @@ radv_CreateDevice(VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *pCr
    if (!device)
       return vk_error(instance, VK_ERROR_OUT_OF_HOST_MEMORY);
 
+#ifndef RADV_XCLIPSE_MEM_LOG_DEFAULT
+#define RADV_XCLIPSE_MEM_LOG_DEFAULT 0
+#endif
+   device->xclipse_mem_log = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
+                             debug_get_num_option("RADV_XCLIPSE_MEM_LOG", RADV_XCLIPSE_MEM_LOG_DEFAULT) != 0;
+
    result = vk_device_init(&device->vk, &pdev->vk, NULL, pCreateInfo, pAllocator);
    if (result != VK_SUCCESS) {
       vk_free(&device->vk.alloc, device);
@@ -1770,11 +1776,6 @@ radv_CreateDevice(VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *pCr
                   indirect_guard);
    }
 
-#ifndef RADV_XCLIPSE_MEM_LOG_DEFAULT
-#define RADV_XCLIPSE_MEM_LOG_DEFAULT 0
-#endif
-   device->xclipse_mem_log = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
-                             debug_get_num_option("RADV_XCLIPSE_MEM_LOG", RADV_XCLIPSE_MEM_LOG_DEFAULT) != 0;
 
    const unsigned writer_trace = debug_get_num_option("RADV_XCLIPSE_WRITER_TRACE", 0);
    if (pdev->info.has_graphics && writer_trace) {

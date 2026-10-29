@@ -55,6 +55,30 @@ radv_xclipse_mem_image_bound(struct radv_device *device, const struct radv_image
    radv_xclipse_mem_add(device, category, sign * (int64_t)size);
 }
 
+void
+radv_xclipse_mem_bo(struct radv_device *device, int64_t delta)
+{
+   if (device->xclipse_mem_log)
+      radv_xclipse_mem_add(device, RADV_XCLIPSE_MEM_ALL_BOS, delta);
+}
+
+/* Logs application images and buffers whose memory size is 16 MiB or more. */
+void
+radv_xclipse_mem_created(struct radv_device *device, const struct radv_image *image, const struct radv_buffer *buffer)
+{
+   if (!device->xclipse_mem_log)
+      return;
+   if (image && image->size >= (16ull << 20))
+      RADV_XCLIPSE_MEM_PRINT("create image %" PRIu64 " MiB fmt=%d %ux%ux%u mips=%u layers=%u usage=0x%" PRIx64
+                             " emulated_bcn=%d",
+                             image->size >> 20, image->vk.format, image->vk.extent.width, image->vk.extent.height,
+                             image->vk.extent.depth, image->vk.mip_levels, image->vk.array_layers,
+                             (uint64_t)image->vk.usage, radv_xclipse_mem_is_bcn(image->vk.format));
+   if (buffer && buffer->vk.size >= (16ull << 20))
+      RADV_XCLIPSE_MEM_PRINT("create buffer %" PRIu64 " MiB usage=0x%" PRIx64, (uint64_t)buffer->vk.size >> 20,
+                             (uint64_t)buffer->vk.usage);
+}
+
 /* Called at submit: one summary line every 10 s. */
 void
 radv_xclipse_mem_tick(struct radv_device *device)
@@ -72,6 +96,9 @@ radv_xclipse_mem_tick(struct radv_device *device)
                           m[RADV_XCLIPSE_MEM_DEDICATED_BCN] >> 20, m[RADV_XCLIPSE_MEM_DEDICATED_IMAGE] >> 20,
                           m[RADV_XCLIPSE_MEM_DEDICATED_BUFFER] >> 20, m[RADV_XCLIPSE_MEM_BOUND_BC6H] >> 20,
                           m[RADV_XCLIPSE_MEM_BOUND_BCN] >> 20, m[RADV_XCLIPSE_MEM_BOUND_IMAGE] >> 20);
+   RADV_XCLIPSE_MEM_PRINT("summary MiB: all_bos=%" PRIu64 " driver_internal=%" PRId64,
+                          m[RADV_XCLIPSE_MEM_ALL_BOS] >> 20,
+                          ((int64_t)m[RADV_XCLIPSE_MEM_ALL_BOS] - (int64_t)m[RADV_XCLIPSE_MEM_ALLOCATED]) >> 20);
 }
 
 /* Counts a new application allocation and logs it when it is 16 MiB or more. */
@@ -122,6 +149,10 @@ radv_free_memory(struct radv_device *device, const VkAllocationCallbacks *pAlloc
       radv_va_validation_update_page(device, radv_buffer_get_va(mem->bo), mem->alloc_size, false);
 
       if (mem->xclipse_mem_category) {
+         if (mem->alloc_size >= (16ull << 20))
+            RADV_XCLIPSE_MEM_PRINT("free %" PRIu64 " MiB %s total=%" PRIu64 " MiB", mem->alloc_size >> 20,
+                                   mem->image ? "image" : mem->buffer ? "buffer" : "heap",
+                                   (p_atomic_read(&device->xclipse_mem[RADV_XCLIPSE_MEM_ALLOCATED]) - mem->alloc_size) >> 20);
          radv_xclipse_mem_add(device, RADV_XCLIPSE_MEM_ALLOCATED, -(int64_t)mem->alloc_size);
          if (mem->xclipse_mem_category - 1 != RADV_XCLIPSE_MEM_ALLOCATED)
             radv_xclipse_mem_add(device, mem->xclipse_mem_category - 1, -(int64_t)mem->alloc_size);

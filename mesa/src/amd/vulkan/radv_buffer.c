@@ -118,6 +118,8 @@ radv_create_buffer(struct radv_device *device, const VkBufferCreateInfo *pCreate
    }
 
    *pBuffer = radv_buffer_to_handle(buffer);
+   if (!is_internal)
+      radv_xclipse_mem_created(device, NULL, buffer);
    vk_rmv_log_buffer_create(&device->vk, false, *pBuffer);
    if (buffer->bo)
       radv_rmv_log_buffer_bind(device, *pBuffer);
@@ -297,6 +299,7 @@ radv_bo_create(struct radv_device *device, struct vk_object_base *object, uint64
    result = ws->buffer_create(ws, size, alignment, domain, flags, priority, address, out_bo);
    if (result != VK_SUCCESS)
       return result;
+   radv_xclipse_mem_bo(device, (*out_bo)->size);
 
    radv_rmv_log_bo_allocate(device, *out_bo, is_internal);
 
@@ -313,6 +316,7 @@ radv_bo_destroy(struct radv_device *device, struct vk_object_base *object, struc
    struct radeon_winsys *ws = device->ws;
 
    radv_rmv_log_bo_destroy(device, bo);
+   radv_xclipse_mem_bo(device, -(int64_t)bo->size);
 
    vk_address_binding_report(&instance->vk, object ? object : &device->vk.base, radv_buffer_get_va(bo), bo->size,
                              VK_DEVICE_ADDRESS_BINDING_TYPE_UNBIND_EXT);
