@@ -32,6 +32,15 @@
 
 #ifdef __ANDROID__
 #include <sys/system_properties.h>
+
+#endif
+
+/* Build-time defaults for BCn emulation storage (env/properties still override). */
+#ifndef QUASAR_BCN_COMPRESSED_DEFAULT
+#define QUASAR_BCN_COMPRESSED_DEFAULT 1
+#endif
+#ifndef QUASAR_BC6H_RGB9E5_DEFAULT
+#define QUASAR_BC6H_RGB9E5_DEFAULT 0
 #endif
 
 uint32_t
@@ -308,7 +317,7 @@ radv_is_copy_image_indirect_format_supported(const struct radv_physical_device *
 VkFormat
 radv_bc_emulation_format(VkFormat format)
 {
-   const unsigned mode = quasar_cached_integer("QUASAR_BCN_COMPRESSED", "debug.quasar_bcn_compressed", 10, 1);
+   const unsigned mode = quasar_cached_integer("QUASAR_BCN_COMPRESSED", "debug.quasar_bcn_compressed", 10, QUASAR_BCN_COMPRESSED_DEFAULT);
    const bool exact_signed = mode == 2 &&
       quasar_cached_integer("RADV_XCLIPSE_BCSNORM_EXACT", "debug.radv_xclipse_bcsnorm_exact", 10, 0);
    const bool exact_srgb = mode == 2 && format == VK_FORMAT_BC7_SRGB_BLOCK &&

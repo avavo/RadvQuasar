@@ -62,6 +62,15 @@ typedef void *drmDevicePtr;
 
 #if AMD_LLVM_AVAILABLE
 #include <llvm-c/TargetMachine.h>
+
+#endif
+
+/* Build-time defaults for BCn emulation storage (env/properties still override). */
+#ifndef QUASAR_BCN_COMPRESSED_DEFAULT
+#define QUASAR_BCN_COMPRESSED_DEFAULT 1
+#endif
+#ifndef QUASAR_BC6H_RGB9E5_DEFAULT
+#define QUASAR_BC6H_RGB9E5_DEFAULT 0
 #endif
 
 #ifdef _WIN32
@@ -455,11 +464,11 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
    const uint32_t wave64_fallback = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
       quasar_cached_integer("QUASAR_WAVE64_FALLBACK", "debug.quasar_wave64_fallback", 10, 0);
    _mesa_blake3_update(&ctx, &wave64_fallback, sizeof(wave64_fallback));
-   const uint32_t bcn_compressed = quasar_cached_integer("QUASAR_BCN_COMPRESSED", "debug.quasar_bcn_compressed", 10, 1);
+   const uint32_t bcn_compressed = quasar_cached_integer("QUASAR_BCN_COMPRESSED", "debug.quasar_bcn_compressed", 10, QUASAR_BCN_COMPRESSED_DEFAULT);
    _mesa_blake3_update(&ctx, &bcn_compressed, sizeof(bcn_compressed));
    const uint32_t bcn_carriers[2] = {
       quasar_cached_integer("QUASAR_BC5_ASTC", "debug.quasar_bc5_astc", 10, 1) != 0,
-      quasar_cached_integer("QUASAR_BC6H_RGB9E5", "debug.quasar_bc6h_rgb9e5", 10, 0) != 0,
+      quasar_cached_integer("QUASAR_BC6H_RGB9E5", "debug.quasar_bc6h_rgb9e5", 10, QUASAR_BC6H_RGB9E5_DEFAULT) != 0,
    };
    _mesa_blake3_update(&ctx, bcn_carriers, sizeof(bcn_carriers));
    if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
@@ -3234,7 +3243,7 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
       pdev->xclipse_bc5_astc_3d = pdev->xclipse_bc_astc &&
          quasar_cached_integer("QUASAR_BC5_ASTC_3D", "debug.quasar_bc5_astc_3d", 10, 1) != 0;
       pdev->xclipse_bc6h_rgb9e5 =
-         quasar_cached_integer("QUASAR_BC6H_RGB9E5", "debug.quasar_bc6h_rgb9e5", 10, 0) != 0;
+         quasar_cached_integer("QUASAR_BC6H_RGB9E5", "debug.quasar_bc6h_rgb9e5", 10, QUASAR_BC6H_RGB9E5_DEFAULT) != 0;
 #if DETECT_OS_ANDROID
       pdev->xclipse_memory_trace_fd = -1;
       if (memory_trace && !strcmp(memory_trace, "1")) {
