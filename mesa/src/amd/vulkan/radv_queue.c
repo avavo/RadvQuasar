@@ -2018,6 +2018,8 @@ radv_queue_submit(struct vk_queue *vqueue, struct vk_queue_submit *submission)
                      record[13]);
    }
 
+   radv_xclipse_mem_tick(device);
+
    if (device->xclipse_wt_map && device->xclipse_wt_file) {
       /* Appends the completed writer trace entries (non-zero timestamp) and frees their slots. */
       simple_mtx_lock(&device->xclipse_wt_mtx);

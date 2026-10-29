@@ -114,6 +114,20 @@ struct radv_sqtt_timestamp {
    struct list_head list;
 };
 
+/* RADV_XCLIPSE_MEM_LOG counters: live device memory, dedicated allocations by kind, and image bytes
+ * bound by kind (placed images in heaps included, so bound and allocated bytes overlap).
+ */
+enum radv_xclipse_mem_category {
+   RADV_XCLIPSE_MEM_ALLOCATED,
+   RADV_XCLIPSE_MEM_DEDICATED_BCN,
+   RADV_XCLIPSE_MEM_DEDICATED_IMAGE,
+   RADV_XCLIPSE_MEM_DEDICATED_BUFFER,
+   RADV_XCLIPSE_MEM_BOUND_BC6H,
+   RADV_XCLIPSE_MEM_BOUND_BCN,
+   RADV_XCLIPSE_MEM_BOUND_IMAGE,
+   RADV_XCLIPSE_MEM_COUNT,
+};
+
 #define RADV_BORDER_COLOR_COUNT       4096
 #define RADV_BORDER_COLOR_BUFFER_SIZE (sizeof(VkClearColorValue) * RADV_BORDER_COLOR_COUNT)
 
@@ -331,6 +345,14 @@ struct radv_device {
    uint64_t xclipse_wt_max;
    FILE *xclipse_wt_file;
    simple_mtx_t xclipse_wt_mtx;
+
+   /* RADV_XCLIPSE_MEM_LOG: memory accounting logged to logcat (tag QUASAR_MEM) without any other
+    * env, for launchers whose env and files cannot be read. See radv_xclipse_mem_*.
+    */
+   bool xclipse_mem_log;
+   uint64_t xclipse_mem[RADV_XCLIPSE_MEM_COUNT];
+   uint64_t xclipse_mem_peak;
+   uint64_t xclipse_mem_last_ns;
 
    bool uses_shadow_regs;
 

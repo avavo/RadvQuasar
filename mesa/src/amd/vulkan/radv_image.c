@@ -1475,6 +1475,7 @@ radv_destroy_image(struct radv_device *device, const VkAllocationCallbacks *pAll
       if (!image->bindings[i].addr)
          continue;
 
+      radv_xclipse_mem_image_bound(device, image, -1, image->bindings[i].range);
       vk_address_binding_report(&instance->vk, &image->vk.base, image->bindings[i].addr, image->bindings[i].range,
                                 VK_DEVICE_ADDRESS_BINDING_TYPE_UNBIND_EXT);
    }
@@ -2027,9 +2028,12 @@ radv_bind_image_memory(struct radv_device *device, struct radv_image *image, uin
 
    assert(bind_idx < 3);
 
+   if (image->bindings[bind_idx].addr)
+      radv_xclipse_mem_image_bound(device, image, -1, image->bindings[bind_idx].range);
    image->bindings[bind_idx].bo = bo;
    image->bindings[bind_idx].addr = addr + offset;
    image->bindings[bind_idx].range = range;
+   radv_xclipse_mem_image_bound(device, image, 1, range);
 
    if (image->vk.usage & VK_IMAGE_USAGE_2_HOST_TRANSFER_BIT_KHR)
       image->bindings[bind_idx].host_ptr = (uint8_t *)radv_buffer_map(device->ws, bo) + offset;
