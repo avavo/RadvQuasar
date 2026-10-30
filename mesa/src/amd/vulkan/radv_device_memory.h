@@ -26,6 +26,8 @@ struct radv_device_memory {
    uint32_t heap_index;
    uint64_t alloc_size;
    void *map;
+   /* enum radv_xclipse_mem_category of a dedicated allocation, for RADV_XCLIPSE_MEM_LOG */
+   uint8_t xclipse_mem_category;
 };
 
 VK_DEFINE_NONDISP_HANDLE_CASTS(radv_device_memory, vk.base, VkDeviceMemory, VK_OBJECT_TYPE_DEVICE_MEMORY)
@@ -35,5 +37,16 @@ void radv_free_memory(struct radv_device *device, const VkAllocationCallbacks *p
 
 VkResult radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAllocateInfo,
                            const VkAllocationCallbacks *pAllocator, VkDeviceMemory *pMem, bool is_internal);
+
+struct radv_image;
+struct radv_buffer;
+void radv_xclipse_mem_image_bound(struct radv_device *device, const struct radv_image *image, int64_t sign,
+                                  uint64_t size);
+void radv_xclipse_mem_tick(struct radv_device *device);
+void radv_xclipse_mem_sparse_image(struct radv_device *device, const struct radv_image *image, int64_t sign);
+void radv_xclipse_mem_bo(struct radv_device *device, int64_t delta);
+void radv_xclipse_mem_internal_bo(struct radv_device *device, const struct vk_object_base *object, uint64_t size,
+                                  uint32_t domain, uint32_t flags);
+void radv_xclipse_mem_created(struct radv_device *device, const struct radv_image *image, const struct radv_buffer *buffer);
 
 #endif /* RADV_DEVICE_MEMORY_H */

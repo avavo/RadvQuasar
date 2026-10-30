@@ -297,6 +297,7 @@ struct anv_push_constants {
 
 #define ANV_DRIVER_PUSH_CONSTANTS_SIZE (sizeof(struct anv_push_constants) - MAX_PUSH_CONSTANTS_SIZE)
 
+#define ANV_MAX_INLINE_DWORDS (16)
 #define ANV_INLINE_DWORD_PUSH_ADDRESS_LDW      (UINT8_MAX - 0)
 #define ANV_INLINE_DWORD_PUSH_ADDRESS_UDW      (UINT8_MAX - 1)
 
@@ -490,7 +491,7 @@ struct anv_dgc_gfx_descriptor {
             struct anv_dgc_push_bindless_stage {
                uint16_t push_data_offset;
                uint16_t inline_dwords_count;
-               uint8_t  inline_dwords[8];
+               uint8_t  inline_dwords[ANV_MAX_INLINE_DWORDS];
             } bindless;
          };
       } stages[ANV_DGC_N_GFX_STAGES];
@@ -527,8 +528,12 @@ struct anv_dgc_gfx_state {
 struct anv_dgc_cs_descriptor {
    union {
       struct {
+         uint32_t compute_walker_2[64];
+         uint8_t  inline_dwords[16];
+      } gfx350;
+
+      struct {
          uint32_t compute_walker[40];
-         uint32_t inline_dwords_count;
          uint8_t  inline_dwords[8];
       } gfx125;
 
@@ -555,7 +560,7 @@ struct anv_dgc_cs_descriptor {
    uint32_t push_data_offset;
 
    /* Align the struct to 64B */
-   uint32_t pad[1];
+   uint32_t pad[8];
 };
 
 /**

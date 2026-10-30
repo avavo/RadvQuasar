@@ -635,6 +635,12 @@ ac_fill_memory_info(struct radeon_info *info, const struct drm_amdgpu_info_devic
       info->num_tcc_blocks = info->max_tcc_blocks;
    }
 
+   /* TODO: Get this from the kernel, see gc_scalar_data_cache_line_size. (or measure it with gpu-ratemeter) */
+   /* Measured SMEM cache info (line size, cache size) with gpu-ratemeter:
+    * - GFX10.3: 128B, 16K
+    */
+   info->smem_cache_line_size = info->gfx_level >= GFX10 ? 128 : 64;
+
    /* Firmware wrongly reports 0 bytes of MALL being present on Navi33.
     * Work around this by manually computing cache sizes. */
    if (info->gfx_level >= GFX11 && info->family != CHIP_NAVI33) {
@@ -1184,6 +1190,16 @@ void ac_fill_bug_info(struct radeon_info *info)
    info->has_streamout_vgt_hang_bug = info->family == CHIP_HAWAII ||
                                       info->family == CHIP_TONGA ||
                                       info->family == CHIP_FIJI;
+
+   /* The GE can compute an incorrect number of indices for back-to-back
+    * opaque draws (DrawTransformFeedback) if the DRAW_OPAQUE registers are
+    * updated within 5 cycles on different contexts. 3 SQ_NON_EVENTs are
+    * required after the DRAW_OPAQUE packet to work around it.
+    *
+    * See drawOpaqueSqNonEvents in PAL.
+    */
+   info->has_draw_opaque_ge_bug = info->gfx_level >= GFX11_5 &&
+                                  info->gfx_level <= GFX12;
 }
 
 void ac_fill_feature_info(struct radeon_info *info, const struct drm_amdgpu_info_device *device_info)

@@ -297,6 +297,7 @@ bufferobj_data(struct gl_context *ctx,
    struct pipe_context *pipe = ctx->pipe;
    struct pipe_screen *screen = pipe->screen;
    bool is_mapped = _mesa_bufferobj_mapped(obj, MAP_USER);
+   GLboolean success = GL_TRUE;
 
    if (size > UINT32_MAX || offset > UINT32_MAX) {
       /* pipe_resource.width0 is 32 bits only and increasing it
@@ -391,7 +392,10 @@ bufferobj_data(struct gl_context *ctx,
       if (!obj->buffer) {
          /* out of memory */
          obj->Size = 0;
-         return GL_FALSE;
+         /* Keep going after allocation failure so bound buffer users are
+          * revalidated now that the old backing resource has been released.
+          */
+         success = GL_FALSE;
       }
    }
 
@@ -411,7 +415,7 @@ bufferobj_data(struct gl_context *ctx,
    if (obj->UsageHistory & USAGE_ATOMIC_COUNTER_BUFFER)
       ST_SET_STATES(ctx->NewDriverState, ctx->DriverFlags.NewAtomicBuffer);
 
-   return GL_TRUE;
+   return success;
 }
 
 /**
@@ -1440,7 +1444,9 @@ bind_buffer_object(struct gl_context *ctx,
    if (unlikely(_mesa_is_same_buffer_object(oldBufObj, buffer)))
       return;   /* rebinding the same buffer object- no change */
 
-   newBufObj = _mesa_lookup_bufferobj(ctx, buffer);
+   newBufObj = (struct gl_buffer_object *)
+      _mesa_HashLookupMaybeLocked(&ctx->Shared->BufferObjects, buffer,
+                                  ctx->BufferObjectsLocked);
    /* Get a new buffer object if it hasn't been created. */
    if (unlikely(!handle_bind_buffer_gen(ctx, buffer, &newBufObj, "glBindBuffer",
                                         no_error)))

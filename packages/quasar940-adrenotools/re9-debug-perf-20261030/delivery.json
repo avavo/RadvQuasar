@@ -1,0 +1,464 @@
+{
+  "source_head": "bc9a827cf8e17188ded28d04b9a99aed797ffc24",
+  "source_base": "7f78a72e0",
+  "source_patch_sha256": "e56f3d55560cb0229b92566365f401fd4fa883b4edad201dcae0ed39821d9031",
+  "source_files_sha256": {
+    "mesa/src/amd/common/ac_descriptors.c": "45fda56d55f3f40bd55e5c7b3d3d5081c9b263c6b2ae7eecb868c5fef7ee2138",
+    "mesa/src/amd/vulkan/meson.build": "668622dcece79d107372ea4017c608753b2967c9fb92af3b48f6862f4a71ed83",
+    "mesa/src/amd/vulkan/meta/radv_meta_copy.c": "0d3178fab48a224ebd2dc11dc95043eccfd9d62c9b45e2395f55d6a53541200f",
+    "mesa/src/amd/vulkan/radv_cmd_buffer.c": "2179bf1366254994461bae9343e82399915b52bd1a5dfd43b064b034871fe106",
+    "mesa/src/amd/vulkan/radv_cmd_buffer.h": "3e9a47f4ef31de1e86d7af684efb4c3a5f1ed0a5878cc47a1237d3187790fca9",
+    "mesa/src/amd/vulkan/radv_device.c": "74758d586b4ec8356d5d959d52235bbce3edf77b37ac209eee85cf85b751f358",
+    "mesa/src/amd/vulkan/radv_formats.c": "da4ba346cd5d92a9d4a1ef0b01384ee692e6e4e73e70e16bbb8e141da5d11d25",
+    "mesa/src/amd/vulkan/radv_image.c": "5824bcff9af3f33fc22a0a94e5098ebcad06c1e44ccfa5639d0afa7f52df9c8c",
+    "mesa/src/amd/vulkan/radv_image.h": "61317279fe86b1fa8cf173c203f8fdaa6f85de3d8ef35b861a02a294114fabf7",
+    "mesa/src/amd/vulkan/radv_physical_device.c": "1222b563af1300a72b237e7bc949702ddc49c76f990f63263c0b45c9212134f4",
+    "mesa/src/amd/vulkan/radv_physical_device.h": "3ee5961aa0d620a196e1467bf2217e0b2af3be0d5a4c84655bdc6c6ba92bc167",
+    "mesa/src/amd/vulkan/radv_queue.c": "8ec73e82d2211aef0a0c08bde227c5c839f82d9321d655095d55bee3f389dca8",
+    "mesa/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c": "50d89dbc8b80b758ef209ef7dd28846ab6008c1f55217b798c3c58205389dd91",
+    "mesa/src/vulkan/runtime/vk_queue.c": "c7394098fa2adc2478e8f1a608488844b61fca666540bd68c93718c259fddc2d",
+    "quasar/include/quasar_astc_bc7_12x12.h": "f9eac3cf3fe074791f8f65123a00cd6b97ebfa1936e802718b195dc07617fcda",
+    "quasar/include/quasar_bc_format.h": "00243d34459aff8bf7a4c94f644167dc9239743a53295993bb01c3f82ec6cbeb",
+    "quasar/include/quasar_meta_bc.h": "51c3a3350a26e3d5fb3ce1adcc2d717cf02c75b98a8b8c97cfb6547030909f4c",
+    "quasar/scripts/test-bc7-astc12-host.py": "eb2337b8ec702c8e9a6778b5c57e3727a1dcd1877cf636b8b7cad04055b1ae6f",
+    "quasar/shaders/quasar_bc7_astc12.comp": "52d288937a7d7bddb3e14b46431dad2cb6354b92d5ce46798f6ed0d5e1219c7c",
+    "quasar/shaders/quasar_bc7_astc12_buffer.comp": "99d785fbb55c28a4987352aaa8fb5ad48aa370ccfa72db6dc7bae2eeffc4f44b",
+    "quasar/shaders/quasar_bc7_astc8_buffer.comp": "0663de881628545a5adbe08a5af1de6270ec4f81e2523bbf7f8ec194f2068398",
+    "quasar/shaders/quasar_bc7_astc8_readback.comp": "367cea1f8fc5640759b9d2fd1bfba0da99ef568ecbf035f9f40c1c668b83818f",
+    "quasar/src/quasar_meta_bc.c": "e43c7aa006ddcba099906d954aa32496f0f03443a2f6f67f41bd7aa98e3558a4",
+    "quasar/tools/bc7-astc12-host.cpp": "2aed782dbb64fabb3e5e6c3cd762e3a719a650608546775fc46b2002e6f6f2d1"
+  },
+  "games_tested": false,
+  "fps_measured": false,
+  "thermal_stop_enabled": false,
+  "battery_stop_enabled": false,
+  "source_note": "Includes the then-uncommitted RADV_XCLIPSE_DRIVER_ID_DEFAULT change; source patch/file hashes identify that delivery. Current Mesa 27 source is a separate candidate.",
+  "packages": {
+    "debug": {
+      "package_sha256": "20227ddadfa6062892cece5e80c89b6eef75c0d3b0c6e1cf8fbe26e24df074d4",
+      "library_sha256": "70864809aa56d0337afb93326e4be05c6d4a86722d5feed094fcfbfe97a26fad",
+      "bytes": 4528630
+    },
+    "perf": {
+      "package_sha256": "94355d94ad51832f0151a83d7a39f4436dbfb3d884d963be55eba1ec8c69463b",
+      "library_sha256": "1a0dcffe7b510d33d79e216b7f31a4bedc9d9f1b56ac70bb1c0b7a58eb2be58c",
+      "bytes": 4763289
+    }
+  },
+  "comparison": {
+    "status": "PASS",
+    "summary": {
+      "upload": {
+        "gpu_ms": {
+          "debug_median": 112.90644499999999,
+          "perf_median": 108.0432035,
+          "perf_change_percent": -4.3073196574385015,
+          "debug_min_max": [
+            96.280898,
+            121.149336
+          ],
+          "perf_min_max": [
+            90.812266,
+            119.874687
+          ],
+          "paired_change_percent": [
+            -11.900338819372891,
+            -0.7711075601718576,
+            -7.083031620704128,
+            -5.679872242155448,
+            0.6875515556548528,
+            0.310641946270529,
+            3.4501908877830667,
+            -14.741265276105187
+          ],
+          "perf_faster_pairs": 5,
+          "pairs": 8
+        },
+        "gpu_ms_per_operation": {
+          "debug_median": 1.7641635,
+          "perf_median": 1.688175,
+          "perf_change_percent": -4.307338860598808,
+          "debug_min_max": [
+            1.504389,
+            1.892958
+          ],
+          "perf_min_max": [
+            1.418942,
+            1.873042
+          ],
+          "paired_change_percent": [
+            -11.900350146854255,
+            -0.7711240750448378,
+            -7.083023034178904,
+            -5.679847433077489,
+            0.6875559514009089,
+            0.3106124342646899,
+            3.4501765738379264,
+            -14.741267370961209
+          ],
+          "perf_faster_pairs": 5,
+          "pairs": 8
+        },
+        "record_ms": {
+          "debug_median": 0.078457,
+          "perf_median": 0.084121,
+          "perf_change_percent": 7.219241112966346,
+          "debug_min_max": [
+            0.068242,
+            0.104648
+          ],
+          "perf_min_max": [
+            0.07043,
+            0.099024
+          ],
+          "paired_change_percent": [
+            8.7129752233714,
+            20.541942080853094,
+            4.489703037888271,
+            -6.979588716458995,
+            9.66691318693822,
+            2.443636363636359,
+            -1.879221560890798,
+            3.6077488936432145
+          ],
+          "perf_faster_pairs": 2,
+          "pairs": 8
+        },
+        "submit_wait_ms": {
+          "debug_median": 114.270625,
+          "perf_median": 109.0199805,
+          "perf_change_percent": -4.594920610611863,
+          "debug_min_max": [
+            97.095196,
+            122.137383
+          ],
+          "perf_min_max": [
+            91.782227,
+            120.688672
+          ],
+          "paired_change_percent": [
+            -11.82694518743357,
+            -1.581906818067147,
+            -6.949730312915269,
+            -5.471917477770982,
+            0.6768791178598299,
+            0.19029561128440786,
+            3.346485771933483,
+            -14.554563527859443
+          ],
+          "perf_faster_pairs": 5,
+          "pairs": 8
+        }
+      },
+      "draw": {
+        "gpu_ms": {
+          "debug_median": 0.334785,
+          "perf_median": 0.320996,
+          "perf_change_percent": -4.118762788058006,
+          "debug_min_max": [
+            0.185039,
+            0.480469
+          ],
+          "perf_min_max": [
+            0.187539,
+            0.51375
+          ],
+          "paired_change_percent": [
+            5.1297294083949785,
+            1.087958002999767,
+            -0.1998722044728396,
+            -16.051620873955898,
+            5.93078263391611,
+            -6.731755846891263,
+            15.146176810736666,
+            -6.084678885775363
+          ],
+          "perf_faster_pairs": 4,
+          "pairs": 8
+        },
+        "gpu_ms_per_operation": {
+          "debug_median": 0.001308,
+          "perf_median": 0.001254,
+          "perf_change_percent": -4.128440366972475,
+          "debug_min_max": [
+            0.000723,
+            0.001877
+          ],
+          "perf_min_max": [
+            0.000733,
+            0.002007
+          ],
+          "paired_change_percent": [
+            5.117565698478566,
+            1.0973936899862702,
+            -0.13089005235602524,
+            -16.03665521191293,
+            5.905511811023612,
+            -6.766116142781032,
+            15.146299483648896,
+            -6.081808396124866
+          ],
+          "perf_faster_pairs": 4,
+          "pairs": 8
+        },
+        "record_ms": {
+          "debug_median": 0.0278515,
+          "perf_median": 0.025332,
+          "perf_change_percent": -9.046191408003157,
+          "debug_min_max": [
+            0.017813,
+            0.029141
+          ],
+          "perf_min_max": [
+            0.018203,
+            0.056445
+          ],
+          "paired_change_percent": [
+            43.63666984786394,
+            23.029475982532755,
+            -18.168128266454076,
+            -36.25284538609701,
+            -5.494166094715158,
+            -13.942555162829006,
+            107.91586857227054,
+            36.06039807824297
+          ],
+          "perf_faster_pairs": 4,
+          "pairs": 8
+        },
+        "submit_wait_ms": {
+          "debug_median": 1.010996,
+          "perf_median": 1.208691,
+          "perf_change_percent": 19.554478949471598,
+          "debug_min_max": [
+            0.787734,
+            1.628008
+          ],
+          "perf_min_max": [
+            0.801055,
+            2.396406
+          ],
+          "paired_change_percent": [
+            200.18113037378492,
+            1.6910530712143768,
+            1.4501527434371164,
+            -6.124785671728683,
+            6.359387308533893,
+            -26.153556984977953,
+            27.846270915180416,
+            -7.409444262192366
+          ],
+          "perf_faster_pairs": 3,
+          "pairs": 8
+        }
+      },
+      "alloc": {
+        "device_local-16MiB-zero0-us": {
+          "debug_median": 1187.0,
+          "perf_median": 999.0,
+          "perf_change_percent": -15.838247683235052,
+          "debug_min_max": [
+            834.0,
+            2297.0
+          ],
+          "perf_min_max": [
+            586.0,
+            1853.0
+          ],
+          "paired_change_percent": [
+            -19.329560296038306,
+            -6.772908366533869,
+            -20.280811232449302,
+            18.826135105204877,
+            -47.63181411974977,
+            -52.069716775599126,
+            2.3060796645702375,
+            -5.035971223021585
+          ],
+          "perf_faster_pairs": 6,
+          "pairs": 8
+        },
+        "device_local-16MiB-zero1-us": {
+          "debug_median": 1099.0,
+          "perf_median": 931.0,
+          "perf_change_percent": -15.286624203821653,
+          "debug_min_max": [
+            845.0,
+            2325.0
+          ],
+          "perf_min_max": [
+            606.0,
+            1789.0
+          ],
+          "paired_change_percent": [
+            -23.05376344086022,
+            -18.88168557536467,
+            -19.88862370723946,
+            12.669683257918551,
+            -38.64864864864865,
+            -44.30147058823529,
+            -11.991869918699184,
+            -1.1834319526627168
+          ],
+          "perf_faster_pairs": 7,
+          "pairs": 8
+        },
+        "device_local-64MiB-zero0-us": {
+          "debug_median": 7389.0,
+          "perf_median": 6418.5,
+          "perf_change_percent": -13.134388956557041,
+          "debug_min_max": [
+            4703.0,
+            13051.0
+          ],
+          "perf_min_max": [
+            4516.0,
+            14889.0
+          ],
+          "paired_change_percent": [
+            14.083212014405033,
+            -18.774216273335686,
+            -36.39479786268777,
+            20.73238394673571,
+            -10.03610108303249,
+            25.66215420835787,
+            -7.5600827630113,
+            -3.9761854135658137
+          ],
+          "perf_faster_pairs": 5,
+          "pairs": 8
+        },
+        "device_local-64MiB-zero1-us": {
+          "debug_median": 6688.5,
+          "perf_median": 6471.5,
+          "perf_change_percent": -3.2443746729461043,
+          "debug_min_max": [
+            5006.0,
+            13080.0
+          ],
+          "perf_min_max": [
+            4369.0,
+            16289.0
+          ],
+          "paired_change_percent": [
+            24.53363914373088,
+            7.39576054041462,
+            -31.4346439957492,
+            23.82678367035482,
+            -6.864456079115766,
+            42.81001649422702,
+            -17.486583184257597,
+            -12.724730323611666
+          ],
+          "perf_faster_pairs": 4,
+          "pairs": 8
+        },
+        "host_visible-16MiB-zero0-us": {
+          "debug_median": 1022.5,
+          "perf_median": 924.5,
+          "perf_change_percent": -9.584352078239611,
+          "debug_min_max": [
+            876.0,
+            2279.0
+          ],
+          "perf_min_max": [
+            792.0,
+            2194.0
+          ],
+          "paired_change_percent": [
+            -3.729706011408518,
+            -0.503524672708966,
+            -13.396715643906653,
+            15.410958904109595,
+            -10.407239819004522,
+            -29.69858156028369,
+            -9.842931937172771,
+            -18.916349809885936
+          ],
+          "perf_faster_pairs": 7,
+          "pairs": 8
+        },
+        "host_visible-16MiB-zero1-us": {
+          "debug_median": 1007.0,
+          "perf_median": 906.0,
+          "perf_change_percent": -10.029791459781535,
+          "debug_min_max": [
+            868.0,
+            2195.0
+          ],
+          "perf_min_max": [
+            772.0,
+            2144.0
+          ],
+          "paired_change_percent": [
+            -2.323462414578592,
+            -3.106212424849697,
+            -14.11255411255411,
+            15.092165898617505,
+            -12.768361581920907,
+            -24.954954954954957,
+            -8.257918552036204,
+            -16.830708661417326
+          ],
+          "perf_faster_pairs": 7,
+          "pairs": 8
+        },
+        "host_visible-64MiB-zero0-us": {
+          "debug_median": 6335.5,
+          "perf_median": 6218.5,
+          "perf_change_percent": -1.8467366427274867,
+          "debug_min_max": [
+            4938.0,
+            13180.0
+          ],
+          "perf_min_max": [
+            4194.0,
+            16396.0
+          ],
+          "paired_change_percent": [
+            24.400606980273132,
+            19.840637450199196,
+            -28.286625655046706,
+            24.497607655502396,
+            -27.53375756635108,
+            -1.3808606294155479,
+            -1.314651444386783,
+            -15.06682867557716
+          ],
+          "perf_faster_pairs": 5,
+          "pairs": 8
+        },
+        "host_visible-64MiB-zero1-us": {
+          "debug_median": 5756.0,
+          "perf_median": 6122.0,
+          "perf_change_percent": 6.358582348853381,
+          "debug_min_max": [
+            5208.0,
+            13160.0
+          ],
+          "perf_min_max": [
+            4362.0,
+            14193.0
+          ],
+          "paired_change_percent": [
+            7.8495440729483335,
+            18.545549328815337,
+            -29.835735836406307,
+            24.052561416872976,
+            11.684171042760694,
+            -10.191826522101755,
+            8.120355265542866,
+            -16.24423963133641
+          ],
+          "perf_faster_pairs": 3,
+          "pairs": 8
+        }
+      }
+    },
+    "order": "ABBA repeated four times per workload; one excluded warmup per flavor",
+    "game_fps_measured": false,
+    "thermal_stop_enabled": false,
+    "battery_stop_enabled": false,
+    "cache_path_overrides": false
+  }
+}

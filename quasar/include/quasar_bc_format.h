@@ -41,7 +41,9 @@ quasar_bc_storage(VkFormat compressed, unsigned mode)
    }
    if (mode == 2) {
       switch (compressed) {
-      case VK_FORMAT_BC4_UNORM_BLOCK:
+      /* EAC R11 keeps BC4's 8-byte blocks so the carrier can share the BC4 storage (BC3 is lossless
+       * for BC4 but twice its size plus the original plane). */
+      case VK_FORMAT_BC4_UNORM_BLOCK: return VK_FORMAT_EAC_R11_UNORM_BLOCK;
       case VK_FORMAT_BC7_UNORM_BLOCK: return VK_FORMAT_BC3_UNORM_BLOCK;
       case VK_FORMAT_BC7_SRGB_BLOCK: return VK_FORMAT_BC3_SRGB_BLOCK;
       case VK_FORMAT_BC5_UNORM_BLOCK: return VK_FORMAT_EAC_R11G11_UNORM_BLOCK;
@@ -91,6 +93,14 @@ quasar_bc7_astc8_format(VkFormat format, bool enabled)
 }
 
 static inline VkFormat
+quasar_bc7_astc_format(VkFormat format, unsigned block)
+{
+   if (block == 12 && format == VK_FORMAT_BC7_UNORM_BLOCK) return VK_FORMAT_ASTC_12x12_UNORM_BLOCK;
+   if (block == 12 && format == VK_FORMAT_BC7_SRGB_BLOCK) return VK_FORMAT_ASTC_12x12_SRGB_BLOCK;
+   return quasar_bc7_astc8_format(format, true);
+}
+
+static inline VkFormat
 quasar_bc7_view_format(VkFormat requested, VkFormat storage)
 {
    if (requested != VK_FORMAT_BC7_UNORM_BLOCK && requested != VK_FORMAT_BC7_SRGB_BLOCK) return storage;
@@ -99,6 +109,7 @@ quasar_bc7_view_format(VkFormat requested, VkFormat storage)
       {VK_FORMAT_BC3_UNORM_BLOCK, VK_FORMAT_BC3_SRGB_BLOCK},
       {VK_FORMAT_ASTC_4x4_UNORM_BLOCK, VK_FORMAT_ASTC_4x4_SRGB_BLOCK},
       {VK_FORMAT_ASTC_8x8_UNORM_BLOCK, VK_FORMAT_ASTC_8x8_SRGB_BLOCK},
+      {VK_FORMAT_ASTC_12x12_UNORM_BLOCK, VK_FORMAT_ASTC_12x12_SRGB_BLOCK},
    };
    for (unsigned i = 0; i < sizeof(pairs)/sizeof(pairs[0]); i++)
       if (storage == pairs[i].linear || storage == pairs[i].srgb)

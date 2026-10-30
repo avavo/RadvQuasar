@@ -114,6 +114,21 @@ struct radv_sqtt_timestamp {
    struct list_head list;
 };
 
+/* RADV_XCLIPSE_MEM_LOG counters: live device memory, dedicated allocations by kind, and image bytes
+ * bound by kind (placed images in heaps included, so bound and allocated bytes overlap).
+ */
+enum radv_xclipse_mem_category {
+   RADV_XCLIPSE_MEM_ALLOCATED,
+   RADV_XCLIPSE_MEM_DEDICATED_BCN,
+   RADV_XCLIPSE_MEM_DEDICATED_IMAGE,
+   RADV_XCLIPSE_MEM_DEDICATED_BUFFER,
+   RADV_XCLIPSE_MEM_BOUND_BC6H,
+   RADV_XCLIPSE_MEM_BOUND_BCN,
+   RADV_XCLIPSE_MEM_BOUND_IMAGE,
+   RADV_XCLIPSE_MEM_ALL_BOS, /* every BO from radv_bo_create, driver-internal ones included */
+   RADV_XCLIPSE_MEM_COUNT,
+};
+
 #define RADV_BORDER_COLOR_COUNT       4096
 #define RADV_BORDER_COLOR_BUFFER_SIZE (sizeof(VkClearColorValue) * RADV_BORDER_COLOR_COUNT)
 
@@ -303,6 +318,46 @@ struct radv_device {
 
    /* Interleaved lock/unlock commandbuffers for perfcounter passes. */
    struct radv_cmd_stream **perf_counter_lock_cs;
+
+   /* RADV_XCLIPSE_INDIRECT_GUARD (1, or 2 for debug copies): the CP zeroes the counts of indirect
+    * draw slots whose vertex/index or instance count has any of the top 8 bits set. The BO records
+    * the last such slot: dword 0 is the stamp of its draw and dwords 1-2 its argument VA.
+    */
+   unsigned xclipse_indirect_guard;
+   struct radeon_winsys_bo *xclipse_indirect_guard_bo;
+   volatile uint32_t *xclipse_indirect_guard_map;
+   uint32_t xclipse_indirect_guard_stamp;
+   uint32_t xclipse_indirect_guard_logged;
+
+   /* RADV_XCLIPSE_WRITER_TRACE (1: shader drains, 2: also CB/DB flushes): after every dispatch, draw,
+    * buffer op and barrier the CP copies 16 bytes at each watched VA into a ring entry with a GPU
+    * timestamp. The watched VAs come from RADV_XCLIPSE_WATCH_ADDRESS or the first two guard drops.
+    * Completed entries are appended to <RADV_XCLIPSE_DUMP_DIR>/writer-trace-<pid>.bin at submit time.
+    */
+#define RADV_XCLIPSE_WT_ENTRIES 32768
+#define RADV_XCLIPSE_WT_ENTRY_SIZE 128
+   unsigned xclipse_wt;
+   struct radeon_winsys_bo *xclipse_wt_bo;
+   volatile uint32_t *xclipse_wt_map;
+   uint32_t xclipse_wt_next;
+   uint32_t xclipse_wt_serial;
+   uint64_t xclipse_wt_va[2];
+   uint64_t xclipse_wt_written;
+   uint64_t xclipse_wt_max;
+   FILE *xclipse_wt_file;
+   simple_mtx_t xclipse_wt_mtx;
+
+   /* RADV_XCLIPSE_MEM_LOG: memory accounting logged to logcat (tag QUASAR_MEM) without any other
+    * env, for launchers whose env and files cannot be read. See radv_xclipse_mem_*.
+    */
+   bool xclipse_mem_log;
+   uint64_t xclipse_mem[RADV_XCLIPSE_MEM_COUNT];
+   uint64_t xclipse_mem_peak;
+   uint64_t xclipse_mem_bcn_format[16]; /* bound bytes per BC format, index = format - BC1_RGB_UNORM */
+   uint64_t xclipse_mem_bcn_width[4];   /* bound BCn bytes by width: >=4096, >=2048, >=1024, smaller */
+   uint64_t xclipse_mem_bcn_single_mip; /* bound BCn bytes of images >= 2048 wide with one mip level */
+   uint64_t xclipse_mem_sparse_bcn[2];  /* live sparse BCn images: count, bytes (image size) */
+   uint64_t xclipse_mem_last_ns;
 
    bool uses_shadow_regs;
 

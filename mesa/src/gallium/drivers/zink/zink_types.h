@@ -54,6 +54,7 @@
 #include "util/set.h"
 #include "util/simple_mtx.h"
 #include "util/slab.h"
+#include "util/sparse_array.h"
 #include "util/u_blitter.h"
 #include "util/u_dynarray.h"
 #include "util/u_idalloc.h"
@@ -446,7 +447,7 @@ struct zink_descriptor_template {
 
 /* ctx->dd; created at context creation */
 struct zink_descriptor_data {
-   bool bindless_bound;
+   bool bindless_bound[ZINK_PIPELINE_MAX]; //gfx, compute, mesh
    bool bindless_init;
    bool has_fbfetch;
    bool push_state_changed[ZINK_PIPELINE_MAX]; //gfx, compute, mesh
@@ -629,6 +630,7 @@ struct zink_batch_state {
    VkCommandBuffer reordered_cmdbuf;
    VkCommandPool unsynchronized_cmdpool;
    VkCommandBuffer unsynchronized_cmdbuf;
+   bool is_video;
    VkSemaphore signal_semaphore; //external signal semaphore
    struct util_dynarray signal_semaphores; //internal signal semaphores
    struct util_dynarray user_signal_semaphores; //api signal semaphores
@@ -642,6 +644,8 @@ struct zink_batch_state {
    VkSemaphore sparse_semaphore; //current sparse wait semaphore
    struct util_dynarray fences; //zink_tc_fence refs
 
+   VkVideoSessionParametersKHR video_params;
+
    VkSemaphore present;
    struct zink_resource *swapchain;
    struct util_dynarray acquires;
@@ -652,7 +656,7 @@ struct zink_batch_state {
    struct util_queue_fence flush_completed;
 
    struct set programs;
-   struct hash_table dmabuf_exports;
+   struct hash_table exports;
 
 #define BUFFER_HASHLIST_SIZE 32768
    /* buffer_indices_hashlist[hash(bo)] returns -1 if the bo
@@ -670,7 +674,7 @@ struct zink_batch_state {
    struct util_dynarray swapchain_obj; //this doesn't have a zink_bo and must be handled differently
    struct util_dynarray swapchain_obj_unsync; //this doesn't have a zink_bo and must be handled differently
 
-   struct util_dynarray bindless_releases[2];
+   struct util_dynarray bindless_unrefs; //zink_bindless_descriptor
 
    struct util_dynarray zombie_samplers;
 
@@ -906,6 +910,7 @@ struct zink_shader {
          struct zink_shader *parent; // for a generated gs this points to the shader that "owns" it
 
          bool is_generated; // if this is a driver-created shader (e.g., tcs)
+         bool has_injected_psiz; // the only psiz output is one that the frontend injected
       } non_fs;
 
       struct {
@@ -1147,6 +1152,12 @@ struct zink_gfx_pipeline_cache_entry {
    struct zink_gfx_program *prog;
    /* GPL only */
    struct util_queue_fence fence;
+   /* the optimized compile has not been queued yet */
+   bool compile_pending;
+   /* batches the entry has been used in, up to ZINK_FULL_PROG_BATCHES */
+   uint8_t batches;
+   /* id of the last batch counted in batches */
+   uint64_t batch_id;
    union {
       struct {
          struct zink_gfx_input_key *ikey;
@@ -1195,7 +1206,32 @@ struct zink_gfx_program {
    bool optimal_keys;
 
    /* separable */
+   /* background-compiled full program that replaces a link-time shader-object program */
    struct zink_gfx_program *full_prog;
+   /* background job state: signaled when the job is done */
+   struct util_queue_fence bg_fence;
+   /* batches this program has been bound in, up to ZINK_FULL_PROG_BATCHES */
+   uint8_t bg_batches;
+   /* id of the last batch counted in bg_batches */
+   uint64_t bg_batch_id;
+   /* the background job has been queued or skipped for noopt */
+   bool bg_queued;
+
+   /* draw variants of the last vertex stage [0] and the fragment stage [1] which are compiled in the background,
+    * before and after they are added to the shader cache
+    */
+   struct zink_shader_module *draw_variant_zm[2];
+   struct zink_shader_module *draw_variant_mod[2];
+   uint32_t draw_variant_key;
+   struct zink_shader_object draw_variant_objs[MESA_SHADER_MESH_STAGES];
+   /* the job compiled everything for draw_variant_key */
+   bool draw_variant_done;
+   /* the draw variant bits which the job compiles */
+   uint8_t draw_variant_bits;
+   /* the sets of draw variant key bits (get_draw_variant_bits()) which can be bound without a compile, one bit each */
+   uint8_t draw_variant_ready;
+   /* the key without the draw variant bits which draw_variant_ready is valid for */
+   uint32_t draw_variant_base_key;
 
    struct hash_table pipelines[11]; // [number of draw modes we support]
    uint32_t last_variant_hash;
@@ -1283,6 +1319,7 @@ struct zink_resource_object {
 
    struct set surface_cache;
    simple_mtx_t surface_mtx;
+   VkImageView video_view; //video decode picture view, protected by surface_mtx
 
    VkSampleLocationsInfoEXT zs_evaluate;
    bool needs_zs_evaluate;
@@ -1323,6 +1360,15 @@ struct zink_resource_object {
    bool immutable_handle;
 
    struct pipe_clientptr_heap *clientptr_heap;
+
+   /* the key a buffer must match to reuse this object from the screen's cache */
+   bool cacheable;
+   uint8_t cache_usage;
+   uint32_t cache_width0;
+   uint32_t cache_bind;
+   uint32_t cache_flags;
+   int64_t cache_time;
+   struct list_head cache_link;
 };
 
 /* "gfx" includes mesh here */
@@ -1386,17 +1432,23 @@ struct zink_resource {
    bool copies_warned;
    bool deleted; //resource_release
    bool swapchain;
+   bool kopper_front; //this is the drawable's front buffer
    bool dmabuf;
    bool unflushed_transient; //format view transient has newer data than parent
    bool subdata; //doing subdata call
    unsigned dt_stride;
 
+   uint8_t plane;
    uint8_t modifiers_count;
    uint64_t *modifiers;
 
 #ifdef HAVE_LIBDRM
    struct renderonly_scanout *ro_scanout;
 #endif
+
+   /* keep these last since c++ ignores the alignas(64) union and would disagree on the layout */
+   uint32_t pool_idx;
+   uint32_t pool_next;
 };
 
 static inline struct zink_resource *
@@ -1412,12 +1464,18 @@ struct zink_transfer {
    unsigned offset;
    unsigned depthPitch;
    bool unsync_upload;
-   uint8_t *clientptr;
-   unsigned clientptr_refcnt;
+   unsigned clientptr_maps;
    struct pipe_transfer *clientptr_upload;
    bool short_lived;
+   bool invalidated;
 };
 
+enum zink_robustness {
+   ZINK_ROBUSTNESS_NONE = 0,
+   ZINK_ROBUSTNESS_BUFFER = (1 << 0),
+   ZINK_ROBUSTNESS_IMAGE = (1 << 1),
+   ZINK_ROBUSTNESS_IMAGE2 = (1 << 2),
+};
 
 /** screen types */
 struct zink_modifier_props {
@@ -1430,6 +1488,14 @@ struct zink_format_props {
    VkFormatFeatureFlags2 optimalTilingFeatures;
    VkFormatFeatureFlags2 bufferFeatures;
 };
+
+struct zink_video_format_prop {
+   uint32_t videoFormatPropertyCount;
+   VkVideoFormatPropertiesKHR *pVideoFormatProperties;
+};
+
+/* log2 of the number of buckets in zink_screen::buffer_objs */
+#define ZINK_OBJ_CACHE_BUCKET_BITS 10
 
 struct zink_screen {
    struct pipe_screen base;
@@ -1448,6 +1514,8 @@ struct zink_screen {
    bool frame_marker_emitted;
    bool driver_name_is_inferred;
    uint64_t curr_batch; //the current batch id
+   uint64_t last_submit_id;
+   bool last_submit_is_video;
    uint32_t last_finished;
    VkSemaphore sem;
    VkFence fence;
@@ -1460,6 +1528,23 @@ struct zink_screen {
    simple_mtx_t free_batch_states_lock;
    simple_mtx_t submit_lock;
 
+   struct zink_struct_pool {
+      struct util_sparse_array arr;
+      struct util_sparse_array_free_list free_list;
+      uint32_t count; //next never-used index
+      uint32_t idx_offset; //offset of the uint32_t index in the pooled struct
+   } resource_structs;
+
+   /* idle buffer objects kept for reuse, oldest first in each bucket */
+   struct {
+      simple_mtx_t lock;
+      struct list_head buckets[1 << ZINK_OBJ_CACHE_BUCKET_BITS];
+      unsigned count;
+      uint64_t bytes;
+      uint64_t max_bytes;
+      int64_t last_sweep;
+   } buffer_objs;
+
    struct zink_batch_state *active_batch_states; //active batch states
    struct zink_batch_state *last_active_batch_state; //for appending
    simple_mtx_t active_batch_states_lock;
@@ -1471,6 +1556,7 @@ struct zink_screen {
    unsigned buffer_rebind_counter;
    unsigned image_rebind_counter;
    unsigned robust_ctx_count;
+   bool has_robust_ctx; //a robust context has been created, so all pipelines are robust
 
    struct hash_table dts;
    simple_mtx_t dt_lock;
@@ -1506,6 +1592,15 @@ struct zink_screen {
    unsigned base_descriptor_size;
    VkDescriptorSetLayout bindless_layout;
 
+   /* bindless handles are valid in every context of a share group */
+   struct {
+      simple_mtx_t lock;
+      struct {
+         struct util_idalloc slots;
+         struct hash_table handles;
+      } table[2][2]; //[is_image][is_buffer]
+   } bindless_handles;
+
    struct {
       struct pb_cache bo_cache;
       struct pb_slabs bo_slabs;
@@ -1532,6 +1627,8 @@ struct zink_screen {
    struct util_idalloc_mt buffer_ids;
    struct util_vertex_state_cache vertex_state_cache;
 
+   /* supported features */
+   enum zink_robustness robustness;
    struct zink_device_info info;
    struct nir_shader_compiler_options nir_options;
    struct ntv_info ntv_info;
@@ -1549,12 +1646,14 @@ struct zink_screen {
    bool can_hic_shader_read;
 
    uint32_t gfx_queue;
+   uint32_t video_decode_queue;
    uint32_t sparse_queue;
    uint32_t max_queues;
    uint32_t timestamp_valid_bits;
    VkDevice dev;
    VkQueue queue; //gfx+compute
    VkQueue queue_sparse;
+   VkQueue queue_video_decode; //video decode
    simple_mtx_t *queue_lock;
    VkDebugUtilsMessengerEXT debugUtilsCallbackHandle;
 
@@ -1611,20 +1710,31 @@ struct zink_screen {
       bool broken_cache_semantics;
       bool missing_a8_unorm;
       bool implicit_sync;
+      /* skip the implicit_sync handling on X11 swapchains */
+      bool implicit_sync_not_x11;
       bool disable_optimized_compile;
       bool always_feedback_loop;
       bool always_feedback_loop_zs;
       bool track_renderpasses;
       bool no_linestipple;
       bool no_linesmooth;
+      bool no_thin_rectangular_lines;
       bool can_do_invalid_linear_modifier;
       bool inconsistent_interpolation;
       bool can_2d_view_sparse;
       bool general_depth_layout;
       bool general_layout;
+      /* render passes per batch before a flush, UINT32_MAX means no limit */
+      unsigned max_batch_rps;
       /* intel driver is somehow broken for srgb-compatible dmabufs...but only in mesa CI */
       bool srgb_dmabufs;
    } driver_workarounds;
+
+   VkImageUsageFlags video_output_usage;
+   bool video_interlaced; //h264 profiles use the interleaved lines picture layout
+   /* indexed by bit depth: 8, 10 */
+   struct zink_video_format_prop video_format_prop_dpb[2];
+   struct zink_video_format_prop video_format_prop_output[2];
 };
 
 static inline struct zink_screen *
@@ -1746,7 +1856,6 @@ struct zink_descriptor_db_info {
 struct zink_descriptor_surface {
    union {
       struct zink_surface *surface;
-      struct zink_buffer_view *bufferview;
       struct zink_descriptor_db_info db;
    };
    bool is_buffer;
@@ -1755,11 +1864,29 @@ struct zink_descriptor_surface {
 struct zink_bindless_descriptor {
    struct zink_descriptor_surface ds;
    struct pipe_resource *pres;
+   /* what a handle needs to get its view again for a new backing object */
+   union {
+      struct {
+         struct pipe_surface templ;
+         VkImageViewCreateInfo ivci;
+      };
+      struct pipe_image_view view;
+   };
    struct zink_sampler_state *sampler;
+   /* the handle and each context it is resident in hold a reference */
+   uint32_t refcount;
+   bool is_image;
    uint32_t handle;
-   uint32_t access; //PIPE_ACCESS_...
    uint16_t first_layer;
    uint16_t last_layer;
+};
+
+struct zink_bindless_resident {
+   struct zink_bindless_descriptor *bd;
+   /* PIPE_IMAGE_ACCESS_*, per context since each can use a different one */
+   unsigned access;
+   /* the resource's rebind_count the handle was last written for in this context */
+   unsigned rebind_count;
 };
 
 struct zink_rendering_info {
@@ -1796,11 +1923,55 @@ enum zink_ds3_state {
    ZINK_DS3_BLEND_LOGIC,
 };
 
+/* state which the next draw sets on the cmdbuf after it changes
+ *
+ * a draw emits its dirty atoms in this order
+ */
+enum zink_atom {
+   /* synchronization, which can end the renderpass */
+   ZINK_ATOM_MEMORY_BARRIER,
+   ZINK_ATOM_STREAMOUT, //dirty for as long as targets are bound
+   ZINK_ATOM_BARRIERS,
+   ZINK_ATOM_GS_QUERIES, //dirty for as long as a query needs zink_query_update_gs_states()
+   ZINK_ATOM_DEBUG_SYNC, //dirty for as long as ZINK_DEBUG=sync
+   ZINK_ATOM_RENDERPASS,
+   /* starting the renderpass can draw, so everything else is set after it */
+   ZINK_ATOM_DRAW_ID, //dirty for as long as the vertex shader reads gl_DrawID
+   ZINK_ATOM_PRIMITIVE,
+   ZINK_ATOM_PIPELINE,
+   ZINK_ATOM_VERTEX_BUFFERS,
+   ZINK_ATOM_VERTEX_INPUT,
+   ZINK_ATOM_DESCRIPTORS,
+   ZINK_ATOM_BINDLESS,
+   ZINK_ATOM_PUSH_CONSTANTS, //dirty for as long as the program needs them for every draw
+   /* dynamic state, which mesh draws emit too */
+   ZINK_ATOM_VIEWPORT,
+   ZINK_ATOM_SCISSOR,
+   ZINK_ATOM_STENCIL_REF,
+   ZINK_ATOM_DSA,
+   ZINK_ATOM_SAMPLE_LOCATIONS,
+   ZINK_ATOM_BLEND_COLOR,
+   ZINK_ATOM_RASTERIZER_DISCARD,
+   ZINK_ATOM_RASTERIZER,
+   ZINK_ATOM_SAMPLE_MASK,
+   ZINK_ATOM_BLEND,
+   ZINK_ATOM_DEPTH_BIAS,
+   ZINK_ATOM_LINE_WIDTH,
+   ZINK_ATOM_COUNT,
+};
+
+#define ZINK_DYNAMIC_STATE_ATOMS BITFIELD_RANGE(ZINK_ATOM_VIEWPORT, ZINK_ATOM_COUNT - ZINK_ATOM_VIEWPORT)
+#define ZINK_DRAW_ATOMS BITFIELD_MASK(ZINK_ATOM_VIEWPORT)
+
+/* draws read and write members all over this struct, and with tc the members marked
+ * "app thread" are used from another thread at the same time: moving or resizing members
+ * changes which of them share a cache line, so benchmark such changes on their own
+ */
 struct zink_context {
    struct pipe_context base;
    struct threaded_context *tc;
    struct slab_child_pool transfer_pool;
-   struct slab_child_pool transfer_pool_unsync;
+   struct slab_child_pool transfer_pool_unsync; //app thread: unsynchronized maps
    struct blitter_context *blitter;
    struct util_debug_callback dbg;
 
@@ -1831,7 +2002,7 @@ struct zink_context {
    bool oom_flush;
    bool oom_stall;
    bool track_renderpasses;
-   bool no_reorder;
+   unsigned no_reorder; //nonzero while reordering is disabled
    struct zink_batch_state *bs;
 
    unsigned shader_has_inlinable_uniforms_mask;
@@ -1918,19 +2089,16 @@ struct zink_context {
 
    struct pipe_vertex_buffer vertex_buffers[PIPE_MAX_ATTRIBS];
    unsigned vertex_buffers_count;
-   bool vertex_buffers_dirty;
    bool vertex_buffers_unowned;
 
    struct zink_sampler_state *sampler_states[MESA_SHADER_MESH_STAGES][PIPE_MAX_SAMPLERS];
    struct pipe_sampler_view *sampler_views[MESA_SHADER_MESH_STAGES][PIPE_MAX_SAMPLERS];
 
    struct zink_viewport_state vp_state;
-   bool vp_state_changed;
-   bool scissor_changed;
+   uint32_t dirty_atoms; /* mask of enum zink_atom; read by every draw */
 
    float blend_constants[4];
 
-   bool sample_locations_changed;
    bool sample_locations_enabled;
    VkSampleLocationEXT vk_sample_locations[PIPE_MAX_SAMPLE_LOCATION_GRID_SIZE * PIPE_MAX_SAMPLE_LOCATION_GRID_SIZE];
    uint8_t sample_locations[2 * 4 * 8 * 16];
@@ -1971,6 +2139,8 @@ struct zink_context {
    } render_condition;
    struct {
       uint64_t render_passes;
+      uint32_t frame_submits_current;
+      uint32_t frame_submits;
    } hud;
 
    struct pipe_resource *dummy_xfb_buffer;
@@ -2018,10 +2188,6 @@ struct zink_context {
       struct zink_resource *descriptor_res[ZINK_DESCRIPTOR_BASE_TYPES][MESA_SHADER_MESH_STAGES][PIPE_MAX_SAMPLERS];
 
       struct {
-         struct util_idalloc tex_slots; //img, buffer
-         struct util_idalloc img_slots; //img, buffer
-         struct hash_table tex_handles; //img, buffer
-         struct hash_table img_handles; //img, buffer
          union {
             struct {
                VkBufferView *buffer_infos; //tex, img
@@ -2061,6 +2227,7 @@ struct zink_context {
    struct pipe_stream_output_target *so_targets[PIPE_MAX_SO_BUFFERS];
    bool dirty_so_targets;
 
+   /* app thread: tc calls create_blend_state and create_vertex_elements_state directly */
    uint32_t blend_state_counter;
    uint32_t vertex_element_state_counter;
 
@@ -2071,24 +2238,28 @@ struct zink_context {
    bool is_device_lost;
    bool primitive_restart;
    bool blitting : 1;
+   bool video_batch : 1;
    bool blit_scissor : 1;
    bool blit_nearest : 1;
    bool unordered_blitting : 1;
-   bool vertex_state_changed : 1;
-   bool blend_state_changed : 1;
-   bool blend_color_changed : 1;
-   bool sample_mask_changed : 1;
-   bool rast_state_changed : 1;
-   bool depth_bias_changed : 1;
-   bool line_width_changed : 1;
-   bool dsa_state_changed : 1;
-   bool stencil_ref_changed : 1;
-   bool rasterizer_discard_changed : 1;
    bool rp_tc_info_updated : 1;
    bool last_work_was_compute : 1;
    bool needs_transfer_sync : 1;
    bool can_promote_depth_op : 1;
    bool depth_op_promoted : 1;
+   /* vertex input and buffer last bound by a vertex-state draw in this batch */
+   struct {
+      bool input_valid;
+      bool buffer_valid;
+      uint32_t full_velem_mask;
+      uint32_t partial_velem_mask;
+      unsigned num_bindings;
+      unsigned num_attribs;
+      VkVertexInputBindingDescription2EXT bindings[PIPE_MAX_ATTRIBS];
+      VkVertexInputAttributeDescription2EXT attribs[PIPE_MAX_ATTRIBS];
+      VkBuffer buffer;
+      VkDeviceSize offset;
+   } vstate_bound;
 };
 
 static inline struct zink_context *

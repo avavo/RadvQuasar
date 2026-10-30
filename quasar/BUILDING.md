@@ -1,61 +1,48 @@
 # Building Quasar for Android arm64
 
-The active build uses the source tree in [`mesa/`](../mesa/), based on Mesa
-`3c51dc0c602d6370e18ac1bfe7e6f6c68416fbbf` (26.3.0-devel). No separate source
-checkout or patch replay is required.
+The active source is Mesa `1c3e49ad4118ad03836b2c8e5c1b6ac949b08dc2`
+(**27.0.0-devel**) plus the in-tree Quasar integration. No separate checkout or
+historical patch replay is required.
 
-Prerequisites: Git, Python with Meson/Mako/PyYAML, Ninja, Android NDK r29,
-and glslang 16.6.0. The reviewed Windows toolchain targets Android API 34 / arm64.
-From the repository root:
+Prerequisites: Git, Python with Meson/Mako/PyYAML, Ninja, Android NDK r29 and
+glslang 16.6.0. The reviewed Windows toolchain targets Android API 34 / arm64.
+From the repository root, using a fresh output directory:
 
 ```powershell
-python quasar/scripts/mesa-source.py --profile quasar/radv-integration/vendored-mesa-bc7-memory-preference-20261020/source.json
+python quasar/scripts/mesa-source.py
 ./quasar/scripts/build-vendored-mesa.ps1 `
-  -OutputDirectory C:/work/quasar-build `
+  -OutputDirectory C:/work/quasar-re9-debug `
   -GlslangDirectory C:/tools/glslang-16.6.0/bin `
   -PythonPackages C:/tools/python-packages `
   -Ninja C:/tools/python-packages/bin/ninja.exe `
-  -SourceProfile quasar/radv-integration/vendored-mesa-bc7-memory-preference-20261020/source.json
+  -BuildVariant re9-debug
 ```
 
-Choose a fresh output directory. The verifier checks source and Quasar build
-inputs, including required file removals. The builder records the toolchain and
-AArch64 library identity. The current source profile is
-[BC7 memory preference](radv-integration/vendored-mesa-bc7-memory-preference-20261020/source.json),
-with 13,045 pinned inputs. The [current evidence](../reports/bc7-memory-preference-20261020/README.md)
-includes 24,576 actual-selector host cases, 17 paired-image cases and bounded
-upload controls. The delivered candidate used a 121-step rebuild after a full
-877-step Android build; the commands above reproduce it from a fresh directory.
-Reported game exits remain unresolved. Rejected POPS edits are excluded and
-BC6H ASTC HDR remains a separate prototype.
+Both helpers default to
+[the 30 October manifest](radv-integration/vendored-mesa-refresh-20261030/source.json).
+The verifier pins source inputs and required removals. The manifest records the
+upstream archive hash, cache ABI, build ID and explicit variant definitions.
+The build output records the selected build type, C definitions, toolchain and
+library hash. Use `-Jobs 1` on a host with limited memory.
 
-The preceding [ASTC optimization](../docs/investigations/astc-optimization-20261019.md)
-has host tests that
-compare 1,310,720 BC5 and 65,792 BC7 blocks with exact prior output, independent
-Arm decoding and validated 2D/3D SPIR-V. No ADB was used in that earlier round,
-as requested; GPU performance remains unmeasured. The build identity is in the
-[evidence](../reports/astc-optimization-20261019/README.md).
-It extends [contract review r9](../docs/investigations/port-contract-r9-20261019.md),
-[residual review r8](../docs/investigations/port-policy-residuals-r8-20261019.md),
-[BC7 ASTC 8×8 opt-in](../docs/investigations/bc7-astc8-option-20261019.md)
-and the [r7 baseline](../docs/investigations/port-policy-schema-r7-20261019.md), and remains
-separate from the latest delivered package,
-[0.4.6 MM Memory r2](../packages/quasar940-adrenotools/quasar4-mm-memory-20261018/README.md).
-The prior ASTC 8×8 library has eight default-path pairs, 19 option/fallback cases
-and six identity/allocation queries on its final binary; 17 of the option
-cases compare against the independent Arm decoder. Those device results belong
-to its original hash, not this optimized library. CPU quality losses remain.
-The r7 baseline's earlier 21 controls and 32 release frames belong to its own
-library hash. Game/FPS validation remains separate from these controls.
-Both helpers still default to the previous R4 RE4 Auto profile: the explicit
-profile arguments above are required for the current tree. An older manifest
-cannot reproduce older source without restoring its matching revision.
-Use `-Jobs 1` when host memory is limited. No second identical rebuild or
-complete v0.4.4 regression is claimed for this checkpoint.
-The tested library must match the resulting artifact exactly. The r7 export
-map is generated from the canonical ICD lists; its three required ICD exports
-and HMI are verified after linking. Use test-port-schema.py for r7; historical
-profiles/tests require their matching inputs.
+| `-BuildVariant` | Optimization | Default memory log | Storage/identity defaults |
+| --- | --- | --- | --- |
+| `default` (omitted) | debugoptimized / O2 | on | General BC7→BC3; automatic Wrapper ID |
+| `re9-debug` | debugoptimized / O2 | on | BC7 ASTC-only 12×12, BC4/5 sharing, BC6H RGB9E5, 2048 MiB reported heap, RADV ID |
+| `re9-perf` | release / O3 | off | Same RE9 settings |
+
+Use separate output directories for each variant. Environment/property overrides
+remain available. RE9 uses `WRAPPER_EMULATE_BCN=0` and `DISABLE_BCN_COMPUTE=1`
+outside the driver. Keep `VKD3D_SHADER_CACHE_PATH` in the container; it configures
+the Windows vkd3d cache, independently of Mesa's automatic Android cache.
+For other Wrapper configurations, `RADV_XCLIPSE_DRIVER_ID=auto` or `samsung`
+restores the corresponding identity policy. See [BCn configuration](../docs/bcn-configuration.md).
+
+[Refresh evidence](../docs/investigations/mesa-refresh-20261030.md) applies only
+to its recorded hashes. The [earlier Debug/Perf deliveries](../packages/quasar940-adrenotools/re9-debug-perf-20261030/README.md)
+used the previous Mesa base. Their device results do not validate a new build.
+Historical manifests require matching repository revisions; supplying an old
+manifest to current source correctly fails identity verification.
 
 Build the BCn probe with `build-bcn-pattern-probe.ps1`. The seeded runner
 `run-bcn-seeded-regression.py` tests deterministic compressed inputs against

@@ -21,8 +21,8 @@
 #include "vk_format.h"
 #include "vk_image.h"
 
-#define RADV_IMAGE_USAGE_WRITE_BITS                                                                                   \
-   (VK_IMAGE_USAGE_2_TRANSFER_DST_BIT_KHR | VK_IMAGE_USAGE_2_COLOR_ATTACHMENT_BIT_KHR |                               \
+#define RADV_IMAGE_USAGE_WRITE_BITS                                                                                    \
+   (VK_IMAGE_USAGE_2_TRANSFER_DST_BIT_KHR | VK_IMAGE_USAGE_2_COLOR_ATTACHMENT_BIT_KHR |                                \
     VK_IMAGE_USAGE_2_DEPTH_STENCIL_ATTACHMENT_BIT_KHR | VK_IMAGE_USAGE_2_STORAGE_BIT_KHR)
 
 struct radv_image_plane {
@@ -42,6 +42,7 @@ struct radv_image_binding {
 struct radv_image {
    struct vk_image vk;
    bool xclipse_bc_alias;
+   bool xclipse_bc7_astc_only;
 
    VkDeviceSize size;
    uint32_t alignment;
@@ -474,5 +475,8 @@ bool radv_image_is_renderable(const struct radv_physical_device *pdev, const str
 
 bool radv_image_is_l2_coherent(const struct radv_device *device, const struct radv_image *image,
                                const VkImageSubresourceRange *range);
+
+void radv_image_get_cmask_clear_copy_buffer_range(const struct radv_image *image, unsigned z, unsigned layer_count,
+                                                  uint64_t *offset, uint64_t *size);
 
 #endif /* RADV_IMAGE_H */

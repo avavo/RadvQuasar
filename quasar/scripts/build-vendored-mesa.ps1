@@ -5,7 +5,8 @@ param(
     [string]$PythonPackages,
     [string]$Ninja,
     [string]$Ndk = "$env:USERPROFILE/android-ndk-r29",
-    [string]$SourceProfile = "$PSScriptRoot/../radv-integration/vendored-mesa-r4-re4-auto-20261018/source.json",
+    [string]$SourceProfile = "$PSScriptRoot/../radv-integration/vendored-mesa-refresh-20261030/source.json",
+    [ValidateSet('default','re9-debug','re9-perf')][string]$BuildVariant = 'default',
     [ValidateRange(1,16)][int]$Jobs = 6
 )
 $ErrorActionPreference = 'Stop'
@@ -26,6 +27,12 @@ $arguments = @{
     ExpectedCommit = $profile.base
     ExpectedMesaVersion = $profile.mesa_version
     RadvBuildId = $profile.radv_build_id_override
+}
+if ($BuildVariant -ne 'default') {
+    $variant = $profile.build_variants.$BuildVariant
+    if (!$variant) { throw "Source profile has no build variant: $BuildVariant" }
+    $arguments.BuildType = $variant.buildtype
+    $arguments.CDefinitions = @($variant.c_definitions)
 }
 if ($PythonPackages) { $arguments.PythonPackages = $PythonPackages }
 if ($Ninja) { $arguments.Ninja = $Ninja }

@@ -1,0 +1,77 @@
+/* SPDX-License-Identifier: MIT */
+#version 460
+#extension GL_EXT_samplerless_texture_functions : require
+#extension GL_EXT_buffer_reference2 : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+layout(buffer_reference, std430, buffer_reference_align=4) writeonly buffer TargetWords { uint words[]; };
+layout(local_size_x=8, local_size_y=8, local_size_z=1) in;
+layout(set=0, binding=0) uniform texture2DArray carrier;
+layout(push_constant) uniform Readback {
+   ivec3 origin;
+   int codec;
+   int image_type;
+   int width;
+   int height;
+   int image_width;
+   int image_height;
+   uint address_lo;
+   uint address_hi;
+   uint row_blocks;
+   uint slice_blocks;
+} copy;
+const int weights[16] = int[16](0,4,9,13,17,21,26,30,34,38,43,47,51,55,60,64);
+
+void put_bits(inout uvec4 words, inout uint offset, uint count, uint value)
+{
+   uint word = offset >> 5u, shift = offset & 31u;
+   words[word] |= value << shift;
+   if (shift + count > 32u) words[word+1u] |= value >> (32u-shift);
+   offset += count;
+}
+
+void main()
+{
+   ivec2 block = ivec2(gl_GlobalInvocationID.xy);
+   if (any(greaterThanEqual(block*4, ivec2(copy.width, copy.height)))) return;
+   ivec3 origin = copy.origin + ivec3(block*4, int(gl_GlobalInvocationID.z));
+   ivec4 pixels[16];
+   ivec4 low = ivec4(255), high = ivec4(0);
+   for (int i=0; i<16; ++i) {
+      ivec2 p = min(origin.xy + ivec2(i&3, i>>2), ivec2(copy.image_width, copy.image_height)-1);
+      pixels[i] = ivec4(round(clamp(texelFetch(carrier, ivec3(p, origin.z), 0), 0.0, 1.0)*255.0));
+      low = min(low, pixels[i]); high = max(high, pixels[i]);
+   }
+   // Mode 6 shares one precision bit across the four channels of each endpoint.
+   int lp = ((low.r&1)+(low.g&1)+(low.b&1)+(low.a&1)) >= 2 ? 1 : 0;
+   int hp = ((high.r&1)+(high.g&1)+(high.b&1)+(high.a&1)) >= 2 ? 1 : 0;
+   low = (low >> 1)*2 + lp; high = (high >> 1)*2 + hp;
+   uint indices[16];
+   for (int i=0; i<16; ++i) {
+      int error = 0x7fffffff; uint best=0u;
+      for (uint j=0u; j<16u; ++j) {
+         ivec4 v = ((64-weights[j])*low + weights[j]*high + 32) >> 6;
+         ivec4 d = pixels[i]-v;
+         int e = d.r*d.r+d.g*d.g+d.b*d.b+d.a*d.a;
+         if (e < error) { error=e; best=j; }
+      }
+      indices[i] = best;
+   }
+   if (indices[0] >= 8u) {
+      ivec4 t=low; low=high; high=t;
+      int p=lp; lp=hp; hp=p;
+      for (int i=0; i<16; ++i) indices[i]=15u-indices[i];
+   }
+   uvec4 words = uvec4(0);
+   uint bit_offset=0u;
+   put_bits(words, bit_offset, 7u, 64u);
+   for (int c=0; c<4; ++c) {
+      put_bits(words, bit_offset, 7u, uint(low[c]>>1));
+      put_bits(words, bit_offset, 7u, uint(high[c]>>1));
+   }
+   put_bits(words, bit_offset, 1u, uint(lp));
+   put_bits(words, bit_offset, 1u, uint(hp));
+   for (int i=0; i<16; ++i) put_bits(words, bit_offset, i==0 ? 3u : 4u, indices[i]);
+   TargetWords destination = TargetWords(uint64_t(copy.address_lo) | (uint64_t(copy.address_hi)<<32));
+   uint index=(gl_GlobalInvocationID.z*copy.slice_blocks+uint(block.y)*copy.row_blocks+uint(block.x))*4u;
+   for (uint i=0u; i<4u; ++i) destination.words[index+i]=words[i];
+}

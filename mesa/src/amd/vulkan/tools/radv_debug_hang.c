@@ -450,8 +450,8 @@ radv_add_split_disasm(const char *disasm, uint64_t start_addr, unsigned *num, st
 }
 
 static void
-radv_dump_annotated_shader(const struct radv_shader *shader, mesa_shader_stage stage, struct ac_wave_info *waves,
-                           unsigned num_waves, FILE *f)
+radv_dump_annotated_shader(const struct radv_device *device, const struct radv_shader *shader, mesa_shader_stage stage,
+                           struct ac_wave_info *waves, unsigned num_waves, FILE *f)
 {
    uint64_t start_addr, end_addr;
    unsigned i;
@@ -481,16 +481,18 @@ radv_dump_annotated_shader(const struct radv_shader *shader, mesa_shader_stage s
    unsigned num_inst = 0;
    struct radv_shader_inst *instructions = calloc(shader->code_size / 4, sizeof(struct radv_shader_inst));
 
-   radv_add_split_disasm(shader->dbg.disasm_string, start_addr, &num_inst, instructions);
+   struct radv_shader_binary_debug_info dbg = radv_parse_binary_debug_info(&device->compiler_info, shader->binary);
+
+   radv_add_split_disasm(dbg.disasm_string, start_addr, &num_inst, instructions);
 
    fprintf(f, COLOR_YELLOW "%s - annotated disassembly:" COLOR_RESET "\n", radv_get_shader_name(&shader->info, stage));
 
    /* Maps a given offset inside the shader binary to a given debug_info index */
    struct ac_shader_debug_info **debug_info_mapping = NULL;
-   if (shader->dbg.debug_info_count > 0) {
+   if (dbg.debug_info_count > 0) {
       debug_info_mapping = calloc(shader->code_size, sizeof(struct ac_shader_debug_info *));
-      for (uint32_t debug_index = 0; debug_index < shader->dbg.debug_info_count; debug_index++) {
-         struct ac_shader_debug_info *debug_info = &shader->dbg.debug_info[debug_index];
+      for (uint32_t debug_index = 0; debug_index < dbg.debug_info_count; debug_index++) {
+         struct ac_shader_debug_info *debug_info = &dbg.debug_info[debug_index];
          if (debug_info->type != ac_shader_debug_info_src_loc)
             continue;
 
@@ -501,9 +503,8 @@ radv_dump_annotated_shader(const struct radv_shader *shader, mesa_shader_stage s
          uint32_t range_start = debug_info->offset;
          uint32_t range_end = shader->code_size; /* Last debug_info spans until the end of the shader */
 
-         if (debug_index + 1 <
-             shader->dbg.debug_info_count) { /* Only if there is another debug_info after the current one */
-            struct ac_shader_debug_info *next_debug_info = &shader->dbg.debug_info[debug_index + 1];
+         if (debug_index + 1 < dbg.debug_info_count) { /* Only if there is another debug_info after the current one */
+            struct ac_shader_debug_info *next_debug_info = &dbg.debug_info[debug_index + 1];
             range_end = next_debug_info->offset;
          }
 
@@ -548,6 +549,7 @@ radv_dump_annotated_shader(const struct radv_shader *shader, mesa_shader_stage s
    }
 
    fprintf(f, "\n\n");
+   radv_free_binary_debug_info(&dbg);
    free(debug_info_mapping);
    free(instructions);
 }
@@ -602,8 +604,10 @@ radv_dump_shader(struct radv_device *device, struct radv_pipeline *pipeline, str
       fprintf(f, "ARGS:\n%s\n", shader->dbg.args_string);
    }
 
-   fprintf(f, "%s IR:\n%s\n", pdev->use_llvm ? "LLVM" : "ACO", shader->dbg.ir_string);
-   fprintf(f, "DISASM:\n%s\n", shader->dbg.disasm_string);
+   struct radv_shader_binary_debug_info dbg = radv_parse_binary_debug_info(&device->compiler_info, shader->binary);
+   fprintf(f, "%s IR:\n%s\n", pdev->use_llvm ? "LLVM" : "ACO", dbg.ir_string);
+   fprintf(f, "DISASM:\n%s\n", dbg.disasm_string);
+   radv_free_binary_debug_info(&dbg);
 
    if (pipeline)
       radv_dump_shader_stats(device, pipeline, shader, f);
@@ -684,6 +688,35 @@ radv_dump_queue_state(struct radv_queue *queue, const char *dump_dir, const char
       fprintf(f, "Pipeline hash: %" PRIx64 "\n", pipeline->pipeline_hash);
 
       if (pipeline->type == RADV_PIPELINE_GRAPHICS) {
+         const struct radv_trace_data *trace = device->trace_data;
+         const uint64_t address = (uint64_t)trace->indirect_draw_address[0] |
+                                  (uint64_t)trace->indirect_draw_address[1] << 32;
+         if (address) {
+            fprintf(f, "Indirect draw snapshot: address=0x%016" PRIx64
+                       " preceding_trace=%u indexed=%u max_draw_count=%u stride=%u\n",
+                    address, trace->indirect_draw_trace_id, trace->indirect_draw_indexed,
+                    trace->indirect_draw_count, trace->indirect_draw_stride);
+            fprintf(f, "First command: count=%u instanceCount=%u first=%u ", trace->indirect_draw_data[0],
+                    trace->indirect_draw_data[1], trace->indirect_draw_data[2]);
+            if (trace->indirect_draw_indexed)
+               fprintf(f, "vertexOffset=%d firstInstance=%u\n\n", (int32_t)trace->indirect_draw_data[3],
+                       trace->indirect_draw_data[4]);
+            else
+               fprintf(f, "firstInstance=%u\n\n", trace->indirect_draw_data[3]);
+         }
+         /* Indirect draw ring, oldest first: done != seq means the draw never finished. */
+         uint32_t newest = 0;
+         for (unsigned i = 0; i < 16; i++)
+            newest = MAX2(newest, trace->indirect_ring[i].seq);
+         for (uint32_t s = newest > 15 ? newest - 15 : 1; newest && s <= newest; s++) {
+            const __typeof__(trace->indirect_ring[0]) *e = &trace->indirect_ring[s % 16];
+            if (e->seq != s)
+               continue;
+            fprintf(f, "Indirect ring seq=%u trace=%u va=0x%08x%08x args=%u,%u,%u,%u,%u guard_ok=%d %s\n", e->seq,
+                    e->trace_id, e->va[1], e->va[0], e->data[0], e->data[1], e->data[2], e->data[3], e->data[4],
+                    (int)e->guard_ok, e->done == e->seq ? "finished" : "NOT FINISHED");
+         }
+         fprintf(f, "\n");
          struct radv_graphics_pipeline *graphics_pipeline = radv_pipeline_to_graphics(pipeline);
 
          radv_dump_vs_prolog(device, graphics_pipeline, f);
@@ -729,22 +762,22 @@ radv_dump_queue_state(struct radv_queue *queue, const char *dump_dir, const char
             while (stages) {
                int stage = u_bit_scan(&stages);
 
-               radv_dump_annotated_shader(graphics_pipeline->base.shaders[stage], stage, waves, num_waves, f);
+               radv_dump_annotated_shader(device, graphics_pipeline->base.shaders[stage], stage, waves, num_waves, f);
             }
          } else if (pipeline->type == RADV_PIPELINE_RAY_TRACING) {
             struct radv_ray_tracing_pipeline *rt_pipeline = radv_pipeline_to_ray_tracing(pipeline);
             for (unsigned i = 0; i < rt_pipeline->stage_count; i++) {
                struct radv_shader *shader = rt_pipeline->stages[i].shader;
                if (shader)
-                  radv_dump_annotated_shader(shader, shader->info.stage, waves, num_waves, f);
+                  radv_dump_annotated_shader(device, shader, shader->info.stage, waves, num_waves, f);
             }
-            radv_dump_annotated_shader(pipeline->shaders[MESA_SHADER_INTERSECTION], MESA_SHADER_INTERSECTION, waves,
-                                       num_waves, f);
+            radv_dump_annotated_shader(device, pipeline->shaders[MESA_SHADER_INTERSECTION], MESA_SHADER_INTERSECTION,
+                                       waves, num_waves, f);
          } else {
             struct radv_compute_pipeline *compute_pipeline = radv_pipeline_to_compute(pipeline);
 
-            radv_dump_annotated_shader(compute_pipeline->base.shaders[MESA_SHADER_COMPUTE], MESA_SHADER_COMPUTE, waves,
-                                       num_waves, f);
+            radv_dump_annotated_shader(device, compute_pipeline->base.shaders[MESA_SHADER_COMPUTE], MESA_SHADER_COMPUTE,
+                                       waves, num_waves, f);
          }
 
          /* Print waves executing shaders that are not currently bound. */
@@ -761,7 +794,7 @@ radv_dump_queue_state(struct radv_queue *queue, const char *dump_dir, const char
 
             struct radv_shader *shader = radv_find_shader(device, waves[0].pc);
             if (shader) {
-               radv_dump_annotated_shader(shader, shader->info.stage, waves, num_waves, f);
+               radv_dump_annotated_shader(device, shader, shader->info.stage, waves, num_waves, f);
                if (waves[i].matched)
                   continue;
             }
@@ -822,7 +855,7 @@ radv_dump_enabled_options(const struct radv_device *device, FILE *f)
       fprintf(f, "Enabled debug options: ");
 
       unsigned i;
-      BITSET_FOREACH_SET(i, instance->debug_flags, RADV_DEBUG_COUNT) {
+      BITSET_FOREACH_SET (i, instance->debug_flags, RADV_DEBUG_COUNT) {
          fprintf(f, "%s, ", radv_get_debug_option_name(i));
       }
       fprintf(f, "\n");
@@ -1232,7 +1265,9 @@ radv_dump_faulty_shader(const struct radv_device *device, const struct radv_shad
    struct radv_shader_inst *instructions = calloc(shader->code_size / 4, sizeof(struct radv_shader_inst));
 
    /* Split the disassembly string into instructions. */
-   radv_add_split_disasm(shader->dbg.disasm_string, start_addr, &num_inst, instructions);
+   struct radv_shader_binary_debug_info dbg = radv_parse_binary_debug_info(&device->compiler_info, shader->binary);
+   radv_add_split_disasm(dbg.disasm_string, start_addr, &num_inst, instructions);
+   radv_free_binary_debug_info(&dbg);
 
    /* Print instructions with annotations. */
    for (unsigned i = 0; i < num_inst; i++) {

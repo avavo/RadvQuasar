@@ -1,5 +1,9 @@
 # Versions and legacy work
 
+Current source refresh: [Mesa 27 / 30 October](../docs/investigations/mesa-refresh-20261030.md).
+Earlier delivered [RE9 Debug/Perf packages](../packages/quasar940-adrenotools/re9-debug-perf-20261030/README.md)
+retain the Mesa 26.3 base and their original hashes.
+
 Release identities are defined by the package metadata, source manifest,
 library SHA-256, and matching device evidence. Version numbers alone do not
 establish which library was selected in a launcher.

@@ -538,6 +538,10 @@ ac_build_gfx10_texture_descriptor(const struct radeon_info *info, const struct a
          img_format = 140;
       else if (state->format == PIPE_FORMAT_ASTC_8x8_SRGB)
          img_format = 168;
+      else if (state->format == PIPE_FORMAT_ASTC_12x12)
+         img_format = 146;
+      else if (state->format == PIPE_FORMAT_ASTC_12x12_SRGB)
+         img_format = 174;
    }
    if (info->xclipse_astc_ldr) {
       switch (state->format) {

@@ -203,6 +203,24 @@ etna_fb_rt_ts_mask(struct etna_context *ctx,
 }
 
 static void
+etna_fb_shadow_linear_cbufs(struct pipe_context *pctx,
+                            const struct pipe_framebuffer_state *fb)
+{
+   if (!fb->zsbuf.texture)
+      return;
+
+   for (unsigned i = 0; i < fb->nr_cbufs; i++) {
+      if (!fb->cbufs[i].texture)
+         continue;
+
+      struct etna_resource *rsc = etna_resource(fb->cbufs[i].texture);
+
+      if (!rsc->render && rsc->layout == ETNA_LAYOUT_LINEAR)
+         etna_resource_alloc_render_shadow(pctx, &rsc->base);
+   }
+}
+
+static void
 etna_set_framebuffer_state(struct pipe_context *pctx,
                            const struct pipe_framebuffer_state *fb)
 {
@@ -219,6 +237,8 @@ etna_set_framebuffer_state(struct pipe_context *pctx,
    util_copy_framebuffer_state(&ctx->framebuffer_s.base, fb);
 
    memset(cs, 0, sizeof(struct compiled_framebuffer_state));
+
+   etna_fb_shadow_linear_cbufs(pctx, fb);
 
    /* Set up TS as well. Warning: this state is used by both the RS and PE */
    uint32_t ts_mem_config = 0;
@@ -286,7 +306,7 @@ etna_set_framebuffer_state(struct pipe_context *pctx,
       for (int i = 0; i < screen->specs.pixel_pipes; i++) {
          cs->PE_RT_PIPE_COLOR_ADDR[rt][i].bo = res->bo;
          cs->PE_RT_PIPE_COLOR_ADDR[rt][i].offset = level->offset + surf->first_layer * level->layer_stride;
-         if (!screen->specs.single_buffer)
+         if (!VIV_FEATURE(screen, ETNA_FEATURE_SINGLE_BUFFER))
             cs->PE_RT_PIPE_COLOR_ADDR[rt][i].offset += level->layer_stride / screen->specs.pixel_pipes * i;
          cs->PE_RT_PIPE_COLOR_ADDR[rt][i].flags = ETNA_RELOC_READ | ETNA_RELOC_WRITE;
       }
@@ -332,7 +352,7 @@ etna_set_framebuffer_state(struct pipe_context *pctx,
 
             if (level->ts_compress_fmt >= 0) {
                /* overwrite bit breaks v1/v2 compression */
-               if (!screen->specs.v4_compression)
+               if (!VIV_FEATURE(screen, ETNA_FEATURE_V4_COMPRESSION))
                   cs->PE_COLOR_FORMAT &= ~VIVS_PE_COLOR_FORMAT_OVERWRITE;
 
                ts_mem_config |=
@@ -461,7 +481,7 @@ etna_set_framebuffer_state(struct pipe_context *pctx,
       for (int i = 0; i < screen->specs.pixel_pipes; i++) {
          cs->PE_PIPE_DEPTH_ADDR[i].bo = res->bo;
          cs->PE_PIPE_DEPTH_ADDR[i].offset = level->offset + surf->first_layer * level->layer_stride;
-         if (!screen->specs.single_buffer)
+         if (!VIV_FEATURE(screen, ETNA_FEATURE_SINGLE_BUFFER))
             cs->PE_PIPE_DEPTH_ADDR[i].offset += level->layer_stride / screen->specs.pixel_pipes * i;
          cs->PE_PIPE_DEPTH_ADDR[i].flags = ETNA_RELOC_READ | ETNA_RELOC_WRITE;
       }
@@ -557,7 +577,7 @@ etna_set_framebuffer_state(struct pipe_context *pctx,
     */
    if (unlikely(target_linear))
       pe_logic_op |= VIVS_PE_LOGIC_OP_SINGLE_BUFFER(1);
-   else if (screen->specs.single_buffer)
+   else if (VIV_FEATURE(screen, ETNA_FEATURE_SINGLE_BUFFER))
       pe_logic_op |= VIVS_PE_LOGIC_OP_SINGLE_BUFFER(target_16bpp || target_s8 ? 3 : 2);
    cs->PE_LOGIC_OP = pe_logic_op;
 

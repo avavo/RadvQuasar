@@ -32,6 +32,15 @@
 
 #ifdef __ANDROID__
 #include <sys/system_properties.h>
+
+#endif
+
+/* Build-time defaults for BCn emulation storage (env/properties still override). */
+#ifndef QUASAR_BCN_COMPRESSED_DEFAULT
+#define QUASAR_BCN_COMPRESSED_DEFAULT 1
+#endif
+#ifndef QUASAR_BC6H_RGB9E5_DEFAULT
+#define QUASAR_BC6H_RGB9E5_DEFAULT 0
 #endif
 
 uint32_t
@@ -308,7 +317,7 @@ radv_is_copy_image_indirect_format_supported(const struct radv_physical_device *
 VkFormat
 radv_bc_emulation_format(VkFormat format)
 {
-   const unsigned mode = quasar_cached_integer("QUASAR_BCN_COMPRESSED", "debug.quasar_bcn_compressed", 10, 1);
+   const unsigned mode = quasar_cached_integer("QUASAR_BCN_COMPRESSED", "debug.quasar_bcn_compressed", 10, QUASAR_BCN_COMPRESSED_DEFAULT);
    const bool exact_signed = mode == 2 &&
       quasar_cached_integer("RADV_XCLIPSE_BCSNORM_EXACT", "debug.radv_xclipse_bcsnorm_exact", 10, 0);
    const bool exact_srgb = mode == 2 && format == VK_FORMAT_BC7_SRGB_BLOCK &&
@@ -325,8 +334,13 @@ radv_bc_target_format(const struct radv_physical_device *pdev, VkFormat format, 
    const VkFormat storage = radv_bc_emulation_format(format);
    const VkFormat astc8 = quasar_bc7_astc8_format(format,
       pdev->xclipse_bc7_astc8 && type != VK_IMAGE_TYPE_1D);
-   if (astc8 != VK_FORMAT_UNDEFINED && radv_xclipse_is_native_astc(pdev, astc8))
+   if (astc8 != VK_FORMAT_UNDEFINED && radv_xclipse_is_native_astc(pdev, astc8)) {
+      if (pdev->xclipse_bc7_astc_only && type == VK_IMAGE_TYPE_2D) {
+         const VkFormat compact = quasar_bc7_astc_format(format, pdev->xclipse_bc7_astc_block);
+         if (radv_xclipse_is_native_astc(pdev, compact)) return compact;
+      }
       return astc8;
+   }
    /* BC5 keeps the ASTC carrier in every BCn mode; EAC RG11 (mode 2) is used only with QUASAR_BC5_ASTC=0. */
    if (pdev->xclipse_bc_astc && format == VK_FORMAT_BC5_UNORM_BLOCK &&
        (storage == VK_FORMAT_R8G8_UNORM || storage == VK_FORMAT_EAC_R11G11_UNORM_BLOCK) &&
@@ -342,6 +356,10 @@ radv_bc_target_format(const struct radv_physical_device *pdev, VkFormat format, 
 bool
 radv_xclipse_is_native_astc(const struct radv_physical_device *pdev, VkFormat format)
 {
+   const bool compact12 = pdev->xclipse_native_astc && pdev->xclipse_bc7_astc_only &&
+      pdev->xclipse_bc7_astc_block == 12 &&
+      (format == VK_FORMAT_ASTC_12x12_UNORM_BLOCK || format == VK_FORMAT_ASTC_12x12_SRGB_BLOCK);
+   if (compact12) return true;
    return quasar_texture_native(format, pdev->info.xclipse_astc_ldr ? 2 : pdev->xclipse_native_astc, false);
 }
 
@@ -895,10 +913,8 @@ radv_get_modifier_flags(struct radv_physical_device *pdev, VkFormat format, uint
    features &= ~VK_FORMAT_FEATURE_2_COPY_IMAGE_INDIRECT_DST_BIT_KHR;
 
    if (!ac_modifier_supports_video(&pdev->info, modifier))
-      features &= ~(VK_FORMAT_FEATURE_2_VIDEO_DECODE_OUTPUT_BIT_KHR |
-                    VK_FORMAT_FEATURE_2_VIDEO_DECODE_DPB_BIT_KHR |
-                    VK_FORMAT_FEATURE_2_VIDEO_ENCODE_INPUT_BIT_KHR |
-                    VK_FORMAT_FEATURE_2_VIDEO_ENCODE_DPB_BIT_KHR |
+      features &= ~(VK_FORMAT_FEATURE_2_VIDEO_DECODE_OUTPUT_BIT_KHR | VK_FORMAT_FEATURE_2_VIDEO_DECODE_DPB_BIT_KHR |
+                    VK_FORMAT_FEATURE_2_VIDEO_ENCODE_INPUT_BIT_KHR | VK_FORMAT_FEATURE_2_VIDEO_ENCODE_DPB_BIT_KHR |
                     VK_FORMAT_FEATURE_2_VIDEO_ENCODE_QUANTIZATION_DELTA_MAP_BIT_KHR);
 
    if (ac_modifier_has_dcc(modifier)) {
@@ -1093,22 +1109,15 @@ radv_check_modifier_support(struct radv_physical_device *pdev, const VkPhysicalD
          return VK_ERROR_FORMAT_NOT_SUPPORTED;
 
       bool need_dcc_sign_reinterpret = false;
-      bool ret = radv_are_formats_dcc_compatible(pdev, info->pNext, format,
-                                                 info->flags, &need_dcc_sign_reinterpret);
+      bool ret = radv_are_formats_dcc_compatible(pdev, info->pNext, format, info->flags, &need_dcc_sign_reinterpret);
       if (!ret && !need_dcc_sign_reinterpret)
          return VK_ERROR_FORMAT_NOT_SUPPORTED;
    }
 
    const bool video =
       image_usage & (VK_IMAGE_USAGE_2_VIDEO_DECODE_DST_BIT_KHR | VK_IMAGE_USAGE_2_VIDEO_ENCODE_SRC_BIT_KHR);
-   if (video) {
-      if (!ac_modifier_supports_video(&pdev->info, modifier))
-         return VK_ERROR_FORMAT_NOT_SUPPORTED;
-
-      /* Decode DPB and output coincide (tier3) requires tiling. */
-      if (image_usage & VK_IMAGE_USAGE_2_VIDEO_DECODE_DPB_BIT_KHR && modifier == DRM_FORMAT_MOD_LINEAR)
-         return VK_ERROR_FORMAT_NOT_SUPPORTED;
-   }
+   if (video && !ac_modifier_supports_video(&pdev->info, modifier))
+      return VK_ERROR_FORMAT_NOT_SUPPORTED;
 
    /* QP map needs linear. */
    if (image_usage & VK_IMAGE_USAGE_2_VIDEO_ENCODE_QUANTIZATION_DELTA_MAP_BIT_KHR && modifier != DRM_FORMAT_MOD_LINEAR)
@@ -1265,7 +1274,8 @@ radv_get_image_format_properties(struct radv_physical_device *pdev, const VkPhys
    if (tiling == VK_IMAGE_TILING_OPTIMAL && info->type == VK_IMAGE_TYPE_2D &&
        (format_feature_flags &
         (VK_FORMAT_FEATURE_2_COLOR_ATTACHMENT_BIT | VK_FORMAT_FEATURE_2_DEPTH_STENCIL_ATTACHMENT_BIT)) &&
-       !(image_flags & VK_IMAGE_CREATE_2_CUBE_COMPATIBLE_BIT_KHR) &&
+       (!(image_flags & VK_IMAGE_CREATE_2_CUBE_COMPATIBLE_BIT_KHR) ||
+        (image_flags & VK_IMAGE_CREATE_2_MULTISAMPLED_RENDER_TO_SINGLE_SAMPLED_BIT_EXT)) &&
        !(image_usage & VK_IMAGE_USAGE_2_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR)) {
       sampleCounts |= VK_SAMPLE_COUNT_2_BIT | VK_SAMPLE_COUNT_4_BIT;
       /* P7.0: no 8x on the Xclipse 940 (vendor ICD caps at 4x; 8x rendered garbage). */

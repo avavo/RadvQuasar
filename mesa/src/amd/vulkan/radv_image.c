@@ -147,8 +147,8 @@ radv_use_tc_compat_htile_for_image(struct radv_device *device, const struct radv
    /* Do not enable TC-compatible HTILE if the image isn't readable by a
     * shader because no texture fetches will happen.
     */
-   if (!(image->vk.usage &
-         (VK_IMAGE_USAGE_2_SAMPLED_BIT_KHR | VK_IMAGE_USAGE_2_INPUT_ATTACHMENT_BIT_KHR | VK_IMAGE_USAGE_2_TRANSFER_SRC_BIT_KHR)))
+   if (!(image->vk.usage & (VK_IMAGE_USAGE_2_SAMPLED_BIT_KHR | VK_IMAGE_USAGE_2_INPUT_ATTACHMENT_BIT_KHR |
+                            VK_IMAGE_USAGE_2_TRANSFER_SRC_BIT_KHR)))
       return false;
 
    if (pdev->info.gfx_level < GFX9) {
@@ -382,11 +382,6 @@ radv_use_fmask_for_image(const struct radv_device *device, const struct radv_ima
 {
    const struct radv_physical_device *pdev = radv_device_physical(device);
 
-   if (pdev->info.gfx_level == GFX9 && image->vk.array_layers > 1) {
-      /* On GFX9, FMASK can be interleaved with layers and this isn't properly supported. */
-      return false;
-   }
-
    return pdev->use_fmask && image->vk.samples > 1 && (image->vk.usage & VK_IMAGE_USAGE_2_COLOR_ATTACHMENT_BIT_KHR);
 }
 
@@ -429,7 +424,7 @@ radv_use_htile_for_image(const struct radv_device *device, const struct radv_ima
 }
 
 static bool
-radv_use_tc_compat_cmask_for_image(struct radv_device *device, struct radv_image *image)
+radv_use_tc_compat_cmask_early(struct radv_device *device, struct radv_image *image)
 {
    const struct radv_physical_device *pdev = radv_device_physical(device);
    const struct radv_instance *instance = radv_physical_device_instance(pdev);
@@ -438,8 +433,17 @@ radv_use_tc_compat_cmask_for_image(struct radv_device *device, struct radv_image
    if (pdev->info.gfx_level < GFX8)
       return false;
 
-   /* GFX9 has issues when sample count is greater than 2 */
-   if (pdev->info.gfx_level == GFX9 && image->vk.samples > 2)
+   /* TC-compat CMASK doesn't have contiguous CMASK slices on GFX8. The solution would be to add
+    * a CMASK slice clear shader that uses cmask_equation.
+    *
+    * This should be reproducible by testing partial-range image transitions from UNDEFINED, e.g:
+    * 1. transition layer 0 from UNDEFINED
+    * 2. draw into layer 0
+    * 3. transitioning layer 1 from UNDEFINED should corrupt layer 0 if TC-compat CMASK is enabled
+    *
+    * There doesn't seem to be such a CTS test currently.
+    */
+   if (pdev->info.gfx_level == GFX8 && image->vk.array_layers > 1)
       return false;
 
    if (RADV_DEBUG(instance, NO_TC_COMPAT_CMASK))
@@ -452,8 +456,17 @@ radv_use_tc_compat_cmask_for_image(struct radv_device *device, struct radv_image
    /* Do not enable TC-compatible if the image isn't readable by a shader
     * because no texture fetches will happen.
     */
-   if (!(image->vk.usage &
-         (VK_IMAGE_USAGE_2_SAMPLED_BIT_KHR | VK_IMAGE_USAGE_2_INPUT_ATTACHMENT_BIT_KHR | VK_IMAGE_USAGE_2_TRANSFER_SRC_BIT_KHR)))
+   if (!(image->vk.usage & (VK_IMAGE_USAGE_2_SAMPLED_BIT_KHR | VK_IMAGE_USAGE_2_INPUT_ATTACHMENT_BIT_KHR |
+                            VK_IMAGE_USAGE_2_TRANSFER_SRC_BIT_KHR)))
+      return false;
+
+   return true;
+}
+
+static bool
+radv_use_tc_compat_cmask_late(struct radv_device *device, struct radv_image *image)
+{
+   if (!(image->planes[0].surface.flags & RADEON_SURF_TC_COMPATIBLE_CMASK))
       return false;
 
    /* If the image doesn't have FMASK, it can't be fetchable. */
@@ -679,7 +692,8 @@ radv_get_surface_flags(struct radv_device *device, struct radv_image *image, uns
    }
 
    if (image->vk.image_type == VK_IMAGE_TYPE_3D) {
-      if ((image->vk.usage & VK_IMAGE_USAGE_2_COLOR_ATTACHMENT_BIT_KHR) && !(image->vk.usage & VK_IMAGE_USAGE_2_STORAGE_BIT_KHR)) {
+      if ((image->vk.usage & VK_IMAGE_USAGE_2_COLOR_ATTACHMENT_BIT_KHR) &&
+          !(image->vk.usage & VK_IMAGE_USAGE_2_STORAGE_BIT_KHR)) {
          /* Select a 2D swizzle mode for 3D CB render targets because it's optimal regardless of the
           * access pattern (CB prefers thin tiling). This optimization isn't applied to images that
           * can be used as storage because it mostly depends on the access pattern, and it's really
@@ -733,6 +747,19 @@ radv_get_surface_flags(struct radv_device *device, struct radv_image *image, uns
    if (pdev->info.gfx_level < GFX12 &&
        !radv_use_dcc_for_image_early(device, image, pCreateInfo, image_format, &image->dcc_sign_reinterpret))
       flags |= RADEON_SURF_DISABLE_DCC;
+
+   /* We can't use CMASK for images with multiple layers when CMASK slices are non-contiguous because our
+    * CMASK clears can't handle it.
+    *
+    * CMASK slices are non-contiguous on GFX9 depending on image dimensions, sample count, FMASK tiling,
+    * and chip config. Even for samples == 1, but only on Vega12.
+    *
+    * CMASK slices are also non-contiguous with TC-compatible CMASK on GFX8, but that's fine because
+    * we can still use TC-incompatible CMASK on GFX8, whose slices are always contiguous.
+    */
+   if (pdev->info.gfx_level == GFX9 && image->vk.array_layers > 1 &&
+       image->vk.usage & VK_IMAGE_USAGE_2_COLOR_ATTACHMENT_BIT_KHR)
+      flags |= RADEON_SURF_REQUIRE_CONTIGUOUS_CMASK_SLICES;
 
    if (!radv_use_fmask_for_image(device, image))
       flags |= RADEON_SURF_NO_FMASK;
@@ -802,6 +829,9 @@ radv_get_surface_flags(struct radv_device *device, struct radv_image *image, uns
    if (image->vk.usage & VK_IMAGE_USAGE_2_HOST_TRANSFER_BIT_KHR)
       flags |= RADEON_SURF_HOST_TRANSFER | RADEON_SURF_NO_FMASK | RADEON_SURF_NO_HTILE |
                (pdev->info.gfx_level < GFX12 ? RADEON_SURF_DISABLE_DCC : 0);
+
+   if (image->vk.samples > 1 && radv_use_tc_compat_cmask_early(device, image))
+      flags |= RADEON_SURF_TC_COMPATIBLE_CMASK;
 
    return flags;
 }
@@ -995,7 +1025,8 @@ radv_image_is_l2_coherent(const struct radv_device *device, const struct radv_im
       return !radv_image_is_pipe_misaligned(image, range);
    } else if (pdev->info.gfx_level == GFX9) {
       if (image->vk.samples == 1 &&
-          (image->vk.usage & (VK_IMAGE_USAGE_2_COLOR_ATTACHMENT_BIT_KHR | VK_IMAGE_USAGE_2_DEPTH_STENCIL_ATTACHMENT_BIT_KHR)) &&
+          (image->vk.usage &
+           (VK_IMAGE_USAGE_2_COLOR_ATTACHMENT_BIT_KHR | VK_IMAGE_USAGE_2_DEPTH_STENCIL_ATTACHMENT_BIT_KHR)) &&
           !vk_format_has_stencil(image->vk.format)) {
          /* Single-sample color and single-sample depth
           * (not stencil) are coherent with shaders on
@@ -1288,6 +1319,18 @@ radv_image_create_layout(struct radv_device *device, struct radv_image_create_in
 
    radv_image_reset_layout(pdev, image);
    image->xclipse_bc_alias = false;
+   /* Experimental lossy storage: keep the layout description for plane 0, but
+    * allocate only plane 1. Every raw copy must go through the BC7 transcoders.
+    * Host, external, sparse and 1D/3D images retain the existing two-plane path. */
+   image->xclipse_bc7_astc_only = pdev->xclipse_bc7_astc_only && pdev->emulate_bc &&
+      (image->vk.format == VK_FORMAT_BC7_UNORM_BLOCK || image->vk.format == VK_FORMAT_BC7_SRGB_BLOCK) &&
+      image->vk.image_type == VK_IMAGE_TYPE_2D && image->vk.tiling == VK_IMAGE_TILING_OPTIMAL &&
+      image->vk.samples == 1 && !image->vk.external_handle_types &&
+      !(image->vk.usage & (VK_IMAGE_USAGE_2_HOST_TRANSFER_BIT_KHR | VK_IMAGE_USAGE_2_STORAGE_BIT_KHR)) &&
+      !(image->vk.create_flags & (VK_IMAGE_CREATE_2_BLOCK_TEXEL_VIEW_COMPATIBLE_BIT_KHR |
+         VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR |
+         VK_IMAGE_CREATE_2_SPARSE_RESIDENCY_BIT_KHR | VK_IMAGE_CREATE_2_SPARSE_ALIASED_BIT_KHR)) &&
+      radv_image_get_plane_format(pdev, image, 1) == quasar_bc7_astc_format(image->vk.format, pdev->xclipse_bc7_astc_block);
 
    /*
     * Due to how the decoder works, the user can't supply an oversized image, because if it attempts
@@ -1410,13 +1453,14 @@ radv_image_create_layout(struct radv_device *device, struct radv_image_create_in
          }
       }
 
-      image->size = MAX2(image->size, offset + image->planes[plane].surface.total_size);
+      if (!(image->xclipse_bc7_astc_only && plane == 0))
+         image->size = MAX2(image->size, offset + image->planes[plane].surface.total_size);
       image->alignment = MAX2(image->alignment, 1 << image->planes[plane].surface.alignment_log2);
 
       image->planes[plane].format = radv_image_get_plane_format(pdev, image, plane);
    }
 
-   image->tc_compatible_cmask = radv_image_has_cmask(image) && radv_use_tc_compat_cmask_for_image(device, image);
+   image->tc_compatible_cmask = radv_image_has_cmask(image) && radv_use_tc_compat_cmask_late(device, image);
 
    if (pdev->info.gfx_level >= GFX10 && pdev->info.gfx_level < GFX12)
       radv_image_init_first_mip_pipe_misaligned(device, image);
@@ -1456,8 +1500,10 @@ radv_destroy_image(struct radv_device *device, const VkAllocationCallbacks *pAll
    struct radv_physical_device *pdev = radv_device_physical(device);
    struct radv_instance *instance = radv_physical_device_instance(pdev);
 
-   if ((image->vk.create_flags & VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR) && image->bindings[0].bo)
+   if ((image->vk.create_flags & VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR) && image->bindings[0].bo) {
+      radv_xclipse_mem_sparse_image(device, image, -1);
       radv_bo_destroy(device, &image->vk.base, image->bindings[0].bo);
+   }
 
 #if DETECT_OS_ANDROID
    /* Bind-time ANB memory is allocated with the device allocator because
@@ -1475,6 +1521,7 @@ radv_destroy_image(struct radv_device *device, const VkAllocationCallbacks *pAll
       if (!image->bindings[i].addr)
          continue;
 
+      radv_xclipse_mem_image_bound(device, image, -1, image->bindings[i].range);
       vk_address_binding_report(&instance->vk, &image->vk.base, image->bindings[i].addr, image->bindings[i].range,
                                 VK_DEVICE_ADDRESS_BINDING_TYPE_UNBIND_EXT);
    }
@@ -1707,6 +1754,10 @@ radv_image_create(VkDevice _device, const struct radv_image_create_info *create_
    }
 
    *pImage = radv_image_to_handle(image);
+   if (!is_internal) {
+      radv_xclipse_mem_created(device, image, NULL);
+      radv_xclipse_mem_sparse_image(device, image, 1);
+   }
 
    radv_rmv_log_image_create(device, pCreateInfo, is_internal, *pImage);
    if (image->bindings[0].bo)
@@ -1954,8 +2005,7 @@ radv_image_is_renderable(const struct radv_physical_device *pdev, const struct r
     * Note that this issue is not documented or acknowledged by AMD.
     * Prefer the compute shader code path until this is better investigated.
     */
-   if (pdev->info.family == CHIP_FIJI &&
-       (image->vk.create_flags & VK_IMAGE_CREATE_SPARSE_BINDING_BIT))
+   if (pdev->info.family == CHIP_FIJI && (image->vk.create_flags & VK_IMAGE_CREATE_SPARSE_BINDING_BIT))
       return false;
 
    return true;
@@ -2027,9 +2077,12 @@ radv_bind_image_memory(struct radv_device *device, struct radv_image *image, uin
 
    assert(bind_idx < 3);
 
+   if (image->bindings[bind_idx].addr)
+      radv_xclipse_mem_image_bound(device, image, -1, image->bindings[bind_idx].range);
    image->bindings[bind_idx].bo = bo;
    image->bindings[bind_idx].addr = addr + offset;
    image->bindings[bind_idx].range = range;
+   radv_xclipse_mem_image_bound(device, image, 1, range);
 
    if (image->vk.usage & VK_IMAGE_USAGE_2_HOST_TRANSFER_BIT_KHR)
       image->bindings[bind_idx].host_ptr = (uint8_t *)radv_buffer_map(device->ws, bo) + offset;
@@ -2246,4 +2299,30 @@ radv_GetImageOpaqueCaptureDataEXT(VkDevice device, uint32_t imageCount, const Vk
    }
 
    return VK_SUCCESS;
+}
+
+void
+radv_image_get_cmask_clear_copy_buffer_range(const struct radv_image *image, unsigned z, unsigned layer_count,
+                                             uint64_t *offset, uint64_t *size)
+{
+   const unsigned slice_size = image->planes[0].surface.cmask_slice_size;
+   const unsigned slices_per_group = image->planes[0].surface.cmask_slices_per_group;
+   const uint64_t cmask_offset_layer0 = image->planes[0].surface.cmask_offset;
+   const unsigned cmask_size = image->planes[0].surface.cmask_size;
+   /* Note: This is needed even if the image has only 1 layer because a CMASK slice can have holes
+    * reserved for other slices.
+    */
+   const bool return_remainder = slices_per_group > 1 && z + layer_count == image->vk.array_layers;
+
+   /* Slices can only be copied in groups of "cmask_slices_per_group" slices except the last group. */
+   const bool ranged_clear_valid = !(z % slices_per_group) && (return_remainder || !(layer_count % slices_per_group));
+   assert(ranged_clear_valid);
+
+   const uint64_t slice_offset = slice_size * z;
+   *offset = cmask_offset_layer0 + slice_offset;
+
+   /* If we clear the last layer, we should clear the whole remainder of CMASK because slice_size is unusable
+    * if the layer count is not aligned to cmask_slices_per_group.
+    */
+   *size = return_remainder ? cmask_size - slice_offset : slice_size * layer_count;
 }

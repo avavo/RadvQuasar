@@ -232,7 +232,9 @@ if not with_platform_windows
   )
 endif
 
-if amd_with_llvm
+radv_with_llvm_backend = amd_with_llvm and not with_mesa_ndebug
+
+if radv_with_llvm_backend
   libradv_files += files(
     'radv_llvm_helper.cpp',
     'radv_llvm_helper.h',
@@ -325,6 +327,22 @@ libradv_files += custom_target(
   depfile : 'quasar_carrier_astc5_3d_spv.h.d',
 )
 
+# Buffer-source ASTC carriers: BC5 aliased onto its ASTC 4x4 storage decodes straight from the upload.
+foreach dim : [2, 3]
+  name = 'quasar_carrier_astc5_buf_@0@d_spv.h'.format(dim)
+  libradv_files += custom_target(
+    name,
+    input : get_option('quasar-source-dir') / 'shaders/quasar_bc_carrier.comp',
+    output : name,
+    command : [prog_glslang, '-V', '-O', '-S', 'comp', '-x',
+               '-I' + get_option('quasar-source-dir') / 'include',
+               '-I' + meson.project_source_root() / 'src/compiler/glsl',
+               '-DQCARRIER_ASTC5', dim == 3 ? '-DQCARRIER_3D' : '-DQCARRIER_2D', '-DQCARRIER_BUFFER',
+               '-o', '@OUTPUT@', '@INPUT@', glslang_quiet, glslang_depfile],
+    depfile : name + '.d',
+  )
+endforeach
+
 foreach dim : [2, 3]
   name = 'quasar_bc7_astc8_@0@d_spv.h'.format(dim)
   libradv_files += custom_target(
@@ -335,6 +353,34 @@ foreach dim : [2, 3]
                '-I' + get_option('quasar-source-dir') / 'include',
                '-I' + meson.project_source_root() / 'src/compiler/glsl',
                dim == 3 ? '-DQASTC8_3D' : '-DQASTC8_2D',
+               '-o', '@OUTPUT@', '@INPUT@', glslang_quiet, glslang_depfile],
+    depfile : name + '.d',
+  )
+endforeach
+
+foreach shader : ['image', 'buffer']
+  name = 'quasar_bc7_astc12_' + shader + '_spv.h'
+  libradv_files += custom_target(
+    name,
+    input : get_option('quasar-source-dir') / (shader == 'image' ? 'shaders/quasar_bc7_astc12.comp' : 'shaders/quasar_bc7_astc12_buffer.comp'),
+    output : name,
+    command : [prog_glslang, '-V', '-O', '-S', 'comp', '-x',
+               '-I' + get_option('quasar-source-dir') / 'include',
+               '-I' + meson.project_source_root() / 'src/compiler/glsl',
+               '-o', '@OUTPUT@', '@INPUT@', glslang_quiet, glslang_depfile],
+    depfile : name + '.d',
+  )
+endforeach
+
+foreach shader : ['buffer', 'readback']
+  name = 'quasar_bc7_astc8_' + shader + '_spv.h'
+  libradv_files += custom_target(
+    name,
+    input : get_option('quasar-source-dir') / ('shaders/quasar_bc7_astc8_' + shader + '.comp'),
+    output : name,
+    command : [prog_glslang, '-V', '-O', '-S', 'comp', '-x',
+               '-I' + get_option('quasar-source-dir') / 'include',
+               '-I' + meson.project_source_root() / 'src/compiler/glsl',
                '-o', '@OUTPUT@', '@INPUT@', glslang_quiet, glslang_depfile],
     depfile : name + '.d',
   )
@@ -369,8 +415,9 @@ if quasar_source_dir != ''
     quasar_source_dir / 'src/quasar_nir_raster.c',
   )
   radv_include_dirs += include_directories(quasar_source_dir / 'include')
-  radv_flags += ['-DRADV_QUASAR_SHADOW=1', '-DSGPU_MESA_MAJOR=26']
+  radv_flags += ['-DRADV_QUASAR_SHADOW=1', '-DSGPU_MESA_MAJOR=27']
 endif
+radv_flags += '-DRADV_LLVM_BACKEND=@0@'.format(radv_with_llvm_backend.to_int())
 
 if with_amdgpu_virtio
   radv_flags += '-DHAVE_AMDGPU_VIRTIO'

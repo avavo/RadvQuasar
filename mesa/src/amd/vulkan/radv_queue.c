@@ -40,6 +40,24 @@ radv_get_queue_global_priority(const VkDeviceQueueGlobalPriorityCreateInfo *pObj
    return vk_to_radeon_priority(pObj->globalPriority);
 }
 
+/* RADV_XCLIPSE_SPARSE_LOG=1: logs every sparse bind (resource VA range -> memory VA) for RE9's reserved
+ * resources, up to 50000 lines.
+ */
+static void
+radv_xclipse_log_sparse_bind(const char *kind, struct radeon_winsys_bo *parent, uint64_t offset, uint64_t size,
+                             const struct radv_device_memory *mem, uint64_t memory_offset)
+{
+   static int enabled = -1;
+   static uint32_t lines;
+   if (enabled < 0)
+      enabled = debug_get_bool_option("RADV_XCLIPSE_SPARSE_LOG", false);
+   if (!enabled || p_atomic_inc_return(&lines) > 50000)
+      return;
+   QUASAR_DIAG(4, "QUASAR", "sparse bind %s va=0x%" PRIx64 "+0x%" PRIx64 " size=0x%" PRIx64 " -> %s0x%" PRIx64
+               " (mem size 0x%" PRIx64 ")", kind, radv_buffer_get_va(parent), offset, size, mem ? "" : "NULL ",
+               mem ? radv_buffer_get_va(mem->bo) + memory_offset : 0, mem ? mem->alloc_size : 0);
+}
+
 static VkResult
 radv_sparse_buffer_bind_memory(struct radv_device *device, const VkSparseBufferMemoryBindInfo *bind)
 {
@@ -70,6 +88,7 @@ radv_sparse_buffer_bind_memory(struct radv_device *device, const VkSparseBufferM
          }
       }
       if (size) {
+         radv_xclipse_log_sparse_bind("buffer", buffer->bo, resourceOffset, size, mem, memoryOffset);
          result = radv_bo_virtual_bind(device, &buffer->vk.base, buffer->bo, resourceOffset, size, mem ? mem->bo : NULL,
                                        memoryOffset);
          if (result != VK_SUCCESS)
@@ -81,6 +100,7 @@ radv_sparse_buffer_bind_memory(struct radv_device *device, const VkSparseBufferM
       memoryOffset = bind->pBinds[i].memoryOffset;
    }
    if (size) {
+      radv_xclipse_log_sparse_bind("buffer", buffer->bo, resourceOffset, size, mem, memoryOffset);
       result = radv_bo_virtual_bind(device, &buffer->vk.base, buffer->bo, resourceOffset, size, mem ? mem->bo : NULL,
                                     memoryOffset);
    }
@@ -100,6 +120,8 @@ radv_sparse_image_opaque_bind_memory(struct radv_device *device, const VkSparseI
       if (bind->pBinds[i].memory != VK_NULL_HANDLE)
          mem = radv_device_memory_from_handle(bind->pBinds[i].memory);
 
+      radv_xclipse_log_sparse_bind("image-opaque", image->bindings[0].bo, bind->pBinds[i].resourceOffset,
+                                   bind->pBinds[i].size, mem, bind->pBinds[i].memoryOffset);
       result = radv_bo_virtual_bind(device, &image->vk.base, image->bindings[0].bo, bind->pBinds[i].resourceOffset,
                                     bind->pBinds[i].size, mem ? mem->bo : NULL, bind->pBinds[i].memoryOffset);
       if (result != VK_SUCCESS)
@@ -1113,9 +1135,8 @@ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *devi
       if (i < 2 || task_rings_bo) {
          /* The two initial preambles have a cache flush at the beginning. */
          const enum amd_gfx_level gfx_level = pdev->info.gfx_level;
-         enum ac_barrier_flags flush_bits = AC_BARRIER_INV_ICACHE | AC_BARRIER_INV_SMEM |
-                                               AC_BARRIER_INV_VMEM | AC_BARRIER_INV_L2 |
-                                               AC_BARRIER_PIPELINESTAT_START;
+         enum ac_barrier_flags flush_bits = AC_BARRIER_INV_ICACHE | AC_BARRIER_INV_SMEM | AC_BARRIER_INV_VMEM |
+                                            AC_BARRIER_INV_L2 | AC_BARRIER_PIPELINESTAT_START;
 
          if (i == 0 || task_rings_bo) {
             /* The full flush preamble should also wait for previous shader work to finish. */
@@ -1276,11 +1297,13 @@ radv_update_preambles(struct radv_queue_state *queue, struct radv_device *device
    for (uint32_t j = 0; j < cmd_buffer_count; j++) {
       struct radv_cmd_buffer *cmd_buffer = container_of(cmd_buffers[j], struct radv_cmd_buffer, vk);
 
-      needs.scratch_size_per_wave = MAX2(needs.scratch_size_per_wave, cmd_buffer->queue_state.scratch_size_per_wave_needed);
+      needs.scratch_size_per_wave =
+         MAX2(needs.scratch_size_per_wave, cmd_buffer->queue_state.scratch_size_per_wave_needed);
       needs.scratch_waves = MAX2(needs.scratch_waves, cmd_buffer->queue_state.scratch_waves_wanted);
       needs.compute_scratch_size_per_wave =
          MAX2(needs.compute_scratch_size_per_wave, cmd_buffer->queue_state.compute_scratch_size_per_wave_needed);
-      needs.compute_scratch_waves = MAX2(needs.compute_scratch_waves, cmd_buffer->queue_state.compute_scratch_waves_wanted);
+      needs.compute_scratch_waves =
+         MAX2(needs.compute_scratch_waves, cmd_buffer->queue_state.compute_scratch_waves_wanted);
       needs.esgs_ring_size = MAX2(needs.esgs_ring_size, cmd_buffer->queue_state.esgs_ring_size_needed);
       needs.gsvs_ring_size = MAX2(needs.gsvs_ring_size, cmd_buffer->queue_state.gsvs_ring_size_needed);
       needs.tess_rings |= cmd_buffer->queue_state.tess_rings_needed;
@@ -1376,9 +1399,8 @@ radv_create_flush_postamble(struct radv_queue *queue)
    enum ac_barrier_flags flush_bits = AC_BARRIER_SYNC_CS | AC_BARRIER_INV_L2;
 
    if (ip == AMD_IP_GFX)
-      flush_bits |= AC_BARRIER_SYNC_VS | AC_BARRIER_SYNC_PS | AC_BARRIER_SYNC_AND_INV_CB |
-                    AC_BARRIER_SYNC_AND_INV_DB | AC_BARRIER_SYNC_AND_INV_CB_META |
-                    AC_BARRIER_SYNC_AND_INV_DB_META;
+      flush_bits |= AC_BARRIER_SYNC_VS | AC_BARRIER_SYNC_PS | AC_BARRIER_SYNC_AND_INV_CB | AC_BARRIER_SYNC_AND_INV_DB |
+                    AC_BARRIER_SYNC_AND_INV_CB_META | AC_BARRIER_SYNC_AND_INV_DB_META;
 
    enum ac_rgp_flush_bits rgp_flush_bits = 0;
    uint32_t flush_cnt = 0;
@@ -1954,11 +1976,15 @@ fail:
    return result;
 }
 
+uint64_t radv_xclipse_submit_prof_begin(void);
+void radv_xclipse_submit_prof_end(unsigned phase, uint64_t start);
+
 static VkResult
 radv_queue_submit(struct vk_queue *vqueue, struct vk_queue_submit *submission)
 {
    struct radv_queue *queue = (struct radv_queue *)vqueue;
    struct radv_device *device = radv_queue_device(queue);
+   const uint64_t prof_start = radv_xclipse_submit_prof_begin();
 
    VkResult result = radv_queue_submit_bind_sparse_memory(device, submission);
    if (result != VK_SUCCESS)
@@ -1972,7 +1998,65 @@ radv_queue_submit(struct vk_queue *vqueue, struct vk_queue_submit *submission)
    } else {
       result = radv_queue_submit_normal(queue, submission);
    }
+   const uint64_t prof_post = radv_xclipse_submit_prof_begin();
 
+   if (device->xclipse_indirect_guard_map) {
+      /* Reports draws skipped by earlier submissions that have completed by now. */
+      const volatile uint32_t *record = device->xclipse_indirect_guard_map;
+      const uint32_t stamp = record[0];
+      if (stamp && stamp != device->xclipse_indirect_guard_logged) {
+         device->xclipse_indirect_guard_logged = stamp;
+         QUASAR_DIAG(5, "QUASAR", "indirect guard dropped draw stamp=%u args=0x%08x%08x", stamp, record[2],
+                     record[1]);
+         const uint64_t args = record[1] | (uint64_t)record[2] << 32;
+         if (device->xclipse_wt && args) {
+            if (p_atomic_cmpxchg(&device->xclipse_wt_va[0], 0, args) == 0 ||
+                (p_atomic_read(&device->xclipse_wt_va[0]) != args &&
+                 p_atomic_cmpxchg(&device->xclipse_wt_va[1], 0, args) == 0))
+               QUASAR_DIAG(4, "QUASAR", "writer trace now watching 0x%" PRIx64, args);
+         }
+      }
+      if (device->xclipse_indirect_guard > 1 && record[5])
+         QUASAR_DIAG(4, "QUASAR",
+                     "indirect guard debug stamp=%u before=0x%08x,0x%08x after=0x%08x,0x%08x selftest=0x%x,0x%x,0x%x,0x%x",
+                     record[5], record[6], record[7], record[8], record[9], record[10], record[11], record[12],
+                     record[13]);
+   }
+
+   radv_xclipse_mem_tick(device);
+
+   if (device->xclipse_wt_map && device->xclipse_wt_file) {
+      /* Appends the completed writer trace entries (non-zero timestamp) and frees their slots. */
+      simple_mtx_lock(&device->xclipse_wt_mtx);
+      volatile uint32_t *ring = device->xclipse_wt_map;
+      unsigned drained = 0;
+      for (unsigned i = 0; i < RADV_XCLIPSE_WT_ENTRIES; i++) {
+         volatile uint32_t *entry = ring + i * (RADV_XCLIPSE_WT_ENTRY_SIZE / 4);
+         if (!entry[16] && !entry[17])
+            continue;
+         __sync_synchronize();
+         uint32_t copy[RADV_XCLIPSE_WT_ENTRY_SIZE / 4];
+         for (unsigned d = 0; d < ARRAY_SIZE(copy); d++)
+            copy[d] = entry[d];
+         for (unsigned d = 0; d < ARRAY_SIZE(copy); d++)
+            entry[d] = 0;
+         if (device->xclipse_wt_written < device->xclipse_wt_max) {
+            fwrite(copy, sizeof(copy), 1, device->xclipse_wt_file);
+            device->xclipse_wt_written++;
+            drained++;
+         }
+      }
+      if (drained) {
+         fflush(device->xclipse_wt_file);
+         if (device->xclipse_wt_written >= device->xclipse_wt_max)
+            QUASAR_DIAG(4, "QUASAR", "writer trace reached its limit of %" PRIu64 " entries",
+                        device->xclipse_wt_written);
+      }
+      simple_mtx_unlock(&device->xclipse_wt_mtx);
+   }
+
+   radv_xclipse_submit_prof_end(5, prof_post);
+   radv_xclipse_submit_prof_end(0, prof_start);
 fail:
    if (result != VK_SUCCESS) {
       /* When something bad happened during the submission, such as

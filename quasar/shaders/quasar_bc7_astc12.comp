@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: MIT */
+#version 460
+#extension GL_EXT_samplerless_texture_functions : require
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_control_flow_attributes : require
+#include "quasar_bc_decode.h"
+layout(local_size_x=12, local_size_y=12, local_size_z=1) in;
+layout(set=0, binding=0) uniform utexture2DArray blocks;
+layout(set=0, binding=1, rgba32ui) uniform writeonly uimage2DArray carrier;
+layout(constant_id=0) const int codec = 6;
+layout(push_constant) uniform Upload {
+   ivec3 origin;
+   int codec;
+   int image_type;
+   int width;
+   int height;
+   int image_width;
+   int image_height;
+} upload;
+shared quasar_bc7_state prepared[9];
+shared uvec4 source_words[9];
+shared uint pixels[576];
+#include "quasar_astc_bc7_12x12.h"
+
+void main()
+{
+   ivec2 relative = ivec2(gl_WorkGroupID.xy)*12;
+   if (any(greaterThanEqual(relative, ivec2(upload.width, upload.height)))) return;
+   ivec3 origin = upload.origin + ivec3(relative, int(gl_WorkGroupID.z));
+   uint lane = gl_LocalInvocationIndex;
+   if (lane < 9u) {
+      ivec2 quadrant = ivec2(lane % 3u, lane / 3u);
+      ivec2 last_block = (ivec2(upload.image_width, upload.image_height)-1)/4;
+      uvec4 fetched = texelFetch(blocks, ivec3(min(origin.xy/4+quadrant, last_block), origin.z), 0);
+      source_words[lane] = fetched;
+      uint words[4] = uint[4](fetched.x, fetched.y, fetched.z, fetched.w);
+      prepared[lane] = quasar_bc7_prepare(words);
+   }
+   barrier();
+   ivec2 position = min(origin.xy + ivec2(gl_LocalInvocationID.xy),
+                        ivec2(upload.image_width, upload.image_height)-1);
+   ivec2 quadrant = position/4-origin.xy/4;
+   uint slot = uint(quadrant.x+3*quadrant.y);
+   uvec4 fetched = source_words[slot];
+   uint words[4] = uint[4](fetched.x, fetched.y, fetched.z, fetched.w);
+   int rgba[4];
+   quasar_bc7_state_pixel(prepared[slot], words, (position.y&3)*4+(position.x&3), rgba);
+   for (uint c = 0u; c < 4u; c++) pixels[4u*lane+c] = uint(rgba[c]);
+   barrier();
+   if (lane == 0u) {
+      AstcBlock encoded = quasar_astc_bc7_12x12();
+      imageStore(carrier, ivec3(origin.xy/12, origin.z),
+                 uvec4(encoded.word[0], encoded.word[1], encoded.word[2], encoded.word[3]));
+   }
+}

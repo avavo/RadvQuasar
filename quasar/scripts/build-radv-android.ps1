@@ -12,8 +12,10 @@ param(
     [ValidateRange(1,16)][int]$Jobs = 6,
     [string]$RadvBuildId,
     [string]$SourceProfile,
-    [string]$ExpectedCommit = 'e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35',
-    [string]$ExpectedMesaVersion = '26.3.0-devel',
+    [ValidateSet('debugoptimized','release')][string]$BuildType = 'debugoptimized',
+    [string[]]$CDefinitions = @(),
+    [string]$ExpectedCommit = '1c3e49ad4118ad03836b2c8e5c1b6ac949b08dc2',
+    [string]$ExpectedMesaVersion = '27.0.0-devel',
     [string]$ExpectedGlslangSha256 = '82BF434E69B9BB4829DE7E2B4BC2C5E7A7861E53D66CF75E5CC70F5F694A8D9B'
 )
 
@@ -165,9 +167,14 @@ endian = 'little'
 
 $env:PYTHONPATH = $pythonPackages + ';' + $env:PYTHONPATH
 $env:PATH = $glslangRoot + ';' + (Split-Path $ninjaBinary) + ';' + $env:PATH
+$cArguments = '-march=armv8.2-a'
+foreach ($definition in $CDefinitions) {
+    if ($definition -notmatch '^[A-Z][A-Z0-9_]*=[0-9]+$') { throw "Invalid build definition: $definition" }
+    $cArguments += " -D$definition"
+}
 $options = @(
     '--cross-file', $cross,
-    '-Dbuildtype=debugoptimized', '-Db_ndebug=true',
+    "-Dbuildtype=$BuildType", '-Db_ndebug=true',
     '-Dplatforms=android', '-Dplatform-sdk-version=34',
     '-Dandroid-stub=true', '-Dandroid-strict=false',
     '-Dandroid-libbacktrace=disabled',
@@ -179,7 +186,7 @@ $options = @(
     '-Dallow-fallback-for=libdrm,perfetto',
     '-Dlibdrm:default_library=static',
     '-Dexpat:default_library=static', '-Dzlib:default_library=static',
-    '-Dc_args=-march=armv8.2-a', '-Dcpp_args=-march=armv8.2-a',
+    "-Dc_args=$cArguments", '-Dcpp_args=-march=armv8.2-a',
     '--force-fallback-for=expat,libdrm,zlib'
 )
 if ($QuasarSourceDirectory) {
@@ -216,6 +223,8 @@ $artifactItem = Get-Item -LiteralPath $artifact
     mesaVersion = $ExpectedMesaVersion
     ndk = $ndkRoot
     target = 'aarch64-linux-android34'
+    buildType = $BuildType
+    cArguments = $cArguments
     glslangVersion = $glslangVersion
     glslangArchiveSha256 = if ($glslangArchiveItem) {
         (Get-FileHash -Algorithm SHA256 -LiteralPath $glslangArchiveItem.FullName).Hash

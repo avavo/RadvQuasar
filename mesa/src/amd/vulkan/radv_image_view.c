@@ -526,22 +526,6 @@ radv_initialise_vrs_surface(struct radv_image *image, struct radv_buffer *htile_
       S_028ABC_FULL_CACHE(1) | S_028ABC_PIPE_ALIGNED(1) | S_028ABC_VRS_HTILE_ENCODING(V_028ABC_VRS_HTILE_4BIT_ENCODING);
 }
 
-static VkComponentSwizzle
-radv_bc_astc_component(VkComponentSwizzle s, VkComponentSwizzle identity, bool dual)
-{
-   if (s == VK_COMPONENT_SWIZZLE_IDENTITY)
-      s = identity;
-   switch (s) {
-   case VK_COMPONENT_SWIZZLE_R: return VK_COMPONENT_SWIZZLE_R;
-   case VK_COMPONENT_SWIZZLE_G: return dual ? VK_COMPONENT_SWIZZLE_A : VK_COMPONENT_SWIZZLE_ZERO;
-   case VK_COMPONENT_SWIZZLE_B: return VK_COMPONENT_SWIZZLE_ZERO;
-   case VK_COMPONENT_SWIZZLE_A: return VK_COMPONENT_SWIZZLE_ONE;
-   default: return s;
-   }
-}
-
-
-
 void
 radv_image_view_init(struct radv_image_view *iview, struct radv_device *device,
                      const VkImageViewCreateInfo *pCreateInfo,

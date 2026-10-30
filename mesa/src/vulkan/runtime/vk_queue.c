@@ -26,6 +26,7 @@
 
 #include "util/perf/cpu_trace.h"
 #include "util/u_debug.h"
+#include "util/u_thread.h"
 #include <inttypes.h>
 
 #include "vk_alloc.h"
@@ -743,6 +744,8 @@ vk_queue_submit_thread_func(void *_data)
    struct vk_queue *queue = _data;
    VkResult result;
 
+   util_set_current_thread_initial_affinity();
+
    mtx_lock(&queue->submit.mutex);
 
    while (queue->submit.thread_run) {
@@ -1279,6 +1282,9 @@ vk_queue_set_emulated(struct vk_queue *emulated, struct vk_queue *real)
    emulated->real_queue = real;
 }
 
+uint64_t radv_xclipse_submit_prof_begin(void);
+void radv_xclipse_submit_prof_end(unsigned phase, uint64_t start);
+
 VKAPI_ATTR VkResult VKAPI_CALL
 vk_common_QueueSubmit2(VkQueue _queue,
                           uint32_t submitCount,
@@ -1292,8 +1298,10 @@ vk_common_QueueSubmit2(VkQueue _queue,
    if (vk_device_is_lost(queue->base.device))
       return VK_ERROR_DEVICE_LOST;
 
+   const uint64_t prof_total = radv_xclipse_submit_prof_begin();
    struct vk_quasar_submit_snapshot *quasar_snapshot = NULL;
    result = vk_quasar_prepare_submits(queue, submitCount, pSubmits, &quasar_snapshot);
+   radv_xclipse_submit_prof_end(6, prof_total);
    if (result != VK_SUCCESS)
       return result;
 
@@ -1317,6 +1325,7 @@ vk_common_QueueSubmit2(VkQueue _queue,
    }
 
    struct vk_queue_submit *last_submit = NULL;
+   const uint64_t prof_create = radv_xclipse_submit_prof_begin();
    for (uint32_t i = 0; i < submitCount; i++) {
       struct vulkan_submit_info info = {
          .pNext = pSubmits[i].pNext,
@@ -1343,16 +1352,22 @@ vk_common_QueueSubmit2(VkQueue _queue,
       }
    }
 
+   radv_xclipse_submit_prof_end(7, prof_create);
    if (last_submit != NULL) {
+      const uint64_t prof_submit = radv_xclipse_submit_prof_begin();
       result = vk_queue_submit(queue, last_submit);
+      radv_xclipse_submit_prof_end(8, prof_submit);
       if (unlikely(result != VK_SUCCESS)) {
          vk_quasar_discard_submits(quasar_snapshot);
          return result;
       }
    }
 
+   const uint64_t prof_commit = radv_xclipse_submit_prof_begin();
    vk_quasar_commit_submits(queue, submitCount, quasar_snapshot);
    vk_quasar_discard_submits(quasar_snapshot);
+   radv_xclipse_submit_prof_end(9, prof_commit);
+   radv_xclipse_submit_prof_end(10, prof_total);
    return VK_SUCCESS;
 }
 

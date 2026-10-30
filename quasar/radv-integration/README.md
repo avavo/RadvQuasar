@@ -1,8 +1,17 @@
-# RADV integration overlay
+# RADV integration profiles
 
-**Current delivery, 2026-10-14:** [Quasar v0.3.1 — residual review](magellan-quasar4-own-residual/README.md), a pinned 36-patch series with 65 external Quasar inputs on the same Mesa base. The ZIP was transferred to the SM-S926B Download folder with matching hashes. [Delivery record](../../docs/history/quasar-v031-delivery-20261014.md). The sections below describe earlier overlays and their dated results. Apply one complete profile; do not combine historical series with the current manifest.
+Current source: Mesa **27.0.0-devel**, upstream `1c3e49ad4118ad03836b2c8e5c1b6ac949b08dc2`.
+Use [the 30 October manifest](vendored-mesa-refresh-20261030/source.json) and
+[the current build helper](../BUILDING.md). The source is already vendored;
+`default`, `re9-debug` and `re9-perf` select explicit build policies.
+See [refresh evidence](../../docs/investigations/mesa-refresh-20261030.md).
 
-The current integration target is the official Mesa main snapshot
+## Historical overlays
+
+
+**Historical delivery, 2026-10-14:** [Quasar v0.3.1 — residual review](magellan-quasar4-own-residual/README.md), a pinned 36-patch series with 65 external Quasar inputs on the same Mesa base. The ZIP was transferred to the SM-S926B Download folder with matching hashes. [Delivery record](../../docs/history/quasar-v031-delivery-20261014.md). The sections below describe earlier overlays and their dated results. Apply one complete profile; do not combine historical series with the current manifest.
+
+The earlier integration target was the official Mesa main snapshot
 `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`, whose `VERSION` is
 `26.3.0-devel`. Mesa 26.3.0 has not been released/tagged; the exact commit,
 not the marketing version alone, is therefore part of the reproducibility

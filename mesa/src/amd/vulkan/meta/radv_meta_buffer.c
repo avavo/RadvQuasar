@@ -26,10 +26,9 @@ struct radv_fill_or_copy_memory_key {
 };
 
 static VkResult
-get_fill_or_copy_memory_pipeline(struct radv_device *device,
-                                 const ac_cs_clear_copy_buffer_options *const options,
-                                 const ac_cs_clear_copy_buffer_dispatch *const dispatch,
-                                 VkPipeline *pipeline_out, VkPipelineLayout *layout_out)
+get_fill_or_copy_memory_pipeline(struct radv_device *device, const ac_cs_clear_copy_buffer_options *const options,
+                                 const ac_cs_clear_copy_buffer_dispatch *const dispatch, VkPipeline *pipeline_out,
+                                 VkPipelineLayout *layout_out)
 {
    struct radv_fill_or_copy_memory_key key;
    VkResult result;
@@ -118,8 +117,7 @@ radv_clear_copy_buffer_info(const struct radv_cmd_buffer *const cmd_buffer, cons
 }
 
 static void
-radv_compute_fill_memory(struct radv_cmd_buffer *cmd_buffer,
-                         const ac_cs_clear_copy_buffer_options *const options,
+radv_compute_fill_memory(struct radv_cmd_buffer *cmd_buffer, const ac_cs_clear_copy_buffer_options *const options,
                          const ac_cs_clear_copy_buffer_dispatch *const dispatch)
 {
    struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
@@ -142,8 +140,7 @@ radv_compute_fill_memory(struct radv_cmd_buffer *cmd_buffer,
 }
 
 static void
-radv_compute_copy_memory(struct radv_cmd_buffer *cmd_buffer,
-                         const ac_cs_clear_copy_buffer_options *const options,
+radv_compute_copy_memory(struct radv_cmd_buffer *cmd_buffer, const ac_cs_clear_copy_buffer_options *const options,
                          const ac_cs_clear_copy_buffer_dispatch *const dispatch, const uint64_t size)
 {
    struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
@@ -203,8 +200,7 @@ radv_fill_memory_internal(struct radv_cmd_buffer *cmd_buffer, const struct radv_
 
    const ac_cs_clear_copy_buffer_options options = radv_clear_copy_buffer_options(cmd_buffer);
    ac_cs_clear_copy_buffer_dispatch dispatch = {0};
-   ac_cs_clear_copy_buffer_info info =
-      radv_clear_copy_buffer_info(cmd_buffer, 0, dst_va, size, 0, dst_copy_flags);
+   ac_cs_clear_copy_buffer_info info = radv_clear_copy_buffer_info(cmd_buffer, 0, dst_va, size, 0, dst_copy_flags);
 
    info.clear_value[0] = value;
    info.clear_value_size = sizeof(uint32_t);
@@ -261,8 +257,8 @@ radv_fill_buffer(struct radv_cmd_buffer *cmd_buffer, struct radeon_winsys_bo *bo
    return radv_fill_memory(cmd_buffer, va, size, value, copy_flags, cp_coherent);
 }
 
-VKAPI_ATTR void VKAPI_CALL
-radv_CmdFillBuffer(VkCommandBuffer commandBuffer, VkBuffer dstBuffer, VkDeviceSize dstOffset, VkDeviceSize fillSize,
+static void
+radv_CmdFillBuffer_impl(VkCommandBuffer commandBuffer, VkBuffer dstBuffer, VkDeviceSize dstOffset, VkDeviceSize fillSize,
                    uint32_t data)
 {
    VK_FROM_HANDLE(radv_cmd_buffer, cmd_buffer, commandBuffer);
@@ -325,8 +321,8 @@ radv_copy_memory(struct radv_cmd_buffer *cmd_buffer, uint64_t src_va, uint64_t d
    }
 }
 
-VKAPI_ATTR void VKAPI_CALL
-radv_CmdCopyBuffer2(VkCommandBuffer commandBuffer, const VkCopyBufferInfo2 *pCopyBufferInfo)
+static void
+radv_CmdCopyBuffer2_impl(VkCommandBuffer commandBuffer, const VkCopyBufferInfo2 *pCopyBufferInfo)
 {
    VK_FROM_HANDLE(radv_cmd_buffer, cmd_buffer, commandBuffer);
    VK_FROM_HANDLE(radv_buffer, src_buffer, pCopyBufferInfo->srcBuffer);
@@ -413,19 +409,18 @@ radv_update_memory(struct radv_cmd_buffer *cmd_buffer, uint64_t va, uint64_t siz
    if (size < RADV_BUFFER_UPDATE_THRESHOLD && cmd_buffer->qf != RADV_QUEUE_TRANSFER) {
       radv_update_memory_cp(cmd_buffer, va, data, size);
    } else {
-      uint32_t buf_offset;
+      uint64_t src_va;
 
-      radv_cmd_buffer_upload_data(cmd_buffer, size, data, &buf_offset);
+      radv_cmd_buffer_upload_data(cmd_buffer, size, 4, data, &src_va);
 
-      const VkAddressCopyFlagsKHR src_copy_flags = radv_get_copy_flags_from_bo(cmd_buffer->upload.upload_bo);
-      const uint64_t src_va = radv_buffer_get_va(cmd_buffer->upload.upload_bo) + buf_offset;
-
+      const VkAddressCopyFlagsKHR src_copy_flags =
+         radv_get_copy_flags_from_bo(cmd_buffer->linear_suballocators[RADV_SUBALLOCATOR_CPU_UPLOAD].bo);
       radv_copy_memory(cmd_buffer, src_va, va, size, src_copy_flags, dst_copy_flags);
    }
 }
 
-VKAPI_ATTR void VKAPI_CALL
-radv_CmdUpdateBuffer(VkCommandBuffer commandBuffer, VkBuffer dstBuffer, VkDeviceSize dstOffset, VkDeviceSize dataSize,
+static void
+radv_CmdUpdateBuffer_impl(VkCommandBuffer commandBuffer, VkBuffer dstBuffer, VkDeviceSize dstOffset, VkDeviceSize dataSize,
                      const void *pData)
 {
    VK_FROM_HANDLE(radv_cmd_buffer, cmd_buffer, commandBuffer);
@@ -466,4 +461,37 @@ radv_CmdUpdateMemoryKHR(VkCommandBuffer commandBuffer, const VkDeviceAddressRang
    radv_meta_end(cmd_buffer);
 
    radv_resume_conditional_rendering(cmd_buffer);
+}
+
+VKAPI_ATTR void VKAPI_CALL
+radv_CmdFillBuffer(VkCommandBuffer commandBuffer, VkBuffer dstBuffer, VkDeviceSize dstOffset, VkDeviceSize fillSize, uint32_t data)
+{
+   radv_CmdFillBuffer_impl(commandBuffer, dstBuffer, dstOffset, fillSize, data);
+   if (radv_cmd_buffer_device(radv_cmd_buffer_from_handle(commandBuffer))->xclipse_wt) {
+      VK_FROM_HANDLE(radv_buffer, buffer, dstBuffer);
+      const uint64_t va = vk_buffer_address(&buffer->vk, dstOffset);
+      radv_xclipse_wt_record(radv_cmd_buffer_from_handle(commandBuffer), RADV_XCLIPSE_WT_FILL_BUFFER, va, va >> 32, fillSize);
+   }
+}
+
+VKAPI_ATTR void VKAPI_CALL
+radv_CmdCopyBuffer2(VkCommandBuffer commandBuffer, const VkCopyBufferInfo2 *pCopyBufferInfo)
+{
+   radv_CmdCopyBuffer2_impl(commandBuffer, pCopyBufferInfo);
+   if (radv_cmd_buffer_device(radv_cmd_buffer_from_handle(commandBuffer))->xclipse_wt) {
+      VK_FROM_HANDLE(radv_buffer, buffer, pCopyBufferInfo->dstBuffer);
+      const uint64_t va = vk_buffer_address(&buffer->vk, pCopyBufferInfo->regionCount ? pCopyBufferInfo->pRegions[0].dstOffset : 0);
+      radv_xclipse_wt_record(radv_cmd_buffer_from_handle(commandBuffer), RADV_XCLIPSE_WT_COPY_BUFFER, va, va >> 32, pCopyBufferInfo->regionCount ? pCopyBufferInfo->pRegions[0].size : 0);
+   }
+}
+
+VKAPI_ATTR void VKAPI_CALL
+radv_CmdUpdateBuffer(VkCommandBuffer commandBuffer, VkBuffer dstBuffer, VkDeviceSize dstOffset, VkDeviceSize dataSize, const void *pData)
+{
+   radv_CmdUpdateBuffer_impl(commandBuffer, dstBuffer, dstOffset, dataSize, pData);
+   if (radv_cmd_buffer_device(radv_cmd_buffer_from_handle(commandBuffer))->xclipse_wt) {
+      VK_FROM_HANDLE(radv_buffer, buffer, dstBuffer);
+      const uint64_t va = vk_buffer_address(&buffer->vk, dstOffset);
+      radv_xclipse_wt_record(radv_cmd_buffer_from_handle(commandBuffer), RADV_XCLIPSE_WT_UPDATE_BUFFER, va, va >> 32, dataSize);
+   }
 }

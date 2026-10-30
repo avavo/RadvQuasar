@@ -24,74 +24,40 @@ library hash that was tested.
 
 ## Source and development
 
-The [20 October BC7-default candidate](docs/investigations/bc7-default-20261020.md)
-uses BC3/shared storage by default. Explicit ASTC8 takes priority and disables
-BC3 alias. It includes the cold BCn compilation memory fix; 432 sampled textures
-pass guarded native controls. Reported game exits and 8 GB sessions remain
-unresolved. Interlock/pageable are not newly enabled; the marker extension
-already present passes functional checks. The [BC6H HDR r3 prototype](docs/investigations/bc6h-astc-hdr-r3-20261020.md)
-reduces synthetic CPU time by 27.6% with identical output, while native HDR
-sampling remains unvalidated. [Current provenance audit](reports/audits/quasar-current-20261020/README.md)
-retains ten windows and 42 short lines; no zero-Jim ancestry claim is made.
+The current source imports Mesa **27.0.0-devel**, commit
+[`1c3e49ad4118`](https://gitlab.freedesktop.org/mesa/mesa/-/commit/1c3e49ad4118ad03836b2c8e5c1b6ac949b08dc2),
+replacing the 15 October base. The [refresh report](docs/investigations/mesa-refresh-20261030.md)
+records the source identity, integration changes and validation limits.
+The active tree is [`mesa/`](mesa/); Quasar modules and probes are in
+[`quasar/`](quasar/). Historical patch series require their original revisions.
 
-The active Mesa tree lives in [`mesa/`](mesa/); a new build does not require a
-separate checkout or replaying the historical patch series. Quasar-specific
-code, shaders, and test tools live in [`quasar/`](quasar/). Source manifests pin
-the upstream base and build inputs.
+The build helper now selects the current manifest by default and offers
+`re9-debug` and `re9-perf` variants. Both compile in the RE9 memory settings:
+eligible BC7 2D images retain only ASTC 12×12, BC4/BC5 share compatible storage,
+unsigned BC6H uses RGB9E5, and the reported driver ID defaults to RADV.
+Debug uses O2 and memory logging; Perf uses O3 with that log off.
+The general `default` variant retains BC7→BC3 and automatic Wrapper ID selection.
+These are lossy experimental formats, with fallbacks for ineligible images.
+See [configuration](docs/bcn-configuration.md) and [build instructions](quasar/BUILDING.md).
 
-BC1–BC3 use the hardware texture decoder. The experimental 0.4.6 MM
-Memory r2 profile uses a BC3 carrier for BC4 UNORM and ASTC fast8 for BC5 UNORM
-2D/3D, with measured losses and exact decoded alternatives. BC6H defaults to
-RGBA16F. The new candidate changes BC7 to BC3/shared storage by default;
-the historical r2 package retains RGBA8. BC6H RGB9E5 remains opt-in.
-See [BCn defaults and variables](docs/bcn-configuration.md), the
-[r2 package](packages/quasar940-adrenotools/quasar4-mm-memory-20261018/README.md),
-and the [r2 review and open limits](docs/investigations/mm-memory-r2-review-20261019.md).
-The restricted Quasar compiler backend remains optional; general workloads use ACO.
+The [RE9 package and comparison record](packages/quasar940-adrenotools/re9-debug-perf-20261030/README.md)
+belongs to the earlier Mesa base: 14 native Debug/Perf image pairs matched,
+but the native timing comparison did not demonstrate consistent GPU improvement
+or a game FPS gain. Those binaries are not silently replaced by the Mesa 27 import.
+The Mesa shader cache already chooses a writable application directory automatically;
+`VKD3D_SHADER_CACHE_PATH` remains a separate container variable, as requested.
+Wrapper and Wine settings cannot safely be compiled into the Android GPU driver.
 
-The latest [ASTC encoder optimization](docs/investigations/astc-optimization-20261019.md)
-reduces BC5 conversion work using palette histograms and reuses BC7 endpoint
-calculations. Host comparisons preserve 1,310,720 BC5 and 65,792 BC7 blocks
-exactly. CPU timings improve substantially for BC5 and modestly for most BC7
-cases; GPU performance is unmeasured. No ADB was used for this round.
+The [current provenance review](reports/audits/quasar-current-20261030/README.md)
+removes an unused ASTC swizzle helper and preserves required hardware/interface
+code and notices. Lexical comparisons do not establish zero Jim ancestry or
+clean-room authorship. Older implementation reviews and package evidence remain
+available through [version history](status/VERSIONS.md).
 
-A separate [BC6H→ASTC HDR prototype](docs/investigations/bc6h-astc-hdr-prototype-20261019.md)
-passes independent host decoding and 3,585 GPU compute cases. Native HDR
-sampling remains unvalidated and the queried formats are unsupported by both
-current drivers, so this prototype does not add a runtime option or package.
-
-The [contract review r9](docs/investigations/port-contract-r9-20261019.md)
-rewrites preamble PM4 routing, shares eleven geometry decisions, consolidates
-the DCC-MSAA gate and removes two unused macros. All 4,981,600 host pairs and
-33,600 r8 controls agree, and the fresh Android build passes. Device validation remains pending. The broader scans
-retain ten windows and 42 short lines with manual decisions and attribution.
-
-The previous [residual review r8](docs/investigations/port-policy-residuals-r8-20261019.md)
-rewrites two remaining compute-ID/streamout integrations. All 33,600 host pairs
-agree and the Android build passes; device validation of the new library is pending.
-Its broader audit retains 12 reviewed lexical matches and does not certify zero ancestry.
-
-The working source includes the [seventh port-policy round, 19 October](docs/investigations/port-policy-schema-r7-20261019.md),
-following [runtime r6](docs/investigations/port-policy-runtime-r6-20261019.md).
-Explicit descriptor, hardware-key and metadata contracts, grouped stage/layout
-dispatch and canonical export generation move the unchanged context comparator
-9 → 0. Namespace/schema changes are disclosed; zero does not certify exclusive
-authorship or clean-room origin. Required binary exports and key bytes remain.
-The fresh build, host/Android comparisons, 4,242 real NIR cases, real SPIR-V
-parser, 21 native controls, 28 BCn pairs and two 16-frame release controls pass
-within their recorded limits. Existing BCn CPU quality losses remain.
-The delivered MM Memory r2 package retains its original profile and hash.
-
-The current source adds [BC7→ASTC 8×8](docs/investigations/bc7-astc8-option-20261019.md)
-through `QUASAR_BC7_ASTC_8X8=1`, default off. It retains the original blocks,
-handles partial updates and uses a separate cache identity when enabled.
-The fast encoder is lossy; it is separate from the delivered package.
-
-Device results distinguish CPU-reference checks, paired image comparisons,
-capability queries, unsupported cases, and performance measurements. Passing
-synthetic Vulkan probes does not establish game compatibility or general FPS
-gains. See the [runtime investigation](docs/investigations/own-bcn-runtime-20261015.md)
-for the current limits of Box64, FEX, Wine/Proton, DXVK, and vkd3d-proton testing.
+General graphics and compute use Mesa NIR and ACO. The restricted Quasar compiler
+backend remains optional. Native probes, CPU-reference quality checks and game
+performance are separate validation scopes; successful synthetic controls do not
+establish RE9 stability, stutter elimination or full Vulkan conformance.
 
 ## Contributing and project information
 

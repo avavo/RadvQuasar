@@ -19,6 +19,177 @@
 
 #include "vk_debug_utils.h"
 #include "vk_log.h"
+#include "vk_enum_to_str.h"
+#include "util/os_time.h"
+#include "util/u_atomic.h"
+
+#ifdef __ANDROID__
+#include <android/log.h>
+#define RADV_XCLIPSE_MEM_PRINT(...) __android_log_print(ANDROID_LOG_INFO, "QUASAR_MEM", __VA_ARGS__)
+#else
+#define RADV_XCLIPSE_MEM_PRINT(...) do { fprintf(stderr, "QUASAR_MEM: " __VA_ARGS__); fputc(10, stderr); } while (0)
+#endif
+
+static bool
+radv_xclipse_mem_is_bcn(VkFormat format)
+{
+   return format >= VK_FORMAT_BC1_RGB_UNORM_BLOCK && format <= VK_FORMAT_BC7_SRGB_BLOCK;
+}
+
+static void
+radv_xclipse_mem_add(struct radv_device *device, enum radv_xclipse_mem_category category, int64_t delta)
+{
+   p_atomic_add(&device->xclipse_mem[category], (uint64_t)delta);
+}
+
+void
+radv_xclipse_mem_image_bound(struct radv_device *device, const struct radv_image *image, int64_t sign, uint64_t size)
+{
+   if (!device->xclipse_mem_log || (image->vk.create_flags & VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR))
+      return;
+   const VkFormat format = image->vk.format;
+   const enum radv_xclipse_mem_category category =
+      format == VK_FORMAT_BC6H_UFLOAT_BLOCK || format == VK_FORMAT_BC6H_SFLOAT_BLOCK ? RADV_XCLIPSE_MEM_BOUND_BC6H
+      : radv_xclipse_mem_is_bcn(format)                                               ? RADV_XCLIPSE_MEM_BOUND_BCN
+                                                                                       : RADV_XCLIPSE_MEM_BOUND_IMAGE;
+   radv_xclipse_mem_add(device, category, sign * (int64_t)size);
+   if (radv_xclipse_mem_is_bcn(format)) {
+      const uint64_t delta = (uint64_t)(sign * (int64_t)size);
+      const uint32_t width = image->vk.extent.width;
+      p_atomic_add(&device->xclipse_mem_bcn_format[format - VK_FORMAT_BC1_RGB_UNORM_BLOCK], delta);
+      p_atomic_add(&device->xclipse_mem_bcn_width[width >= 4096 ? 0 : width >= 2048 ? 1 : width >= 1024 ? 2 : 3], delta);
+      if (width >= 2048 && image->vk.mip_levels == 1)
+         p_atomic_add(&device->xclipse_mem_bcn_single_mip, delta);
+   }
+}
+
+/* Live sparse (reserved) BCn images: their memory is the app's tile heaps, not counted as bound. */
+void
+radv_xclipse_mem_sparse_image(struct radv_device *device, const struct radv_image *image, int64_t sign)
+{
+   if (!device->xclipse_mem_log || !(image->vk.create_flags & VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR) ||
+       !radv_xclipse_mem_is_bcn(image->vk.format))
+      return;
+   p_atomic_add(&device->xclipse_mem_sparse_bcn[0], (uint64_t)sign);
+   p_atomic_add(&device->xclipse_mem_sparse_bcn[1], (uint64_t)(sign * (int64_t)image->size));
+}
+
+void
+radv_xclipse_mem_bo(struct radv_device *device, int64_t delta)
+{
+   if (device->xclipse_mem_log)
+      radv_xclipse_mem_add(device, RADV_XCLIPSE_MEM_ALL_BOS, delta);
+}
+
+/* Logs driver-internal BOs of 4 MiB or more with the type of the object that owns them. */
+void
+radv_xclipse_mem_internal_bo(struct radv_device *device, const struct vk_object_base *object, uint64_t size,
+                             uint32_t domain, uint32_t flags)
+{
+   if (!device->xclipse_mem_log || size < (4ull << 20))
+      return;
+   RADV_XCLIPSE_MEM_PRINT("internal bo %" PRIu64 " MiB owner=%s domain=0x%x flags=0x%x all_bos=%" PRIu64 " MiB",
+                          size >> 20, object ? vk_ObjectType_to_str(object->type) : "device", domain, flags,
+                          p_atomic_read(&device->xclipse_mem[RADV_XCLIPSE_MEM_ALL_BOS]) >> 20);
+}
+
+/* Logs application images and buffers whose memory size is 16 MiB or more. */
+void
+radv_xclipse_mem_created(struct radv_device *device, const struct radv_image *image, const struct radv_buffer *buffer)
+{
+   if (!device->xclipse_mem_log)
+      return;
+   if (image && image->size >= (16ull << 20))
+      RADV_XCLIPSE_MEM_PRINT("create image %" PRIu64 " MiB fmt=%d %ux%ux%u mips=%u layers=%u usage=0x%" PRIx64
+                             " emulated_bcn=%d",
+                             image->size >> 20, image->vk.format, image->vk.extent.width, image->vk.extent.height,
+                             image->vk.extent.depth, image->vk.mip_levels, image->vk.array_layers,
+                             (uint64_t)image->vk.usage, radv_xclipse_mem_is_bcn(image->vk.format));
+   if (buffer && buffer->vk.size >= (16ull << 20))
+      RADV_XCLIPSE_MEM_PRINT("create buffer %" PRIu64 " MiB usage=0x%" PRIx64, (uint64_t)buffer->vk.size >> 20,
+                             (uint64_t)buffer->vk.usage);
+}
+
+/* Called at submit: one summary line every 10 s. */
+void
+radv_xclipse_mem_tick(struct radv_device *device)
+{
+   if (!device->xclipse_mem_log)
+      return;
+   const uint64_t now = os_time_get_nano();
+   const uint64_t last = p_atomic_read(&device->xclipse_mem_last_ns);
+   if (now - last < 10ull * 1000000000ull || p_atomic_cmpxchg(&device->xclipse_mem_last_ns, last, now) != last)
+      return;
+   const uint64_t *m = device->xclipse_mem;
+   RADV_XCLIPSE_MEM_PRINT("summary MiB: allocated=%" PRIu64 " peak=%" PRIu64 " dedicated bcn=%" PRIu64 " image=%" PRIu64
+                          " buffer=%" PRIu64 " | bound images bc6h=%" PRIu64 " other_bcn=%" PRIu64 " non_bcn=%" PRIu64,
+                          m[RADV_XCLIPSE_MEM_ALLOCATED] >> 20, p_atomic_read(&device->xclipse_mem_peak) >> 20,
+                          m[RADV_XCLIPSE_MEM_DEDICATED_BCN] >> 20, m[RADV_XCLIPSE_MEM_DEDICATED_IMAGE] >> 20,
+                          m[RADV_XCLIPSE_MEM_DEDICATED_BUFFER] >> 20, m[RADV_XCLIPSE_MEM_BOUND_BC6H] >> 20,
+                          m[RADV_XCLIPSE_MEM_BOUND_BCN] >> 20, m[RADV_XCLIPSE_MEM_BOUND_IMAGE] >> 20);
+   char formats[256];
+   int length = 0;
+   static const char *const names[16] = {"bc1rgb", "bc1rgbs", "bc1", "bc1s", "bc2", "bc2s", "bc3", "bc3s",
+                                         "bc4", "bc4sn", "bc5", "bc5sn", "bc6u", "bc6s", "bc7", "bc7s"};
+   formats[0] = 0;
+   for (unsigned i = 0; i < 16 && length < (int)sizeof(formats) - 24; i++) {
+      const uint64_t mib = p_atomic_read(&device->xclipse_mem_bcn_format[i]) >> 20;
+      if (mib)
+         length += snprintf(formats + length, sizeof(formats) - length, " %s=%" PRIu64, names[i], mib);
+   }
+   RADV_XCLIPSE_MEM_PRINT("summary bound BCn MiB by format:%s", formats);
+   RADV_XCLIPSE_MEM_PRINT("summary bound BCn MiB by width: >=4096=%" PRIu64 " 2048=%" PRIu64 " 1024=%" PRIu64
+                          " smaller=%" PRIu64 " | >=2048 single-mip=%" PRIu64 " | sparse BCn images=%" PRIu64
+                          " size=%" PRIu64 " MiB",
+                          p_atomic_read(&device->xclipse_mem_bcn_width[0]) >> 20,
+                          p_atomic_read(&device->xclipse_mem_bcn_width[1]) >> 20,
+                          p_atomic_read(&device->xclipse_mem_bcn_width[2]) >> 20,
+                          p_atomic_read(&device->xclipse_mem_bcn_width[3]) >> 20,
+                          p_atomic_read(&device->xclipse_mem_bcn_single_mip) >> 20,
+                          p_atomic_read(&device->xclipse_mem_sparse_bcn[0]),
+                          p_atomic_read(&device->xclipse_mem_sparse_bcn[1]) >> 20);
+   RADV_XCLIPSE_MEM_PRINT("summary MiB: all_bos=%" PRIu64 " driver_internal=%" PRId64,
+                          m[RADV_XCLIPSE_MEM_ALL_BOS] >> 20,
+                          ((int64_t)m[RADV_XCLIPSE_MEM_ALL_BOS] - (int64_t)m[RADV_XCLIPSE_MEM_ALLOCATED]) >> 20);
+}
+
+/* Counts a new application allocation and logs it when it is 16 MiB or more. */
+static void
+radv_xclipse_mem_allocated(struct radv_device *device, struct radv_device_memory *mem, uint32_t type_index)
+{
+   if (!device->xclipse_mem_log)
+      return;
+   enum radv_xclipse_mem_category category = RADV_XCLIPSE_MEM_ALLOCATED;
+   if (mem->image)
+      category = radv_xclipse_mem_is_bcn(mem->image->vk.format) ? RADV_XCLIPSE_MEM_DEDICATED_BCN
+                                                                : RADV_XCLIPSE_MEM_DEDICATED_IMAGE;
+   else if (mem->buffer)
+      category = RADV_XCLIPSE_MEM_DEDICATED_BUFFER;
+   mem->xclipse_mem_category = category + 1;
+   radv_xclipse_mem_add(device, RADV_XCLIPSE_MEM_ALLOCATED, mem->alloc_size);
+   if (category != RADV_XCLIPSE_MEM_ALLOCATED)
+      radv_xclipse_mem_add(device, category, mem->alloc_size);
+   const uint64_t total = p_atomic_read(&device->xclipse_mem[RADV_XCLIPSE_MEM_ALLOCATED]);
+   uint64_t peak = p_atomic_read(&device->xclipse_mem_peak);
+   while (total > peak && p_atomic_cmpxchg(&device->xclipse_mem_peak, peak, total) != peak)
+      peak = p_atomic_read(&device->xclipse_mem_peak);
+
+   if (mem->alloc_size < (16ull << 20))
+      return;
+   if (mem->image) {
+      const struct radv_image *image = mem->image;
+      RADV_XCLIPSE_MEM_PRINT("alloc %" PRIu64 " MiB type=%u image fmt=%d %ux%ux%u mips=%u layers=%u usage=0x%" PRIx64
+                             " emulated_bcn=%d total=%" PRIu64 " MiB",
+                             mem->alloc_size >> 20, type_index, image->vk.format, image->vk.extent.width,
+                             image->vk.extent.height, image->vk.extent.depth, image->vk.mip_levels,
+                             image->vk.array_layers, (uint64_t)image->vk.usage,
+                             radv_xclipse_mem_is_bcn(image->vk.format), total >> 20);
+   } else {
+      RADV_XCLIPSE_MEM_PRINT("alloc %" PRIu64 " MiB type=%u %s size=%" PRIu64 " total=%" PRIu64 " MiB",
+                             mem->alloc_size >> 20, type_index, mem->buffer ? "buffer" : "heap",
+                             mem->buffer ? (uint64_t)mem->buffer->vk.size : 0, total >> 20);
+   }
+}
 
 void
 radv_free_memory(struct radv_device *device, const VkAllocationCallbacks *pAllocator, struct radv_device_memory *mem)
@@ -28,6 +199,16 @@ radv_free_memory(struct radv_device *device, const VkAllocationCallbacks *pAlloc
 
    if (mem->bo) {
       radv_va_validation_update_page(device, radv_buffer_get_va(mem->bo), mem->alloc_size, false);
+
+      if (mem->xclipse_mem_category) {
+         if (mem->alloc_size >= (16ull << 20))
+            RADV_XCLIPSE_MEM_PRINT("free %" PRIu64 " MiB %s total=%" PRIu64 " MiB", mem->alloc_size >> 20,
+                                   mem->image ? "image" : mem->buffer ? "buffer" : "heap",
+                                   (p_atomic_read(&device->xclipse_mem[RADV_XCLIPSE_MEM_ALLOCATED]) - mem->alloc_size) >> 20);
+         radv_xclipse_mem_add(device, RADV_XCLIPSE_MEM_ALLOCATED, -(int64_t)mem->alloc_size);
+         if (mem->xclipse_mem_category - 1 != RADV_XCLIPSE_MEM_ALLOCATED)
+            radv_xclipse_mem_add(device, mem->xclipse_mem_category - 1, -(int64_t)mem->alloc_size);
+      }
 
       if (device->overallocation_disallowed) {
          mtx_lock(&device->overallocation_mutex);
@@ -251,8 +432,41 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
 
       mem->heap_index = heap_index;
       mem->alloc_size = alloc_size;
+      if (!is_internal)
+         radv_xclipse_mem_allocated(device, mem, pAllocateInfo->memoryTypeIndex);
 
       radv_va_validation_update_page(device, radv_buffer_get_va(mem->bo), alloc_size, true);
+
+      /* RADV_XCLIPSE_ZERO_MEMORY (1: check and zero, 2: check only): D3D12 heaps must start zeroed and vkd3d
+       * relies on the kernel for that. Reports new allocations that are not zero and clears them through a
+       * CPU mapping (all Xclipse memory types are host visible).
+       */
+      static int zero_memory = -1;
+      if (zero_memory < 0)
+         zero_memory = debug_get_num_option("RADV_XCLIPSE_ZERO_MEMORY", 0);
+      if (zero_memory && !is_internal && !import_info) {
+         uint32_t *map = radv_buffer_map(device->ws, mem->bo);
+         if (map) {
+            const uint64_t words = alloc_size / 4;
+            uint64_t dirty = 0, first = ~0ull;
+            for (uint64_t w = 0; w < words; w += 1024) {
+               if (map[w]) {
+                  dirty++;
+                  if (first == ~0ull)
+                     first = w * 4;
+               }
+            }
+            if (dirty)
+               QUASAR_DIAG(4, "QUASAR", "memory not zeroed: size=%" PRIu64 " dirty_samples=%" PRIu64 "/%" PRIu64
+                           " first=0x%" PRIx64 " value=0x%08x va=0x%" PRIx64, alloc_size, dirty, (words + 1023) / 1024,
+                           first, map[first / 4], radv_buffer_get_va(mem->bo));
+            if (zero_memory == 1 && dirty)
+               memset(map, 0, alloc_size);
+            device->ws->buffer_unmap(device->ws, mem->bo, false);
+         } else {
+            QUASAR_DIAG(4, "QUASAR", "memory zero check: cannot map size=%" PRIu64, alloc_size);
+         }
+      }
    }
 
    if (!wsi_info) {
@@ -264,12 +478,9 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
    *pMem = radv_device_memory_to_handle(mem);
    radv_rmv_log_heap_create(device, *pMem, is_internal, mem->vk.alloc_flags);
 
-   vk_device_memory_report_emit(&device->vk, result, /* is_alloc */ true,
-                                mem->vk.import_handle_type != 0,
-                                result == VK_SUCCESS ? mem->bo->obj_id : 0,
-                                result == VK_SUCCESS ? mem->bo->size : 0,
-                                VK_OBJECT_TYPE_DEVICE_MEMORY,
-                                (uintptr_t)mem, mem->heap_index);
+   vk_device_memory_report_emit(&device->vk, result, /* is_alloc */ true, mem->vk.import_handle_type != 0,
+                                result == VK_SUCCESS ? mem->bo->obj_id : 0, result == VK_SUCCESS ? mem->bo->size : 0,
+                                VK_OBJECT_TYPE_DEVICE_MEMORY, (uintptr_t)mem, mem->heap_index);
 
    if (import_info)
       close(import_info->fd);
@@ -285,11 +496,9 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
    return VK_SUCCESS;
 
 fail:
-   vk_device_memory_report_emit(&device->vk, result, /* is_alloc */ true,
-                                mem->vk.import_handle_type != 0,
-                                0 /* obj_id */, 0 /* obj_size */,
-                                VK_OBJECT_TYPE_DEVICE_MEMORY,
-                                (uintptr_t)mem, mem->heap_index);
+   vk_device_memory_report_emit(&device->vk, result, /* is_alloc */ true, mem->vk.import_handle_type != 0,
+                                0 /* obj_id */, 0 /* obj_size */, VK_OBJECT_TYPE_DEVICE_MEMORY, (uintptr_t)mem,
+                                mem->heap_index);
    radv_free_memory(device, pAllocator, mem);
    return result;
 }
@@ -313,12 +522,9 @@ radv_FreeMemory(VkDevice _device, VkDeviceMemory _mem, const VkAllocationCallbac
       radv_xclipse_memory_trace_log(radv_device_physical(device), "free memory=%p\n", (void *)mem);
 #endif
    if (mem)
-      vk_device_memory_report_emit(&device->vk, VK_SUCCESS, /* is_alloc */ false,
-                                   mem->vk.import_handle_type != 0,
-                                   mem->bo->obj_id,
-                                   mem->bo->size,
-                                   VK_OBJECT_TYPE_DEVICE_MEMORY,
-                                   (uintptr_t)mem, mem->heap_index);
+      vk_device_memory_report_emit(&device->vk, VK_SUCCESS, /* is_alloc */ false, mem->vk.import_handle_type != 0,
+                                   mem->bo->obj_id, mem->bo->size, VK_OBJECT_TYPE_DEVICE_MEMORY, (uintptr_t)mem,
+                                   mem->heap_index);
 
    radv_free_memory(device, pAllocator, mem);
 }

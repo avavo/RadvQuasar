@@ -254,7 +254,7 @@ radv_meta_fixup_dst_metadata(struct radv_cmd_buffer *cmd_buffer, struct radv_ima
           * If Z compression is disabled (like with the GENERAL layout), HiZ stays enabled, so we
           * must expand the Z bounds in this case too.
           */
-         enum radv_meta_htile_preserve_flags preserve = RADV_HTILE_PRESERVE_VRS;
+         enum radv_meta_htile_preserve_flags preserve = RADV_HTILE_PRESERVE_VRS | RADV_HTILE_DYNAMIC_ZRANGE_PRECISION;
 
          /* The tiles outside the region may still be compressed, so we must preserve that. */
          if (has_zs_compression && image_stores_decompress)
@@ -274,8 +274,7 @@ radv_meta_fixup_dst_metadata(struct radv_cmd_buffer *cmd_buffer, struct radv_ima
                                      VK_ACCESS_2_SHADER_STORAGE_READ_BIT, 0, image, &range);
          }
 
-         const uint32_t htile_value = radv_get_htile_initial_value(device, image);
-         cmd_buffer->state.flush_bits |= radv_clear_htile_rmw(cmd_buffer, image, &range, htile_value, preserve);
+         cmd_buffer->state.flush_bits |= radv_clear_htile_rmw_to_uncompressed(cmd_buffer, image, &range, preserve);
       }
    }
 }
@@ -387,8 +386,8 @@ gfx_or_compute_copy_memory_to_image(struct radv_cmd_buffer *cmd_buffer, VkAddres
    }
 }
 
-VKAPI_ATTR void VKAPI_CALL
-radv_CmdCopyBufferToImage2(VkCommandBuffer commandBuffer, const VkCopyBufferToImageInfo2 *pCopyBufferToImageInfo)
+static void
+radv_CmdCopyBufferToImage2_impl(VkCommandBuffer commandBuffer, const VkCopyBufferToImageInfo2 *pCopyBufferToImageInfo)
 {
    VK_FROM_HANDLE(radv_cmd_buffer, cmd_buffer, commandBuffer);
    VK_FROM_HANDLE(radv_buffer, src_buffer, pCopyBufferToImageInfo->srcBuffer);
@@ -495,6 +494,10 @@ radv_CmdCopyMemoryToImageKHR(VkCommandBuffer commandBuffer, const VkCopyDeviceMe
 
       if (radv_xclipse_pvrtc1_format(pdev, dst_image->vk.format)) {
          radv_meta_copy_pvrtc1_memory(cmd_buffer, dst_image, region, copy_flags, true);
+      } else if (dst_image->xclipse_bc7_astc_only &&
+                 quasar_meta_upload_bc_region(cmd_buffer, dst_image, region, copy_flags,
+                                             gfx_or_compute_copy_memory_to_image)) {
+         continue;
       } else if (cmd_buffer->qf == RADV_QUEUE_TRANSFER) {
          transfer_copy_memory_image(cmd_buffer, copy_flags, dst_image, region, true);
       } else {
@@ -505,7 +508,8 @@ radv_CmdCopyMemoryToImageKHR(VkCommandBuffer commandBuffer, const VkCopyDeviceMe
       }
    }
 
-   if (radv_is_format_emulated(pdev, dst_image->vk.format) && cmd_buffer->qf != RADV_QUEUE_TRANSFER) {
+   if (!dst_image->xclipse_bc7_astc_only &&
+       radv_is_format_emulated(pdev, dst_image->vk.format) && cmd_buffer->qf != RADV_QUEUE_TRANSFER) {
       cmd_buffer->state.flush_bits |= AC_BARRIER_SYNC_CS | AC_BARRIER_SYNC_PS |
                                       radv_src_access_flush(cmd_buffer, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
                                                             VK_ACCESS_TRANSFER_WRITE_BIT, 0, dst_image, NULL) |
@@ -546,6 +550,10 @@ compute_copy_image_to_memory(struct radv_cmd_buffer *cmd_buffer, VkAddressCopyFl
 {
    struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
    const struct radv_physical_device *pdev = radv_device_physical(device);
+   if (image->xclipse_bc7_astc_only) {
+      quasar_meta_readback_bc7(cmd_buffer, image, region);
+      return;
+   }
 
    /**
     * From the Vulkan 1.0.6 spec: 18.3 Copying Data Between Images
@@ -627,8 +635,8 @@ compute_copy_image_to_memory(struct radv_cmd_buffer *cmd_buffer, VkAddressCopyFl
    }
 }
 
-VKAPI_ATTR void VKAPI_CALL
-radv_CmdCopyImageToBuffer2(VkCommandBuffer commandBuffer, const VkCopyImageToBufferInfo2 *pCopyImageToBufferInfo)
+static void
+radv_CmdCopyImageToBuffer2_impl(VkCommandBuffer commandBuffer, const VkCopyImageToBufferInfo2 *pCopyImageToBufferInfo)
 {
    VK_FROM_HANDLE(radv_cmd_buffer, cmd_buffer, commandBuffer);
    VK_FROM_HANDLE(radv_image, src_image, pCopyImageToBufferInfo->srcImage);
@@ -1020,8 +1028,108 @@ radv_copy_pvrtc1_image(struct radv_cmd_buffer *cmd_buffer, struct radv_image *sr
    return true;
 }
 
-VKAPI_ATTR void VKAPI_CALL
-radv_CmdCopyImage2(VkCommandBuffer commandBuffer, const VkCopyImageInfo2 *pCopyImageInfo)
+/* Handle compact BC7 images before generic code can address the absent raw plane. */
+static bool
+radv_copy_compact_bc7(struct radv_cmd_buffer *cmd, struct radv_image *src, VkImageLayout src_layout,
+                      struct radv_image *dst, VkImageLayout dst_layout, const VkImageCopy2 *region)
+{
+   if (!src->xclipse_bc7_astc_only && !dst->xclipse_bc7_astc_only)
+      return false;
+   if (cmd->qf == RADV_QUEUE_TRANSFER) {
+      vk_command_buffer_set_error(&cmd->vk, VK_ERROR_FORMAT_NOT_SUPPORTED);
+      return true;
+   }
+   const unsigned tile = src->xclipse_bc7_astc_only ? vk_format_get_blockwidth(src->planes[1].format) : 4;
+   /* Aligned BC7-to-BC7 copies transfer the ASTC carrier without another encode. */
+   if (src->xclipse_bc7_astc_only && dst->xclipse_bc7_astc_only &&
+       tile == vk_format_get_blockwidth(dst->planes[1].format) &&
+       !(region->srcOffset.x % tile) && !(region->srcOffset.y % tile) &&
+       !(region->dstOffset.x % tile) && !(region->dstOffset.y % tile) &&
+       (!(region->extent.width % tile) ||
+        (region->srcOffset.x + region->extent.width == u_minify(src->vk.extent.width, region->srcSubresource.mipLevel) &&
+         region->dstOffset.x + region->extent.width == u_minify(dst->vk.extent.width, region->dstSubresource.mipLevel))) &&
+       (!(region->extent.height % tile) ||
+        (region->srcOffset.y + region->extent.height == u_minify(src->vk.extent.height, region->srcSubresource.mipLevel) &&
+         region->dstOffset.y + region->extent.height == u_minify(dst->vk.extent.height, region->dstSubresource.mipLevel)))) {
+      struct radv_meta_blit2d_surf a = radv_blit_surf_for_image_level_layer(src, src_layout, &region->srcSubresource);
+      struct radv_meta_blit2d_surf b = radv_blit_surf_for_image_level_layer(dst, dst_layout, &region->dstSubresource);
+      a.aspect_mask = b.aspect_mask = VK_IMAGE_ASPECT_PLANE_1_BIT;
+      a.format = b.format = VK_FORMAT_R32G32B32A32_UINT;
+      const VkOffset3D ao = {region->srcOffset.x / tile, region->srcOffset.y / tile, 0};
+      const VkOffset3D bo = {region->dstOffset.x / tile, region->dstOffset.y / tile, 0};
+      const VkExtent3D extent = {DIV_ROUND_UP(region->extent.width, tile), DIV_ROUND_UP(region->extent.height, tile), 1};
+      cmd->state.flush_bits |= AC_BARRIER_SYNC_CS | AC_BARRIER_WB_L2 | AC_BARRIER_INV_L2 | AC_BARRIER_INV_VMEM;
+      for (unsigned i = 0; i < vk_image_subresource_layer_count(&src->vk, &region->srcSubresource); ++i) {
+         radv_meta_image_to_image_cs(cmd, &a, &b, &ao, &bo, &extent);
+         ++a.layer; ++b.layer;
+      }
+      quasar_meta_finish_bc_upload(cmd, dst, 1);
+      return true;
+   }
+   struct radv_device *device = radv_cmd_buffer_device(cmd);
+   const uint32_t capacity = 256 * 1024;
+   if (!cmd->xclipse_bc7_copy_temp) {
+      VkResult result = radv_bo_create(device, &cmd->vk.base, capacity, 4096, RADEON_DOMAIN_VRAM,
+         RADEON_FLAG_NO_CPU_ACCESS | RADEON_FLAG_NO_INTERPROCESS_SHARING, RADV_BO_PRIORITY_SCRATCH,
+         0, true, &cmd->xclipse_bc7_copy_temp);
+      if (result != VK_SUCCESS) {
+         vk_command_buffer_set_error(&cmd->vk, result);
+         return true;
+      }
+   }
+   radv_cs_add_buffer(device->ws, cmd->cs->b, cmd->xclipse_bc7_copy_temp);
+   const uint64_t address = radv_buffer_get_va(cmd->xclipse_bc7_copy_temp);
+   const unsigned sbw = vk_format_get_blockwidth(src->vk.format), sbh = vk_format_get_blockheight(src->vk.format);
+   const unsigned dbw = vk_format_get_blockwidth(dst->vk.format), dbh = vk_format_get_blockheight(dst->vk.format);
+   const unsigned cols = DIV_ROUND_UP(region->extent.width, sbw);
+   const unsigned rows = DIV_ROUND_UP(region->extent.height, sbh);
+   /* Align stripes to the carrier footprints when capacity permits. */
+   unsigned stripe_rows = capacity / (cols * 16);
+   const unsigned src_rows = src->xclipse_bc7_astc_only ? vk_format_get_blockheight(src->planes[1].format) / 4 : 1;
+   const unsigned dst_rows = dst->xclipse_bc7_astc_only ? vk_format_get_blockheight(dst->planes[1].format) / 4 : 1;
+   const unsigned multiple = src_rows == dst_rows ? src_rows : src_rows * dst_rows;
+   if (stripe_rows >= multiple) stripe_rows -= stripe_rows % multiple;
+   if (!stripe_rows) {
+      vk_command_buffer_set_error(&cmd->vk, VK_ERROR_OUT_OF_DEVICE_MEMORY);
+      return true;
+   }
+   unsigned layers = src->vk.image_type == VK_IMAGE_TYPE_3D ? region->extent.depth :
+      vk_image_subresource_layer_count(&src->vk, &region->srcSubresource);
+   for (unsigned layer = 0; layer < layers; ++layer) {
+      for (unsigned row = 0; row < rows; row += stripe_rows) {
+         const unsigned n = MIN2(rows - row, stripe_rows);
+         VkDeviceMemoryImageCopyKHR a = {.sType = VK_STRUCTURE_TYPE_DEVICE_MEMORY_IMAGE_COPY_KHR,
+            .addressRange = {.address = address, .size = capacity}, .imageSubresource = region->srcSubresource,
+            .imageLayout = src_layout, .imageOffset = region->srcOffset,
+            .imageExtent = {region->extent.width, MIN2(n * sbh, region->extent.height - row * sbh), 1}};
+         a.imageSubresource.layerCount = 1;
+         if (src->vk.image_type == VK_IMAGE_TYPE_3D) a.imageOffset.z += layer;
+         else a.imageSubresource.baseArrayLayer += layer;
+         a.imageOffset.y += row * sbh;
+         cmd->state.flush_bits |= AC_BARRIER_SYNC_CS | AC_BARRIER_WB_L2 | AC_BARRIER_INV_L2 | AC_BARRIER_INV_VMEM;
+         compute_copy_image_to_memory(cmd, 0, src, &a);
+         cmd->state.flush_bits |= AC_BARRIER_SYNC_CS | AC_BARRIER_WB_L2 | AC_BARRIER_INV_L2 | AC_BARRIER_INV_VMEM;
+         VkDeviceMemoryImageCopyKHR b = a;
+         b.imageSubresource = region->dstSubresource;
+         b.imageSubresource.layerCount = 1;
+         b.imageLayout = dst_layout; b.imageOffset = region->dstOffset;
+         if (dst->vk.image_type == VK_IMAGE_TYPE_3D) b.imageOffset.z += layer;
+         else b.imageSubresource.baseArrayLayer += layer;
+         b.imageOffset.y += row * dbh;
+         b.imageExtent.width = cols * dbw;
+         b.imageExtent.height = n * dbh;
+         const VkExtent3D dst_level = vk_image_mip_level_extent(&dst->vk, region->dstSubresource.mipLevel);
+         b.imageExtent.width = MIN2(b.imageExtent.width, dst_level.width - b.imageOffset.x);
+         b.imageExtent.height = MIN2(b.imageExtent.height, dst_level.height - b.imageOffset.y);
+         if (!quasar_meta_upload_bc_region(cmd, dst, &b, 0, gfx_or_compute_copy_memory_to_image))
+            gfx_or_compute_copy_memory_to_image(cmd, 0, dst, &b, true);
+      }
+   }
+   return true;
+}
+
+static void
+radv_CmdCopyImage2_impl(VkCommandBuffer commandBuffer, const VkCopyImageInfo2 *pCopyImageInfo)
 {
    VK_FROM_HANDLE(radv_cmd_buffer, cmd_buffer, commandBuffer);
    VK_FROM_HANDLE(radv_image, src_image, pCopyImageInfo->srcImage);
@@ -1049,6 +1157,10 @@ radv_CmdCopyImage2(VkCommandBuffer commandBuffer, const VkCopyImageInfo2 *pCopyI
       radv_cs_add_buffer(device->ws, cs->b, src_image->bindings[src_bind_idx].bo);
       radv_cs_add_buffer(device->ws, cs->b, dst_image->bindings[dst_bind_idx].bo);
 
+      if (radv_copy_compact_bc7(cmd_buffer, src_image, pCopyImageInfo->srcImageLayout,
+                                dst_image, pCopyImageInfo->dstImageLayout, region))
+         continue;
+
       if (radv_copy_pvrtc1_image(cmd_buffer, src_image, pCopyImageInfo->srcImageLayout,
                                 dst_image, pCopyImageInfo->dstImageLayout, region))
          continue;
@@ -1069,7 +1181,8 @@ radv_CmdCopyImage2(VkCommandBuffer commandBuffer, const VkCopyImageInfo2 *pCopyI
       }
    }
 
-   if (radv_is_format_emulated(pdev, dst_image->vk.format) && cmd_buffer->qf != RADV_QUEUE_TRANSFER) {
+   if (!src_image->xclipse_bc7_astc_only && !dst_image->xclipse_bc7_astc_only &&
+       radv_is_format_emulated(pdev, dst_image->vk.format) && cmd_buffer->qf != RADV_QUEUE_TRANSFER) {
       cmd_buffer->state.flush_bits |= AC_BARRIER_SYNC_CS | AC_BARRIER_SYNC_PS |
                                       radv_src_access_flush(cmd_buffer, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
                                                             VK_ACCESS_2_TRANSFER_WRITE_BIT, 0, dst_image, NULL) |
@@ -1225,4 +1338,35 @@ radv_CmdCopyMemoryToImageIndirectKHR(VkCommandBuffer commandBuffer,
    radv_meta_end(cmd_buffer);
 
    radv_resume_conditional_rendering(cmd_buffer);
+}
+
+VKAPI_ATTR void VKAPI_CALL
+radv_CmdCopyBufferToImage2(VkCommandBuffer commandBuffer, const VkCopyBufferToImageInfo2 *pCopyBufferToImageInfo)
+{
+   radv_CmdCopyBufferToImage2_impl(commandBuffer, pCopyBufferToImageInfo);
+   if (radv_cmd_buffer_device(radv_cmd_buffer_from_handle(commandBuffer))->xclipse_wt) {
+      VK_FROM_HANDLE(radv_image, image, pCopyBufferToImageInfo->dstImage);
+      radv_xclipse_wt_record(radv_cmd_buffer_from_handle(commandBuffer), RADV_XCLIPSE_WT_COPY_TO_IMAGE, image->bindings[0].addr, image->bindings[0].addr >> 32, image->size);
+   }
+}
+
+VKAPI_ATTR void VKAPI_CALL
+radv_CmdCopyImageToBuffer2(VkCommandBuffer commandBuffer, const VkCopyImageToBufferInfo2 *pCopyImageToBufferInfo)
+{
+   radv_CmdCopyImageToBuffer2_impl(commandBuffer, pCopyImageToBufferInfo);
+   if (radv_cmd_buffer_device(radv_cmd_buffer_from_handle(commandBuffer))->xclipse_wt) {
+      VK_FROM_HANDLE(radv_buffer, buffer, pCopyImageToBufferInfo->dstBuffer);
+      const uint64_t va = vk_buffer_address(&buffer->vk, pCopyImageToBufferInfo->regionCount ? pCopyImageToBufferInfo->pRegions[0].bufferOffset : 0);
+      radv_xclipse_wt_record(radv_cmd_buffer_from_handle(commandBuffer), RADV_XCLIPSE_WT_COPY_TO_BUFFER, va, va >> 32, pCopyImageToBufferInfo->regionCount);
+   }
+}
+
+VKAPI_ATTR void VKAPI_CALL
+radv_CmdCopyImage2(VkCommandBuffer commandBuffer, const VkCopyImageInfo2 *pCopyImageInfo)
+{
+   radv_CmdCopyImage2_impl(commandBuffer, pCopyImageInfo);
+   if (radv_cmd_buffer_device(radv_cmd_buffer_from_handle(commandBuffer))->xclipse_wt) {
+      VK_FROM_HANDLE(radv_image, image, pCopyImageInfo->dstImage);
+      radv_xclipse_wt_record(radv_cmd_buffer_from_handle(commandBuffer), RADV_XCLIPSE_WT_COPY_IMAGE, image->bindings[0].addr, image->bindings[0].addr >> 32, image->size);
+   }
 }
