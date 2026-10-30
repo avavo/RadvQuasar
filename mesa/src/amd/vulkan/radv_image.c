@@ -1288,6 +1288,18 @@ radv_image_create_layout(struct radv_device *device, struct radv_image_create_in
 
    radv_image_reset_layout(pdev, image);
    image->xclipse_bc_alias = false;
+   /* Experimental lossy storage: keep the layout description for plane 0, but
+    * allocate only plane 1. Every raw copy must go through the BC7 transcoders.
+    * Host, external, sparse and 1D/3D images retain the existing two-plane path. */
+   image->xclipse_bc7_astc_only = pdev->xclipse_bc7_astc_only && pdev->emulate_bc &&
+      (image->vk.format == VK_FORMAT_BC7_UNORM_BLOCK || image->vk.format == VK_FORMAT_BC7_SRGB_BLOCK) &&
+      image->vk.image_type == VK_IMAGE_TYPE_2D && image->vk.tiling == VK_IMAGE_TILING_OPTIMAL &&
+      image->vk.samples == 1 && !image->vk.external_handle_types &&
+      !(image->vk.usage & (VK_IMAGE_USAGE_2_HOST_TRANSFER_BIT_KHR | VK_IMAGE_USAGE_2_STORAGE_BIT_KHR)) &&
+      !(image->vk.create_flags & (VK_IMAGE_CREATE_2_BLOCK_TEXEL_VIEW_COMPATIBLE_BIT_KHR |
+         VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR |
+         VK_IMAGE_CREATE_2_SPARSE_RESIDENCY_BIT_KHR | VK_IMAGE_CREATE_2_SPARSE_ALIASED_BIT_KHR)) &&
+      radv_image_get_plane_format(pdev, image, 1) == quasar_bc7_astc_format(image->vk.format, pdev->xclipse_bc7_astc_block);
 
    /*
     * Due to how the decoder works, the user can't supply an oversized image, because if it attempts
@@ -1410,7 +1422,8 @@ radv_image_create_layout(struct radv_device *device, struct radv_image_create_in
          }
       }
 
-      image->size = MAX2(image->size, offset + image->planes[plane].surface.total_size);
+      if (!(image->xclipse_bc7_astc_only && plane == 0))
+         image->size = MAX2(image->size, offset + image->planes[plane].surface.total_size);
       image->alignment = MAX2(image->alignment, 1 << image->planes[plane].surface.alignment_log2);
 
       image->planes[plane].format = radv_image_get_plane_format(pdev, image, plane);

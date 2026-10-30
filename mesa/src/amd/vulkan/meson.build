@@ -356,6 +356,34 @@ foreach dim : [2, 3]
   )
 endforeach
 
+foreach shader : ['image', 'buffer']
+  name = 'quasar_bc7_astc12_' + shader + '_spv.h'
+  libradv_files += custom_target(
+    name,
+    input : get_option('quasar-source-dir') / (shader == 'image' ? 'shaders/quasar_bc7_astc12.comp' : 'shaders/quasar_bc7_astc12_buffer.comp'),
+    output : name,
+    command : [prog_glslang, '-V', '-O', '-S', 'comp', '-x',
+               '-I' + get_option('quasar-source-dir') / 'include',
+               '-I' + meson.project_source_root() / 'src/compiler/glsl',
+               '-o', '@OUTPUT@', '@INPUT@', glslang_quiet, glslang_depfile],
+    depfile : name + '.d',
+  )
+endforeach
+
+foreach shader : ['buffer', 'readback']
+  name = 'quasar_bc7_astc8_' + shader + '_spv.h'
+  libradv_files += custom_target(
+    name,
+    input : get_option('quasar-source-dir') / ('shaders/quasar_bc7_astc8_' + shader + '.comp'),
+    output : name,
+    command : [prog_glslang, '-V', '-O', '-S', 'comp', '-x',
+               '-I' + get_option('quasar-source-dir') / 'include',
+               '-I' + meson.project_source_root() / 'src/compiler/glsl',
+               '-o', '@OUTPUT@', '@INPUT@', glslang_quiet, glslang_depfile],
+    depfile : name + '.d',
+  )
+endforeach
+
 libradv_files += custom_target(
   'pvrtc1_decoder_spv.h',
   input : files('meta/pvrtc1_decoder.comp'),

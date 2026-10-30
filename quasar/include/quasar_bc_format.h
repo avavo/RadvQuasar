@@ -93,6 +93,14 @@ quasar_bc7_astc8_format(VkFormat format, bool enabled)
 }
 
 static inline VkFormat
+quasar_bc7_astc_format(VkFormat format, unsigned block)
+{
+   if (block == 12 && format == VK_FORMAT_BC7_UNORM_BLOCK) return VK_FORMAT_ASTC_12x12_UNORM_BLOCK;
+   if (block == 12 && format == VK_FORMAT_BC7_SRGB_BLOCK) return VK_FORMAT_ASTC_12x12_SRGB_BLOCK;
+   return quasar_bc7_astc8_format(format, true);
+}
+
+static inline VkFormat
 quasar_bc7_view_format(VkFormat requested, VkFormat storage)
 {
    if (requested != VK_FORMAT_BC7_UNORM_BLOCK && requested != VK_FORMAT_BC7_SRGB_BLOCK) return storage;
@@ -101,6 +109,7 @@ quasar_bc7_view_format(VkFormat requested, VkFormat storage)
       {VK_FORMAT_BC3_UNORM_BLOCK, VK_FORMAT_BC3_SRGB_BLOCK},
       {VK_FORMAT_ASTC_4x4_UNORM_BLOCK, VK_FORMAT_ASTC_4x4_SRGB_BLOCK},
       {VK_FORMAT_ASTC_8x8_UNORM_BLOCK, VK_FORMAT_ASTC_8x8_SRGB_BLOCK},
+      {VK_FORMAT_ASTC_12x12_UNORM_BLOCK, VK_FORMAT_ASTC_12x12_SRGB_BLOCK},
    };
    for (unsigned i = 0; i < sizeof(pairs)/sizeof(pairs[0]); i++)
       if (storage == pairs[i].linear || storage == pairs[i].srgb)

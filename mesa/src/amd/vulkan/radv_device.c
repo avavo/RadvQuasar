@@ -1484,7 +1484,7 @@ radv_CreateDevice(VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *pCr
       return vk_error(instance, VK_ERROR_OUT_OF_HOST_MEMORY);
 
 #ifndef RADV_XCLIPSE_MEM_LOG_DEFAULT
-#define RADV_XCLIPSE_MEM_LOG_DEFAULT 0
+#define RADV_XCLIPSE_MEM_LOG_DEFAULT 1
 #endif
    device->xclipse_mem_log = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
                              debug_get_num_option("RADV_XCLIPSE_MEM_LOG", RADV_XCLIPSE_MEM_LOG_DEFAULT) != 0;

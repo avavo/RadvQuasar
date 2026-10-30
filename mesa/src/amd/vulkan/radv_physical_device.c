@@ -34,6 +34,7 @@
 #if DETECT_OS_ANDROID
 #include "vk_android.h"
 #endif
+#include "vk_common_entrypoints.h"
 #include "vk_log.h"
 #include "vk_shader_module.h"
 
@@ -66,6 +67,12 @@ typedef void *drmDevicePtr;
 #endif
 
 /* Build-time defaults for BCn emulation storage (env/properties still override). */
+#ifndef QUASAR_BC7_ASTC_ONLY_DEFAULT
+#define QUASAR_BC7_ASTC_ONLY_DEFAULT 0
+#endif
+#ifndef QUASAR_BC7_ASTC_BLOCK_DEFAULT
+#define QUASAR_BC7_ASTC_BLOCK_DEFAULT 8
+#endif
 #ifndef QUASAR_BCN_COMPRESSED_DEFAULT
 #define QUASAR_BCN_COMPRESSED_DEFAULT 1
 #endif
@@ -459,7 +466,11 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
    if (!quasar_cache_platform_fingerprint(pdev->info.pci_id == 0x73a0, quasar_uuid_options, &ctx))
       return -1;
 
-   static const char format_abi[] = "quasar-v0.4.5-abi-v15";
+   static const char format_abi[] = "quasar-re9-bc7-astc-only-v2-footprint";
+   const uint32_t astc_only = quasar_cached_integer("QUASAR_BC7_ASTC_ONLY", "debug.quasar_bc7_astc_only", 10, QUASAR_BC7_ASTC_ONLY_DEFAULT) != 0;
+   _mesa_blake3_update(&ctx, &astc_only, sizeof(astc_only));
+   const uint32_t astc_block = pdev->xclipse_bc7_astc_block;
+   _mesa_blake3_update(&ctx, &astc_block, sizeof(astc_block));
    _mesa_blake3_update(&ctx, format_abi, sizeof(format_abi));
    const uint32_t partial_unroll = pdev->info.xclipse_model == AC_XCLIPSE_940
       ? quasar_cached_u32("QUASAR_PARTIAL_UNROLL", 10, 8) : 0;
@@ -3240,7 +3251,10 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
       const unsigned native = quasar_cached_integer("RADV_XCLIPSE_NATIVE_ASTC", "debug.radv_xclipse_native_astc", 10, 1);
       pdev->xclipse_bc_astc = quasar_cached_integer("QUASAR_BC5_ASTC", "debug.quasar_bc5_astc", 10, 1) != 0;
       pdev->xclipse_bc7_astc = false;
-      pdev->xclipse_bc7_astc8 =
+      pdev->xclipse_bc7_astc_only = quasar_cached_integer("QUASAR_BC7_ASTC_ONLY", "debug.quasar_bc7_astc_only", 10, QUASAR_BC7_ASTC_ONLY_DEFAULT) != 0;
+      const unsigned astc_block = quasar_cached_integer("QUASAR_BC7_ASTC_BLOCK", "debug.quasar_bc7_astc_block", 10, QUASAR_BC7_ASTC_BLOCK_DEFAULT);
+      pdev->xclipse_bc7_astc_block = astc_block == 12 ? 12 : 8;
+      pdev->xclipse_bc7_astc8 = pdev->xclipse_bc7_astc_only ||
          quasar_cached_integer("QUASAR_BC7_ASTC_8X8", "debug.quasar_bc7_astc_8x8", 10, 0) != 0;
       /* BC5 volumes use the same ASTC carrier; the volume probe matched the 2D array error profile. */
       pdev->xclipse_bc5_astc_3d = pdev->xclipse_bc_astc &&
@@ -4399,5 +4413,57 @@ radv_GetPhysicalDeviceDescriptorSizeEXT(VkPhysicalDevice physicalDevice, VkDescr
       return pdev->vk.properties.bufferDescriptorSize;
    default:
       return 0;
+   }
+}
+
+/* Under the Wrapper the Xclipse 940 reports VK_DRIVER_ID_SAMSUNG_PROPRIETARY (see
+ * radv_xclipse_driver_id()), and vkd3d-proton treats that ID as a tiler: it adds a full
+ * attachment barrier after every render pass and records render-pass suspend/resume fixups,
+ * which cost an immediate-mode GPU, and it skips its RADV workarounds. vkd3d-proton takes the
+ * driver ID of a layered implementation's underlying Vulkan driver from VK_KHR_maintenance7's
+ * layered API list, so describe this driver as layered over RADV there. The top-level ID, which
+ * the Wrapper reads, is unchanged. RADV_XCLIPSE_LAYERED_RADV=0 disables the entry. */
+VKAPI_ATTR void VKAPI_CALL
+radv_GetPhysicalDeviceProperties2(VkPhysicalDevice physicalDevice, VkPhysicalDeviceProperties2 *pProperties)
+{
+   VK_FROM_HANDLE(radv_physical_device, pdev, physicalDevice);
+
+   VkPhysicalDeviceLayeredApiPropertiesListKHR *list =
+      vk_find_struct(pProperties->pNext, PHYSICAL_DEVICE_LAYERED_API_PROPERTIES_LIST_KHR);
+   /* The common code overwrites the count with RADV's empty list. */
+   const uint32_t capacity = list ? list->layeredApiCount : 0;
+
+   vk_common_GetPhysicalDeviceProperties2(physicalDevice, pProperties);
+
+   if (!list || pdev->vk.properties.driverID != VK_DRIVER_ID_SAMSUNG_PROPRIETARY ||
+       !debug_get_bool_option("RADV_XCLIPSE_LAYERED_RADV", true))
+      return;
+
+   if (!list->pLayeredApis) {
+      list->layeredApiCount = 1;
+      return;
+   }
+   if (!capacity)
+      return;
+   list->layeredApiCount = 1;
+
+   VkPhysicalDeviceLayeredApiPropertiesKHR *api = &list->pLayeredApis[0];
+   api->vendorID = pdev->vk.properties.vendorID;
+   api->deviceID = pdev->vk.properties.deviceID;
+   api->layeredAPI = VK_PHYSICAL_DEVICE_LAYERED_API_VULKAN_KHR;
+   snprintf(api->deviceName, sizeof(api->deviceName), "%s", pdev->vk.properties.deviceName);
+
+   VkPhysicalDeviceLayeredApiVulkanPropertiesKHR *layered =
+      vk_find_struct(api->pNext, PHYSICAL_DEVICE_LAYERED_API_VULKAN_PROPERTIES_KHR);
+   if (!layered)
+      return;
+
+   /* Only VkPhysicalDeviceDriverProperties and VkPhysicalDeviceIDProperties may be chained here. */
+   vk_common_GetPhysicalDeviceProperties2(physicalDevice, &layered->properties);
+   VkPhysicalDeviceDriverProperties *driver =
+      vk_find_struct(layered->properties.pNext, PHYSICAL_DEVICE_DRIVER_PROPERTIES);
+   if (driver) {
+      driver->driverID = VK_DRIVER_ID_MESA_RADV;
+      snprintf(driver->driverName, VK_MAX_DRIVER_NAME_SIZE, "radv");
    }
 }

@@ -115,6 +115,20 @@ static const uint32_t code_astc8_3d[] = {
 #include "quasar_bc7_astc8_3d_spv.h"
 };
 
+static const uint32_t code_astc8_buffer[] = {
+#include "quasar_bc7_astc8_buffer_spv.h"
+};
+static const uint32_t code_astc12_image[] = {
+#include "quasar_bc7_astc12_image_spv.h"
+};
+static const uint32_t code_astc12_buffer[] = {
+#include "quasar_bc7_astc12_buffer_spv.h"
+};
+
+static const uint32_t code_astc8_readback[] = {
+#include "quasar_bc7_astc8_readback_spv.h"
+};
+
 struct quasar_bc_program { VkFormat target; bool volume; const uint32_t *code; size_t bytes; bool buffer; bool bc4; };
 static const struct quasar_bc_program programs[] = {
    {VK_FORMAT_R8_UNORM, false, code_r8_2d, sizeof(code_r8_2d)},
@@ -153,6 +167,10 @@ static const struct quasar_bc_program programs[] = {
    {VK_FORMAT_ASTC_4x4_UNORM_BLOCK, true, code_astc5_buf_3d, sizeof(code_astc5_buf_3d), true},
    {VK_FORMAT_ASTC_8x8_UNORM_BLOCK, false, code_astc8_2d, sizeof(code_astc8_2d)},
    {VK_FORMAT_ASTC_8x8_UNORM_BLOCK, true, code_astc8_3d, sizeof(code_astc8_3d)},
+   {VK_FORMAT_ASTC_8x8_UNORM_BLOCK, false, code_astc8_buffer, sizeof(code_astc8_buffer), true},
+   {VK_FORMAT_ASTC_12x12_UNORM_BLOCK, false, code_astc12_image, sizeof(code_astc12_image)},
+   {VK_FORMAT_ASTC_12x12_UNORM_BLOCK, false, code_astc12_buffer, sizeof(code_astc12_buffer), true},
+   {VK_FORMAT_BC7_UNORM_BLOCK, false, code_astc8_readback, sizeof(code_astc8_readback), true},
 };
 
 static VkResult
@@ -172,7 +190,7 @@ quasar_bc_pipeline(struct radv_device *device, unsigned program, unsigned codec,
       .flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT,
       .bindingCount = 2, .pBindings = bindings,
    };
-   VkPushConstantRange range = {VK_SHADER_STAGE_COMPUTE_BIT, 0, 48};
+   VkPushConstantRange range = {VK_SHADER_STAGE_COMPUTE_BIT, 0, 64};
    VkResult result = vk_meta_get_pipeline_layout(&device->vk, &device->meta_state.device,
       &descriptors, &range, &key, sizeof(key), layout);
    if (result != VK_SUCCESS)
@@ -268,12 +286,16 @@ quasar_bc_record(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
    }
    offset = vk_image_sanitize_offset(&image->vk, offset);
    extent = vk_image_sanitize_extent(&image->vk, extent);
-   const bool astc8 = target == VK_FORMAT_ASTC_8x8_UNORM_BLOCK;
+   const bool astc8 = target == VK_FORMAT_ASTC_8x8_UNORM_BLOCK || target == VK_FORMAT_ASTC_12x12_UNORM_BLOCK;
+   const unsigned astc_block = vk_format_get_blockwidth(carrier);
    const VkExtent3D level_extent = vk_image_mip_level_extent(&image->vk, subresource->mipLevel);
+   const VkOffset3D upload_offset = offset;
+   const VkExtent3D upload_extent = extent;
    if (astc8) {
-      const uint32_t end_x = MIN2((offset.x + extent.width + 7u) & ~7u, level_extent.width);
-      const uint32_t end_y = MIN2((offset.y + extent.height + 7u) & ~7u, level_extent.height);
-      offset.x &= ~7; offset.y &= ~7;
+      const uint32_t end_x = MIN2(DIV_ROUND_UP(offset.x + extent.width, astc_block) * astc_block, level_extent.width);
+      const uint32_t end_y = MIN2(DIV_ROUND_UP(offset.y + extent.height, astc_block) * astc_block, level_extent.height);
+      offset.x = offset.x / astc_block * astc_block;
+      offset.y = offset.y / astc_block * astc_block;
       extent.width = end_x - offset.x; extent.height = end_y - offset.y;
    }
    unsigned layers = volume ? extent.depth : vk_image_subresource_layer_count(&image->vk, subresource);
@@ -282,12 +304,15 @@ quasar_bc_record(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
    VkFormat write_format = compressed ? (vk_format_get_blocksize(carrier) == 8 ?
       VK_FORMAT_R32G32_UINT : VK_FORMAT_R32G32B32A32_UINT) :
       target == VK_FORMAT_E5B9G9R9_UFLOAT_PACK32 ? VK_FORMAT_R32_UINT : target;
-   if (!address) quasar_bc_view(&views[0], device, image, subresource, block_format, false);
+   if (address && astc8)
+      quasar_bc_view(&views[0], device, image, subresource, target, true);
+   else if (!address)
+      quasar_bc_view(&views[0], device, image, subresource, block_format, false);
    quasar_bc_view(&views[1], device, image, subresource, write_format, true);
    VkDescriptorImageInfo images[2] = {0};
    VkDescriptorGetInfoEXT descriptors[2] = {0};
    for (unsigned i = 0; i < 2; ++i) {
-      images[i].imageView = (i || !address) ? radv_image_view_to_handle(&views[i]) : VK_NULL_HANDLE;
+      images[i].imageView = (i || !address || astc8) ? radv_image_view_to_handle(&views[i]) : VK_NULL_HANDLE;
       images[i].imageLayout = VK_IMAGE_LAYOUT_GENERAL;
       descriptors[i].sType = VK_STRUCTURE_TYPE_DESCRIPTOR_GET_INFO_EXT;
       descriptors[i].type = i ? VK_DESCRIPTOR_TYPE_STORAGE_IMAGE : VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
@@ -296,20 +321,32 @@ quasar_bc_record(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
    }
    radv_meta_bind_descriptors(cmd_buffer, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline_layout, 2, descriptors);
    radv_meta_bind_compute_pipeline(cmd_buffer, pipeline);
-   const uint32_t arguments[12] = {offset.x, offset.y, volume ? (uint32_t)offset.z : subresource->baseArrayLayer,
+   uint32_t arguments[16] = {offset.x, offset.y, volume ? (uint32_t)offset.z : subresource->baseArrayLayer,
       codec, image->vk.image_type, extent.width, extent.height, astc8 ? level_extent.width : 0,
       astc8 ? level_extent.height : address, address >> 32, row_blocks, slice_blocks};
+   if (astc8 && address) {
+      arguments[5] = upload_extent.width;
+      arguments[6] = upload_extent.height;
+      arguments[7] = level_extent.width;
+      arguments[8] = level_extent.height;
+      arguments[9] = address;
+      arguments[10] = address >> 32;
+      arguments[11] = row_blocks;
+      arguments[12] = slice_blocks;
+      arguments[13] = upload_offset.x;
+      arguments[14] = upload_offset.y;
+   }
    radv_meta_push_constants(cmd_buffer, pipeline_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(arguments), arguments);
-   const unsigned tile = astc8 ? 8 : !compressed && codec < 4 ? 16 : 32;
+   const unsigned tile = astc8 ? astc_block : !compressed && codec < 4 ? 16 : 32;
    const struct radv_dispatch_info dispatch = {.blocks = {DIV_ROUND_UP(extent.width, tile), DIV_ROUND_UP(extent.height, tile), layers}};
    if (astc8)
-      cmd_buffer->state.flush_bits |= AC_BARRIER_SYNC_CS |
+      cmd_buffer->state.flush_bits |= AC_BARRIER_SYNC_CS | AC_BARRIER_INV_VMEM | AC_BARRIER_INV_L2 |
          radv_src_access_flush(cmd_buffer, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
                                VK_ACCESS_2_SHADER_WRITE_BIT, 0, image, NULL);
    ++cmd_buffer->state.bc_decode_active;
    radv_compute_dispatch(cmd_buffer, &dispatch);
    --cmd_buffer->state.bc_decode_active;
-   if (!address) radv_image_view_finish(&views[0]);
+   if (!address || astc8) radv_image_view_finish(&views[0]);
    radv_image_view_finish(&views[1]);
    QUASAR_CPU_END(QUASAR_CPU_DECODE);
 }
@@ -353,7 +390,7 @@ quasar_meta_upload_bc_region(struct radv_cmd_buffer *cmd_buffer, struct radv_ima
    if (cmd_buffer->state.bc_decode_pending)
       cmd_buffer->state.flush_bits |= AC_BARRIER_SYNC_CS;
    ++cmd_buffer->state.bc_decode_active;
-   if (image->xclipse_bc_alias) {
+   if (image->xclipse_bc_alias || image->xclipse_bc7_astc_only) {
       const VkExtent3D extent = vk_image_sanitize_extent(&image->vk, region->imageExtent);
       quasar_meta_decode_bc_buffer(cmd_buffer, image, region->imageLayout, &region->imageSubresource,
          region->imageOffset, extent, region->addressRange.address,
@@ -383,4 +420,42 @@ quasar_meta_resolve_bc_upload(struct radv_cmd_buffer *cmd_buffer)
       cmd_buffer->state.flush_bits |= visibility | AC_BARRIER_SYNC_CS;
       cmd_buffer->state.bc_decode_pending = false;
    }
+}
+
+/* A lossy BC7 mode-6 readback is necessary once the original blocks are gone.
+ * Copying complete ASTC tiles between two compact images bypasses this path. */
+void
+quasar_meta_readback_bc7(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
+                       const VkDeviceMemoryImageCopyKHR *region)
+{
+   struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
+   VkPipelineLayout layout; VkPipeline pipeline;
+   VkResult result = quasar_bc_pipeline(device, ARRAY_SIZE(programs) - 1, 6, &layout, &pipeline);
+   if (result != VK_SUCCESS) {
+      vk_command_buffer_set_error(&cmd_buffer->vk, result);
+      return;
+   }
+   struct radv_image_view view;
+   quasar_bc_view(&view, device, image, &region->imageSubresource, vk_format_srgb_to_linear(image->planes[1].format), true);
+   VkDescriptorImageInfo info = {.imageView = radv_image_view_to_handle(&view), .imageLayout = VK_IMAGE_LAYOUT_GENERAL};
+   VkDescriptorGetInfoEXT descriptor = {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_GET_INFO_EXT,
+      .type = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, .data.pSampledImage = &info};
+   radv_meta_bind_descriptors(cmd_buffer, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 1, &descriptor);
+   radv_meta_bind_compute_pipeline(cmd_buffer, pipeline);
+   const VkExtent3D extent = vk_image_sanitize_extent(&image->vk, region->imageExtent);
+   const VkExtent3D level = vk_image_mip_level_extent(&image->vk, region->imageSubresource.mipLevel);
+   const uint32_t row = DIV_ROUND_UP(region->addressRowLength ? region->addressRowLength : extent.width, 4);
+   const uint32_t height = DIV_ROUND_UP(region->addressImageHeight ? region->addressImageHeight : extent.height, 4);
+   const uint32_t args[16] = {region->imageOffset.x, region->imageOffset.y, region->imageSubresource.baseArrayLayer,
+      6, image->vk.image_type, extent.width, extent.height, level.width, level.height,
+      region->addressRange.address, region->addressRange.address >> 32, row, row * height};
+   cmd_buffer->state.flush_bits |= AC_BARRIER_SYNC_CS | AC_BARRIER_WB_L2 | AC_BARRIER_INV_L2 | AC_BARRIER_INV_VMEM;
+   radv_meta_push_constants(cmd_buffer, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(args), args);
+   const struct radv_dispatch_info dispatch = {.blocks = {DIV_ROUND_UP(extent.width, 32), DIV_ROUND_UP(extent.height, 32),
+      vk_image_subresource_layer_count(&image->vk, &region->imageSubresource)}};
+   ++cmd_buffer->state.bc_decode_active;
+   radv_compute_dispatch(cmd_buffer, &dispatch);
+   --cmd_buffer->state.bc_decode_active;
+   cmd_buffer->state.flush_bits |= AC_BARRIER_SYNC_CS | AC_BARRIER_WB_L2 | AC_BARRIER_INV_L2 | AC_BARRIER_INV_VMEM;
+   radv_image_view_finish(&view);
 }

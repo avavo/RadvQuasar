@@ -585,6 +585,7 @@ struct radv_cmd_buffer {
       struct radeon_winsys_bo *copy_temp;
    } transfer;
 
+   struct radeon_winsys_bo *xclipse_bc7_copy_temp;
    uint32_t sqtt_cb_id;
 
    struct set *accel_struct_buffers;

@@ -334,8 +334,13 @@ radv_bc_target_format(const struct radv_physical_device *pdev, VkFormat format, 
    const VkFormat storage = radv_bc_emulation_format(format);
    const VkFormat astc8 = quasar_bc7_astc8_format(format,
       pdev->xclipse_bc7_astc8 && type != VK_IMAGE_TYPE_1D);
-   if (astc8 != VK_FORMAT_UNDEFINED && radv_xclipse_is_native_astc(pdev, astc8))
+   if (astc8 != VK_FORMAT_UNDEFINED && radv_xclipse_is_native_astc(pdev, astc8)) {
+      if (pdev->xclipse_bc7_astc_only && type == VK_IMAGE_TYPE_2D) {
+         const VkFormat compact = quasar_bc7_astc_format(format, pdev->xclipse_bc7_astc_block);
+         if (radv_xclipse_is_native_astc(pdev, compact)) return compact;
+      }
       return astc8;
+   }
    /* BC5 keeps the ASTC carrier in every BCn mode; EAC RG11 (mode 2) is used only with QUASAR_BC5_ASTC=0. */
    if (pdev->xclipse_bc_astc && format == VK_FORMAT_BC5_UNORM_BLOCK &&
        (storage == VK_FORMAT_R8G8_UNORM || storage == VK_FORMAT_EAC_R11G11_UNORM_BLOCK) &&
@@ -351,6 +356,10 @@ radv_bc_target_format(const struct radv_physical_device *pdev, VkFormat format, 
 bool
 radv_xclipse_is_native_astc(const struct radv_physical_device *pdev, VkFormat format)
 {
+   const bool compact12 = pdev->xclipse_native_astc && pdev->xclipse_bc7_astc_only &&
+      pdev->xclipse_bc7_astc_block == 12 &&
+      (format == VK_FORMAT_ASTC_12x12_UNORM_BLOCK || format == VK_FORMAT_ASTC_12x12_SRGB_BLOCK);
+   if (compact12) return true;
    return quasar_texture_native(format, pdev->info.xclipse_astc_ldr ? 2 : pdev->xclipse_native_astc, false);
 }
 

@@ -42,6 +42,7 @@ struct radv_image_binding {
 struct radv_image {
    struct vk_image vk;
    bool xclipse_bc_alias;
+   bool xclipse_bc7_astc_only;
 
    VkDeviceSize size;
    uint32_t alignment;

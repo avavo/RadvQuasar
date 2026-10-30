@@ -1395,6 +1395,8 @@ radv_destroy_cmd_buffer(struct vk_command_buffer *vk_cmd_buffer)
       if (cmd_buffer->gang.cs)
          radv_destroy_cmd_stream(device, cmd_buffer->gang.cs);
 
+      if (cmd_buffer->xclipse_bc7_copy_temp)
+         radv_bo_destroy(device, &cmd_buffer->vk.base, cmd_buffer->xclipse_bc7_copy_temp);
       if (cmd_buffer->transfer.copy_temp)
          radv_bo_destroy(device, &cmd_buffer->vk.base, cmd_buffer->transfer.copy_temp);
 
