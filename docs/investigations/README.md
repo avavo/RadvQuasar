@@ -1,5 +1,7 @@
 # Investigations
 
+- [Mesa 27 source refresh and RE9 variants, 30 October](mesa-refresh-20261030.md).
+
 Latest memory candidate: [BC7 option conflict](bc7-memory-preference-20261020.md).
 Seventeen paired image comparisons and bounded uploads pass. Game exits
 remain unresolved. [Extension review](extension-contract-review-20261020.md)

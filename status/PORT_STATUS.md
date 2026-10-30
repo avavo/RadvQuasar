@@ -5,6 +5,7 @@ This timeline records milestones rather than cumulative support guarantees.
 
 | Date | Milestone and scope |
 | --- | --- |
+| 2026-10-30 | [Mesa 27 refresh](../docs/investigations/mesa-refresh-20261030.md), RE9 Debug/Perf build variants and removal of an unused overlapping ASTC helper. Native correctness controls pass; game/FPS validation remains open. |
 | 2026-10-19 | v0.4.6 MM Memory r2: BC storage alias activation, BC5 ASTC 3D and focused carrier round trip. [Review](../docs/investigations/mm-memory-r2-review-20261019.md) records partial-copy/evaluator limits and no game validation on this exact binary; [configuration](../docs/bcn-configuration.md) lists defaults and dependencies. |
 | 2026-10-17–18 | v0.4.5/R4: completed BC4–BC7 rounds, VM/frontface work and RE4 automatic configuration; [checkpoint](../docs/investigations/quasar-045-re4-checkpoint-20261018.md) preserves package-specific evidence and open game issues. |
 | 2026-10-16 | v0.4.4 delivered: physical-memory policy, command-buffer upload release and BC4/BC5 parallelism; cache ABI v12. Expanded BC1 comparisons pass, including real ATOS assets and same-command-buffer streaming. RE2 on 8 GB and game material defects remain open. |

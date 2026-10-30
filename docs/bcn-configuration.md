@@ -1,9 +1,57 @@
-# Configuração BC4–BC7 — candidato de 20/10/2026
+# Configuração BC4–BC7 — fonte de 30/10/2026
 
-O [candidato atual](investigations/bc7-default-20261020.md) muda BC7 para BC3
-por padrão. O ZIP 0.4.6 MM Memory r2 mantém seus
-[padrões históricos](history/bcn-configuration-r2-20261019.md).
-Os valores desta página correspondem ao fonte e ao novo ZIP, não aos antigos.
+A base atual é Mesa 27.0.0-devel. Os padrões dependem da variante de build.
+Os ZIPs RE9 anteriores continuam na base Mesa 26.3 e mantêm seus hashes;
+veja o [registro](../packages/quasar940-adrenotools/re9-debug-perf-20261030/README.md).
+
+## Variantes RE9 Debug e Perf
+
+Ambas compilam estes padrões, dispensando repeti-los no container:
+
+```ini
+QUASAR_BC7_ASTC_ONLY=1
+QUASAR_BC7_ASTC_BLOCK=12
+QUASAR_BCN_COMPRESSED=2
+QUASAR_BC6H_RGB9E5=1
+RADV_XCLIPSE_BC5_ALIAS=1
+RADV_XCLIPSE_HEAP_MB=2048
+RADV_XCLIPSE_DRIVER_ID=radv
+```
+
+BC7 2D elegível guarda só ASTC 12×12, sem o original. Imagens externas, sparse,
+host-transfer, storage, com vistas de bloco e imagens 1D/3D usam os respectivos
+fallbacks; não se deve prometer a mesma economia para todas. BC4 usa EAC no modo
+2; BC5 UNORM mantém ASTC 4×4, agora elegível para compartilhar os blocos quando
+todos os layouts coincidem. RGB9E5 reduz precisão em BC6H unsigned; BC6H signed
+continua RGBA16F. A conversão é com perdas e a leitura dos blocos crus pode não
+reproduzir o original. O heap de 2048 MiB é um tamanho informado ao aplicativo,
+não um limite físico de RAM nem proteção contra o lmkd.
+
+Debug liga `RADV_XCLIPSE_MEM_LOG=1` por padrão e usa O2; Perf deixa esse log
+desligado e usa O3. Overrides continuam válidos. Para desativar o caminho
+ASTC-only numa variante RE9, defina `QUASAR_BC7_ASTC_ONLY=0`; apenas apagar
+`QUASAR_BC7_ASTC_8X8` não desliga o padrão compilado.
+
+Estas opções continuam fora do driver, no container RE9:
+
+```ini
+WRAPPER_EMULATE_BCN=0
+DISABLE_BCN_COMPUTE=1
+VKD3D_SHADER_CACHE_PATH=/storage/emulated/0/Games/vkd3d-re9
+```
+
+O ID RADV evita o tratamento específico de Samsung do vkd3d nesse perfil com
+emulação BCn do Wrapper desligada. Outros aplicativos podem precisar de
+`RADV_XCLIPSE_DRIVER_ID=auto` ou `samsung`. O cache Mesa já escolhe uma pasta
+gravável do aplicativo; o caminho Windows do vkd3d permanece visível no container.
+FEX, Wine e vkd3d não recebem seus padrões por macros do driver Android.
+
+## Variante geral `default`
+
+Mantém BC7→BC3, RGB9E5 desligado, ASTC-only desligado e ID automático conforme o
+Wrapper. A tabela abaixo documenta esse perfil geral, sem overrides herdados.
+Os [padrões históricos do MM Memory r2](history/bcn-configuration-r2-20261019.md)
+pertencem ao ZIP e à revisão originais.
 
 Configure as variáveis no atalho/container e encerre/reabra o jogo ao mudar.
 Uma variável removida do atalho pode continuar herdada do container.
@@ -59,13 +107,14 @@ ASTC8 conserva o original separado e tem perdas de qualidade.
 | `QUASAR_BC6H_RGB9E5=1` | BC6H unsigned→RGB9E5, com perda de precisão; signed permanece RGBA16F |
 | `RADV_XCLIPSE_BCSNORM_EXACT=1` | No modo 2, BC4/BC5 SNORM voltam para R8/RG8 SNORM |
 | `RADV_XCLIPSE_BC7SRGB_RGBA8=1` | No modo 2 e sem ASTC8, BC7 sRGB usa RGBA8 sRGB |
-| `RADV_XCLIPSE_BC5_ALIAS=1` | Compartilha os carriers EAC quando formato/layout permitem; não compartilha ASTC |
+| `RADV_XCLIPSE_BC5_ALIAS=1` | Compartilha EAC e BC5 UNORM→ASTC 4×4 quando todos os layouts permitem |
 
 Para BC7 expandido, use modo 0 e ASTC8 desligado. Para desativar todos os
 carriers BC4–BC7, incluindo BC5 ASTC e RGB9E5:
 
 ```ini
 QUASAR_BCN_COMPRESSED=0
+QUASAR_BC7_ASTC_ONLY=0
 QUASAR_BC7_ASTC_8X8=0
 QUASAR_BC5_ASTC=0
 QUASAR_BC6H_RGB9E5=0
@@ -105,4 +154,4 @@ Fonte: [seleção](../quasar/include/quasar_bc_format.h),
 [prioridades](../mesa/src/amd/vulkan/radv_formats.c),
 [padrões](../mesa/src/amd/vulkan/radv_physical_device.c),
 [alias/layout](../quasar/include/quasar_bc_layout.h) e
-[evidência atual](../reports/bc7-default-20261020/README.md).
+[evidência histórica do perfil BC3](../reports/bc7-default-20261020/README.md).

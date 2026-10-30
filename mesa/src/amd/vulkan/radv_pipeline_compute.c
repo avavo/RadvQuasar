@@ -43,6 +43,19 @@ radv_quasar_option(const char *name, bool is_internal)
    return !is_internal && debug_get_bool_option(name, false);
 }
 
+static uint32_t *
+radv_quasar_copy_code(struct radv_device *device, const struct radv_shader *shader)
+{
+   if (!shader || shader->code_size < 2 * sizeof(uint32_t))
+      return NULL;
+   uint32_t *code = malloc(shader->code_size);
+   if (code && !radv_shader_get_code(device, shader, code)) {
+      free(code);
+      return NULL;
+   }
+   return code;
+}
+
 struct radv_quasar_result {
    uint32_t *program;
    struct sgpu_shader_usage usage;
@@ -433,9 +446,10 @@ radv_compute_pipeline_compile(const VkComputePipelineCreateInfo *pCreateInfo, st
       if (found_in_application_cache)
          pipeline_feedback.flags |= VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT;
 #ifdef RADV_QUASAR_SHADOW
-      {
+      if (radv_quasar_option("RADV_QUASAR_DUMP_ACO", pipeline->base.is_internal) ||
+          radv_quasar_option("RADV_QUASAR_INSTALL", pipeline->base.is_internal)) {
          const struct radv_shader *hit = pipeline->base.shaders[MESA_SHADER_COMPUTE];
-         const uint32_t *code = hit ? (const uint32_t *)hit->code : NULL;
+         uint32_t *code = radv_quasar_copy_code(device, hit);
          fprintf(stderr,
                  "radv_quasar_cache hit=1 install_requested=%d app_cache=%d exec_size=%u"
                  " code_size=%u first_words=%08x,%08x rsrc1=0x%08x rsrc2=0x%08x"
@@ -446,6 +460,7 @@ radv_compute_pipeline_compile(const VkComputePipelineCreateInfo *pCreateInfo, st
                  hit ? hit->config.rsrc1 : 0, hit ? hit->config.rsrc2 : 0,
                  hit ? hit->config.rsrc3 : 0,
                  code && code[0] == 0xb080400au ? "quasar" : "aco");
+         free(code);
       }
 #endif
       result = VK_SUCCESS;
@@ -482,7 +497,7 @@ radv_compute_pipeline_compile(const VkComputePipelineCreateInfo *pCreateInfo, st
 #ifdef RADV_QUASAR_SHADOW
    if (radv_quasar_option("RADV_QUASAR_DUMP_ACO", pipeline->base.is_internal)) {
       const struct radv_shader *shader = pipeline->base.shaders[MESA_SHADER_COMPUTE];
-      const uint32_t *code = (const uint32_t *)shader->code;
+      uint32_t *code = radv_quasar_copy_code(device, shader);
       fprintf(stderr, "radv_quasar_aco_words exec_size=%u code_size=%u vgprs=%u sgprs=%u"
               " rsrc1=%08x rsrc2=%08x rsrc3=%08x", shader->exec_size, shader->code_size,
               shader->config.num_vgprs, shader->config.num_sgprs, shader->config.rsrc1,
@@ -490,11 +505,12 @@ radv_compute_pipeline_compile(const VkComputePipelineCreateInfo *pCreateInfo, st
       for (unsigned i = 0; code && i < shader->exec_size / 4u; i++)
          fprintf(stderr, " %08x", code[i]);
       fprintf(stderr, "\n");
+      free(code);
    }
 
    if (radv_quasar_option("RADV_QUASAR_INSTALL", pipeline->base.is_internal)) {
       const struct radv_shader *shader = pipeline->base.shaders[MESA_SHADER_COMPUTE];
-      const uint32_t *uploaded = (const uint32_t *)shader->code;
+      uint32_t *uploaded = radv_quasar_copy_code(device, shader);
       fprintf(stderr,
               "radv_quasar_install rc=0 program_installed=1 aco_compiled=0"
               " compiler=quasar shader_va=0x%llx code_size=%u exec_size=%u"
@@ -502,12 +518,13 @@ radv_compute_pipeline_compile(const VkComputePipelineCreateInfo *pCreateInfo, st
               " config=derived num_vgprs=%u num_sgprs=%u user_sgprs=%u"
               " block=%ux%ux%u wave=%u abi=%u codegen=%u cached=%d\n",
               (unsigned long long)radv_shader_get_va(shader), shader->code_size,
-              shader->exec_size, uploaded[0], uploaded[1], shader->config.rsrc1,
+              shader->exec_size, uploaded ? uploaded[0] : 0, uploaded ? uploaded[1] : 0, shader->config.rsrc1,
               shader->config.rsrc2, shader->config.rsrc3, shader->config.num_vgprs,
               shader->config.num_sgprs, cs_stage.args.num_user_sgprs,
               shader->info.cs.block_size[0], shader->info.cs.block_size[1],
               shader->info.cs.block_size[2], shader->info.wave_size,
               SGPU_ABI_VERSION, SGPU_CODEGEN_VERSION, !skip_shaders_cache);
+      free(uploaded);
    }
 #endif
 

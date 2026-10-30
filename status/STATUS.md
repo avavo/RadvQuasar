@@ -1,5 +1,22 @@
 # Current status
 
+Updated 2026-10-30. The source now imports Mesa **27.0.0-devel** at
+`1c3e49ad4118ad03836b2c8e5c1b6ac949b08dc2`. The current build helper and verifier
+select the [new manifest](../quasar/radv-integration/vendored-mesa-refresh-20261030/source.json).
+The RE9 Debug/Perf variants retain the BC7 ASTC12 memory work, BC4/5 storage
+sharing, unsigned BC6H RGB9E5 and build-selected driver identity.
+See the [refresh report](../docs/investigations/mesa-refresh-20261030.md) for
+validation and the [current provenance review](../reports/audits/quasar-current-20261030/README.md)
+for the removed helper and retained matches.
+
+The [earlier RE9 deliveries and comparison](../packages/quasar940-adrenotools/re9-debug-perf-20261030/README.md)
+remain identified by their original library hashes and Mesa 26.3 base.
+Native tests showed identical Debug/Perf images, with no consistent GPU timing
+advantage or demonstrated game FPS gain. RE9 stability and stutters remain open.
+The Mesa cache is automatic; the vkd3d cache path remains in the container.
+
+## Historical checkpoints (20 October and earlier)
+
 Updated 2026-10-20. The [BC7-default candidate](../docs/investigations/bc7-default-20261020.md)
 uses BC3/eligible shared storage by default. ASTC8 overrides BC3 and disables
 alias automatically. The cold BCn compilation mutex fix is included. The final
@@ -72,7 +89,7 @@ follows [runtime r6](../docs/investigations/port-policy-runtime-r6-20261019.md).
 It extracts explicit descriptor/hardware/meta-key contracts, names the GS
 copy-input metadata, groups three SPIR-V stage rules and four register layouts,
 and generates export maps from existing canonical symbol lists.
-Textual context matches move 190 → 180 → 155 → 102 → 52 → 28 → 9 → 0.
+Textual context matches move 190 â†’ 180 â†’ 155 â†’ 102 â†’ 52 â†’ 28 â†’ 9 â†’ 0.
 Schema, namespace and metadata changes are separated from dispatcher work.
 Zero overlap in this comparator is not exclusive-authorship or clean-room
 certification. The three standard ICD names remain in the library and lists;
@@ -102,7 +119,7 @@ records 88 identical r6/r7 BCn pairs and 204 processes with device states:
 12 descriptor/reset, six synchronization and eight cache controls pass; two
 default-policy async-upload controls are SKIP. Split-family controls use a
 per-process opt-in. Four warm cache loads confirm eight application pipeline
-hits with compilation prohibited, including r6↔r7. CPU quality remains separate:
+hits with compilation prohibited, including r6â†”r7. CPU quality remains separate:
 59 PASS/29 FAIL per driver. RGBA16F HDR is exact in the float control; RGB9E5
 loses precision. BC7 partial-copy output remains unchanged when aliasing is
 disabled. GPU counters stay zero. No production source or app settings change.
@@ -114,7 +131,7 @@ BC5 UNORM stays ASTC in compressed mode 2 and now defaults to ASTC for 3D
 images as well. BC4 UNORM still defaults to BC3, BC6H to RGBA16F and BC7 to
 RGBA8. See [defaults and variables](../docs/bcn-configuration.md).
 
-RGB9E5 is enabled by `QUASAR_BC6H_RGB9E5=1`. BC7→BC3 with shared storage
+RGB9E5 is enabled by `QUASAR_BC6H_RGB9E5=1`. BC7â†’BC3 with shared storage
 requires both `QUASAR_BCN_COMPRESSED=2` and `RADV_XCLIPSE_BC7_ALIAS=1`;
 the alias has no effect on BC7 RGBA8 in mode 1. BC5 UNORM remains ASTC.
 Mode 2 also selects signed EAC unless `RADV_XCLIPSE_BCSNORM_EXACT=1`;
@@ -131,8 +148,8 @@ and experimental. The historical 96-PASS report is not a complete release gate.
 The [Miles Morales investigation](../docs/investigations/spiderman-mm-memory-20261018.md)
 records Android lmkd exits and earlier memory-option runs. Their memory
 reduction is not a measurement of this exact r2 binary. Build with the
-[explicit MM Memory source profile](../quasar/BUILDING.md); helper defaults
-still select the preceding R4 RE4 Auto manifest.
+[matching historical source revision](../quasar/BUILDING.md); current helpers
+select the 30 October refresh manifest.
 
 The [October 17–18 checkpoint](../docs/investigations/quasar-045-re4-checkpoint-20261018.md)
 records the completed BC4–BC7 work, Wrapper/Wine investigations, RE4 startup,

@@ -478,12 +478,9 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
    *pMem = radv_device_memory_to_handle(mem);
    radv_rmv_log_heap_create(device, *pMem, is_internal, mem->vk.alloc_flags);
 
-   vk_device_memory_report_emit(&device->vk, result, /* is_alloc */ true,
-                                mem->vk.import_handle_type != 0,
-                                result == VK_SUCCESS ? mem->bo->obj_id : 0,
-                                result == VK_SUCCESS ? mem->bo->size : 0,
-                                VK_OBJECT_TYPE_DEVICE_MEMORY,
-                                (uintptr_t)mem, mem->heap_index);
+   vk_device_memory_report_emit(&device->vk, result, /* is_alloc */ true, mem->vk.import_handle_type != 0,
+                                result == VK_SUCCESS ? mem->bo->obj_id : 0, result == VK_SUCCESS ? mem->bo->size : 0,
+                                VK_OBJECT_TYPE_DEVICE_MEMORY, (uintptr_t)mem, mem->heap_index);
 
    if (import_info)
       close(import_info->fd);
@@ -499,11 +496,9 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
    return VK_SUCCESS;
 
 fail:
-   vk_device_memory_report_emit(&device->vk, result, /* is_alloc */ true,
-                                mem->vk.import_handle_type != 0,
-                                0 /* obj_id */, 0 /* obj_size */,
-                                VK_OBJECT_TYPE_DEVICE_MEMORY,
-                                (uintptr_t)mem, mem->heap_index);
+   vk_device_memory_report_emit(&device->vk, result, /* is_alloc */ true, mem->vk.import_handle_type != 0,
+                                0 /* obj_id */, 0 /* obj_size */, VK_OBJECT_TYPE_DEVICE_MEMORY, (uintptr_t)mem,
+                                mem->heap_index);
    radv_free_memory(device, pAllocator, mem);
    return result;
 }
@@ -527,12 +522,9 @@ radv_FreeMemory(VkDevice _device, VkDeviceMemory _mem, const VkAllocationCallbac
       radv_xclipse_memory_trace_log(radv_device_physical(device), "free memory=%p\n", (void *)mem);
 #endif
    if (mem)
-      vk_device_memory_report_emit(&device->vk, VK_SUCCESS, /* is_alloc */ false,
-                                   mem->vk.import_handle_type != 0,
-                                   mem->bo->obj_id,
-                                   mem->bo->size,
-                                   VK_OBJECT_TYPE_DEVICE_MEMORY,
-                                   (uintptr_t)mem, mem->heap_index);
+      vk_device_memory_report_emit(&device->vk, VK_SUCCESS, /* is_alloc */ false, mem->vk.import_handle_type != 0,
+                                   mem->bo->obj_id, mem->bo->size, VK_OBJECT_TYPE_DEVICE_MEMORY, (uintptr_t)mem,
+                                   mem->heap_index);
 
    radv_free_memory(device, pAllocator, mem);
 }

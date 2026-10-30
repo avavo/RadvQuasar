@@ -1201,12 +1201,6 @@ brw_from_nir_emit_alu(nir_to_brw_state &ntb, nir_alu_instr *instr,
       bld.INT_QUOTIENT(result, op[0], op[1]);
       break;
 
-   case nir_op_uadd_carry:
-      UNREACHABLE("Should have been lowered by carry_to_arith().");
-
-   case nir_op_usub_borrow:
-      UNREACHABLE("Should have been lowered by borrow_to_arith().");
-
    case nir_op_umod:
    case nir_op_irem:
       /* According to the sign table for INT DIV in the Ivy Bridge PRM, it
@@ -4557,10 +4551,8 @@ choose_block_size_dwords(const intel_device_info *devinfo, unsigned dwords)
 }
 
 static brw_reg
-increment_a64_address(const brw_builder &_bld, brw_reg address, uint32_t v, bool use_no_mask)
+increment_a64_address(const brw_builder &bld, brw_reg address, uint32_t v)
 {
-   const brw_builder bld = use_no_mask ? _bld.exec_all().group(8, 0) : _bld;
-
    if (bld.shader->devinfo->has_64bit_int) {
       return bld.ADD(retype(address, BRW_TYPE_UQ), brw_imm_ud(v));
    } else {
@@ -5697,7 +5689,9 @@ brw_from_nir_emit_intrinsic(nir_to_brw_state &ntb,
        *    a Ray Query. This message requires a write-back message indicating
        *    RayQuery for all valid Rays (SIMD lanes) have completed."
        */
-      brw_reg dst = synchronous ? bld.vgrf(BRW_TYPE_UD) : bld.null_reg_ud();
+      brw_reg dst = synchronous ?
+         retype(dest, devinfo->ver >= 35 ? BRW_TYPE_UW : BRW_TYPE_UD) :
+         bld.null_reg_ud();
 
       brw_inst *inst = bld.emit(RT_OPCODE_TRACE_RAY_LOGICAL, dst, srcs, RT_LOGICAL_NUM_SRCS);
       inst->synchronous = synchronous;
@@ -6129,7 +6123,7 @@ brw_from_nir_emit_memory_access(nir_to_brw_state &ntb,
             if (brw_type_size_bits(srcs[MEMORY_LOGICAL_ADDRESS].type) == 64) {
                srcs[MEMORY_LOGICAL_ADDRESS] =
                   increment_a64_address(ubld, srcs[MEMORY_LOGICAL_ADDRESS],
-                                        block_bytes, no_mask_handle);
+                                        block_bytes);
             } else {
                srcs[MEMORY_LOGICAL_ADDRESS] =
                   ubld.ADD(retype(srcs[MEMORY_LOGICAL_ADDRESS], BRW_TYPE_UD),

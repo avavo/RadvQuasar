@@ -108,11 +108,11 @@ resource_check_defer_buffer_barrier(struct zink_context *ctx, struct zink_resour
          /* or if has more than just vbo binds and is not a gfx stage */
           (res->vbo_bind_count != bind_count0 && !is_shader_pipline_stage(pipeline)))
          /* sync on next draw */
-         _mesa_set_add(ctx->need_barriers[0], res);
+         zink_context_add_barrier(ctx, 0, res);
    }
    if (res->bind_count[1] && !(pipeline & VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT))
       /* if writing from non-compute and has compute binds, sync on next dispatch */
-      _mesa_set_add(ctx->need_barriers[1], res);
+      zink_context_add_barrier(ctx, 1, res);
 }
 
 static inline bool
@@ -150,10 +150,12 @@ zink_get_cmdbuf(struct zink_context *ctx, struct zink_resource *src, struct zink
    unordered_exec &= check_unordered_exec(ctx, src, false) &&
                      check_unordered_exec(ctx, dst, true);
 
+   /* only update state if usage hasn't yet been set to this cmdbuf to avoid desync */
    if (src)
-      src->obj->unordered_read = unordered_exec;
+      src->obj->unordered_read = unordered_exec && (!zink_resource_usage_matches(src, ctx->bs) || src->obj->unordered_read);
    if (dst)
-      dst->obj->unordered_write = unordered_exec;
+      dst->obj->unordered_write = unordered_exec && (!zink_resource_usage_matches(dst, ctx->bs) || dst->obj->unordered_write);
+
 
    if (!unordered_exec || ctx->unordered_blitting)
       zink_batch_no_rp(ctx);
@@ -178,10 +180,10 @@ resource_defer_image_barrier(struct zink_context *ctx, struct zink_resource *res
 
    /* queue a layout change if a layout change will be needed */
    if (res->bind_count[!is_compute])
-      _mesa_set_add(ctx->need_barriers[!is_compute], res);
+      zink_context_add_barrier(ctx, !is_compute, res);
    /* also queue a layout change if this is a non-shader layout */
    if (res->bind_count[is_compute] && !is_shader && !is_compute)
-      _mesa_set_add(ctx->need_barriers[is_compute], res);
+      zink_context_add_barrier(ctx, is_compute, res);
 
 }
 
@@ -499,6 +501,9 @@ zink_check_valid_buffer_src_access(struct zink_context *ctx, struct zink_resourc
 void
 zink_resource_image_transfer_dst_barrier(struct zink_context *ctx, struct zink_resource *res, unsigned level, const struct pipe_box *box, bool unsync)
 {
+   /* the msrtss emulation's samples no longer match the image, so reload them before the next draw */
+   if (res->transient && res->transient->base.b.nr_samples > 1)
+      res->transient->valid = false;
    if (res->obj->copies_need_reset)
       zink_resource_copies_reset(res);
    /* skip TRANSFER_DST barrier if no intersection from previous copies */
@@ -714,6 +719,8 @@ zink_resource_image_barrier_general(struct zink_context *ctx, struct zink_resour
    }
 
    /* this is just a synchronization barrier with GENERAL layout: use memory barrier for better granularity */
+   if (zink_resource_access_is_write(flags) && zink_is_swapchain(res))
+      zink_kopper_set_readback_needs_update(res);
    zink_resource_memory_barrier<barrier_KHR_synchronzation2, false, true>(ctx, res, flags, pipeline);
 }
 

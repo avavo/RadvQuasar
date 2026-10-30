@@ -746,7 +746,7 @@ pick_regs_from_block(jay_ra_state *ra,
           */
          if (i < affinity.offset ||
              !util_is_aligned(i - affinity.offset, 4) ||
-             (i - affinity.offset) + affinity.nr >= block.len_gpr) {
+             (i - affinity.offset) + affinity.nr > block.len_gpr) {
             cost += affinity.nr;
          }
       } else if (affinity.repr) {
@@ -1215,7 +1215,7 @@ local_ra(jay_ra_state *ra, jay_block *block)
       if (jay_debug & JAY_DBG_PRINTDEMAND) {
          printf("(RA) [G:%u\tU:%u\tF:%u] ", register_demand(ra, GPR),
                 register_demand(ra, UGPR), register_demand(ra, FLAG));
-         jay_print_inst(stdout, ra->b.func, I);
+         jay_print_inst(stderr, ra->b.func, I);
       }
    }
 

@@ -2273,9 +2273,8 @@ void gfxstream_vk_CmdPushDescriptorSetWithTemplate(
     {
         auto vkEnc = gfxstream::vk::ResourceTracker::getCommandBufferEncoder(commandBuffer);
         auto resources = gfxstream::vk::ResourceTracker::get();
-        resources->on_vkCmdPushDescriptorSetWithTemplate(vkEnc, commandBuffer,
-                                                         descriptorUpdateTemplate, layout, set,
-                                                         pData);
+        resources->on_vkCmdPushDescriptorSetWithTemplate(
+            vkEnc, commandBuffer, descriptorUpdateTemplate, layout, set, pData);
     }
 }
 void gfxstream_vk_CmdBindDescriptorSets2(VkCommandBuffer commandBuffer,
@@ -2470,6 +2469,36 @@ void gfxstream_vk_GetPhysicalDeviceSparseImageFormatProperties2KHR(
     }
 }
 #endif
+#ifdef VK_KHR_device_group
+void gfxstream_vk_GetDeviceGroupPeerMemoryFeaturesKHR(
+    VkDevice device, uint32_t heapIndex, uint32_t localDeviceIndex, uint32_t remoteDeviceIndex,
+    VkPeerMemoryFeatureFlags* pPeerMemoryFeatures) {
+    MESA_TRACE_SCOPE("vkGetDeviceGroupPeerMemoryFeaturesKHR");
+    {
+        auto vkEnc = gfxstream::vk::ResourceTracker::getThreadLocalEncoder();
+        vkEnc->vkGetDeviceGroupPeerMemoryFeaturesKHR(device, heapIndex, localDeviceIndex,
+                                                     remoteDeviceIndex, pPeerMemoryFeatures,
+                                                     true /* do lock */);
+    }
+}
+void gfxstream_vk_CmdSetDeviceMaskKHR(VkCommandBuffer commandBuffer, uint32_t deviceMask) {
+    MESA_TRACE_SCOPE("vkCmdSetDeviceMaskKHR");
+    {
+        auto vkEnc = gfxstream::vk::ResourceTracker::getCommandBufferEncoder(commandBuffer);
+        vkEnc->vkCmdSetDeviceMaskKHR(commandBuffer, deviceMask, true /* do lock */);
+    }
+}
+void gfxstream_vk_CmdDispatchBaseKHR(VkCommandBuffer commandBuffer, uint32_t baseGroupX,
+                                     uint32_t baseGroupY, uint32_t baseGroupZ, uint32_t groupCountX,
+                                     uint32_t groupCountY, uint32_t groupCountZ) {
+    MESA_TRACE_SCOPE("vkCmdDispatchBaseKHR");
+    {
+        auto vkEnc = gfxstream::vk::ResourceTracker::getCommandBufferEncoder(commandBuffer);
+        vkEnc->vkCmdDispatchBaseKHR(commandBuffer, baseGroupX, baseGroupY, baseGroupZ, groupCountX,
+                                    groupCountY, groupCountZ, true /* do lock */);
+    }
+}
+#endif
 #ifdef VK_KHR_maintenance1
 void gfxstream_vk_TrimCommandPoolKHR(VkDevice device, VkCommandPool commandPool,
                                      VkCommandPoolTrimFlags flags) {
@@ -2560,6 +2589,32 @@ VkResult gfxstream_vk_GetSemaphoreFdKHR(VkDevice device, const VkSemaphoreGetFdI
     return vkGetSemaphoreFdKHR_VkResult_return;
 }
 #endif
+#ifdef VK_KHR_push_descriptor
+void gfxstream_vk_CmdPushDescriptorSetKHR(VkCommandBuffer commandBuffer,
+                                          VkPipelineBindPoint pipelineBindPoint,
+                                          VkPipelineLayout layout, uint32_t set,
+                                          uint32_t descriptorWriteCount,
+                                          const VkWriteDescriptorSet* pDescriptorWrites) {
+    MESA_TRACE_SCOPE("vkCmdPushDescriptorSetKHR");
+    {
+        auto vkEnc = gfxstream::vk::ResourceTracker::getCommandBufferEncoder(commandBuffer);
+        auto resources = gfxstream::vk::ResourceTracker::get();
+        resources->on_vkCmdPushDescriptorSetKHR(vkEnc, commandBuffer, pipelineBindPoint, layout,
+                                                set, descriptorWriteCount, pDescriptorWrites);
+    }
+}
+void gfxstream_vk_CmdPushDescriptorSetWithTemplateKHR(
+    VkCommandBuffer commandBuffer, VkDescriptorUpdateTemplate descriptorUpdateTemplate,
+    VkPipelineLayout layout, uint32_t set, const void* pData) {
+    MESA_TRACE_SCOPE("vkCmdPushDescriptorSetWithTemplateKHR");
+    {
+        auto vkEnc = gfxstream::vk::ResourceTracker::getCommandBufferEncoder(commandBuffer);
+        auto resources = gfxstream::vk::ResourceTracker::get();
+        resources->on_vkCmdPushDescriptorSetWithTemplateKHR(
+            vkEnc, commandBuffer, descriptorUpdateTemplate, layout, set, pData);
+    }
+}
+#endif
 #ifdef VK_KHR_descriptor_update_template
 VkResult gfxstream_vk_CreateDescriptorUpdateTemplateKHR(
     VkDevice device, const VkDescriptorUpdateTemplateCreateInfo* pCreateInfo,
@@ -2597,18 +2652,6 @@ void gfxstream_vk_UpdateDescriptorSetWithTemplateKHR(
         auto resources = gfxstream::vk::ResourceTracker::get();
         resources->on_vkUpdateDescriptorSetWithTemplateKHR(vkEnc, device, descriptorSet,
                                                            descriptorUpdateTemplate, pData);
-    }
-}
-void gfxstream_vk_CmdPushDescriptorSetWithTemplateKHR(
-    VkCommandBuffer commandBuffer, VkDescriptorUpdateTemplate descriptorUpdateTemplate,
-    VkPipelineLayout layout, uint32_t set, const void* pData) {
-    MESA_TRACE_SCOPE("vkCmdPushDescriptorSetWithTemplateKHR");
-    {
-        auto vkEnc = gfxstream::vk::ResourceTracker::getCommandBufferEncoder(commandBuffer);
-        auto resources = gfxstream::vk::ResourceTracker::get();
-        resources->on_vkCmdPushDescriptorSetWithTemplateKHR(vkEnc, commandBuffer,
-                                                            descriptorUpdateTemplate, layout, set,
-                                                            pData);
     }
 }
 #endif
@@ -2793,6 +2836,100 @@ void gfxstream_vk_GetDescriptorSetLayoutSupportKHR(
     }
 }
 #endif
+#ifdef VK_KHR_draw_indirect_count
+void gfxstream_vk_CmdDrawIndirectCountKHR(VkCommandBuffer commandBuffer, VkBuffer buffer,
+                                          VkDeviceSize offset, VkBuffer countBuffer,
+                                          VkDeviceSize countBufferOffset, uint32_t maxDrawCount,
+                                          uint32_t stride) {
+    MESA_TRACE_SCOPE("vkCmdDrawIndirectCountKHR");
+    {
+        auto vkEnc = gfxstream::vk::ResourceTracker::getCommandBufferEncoder(commandBuffer);
+        vkEnc->vkCmdDrawIndirectCountKHR(commandBuffer, buffer, offset, countBuffer,
+                                         countBufferOffset, maxDrawCount, stride,
+                                         true /* do lock */);
+    }
+}
+void gfxstream_vk_CmdDrawIndexedIndirectCountKHR(VkCommandBuffer commandBuffer, VkBuffer buffer,
+                                                 VkDeviceSize offset, VkBuffer countBuffer,
+                                                 VkDeviceSize countBufferOffset,
+                                                 uint32_t maxDrawCount, uint32_t stride) {
+    MESA_TRACE_SCOPE("vkCmdDrawIndexedIndirectCountKHR");
+    {
+        auto vkEnc = gfxstream::vk::ResourceTracker::getCommandBufferEncoder(commandBuffer);
+        vkEnc->vkCmdDrawIndexedIndirectCountKHR(commandBuffer, buffer, offset, countBuffer,
+                                                countBufferOffset, maxDrawCount, stride,
+                                                true /* do lock */);
+    }
+}
+#endif
+#ifdef VK_KHR_timeline_semaphore
+VkResult gfxstream_vk_GetSemaphoreCounterValueKHR(VkDevice device, VkSemaphore semaphore,
+                                                  uint64_t* pValue) {
+    MESA_TRACE_SCOPE("vkGetSemaphoreCounterValueKHR");
+    VkResult vkGetSemaphoreCounterValueKHR_VkResult_return = (VkResult)0;
+    {
+        auto vkEnc = gfxstream::vk::ResourceTracker::getThreadLocalEncoder();
+        vkGetSemaphoreCounterValueKHR_VkResult_return =
+            vkEnc->vkGetSemaphoreCounterValueKHR(device, semaphore, pValue, true /* do lock */);
+    }
+    return vkGetSemaphoreCounterValueKHR_VkResult_return;
+}
+VkResult gfxstream_vk_WaitSemaphoresKHR(VkDevice device, const VkSemaphoreWaitInfo* pWaitInfo,
+                                        uint64_t timeout) {
+    MESA_TRACE_SCOPE("vkWaitSemaphoresKHR");
+    VkResult vkWaitSemaphoresKHR_VkResult_return = (VkResult)0;
+    {
+        auto vkEnc = gfxstream::vk::ResourceTracker::getThreadLocalEncoder();
+        std::vector<VkSemaphoreWaitInfo> internal_pWaitInfo(1);
+        std::vector<std::vector<VkSemaphore>> internal_VkSemaphoreWaitInfo_pSemaphores;
+        for (uint32_t i = 0; i < 1; ++i) {
+            internal_pWaitInfo[i] = pWaitInfo[i];
+            /* VkSemaphoreWaitInfo::pSemaphores */
+            internal_VkSemaphoreWaitInfo_pSemaphores.push_back(std::vector<VkSemaphore>());
+            internal_VkSemaphoreWaitInfo_pSemaphores[i] = FilterNoopSemaphores(
+                internal_pWaitInfo[i].pSemaphores, internal_pWaitInfo[i].semaphoreCount);
+            internal_pWaitInfo[i].pSemaphores = internal_VkSemaphoreWaitInfo_pSemaphores[i].data();
+            internal_pWaitInfo[i].semaphoreCount =
+                internal_VkSemaphoreWaitInfo_pSemaphores[i].size();
+        }
+        vkWaitSemaphoresKHR_VkResult_return = vkEnc->vkWaitSemaphoresKHR(
+            device, internal_pWaitInfo.data(), timeout, true /* do lock */);
+    }
+    return vkWaitSemaphoresKHR_VkResult_return;
+}
+VkResult gfxstream_vk_SignalSemaphoreKHR(VkDevice device,
+                                         const VkSemaphoreSignalInfo* pSignalInfo) {
+    MESA_TRACE_SCOPE("vkSignalSemaphoreKHR");
+    VkResult vkSignalSemaphoreKHR_VkResult_return = (VkResult)0;
+    {
+        auto vkEnc = gfxstream::vk::ResourceTracker::getThreadLocalEncoder();
+        vkSignalSemaphoreKHR_VkResult_return =
+            vkEnc->vkSignalSemaphoreKHR(device, pSignalInfo, true /* do lock */);
+    }
+    return vkSignalSemaphoreKHR_VkResult_return;
+}
+#endif
+#ifdef VK_KHR_dynamic_rendering_local_read
+void gfxstream_vk_CmdSetRenderingAttachmentLocationsKHR(
+    VkCommandBuffer commandBuffer, const VkRenderingAttachmentLocationInfo* pLocationInfo) {
+    MESA_TRACE_SCOPE("vkCmdSetRenderingAttachmentLocationsKHR");
+    {
+        auto vkEnc = gfxstream::vk::ResourceTracker::getCommandBufferEncoder(commandBuffer);
+        vkEnc->vkCmdSetRenderingAttachmentLocationsKHR(commandBuffer, pLocationInfo,
+                                                       true /* do lock */);
+    }
+}
+void gfxstream_vk_CmdSetRenderingInputAttachmentIndicesKHR(
+    VkCommandBuffer commandBuffer,
+    const VkRenderingInputAttachmentIndexInfo* pInputAttachmentIndexInfo) {
+    MESA_TRACE_SCOPE("vkCmdSetRenderingInputAttachmentIndicesKHR");
+    {
+        auto vkEnc = gfxstream::vk::ResourceTracker::getCommandBufferEncoder(commandBuffer);
+        vkEnc->vkCmdSetRenderingInputAttachmentIndicesKHR(commandBuffer, pInputAttachmentIndexInfo,
+                                                          true /* do lock */);
+    }
+}
+#endif
 #ifdef VK_KHR_buffer_device_address
 VkDeviceAddress gfxstream_vk_GetBufferDeviceAddressKHR(VkDevice device,
                                                        const VkBufferDeviceAddressInfo* pInfo) {
@@ -2869,6 +3006,29 @@ VkResult gfxstream_vk_GetPipelineExecutableInternalRepresentationsKHR(
                 true /* do lock */);
     }
     return vkGetPipelineExecutableInternalRepresentationsKHR_VkResult_return;
+}
+#endif
+#ifdef VK_KHR_map_memory2
+VkResult gfxstream_vk_MapMemory2KHR(VkDevice device, const VkMemoryMapInfo* pMemoryMapInfo,
+                                    void** ppData) {
+    MESA_TRACE_SCOPE("vkMapMemory2KHR");
+    VkResult vkMapMemory2KHR_VkResult_return = (VkResult)0;
+    {
+        auto vkEnc = gfxstream::vk::ResourceTracker::getThreadLocalEncoder();
+        vkMapMemory2KHR_VkResult_return =
+            vkEnc->vkMapMemory2KHR(device, pMemoryMapInfo, ppData, true /* do lock */);
+    }
+    return vkMapMemory2KHR_VkResult_return;
+}
+VkResult gfxstream_vk_UnmapMemory2KHR(VkDevice device, const VkMemoryUnmapInfo* pMemoryUnmapInfo) {
+    MESA_TRACE_SCOPE("vkUnmapMemory2KHR");
+    VkResult vkUnmapMemory2KHR_VkResult_return = (VkResult)0;
+    {
+        auto vkEnc = gfxstream::vk::ResourceTracker::getThreadLocalEncoder();
+        vkUnmapMemory2KHR_VkResult_return =
+            vkEnc->vkUnmapMemory2KHR(device, pMemoryUnmapInfo, true /* do lock */);
+    }
+    return vkUnmapMemory2KHR_VkResult_return;
 }
 #endif
 #ifdef VK_KHR_synchronization2
@@ -3338,6 +3498,16 @@ void gfxstream_vk_CmdSetLineStippleEXT(VkCommandBuffer commandBuffer, uint32_t l
     }
 }
 #endif
+#ifdef VK_EXT_host_query_reset
+void gfxstream_vk_ResetQueryPoolEXT(VkDevice device, VkQueryPool queryPool, uint32_t firstQuery,
+                                    uint32_t queryCount) {
+    MESA_TRACE_SCOPE("vkResetQueryPoolEXT");
+    {
+        auto vkEnc = gfxstream::vk::ResourceTracker::getThreadLocalEncoder();
+        vkEnc->vkResetQueryPoolEXT(device, queryPool, firstQuery, queryCount, true /* do lock */);
+    }
+}
+#endif
 #ifdef VK_EXT_extended_dynamic_state
 void gfxstream_vk_CmdSetCullModeEXT(VkCommandBuffer commandBuffer, VkCullModeFlags cullMode) {
     MESA_TRACE_SCOPE("vkCmdSetCullModeEXT");
@@ -3442,63 +3612,6 @@ void gfxstream_vk_CmdSetStencilOpEXT(VkCommandBuffer commandBuffer, VkStencilFac
     }
 }
 #endif
-#ifdef VK_EXT_host_image_copy
-VkResult gfxstream_vk_CopyMemoryToImageEXT(VkDevice device,
-                                           const VkCopyMemoryToImageInfo* pCopyMemoryToImageInfo) {
-    MESA_TRACE_SCOPE("vkCopyMemoryToImageEXT");
-    VkResult vkCopyMemoryToImageEXT_VkResult_return = (VkResult)0;
-    {
-        auto vkEnc = gfxstream::vk::ResourceTracker::getThreadLocalEncoder();
-        vkCopyMemoryToImageEXT_VkResult_return =
-            vkEnc->vkCopyMemoryToImageEXT(device, pCopyMemoryToImageInfo, true /* do lock */);
-    }
-    return vkCopyMemoryToImageEXT_VkResult_return;
-}
-VkResult gfxstream_vk_CopyImageToMemoryEXT(VkDevice device,
-                                           const VkCopyImageToMemoryInfo* pCopyImageToMemoryInfo) {
-    MESA_TRACE_SCOPE("vkCopyImageToMemoryEXT");
-    VkResult vkCopyImageToMemoryEXT_VkResult_return = (VkResult)0;
-    {
-        auto vkEnc = gfxstream::vk::ResourceTracker::getThreadLocalEncoder();
-        vkCopyImageToMemoryEXT_VkResult_return =
-            vkEnc->vkCopyImageToMemoryEXT(device, pCopyImageToMemoryInfo, true /* do lock */);
-    }
-    return vkCopyImageToMemoryEXT_VkResult_return;
-}
-VkResult gfxstream_vk_CopyImageToImageEXT(VkDevice device,
-                                          const VkCopyImageToImageInfo* pCopyImageToImageInfo) {
-    MESA_TRACE_SCOPE("vkCopyImageToImageEXT");
-    VkResult vkCopyImageToImageEXT_VkResult_return = (VkResult)0;
-    {
-        auto vkEnc = gfxstream::vk::ResourceTracker::getThreadLocalEncoder();
-        vkCopyImageToImageEXT_VkResult_return =
-            vkEnc->vkCopyImageToImageEXT(device, pCopyImageToImageInfo, true /* do lock */);
-    }
-    return vkCopyImageToImageEXT_VkResult_return;
-}
-VkResult gfxstream_vk_TransitionImageLayoutEXT(
-    VkDevice device, uint32_t transitionCount,
-    const VkHostImageLayoutTransitionInfo* pTransitions) {
-    MESA_TRACE_SCOPE("vkTransitionImageLayoutEXT");
-    VkResult vkTransitionImageLayoutEXT_VkResult_return = (VkResult)0;
-    {
-        auto vkEnc = gfxstream::vk::ResourceTracker::getThreadLocalEncoder();
-        vkTransitionImageLayoutEXT_VkResult_return = vkEnc->vkTransitionImageLayoutEXT(
-            device, transitionCount, pTransitions, true /* do lock */);
-    }
-    return vkTransitionImageLayoutEXT_VkResult_return;
-}
-void gfxstream_vk_GetImageSubresourceLayout2EXT(VkDevice device, VkImage image,
-                                                const VkImageSubresource2* pSubresource,
-                                                VkSubresourceLayout2* pLayout) {
-    MESA_TRACE_SCOPE("vkGetImageSubresourceLayout2EXT");
-    {
-        auto vkEnc = gfxstream::vk::ResourceTracker::getThreadLocalEncoder();
-        vkEnc->vkGetImageSubresourceLayout2EXT(device, image, pSubresource, pLayout,
-                                               true /* do lock */);
-    }
-}
-#endif
 #ifdef VK_EXT_private_data
 VkResult gfxstream_vk_CreatePrivateDataSlotEXT(VkDevice device,
                                                const VkPrivateDataSlotCreateInfo* pCreateInfo,
@@ -3545,6 +3658,18 @@ void gfxstream_vk_GetPrivateDataEXT(VkDevice device, VkObjectType objectType, ui
         auto vkEnc = gfxstream::vk::ResourceTracker::getThreadLocalEncoder();
         vkEnc->vkGetPrivateDataEXT(device, objectType, objectHandle, privateDataSlot, pData,
                                    true /* do lock */);
+    }
+}
+#endif
+#ifdef VK_EXT_image_compression_control
+void gfxstream_vk_GetImageSubresourceLayout2EXT(VkDevice device, VkImage image,
+                                                const VkImageSubresource2* pSubresource,
+                                                VkSubresourceLayout2* pLayout) {
+    MESA_TRACE_SCOPE("vkGetImageSubresourceLayout2EXT");
+    {
+        auto vkEnc = gfxstream::vk::ResourceTracker::getThreadLocalEncoder();
+        vkEnc->vkGetImageSubresourceLayout2EXT(device, image, pSubresource, pLayout,
+                                               true /* do lock */);
     }
 }
 #endif

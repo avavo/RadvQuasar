@@ -3,11 +3,13 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
+import subprocess
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[2]
 MESA = ROOT / 'mesa'
-PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-r4-re4-auto-20261018/source.json'
+PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-refresh-20261030/source.json'
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -43,9 +45,12 @@ def freeze(archive, template, destination, cache_abi, build_id):
                 upstream[name] = digest(canonical(tar.extractfile(member).read()))
             elif member.issym():
                 upstream[name] = digest(member.linkname.encode())
-    extras = {n for n, h in prior['files_lf_sha256'].items() if h is not None}
+    extras = {n for n, h in prior.get('files_lf_sha256', {}).items() if h is not None}
     extras.update(n.removeprefix('mesa/') for n in prior.get('repository_inputs_sha256', {}) if n.startswith('mesa/'))
     extras.update(n.removeprefix('mesa/') for n in prior.get('removed_repository_inputs', []) if n.startswith('mesa/'))
+    tracked = subprocess.check_output(['git', '-C', str(ROOT), 'ls-files', '-z',
+                                      '--cached', '--others', '--exclude-standard', '--', 'mesa/'])
+    extras.update(n.decode().removeprefix('mesa/') for n in tracked.split(b'\0') if n)
     names = sorted(set(upstream) | extras)
     repository = {}
     changed, absent = [], []
@@ -67,8 +72,10 @@ def freeze(archive, template, destination, cache_abi, build_id):
             if path.is_file():
                 repository[path.relative_to(ROOT).as_posix()] = digest(canonical(path.read_bytes()))
     forbidden = ['src/asahi/', 'src/gallium/drivers/asahi/', 'src/gallium/drivers/nouveau/',
-                 'src/intel/compiler/jay/', 'src/nouveau/']
-    violations = [n for n in changed + absent if any(n.startswith(p) for p in forbidden)]
+                 'src/intel/compiler/jay/', 'src/nouveau/', 'src/panfrost/',
+                 'src/gallium/drivers/panfrost/', 'src/imagination/']
+    violations = [n for n in changed + [n for n in absent if n in upstream]
+                  if any(n.startswith(p) for p in forbidden)]
     if violations:
         raise SystemExit('Unexpected changes to restricted upstream source: ' + ', '.join(violations))
     result = {
@@ -85,6 +92,7 @@ def freeze(archive, template, destination, cache_abi, build_id):
         'pipeline_cache_abi': cache_abi,
         'radv_build_id_override': build_id,
         'files_lf_sha256': {},
+        'build_variants': prior.get('build_variants', {}),
         'repository_inputs_sha256': repository,
     }
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -103,6 +111,8 @@ if __name__ == '__main__':
     if args.freeze_archive:
         if not args.template or not args.cache_abi or not args.build_id:
             parser.error('--template, --cache-abi and --build-id are required with --freeze-archive')
+        if not re.fullmatch(r'[0-9a-fA-F]{40}', args.build_id):
+            parser.error('--build-id must contain 40 hexadecimal digits')
         if args.profile.exists():
             parser.error('Refusing to overwrite an existing source profile')
         freeze(args.freeze_archive, args.template, args.profile, args.cache_abi, args.build_id)

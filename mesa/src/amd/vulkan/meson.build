@@ -232,7 +232,9 @@ if not with_platform_windows
   )
 endif
 
-if amd_with_llvm
+radv_with_llvm_backend = amd_with_llvm and not with_mesa_ndebug
+
+if radv_with_llvm_backend
   libradv_files += files(
     'radv_llvm_helper.cpp',
     'radv_llvm_helper.h',
@@ -413,8 +415,9 @@ if quasar_source_dir != ''
     quasar_source_dir / 'src/quasar_nir_raster.c',
   )
   radv_include_dirs += include_directories(quasar_source_dir / 'include')
-  radv_flags += ['-DRADV_QUASAR_SHADOW=1', '-DSGPU_MESA_MAJOR=26']
+  radv_flags += ['-DRADV_QUASAR_SHADOW=1', '-DSGPU_MESA_MAJOR=27']
 endif
+radv_flags += '-DRADV_LLVM_BACKEND=@0@'.format(radv_with_llvm_backend.to_int())
 
 if with_amdgpu_virtio
   radv_flags += '-DHAVE_AMDGPU_VIRTIO'

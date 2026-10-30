@@ -36,7 +36,6 @@
 #include "layout/eil_format.h"
 #include "util/box.h"
 #include "util/detect_arch.h"
-#include "util/hash_table.h"
 #include "util/u_inlines.h"
 #include "util/u_memory.h"
 #include "util/u_transfer_helper.h"
@@ -113,6 +112,13 @@ etna_resource_is_render_compatible(struct pipe_screen *pscreen,
       if (!VIV_FEATURE(screen, ETNA_FEATURE_LINEAR_PE))
          return false;
 
+      /* Nothing undoes the PE's R/B swap for linear buffers. */
+      if (translate_pe_format_rb_swap(rsc->base.format, screen))
+         return false;
+
+      if (util_format_get_blocksizebits(rsc->base.format) == 64)
+         return false;
+
       if (VIV_FEATURE(screen, ETNA_FEATURE_FAST_CLEAR)) {
          unsigned int min_tilesize = etna_screen_get_tile_size(screen, TS_MODE_128B,
                                                                rsc->base.nr_samples > 1);
@@ -136,7 +142,7 @@ etna_resource_alloc_render_shadow(struct pipe_context *pctx,
    struct etna_screen *screen = ctx->screen;
    struct etna_resource *res = etna_resource(prsc);
    bool need_multitiled = screen->specs.pe_multitiled;
-   bool want_supertiled = screen->specs.can_supertile;
+   bool want_supertiled = VIV_FEATURE(screen, ETNA_FEATURE_SUPER_TILED);
    struct pipe_resource templat;
    unsigned layout;
 
@@ -173,7 +179,7 @@ etna_resource_can_use_ts(struct etna_screen *screen,
       return false;
 
    /* Can be handled by the resolve engine */
-   if (!etna_resource_hw_tileable(screen->specs.use_blt, prsc))
+   if (!etna_resource_hw_tileable(VIV_FEATURE(screen, ETNA_FEATURE_BLT_ENGINE), prsc))
       return false;
 
    /* Do not use TS for emulated 128 bit formats */
@@ -181,7 +187,8 @@ etna_resource_can_use_ts(struct etna_screen *screen,
       return false;
 
    /* Without BLT_8bpp_256TILE_FC_FIX the BLT can not fast clear 8 bpp MSAA */
-   if (screen->specs.use_blt && prsc->nr_samples > 1 &&
+   if (VIV_FEATURE(screen, ETNA_FEATURE_BLT_ENGINE) &&
+       prsc->nr_samples > 1 &&
        util_format_get_blocksize(prsc->format) == 1 &&
        !VIV_FEATURE(screen, ETNA_FEATURE_BLT_8BPP_256TILE_FC_FIX))
       return false;
@@ -213,7 +220,7 @@ etna_screen_resource_alloc_ts(struct pipe_screen *pscreen,
     * v4 compression can be enabled everywhere without any known drawback,
     * except that in-place resolve must go through a slower path
     */
-   if ((screen->specs.v4_compression &&
+   if ((VIV_FEATURE(screen, ETNA_FEATURE_V4_COMPRESSION) &&
         (!modifier || (modifier & VIVANTE_MOD_COMP_DEC400))) ||
        (!modifier && prsc->nr_samples > 1))
       ts_compress_fmt = translate_ts_format(prsc->format);
@@ -376,11 +383,13 @@ etna_layout_multiple(const struct etna_screen *screen,
                      unsigned *paddingX, unsigned *paddingY, unsigned *halign)
 {
    const struct etna_specs *specs = &screen->specs;
+   const bool use_blt = VIV_FEATURE(screen, ETNA_FEATURE_BLT_ENGINE);
+
    /* If we have the TEXTURE_HALIGN feature, we can always align to the resolve
     * engine's width.  If not, we must not align resources used only for
     * textures. If this GPU uses the BLT engine, never do RS align.
     */
-   bool rs_align = !specs->use_blt && (!etna_resource_sampler_only(templat) ||
+   bool rs_align = !use_blt && (!etna_resource_sampler_only(templat) ||
                    VIV_FEATURE(screen, ETNA_FEATURE_TEXTURE_HALIGN));
    int msaa_xscale = 1, msaa_yscale = 1;
 
@@ -400,7 +409,7 @@ etna_layout_multiple(const struct etna_screen *screen,
    switch (layout) {
    case ETNA_LAYOUT_LINEAR:
       *paddingX = rs_align ? 16 : 4;
-      *paddingY = !specs->use_blt ? 4 : 1;
+      *paddingY = !use_blt ? 4 : 1;
       *halign = rs_align ? TEXTURE_HALIGN_SIXTEEN : TEXTURE_HALIGN_FOUR;
       break;
    case ETNA_LAYOUT_TILED:
@@ -689,20 +698,20 @@ etna_resource_create(struct pipe_screen *pscreen,
    if (templat->bind & PIPE_BIND_DEPTH_STENCIL) {
       if (screen->specs.pe_multitiled)
          layout |= ETNA_LAYOUT_BIT_MULTI;
-      if (screen->specs.can_supertile)
+      if (VIV_FEATURE(screen, ETNA_FEATURE_SUPER_TILED))
          layout |= ETNA_LAYOUT_BIT_SUPER;
-   } else if (screen->specs.can_supertile &&
+   } else if (VIV_FEATURE(screen, ETNA_FEATURE_SUPER_TILED) &&
               VIV_FEATURE(screen, ETNA_FEATURE_SUPERTILED_TEXTURE) &&
-              etna_resource_hw_tileable(screen->specs.use_blt, templat)) {
+              etna_resource_hw_tileable(VIV_FEATURE(screen, ETNA_FEATURE_BLT_ENGINE), templat)) {
       layout |= ETNA_LAYOUT_BIT_SUPER;
    }
 
    if (/* MSAA render target */
        (templat->nr_samples > 1) &&
        (templat->bind & (PIPE_BIND_RENDER_TARGET | PIPE_BIND_DEPTH_STENCIL))) {
-      if (screen->specs.pixel_pipes > 1 && !screen->specs.single_buffer)
+      if (screen->specs.pixel_pipes > 1 && !VIV_FEATURE(screen, ETNA_FEATURE_SINGLE_BUFFER))
          layout |= ETNA_LAYOUT_BIT_MULTI;
-      if (screen->specs.can_supertile)
+      if (VIV_FEATURE(screen, ETNA_FEATURE_SUPER_TILED))
          layout |= ETNA_LAYOUT_BIT_SUPER;
    }
 
@@ -744,8 +753,8 @@ select_best_modifier(const struct etna_screen * screen,
                      const struct pipe_resource *templat,
                      const uint64_t *modifiers, const unsigned count)
 {
-   bool can_supertile = screen->specs.can_supertile &&
-                        etna_resource_hw_tileable(screen->specs.use_blt, templat);
+   bool can_supertile = VIV_FEATURE(screen, ETNA_FEATURE_SUPER_TILED) &&
+                        etna_resource_hw_tileable(VIV_FEATURE(screen, ETNA_FEATURE_BLT_ENGINE), templat);
    enum modifier_priority prio = MODIFIER_PRIORITY_INVALID;
    uint64_t best_modifier, base_modifier;
 
@@ -1152,40 +1161,49 @@ etna_resource_get_param(struct pipe_screen *pscreen,
    }
 }
 
+static inline struct etna_bo *
+etna_pipe_resource_bo(struct pipe_resource *prsc)
+{
+   if (prsc->target == PIPE_BUFFER)
+      return etna_buffer_resource(prsc)->bo;
+
+   return etna_resource(prsc)->bo;
+}
+
 void
 etna_resource_used(struct etna_context *ctx, struct pipe_resource *prsc,
                    enum etna_resource_status status)
 {
-   struct hash_entry *entry;
-   uint32_t hash;
-
    if (!prsc)
       return;
 
-   hash = _mesa_hash_pointer(prsc);
-   entry = _mesa_hash_table_search_pre_hashed(ctx->pending_resources,
-                                              hash, prsc);
+   struct util_dynarray *pending = &ctx->pending_status;
+   uint32_t handle = etna_bo_handle(etna_pipe_resource_bo(prsc));
+   unsigned count = util_dynarray_num_elements(pending, uint8_t);
 
-   if (entry) {
-      enum etna_resource_status tmp = (uintptr_t)entry->data;
-      tmp |= status;
-      entry->data = (void *)(uintptr_t)tmp;
-   } else {
-      _mesa_hash_table_insert_pre_hashed(ctx->pending_resources, hash, prsc,
-                                         (void *)(uintptr_t)status);
+   if (unlikely(handle >= count)) {
+      unsigned grow = handle + 1 - count;
+      uint8_t *p = util_dynarray_grow(pending, uint8_t, grow);
+
+      if (!p)
+         return;
+
+      memset(p, 0, grow);
    }
+
+   *util_dynarray_element(pending, uint8_t, handle) |= status;
 }
 
 enum etna_resource_status
 etna_resource_status(struct etna_context *ctx, struct pipe_resource *prsc)
 {
-   struct hash_entry *entry = _mesa_hash_table_search(ctx->pending_resources,
-                                                      prsc);
+   const struct util_dynarray *pending = &ctx->pending_status;
+   uint32_t handle = etna_bo_handle(etna_pipe_resource_bo(prsc));
 
-   if (entry)
-      return (enum etna_resource_status)(uintptr_t)entry->data;
-   else
+   if (handle >= util_dynarray_num_elements(pending, uint8_t))
       return 0;
+
+   return *util_dynarray_element(pending, uint8_t, handle);
 }
 
 bool
@@ -1244,7 +1262,7 @@ etna_resource_set_damage_region(struct pipe_screen *pscreen,
        * uses upper-left so we need to flip it. */
       damage->y = prsc->height0 - (damage->y + damage->height);
 
-      if (!screen->specs.use_blt)
+      if (!VIV_FEATURE(screen, ETNA_FEATURE_BLT_ENGINE))
          etna_align_box_for_rs(screen, etna_resource(rsc->render), damage);
    }
 

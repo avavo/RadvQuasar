@@ -81,34 +81,57 @@ radv_GetShaderInfoAMD(VkDevice _device, VkPipeline _pipeline, VkShaderStageFlagB
       memcpy(stats.computeWorkGroupSize, shader->info.cs.block_size, sizeof(stats.computeWorkGroupSize));
    const void *data;
    size_t size;
+   void *code = NULL;
+   struct radv_shader_binary_debug_info debug = {0};
+   bool parsed_debug = false;
    switch (infoType) {
    case VK_SHADER_INFO_TYPE_STATISTICS_AMD:
       data = &stats;
       size = sizeof(stats);
       break;
    case VK_SHADER_INFO_TYPE_BINARY_AMD:
-      data = shader->code;
       size = shader->code_size;
+      if (!size)
+         return VK_ERROR_FEATURE_NOT_PRESENT;
+      if (!pInfo) {
+         *pInfoSize = size;
+         return VK_SUCCESS;
+      }
+      code = malloc(size);
+      if (!code)
+         return VK_ERROR_OUT_OF_HOST_MEMORY;
+      if (!radv_shader_get_code(device, shader, code)) {
+         free(code);
+         return VK_ERROR_UNKNOWN;
+      }
+      data = code;
       break;
    case VK_SHADER_INFO_TYPE_DISASSEMBLY_AMD:
-      data = shader->dbg.disasm_string;
+      debug = radv_parse_binary_debug_info(&device->compiler_info, shader->binary);
+      parsed_debug = true;
+      data = debug.disasm_string;
       size = data ? strlen(data) + 1 : 0;
       break;
    default:
       return VK_ERROR_FEATURE_NOT_PRESENT;
    }
-   if (!data || !size)
-      return VK_ERROR_FEATURE_NOT_PRESENT;
-   if (!pInfo) {
+   if (!data || !size) {
+      result = VK_ERROR_FEATURE_NOT_PRESENT;
+   } else if (!pInfo) {
       *pInfoSize = size;
-      return VK_SUCCESS;
+      result = VK_SUCCESS;
+   } else {
+      size_t written = MIN2(*pInfoSize, size);
+      memcpy(pInfo, data, written);
+      if (infoType == VK_SHADER_INFO_TYPE_DISASSEMBLY_AMD && written)
+         ((char *)pInfo)[written - 1] = 0;
+      *pInfoSize = written;
+      result = written < size ? VK_INCOMPLETE : VK_SUCCESS;
    }
-   size_t written = MIN2(*pInfoSize, size);
-   memcpy(pInfo, data, written);
-   if (infoType == VK_SHADER_INFO_TYPE_DISASSEMBLY_AMD && written)
-      ((char *)pInfo)[written - 1] = 0;
-   *pInfoSize = written;
-   return written < size ? VK_INCOMPLETE : VK_SUCCESS;
+   if (parsed_debug)
+      radv_free_binary_debug_info(&debug);
+   free(code);
+   return result;
 }
 
 bool
@@ -957,11 +980,15 @@ radv_GetPipelineExecutableStatisticsKHR(VkDevice _device, const VkPipelineExecut
    const struct radv_physical_device *pdev = radv_device_physical(device);
    const enum amd_gfx_level gfx_level = pdev->info.gfx_level;
 
+   struct radv_shader_binary_debug_info dbg = {0};
+   if (pStatistics && *pStatisticCount)
+      dbg = radv_parse_binary_debug_info(&device->compiler_info, shader->binary);
+
    VK_OUTARRAY_MAKE_TYPED(VkPipelineExecutableStatisticKHR, out, pStatistics, pStatisticCount);
 
    struct amd_stats stats = {0};
-   if (shader->dbg.statistics)
-      stats = *shader->dbg.statistics;
+   if (dbg.statistics)
+      stats = *dbg.statistics;
    stats.driverhash = pipeline->pipeline_hash;
    stats.sgprs = shader->config.num_sgprs;
    stats.vgprs = shader->config.num_vgprs;
@@ -971,6 +998,8 @@ radv_GetPipelineExecutableStatisticsKHR(VkDevice _device, const VkPipelineExecut
    stats.lds = align(shader->config.lds_size, ac_shader_get_lds_alloc_granularity(gfx_level));
    stats.scratch = shader->config.scratch_bytes_per_wave;
    stats.maxwaves = shader->max_waves;
+
+   radv_free_binary_debug_info(&dbg);
 
    switch (stage) {
    case MESA_SHADER_VERTEX:
@@ -1137,6 +1166,8 @@ radv_GetPipelineExecutableInternalRepresentationsKHR(
    struct radv_shader *shader =
       radv_get_shader_from_executable_index(pipeline, pExecutableInfo->executableIndex, &stage);
 
+   struct radv_shader_binary_debug_info dbg = radv_parse_binary_debug_info(&device->compiler_info, shader->binary);
+
    VkPipelineExecutableInternalRepresentationKHR *p = pInternalRepresentations;
    VkPipelineExecutableInternalRepresentationKHR *end =
       p + (pInternalRepresentations ? *pInternalRepresentationCount : 0);
@@ -1161,20 +1192,22 @@ radv_GetPipelineExecutableInternalRepresentationsKHR(
          VK_COPY_STR(p->name, "ACO IR");
          VK_COPY_STR(p->description, "The ACO IR after some optimizations");
       }
-      if (radv_copy_representation(p->pData, &p->dataSize, shader->dbg.ir_string) != VK_SUCCESS)
+      if (radv_copy_representation(p->pData, &p->dataSize, dbg.ir_string) != VK_SUCCESS)
          result = VK_INCOMPLETE;
    }
    ++p;
 
    /* Disassembler */
-   if (p < end && shader->dbg.disasm_string) {
+   if (p < end && dbg.disasm_string) {
       p->isText = true;
       VK_COPY_STR(p->name, "Assembly");
       VK_COPY_STR(p->description, "Final Assembly");
-      if (radv_copy_representation(p->pData, &p->dataSize, shader->dbg.disasm_string) != VK_SUCCESS)
+      if (radv_copy_representation(p->pData, &p->dataSize, dbg.disasm_string) != VK_SUCCESS)
          result = VK_INCOMPLETE;
    }
    ++p;
+
+   radv_free_binary_debug_info(&dbg);
 
    if (!pInternalRepresentations)
       *pInternalRepresentationCount = p - pInternalRepresentations;

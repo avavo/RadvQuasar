@@ -1,6 +1,11 @@
 # Android custom-driver packages
 
-Latest experimental delivery: [BC7 memory candidate](quasar4-bc7-memory-preference-20261020/README.md),
+Latest RE9 delivery: [Debug/Perf, 30 October](re9-debug-perf-20261030/README.md),
+with library identities, memory defaults and the measured native comparison.
+These binaries retain Mesa 26.3; the [Mesa 27 source refresh](../../docs/investigations/mesa-refresh-20261030.md)
+is a separate candidate.
+
+Earlier experimental delivery: [BC7 memory candidate](quasar4-bc7-memory-preference-20261020/README.md),
 20 October. It resolves an explicit option conflict; reported game exits
 remain unresolved. Latest regular delivery: [v0.4.6 MM Memory r2](quasar4-mm-memory-20261018/README.md).
 [BCn defaults and variables](../../docs/bcn-configuration.md) describe the opt-in
