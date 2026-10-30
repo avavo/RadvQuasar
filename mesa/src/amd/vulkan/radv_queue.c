@@ -1976,11 +1976,15 @@ fail:
    return result;
 }
 
+uint64_t radv_xclipse_submit_prof_begin(void);
+void radv_xclipse_submit_prof_end(unsigned phase, uint64_t start);
+
 static VkResult
 radv_queue_submit(struct vk_queue *vqueue, struct vk_queue_submit *submission)
 {
    struct radv_queue *queue = (struct radv_queue *)vqueue;
    struct radv_device *device = radv_queue_device(queue);
+   const uint64_t prof_start = radv_xclipse_submit_prof_begin();
 
    VkResult result = radv_queue_submit_bind_sparse_memory(device, submission);
    if (result != VK_SUCCESS)
@@ -1994,6 +1998,7 @@ radv_queue_submit(struct vk_queue *vqueue, struct vk_queue_submit *submission)
    } else {
       result = radv_queue_submit_normal(queue, submission);
    }
+   const uint64_t prof_post = radv_xclipse_submit_prof_begin();
 
    if (device->xclipse_indirect_guard_map) {
       /* Reports draws skipped by earlier submissions that have completed by now. */
@@ -2050,6 +2055,8 @@ radv_queue_submit(struct vk_queue *vqueue, struct vk_queue_submit *submission)
       simple_mtx_unlock(&device->xclipse_wt_mtx);
    }
 
+   radv_xclipse_submit_prof_end(5, prof_post);
+   radv_xclipse_submit_prof_end(0, prof_start);
 fail:
    if (result != VK_SUCCESS) {
       /* When something bad happened during the submission, such as

@@ -1027,6 +1027,38 @@ radv_amdgpu_count_submitted_ibs(struct ac_cmdbuf **cs_array, unsigned cs_count, 
    return MAX2(initial_preamble_count, continue_preamble_count) + num_ibs + postamble_count;
 }
 
+
+/* RADV_XCLIPSE_SUBMIT_PROFILE=1: average time per phase of vkQueueSubmit, printed every 1000 submits. */
+uint64_t radv_xclipse_submit_prof_begin(void);
+void radv_xclipse_submit_prof_end(unsigned phase, uint64_t start);
+static int radv_xclipse_submit_prof_on = -1;
+static uint64_t radv_xclipse_submit_prof_ns[11], radv_xclipse_submit_prof_n[11];
+
+uint64_t
+radv_xclipse_submit_prof_begin(void)
+{
+   if (radv_xclipse_submit_prof_on < 0)
+      radv_xclipse_submit_prof_on = debug_get_bool_option("RADV_XCLIPSE_SUBMIT_PROFILE", false);
+   return radv_xclipse_submit_prof_on ? os_time_get_nano() : 0;
+}
+
+void
+radv_xclipse_submit_prof_end(unsigned phase, uint64_t start)
+{
+   static const char *names[11] = {"queue_submit", "winsys_submit", "bo_list", "cs_ioctl", "submit_zero", "post",
+                                   "vk_prepare", "vk_create_merge", "vk_queue_submit", "vk_commit", "vk_total"};
+   if (!start)
+      return;
+   p_atomic_add(&radv_xclipse_submit_prof_ns[phase], os_time_get_nano() - start);
+   if (p_atomic_inc_return(&radv_xclipse_submit_prof_n[phase]) % 1000 || phase)
+      return;
+   for (unsigned i = 0; i < 11; i++)
+      if (radv_xclipse_submit_prof_n[i])
+         fprintf(stderr, "radv: submit profile %s n=%" PRIu64 " avg_us=%.1f\n", names[i],
+                 radv_xclipse_submit_prof_n[i],
+                 radv_xclipse_submit_prof_ns[i] / 1000.0 / radv_xclipse_submit_prof_n[i]);
+}
+
 static VkResult
 radv_amdgpu_winsys_cs_submit_internal(struct radv_amdgpu_ctx *ctx, int queue_idx, struct radv_winsys_sem_info *sem_info,
                                       struct ac_cmdbuf **cs_array, unsigned cs_count,
@@ -1052,9 +1084,11 @@ radv_amdgpu_winsys_cs_submit_internal(struct radv_amdgpu_ctx *ctx, int queue_idx
 
    u_rwlock_rdlock(&ws->global_bo_list.lock);
 
+   const uint64_t prof_bo = radv_xclipse_submit_prof_begin();
    result = radv_amdgpu_get_bo_list(ws, &cs_array[0], cs_count, initial_preamble_cs, initial_preamble_count,
                                     continue_preamble_cs, continue_preamble_count, postamble_cs, postamble_count,
                                     &num_handles, &handles);
+   radv_xclipse_submit_prof_end(2, prof_bo);
    if (result != VK_SUCCESS)
       goto fail;
 
@@ -1342,13 +1376,16 @@ radv_amdgpu_winsys_cs_submit(struct radeon_winsys_ctx *_ctx, const struct radv_w
       .cs_emit_signal = true,
    };
 
+   const uint64_t prof_ws = radv_xclipse_submit_prof_begin();
    if (!submit->cs_count) {
       result = radv_amdgpu_cs_submit_zero(ctx, submit->ip_type, submit->queue_index, &sem_info);
+      radv_xclipse_submit_prof_end(4, prof_ws);
    } else {
       result = radv_amdgpu_winsys_cs_submit_internal(
          ctx, submit->queue_index, &sem_info, submit->cs_array, submit->cs_count, submit->initial_preamble_cs,
          submit->initial_preamble_count, submit->continue_preamble_cs, submit->continue_preamble_count,
          submit->postamble_cs, submit->postamble_count, submit->uses_shadow_regs, submit->secure);
+      radv_xclipse_submit_prof_end(1, prof_ws);
    }
 
 out:
@@ -1876,6 +1913,16 @@ radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request
    uint64_t abs_timeout_ns = os_time_get_absolute_timeout(1000000000ull); /* 1s */
 
    const uint64_t quasar_span = quasar_profile_span_begin();
+   const uint64_t prof_ioctl = radv_xclipse_submit_prof_begin();
+   if (prof_ioctl) {
+      static unsigned printed;
+      if (printed++ < 3 || printed % 1000 == 0) {
+         fprintf(stderr, "radv: submit chunks=%d ibs=%u handles=%u fence=%d wait=%d signal=%d ib_bytes=", num_chunks,
+                 request->number_of_ibs, request->num_handles, has_user_fence, !!wait_syncobj, !!signal_syncobj);
+         for (unsigned k = 0; k < request->number_of_ibs; k++)
+            fprintf(stderr, "%u%s", request->ibs[k].size * 4, k + 1 < request->number_of_ibs ? "," : "\n");
+      }
+   }
 
    r = 0;
    do {
@@ -1887,6 +1934,7 @@ radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request
    } while (r == -ENOMEM && os_time_get_nano() < abs_timeout_ns);
 
    quasar_profile_span_end(quasar_span, true);
+   radv_xclipse_submit_prof_end(3, prof_ioctl);
 
    if (r) {
       if (r == -ENOMEM) {
