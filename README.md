@@ -25,19 +25,19 @@ library hash that was tested.
 ## Source and development
 
 The current source imports Mesa **27.0.0-devel**, commit
-[`1c3e49ad4118`](https://gitlab.freedesktop.org/mesa/mesa/-/commit/1c3e49ad4118ad03836b2c8e5c1b6ac949b08dc2),
-replacing the 15 October base. The [refresh report](docs/investigations/mesa-refresh-20261030.md)
+[`a1c054214a4a`](https://gitlab.freedesktop.org/mesa/mesa/-/commit/a1c054214a4a3fdd260e7925429a0221614f7207),
+updating the 30 October base. The [refresh report](docs/investigations/repository-refresh-20261102.md)
 records the source identity, integration changes and validation limits.
 The active tree is [`mesa/`](mesa/); Quasar modules and probes are in
 [`quasar/`](quasar/). Historical patch series require their original revisions.
 
-The build helper now selects the current manifest by default and offers
-`re9-debug` and `re9-perf` variants. Both compile in the RE9 memory settings:
-eligible BC7 2D images retain only ASTC 12×12, BC4/BC5 share compatible storage,
-unsigned BC6H uses RGB9E5, and the reported driver ID defaults to RADV.
-Debug uses O2 and memory logging; Perf uses O3 with that log off.
-The general `default` variant retains BC7→BC3 and automatic Wrapper ID selection.
-These are lossy experimental formats, with fallbacks for ineligible images.
+All build variants now default BC6H to RGBA16F and BC7 to RGBA8 UNORM/sRGB.
+BC7 ASTC-only 8×8/12×12, BC7→BC3 and unsigned BC6H RGB9E5 are explicit options.
+BC4/BC5 policies and eligible storage sharing remain available. The named
+`re9-debug` and `re9-perf` profiles retain their separate heap/identity settings:
+O2 with memory logging versus O3 with that log off. The general `default`
+profile uses automatic Wrapper identity and no additional heap cap.
+Normal decoded storage costs more memory than the lossy carriers.
 See [configuration](docs/bcn-configuration.md) and [build instructions](quasar/BUILDING.md).
 
 The [RE9 package and comparison record](packages/quasar940-adrenotools/re9-debug-perf-20261030/README.md)
@@ -48,10 +48,10 @@ The Mesa shader cache already chooses a writable application directory automatic
 `VKD3D_SHADER_CACHE_PATH` remains a separate container variable, as requested.
 Wrapper and Wine settings cannot safely be compiled into the Android GPU driver.
 
-The [current provenance review](reports/audits/quasar-current-20261030/README.md)
-removes an unused ASTC swizzle helper and preserves required hardware/interface
-code and notices. Lexical comparisons do not establish zero Jim ancestry or
-clean-room authorship. Older implementation reviews and package evidence remain
+The [current provenance review](reports/audits/quasar-current-20261102/README.md)
+rechecks the refreshed source after the earlier unused ASTC helper removal,
+preserving required hardware/interface code and notices. Lexical comparisons
+do not establish zero Jim ancestry or clean-room authorship. Older implementation reviews and package evidence remain
 available through [version history](status/VERSIONS.md).
 
 General graphics and compute use Mesa NIR and ACO. The restricted Quasar compiler

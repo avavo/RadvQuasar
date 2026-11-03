@@ -9,7 +9,7 @@
 - `quasar/radv-integration/vendored-*/`: immutable source identity manifests for
   dated releases. Historical patch-series profiles are retained separately.
 
-The active build uses the vendored source directly. The obsolete external-source
+The active build uses the [2 November source profile](../quasar/radv-integration/vendored-mesa-refresh-20261102/source.json) and vendored source directly. The obsolete external-source
 `radv-xclipse` gitlink has been removed; no additional reference checkout is
 required to build the current driver.
 

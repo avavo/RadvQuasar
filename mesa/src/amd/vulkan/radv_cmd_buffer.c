@@ -15705,7 +15705,7 @@ radv_after_draw(struct radv_cmd_buffer *cmd_buffer)
                                &rgp_flush_bits, AC_PWS_ACQUIRE_POINT_PFP, cmd_buffer->eop_bug_va);
    }
 
-   if (device->debug_after_draw)
+   if (device->debug_after_draw || (radv_xclipse_hang_wa(pdev) & RADV_XCLIPSE_HANG_WA_DRAW))
       radv_cmd_buffer_debug_after_draw(cmd_buffer, AC_BARRIER_SYNC_VS | AC_BARRIER_SYNC_PS);
 
    if (device->xclipse_wt) {
@@ -16840,7 +16840,7 @@ radv_after_dispatch(struct radv_cmd_buffer *cmd_buffer)
    if (use_prefetch)
       radv_emit_compute_prefetch(cmd_buffer);
 
-   if (device->debug_after_draw)
+   if (device->debug_after_draw || (radv_xclipse_hang_wa(pdev) & RADV_XCLIPSE_HANG_WA_DRAW))
       radv_cmd_buffer_debug_after_draw(cmd_buffer, AC_BARRIER_SYNC_CS);
 }
 
@@ -16923,7 +16923,7 @@ radv_after_trace_rays(struct radv_cmd_buffer *cmd_buffer)
    if (use_prefetch)
       radv_emit_ray_tracing_prefetch(cmd_buffer);
 
-   if (device->debug_after_draw)
+   if (device->debug_after_draw || (radv_xclipse_hang_wa(pdev) & RADV_XCLIPSE_HANG_WA_DRAW))
       radv_cmd_buffer_debug_after_draw(cmd_buffer, AC_BARRIER_SYNC_CS);
 }
 

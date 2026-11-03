@@ -496,9 +496,10 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
    _mesa_blake3_update(&ctx, &wave64_fallback, sizeof(wave64_fallback));
    const uint32_t bcn_compressed = quasar_cached_integer("QUASAR_BCN_COMPRESSED", "debug.quasar_bcn_compressed", 10, QUASAR_BCN_COMPRESSED_DEFAULT);
    _mesa_blake3_update(&ctx, &bcn_compressed, sizeof(bcn_compressed));
-   const uint32_t bcn_carriers[2] = {
+   const uint32_t bcn_carriers[3] = {
       quasar_cached_integer("QUASAR_BC5_ASTC", "debug.quasar_bc5_astc", 10, 1) != 0,
       quasar_cached_integer("QUASAR_BC6H_RGB9E5", "debug.quasar_bc6h_rgb9e5", 10, QUASAR_BC6H_RGB9E5_DEFAULT) != 0,
+      quasar_cached_integer("QUASAR_BC7_BC3", "debug.quasar_bc7_bc3", 10, 0) != 0,
    };
    _mesa_blake3_update(&ctx, bcn_carriers, sizeof(bcn_carriers));
    if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
@@ -507,7 +508,7 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
       _mesa_blake3_update(&ctx, astc8_abi, sizeof(astc8_abi));
    }
    if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
-      static const char bc7_policy_abi[] = "quasar-bc7-default-bc3-astc8-priority-v1";
+      static const char bc7_policy_abi[] = "quasar-bc7-default-rgba8-optin-carriers-v1";
       _mesa_blake3_update(&ctx, bc7_policy_abi, sizeof(bc7_policy_abi));
    }
 
@@ -933,9 +934,13 @@ radv_get_binning_settings(const struct radv_physical_device *pdev, struct radv_b
 static bool
 radv_msrtss_enabled(const struct radv_physical_device *pdev)
 {
+#ifdef VK_USE_PLATFORM_ANDROID_KHR
+   return true;
+#else
    const struct radv_instance *instance = radv_physical_device_instance(pdev);
 
-   return DETECT_OS_ANDROID || (instance->experimental_flags & RADV_EXPERIMENTAL_MSRTSS);
+   return instance->experimental_flags & RADV_EXPERIMENTAL_MSRTSS;
+#endif
 }
 
 /* Device extensions added by the 250-extension candidate (patches 0043/0044). They were built
@@ -1315,7 +1320,7 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device 
       .AMD_shader_image_load_store_lod = true,
       .AMD_shader_trinary_minmax = true,
       .AMD_texture_gather_bias_lod = pdev->info.gfx_level < GFX11,
-#if DETECT_OS_ANDROID
+#ifdef VK_USE_PLATFORM_ANDROID_KHR
       .ANDROID_external_memory_android_hardware_buffer = RADV_SUPPORT_ANDROID_HARDWARE_BUFFER,
       .ANDROID_native_buffer = true,
 #endif
@@ -3250,7 +3255,7 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
    }
 #endif
 
-#if DETECT_OS_ANDROID
+#ifdef VK_USE_PLATFORM_ANDROID_KHR
    pdev->emulate_etc2 = !pdev->info.has_etc_support;
    pdev->emulate_astc = true;
 #else

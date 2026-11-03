@@ -1,6 +1,6 @@
 # Versions and legacy work
 
-Current source refresh: [Mesa 27 / 30 October](../docs/investigations/mesa-refresh-20261030.md).
+Current source refresh: [Mesa 27 / 2 November](../docs/investigations/repository-refresh-20261102.md), normal BC6H/BC7 defaults and restored legacy drain override. The [30 October refresh](../docs/investigations/mesa-refresh-20261030.md) remains historical evidence.
 Earlier delivered [RE9 Debug/Perf packages](../packages/quasar940-adrenotools/re9-debug-perf-20261030/README.md)
 retain the Mesa 26.3 base and their original hashes.
 

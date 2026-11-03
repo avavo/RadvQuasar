@@ -1,6 +1,6 @@
 # Roadmap
 
-The v0.4.4 memory, upload and BC1 regression cycle is documented in
+The current Mesa refresh, normal BC6H/BC7 policy and open game regressions are documented in
 [current status](status/STATUS.md). Mesa source is maintained directly in this
 repository; older patch-based profiles remain reproduction inputs.
 
@@ -9,7 +9,7 @@ repository; older patch-based profiles remain reproduction inputs.
    use Quasar modules; hardware/ABI requirements, shared context and required
    notices remain. Textual similarity counts are not authorship certificates.
 2. Improve optional compressed-encoder quality and prove actual aliased-surface
-   activation separately. Exact decoded storage remains the supported default.
+   activation separately. BC6H/BC7 decoded storage is the default; BC4/BC5 retain their documented compressed policies.
 3. Investigate native sRGB, anisotropy, and view-alias oracle discrepancies
    preserved in the comparative test records.
 4. Resolve the remaining OIT performance observations with stable-clock and

@@ -1,18 +1,29 @@
 # Current status
 
-Updated 2026-10-30. The source now imports Mesa **27.0.0-devel** at
-`1c3e49ad4118ad03836b2c8e5c1b6ac949b08dc2`. The current build helper and verifier
-select the [new manifest](../quasar/radv-integration/vendored-mesa-refresh-20261030/source.json).
-The RE9 Debug/Perf variants retain the BC7 ASTC12 memory work, BC4/5 storage
-sharing, unsigned BC6H RGB9E5 and build-selected driver identity.
-See the [refresh report](../docs/investigations/mesa-refresh-20261030.md) for
-validation and the [current provenance review](../reports/audits/quasar-current-20261030/README.md)
-for the removed helper and retained matches.
+Updated 2026-11-02. Mesa **27.0.0-devel** is pinned at
+`a1c054214a4a3fdd260e7925429a0221614f7207`; the builder/verifier select the
+[2 November manifest](../quasar/radv-integration/vendored-mesa-refresh-20261102/source.json).
+All profiles default BC6H to RGBA16F and BC7 to RGBA8; ASTC8/12, BC3 for BC7
+and RGB9E5 are opt-in. BC4/BC5 memory work remains. RE9-specific heap and
+identity defaults remain confined to the named RE9 build variants.
+See [refresh evidence](../docs/investigations/repository-refresh-20261102.md),
+[configuration](../docs/bcn-configuration.md) and
+[provenance review](../reports/audits/quasar-current-20261102/README.md).
 
-The [earlier RE9 deliveries and comparison](../packages/quasar940-adrenotools/re9-debug-perf-20261030/README.md)
-remain identified by their original library hashes and Mesa 26.3 base.
-Native tests showed identical Debug/Perf images, with no consistent GPU timing
-advantage or demonstrated game FPS gain. RE9 stability and stutters remain open.
+The documented `RADV_XCLIPSE_HANG_WA=1` override is restored at draw,
+dispatch and ray-tracing call sites, independently of diagnostic flags.
+This is separate from the new RDR2 `ERR_GFX_D3D_DEFERRED_MEM` report.
+The laboratory SM-S926B's v0.4.9 library reports a 2 GiB heap; an override
+reports 8 GiB. The user clarified that RDR2 fails on a different device;
+that device and driver remain unidentified, so this query is not its diagnosis.
+The [RDR2 investigation](../docs/investigations/rdr2-memory-regression-20261102.md)
+records the evidence and the missing game reproduction; no root cause or fix
+is claimed solely from the error name.
+
+Earlier [RE9 packages](../packages/quasar940-adrenotools/re9-debug-perf-20261030/README.md)
+retain their Mesa 26.3 base and original hashes. Their paired images match,
+but timing did not show consistent GPU improvement or a game FPS gain.
+RE9 stability, RDR2 regression resolution and stutters remain open.
 The Mesa cache is automatic; the vkd3d cache path remains in the container.
 
 ## Historical checkpoints (20 October and earlier)

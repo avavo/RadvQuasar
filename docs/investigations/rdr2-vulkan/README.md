@@ -1,5 +1,9 @@
 # RDR2 / Vulkan — investigação do ERR_GFX_STATE
 
+Atualização de 02/11: o novo relato `ERR_GFX_D3D_DEFERRED_MEM` é investigado
+[separadamente](../rdr2-memory-regression-20261102.md). A fonte atual restaura
+o override legado de dreno; os resultados de jogo abaixo continuam históricos.
+
 Atualizado em 2026-10-06. O usuário reproduziu localmente no S926B/geom2,
 na entrada do gameplay após as cutscenes do primeiro save. A captura de
 2026-10-04 foi salva sem alterar o jogo. O erro é um sintoma genérico; a

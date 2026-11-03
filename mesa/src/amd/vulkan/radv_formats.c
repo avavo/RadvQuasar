@@ -324,6 +324,9 @@ radv_bc_emulation_format(VkFormat format)
       quasar_cached_integer("RADV_XCLIPSE_BC7SRGB_RGBA8", "debug.radv_xclipse_bc7srgb_rgba8", 10, 0);
    if (exact_srgb || (exact_signed && (format == VK_FORMAT_BC4_SNORM_BLOCK || format == VK_FORMAT_BC5_SNORM_BLOCK)))
       return quasar_bc_decoded_format(format);
+   if ((format == VK_FORMAT_BC7_UNORM_BLOCK || format == VK_FORMAT_BC7_SRGB_BLOCK) &&
+       !quasar_cached_integer("QUASAR_BC7_BC3", "debug.quasar_bc7_bc3", 10, 0))
+      return quasar_bc_decoded_format(format);
    return quasar_bc_storage(format, mode);
 }
 

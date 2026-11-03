@@ -1,10 +1,10 @@
 # RADV integration profiles
 
-Current source: Mesa **27.0.0-devel**, upstream `1c3e49ad4118ad03836b2c8e5c1b6ac949b08dc2`.
-Use [the 30 October manifest](vendored-mesa-refresh-20261030/source.json) and
+Current source: Mesa **27.0.0-devel**, upstream `a1c054214a4a3fdd260e7925429a0221614f7207`.
+Use [the 2 November manifest](vendored-mesa-refresh-20261102/source.json) and
 [the current build helper](../BUILDING.md). The source is already vendored;
 `default`, `re9-debug` and `re9-perf` select explicit build policies.
-See [refresh evidence](../../docs/investigations/mesa-refresh-20261030.md).
+See [refresh evidence](../../docs/investigations/repository-refresh-20261102.md).
 
 ## Historical overlays
 

@@ -2,7 +2,7 @@
 
 Latest RE9 delivery: [Debug/Perf, 30 October](re9-debug-perf-20261030/README.md),
 with library identities, memory defaults and the measured native comparison.
-These binaries retain Mesa 26.3; the [Mesa 27 source refresh](../../docs/investigations/mesa-refresh-20261030.md)
+These binaries retain Mesa 26.3; the [Mesa 27 source refresh](../../docs/investigations/repository-refresh-20261102.md)
 is a separate candidate.
 
 Earlier experimental delivery: [BC7 memory candidate](quasar4-bc7-memory-preference-20261020/README.md),

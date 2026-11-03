@@ -1,6 +1,6 @@
 # Building Quasar for Android arm64
 
-The active source is Mesa `1c3e49ad4118ad03836b2c8e5c1b6ac949b08dc2`
+The active source is Mesa `a1c054214a4a3fdd260e7925429a0221614f7207`
 (**27.0.0-devel**) plus the in-tree Quasar integration. No separate checkout or
 historical patch replay is required.
 
@@ -19,7 +19,7 @@ python quasar/scripts/mesa-source.py
 ```
 
 Both helpers default to
-[the 30 October manifest](radv-integration/vendored-mesa-refresh-20261030/source.json).
+[the 2 November manifest](radv-integration/vendored-mesa-refresh-20261102/source.json).
 The verifier pins source inputs and required removals. The manifest records the
 upstream archive hash, cache ABI, build ID and explicit variant definitions.
 The build output records the selected build type, C definitions, toolchain and
@@ -27,8 +27,8 @@ library hash. Use `-Jobs 1` on a host with limited memory.
 
 | `-BuildVariant` | Optimization | Default memory log | Storage/identity defaults |
 | --- | --- | --- | --- |
-| `default` (omitted) | debugoptimized / O2 | on | General BC7→BC3; automatic Wrapper ID |
-| `re9-debug` | debugoptimized / O2 | on | BC7 ASTC-only 12×12, BC4/5 sharing, BC6H RGB9E5, 2048 MiB reported heap, RADV ID |
+| `default` (omitted) | debugoptimized / O2 | on | BC6H RGBA16F, BC7 RGBA8; automatic Wrapper ID; uncapped heap |
+| `re9-debug` | debugoptimized / O2 | on | BC6H RGBA16F, BC7 RGBA8, BC4/5 sharing, RE9-specific 2048 MiB reported heap, RADV ID |
 | `re9-perf` | release / O3 | off | Same RE9 settings |
 
 Use separate output directories for each variant. Environment/property overrides
@@ -36,9 +36,12 @@ remain available. RE9 uses `WRAPPER_EMULATE_BCN=0` and `DISABLE_BCN_COMPUTE=1`
 outside the driver. Keep `VKD3D_SHADER_CACHE_PATH` in the container; it configures
 the Windows vkd3d cache, independently of Mesa's automatic Android cache.
 For other Wrapper configurations, `RADV_XCLIPSE_DRIVER_ID=auto` or `samsung`
-restores the corresponding identity policy. See [BCn configuration](../docs/bcn-configuration.md).
+restores the corresponding identity policy. The RE9-specific 2048 MiB heap is
+not a universal game setting; `RADV_XCLIPSE_HEAP_MB=0` removes it. The reported
+RDR2 failure is on a different device from the laboratory query, so its selected
+driver must be identified first. See [BCn configuration](../docs/bcn-configuration.md).
 
-[Refresh evidence](../docs/investigations/mesa-refresh-20261030.md) applies only
+[Refresh evidence](../docs/investigations/repository-refresh-20261102.md) applies only
 to its recorded hashes. The [earlier Debug/Perf deliveries](../packages/quasar940-adrenotools/re9-debug-perf-20261030/README.md)
 used the previous Mesa base. Their device results do not validate a new build.
 Historical manifests require matching repository revisions; supplying an old

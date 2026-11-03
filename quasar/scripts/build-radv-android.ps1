@@ -14,7 +14,7 @@ param(
     [string]$SourceProfile,
     [ValidateSet('debugoptimized','release')][string]$BuildType = 'debugoptimized',
     [string[]]$CDefinitions = @(),
-    [string]$ExpectedCommit = '1c3e49ad4118ad03836b2c8e5c1b6ac949b08dc2',
+    [string]$ExpectedCommit = 'a1c054214a4a3fdd260e7925429a0221614f7207',
     [string]$ExpectedMesaVersion = '27.0.0-devel',
     [string]$ExpectedGlslangSha256 = '82BF434E69B9BB4829DE7E2B4BC2C5E7A7861E53D66CF75E5CC70F5F694A8D9B'
 )

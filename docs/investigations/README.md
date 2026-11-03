@@ -1,5 +1,8 @@
 # Investigations
 
+- [Mesa refresh, normal BC6H/BC7 defaults and validation, 2 November](repository-refresh-20261102.md).
+- [RDR2 memory regression and legacy drain override, 2 November](rdr2-memory-regression-20261102.md).
+
 - [Mesa 27 source refresh and RE9 variants, 30 October](mesa-refresh-20261030.md).
 
 Latest memory candidate: [BC7 option conflict](bc7-memory-preference-20261020.md).

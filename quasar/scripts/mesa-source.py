@@ -9,7 +9,7 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[2]
 MESA = ROOT / 'mesa'
-PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-refresh-20261030/source.json'
+PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-refresh-20261102/source.json'
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()

@@ -2,7 +2,7 @@
 
 Android arm64 custom-driver packages record their library hash, source identity,
 validation scope, and installation instructions. A ZIP in Download does not
-establish which library a launcher selected.
+establish which library a launcher selected. The [2 November source refresh](../docs/investigations/repository-refresh-20261102.md) changes BC6H/BC7 defaults; historical ZIPs keep their original behavior.
 
 - [RE9 Debug/Perf: delivered identities, defaults and measured comparison](quasar940-adrenotools/re9-debug-perf-20261030/README.md)
 - [BC7 default BC3 / ASTC8 override candidate, native probes tested](quasar940-adrenotools/quasar4-bc7-default-20261020/README.md)
