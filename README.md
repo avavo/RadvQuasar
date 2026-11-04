@@ -67,6 +67,8 @@ establish RE9 stability, stutter elimination or full Vulkan conformance.
 
 ## Credits and licensing
 
+[Project contributors and acknowledgements](CREDITOS.md).
+
 Quasar builds on Mesa and the work of its contributors, including AMD and Intel.
 JimVulkan's [RADV Xclipse port](https://github.com/JimVulkan/radv-xclipse)
 provided porting contributions and a useful reference during development.
