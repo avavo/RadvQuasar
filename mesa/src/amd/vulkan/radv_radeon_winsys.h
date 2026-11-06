@@ -54,6 +54,9 @@ enum radeon_bo_flag { /* bitfield */
                       RADEON_FLAG_ENCRYPTED = (1 << 15),
                       RADEON_FLAG_EMULATE_SPARSE_RESIDENCY = (1 << 16),
                       RADEON_FLAG_XCLIPSE_CACHEABLE = (1 << 17),
+                      /* Xclipse: exportable BO kept out of the per-submission BO list
+                       * (radv_xclipse_export_resident in radv_device_memory.c). */
+                      RADEON_FLAG_XCLIPSE_SUBMIT_RESIDENT = (1 << 18),
 };
 
 enum radeon_ctx_priority {

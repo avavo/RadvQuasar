@@ -16,6 +16,7 @@
 #include "radv_entrypoints.h"
 #include "radv_image.h"
 #include "quasar_diagnostics.h"
+#include "quasar_options.h"
 
 #include "vk_debug_utils.h"
 #include "vk_log.h"
@@ -225,6 +226,33 @@ radv_free_memory(struct radv_device *device, const VkAllocationCallbacks *pAlloc
    vk_device_memory_destroy(&device->vk, pAllocator, &mem->vk);
 }
 
+/* Bit 0 of RADV_XCLIPSE_SUBMIT_RESIDENT / debug.quasar.submit_resident (Xclipse 940 only; read and
+ * logged by the amdgpu winsys, radv_amdgpu_winsys_create, which also handles bit 1 = host-pointer
+ * imports). Bit 0: memory exported only as OPAQUE_FD (not WSI, not implicitly synced) is kept out of
+ * the BO lists like 940 fd imports.
+ *
+ * Every Xclipse memory type is host visible, so when Wine uses VK_EXT_map_memory_placed in a WoW64
+ * process the Winlator wrapper emulates it for EVERY allocation (OPAQUE_FD export + mmap MAP_FIXED of
+ * the fd below 4 GB). The kernel cannot export VM_ALWAYS_VALID BOs, so all of that memory would be
+ * listed and validated on every vkQueueSubmit. */
+static bool
+radv_xclipse_export_resident(const struct radv_physical_device *pdev, VkExternalMemoryHandleTypeFlags types)
+{
+   static int mode = -1;
+
+   if (pdev->info.xclipse_model != AC_XCLIPSE_940)
+      return false;
+
+   int m = p_atomic_read(&mode);
+   if (m < 0) {
+      m = quasar_option_integer("RADV_XCLIPSE_SUBMIT_RESIDENT", "debug.quasar.submit_resident", 0, 3, NULL);
+      p_atomic_set(&mode, m < 0 ? 3 : m);
+      m = p_atomic_read(&mode);
+   }
+
+   return (m & 1) && types == VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD_BIT;
+}
+
 VkResult
 radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAllocateInfo,
                   const VkAllocationCallbacks *pAllocator, VkDeviceMemory *pMem, bool is_internal)
@@ -358,6 +386,9 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
           */
          if (domain == RADEON_DOMAIN_VRAM)
             flags |= RADEON_FLAG_GTT_WC;
+         if (!wsi_info && !(flags & RADEON_FLAG_IMPLICIT_SYNC) &&
+             radv_xclipse_export_resident(pdev, mem->vk.export_handle_types))
+            flags |= RADEON_FLAG_XCLIPSE_SUBMIT_RESIDENT;
       } else if (!import_info) {
          /* neither export nor import */
          flags |= RADEON_FLAG_NO_INTERPROCESS_SHARING | RADEON_FLAG_PREFER_LOCAL_BO;

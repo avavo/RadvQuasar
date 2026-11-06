@@ -82,6 +82,26 @@ struct radv_amdgpu_winsys {
       simple_mtx_t lock;
    } null_prt_bug;
 
+   /* Live BOs by kind (QUASAR_BOK_* in radv_amdgpu_bo.h), for the WoW64 submit trace. */
+   uint32_t quasar_live[8];
+   uint64_t quasar_live_bytes[8];
+
+   /* Opaque-fd exports and host-pointer BOs kept out of BO lists (submit_resident). All of them are listed
+    * again on the first submission after an idle gap, and with refresh_ns set also in slices about once
+    * per refresh_ns each (quasar_resident_refresh_slice). The array is protected by global_bo_list.lock,
+    * the refresh state by lock. */
+   struct {
+      uint32_t mode; /* RADV_XCLIPSE_SUBMIT_RESIDENT: bit 0 opaque-fd exports, bit 1 host-pointer imports */
+      struct radv_amdgpu_winsys_bo **bos;
+      uint32_t count;
+      uint32_t capacity;
+      uint64_t refresh_ns; /* 0 = only after an idle gap */
+      uint64_t last_refresh_ns;
+      uint64_t last_submit_ns;
+      uint32_t cursor;
+      uint32_t refreshes; /* full re-lists */
+      simple_mtx_t lock;
+   } quasar_resident;
 };
 
 static inline struct radv_amdgpu_winsys *

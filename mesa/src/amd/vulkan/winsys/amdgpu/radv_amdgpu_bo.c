@@ -356,6 +356,39 @@ radv_amdgpu_global_bo_list_del(struct radv_amdgpu_winsys *ws, struct radv_amdgpu
    u_rwlock_wrunlock(&ws->global_bo_list.lock);
 }
 
+/* RADEON_FLAG_XCLIPSE_SUBMIT_RESIDENT BOs: kept out of every BO list except the periodic refresh
+ * submissions (radv_amdgpu_get_bo_list). If the array cannot grow the BO is simply never refreshed. */
+static void
+quasar_resident_list_add(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsys_bo *bo)
+{
+   u_rwlock_wrlock(&ws->global_bo_list.lock);
+   if (ws->quasar_resident.count == ws->quasar_resident.capacity) {
+      unsigned capacity = MAX2(16, ws->quasar_resident.capacity * 2);
+      void *data = realloc(ws->quasar_resident.bos, capacity * sizeof(struct radv_amdgpu_winsys_bo *));
+      if (!data) {
+         u_rwlock_wrunlock(&ws->global_bo_list.lock);
+         return;
+      }
+      ws->quasar_resident.bos = (struct radv_amdgpu_winsys_bo **)data;
+      ws->quasar_resident.capacity = capacity;
+   }
+   ws->quasar_resident.bos[ws->quasar_resident.count++] = bo;
+   u_rwlock_wrunlock(&ws->global_bo_list.lock);
+}
+
+static void
+quasar_resident_list_del(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsys_bo *bo)
+{
+   u_rwlock_wrlock(&ws->global_bo_list.lock);
+   for (unsigned i = ws->quasar_resident.count; i-- > 0;) {
+      if (ws->quasar_resident.bos[i] == bo) {
+         ws->quasar_resident.bos[i] = ws->quasar_resident.bos[--ws->quasar_resident.count];
+         break;
+      }
+   }
+   u_rwlock_wrunlock(&ws->global_bo_list.lock);
+}
+
 static void
 radv_amdgpu_winsys_virtual_bo_destroy(struct radeon_winsys *_ws, struct radeon_winsys_bo *_bo)
 {
@@ -419,6 +452,22 @@ quasar_initialize_imported_bo(struct radeon_winsys_bo *resource, bool kernel_res
    resource->is_local |= kernel_resident;
 }
 
+/* Live BO accounting by kind for the WoW64 submit trace (radv_amdgpu_cs.c). */
+static void
+quasar_bo_kind_add(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsys_bo *bo, enum quasar_bo_kind kind)
+{
+   bo->quasar_kind = kind;
+   p_atomic_inc(&ws->quasar_live[kind]);
+   p_atomic_add(&ws->quasar_live_bytes[kind], bo->base.size);
+}
+
+static void
+quasar_bo_kind_remove(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsys_bo *bo)
+{
+   p_atomic_dec(&ws->quasar_live[bo->quasar_kind]);
+   p_atomic_add(&ws->quasar_live_bytes[bo->quasar_kind], -bo->base.size);
+}
+
 void
 radv_quasar_release_cached_bo(void *object, void *context)
 {
@@ -441,6 +490,9 @@ radv_amdgpu_winsys_bo_destroy(struct radeon_winsys *_ws, struct radeon_winsys_bo
    /* Only un-count what was counted: imports never passed through the allocate path. */
    if (bo->quasar_tracked_alloc)
       quasar_memory_track(bo->base.size, false);
+   if (bo->quasar_kind == QUASAR_BOK_EXPORT_RES || bo->quasar_kind == QUASAR_BOK_USERPTR_RES)
+      quasar_resident_list_del(ws, bo);
+   quasar_bo_kind_remove(ws, bo);
 
    if (bo->base.is_virtual) {
       radv_amdgpu_winsys_virtual_bo_destroy(_ws, _bo);
@@ -585,6 +637,7 @@ radv_amdgpu_winsys_virtual_bo_create(struct radeon_winsys *_ws, uint64_t size, u
    }
 
    radv_amdgpu_log_bo(ws, bo, false);
+   quasar_bo_kind_add(ws, bo, QUASAR_BOK_VIRTUAL);
 
    *out_bo = (struct radeon_winsys_bo *)bo;
    return VK_SUCCESS;
@@ -744,6 +797,13 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned 
       bo->base.is_local = true;
       request.flags |= AMDGPU_GEM_CREATE_VM_ALWAYS_VALID;
    }
+   /* Xclipse WoW64: the Winlator wrapper exports every host-visible allocation (opaque fd + mmap
+    * MAP_FIXED below 4 GB). The kernel refuses to export VM_ALWAYS_VALID BOs, so these stay
+    * ordinary BOs, but like 940 fd imports (quasar_import_kernel_resident) they are kept out of
+    * the global and per-CS BO lists; the kernel otherwise reserves and validates every one of
+    * them on every submission. */
+   if (flags & RADEON_FLAG_XCLIPSE_SUBMIT_RESIDENT)
+      bo->base.is_local = true;
    /* Set AMDGPU_GEM_CREATE_VIRTIO_SHARED if the driver didn't disable buffer sharing. */
    if (ws->info.is_virtio && (initial_domain & RADEON_DOMAIN_VRAM_GTT) &&
        (flags & RADEON_FLAG_NO_INTERPROCESS_SHARING) == 0)
@@ -833,6 +893,13 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned 
    if (ws->debug_all_bos)
       radv_amdgpu_global_bo_list_add(ws, bo);
    radv_amdgpu_log_bo(ws, bo, false);
+   quasar_bo_kind_add(ws, bo,
+                      (flags & RADEON_FLAG_XCLIPSE_SUBMIT_RESIDENT)            ? QUASAR_BOK_EXPORT_RES
+                      : (request.flags & AMDGPU_GEM_CREATE_VM_ALWAYS_VALID)     ? QUASAR_BOK_LOCAL
+                      : !(flags & RADEON_FLAG_NO_INTERPROCESS_SHARING)          ? QUASAR_BOK_EXPORT
+                                                                                : QUASAR_BOK_OTHER);
+   if (flags & RADEON_FLAG_XCLIPSE_SUBMIT_RESIDENT)
+      quasar_resident_list_add(ws, bo);
 
    *out_bo = (struct radeon_winsys_bo *)bo;
    return VK_SUCCESS;
@@ -994,7 +1061,10 @@ radv_amdgpu_winsys_bo_from_ptr(struct radeon_winsys *_ws, void *pointer, uint64_
    bo->bo = buf_handle;
    bo->bo_handle = kms_handle;
    bo->base.initial_domain = RADEON_DOMAIN_GTT;
-   quasar_initialize_imported_bo(&bo->base, false);
+   /* Xclipse 940, submit_resident bit 1 (radv_amdgpu_winsys_create): keep host-pointer BOs out of the BO
+    * lists except the periodic refresh submissions; their pages stay pinned for the BO's lifetime. */
+   const bool resident = ws->quasar_resident.mode & 2;
+   quasar_initialize_imported_bo(&bo->base, resident);
    bo->priority = priority;
    bo->cpu_map = NULL;
    bo->base.obj_id = (uintptr_t)(buf_handle.abo);
@@ -1004,6 +1074,9 @@ radv_amdgpu_winsys_bo_from_ptr(struct radeon_winsys *_ws, void *pointer, uint64_
    if (ws->debug_all_bos)
       radv_amdgpu_global_bo_list_add(ws, bo);
    radv_amdgpu_log_bo(ws, bo, false);
+   quasar_bo_kind_add(ws, bo, resident ? QUASAR_BOK_USERPTR_RES : QUASAR_BOK_USERPTR);
+   if (resident)
+      quasar_resident_list_add(ws, bo);
 
    *out_bo = (struct radeon_winsys_bo *)bo;
    return VK_SUCCESS;
@@ -1117,6 +1190,7 @@ radv_amdgpu_winsys_bo_from_fd(struct radeon_winsys *_ws, int fd, unsigned priori
    if (ws->debug_all_bos)
       radv_amdgpu_global_bo_list_add(ws, bo);
    radv_amdgpu_log_bo(ws, bo, false);
+   quasar_bo_kind_add(ws, bo, QUASAR_BOK_IMPORT);
 
    *out_bo = (struct radeon_winsys_bo *)bo;
    return VK_SUCCESS;

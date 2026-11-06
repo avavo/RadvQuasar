@@ -43,6 +43,21 @@ struct radv_amdgpu_winsys_bo {
    /* Counted by radv_xclipse_bo_churn() at create? Read back at destroy, so imports (never counted)
     * are not subtracted. */
    bool quasar_tracked_alloc;
+
+   /* QUASAR_BOK_*: what kind of BO this is, for the WoW64 submit trace (live counts). */
+   uint8_t quasar_kind;
+};
+
+enum quasar_bo_kind {
+   QUASAR_BOK_LOCAL,      /* VM_ALWAYS_VALID, never in a BO list */
+   QUASAR_BOK_OTHER,      /* own, not exportable, not always-valid */
+   QUASAR_BOK_EXPORT,     /* own, exportable: in the global list, so in every submission */
+   QUASAR_BOK_EXPORT_RES, /* own, exportable, kept out of BO lists (RADEON_FLAG_XCLIPSE_SUBMIT_RESIDENT) */
+   QUASAR_BOK_IMPORT,     /* fd / dma-buf import */
+   QUASAR_BOK_USERPTR,    /* host pointer: in the global list, so in every submission */
+   QUASAR_BOK_USERPTR_RES, /* host pointer kept out of BO lists (submit_resident bit 1) */
+   QUASAR_BOK_VIRTUAL,    /* sparse */
+   QUASAR_BOK_COUNT,
 };
 
 static inline struct radv_amdgpu_winsys_bo *

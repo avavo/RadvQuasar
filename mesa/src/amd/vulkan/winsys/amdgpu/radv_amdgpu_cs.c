@@ -9,6 +9,7 @@
 
 #include <assert.h>
 #include "quasar_diagnostics.h"
+#include "quasar_options.h"
 #include <libsync.h>
 #include <pthread.h>
 #include <stdlib.h>
@@ -947,6 +948,40 @@ radv_amdgpu_copy_global_bo_list(struct radv_amdgpu_winsys *ws, struct drm_amdgpu
    return ws->global_bo_list.count;
 }
 
+/* Submission-resident BOs (submit_resident, radv_amdgpu_winsys_create) are listed again, so the kernel
+ * re-validates them (userptr page check, swap-in, GTT LRU), on the first submission after a 250 ms gap
+ * (loading, pause, back from the background). With refresh_ns set they are also listed in slices
+ * proportional to the time since the previous slice, about once per refresh_ns each. That is off by
+ * default: a BO that was not listed for a while costs the sgpu kernel ~50 us to list again, so even
+ * spread slices cost ~0.3 ms per submission in a 2000-BO probe. Called with global_bo_list.lock held for
+ * reading. */
+static unsigned
+quasar_resident_refresh_slice(struct radv_amdgpu_winsys *ws, unsigned *first)
+{
+   if (!ws->quasar_resident.count)
+      return 0;
+   const uint64_t count = ws->quasar_resident.count, period = ws->quasar_resident.refresh_ns;
+   const uint64_t now = os_time_get_nano();
+   unsigned n = 0;
+
+   simple_mtx_lock(&ws->quasar_resident.lock);
+   const uint64_t gap = now - ws->quasar_resident.last_submit_ns;
+   ws->quasar_resident.last_submit_ns = now;
+   const uint64_t due = now - ws->quasar_resident.last_refresh_ns;
+   if (gap >= 250000000ull || (period && due >= period)) {
+      n = count;
+      ws->quasar_resident.last_refresh_ns = now;
+      ws->quasar_resident.refreshes++;
+   } else if (period) {
+      n = (unsigned)(count * due / period);
+      ws->quasar_resident.last_refresh_ns += n * period / count;
+   }
+   *first = ws->quasar_resident.cursor % count;
+   ws->quasar_resident.cursor = (*first + n) % count;
+   simple_mtx_unlock(&ws->quasar_resident.lock);
+   return n;
+}
+
 static VkResult
 radv_amdgpu_get_bo_list(struct radv_amdgpu_winsys *ws, struct ac_cmdbuf **cs_array, unsigned count,
                         struct ac_cmdbuf **initial_preamble_array, unsigned num_initial_preambles,
@@ -956,6 +991,8 @@ radv_amdgpu_get_bo_list(struct radv_amdgpu_winsys *ws, struct ac_cmdbuf **cs_arr
 {
    struct drm_amdgpu_bo_list_entry *handles = NULL;
    unsigned num_handles = 0;
+   unsigned resident_first = 0;
+   const unsigned resident = quasar_resident_refresh_slice(ws, &resident_first);
 
    if (ws->debug_all_bos) {
       handles = malloc(sizeof(handles[0]) * ws->global_bo_list.count);
@@ -964,7 +1001,7 @@ radv_amdgpu_get_bo_list(struct radv_amdgpu_winsys *ws, struct ac_cmdbuf **cs_arr
 
       num_handles = radv_amdgpu_copy_global_bo_list(ws, handles);
    } else if (count == 1 && !num_initial_preambles && !num_continue_preambles && !num_postambles &&
-              !radv_amdgpu_cs(cs_array[0])->chained_to && !ws->global_bo_list.count) {
+              !radv_amdgpu_cs(cs_array[0])->chained_to && !ws->global_bo_list.count && !resident) {
       struct radv_amdgpu_cs *cs = (struct radv_amdgpu_cs *)cs_array[0];
       if (cs->num_buffers == 0)
          return VK_SUCCESS;
@@ -976,7 +1013,7 @@ radv_amdgpu_get_bo_list(struct radv_amdgpu_winsys *ws, struct ac_cmdbuf **cs_arr
       memcpy(handles, cs->handles, sizeof(handles[0]) * cs->num_buffers);
       num_handles = cs->num_buffers;
    } else {
-      unsigned total_buffer_count = ws->global_bo_list.count;
+      unsigned total_buffer_count = ws->global_bo_list.count + resident;
       total_buffer_count += radv_amdgpu_count_cs_array_bo(cs_array, count);
       total_buffer_count += radv_amdgpu_count_cs_array_bo(initial_preamble_array, num_initial_preambles);
       total_buffer_count += radv_amdgpu_count_cs_array_bo(continue_preamble_array, num_continue_preambles);
@@ -990,6 +1027,13 @@ radv_amdgpu_get_bo_list(struct radv_amdgpu_winsys *ws, struct ac_cmdbuf **cs_arr
          return VK_ERROR_OUT_OF_HOST_MEMORY;
 
       num_handles = radv_amdgpu_copy_global_bo_list(ws, handles);
+      for (unsigned i = 0; i < resident; i++) {
+         const struct radv_amdgpu_winsys_bo *bo =
+            ws->quasar_resident.bos[(resident_first + i) % ws->quasar_resident.count];
+         handles[num_handles].bo_handle = bo->bo_handle;
+         handles[num_handles].bo_priority = bo->priority;
+         num_handles++;
+      }
       num_handles = radv_amdgpu_add_cs_array_to_bo_list(cs_array, count, handles, num_handles);
       num_handles =
          radv_amdgpu_add_cs_array_to_bo_list(initial_preamble_array, num_initial_preambles, handles, num_handles);
@@ -1787,6 +1831,100 @@ radv_amdgpu_cs_has_user_fence(struct radv_amdgpu_cs_request *request)
           request->ip_type != AMDGPU_HW_IP_VCN_ENC && request->ip_type != AMDGPU_HW_IP_VCN_JPEG;
 }
 
+/* RADV_XCLIPSE_WOW64_TRACE=1 / debug.quasar.wow64trace=1: every 2 s, logcat QUASAR_WOW64 gets the
+ * BO-list size of the submissions (global-list part split by kind), the CS ioctl wall and thread-CPU
+ * time and the live BOs by kind. Off: one cached flag check per submission. */
+static int quasar_wow64_trace = -1;
+static simple_mtx_t quasar_wow64_mtx = SIMPLE_MTX_INITIALIZER;
+static struct {
+   uint64_t start_ns, ioctl_ns, ioctl_max_ns, ioctl_cpu_ns, handles, global, global_export, global_userptr, global_bytes, retries;
+   uint32_t submits, handles_max;
+} quasar_wow64_win;
+
+static bool
+quasar_wow64_trace_enabled(void)
+{
+   int enabled = p_atomic_read(&quasar_wow64_trace);
+   if (enabled < 0) {
+      enabled = quasar_option_integer("RADV_XCLIPSE_WOW64_TRACE", "debug.quasar.wow64trace", 10, 0, NULL) > 0;
+      p_atomic_set(&quasar_wow64_trace, enabled);
+   }
+   return enabled;
+}
+
+/* Called with ws->global_bo_list.lock held for reading (radv_amdgpu_winsys_cs_submit_internal). */
+static void
+quasar_wow64_trace_cs(struct radv_amdgpu_winsys *ws, const struct radv_amdgpu_cs_request *request,
+                      uint64_t ioctl_ns, uint64_t ioctl_cpu_ns, unsigned retries)
+{
+   uint32_t global_export = 0, global_userptr = 0;
+   uint64_t global_bytes = 0;
+   for (uint32_t i = 0; i < ws->global_bo_list.count; i++) {
+      const struct radv_amdgpu_winsys_bo *bo = ws->global_bo_list.bos[i];
+      global_bytes += bo->base.size;
+      global_export += bo->quasar_kind == QUASAR_BOK_EXPORT;
+      global_userptr += bo->quasar_kind == QUASAR_BOK_USERPTR;
+   }
+
+   const uint64_t now = os_time_get_nano();
+   simple_mtx_lock(&quasar_wow64_mtx);
+   if (!quasar_wow64_win.start_ns)
+      quasar_wow64_win.start_ns = now;
+   quasar_wow64_win.submits++;
+   quasar_wow64_win.handles += request->num_handles;
+   quasar_wow64_win.handles_max = MAX2(quasar_wow64_win.handles_max, request->num_handles);
+   quasar_wow64_win.global += ws->global_bo_list.count;
+   quasar_wow64_win.global_export += global_export;
+   quasar_wow64_win.global_userptr += global_userptr;
+   quasar_wow64_win.global_bytes += global_bytes;
+   quasar_wow64_win.ioctl_ns += ioctl_ns;
+   quasar_wow64_win.ioctl_max_ns = MAX2(quasar_wow64_win.ioctl_max_ns, ioctl_ns);
+   quasar_wow64_win.ioctl_cpu_ns += ioctl_cpu_ns;
+   quasar_wow64_win.retries += retries;
+   if (now - quasar_wow64_win.start_ns < 2000000000ull) {
+      simple_mtx_unlock(&quasar_wow64_mtx);
+      return;
+   }
+   const uint64_t window_ns = now - quasar_wow64_win.start_ns;
+   const double n = quasar_wow64_win.submits;
+   char line[768];
+   snprintf(line, sizeof(line),
+            "[WOW64] window_ms=%" PRIu64 " cs=%u handles_avg=%.1f handles_max=%u global_avg=%.1f"
+            " global_export_avg=%.1f global_userptr_avg=%.1f global_mib_avg=%.1f percs_avg=%.1f ioctl_avg_us=%.1f ioctl_max_us=%.1f"
+            " ioctl_cpu_avg_us=%.1f us_per_handle=%.2f enomem_retries=%" PRIu64,
+            window_ns / 1000000, quasar_wow64_win.submits, quasar_wow64_win.handles / n, quasar_wow64_win.handles_max,
+            quasar_wow64_win.global / n, quasar_wow64_win.global_export / n, quasar_wow64_win.global_userptr / n,
+            quasar_wow64_win.global_bytes / n / (1024.0 * 1024.0), (quasar_wow64_win.handles - quasar_wow64_win.global) / n,
+            quasar_wow64_win.ioctl_ns / n / 1000.0, quasar_wow64_win.ioctl_max_ns / 1000.0,
+            quasar_wow64_win.ioctl_cpu_ns / n / 1000.0,
+            quasar_wow64_win.handles ? quasar_wow64_win.ioctl_ns / 1000.0 / quasar_wow64_win.handles : 0.0,
+            quasar_wow64_win.retries);
+   memset(&quasar_wow64_win, 0, sizeof(quasar_wow64_win));
+   simple_mtx_unlock(&quasar_wow64_mtx);
+
+   quasar_diag_write(4, "QUASAR_WOW64", "%s", line);
+   quasar_diag_write(4, "QUASAR_WOW64",
+                     "[WOW64] live local=%u/%" PRIu64 "M other=%u/%" PRIu64 "M export=%u/%" PRIu64
+                     "M export_res=%u/%" PRIu64 "M import=%u/%" PRIu64 "M userptr=%u/%" PRIu64
+                     "M userptr_res=%u/%" PRIu64 "M virtual=%u resident_list=%u resident_refreshes=%u",
+                     p_atomic_read(&ws->quasar_live[QUASAR_BOK_LOCAL]),
+                     p_atomic_read(&ws->quasar_live_bytes[QUASAR_BOK_LOCAL]) >> 20,
+                     p_atomic_read(&ws->quasar_live[QUASAR_BOK_OTHER]),
+                     p_atomic_read(&ws->quasar_live_bytes[QUASAR_BOK_OTHER]) >> 20,
+                     p_atomic_read(&ws->quasar_live[QUASAR_BOK_EXPORT]),
+                     p_atomic_read(&ws->quasar_live_bytes[QUASAR_BOK_EXPORT]) >> 20,
+                     p_atomic_read(&ws->quasar_live[QUASAR_BOK_EXPORT_RES]),
+                     p_atomic_read(&ws->quasar_live_bytes[QUASAR_BOK_EXPORT_RES]) >> 20,
+                     p_atomic_read(&ws->quasar_live[QUASAR_BOK_IMPORT]),
+                     p_atomic_read(&ws->quasar_live_bytes[QUASAR_BOK_IMPORT]) >> 20,
+                     p_atomic_read(&ws->quasar_live[QUASAR_BOK_USERPTR]),
+                     p_atomic_read(&ws->quasar_live_bytes[QUASAR_BOK_USERPTR]) >> 20,
+                     p_atomic_read(&ws->quasar_live[QUASAR_BOK_USERPTR_RES]),
+                     p_atomic_read(&ws->quasar_live_bytes[QUASAR_BOK_USERPTR_RES]) >> 20,
+                     p_atomic_read(&ws->quasar_live[QUASAR_BOK_VIRTUAL]), ws->quasar_resident.count,
+                     p_atomic_read(&ws->quasar_resident.refreshes));
+}
+
 static VkResult
 radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request *request,
                       struct radv_winsys_sem_info *sem_info)
@@ -1924,17 +2062,27 @@ radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request
       }
    }
 
+   const bool wow64_trace = quasar_wow64_trace_enabled();
+   const uint64_t wow64_start = wow64_trace ? os_time_get_nano() : 0;
+   const uint64_t wow64_cpu_start = wow64_trace ? quasar_cpu_time_ns() : 0;
+   unsigned wow64_retries = 0;
+
    r = 0;
    do {
       /* Wait 1 ms and try again. */
-      if (r == -ENOMEM)
+      if (r == -ENOMEM) {
          os_time_sleep(1000);
+         wow64_retries++;
+      }
 
       r = ac_drm_cs_submit_raw2(ctx->ws->dev, ctx->ctx_handle, 0, num_chunks, chunks, &request->seq_no);
    } while (r == -ENOMEM && os_time_get_nano() < abs_timeout_ns);
 
    quasar_profile_span_end(quasar_span, true);
    radv_xclipse_submit_prof_end(3, prof_ioctl);
+   if (wow64_trace)
+      quasar_wow64_trace_cs(ctx->ws, request, os_time_get_nano() - wow64_start, quasar_cpu_time_ns() - wow64_cpu_start,
+                            wow64_retries);
 
    if (r) {
       if (r == -ENOMEM) {
