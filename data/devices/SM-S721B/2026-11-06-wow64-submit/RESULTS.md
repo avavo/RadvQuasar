@@ -1,4 +1,4 @@
-# WoW64 submit cost on Quasar: Far Cry 2 (SM-S721B, 6 November 2026) - PARTIAL
+# WoW64 submit cost on Quasar: Far Cry 2 (SM-S721B, 6-7 November 2026)
 
 Phone: Galaxy S24 FE SM-S721B (Xclipse 940, 8 GB, Android 16, Linux 6.1). App: WinXclipse b16,
 Container-1 (Proton 9.0 arm64ec, DXVK 1.10.3, FEX, Wrapper-Default, resource type auto). The
@@ -10,7 +10,8 @@ No full logcat is published; only the `QUASAR_WOW64` trace lines were kept. Chan
 
 Same build ("Quasar-WoW64-Fix5-S721B", `vulkan.quasar.so` sha256 B2899D0B...) on both sides; only
 `debug.quasar.submit_resident` changes (3 = fix, 0 = previous behaviour). `debug.quasar.wow64trace=1`
-on both sides. Phone on the charger (power numbers invalid). Runs alternated ON, OFF, ON, OFF, ON.
+on both sides. Phone on the charger (power numbers invalid). Runs a/b alternated ON, OFF, ON, OFF, ON on
+6 November; OFF c ran on 7 November after the phone came back.
 
 | run | FPS | 1% low | p99 ms | >2.5x median /min | >50 ms /min | GPU busy | dxvk-submit CPU % (usr/sys) | CS ioctl us | handles / CS |
 |---|---|---|---|---|---|---|---|---|---|
@@ -19,9 +20,10 @@ on both sides. Phone on the charger (power numbers invalid). Runs alternated ON,
 | ON b | 61.1 | 35.4 | 24.7 | 0.6 | 0.0 | 64% | 9.3 (3.2/6.1) | 86 | 9.9 |
 | OFF b | 6.1 | 3.9 | 245.8 | 0.0 | 367 | 8% | 97.4 (0.4/97.0) | 23643 | 1807 |
 | ON c | 61.2 | 33.5 | 26.1 | 0.0 | 0.0 | 65% | 9.1 (3.2/6.0) | 86 | 9.9 |
+| OFF c | 5.4 | 3.5 | 277.5 | 0.0 | 322 | 4% | 98.2 (0.5/97.7) | 25249 | 1799 |
 
-ON: 61.6 FPS mean, 1% low 35.5. OFF: 6.1 FPS, 1% low 3.9. About 10x, far outside the run-to-run
-spread. The earlier measurements were Samsung driver 37-54 FPS and Quasar MemDiag 6-8 FPS.
+ON (n=3): 61.6 FPS mean, 1% low 35.5, p99 24.8 ms. OFF (n=3): 5.9 FPS, 1% low 3.8, p99 256 ms. About
+10x, far outside the run-to-run spread (ON 61.1-62.6, OFF 5.4-6.1). The earlier measurements were Samsung driver 37-54 FPS and Quasar MemDiag 6-8 FPS.
 Rendering was correct in the intro, and the ON screenshots show the trees. No fatal signal and no
 DEVICE_LOST appeared in any run. lmkd reclaimed other background apps on both sides, at the same
 game PSS (~1.35 GB).
@@ -53,9 +55,12 @@ allocations checked per run). Re-list study, host N=2000: a full re-list every s
 per re-list; spread slices cost ~0.3 ms per submission; no periodic re-list costs 130-150 us per
 submission. That is why Fix5 re-lists only after idle gaps.
 
-## Not done yet (phone taken)
+## Not done yet (phone taken twice by the user)
 
-- FC2 OFF c and the 5-minute stability run with the fix.
+- The 5-minute stability run with the fix. Two attempts were aborted: an adb drop during the
+  cool-down, then the user needed the phone ~2.5 min after launch. The longest uninterrupted fix-on
+  sessions so far are the three ~6-minute Fix5 FC2 sessions (launch, menus, ~100 s of intro; one more
+  with Fix2), all without a fault.
 - Dice Crawler (64-bit) once per side.
 - L1 scenes (fix on vs off), ABI/P6 compute matrices, vk_ahb_probe.
 - AIO-Graphics-Test-32bit.
