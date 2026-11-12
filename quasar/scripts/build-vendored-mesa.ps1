@@ -6,7 +6,7 @@ param(
     [string]$Ninja,
     [string]$Ndk = "$env:USERPROFILE/android-ndk-r29",
     [string]$SourceProfile = "$PSScriptRoot/../radv-integration/vendored-mesa-refresh-20261102/source.json",
-    [ValidateSet('default','re9-debug','re9-perf')][string]$BuildVariant = 'default',
+    [ValidateSet('default','release','re9-debug','re9-perf')][string]$BuildVariant = 'default',
     [ValidateRange(1,16)][int]$Jobs = 6
 )
 $ErrorActionPreference = 'Stop'

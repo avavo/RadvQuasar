@@ -55,6 +55,42 @@ allocations checked per run). Re-list study, host N=2000: a full re-list every s
 per re-list; spread slices cost ~0.3 ms per submission; no periodic re-list costs 130-150 us per
 submission. That is why Fix5 re-lists only after idle gaps.
 
+## Stability
+
+- The three Fix5 sessions in the table above (launch, menus, ~100 s of the intro, ~6 min each) and one
+  Fix2 session ran without DEVICE_LOST, fatal signals or visible corruption.
+- The WinXclipse performance agent ran Fix5 for 6 more FC2 sessions of ~4.5 min each (menus included,
+  2026-11-08 17:34, its PROGRESS.md) with no DEVICE_LOST, hang or corruption in logcat or screenshots,
+  at 59.6-61.8 FPS (1% low 26-36, p99 24-32 ms). The same agent also ran FC2 on Fix5 with DXVK 2.3.1 and
+  2.6.2 (gplasync), and trees and foliage rendered correctly.
+- On 2026-11-12 the same agent ran a further FC2 session on Fix5, 2-3 min including a 120 s intro capture,
+  at 62-77 FPS with no fault (its runs/clk2_fc2_F5). That capture also showed that in game the SoC caps
+  every CPU policy at 1536 MHz and the GPU at 450 MHz (a power budget, not a thermal threshold).
+- A dedicated 5-minute (330 s) run is still pending, see below.
+
+## Safety of skipping the per-CS userptr check (sgpu kernel, Linux 6.1.157)
+
+- The userptr pages are pinned with `FOLL_LONGTERM` when the BO is created (`amdgpu_ttm_tt_set_userptr`,
+  amdgpu_ttm.c:1158-1205) and unpinned only when the BO dies (amdgpu_ttm.c:1436-1443). There is no MMU
+  notifier. The per-CS step (amdgpu_cs.c:588-651) re-pins, compares and unpins; that is the 20 ms.
+- An unlisted BO therefore always points at pages it still owns: no use-after-free, no foreign-memory
+  writes. Migration, compaction, reclaim, KSM, khugepaged and fork cannot move pinned pages on 6.1.
+  Userptr TTs are `TTM_TT_FLAG_EXTERNAL` (amdgpu_ttm.c:1056), so TTM swapout and sgpu_swap skip them.
+- Only an application that unmaps or remaps the range while the memory object is alive would see stale
+  GPU data, until the next re-list. `VK_EXT_external_memory_host` forbids that.
+- GTT eviction would need the GTT manager (min(max(8 GiB, VRAM), RAM), amdgpu_ttm.c:1659-1664) to run out
+  first. The 940 fd-import policy since 0017 has the same exposure.
+
+## Builds
+
+| package | build | vulkan.quasar.so sha256 | zip sha256 |
+|---|---|---|---|
+| Quasar-WoW64-Fix5-S721B (all measurements above) | debugoptimized (profile default, memory log on) | B2899D0B4A53136AD518CC0B0DED36E9836F4D480BB193CFE1B60E63E4619261 | 7E5D0C273D43B08770F416BB23DD48DEB438459F9FABC7D8EAD9DE19343BC0E7 |
+| Quasar-WoW64-Fix5-Release-S721B (not yet run on the phone) | profile variant `release`: buildtype release, `RADV_XCLIPSE_MEM_LOG_DEFAULT=0` | 0EB2DAE4E6E3D4B34E1AB2BCA2A39BC4F46032A38274F3E29376FA6B04A8A952 | 47444E21CBA9C72460FAF3E7B3450853D1009E2EC7BAF11D6672E0D7098BB1A8 |
+
+The code is the same in both. The release build was compiled after a comment-only edit in
+radv_physical_device.c.
+
 ## Not done yet (phone taken twice by the user)
 
 - The 5-minute stability run with the fix. Two attempts were aborted: an adb drop during the
@@ -62,5 +98,6 @@ submission. That is why Fix5 re-lists only after idle gaps.
   sessions so far are the three ~6-minute Fix5 FC2 sessions (launch, menus, ~100 s of intro; one more
   with Fix2), all without a fault.
 - Dice Crawler (64-bit) once per side.
+- The release build on the phone (FC2 + the checks below).
 - L1 scenes (fix on vs off), ABI/P6 compute matrices, vk_ahb_probe.
 - AIO-Graphics-Test-32bit.

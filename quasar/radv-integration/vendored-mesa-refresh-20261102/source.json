@@ -224,6 +224,12 @@
         "RADV_XCLIPSE_DRIVER_ID_DEFAULT=1",
         "RADV_XCLIPSE_MEM_LOG_DEFAULT=0"
       ]
+    },
+    "release": {
+      "buildtype": "release",
+      "c_definitions": [
+        "RADV_XCLIPSE_MEM_LOG_DEFAULT=0"
+      ]
     }
   },
   "repository_inputs_sha256": {

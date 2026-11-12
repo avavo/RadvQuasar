@@ -74,5 +74,9 @@ See the device RESULTS.md for every run.
 | `submit_resident=3` (fix), 3 runs | 61.1-62.6 | 33.5-37.7 | 24-26 ms | 9% | 85 us | 10 |
 | `submit_resident=0` (before), 3 runs | 5.4-6.1 | 3.5-3.9 | 244-278 ms | 98% (kernel) | 23-25 ms | 1800 |
 
+Release build: `build-vendored-mesa.ps1 -BuildVariant release` (new profile variant: buildtype release,
+`RADV_XCLIPSE_MEM_LOG_DEFAULT=0`, otherwise the general defaults), packaged as
+"Quasar-WoW64-Fix5-Release-S721B". All numbers above come from the debugoptimized build.
+
 Status: not yet run: the L1/ABI/P6/AHB regression, a 5-minute stability run and the 64-bit (Dice
 Crawler) control. See RESULTS.md. Default codegen is unchanged, so no shader cache revision bump is needed.
