@@ -66,7 +66,20 @@ submission. That is why Fix5 re-lists only after idle gaps.
 - On 2026-11-12 the same agent ran a further FC2 session on Fix5, 2-3 min including a 120 s intro capture,
   at 62-77 FPS with no fault (its runs/clk2_fc2_F5). That capture also showed that in game the SoC caps
   every CPU policy at 1536 MHz and the GPU at 450 MHz (a power budget, not a thermal threshold).
-- A dedicated 5-minute (330 s) run is still pending, see below.
+- **Release build, 2026-11-13** (Quasar-WoW64-Fix5-Release-S721B, on battery, `submit_resident=3`, trace on).
+  The 330 s window ran after ~1.5 min of launch, menus and loading.
+  - Logcat confirmed the driver id and `submit_resident=3 (prop)`.
+  - Frames were counted for the first 255 s: 60.3 FPS, 1% low 26.5, p50 16.2 ms, p99 32.0 ms, 7 frames
+    over 50 ms (1.6/min) and 1 over 100 ms (max 196 ms).
+  - From second 256 the per-second FPS is 0. The final screenshot (17:42) shows the Android launcher,
+    so the user had left the app. In the background the game kept submitting: trace windows continued
+    at ioctl ~65 us. It was not a loading window and not a hang.
+  - The logcat error grep found no fatal signal, DEVICE_LOST or fault. SKIN peaked at 41.3 C.
+    HUD power averaged 4.31 W on battery, including the background tail.
+  - Trace over the run: 480 CS/s, 9.4 handles per CS, CS ioctl 84 us average (max 4.7 ms),
+    1490 userptr BOs (392 MiB) kept out of the lists, 2 re-lists after gaps.
+  - Counting the launch, this is about 6 min of uninterrupted fix-on play. A full 330 s window was not
+    completed.
 
 ## Safety of skipping the per-CS userptr check (sgpu kernel, Linux 6.1.157)
 
@@ -86,18 +99,15 @@ submission. That is why Fix5 re-lists only after idle gaps.
 | package | build | vulkan.quasar.so sha256 | zip sha256 |
 |---|---|---|---|
 | Quasar-WoW64-Fix5-S721B (all measurements above) | debugoptimized (profile default, memory log on) | B2899D0B4A53136AD518CC0B0DED36E9836F4D480BB193CFE1B60E63E4619261 | 7E5D0C273D43B08770F416BB23DD48DEB438459F9FABC7D8EAD9DE19343BC0E7 |
-| Quasar-WoW64-Fix5-Release-S721B (not yet run on the phone) | profile variant `release`: buildtype release, `RADV_XCLIPSE_MEM_LOG_DEFAULT=0` | 0EB2DAE4E6E3D4B34E1AB2BCA2A39BC4F46032A38274F3E29376FA6B04A8A952 | 47444E21CBA9C72460FAF3E7B3450853D1009E2EC7BAF11D6672E0D7098BB1A8 |
+| Quasar-WoW64-Fix5-Release-S721B (FC2 255 s run on 2026-11-13, see Stability) | profile variant `release`: buildtype release, `RADV_XCLIPSE_MEM_LOG_DEFAULT=0` | 0EB2DAE4E6E3D4B34E1AB2BCA2A39BC4F46032A38274F3E29376FA6B04A8A952 | 47444E21CBA9C72460FAF3E7B3450853D1009E2EC7BAF11D6672E0D7098BB1A8 |
 
 The code is the same in both. The release build was compiled after a comment-only edit in
 radv_physical_device.c.
 
-## Not done yet (phone taken twice by the user)
+## Not done yet (the phone was taken by the user several times)
 
-- The 5-minute stability run with the fix. Two attempts were aborted: an adb drop during the
-  cool-down, then the user needed the phone ~2.5 min after launch. The longest uninterrupted fix-on
-  sessions so far are the three ~6-minute Fix5 FC2 sessions (launch, menus, ~100 s of intro; one more
-  with Fix2), all without a fault.
+- A complete 330 s window. The best so far is 255 s on the release build (see Stability), cut short when
+  the user left the app.
 - Dice Crawler (64-bit) once per side.
-- The release build on the phone (FC2 + the checks below).
 - L1 scenes (fix on vs off), ABI/P6 compute matrices, vk_ahb_probe.
 - AIO-Graphics-Test-32bit.
