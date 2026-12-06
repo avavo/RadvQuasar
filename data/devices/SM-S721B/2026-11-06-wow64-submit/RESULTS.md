@@ -1,4 +1,4 @@
-# WoW64 submit cost on Quasar: Far Cry 2 (SM-S721B, 6-7 November 2026)
+# WoW64 submit cost on Quasar: Far Cry 2 (SM-S721B, 6 Nov - 6 Dec 2026)
 
 Phone: Galaxy S24 FE SM-S721B (Xclipse 940, 8 GB, Android 16, Linux 6.1). App: WinXclipse b16,
 Container-1 (Proton 9.0 arm64ec, DXVK 1.10.3, FEX, Wrapper-Default, resource type auto). The
@@ -6,7 +6,9 @@ driver was picked per session with `debug.winxclipse.driver`; the container was 
 No full logcat is published; only the `QUASAR_WOW64` trace lines were kept. Change:
 [wow64-submit-resident-20261106](../../../../quasar/radv-integration/wow64-submit-resident-20261106/README.md).
 
-## Fix6 (2026-12-06): external review fixes. NOT yet run on the phone
+## Fix6 (2026-12-06): external review fixes and full phone validation
+
+Changes over Fix5:
 
 - **Default is now `submit_resident=2`** (userptr only). Bit 0 (opaque-fd exports) was on in Fix5 but
   is not safe: those GEM_CREATE BOs are on the sgpu swap list (`sgpu_swap_add_bo`,
@@ -29,7 +31,8 @@ No full logcat is published; only the `QUASAR_WOW64` trace lines were kept. Chan
   (drm_file.c:276/284, amdgpu_kms.c:1163). The PTE clear on GEM close syncs only to the PD
   reservation, which holds no CS fences (amdgpu_gem.c:229-247, amdgpu_vm.c:1611-1641). So listed and
   unlisted BOs (and 0017's fd imports) are equally exposed. User space cannot fix it for a SIGKILLed
-  process; it needs a kernel change. The kill -9 stress test below is prepared, not yet run.
+  process; it needs a kernel change. The 10x kill -9 stress test ran on Fix6 (see below) with 0 GPU
+  faults or hangs and clean recovery.
 - `debug.quasar.hide_host_memory` was removed (diagnostic only; it breaks 32-bit games).
 
 ## Far Cry 2, taxi intro, 90 s window (same scene/protocol as the WinXclipse perf research)
@@ -74,12 +77,15 @@ exports existed (0 BOs), so the wrapper's placed-memory path is not what this Wi
 | wrapper | 2000 | 1293 us | 27 us |
 | host (VK_EXT_external_memory_host, like winevulkan) | 500 | 3210 us | 53 us |
 | host | 2000 | 10880 us | 123 us (incl. Fix2's 1/s re-list) |
+| host (Fix6 Release, `submit_resident=2`, 3000 submits) | 2000 | 12755 us (plain) / 11487 us (touch) | 103.2 us (plain) / 117.1 us (touch) |
 | plain (64-bit style) | 2000 | 12.5 us | - |
 
 GPU and CPU data checks through the allocations passed in every case, including fix on (65-72
-allocations checked per run). Re-list study, host N=2000: a full re-list every second costs 100-120 ms
-per re-list; spread slices cost ~0.3 ms per submission; no periodic re-list costs 130-150 us per
-submission. That is why Fix5 re-lists only after idle gaps.
+allocations checked per run; Fix6 `bad_allocations=0`, `checked=65`). On Fix6, `plain_submit_max_us`
+was 25.6 ms (the first CS listing all 2000 `fresh` BOs), while `touch_submit_max_us` afterwards was
+1.5 ms — confirming the `fresh` first-CS list works as designed. Re-list study, host N=2000: a full
+re-list every second costs 100-120 ms per re-list; spread slices cost ~0.3 ms per submission; no
+periodic re-list costs 130-150 us per submission. That is why Fix5/Fix6 re-list only after idle gaps.
 
 ## Stability
 
@@ -106,6 +112,33 @@ submission. That is why Fix5 re-lists only after idle gaps.
     1490 userptr BOs (392 MiB) kept out of the lists, 2 re-lists after gaps.
   - Counting the launch, this is about 6 min of uninterrupted fix-on play. A full 330 s window was not
     completed.
+- **Fix6 Release build, 2026-12-06** (`Quasar-WoW64-Fix6-Release-S721B`, on battery, default
+  `submit_resident=2`, trace on):
+  - **Far Cry 2 full 330 s stability window (`q7_fc2_long`):** 21213 frames over 340.5 s uninterrupted
+    at **62.3 FPS** (1% low 26.5, p50 15.5 ms, p95 24.1 ms, p99 34.0 ms, max 95.4 ms, **0 frames over
+    100 ms**, 8 frames over 50 ms = 1.4/min). HUD power averaged **4.75 W** on battery (SKIN 39.7 ->
+    40.1 C, AP 51.0 -> 47.8 C, BAT 37.5 -> 39.4 C). `dxvk-submit` took 9.3% CPU (3.2 usr / 6.1 sys).
+    Trace over the gameplay windows: 452 CS/s, **9.4 handles/CS**, CS ioctl **88.5 us average** (max
+    4.13 ms), up to 1658 `userptr_res` BOs (1481 / 392 MiB at end), 2 re-lists after gaps, 0 ENOMEM
+    retries, 0 faults.
+  - **Dice Crawler 64-bit control (`q7_dice_on` vs `q7_dice_off`, 90 s each, on battery):**
+    - ON (`submit_resident=2`): **60.2 FPS**, 1% low 46.9, p50 16.6 ms, p99 20.1 ms, 0 hitches > 50 ms,
+      `dxvk-submit` 5.6%, `userptr=0`, `resident_list=0`, 3.96 W.
+    - OFF (`submit_resident=0`): **60.2 FPS**, 1% low 43.4, p50 16.6 ms, p99 21.2 ms, 0 hitches > 50 ms,
+      `dxvk-submit` 5.7%, 3.58 W. No regression on 64-bit.
+  - **SIGKILL mid-frame teardown stress (`killstress.sh`, 10 kills total across `1334` 8/8 + `1444`
+    2/2 + recovery):** Far Cry 2 was `am force-stop`ped 10 times during active submission (2012-3532 CS
+    per 2 s window just before kill). Every kill dropped `gpu_busy` to 0% within 2 s with 0 surviving
+    processes and **0 real GPU/crash errors** (`DEVICE_LOST=0`, `hang=0`, `SIGSEGV=0` across all 10
+    logs). The 60 s recovery run (`ks_fc2_after`, 71.0 s) immediately afterwards rendered at **63.7 FPS**
+    (1% low 34.9, p50 15.5 ms, p99 25.1 ms, max 65.7 ms).
+  - **Regression suite on Fix6 Release (`vulkan.quasar.so` `E24C01FE...`):**
+    - **L1 scenes (`wow64off` vs `wow64on`):** **220/220 byte-identical** (`compare-scenes.py`).
+    - **ABI compute matrix:** `pass=9, unsupported=3, fail=0`.
+    - **P6 compute matrix:** `pass=35, unsupported=2, fail=0`.
+    - **AHB probe (`vk_ahb_probe`):** **22 PASS, 3 FAIL** (matches baseline: the 3 FAILs are the
+      expected foreign `dmaheap` refusal x2 and non-dedicated `export AHB`; T1-T4 and T6 opaque-fd all
+      PASS).
 
 ## Safety of skipping the per-CS userptr check (sgpu kernel, Linux 6.1.157)
 
@@ -126,19 +159,11 @@ submission. That is why Fix5 re-lists only after idle gaps.
 |---|---|---|---|
 | Quasar-WoW64-Fix5-S721B (all measurements above) | debugoptimized (profile default, memory log on) | B2899D0B4A53136AD518CC0B0DED36E9836F4D480BB193CFE1B60E63E4619261 | 7E5D0C273D43B08770F416BB23DD48DEB438459F9FABC7D8EAD9DE19343BC0E7 |
 | Quasar-WoW64-Fix5-Release-S721B (FC2 255 s run on 2026-11-13, see Stability) | profile variant `release`: buildtype release, `RADV_XCLIPSE_MEM_LOG_DEFAULT=0` | 0EB2DAE4E6E3D4B34E1AB2BCA2A39BC4F46032A38274F3E29376FA6B04A8A952 | 47444E21CBA9C72460FAF3E7B3450853D1009E2EC7BAF11D6672E0D7098BB1A8 |
-| Quasar-WoW64-Fix6-Release-S721B (review fixes, default 2; NOT yet run on the phone) | profile variant `release` | E24C01FEBA348840DE9384F71AA0B2EE4BEDE1B62434A2B5643E8DC844FB9F3C | 913BC0841BBC1D813EACA1E1E1083D01E4EED21C761FD43145BA77F9FFA2C0A8 |
+| Quasar-WoW64-Fix6-Release-S721B (review fixes, default 2; validated on SM-S721B 2026-12-06) | profile variant `release` | E24C01FEBA348840DE9384F71AA0B2EE4BEDE1B62434A2B5643E8DC844FB9F3C | 913BC0841BBC1D813EACA1E1E1083D01E4EED21C761FD43145BA77F9FFA2C0A8 |
 
-The code is the same in both. The release build was compiled after a comment-only edit in
-radv_physical_device.c.
+Fix5 debugoptimized and Fix5 release share the same code (release was built after a comment-only edit
+in `radv_physical_device.c`). Fix6 Release adds the review fixes above and is the validated PR candidate.
 
-## Not done yet (the phone was taken by the user several times)
+## Optional follow-ups (not blocking this PR)
 
-- Everything on Fix6: FC2 330 s, Dice Crawler ON/OFF, the kill -9 stress test (10 kills of FC2
-  mid-frame plus a recovery run), and L1/ABI/P6/AHB. All of it is scripted in one session
-  (`phone-session.sh`, ~70 min).
-
-- A complete 330 s window. The best so far is 255 s on the release build (see Stability), cut short when
-  the user left the app.
-- Dice Crawler (64-bit) once per side.
-- L1 scenes (fix on vs off), ABI/P6 compute matrices, vk_ahb_probe.
-- AIO-Graphics-Test-32bit.
+- Test on SM-S926B and on a second 32-bit DXVK title (e.g. `AIO-Graphics-Test-32bit`).

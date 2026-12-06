@@ -98,25 +98,33 @@ Probe: `quasar/tools/vk-wow64-submit-probe.c` keeps N wrapper-style (`wrapper`),
   new teardown risk. User space cannot close this hole, because a SIGKILLed process runs no code. It
   needs a kernel fix (job fences on the reservations, or a `.flush` that waits for the entities),
   which is out of scope here.
-- A kill -9 stress test (10 kills of Far Cry 2 mid-frame, then a normal run) is prepared for the next
-  phone session.
+- A 10x SIGKILL mid-frame stress test (`am force-stop` during 2012-3532 CS/2 s active FC2 rendering)
+  ran on Fix6 Release (2026-12-06): 10/10 clean teardowns (`gpu_busy` -> 0%, 0 surviving processes,
+  0 `DEVICE_LOST`/hang/`SIGSEGV` hits), followed by a 71 s FC2 recovery run at 63.7 FPS.
 
 ## Results (SM-S721B, Far Cry 2 taxi intro, 90 s window, same build both sides)
 
 See the device RESULTS.md for every run.
 
-| Far Cry 2 (Fix5 build) | FPS | 1% low | p99 | dxvk-submit CPU | CS ioctl | handles/CS |
+| Far Cry 2 (Fix5 build, 90 s A/B) | FPS | 1% low | p99 | dxvk-submit CPU | CS ioctl | handles/CS |
 |---|---|---|---|---|---|---|
 | `submit_resident=3` (fix), 3 runs | 61.1-62.6 | 33.5-37.7 | 24-26 ms | 9% | 85 us | 10 |
 | `submit_resident=0` (before), 3 runs | 5.4-6.1 | 3.5-3.9 | 244-278 ms | 98% (kernel) | 23-25 ms | 1800 |
 
-These were measured with Fix5's default 3. FC2 creates no opaque-fd exports, so bit 0 had no effect
-there, and the numbers carry over to Fix6's default 2. Fix6 itself is NOT measured on the phone yet.
+Fix6 Release validation on SM-S721B (2026-12-06, `Quasar-WoW64-Fix6-Release-S721B`, default
+`submit_resident=2`, `build-vendored-mesa.ps1 -BuildVariant release`):
 
-Release build: `build-vendored-mesa.ps1 -BuildVariant release` (profile variant: buildtype release,
-`RADV_XCLIPSE_MEM_LOG_DEFAULT=0`, otherwise the general defaults). Packaged as
-"Quasar-WoW64-Fix6-Release-S721B".
+- **Far Cry 2 (340.5 s uninterrupted, on battery):** **62.3 FPS** (1% low 26.5, p50 15.5 ms, p99
+  34.0 ms, 0 frames > 100 ms, 4.75 W, `dxvk-submit` 9.3%, 9.4 handles/CS, CS ioctl 88.5 us avg, up to
+  1658 `userptr_res` BOs, 2 gap re-lists).
+- **Dice Crawler (64-bit control, 90 s each):** ON (`2`) **60.2 FPS** (1% low 46.9, p99 20.1 ms,
+  `userptr=0`) vs OFF (`0`) **60.2 FPS** (1% low 43.4, p99 21.2 ms) — no regression.
+- **Native probe (`host`, 2000 x 256 KiB, 3000 submits):** `submit_resident=0` 12755 us (plain) /
+  11487 us (touch) -> `submit_resident=2` **103.2 us** (plain) / **117.1 us** (touch), data check PASS
+  (65/65, 0 errors).
+- **Regression:** L1 **220/220 byte-identical** (`wow64off` vs `wow64on`), ABI **9/3/0**, P6 **35/2/0**,
+  AHB probe **22 PASS / 3 FAIL** (matches baseline), SIGKILL stress **10/10** + 71 s FC2 recovery at
+  **63.7 FPS**.
 
-Status, not yet run on Fix6: FC2, the L1/ABI/P6/AHB regression, the 64-bit Dice Crawler control and
-the kill -9 stress test. See RESULTS.md. Default codegen is unchanged, so no shader cache revision
-bump is needed.
+Status: validated on SM-S721B and ready for review (SM-S926B and a second 32-bit game remain optional
+follow-ups). Default codegen is unchanged, so no shader cache revision bump is needed.
