@@ -178,6 +178,7 @@ radv_amdgpu_winsys_destroy(struct radeon_winsys *rws)
    u_rwlock_destroy(&ws->global_bo_list.lock);
    free(ws->global_bo_list.bos);
    free(ws->quasar_resident.bos);
+   free(ws->quasar_resident.fresh);
    simple_mtx_destroy(&ws->quasar_resident.lock);
 
    ac_drm_cs_destroy_syncobj(ws->dev, ws->vm_timeline_syncobj);
@@ -286,19 +287,24 @@ radv_amdgpu_winsys_create(int fd, const struct radeon_info *info, const struct r
       quasar_option_integer("RADV_XCLIPSE_EXPORT_REFRESH_MS", "debug.quasar.export_refresh_ms", 10, 0, NULL);
    ws->quasar_resident.refresh_ns = refresh_ms > 0 ? refresh_ms * 1000000ull : 0;
    simple_mtx_init(&ws->quasar_resident.lock, mtx_plain);
-   /* RADV_XCLIPSE_SUBMIT_RESIDENT / debug.quasar.submit_resident (Xclipse 940 only), bitmask, default 3:
-    *   bit 0: memory exported only as OPAQUE_FD (the wrapper's VK_EXT_map_memory_placed emulation),
+   /* RADV_XCLIPSE_SUBMIT_RESIDENT / debug.quasar.submit_resident (Xclipse 940 only), bitmask, default 2:
     *   bit 1: host-pointer imports (VK_EXT_external_memory_host = userptr BOs; what WoW64 winevulkan
     *          uses for every host-visible allocation of a 32-bit game when it does not use placed maps).
-    * Those BOs are kept out of the per-submission BO lists like 940 fd imports. The kernel would
-    * otherwise reserve/validate each of them on every CS, and for every userptr BO re-pin and compare
-    * all of its pages (sgpu amdgpu_cs_parser_bos): ~15-20 ms per vkQueueSubmit in Far Cry 2. Userptr
-    * pages stay long-term pinned for the BO's lifetime (amdgpu_ttm_tt_set_userptr), so skipping the
-    * per-CS check only gives up noticing a VA remap, which VK_EXT_external_memory_host forbids. */
+    *          They are kept out of the per-submission BO lists. The kernel would otherwise re-pin and
+    *          compare every page of every userptr BO on every CS (sgpu amdgpu_cs_parser_bos): ~20 ms
+    *          per vkQueueSubmit in Far Cry 2. Userptr pages stay long-term pinned for the BO's
+    *          lifetime (amdgpu_ttm_tt_set_userptr), userptr BOs never go on the sgpu swap list (the
+    *          userptr ioctl does not call sgpu_swap_add_bo) and sgpu_bo_swapout skips
+    *          TTM_TT_FLAG_EXTERNAL TTs, so skipping the per-CS check only gives up noticing a VA remap,
+    *          which VK_EXT_external_memory_host forbids.
+    *   bit 0: memory exported only as OPAQUE_FD (the wrapper's VK_EXT_map_memory_placed emulation).
+    *          OFF by default and NOT safe: those are GEM_CREATE BOs, which sgpu registers for swap
+    *          (sgpu_swap_add_bo in amdgpu_gem_create_ioctl), so they can be swapped out between
+    *          submissions and nothing re-validates them unless a CS lists them. Diagnostic only. */
    if (info->xclipse_model == AC_XCLIPSE_940) {
       const char *source = "default";
-      int mode = quasar_option_integer("RADV_XCLIPSE_SUBMIT_RESIDENT", "debug.quasar.submit_resident", 0, 3, &source);
-      ws->quasar_resident.mode = mode < 0 ? 3 : mode;
+      int mode = quasar_option_integer("RADV_XCLIPSE_SUBMIT_RESIDENT", "debug.quasar.submit_resident", 0, 2, &source);
+      ws->quasar_resident.mode = mode < 0 ? 2 : mode & 3;
       quasar_diag_write(4, "QUASAR_WOW64", "submit_resident=%u (%s) refresh_ms=%d", ws->quasar_resident.mode, source,
                         refresh_ms);
    }

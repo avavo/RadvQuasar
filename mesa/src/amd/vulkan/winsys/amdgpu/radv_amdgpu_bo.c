@@ -373,6 +373,20 @@ quasar_resident_list_add(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsy
       ws->quasar_resident.capacity = capacity;
    }
    ws->quasar_resident.bos[ws->quasar_resident.count++] = bo;
+   /* List it in the next submission at least once (see quasar_resident.fresh). If that array cannot
+    * grow, force a full re-list on the next submission instead. */
+   if (ws->quasar_resident.fresh_count == ws->quasar_resident.fresh_capacity) {
+      unsigned capacity = MAX2(16, ws->quasar_resident.fresh_capacity * 2);
+      void *data = realloc(ws->quasar_resident.fresh, capacity * sizeof(struct radv_amdgpu_winsys_bo *));
+      if (data) {
+         ws->quasar_resident.fresh = (struct radv_amdgpu_winsys_bo **)data;
+         ws->quasar_resident.fresh_capacity = capacity;
+      }
+   }
+   if (ws->quasar_resident.fresh_count < ws->quasar_resident.fresh_capacity)
+      ws->quasar_resident.fresh[ws->quasar_resident.fresh_count++] = bo;
+   else
+      ws->quasar_resident.last_submit_ns = 0;
    u_rwlock_wrunlock(&ws->global_bo_list.lock);
 }
 
@@ -383,6 +397,12 @@ quasar_resident_list_del(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsy
    for (unsigned i = ws->quasar_resident.count; i-- > 0;) {
       if (ws->quasar_resident.bos[i] == bo) {
          ws->quasar_resident.bos[i] = ws->quasar_resident.bos[--ws->quasar_resident.count];
+         break;
+      }
+   }
+   for (unsigned i = ws->quasar_resident.fresh_count; i-- > 0;) {
+      if (ws->quasar_resident.fresh[i] == bo) {
+         ws->quasar_resident.fresh[i] = ws->quasar_resident.fresh[--ws->quasar_resident.fresh_count];
          break;
       }
    }

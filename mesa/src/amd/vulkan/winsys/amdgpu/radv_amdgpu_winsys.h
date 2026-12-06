@@ -99,7 +99,15 @@ struct radv_amdgpu_winsys {
       uint64_t last_refresh_ns;
       uint64_t last_submit_ns;
       uint32_t cursor;
-      uint32_t refreshes; /* full re-lists */
+      uint32_t refreshes; /* full re-lists (p_atomic) */
+      /* Resident BOs created or imported since the last submission: each is listed in at least the
+       * first CS after its creation, because the kernel only writes the PTEs of a mapping made while
+       * the VM was not ready (amdgpu_gem_va_update_vm) for BOs that a CS lists. Added and removed
+       * under global_bo_list.lock held for writing; taken (and cleared) by submissions under the
+       * read lock plus lock. */
+      struct radv_amdgpu_winsys_bo **fresh;
+      uint32_t fresh_count;
+      uint32_t fresh_capacity;
       simple_mtx_t lock;
    } quasar_resident;
 };

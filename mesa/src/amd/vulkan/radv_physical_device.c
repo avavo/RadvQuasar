@@ -1214,13 +1214,7 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device 
       .EXT_extended_dynamic_state3 = true,
       .EXT_external_memory_acquire_unmodified = true,
       .EXT_external_memory_dma_buf = true,
-      /* RADV_XCLIPSE_HIDE_HOST_MEMORY / debug.quasar.hide_host_memory=1 (diagnostic only, Xclipse 940): hide
-       * it so WoW64 winevulkan cannot use host-pointer (userptr) imports. Tested 2026-11-06: Proton 9.0's
-       * winevulkan has no other way to map 32-bit memory and Far Cry 2 never leaves its splash screen. */
-      .EXT_external_memory_host =
-         pdev->info.has_userptr &&
-         !(pdev->info.xclipse_model == AC_XCLIPSE_940 &&
-           quasar_option_integer("RADV_XCLIPSE_HIDE_HOST_MEMORY", "debug.quasar.hide_host_memory", 10, 0, NULL) > 0),
+      .EXT_external_memory_host = pdev->info.has_userptr,
       .EXT_fragment_shader_interlock = radv_has_pops(pdev),
       .EXT_global_priority = true,
       .EXT_global_priority_query = true,

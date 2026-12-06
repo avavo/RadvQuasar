@@ -1,4 +1,4 @@
-# WoW64 submit cost: keep host-pointer memory out of the BO lists (6 November 2026)
+# WoW64 submit cost: keep host-pointer memory out of the BO lists (6 November - 6 December 2026)
 
 Base: origin/main `87f1793a0`, profile `vendored-mesa-refresh-20261102` (hashes updated,
 `mesa-source.py` PASS). Patch: [0001-wow64-submit-resident.patch](0001-wow64-submit-resident.patch).
@@ -22,29 +22,39 @@ and 37-54 FPS on the Samsung driver. Its `dxvk-submit` thread spent 99% of its t
   (`amdgpu_cs_parser_bos`, amdgpu_cs.c:588-651), on every CS: 20.0 ms of CPU per CS ioctl
   (11 us per handle), 50 submissions per second.
 - The suspected path, the Winlator wrapper's emulation of `VK_EXT_map_memory_placed` (opaque-fd
-  exports + `mmap(MAP_FIXED)`), is not used by this Wine: 0 exported BOs. It is covered too (bit 0)
-  for Wine builds that use placed maps.
+  exports + `mmap(MAP_FIXED)`), is not used by this Wine: 0 exported BOs. Bit 0 below would cover it,
+  but it is off by default because it is not safe on sgpu (see below).
 
 ## Change
 
 `RADV_XCLIPSE_SUBMIT_RESIDENT` / `debug.quasar.submit_resident` (Xclipse 940 only, bitmask,
-default 3, 0 = previous behaviour):
+**default 2** since Fix6, 0 = previous behaviour):
 
-- bit 1: host-pointer (userptr) BOs are kept out of the global and per-CS BO lists, like 940 fd
-  imports have been since 0017 (`quasar_import_kernel_resident`);
-- bit 0: memory exported only as OPAQUE_FD (not WSI, not implicitly synced) likewise. Such BOs
-  cannot be `VM_ALWAYS_VALID` because the kernel refuses to export per-VM BOs.
+- bit 1 (on): host-pointer (userptr) BOs are kept out of the global and per-CS BO lists, like 940 fd
+  imports have been since 0017 (`quasar_import_kernel_resident`).
+- bit 0 (off, diagnostic only): memory exported only as OPAQUE_FD likewise. This is **not safe**.
+  These are GEM_CREATE BOs, which sgpu puts on its swap list (`sgpu_swap_add_bo`,
+  amdgpu_gem.c:376). A swapped-out BO is re-validated only when a CS lists it. Fix5 had this bit on
+  by default; Fix6 turns it off.
 
-They are all listed again on the first submission after a >= 250 ms gap (loading, pause, back from
-the background). `debug.quasar.export_refresh_ms` (default 0) can add periodic re-lists, spread over
+Resident BOs are still listed in two cases:
+- in the first submission after they are created or imported (the `fresh` list, Fix6), because the
+  kernel defers the PTEs of a mapping made while the VM is not ready (`amdgpu_gem_va_update_vm`
+  returns early when `!amdgpu_vm_ready`) and only writes them for BOs that a CS lists;
+- all of them in the first submission after a >= 250 ms gap (loading, pause, back from the
+  background).
+
+Fix6 also reads the clock under the refresh lock and clamps the time differences. In Fix5, two racing
+submissions could underflow the gap and trigger a spurious full re-list. `debug.quasar.export_refresh_ms` (default 0) can add periodic re-lists, spread over
 the submissions. That is off by default: on this kernel a userptr BO that was not listed for a while
 costs ~50 us to list again, so a full re-list every second stalled ~30 ms each second (FC2) and
 spread slices cost ~0.3 ms per submission (probe).
 
 Diagnostics: `debug.quasar.wow64trace=1` (logcat `QUASAR_WOW64`, every 2 s: BO-list size split by
-kind, CS ioctl wall and CPU time, live BOs by kind). `debug.quasar.hide_host_memory=1` hides
-`VK_EXT_external_memory_host` for experiments only; with it Far Cry 2 never leaves its splash screen,
-because this winevulkan has no other way to map 32-bit memory.
+kind, CS ioctl wall and CPU time, live BOs by kind). Fix5's `debug.quasar.hide_host_memory` was removed
+in Fix6. It only served one experiment: with the extension hidden, Far Cry 2 never leaves its splash
+screen, because this winevulkan has no other way to map 32-bit memory. A shipped knob that breaks
+32-bit games is a trap.
 
 Probe: `quasar/tools/vk-wow64-submit-probe.c` keeps N wrapper-style (`wrapper`), winevulkan-style
 (`host`) or plain allocations alive, times `vkQueueSubmit` and checks GPU and CPU data through them.
@@ -58,12 +68,38 @@ Probe: `quasar/tools/vk-wow64-submit-probe.c` keeps N wrapper-style (`wrapper`),
   someone else's memory.
 - On Linux 6.1 the kernel cannot move pinned pages: migration and compaction fail, reclaim does not
   unmap pinned anon-exclusive pages, KSM and khugepaged skip them, and fork copies DMA-pinned pages
-  for the child. Userptr TTs are `TTM_TT_FLAG_EXTERNAL`, which TTM swapout and sgpu_swap skip.
+  for the child.
+- Userptr BOs never reach the sgpu swap list: `amdgpu_gem_userptr_ioctl` (amdgpu_gem.c:468-512) does
+  not call `sgpu_swap_add_bo`; only GEM_CREATE does (amdgpu_gem.c:376). Also, `sgpu_bo_swapout` skips
+  `TTM_TT_FLAG_EXTERNAL` TTs (sgpu_swap.c:172-173, 186-187), and userptr TTs get that flag in
+  populate (amdgpu_ttm.c:1056).
 - What is given up: if the application unmaps or remaps the range while the memory object is alive,
   the GPU keeps seeing the old pages until the next re-list. `VK_EXT_external_memory_host` forbids
   that.
 - GTT eviction of an unlisted BO would need the GTT manager (sized to all of RAM,
   amdgpu_ttm.c:1659-1664) to run out first. This is the same exposure as the fd-import policy.
+
+## Process teardown (SIGKILL) on sgpu: a general property, not specific to this change
+
+- sgpu's CS never attaches the job fence to any BO or page-directory reservation.
+  `amdgpu_cs_submit` ends with `amdgpu_backoff_reservation`, which only unlocks
+  (amdgpu_cs.c:1385-1436, amdgpu_gem.c:1021-1036). There is no `ttm_eu_fence_buffer_objects` or
+  `dma_resv_add_fence` in amdgpu_cs.c.
+- Jobs keep no BO-list reference: `amdgpu_cs_parser_fini` drops it (amdgpu_cs.c:760-781).
+- The fops have no `.flush` (amdgpu_drv.c:1137-1148). `drm_file_free` runs `drm_gem_release`
+  (drm_file.c:276) before `postclose` (drm_file.c:284), where `amdgpu_ctx_mgr_fini` flushes and
+  kills the scheduler entities (amdgpu_kms.c:1163).
+- GEM close removes the bo_va and queues a PTE clear. The clear syncs EQ_OWNER to the root PD
+  reservation (amdgpu_gem.c:229-247, amdgpu_vm.c:1611-1641), which holds no CS fences. The BO then
+  goes away; userptr pages are unpinned in `amdgpu_bo_delete_mem_notify` (amdgpu_ttm.c:1436-1443).
+- So on SIGKILL, ANY BO of the process can be unmapped and freed while its last jobs still run:
+  listed or not, always-valid or not, imported or userptr. Listing a BO in its submissions does not
+  protect it on this kernel, so keeping userptr BOs (or 0017's fd imports) out of the lists adds no
+  new teardown risk. User space cannot close this hole, because a SIGKILLed process runs no code. It
+  needs a kernel fix (job fences on the reservations, or a `.flush` that waits for the entities),
+  which is out of scope here.
+- A kill -9 stress test (10 kills of Far Cry 2 mid-frame, then a normal run) is prepared for the next
+  phone session.
 
 ## Results (SM-S721B, Far Cry 2 taxi intro, 90 s window, same build both sides)
 
@@ -74,9 +110,13 @@ See the device RESULTS.md for every run.
 | `submit_resident=3` (fix), 3 runs | 61.1-62.6 | 33.5-37.7 | 24-26 ms | 9% | 85 us | 10 |
 | `submit_resident=0` (before), 3 runs | 5.4-6.1 | 3.5-3.9 | 244-278 ms | 98% (kernel) | 23-25 ms | 1800 |
 
-Release build: `build-vendored-mesa.ps1 -BuildVariant release` (new profile variant: buildtype release,
-`RADV_XCLIPSE_MEM_LOG_DEFAULT=0`, otherwise the general defaults), packaged as
-"Quasar-WoW64-Fix5-Release-S721B". All numbers above come from the debugoptimized build.
+These were measured with Fix5's default 3. FC2 creates no opaque-fd exports, so bit 0 had no effect
+there, and the numbers carry over to Fix6's default 2. Fix6 itself is NOT measured on the phone yet.
 
-Status: not yet run: the L1/ABI/P6/AHB regression, a 5-minute stability run and the 64-bit (Dice
-Crawler) control. See RESULTS.md. Default codegen is unchanged, so no shader cache revision bump is needed.
+Release build: `build-vendored-mesa.ps1 -BuildVariant release` (profile variant: buildtype release,
+`RADV_XCLIPSE_MEM_LOG_DEFAULT=0`, otherwise the general defaults). Packaged as
+"Quasar-WoW64-Fix6-Release-S721B".
+
+Status, not yet run on Fix6: FC2, the L1/ABI/P6/AHB regression, the 64-bit Dice Crawler control and
+the kill -9 stress test. See RESULTS.md. Default codegen is unchanged, so no shader cache revision
+bump is needed.

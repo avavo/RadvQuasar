@@ -226,15 +226,15 @@ radv_free_memory(struct radv_device *device, const VkAllocationCallbacks *pAlloc
    vk_device_memory_destroy(&device->vk, pAllocator, &mem->vk);
 }
 
-/* Bit 0 of RADV_XCLIPSE_SUBMIT_RESIDENT / debug.quasar.submit_resident (Xclipse 940 only; read and
- * logged by the amdgpu winsys, radv_amdgpu_winsys_create, which also handles bit 1 = host-pointer
- * imports). Bit 0: memory exported only as OPAQUE_FD (not WSI, not implicitly synced) is kept out of
- * the BO lists like 940 fd imports.
+/* Bit 0 of RADV_XCLIPSE_SUBMIT_RESIDENT / debug.quasar.submit_resident (Xclipse 940 only; the amdgpu
+ * winsys reads and logs the knob, radv_amdgpu_winsys_create). OFF by default (default 2): memory
+ * exported only as OPAQUE_FD (not WSI, not implicitly synced) is then kept out of the BO lists. That is
+ * not safe on sgpu, because these GEM_CREATE BOs are on the sgpu swap list and nothing re-validates a
+ * swapped-out BO that no CS lists; it is kept only as a diagnostic.
  *
  * Every Xclipse memory type is host visible, so when Wine uses VK_EXT_map_memory_placed in a WoW64
  * process the Winlator wrapper emulates it for EVERY allocation (OPAQUE_FD export + mmap MAP_FIXED of
- * the fd below 4 GB). The kernel cannot export VM_ALWAYS_VALID BOs, so all of that memory would be
- * listed and validated on every vkQueueSubmit. */
+ * the fd below 4 GB), and all of that memory is listed and validated on every vkQueueSubmit. */
 static bool
 radv_xclipse_export_resident(const struct radv_physical_device *pdev, VkExternalMemoryHandleTypeFlags types)
 {
@@ -245,8 +245,8 @@ radv_xclipse_export_resident(const struct radv_physical_device *pdev, VkExternal
 
    int m = p_atomic_read(&mode);
    if (m < 0) {
-      m = quasar_option_integer("RADV_XCLIPSE_SUBMIT_RESIDENT", "debug.quasar.submit_resident", 0, 3, NULL);
-      p_atomic_set(&mode, m < 0 ? 3 : m);
+      m = quasar_option_integer("RADV_XCLIPSE_SUBMIT_RESIDENT", "debug.quasar.submit_resident", 0, 2, NULL);
+      p_atomic_set(&mode, m < 0 ? 2 : m);
       m = p_atomic_read(&mode);
    }
 

@@ -6,6 +6,32 @@ driver was picked per session with `debug.winxclipse.driver`; the container was 
 No full logcat is published; only the `QUASAR_WOW64` trace lines were kept. Change:
 [wow64-submit-resident-20261106](../../../../quasar/radv-integration/wow64-submit-resident-20261106/README.md).
 
+## Fix6 (2026-12-06): external review fixes. NOT yet run on the phone
+
+- **Default is now `submit_resident=2`** (userptr only). Bit 0 (opaque-fd exports) was on in Fix5 but
+  is not safe: those GEM_CREATE BOs are on the sgpu swap list (`sgpu_swap_add_bo`,
+  amdgpu_gem.c:376), and only a CS that lists them would re-validate them after a swap-out. Bit 0 is
+  now off and documented as diagnostic only. FC2 has no opaque-fd exports (0 in every trace), so the
+  FC2 numbers below are not affected by this.
+- **Userptr is outside sgpu swap:** confirmed in the source. The userptr ioctl never calls
+  `sgpu_swap_add_bo` (amdgpu_gem.c:468-512), and `sgpu_bo_swapout` skips `TTM_TT_FLAG_EXTERNAL`
+  (sgpu_swap.c:172-173, 186-187), which userptr TTs carry (amdgpu_ttm.c:1056).
+- **Timestamp race fixed:** the clock is read under the refresh lock and the differences are
+  clamped, so two racing submissions can no longer underflow the gap and force a spurious full
+  re-list. The re-list counter is updated atomically.
+- **First-CS inclusion added:** every new resident BO is listed in the next submission (a `fresh`
+  list). Mappings that `amdgpu_gem_va_update_vm` deferred because the VM was not ready
+  (amdgpu_gem.c:677) then get their PTEs written.
+- **SIGKILL/teardown: the risk is real for every BO on this kernel, so it is not specific to the
+  fix.** sgpu's CS attaches no job fence to any BO or PD reservation (amdgpu_cs.c:1385-1436,
+  amdgpu_gem.c:1021-1036). Jobs keep no BO-list reference (amdgpu_cs.c:760-781). There is no
+  `.flush` (amdgpu_drv.c:1137-1148). `drm_gem_release` runs before `postclose`/`ctx_mgr_fini`
+  (drm_file.c:276/284, amdgpu_kms.c:1163). The PTE clear on GEM close syncs only to the PD
+  reservation, which holds no CS fences (amdgpu_gem.c:229-247, amdgpu_vm.c:1611-1641). So listed and
+  unlisted BOs (and 0017's fd imports) are equally exposed. User space cannot fix it for a SIGKILLed
+  process; it needs a kernel change. The kill -9 stress test below is prepared, not yet run.
+- `debug.quasar.hide_host_memory` was removed (diagnostic only; it breaks 32-bit games).
+
 ## Far Cry 2, taxi intro, 90 s window (same scene/protocol as the WinXclipse perf research)
 
 Same build ("Quasar-WoW64-Fix5-S721B", `vulkan.quasar.so` sha256 B2899D0B...) on both sides; only
@@ -100,11 +126,16 @@ submission. That is why Fix5 re-lists only after idle gaps.
 |---|---|---|---|
 | Quasar-WoW64-Fix5-S721B (all measurements above) | debugoptimized (profile default, memory log on) | B2899D0B4A53136AD518CC0B0DED36E9836F4D480BB193CFE1B60E63E4619261 | 7E5D0C273D43B08770F416BB23DD48DEB438459F9FABC7D8EAD9DE19343BC0E7 |
 | Quasar-WoW64-Fix5-Release-S721B (FC2 255 s run on 2026-11-13, see Stability) | profile variant `release`: buildtype release, `RADV_XCLIPSE_MEM_LOG_DEFAULT=0` | 0EB2DAE4E6E3D4B34E1AB2BCA2A39BC4F46032A38274F3E29376FA6B04A8A952 | 47444E21CBA9C72460FAF3E7B3450853D1009E2EC7BAF11D6672E0D7098BB1A8 |
+| Quasar-WoW64-Fix6-Release-S721B (review fixes, default 2; NOT yet run on the phone) | profile variant `release` | E24C01FEBA348840DE9384F71AA0B2EE4BEDE1B62434A2B5643E8DC844FB9F3C | 913BC0841BBC1D813EACA1E1E1083D01E4EED21C761FD43145BA77F9FFA2C0A8 |
 
 The code is the same in both. The release build was compiled after a comment-only edit in
 radv_physical_device.c.
 
 ## Not done yet (the phone was taken by the user several times)
+
+- Everything on Fix6: FC2 330 s, Dice Crawler ON/OFF, the kill -9 stress test (10 kills of FC2
+  mid-frame plus a recovery run), and L1/ABI/P6/AHB. All of it is scripted in one session
+  (`phone-session.sh`, ~70 min).
 
 - A complete 330 s window. The best so far is 255 s on the release build (see Stability), cut short when
   the user left the app.

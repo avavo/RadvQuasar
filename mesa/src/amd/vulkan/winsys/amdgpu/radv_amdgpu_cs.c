@@ -948,38 +948,74 @@ radv_amdgpu_copy_global_bo_list(struct radv_amdgpu_winsys *ws, struct drm_amdgpu
    return ws->global_bo_list.count;
 }
 
-/* Submission-resident BOs (submit_resident, radv_amdgpu_winsys_create) are listed again, so the kernel
- * re-validates them (userptr page check, swap-in, GTT LRU), on the first submission after a 250 ms gap
- * (loading, pause, back from the background). With refresh_ns set they are also listed in slices
- * proportional to the time since the previous slice, about once per refresh_ns each. That is off by
- * default: a BO that was not listed for a while costs the sgpu kernel ~50 us to list again, so even
- * spread slices cost ~0.3 ms per submission in a 2000-BO probe. Called with global_bo_list.lock held for
- * reading. */
+/* Submission-resident BOs (submit_resident, radv_amdgpu_winsys_create) that this submission lists:
+ * - every resident BO created or imported since the previous submission (quasar_resident.fresh), so
+ *   the kernel writes the PTEs of a mapping it deferred because the VM was not ready;
+ * - all of them on the first submission after a 250 ms gap (loading, pause, back from the background),
+ *   so the kernel re-validates them (userptr page check, swap-in, GTT LRU);
+ * - with refresh_ns set, also slices proportional to the time since the previous slice, about once
+ *   per refresh_ns each. That is off by default: a BO that was not listed for a while costs the sgpu
+ *   kernel ~50 us to list again, so even spread slices cost ~0.3 ms per submission in a 2000-BO probe.
+ * Returns the number of entries in *out (malloc'ed, the caller frees it). Called with
+ * global_bo_list.lock held for reading, so the resident array cannot change; the refresh state and
+ * the fresh array are shared by concurrent submissions and protected by quasar_resident.lock. The
+ * clock is read under that lock and every difference is clamped, so two racing submissions cannot
+ * produce an underflowed gap and a spurious full re-list. */
 static unsigned
-quasar_resident_refresh_slice(struct radv_amdgpu_winsys *ws, unsigned *first)
+quasar_resident_take(struct radv_amdgpu_winsys *ws, struct drm_amdgpu_bo_list_entry **out)
 {
+   *out = NULL;
    if (!ws->quasar_resident.count)
       return 0;
-   const uint64_t count = ws->quasar_resident.count, period = ws->quasar_resident.refresh_ns;
-   const uint64_t now = os_time_get_nano();
-   unsigned n = 0;
 
    simple_mtx_lock(&ws->quasar_resident.lock);
-   const uint64_t gap = now - ws->quasar_resident.last_submit_ns;
-   ws->quasar_resident.last_submit_ns = now;
-   const uint64_t due = now - ws->quasar_resident.last_refresh_ns;
+   const uint64_t count = ws->quasar_resident.count, period = ws->quasar_resident.refresh_ns;
+   const uint64_t now = os_time_get_nano();
+   const uint64_t last_submit = ws->quasar_resident.last_submit_ns;
+   const uint64_t gap = now > last_submit ? now - last_submit : 0;
+   if (now > last_submit)
+      ws->quasar_resident.last_submit_ns = now;
+   const uint64_t last_refresh = ws->quasar_resident.last_refresh_ns;
+   const uint64_t due = now > last_refresh ? now - last_refresh : 0;
+
+   unsigned n = 0;
+   bool full = false;
    if (gap >= 250000000ull || (period && due >= period)) {
       n = count;
+      full = true;
       ws->quasar_resident.last_refresh_ns = now;
-      ws->quasar_resident.refreshes++;
+      p_atomic_inc(&ws->quasar_resident.refreshes);
    } else if (period) {
       n = (unsigned)(count * due / period);
-      ws->quasar_resident.last_refresh_ns += n * period / count;
+      ws->quasar_resident.last_refresh_ns = last_refresh + n * period / count;
    }
-   *first = ws->quasar_resident.cursor % count;
-   ws->quasar_resident.cursor = (*first + n) % count;
+   const unsigned first = ws->quasar_resident.cursor % count;
+   ws->quasar_resident.cursor = (first + n) % count;
+
+   const unsigned fresh = full ? 0 : ws->quasar_resident.fresh_count;
+   unsigned total = n + fresh;
+   struct drm_amdgpu_bo_list_entry *entries = total ? malloc(total * sizeof(entries[0])) : NULL;
+   if (entries) {
+      for (unsigned i = 0; i < n; i++) {
+         const struct radv_amdgpu_winsys_bo *bo = ws->quasar_resident.bos[(first + i) % count];
+         entries[i].bo_handle = bo->bo_handle;
+         entries[i].bo_priority = bo->priority;
+      }
+      for (unsigned i = 0; i < fresh; i++) {
+         entries[n + i].bo_handle = ws->quasar_resident.fresh[i]->bo_handle;
+         entries[n + i].bo_priority = ws->quasar_resident.fresh[i]->priority;
+      }
+   } else {
+      total = 0;
+   }
+   /* Fresh BOs are done once this submission lists them (or lists everything). On allocation failure
+    * they stay fresh for the next submission. */
+   if (entries || full)
+      ws->quasar_resident.fresh_count = 0;
    simple_mtx_unlock(&ws->quasar_resident.lock);
-   return n;
+
+   *out = entries;
+   return total;
 }
 
 static VkResult
@@ -991,10 +1027,11 @@ radv_amdgpu_get_bo_list(struct radv_amdgpu_winsys *ws, struct ac_cmdbuf **cs_arr
 {
    struct drm_amdgpu_bo_list_entry *handles = NULL;
    unsigned num_handles = 0;
-   unsigned resident_first = 0;
-   const unsigned resident = quasar_resident_refresh_slice(ws, &resident_first);
+   struct drm_amdgpu_bo_list_entry *resident_entries = NULL;
+   const unsigned resident = quasar_resident_take(ws, &resident_entries);
 
    if (ws->debug_all_bos) {
+      free(resident_entries);
       handles = malloc(sizeof(handles[0]) * ws->global_bo_list.count);
       if (!handles)
          return VK_ERROR_OUT_OF_HOST_MEMORY;
@@ -1023,16 +1060,16 @@ radv_amdgpu_get_bo_list(struct radv_amdgpu_winsys *ws, struct ac_cmdbuf **cs_arr
          return VK_SUCCESS;
 
       handles = malloc(sizeof(handles[0]) * total_buffer_count);
-      if (!handles)
+      if (!handles) {
+         free(resident_entries);
          return VK_ERROR_OUT_OF_HOST_MEMORY;
+      }
 
       num_handles = radv_amdgpu_copy_global_bo_list(ws, handles);
-      for (unsigned i = 0; i < resident; i++) {
-         const struct radv_amdgpu_winsys_bo *bo =
-            ws->quasar_resident.bos[(resident_first + i) % ws->quasar_resident.count];
-         handles[num_handles].bo_handle = bo->bo_handle;
-         handles[num_handles].bo_priority = bo->priority;
-         num_handles++;
+      if (resident) {
+         memcpy(handles + num_handles, resident_entries, resident * sizeof(handles[0]));
+         num_handles += resident;
+         free(resident_entries);
       }
       num_handles = radv_amdgpu_add_cs_array_to_bo_list(cs_array, count, handles, num_handles);
       num_handles =
