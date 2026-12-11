@@ -39,3 +39,24 @@ de um Xclipse 940 conectado via ADB.
 
 - SHA-256 do ZIP `509ec22de39bda9d2cdaabd2f793849bc43d6465672d32a94da134839bfe2b23`
 - SHA-256 de `vulkan.quasar.so` `3b6545e415cc6dfc6f5087a12d055c5cca562127a2a6f6c08987a10ceeb4d41c`
+
+## Teste posterior no Galaxy S24+
+
+O binário do ZIP foi carregado diretamente no SM-S926B com Android 17. A
+consulta de capacidades passou. Um ciclo do teste de transferência e
+amostragem de imagens passou em 64×64, 257×129, 1280×720 e 1920×1080,
+sem pixels incorretos ou violações de guarda. O teste não passou pelo Wrapper.
+
+Com `RADV_XCLIPSE_MINMAX=1`, o teste BC1 de redução mínima encerrou na
+compilação ACO devido à instrução NIR `flrp`. Uma alteração local substituiu
+essa instrução e permitiu a execução, mas a imagem resultante ainda apresentou
+13.498 pixels incorretos de 16.384. O binário entregue continua contendo a
+falha de compilação. A redução mínima sem a opção também divergiu nesse teste.
+
+Um teste com `RADV_XCLIPSE_MINLOD=1` e a alteração local passou no mesmo
+teste básico de imagem, que não verifica um mínimo de vista diferente de zero.
+O binário local alterado tem SHA-256
+`3a3ef3d0e10a57827fcc1cea8d3104513492e64499c9d4ee567c105ff8e501be`.
+A temperatura da bateria estava em 38,2 °C no início da verificação e em
+37,3 °C na leitura posterior. A validação específica de FP64, imagens lineares,
+queries, jogos e PGO continua pendente.

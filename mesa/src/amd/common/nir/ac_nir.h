@@ -280,6 +280,9 @@ ac_nir_get_buffer_num_records(nir_builder *b, unsigned bit_size, nir_def *desc,
                               enum amd_gfx_level gfx_level);
 
 bool ac_nir_lower_resinfo(nir_shader *nir, enum amd_gfx_level gfx_level);
+nir_def *ac_nir_image_size_from_descriptor(nir_builder *b, nir_def *desc, nir_def *lod,
+                                            enum glsl_sampler_dim dim, bool is_array,
+                                            enum amd_gfx_level gfx_level);
 bool ac_nir_lower_image_opcodes(nir_shader *nir);
 
 bool

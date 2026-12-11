@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 
 #include "amdgfxregs.h"
+#include "ac_nir.h"
 #include "nir_builder.h"
 #include "radv_nir.h"
 
@@ -76,7 +77,8 @@ sample_lambda(nir_builder *b, const struct xclipse_sample *sample, nir_def *samp
       return nir_fadd(b, nir_f2f32(b, source(tex, nir_tex_src_lod)), sampler_bias);
 
    if (tex->op == nir_texop_txd) {
-      nir_def *extent = emit_texture(b, sample, nir_texop_txs, NULL, NULL, nir_imm_int(b, 0), NULL);
+      nir_def *extent = ac_nir_image_size_from_descriptor(b, sample->image, nir_imm_int(b, 0),
+                                                          tex->sampler_dim, tex->is_array, GFX11);
       extent = nir_u2f32(b, nir_trim_vector(b, extent, sample->dims));
       nir_def *dx = nir_fmul(b, nir_f2f32(b, source(tex, nir_tex_src_ddx)), extent);
       nir_def *dy = nir_fmul(b, nir_f2f32(b, source(tex, nir_tex_src_ddy)), extent);
@@ -109,7 +111,7 @@ combine_taps(nir_builder *b, nir_alu_type type, nir_def *mode, nir_def *a, nir_d
    default:
       minimum = nir_fmin(b, a, c);
       maximum = nir_fmax(b, a, c);
-      average = nir_flrp(b, a, c, nir_f2fN(b, weight, a->bit_size));
+      average = nir_fadd(b, a, nir_fmul(b, nir_fsub(b, c, a), nir_f2fN(b, weight, a->bit_size)));
       break;
    }
    nir_def *reduced = nir_bcsel(b, nir_ieq_imm(b, mode, V_008F30_SQ_IMG_FILTER_MODE_MIN), minimum, maximum);
@@ -121,7 +123,8 @@ static nir_def *
 sample_level(nir_builder *b, const struct xclipse_sample *sample, nir_def *sampler, nir_def *level,
              nir_def *xy_linear, nir_def *z_linear, nir_def *mode)
 {
-   nir_def *size = emit_texture(b, sample, nir_texop_txs, NULL, NULL, level, NULL);
+   nir_def *size = ac_nir_image_size_from_descriptor(b, sample->image, level,
+                                                     sample->tex->sampler_dim, sample->tex->is_array, GFX11);
    nir_def *base[3], *weight[3], *inverse_size[3];
    nir_def *offset = source(sample->tex, nir_tex_src_offset);
    for (unsigned i = 0; i < sample->dims; i++) {

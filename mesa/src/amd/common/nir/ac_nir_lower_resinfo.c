@@ -295,6 +295,14 @@ lower_query_size(nir_builder *b, nir_def *desc, nir_src *lod,
    return handle_null_desc(b, desc, result);
 }
 
+nir_def *
+ac_nir_image_size_from_descriptor(nir_builder *b, nir_def *desc, nir_def *lod,
+                                  enum glsl_sampler_dim dim, bool is_array, enum amd_gfx_level gfx_level)
+{
+   nir_src lod_src = nir_src_for_ssa(lod);
+   return lower_query_size(b, desc, &lod_src, dim, is_array, gfx_level);
+}
+
 static bool lower_resinfo(nir_builder *b, nir_instr *instr, void *data)
 {
    enum amd_gfx_level gfx_level = *(enum amd_gfx_level*)data;
