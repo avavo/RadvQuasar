@@ -20,7 +20,7 @@ anv_entrypoints = custom_target(
   command : [
     prog_python, '@INPUT0@', '--xml', '@INPUT1@', '--proto', '--weak',
     '--out-h', '@OUTPUT0@', '--out-c', '@OUTPUT1@', '--prefix', 'anv',
-    '--beta', with_vulkan_beta.to_string(),
+    vulkan_gen_beta_arg,
     '--device-prefix', 'gfx9',
     '--device-prefix', 'gfx11',
     '--device-prefix', 'gfx12',
@@ -138,6 +138,7 @@ anv_per_hw_ver_files = files(
   'genX_query.c',
   'genX_simple_shader.c',
   'genX_shader.c',
+  'genX_utrace_blorp_exec.c',
 )
 if with_intel_vk_rt
   anv_per_hw_ver_files += files(

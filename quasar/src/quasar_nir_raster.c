@@ -11,7 +11,6 @@ bool
 quasar_nir_prepare_interfaces(nir_shader *shader)
 {
    bool progress = false;
-   NIR_PASS(progress, shader, nir_split_var_copies);
    NIR_PASS(progress, shader, nir_split_per_member_structs);
    if (shader->info.stage == MESA_SHADER_GEOMETRY)
       NIR_PASS(progress, shader, quasar_nir_expand_passthrough);

@@ -1118,6 +1118,7 @@ static void handle_graphics_pipeline(struct lvp_pipeline *pipeline,
       }
    } else if (ps->rp->color_attachment_count == 0) {
       memset(&state->blend_state, 0, sizeof(state->blend_state));
+      state->blend_state.independent_blend_enable = true;
       state->blend_state.rt[0].colormask = 0xf;
       state->blend_dirty = true;
    }
@@ -2077,8 +2078,10 @@ static void handle_end_rendering(struct vk_cmd_queue_entry *cmd,
       lvp_image_decompress(state, image, level, &box);
    }
 
-   if (!state->poison_mem)
+   if (!state->poison_mem) {
+      state->framebuffer.viewmask = 0;
       return;
+   }
 
    /* ensure that textures are correctly framebuffer-referenced in llvmpipe */
    if (state->fb_remapped) {
@@ -2132,6 +2135,7 @@ static void handle_end_rendering(struct vk_cmd_queue_entry *cmd,
                                           false);
       }
    }
+   state->framebuffer.viewmask = 0;
 }
 
 static void
@@ -2990,14 +2994,8 @@ static void handle_blit_image(struct vk_cmd_queue_entry *cmd,
       .dst.format = dst_image->planes[0].bo->format,
       .filter = blitcmd->filter == VK_FILTER_NEAREST ? PIPE_TEX_FILTER_NEAREST : PIPE_TEX_FILTER_LINEAR,
    };
-   if (util_format_is_depth_or_stencil(info.src.format)) {
-      if (src_image->vk.aspects & VK_IMAGE_ASPECT_DEPTH_BIT && dst_image->vk.aspects & VK_IMAGE_ASPECT_DEPTH_BIT)
-         info.mask |= PIPE_MASK_Z;
-      if (src_image->vk.aspects & VK_IMAGE_ASPECT_STENCIL_BIT && dst_image->vk.aspects & VK_IMAGE_ASPECT_STENCIL_BIT)
-         info.mask |= PIPE_MASK_S;
-   } else {
+   if (!util_format_is_depth_or_stencil(info.src.format))
       info.mask = PIPE_MASK_RGBA;
-   }
 
    for (uint32_t i = 0; i < blitcmd->regionCount; i++) {
       int srcX0, srcX1, srcY0, srcY1;
@@ -3042,6 +3040,15 @@ static void handle_blit_image(struct vk_cmd_queue_entry *cmd,
       bool zflip = blitcmd->pRegions[i].dstOffsets[0].z > blitcmd->pRegions[i].dstOffsets[1].z;
       apply_blit_depth_src(src_image, &info.src.box, &blitcmd->pRegions[i].srcSubresource, blitcmd->pRegions[i].srcOffsets, zflip);
       apply_blit_depth_dst(dst_image, &info.dst.box, &blitcmd->pRegions[i].dstSubresource, blitcmd->pRegions[i].dstOffsets);
+
+      if (util_format_is_depth_or_stencil(info.src.format)) {
+         const VkImageAspectFlags aspects = blitcmd->pRegions[i].srcSubresource.aspectMask;
+         info.mask = 0;
+         if (aspects & VK_IMAGE_ASPECT_DEPTH_BIT)
+            info.mask |= PIPE_MASK_Z;
+         if (aspects & VK_IMAGE_ASPECT_STENCIL_BIT)
+            info.mask |= PIPE_MASK_S;
+      }
 
       info.src.level = blitcmd->pRegions[i].srcSubresource.mipLevel;
       info.dst.level = blitcmd->pRegions[i].dstSubresource.mipLevel;

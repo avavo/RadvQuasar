@@ -1,6 +1,6 @@
 # Building Quasar for Android arm64
 
-The active source is Mesa `a1c054214a4a3fdd260e7925429a0221614f7207`
+The active source is Mesa `327149eb7eb47c6dcf67e9a618ee5597312f4f11`
 (**27.0.0-devel**) plus the in-tree Quasar integration. No separate checkout or
 historical patch replay is required.
 
@@ -15,24 +15,27 @@ python quasar/scripts/mesa-source.py
   -GlslangDirectory C:/tools/glslang-16.6.0/bin `
   -PythonPackages C:/tools/python-packages `
   -Ninja C:/tools/python-packages/bin/ninja.exe `
-  -BuildVariant re9-debug
+  -BuildVariant release
 ```
 
 Both helpers default to
-[the 2 November manifest](radv-integration/vendored-mesa-refresh-20261102/source.json).
+[the v0.4.9a manifest](radv-integration/vendored-mesa-20261211/source.json).
 The verifier pins source inputs and required removals. The manifest records the
 upstream archive hash, cache ABI, build ID and explicit variant definitions.
 The build output records the selected build type, C definitions, toolchain and
 library hash. Use `-Jobs 1` on a host with limited memory.
 
-| `-BuildVariant` | Optimization | Default memory log | Storage/identity defaults |
-| --- | --- | --- | --- |
-| `default` (omitted) | debugoptimized / O2 | on | BC6H RGBA16F, BC7 RGBA8; automatic Wrapper ID; uncapped heap |
-| `re9-debug` | debugoptimized / O2 | on | BC6H RGBA16F, BC7 RGBA8, BC4/5 sharing, RE9-specific 2048 MiB reported heap, RADV ID |
-| `re9-perf` | release / O3 | off | Same RE9 settings |
+| `-BuildVariant` | Optimization | Default memory log |
+| --- | --- | --- |
+| `default` (omitted) | debugoptimized / O2 | off |
+| `re9-debug` | debugoptimized / O2 | on |
+| `release` / `re9-perf` | release / O3 | off |
 
-Use separate output directories for each variant. Environment/property overrides
-remain available. RE9 uses `WRAPPER_EMULATE_BCN=0` and `DISABLE_BCN_COMPUTE=1`
+Use separate output directories for each variant. The v0.4.9a ZIP uses
+`release`. All variants use `QUASAR_RAM=0` by default. Set `QUASAR_RAM=1` in
+the game environment to activate the v0.4.9 RE9 memory settings.
+Per-option environment/property overrides remain available.
+RE9 uses `WRAPPER_EMULATE_BCN=0` and `DISABLE_BCN_COMPUTE=1`
 outside the driver. Keep `VKD3D_SHADER_CACHE_PATH` in the container; it configures
 the Windows vkd3d cache, independently of Mesa's automatic Android cache.
 For other Wrapper configurations, `RADV_XCLIPSE_DRIVER_ID=auto` or `samsung`

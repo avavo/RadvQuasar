@@ -6,8 +6,6 @@ pub extern crate mesa_util;
 mod builder;
 mod compile;
 mod data_type;
-#[cfg(kraid_disasm)]
-pub mod decode;
 mod dst_mod_prop;
 mod encode_v9;
 mod flow;
@@ -16,6 +14,7 @@ mod foldable;
 mod hw_tests;
 mod ir;
 mod isa;
+mod isa_common;
 mod jump_thread;
 mod legalize;
 mod legalize_src_swizzles;

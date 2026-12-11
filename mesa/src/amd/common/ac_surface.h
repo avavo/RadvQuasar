@@ -89,7 +89,7 @@ struct legacy_surf_level {
    uint32_t slice_size_dw; /* in dwords; max = 4GB / 4. */
    unsigned nblk_x : 15;
    unsigned nblk_y : 15;
-   enum radeon_surf_mode mode : 2;
+   enum radeon_surf_mode mode;
 };
 
 struct legacy_surf_dcc_level {
@@ -223,6 +223,12 @@ struct gfx9_meta_equation {
    } u;
 };
 
+typedef struct {
+   uint16_t width;
+   uint8_t height;
+   uint8_t depth;
+} ac_block_extent;
+
 struct gfx12_hiz_layout {
    uint64_t offset;
    uint32_t size;
@@ -231,10 +237,26 @@ struct gfx12_hiz_layout {
    uint16_t height_in_tiles;
    uint8_t swizzle_mode;
    uint8_t alignment_log2;
+   ac_block_extent block256B_extent;
    struct {
       uint32_t offset;
       uint32_t size;
    } mip_levels[RADEON_SURF_MAX_LEVELS];
+};
+
+/* On GFX13, addrlib swizzle modes are different from hardware swizzle modes and
+ * they need to be converted to hardware swizzle modes for registers and packets.
+ */
+static const uint8_t gfx13_hw_swizzle_mode[] =
+{
+   0x0,   /* SW_LINEAR */
+   0x3,   /* SW_256B_R_2D */
+   0x7,   /* SW_4KB_R_2D */
+   0xb,   /* SW_64KB_R_2D */
+   0xf,   /* SW_256KB_R_2D */
+   0x4,   /* SW_4KB_3D */
+   0x8,   /* SW_64KB_3D */
+   0xc,   /* SW_256KB_3D */
 };
 
 struct gfx9_surf_layout {
@@ -324,12 +346,6 @@ struct gfx9_surf_layout {
    };
 };
 
-typedef struct {
-   uint16_t width;
-   uint8_t height;
-   uint8_t depth;
-} ac_block_extent;
-
 struct radeon_surf {
    /* Format properties. */
    uint8_t blk_w : 4;
@@ -398,6 +414,7 @@ struct radeon_surf {
    uint64_t flags;
 
    uint64_t surf_size;
+   uint64_t stencil_surf_size;
    uint64_t fmask_size;
    uint32_t fmask_slice_size; /* max 2^31 (16K * 16K * 8) */
 
@@ -630,6 +647,9 @@ bool ac_surface_supports_dcc_image_stores(enum amd_gfx_level gfx_level,
 
 void ac_compute_surface_modifier(const struct radeon_info *info, struct radeon_surf *surf,
                                  unsigned samples);
+
+bool ac_surface_is_meta_pipe_misaligned(const struct radeon_info *info, unsigned bpe,
+                                        unsigned num_samples, unsigned num_layers, bool is_depth);
 
 #ifdef __cplusplus
 }

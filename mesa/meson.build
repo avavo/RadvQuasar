@@ -6,7 +6,7 @@ project(
   ['c', 'cpp'],
   version : files('VERSION'),
   license : 'MIT',
-  meson_version : '>= 1.4.0',
+  meson_version : '>= 1.7.0',
   default_options : [
     'buildtype=debugoptimized',
     'b_ndebug=if-release',
@@ -14,6 +14,7 @@ project(
     'cpp_std=c++17',
     'rust_std=2021',
     'build.rust_std=2021',
+    'b_vscrt=mt',
   ],
 )
 
@@ -92,6 +93,8 @@ pre_args = [
   '-D__STDC_FORMAT_MACROS',
   '-D__STDC_LIMIT_MACROS',
   '-DPACKAGE_VERSION="@0@"'.format(project_version),
+  # Just the numeric major.minor.patch, without suffixes like -devel or -rc1.
+  '-DPACKAGE_VERSION_NUMERIC="@0@"'.format(meson.project_version().split('-')[0]),
 ]
 # Arguments for c or cpp compiler, can be compiler options
 c_cpp_args = []
@@ -206,7 +209,7 @@ elif gallium_drivers.contains('all')
    gallium_drivers = [
      'r300', 'r600', 'radeonsi', 'crocus', 'v3d', 'vc4', 'freedreno', 'etnaviv', 'i915',
      'nouveau', 'svga', 'tegra', 'virgl', 'lima', 'panfrost', 'llvmpipe', 'softpipe', 'iris',
-     'zink', 'd3d12', 'asahi', 'rocket', 'ethosu'
+     'zink', 'd3d12', 'asahi', 'rocket', 'ethosu', 'earthqaic_experimental'
    ]
 endif
 
@@ -236,6 +239,7 @@ with_gallium_d3d12 = gallium_drivers.contains('d3d12')
 with_gallium_asahi = gallium_drivers.contains('asahi')
 with_gallium_rocket = gallium_drivers.contains('rocket')
 with_gallium_ethosu = gallium_drivers.contains('ethosu')
+with_gallium_earthqaic = gallium_drivers.contains('earthqaic_experimental')
 foreach gallium_driver : gallium_drivers
   pre_args += '-DHAVE_@0@'.format(gallium_driver.to_upper())
 endforeach
@@ -248,7 +252,8 @@ with_llvm = with_llvm \
   .enable_if(with_gallium_i915, error_message : 'i915 Gallium driver requires LLVM for vertex shaders') \
   .enable_if(with_gallium_llvmpipe, error_message : 'LLVMPipe Gallium driver requires LLVM') \
   .enable_if(with_gallium_r300 and r300_needs_draw and draw_with_llvm, error_message : 'R300 Gallium driver requires LLVM for vertex shaders on IGP parts') \
-  .enable_if(with_gallium_radeonsi and amd_with_llvm, error_message : 'RadeonSI Gallium driver configured to require LLVM')
+  .enable_if(with_gallium_radeonsi and amd_with_llvm, error_message : 'RadeonSI Gallium driver configured to require LLVM') \
+  .enable_if(with_gallium_earthqaic, error_message : 'Earthqaic Gallium driver requires LLVM')
 
 # compatibility for "swrast" as an internal-ish driver name
 with_gallium_swrast = with_gallium_softpipe or with_gallium_llvmpipe
@@ -450,8 +455,10 @@ if host_machine.system() == 'darwin'
   #macOS seems to need beta extensions to build for now:
   with_vulkan_beta = true
 endif
+vulkan_gen_beta_arg = []
 if with_vulkan_beta
   pre_args += '-DVK_ENABLE_BETA_EXTENSIONS'
+  vulkan_gen_beta_arg = '--beta'
 endif
 
 _codecs = get_option('video-codecs')
@@ -501,7 +508,7 @@ with_platform_wayland = _platforms.contains('wayland')
 with_platform_haiku = _platforms.contains('haiku')
 with_platform_windows = _platforms.contains('windows')
 with_platform_macos = _platforms.contains('macos')
-with_platform_display = system_has_kms_drm and not with_platform_android
+with_platform_display = system_has_kms_drm and not cc.has_define('__ANDROID__')
 
 with_gfxstream_emulated_android = with_gfxstream_vk and with_platform_android and host_machine.system() == 'linux'
 if with_gfxstream_emulated_android
@@ -653,10 +660,25 @@ if not have_mtls_dialect
     # The way to specify the TLSDESC dialect is architecture-specific.
     # We probe both because there is not a fallback guaranteed to work for all
     # future architectures.
+    #
+    # The TLS access has to live in a shared library: in an executable the
+    # linker relaxes it, even with -fpic, so the test would pass without libc
+    # support (e.g. glibc on RISC-V, which rejects R_RISCV_TLSDESC).
+    conftest_tlsdesc = files('build-support/conftest-tlsdesc.c')
+    conftest_tlsdesc_dir = join_paths(meson.project_build_root(), 'meson-private')
+    conftest_tlsdesc_lib = join_paths(conftest_tlsdesc_dir, 'libconftest-tlsdesc.so')
     foreach tlsdesc_arg : ['-mtls-dialect=gnu2', '-mtls-dialect=desc']
-      # -fpic to force dynamic tls, otherwise TLS relaxation defeats check
-      tlsdesc_test = cc.run('int __thread x; int main() { return x; }',
-                            args: [tlsdesc_arg, '-fpic'],
+      tlsdesc_lib = run_command(cc.cmd_array(), get_option('c_args'),
+                                get_option('c_link_args'), tlsdesc_arg,
+                                '-fpic', '-shared', '-DCONFTEST_TLSDESC_LIB',
+                                '-o', conftest_tlsdesc_lib, conftest_tlsdesc,
+                                check : false)
+      if tlsdesc_lib.returncode() != 0
+        continue
+      endif
+      tlsdesc_test = cc.run(conftest_tlsdesc,
+                            args: [conftest_tlsdesc_lib,
+                                   '-Wl,-rpath,' + conftest_tlsdesc_dir],
                             name: tlsdesc_arg)
       if tlsdesc_test.returncode() == 0 and (
             # check for lld 13 bug: https://gitlab.freedesktop.org/mesa/mesa/-/issues/5665
@@ -710,7 +732,7 @@ if with_gallium_d3d12 or with_microsoft_clc or with_microsoft_vk or (with_any_vk
   dep_dxheaders = dependency('directx-headers', required : false)
   if not dep_dxheaders.found()
     dep_dxheaders = dependency('DirectX-Headers',
-      version : '>= 1.619.1',
+      version : '>= 1.620.2',
       fallback : ['DirectX-Headers', 'dep_dxheaders'],
       required : with_gallium_d3d12 or with_microsoft_vk
     )
@@ -937,14 +959,10 @@ with_any_rust = [
   with_panfrost_rust,
   with_tools.contains('etnaviv'),
   with_virtgpu_kumquat,
+  with_gallium_earthqaic,
 ].contains(true)
 
 if with_any_rust
-  # rust.bindgen() does not pass `--rust-target` to bindgen until 1.7.0.
-  if meson.version().version_compare('< 1.7.0')
-    error('Mesa Rust support requires Meson 1.7.0 or newer')
-  endif
-
   add_languages('rust', required: true)
   rustc = meson.get_compiler('rust')
   rust = import('rust')
@@ -981,6 +999,10 @@ if with_any_rust
     '--raw-line', '#![allow(warnings)]',
     # Required for bindgen 0.71.1
     '--raw-line', '#![allow(unsafe_op_in_unsafe_fn)]',
+  ]
+
+  bindgen_c_args = [
+    '-DMESA_BINDGEN=1'
   ]
 
   rust_global_args = [
@@ -1048,7 +1070,7 @@ with_llvm = with_llvm \
 
 with_poly = [
   with_gallium_asahi, with_asahi_vk, with_tools.contains('asahi'),
-  with_kosmickrisp_vk,
+  with_kosmickrisp_vk, with_panfrost_vk
 ].contains(true)
 
 dep_clc = null_dep
@@ -1159,57 +1181,85 @@ python_version_req = '>= 3.10'
 python_exec_list = ['python3.16', 'python3.15', 'python3.14', 'python3.13',
                     'python3.12', 'python3.11', 'python3.10', 'python3', 'python']
 
+# Tuples of version required for that module, and optional condition without
+# which the module is not required. If any version will do, use the special
+# version ''.
+python_required_modules = {
+  'docutils': { 'version': '', 'required_if': get_option('html-docs').enabled() },
+  'hawkmoth': { 'version': '0.16', 'required_if': get_option('html-docs').enabled() },
+  'mako': { 'version': '0.8', 'required_if': true },
+  'pycparser': { 'version': '2.20', 'required_if': with_gallium_etnaviv },
+  'sphinx': { 'version': '', 'required_if': get_option('html-docs').enabled() },
+  'yaml': { 'version': '', 'required_if': true },
+}
+
+any_python_found = false
 foreach p : python_exec_list
   prog_python = find_program(p, required : false, version : python_version_req)
   if not prog_python.found()
     continue
   endif
 
-  has_mako = run_command(
+  any_python_found = true
+
+  has_version_module = run_command(
     prog_python, '-c',
     '''
-import sys
-
 try:
-    try:
-        from packaging.version import Version
-    except:
-        from distutils.version import StrictVersion as Version
+    from packaging.version import Version
 except:
-    sys.exit(2)
-
-try:
-    import mako
-except:
-    sys.exit(1)
-
-if Version(mako.__version__) < Version("0.8.0"):
-    sys.exit(1)
+    from distutils.version import StrictVersion as Version
 ''', check: false)
-  if has_mako.returncode() != 0
+  if has_version_module.returncode() != 0
     continue
   endif
 
-  has_yaml = run_command(prog_python, '-c', 'import yaml', check: false)
-  if has_yaml.returncode() != 0
+  missing_modules = []
+  foreach module_name, module : python_required_modules
+    if not module['required_if']
+      continue
+    endif
+    if module['version'] == ''
+      if run_command(prog_python, '-c', 'import '+ module_name, check: false).returncode() != 0
+        missing_modules += module_name
+      endif
+    else
+      if run_command(prog_python, '-c', '''
+try:
+    from packaging.version import Version
+except:
+    from distutils.version import StrictVersion as Version
+
+import @0@
+assert Version(@0@.__version__) >= Version("@1@")
+      '''.format(module_name, module['version']), check: false).returncode() != 0
+        missing_modules += module_name + ' >= ' + module['version']
+      endif
+      # }}
+    endif
+  endforeach
+
+  if missing_modules.length() > 0
     continue
   endif
 
   break
 endforeach
 
-if not prog_python.found()
+if not any_python_found
   error('Python ' + python_version_req + ' not found')
 endif
 
-if has_mako.returncode() == 1
-  error('Python (3.x) mako module >= 0.8.0 required to build mesa.')
-elif has_mako.returncode() == 2
-  error('One of Python (3.x) packaging or distutils module is required.')
+if has_version_module.returncode() != 0
+  error('One of Python ' + python_version_req + ' packaging or distutils module is required.')
 endif
 
-if has_yaml.returncode() != 0
-  error('Python (3.x) yaml module (PyYAML) required to build mesa.')
+if missing_modules.length() > 0
+  warning('Python ' + python_version_req + ' found but is missing some required modules:')
+  foreach module : missing_modules
+    warning('- ' + module)
+  endforeach
+  error('Please install the missing modules and try again')
 endif
 
 # Support systems without ETIME (e.g. FreeBSD)
@@ -1319,21 +1369,20 @@ elif host_machine.system() == 'windows'
   pre_args += [
     '-D_WIN32_WINNT=0x0A00',
     '-DWINVER=0x0A00',
+    '-D_USE_MATH_DEFINES',
+    '-D_CRT_NONSTDC_NO_DEPRECATE',
+    '-D_CRT_SECURE_NO_WARNINGS',
+    '-D_CRT_SECURE_NO_DEPRECATE',
+    '-D_SCL_SECURE_NO_WARNINGS',
+    '-D_SCL_SECURE_NO_DEPRECATE',
+    '-D_ALLOW_KEYWORD_MACROS',
+    '-D_HAS_EXCEPTIONS=0', # Tell C++ STL to not use exceptions
+    '-DNOMINMAX',
+    '-D_UCRT_NOISY_NAN', # https://developercommunity.visualstudio.com/t/NAN-is-no-longer-compile-time-constant-i/10688907?viewtype=all
+    '-DWIN32_LEAN_AND_MEAN', # http://msdn2.microsoft.com/en-us/library/6dwk3a1z.aspx
   ]
-  if cc.get_argument_syntax() == 'msvc'
-    pre_args += [
-      '-D_USE_MATH_DEFINES',
-      '-D_CRT_NONSTDC_NO_DEPRECATE',
-      '-D_CRT_SECURE_NO_WARNINGS',
-      '-D_CRT_SECURE_NO_DEPRECATE',
-      '-D_SCL_SECURE_NO_WARNINGS',
-      '-D_SCL_SECURE_NO_DEPRECATE',
-      '-D_ALLOW_KEYWORD_MACROS',
-      '-D_HAS_EXCEPTIONS=0', # Tell C++ STL to not use exceptions
-      '-DNOMINMAX',
-      '-D_UCRT_NOISY_NAN', # https://developercommunity.visualstudio.com/t/NAN-is-no-longer-compile-time-constant-i/10688907?viewtype=all
-    ]
-  else
+
+  if cc.get_argument_syntax() != 'msvc'
     # MINGW also accept _GNU_SOURCE
     pre_args += '-D_GNU_SOURCE'
 
@@ -1361,7 +1410,7 @@ cpp_msvc_compat_args = []
 soong_compat_c_args = []
 soong_compat_cpp_args = []
 ld_args_gc_sections = []
-if cc.get_argument_syntax() == 'msvc'
+if cc.get_argument_syntax() == 'msvc' and cc.get_id() != 'clang-cl'
   _trial = [
     '/wd4018',  # signed/unsigned mismatch
     '/wd4056',  # overflow in floating-point constant arithmetic
@@ -1406,9 +1455,11 @@ else
     '-Qunused-arguments',
     '-fno-common',
     '-Wno-unknown-pragmas',
+    '-fzero-init-padding-bits=unions',
     # Clang
     '-Wno-microsoft-enum-value',
     '-Wno-unused-function',
+    '-fansi-escape-codes',
   ]
   _trial_cpp = [
     '-Werror=return-type',
@@ -1427,8 +1478,10 @@ else
     # For now we disable this optimization.
     '-flifetime-dse=1',
     '-Wno-unknown-pragmas',
+    '-fzero-init-padding-bits=unions',
     # Clang
     '-Wno-microsoft-enum-value',
+    '-fansi-escape-codes',
   ]
 
   # MinGW chokes on format specifiers and I can't get it all working
@@ -1446,8 +1499,9 @@ else
   # own sections and GC the sections after linking.  This lets drivers
   # drop shared code unused by that specific driver (particularly
   # relevant for Vulkan drivers).
-  if cc.links('static char unused() { return 5; } int main() { return 0; }',
-              args : '-Wl,--gc-sections', name : 'gc-sections')
+  if (cc.get_argument_syntax() != 'msvc' and
+      cc.links('static char unused() { return 5; } int main() { return 0; }',
+               args : '-Wl,--gc-sections', name : 'gc-sections'))
     ld_args_gc_sections += '-Wl,--gc-sections'
     _trial_c += ['-ffunction-sections', '-fdata-sections']
     _trial_cpp += ['-ffunction-sections', '-fdata-sections']
@@ -1807,8 +1861,13 @@ endif
 
 # Check for some linker flags
 ld_args_bsymbolic = []
-if cc.links('int main() { return 0; }', args : '-Wl,-Bsymbolic', name : 'Bsymbolic')
+if host_machine.system() != 'windows' and cc.links('int main() { return 0; }',
+                                                   args : '-Wl,-Bsymbolic', name : 'Bsymbolic')
   ld_args_bsymbolic += '-Wl,-Bsymbolic'
+endif
+ld_args_nodelete = []
+if cc.links('int main() { return 0; }', args : '-Wl,-z,nodelete', name : 'z nodelete')
+  ld_args_nodelete += '-Wl,-z,nodelete'
 endif
 with_ld_version_script = false
 if host_machine.system() != 'windows' and cc.links('int main() { return 0; }',
@@ -1818,7 +1877,7 @@ if host_machine.system() != 'windows' and cc.links('int main() { return 0; }',
   with_ld_version_script = true
 endif
 with_ld_dynamic_list = false
-if cc.links('int main() { return 0; }',
+if host_machine.system() != 'windows' and cc.links('int main() { return 0; }',
             args : '-Wl,--dynamic-list=@0@'.format(
               join_paths(meson.current_source_dir(), 'build-support/conftest.dyn')),
             name : 'dynamic-list')
@@ -1924,10 +1983,6 @@ use_xmlconfig = get_option('xmlconfig') \
            error_message : 'requires expat') \
   .allowed()
 
-# Predefined macros for windows
-if host_machine.system() == 'windows'
-  pre_args += '-DWIN32_LEAN_AND_MEAN' # http://msdn2.microsoft.com/en-us/library/6dwk3a1z.aspx
-endif
 # this only exists on linux so either this is linux and it will be found, or
 # it's not linux and wont
 dep_m = cc.find_library('m', required : false)
@@ -1995,9 +2050,9 @@ else
   llvm_modules += ['mcjit']
 endif
 
-if (with_amd_vk or with_gallium_radeonsi) and amd_with_llvm
+if ((with_amd_vk or with_gallium_radeonsi) and amd_with_llvm) or llvm_with_orcjit
   _llvm_version = '>= 18.0.0'
-elif with_clc or llvm_with_orcjit
+elif with_clc
   _llvm_version = '>= 15.0.0'
 else
   _llvm_version = '>= 8.0.0'
@@ -2251,7 +2306,7 @@ endif
 
 with_wayland_bind_display = with_platform_wayland and get_option('legacy-wayland').contains('bind-wayland-display')
 if with_platform_wayland
-  dep_wl_protocols = dependency('wayland-protocols', version : '>= 1.49', default_options: [ 'tests=false' ])
+  dep_wl_protocols = dependency('wayland-protocols', version : '>= 1.50', default_options: [ 'tests=false' ])
   dep_wayland_client = dependency('wayland-client', version : '>=1.18')
   dep_wayland_server = dependency('wayland-server', version : '>=1.18')
   if with_egl

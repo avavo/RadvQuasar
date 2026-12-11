@@ -166,7 +166,7 @@ endian = 'little'
 # The cross file is pure ASCII, so ascii is both correct and BOM-free.
 
 $env:PYTHONPATH = $pythonPackages + ';' + $env:PYTHONPATH
-$env:PATH = $glslangRoot + ';' + (Split-Path $ninjaBinary) + ';' + $env:PATH
+$env:PATH = $glslangRoot + ';' + (Split-Path $ninjaBinary) + ';' + $toolchain + ';' + $env:PATH
 $cArguments = '-march=armv8.2-a'
 foreach ($definition in $CDefinitions) {
     if ($definition -notmatch '^[A-Z][A-Z0-9_]*=[0-9]+$') { throw "Invalid build definition: $definition" }

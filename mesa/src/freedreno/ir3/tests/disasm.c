@@ -168,14 +168,25 @@ static const struct test {
    INSTR_6XX(64818802_0002e003, "(nop3) shlm hr0.z, (neg)hr0.w, hr0.w, hr0.z"),
    INSTR_6XX(65018802_0002e003, "(nop3) shrg hr0.z, (neg)hr0.w, hr0.w, hr0.z"),
    INSTR_6XX(66018802_0002e003, "(nop3) andg hr0.z, (neg)hr0.w, hr0.w, hr0.z"),
+
+   /* Never seen emitted by the a530 blob; the comments are its disassembler's
+    * decodes.  Does not decode on a418 blob.
+    */
+   INSTR_5XX(65900820_0c0aac05, "(nop3) shlg hr8.x, hc<a0.x + 5>, hr8.x, hc<a0.x + 10>"), /* (nop3) shlg.b16 hr8.x, (r)hc<a0.x + 5>, (r)hr8.x, hc<a0.x + 10>; */
+   INSTR_5XX(646084c3_1fff300a, "shrm r48.w, 10, r48.y, 4095"), /* shrm.b32 sr48.w, 10, sr48.y, 4095; */
+   INSTR_5XX(66018802_0002e003, "(nop3) andg hr0.z, (neg)hr0.w, hr0.w, hr0.z"), /* (nop3) andg.b16 hr0.z, (neg)(r)hr0.w, (r)hr0.w, hr0.z; */
+
    INSTR_6XX(67018802_1002e003, "(nop3) wmm hr0.z, (neg)hr0.w, hr0.w, 2"), /* (nop3) wmm.f16f16 hr0.z, (abs)(r)hr0.w, (r)hr0.w, 2 */
    INSTR_6XX(67018c02_1002e003, "(nop3) wmm.accu hr0.z, (neg)hr0.w, hr0.w, 2"),
    INSTR_6XX(6701c802_9002a003, "(nop3) wmm r0.z, r0.w, r0.w, 2"), /* (nop3) wmm.f32f32 r0.z, (r)r0.w, (r)r0.w, 2 */
    /* custom test with qcom_dot8 function from cl_qcom_dot_product8 */
-   INSTR_6XX(66818c02_0002e003, "(nop3) dp2acc.mixed.low (sat)r0.z, r0.w, r0.w, r0.z"), /* (nop3) dp2acc (sat)r0.z, (signed)(low)(r)r0.w, (low)(r)r0.w, r0.z */
-   INSTR_6XX(6681c802_8002a003, "(nop3) dp4acc.unsigned.low r0.z, r0.w, r0.w, (neg)r0.z"), /* (nop3) dp4acc r0.z, (unsigned)(r)r0.w, (r)r0.w, (neg)r0.z */
-   INSTR_6XX(7681c002_00002002, "(sy)dp4acc.unsigned.low r0.z, r0.z, r0.w, r0.x"),
+   INSTR_6XX(66818c02_0002e003, "(nop3) dp2acc (sat)r0.z, (signed)(low)r0.w, (low)r0.w, r0.z"), /* (nop3) dp2acc (sat)r0.z, (signed)(low)(r)r0.w, (low)(r)r0.w, r0.z */
+   INSTR_6XX(6681c802_8002a003, "(nop3) dp4acc r0.z, (unsigned)r0.w, (unsigned)r0.w, (neg)r0.z"), /* (nop3) dp4acc r0.z, (unsigned)(r)r0.w, (r)r0.w, (neg)r0.z */
+   INSTR_6XX(7681c002_00002002, "(sy)dp4acc r0.z, (unsigned)r0.z, (unsigned)r0.w, r0.x"),
 
+   INSTR_7XX(60070004_80136009, "mad32.u16 r1.x, (high)r2.y, (low)r3.z, (high)r4.w"),
+   INSTR_7XX(60070004_40132009, "mad32.u16 r1.x, (low)r2.y, (high)r3.z, (low)r4.w"),
+   INSTR_7XX(61048004_000a2008, "mad32.bf16 r1.x, hr2.x, hr2.y, r2.z"),
    INSTR_7XX(61808000_04020400, "madsh.m16 r0.x, (last)r0.x, r0.y, (last)r0.z"),
    INSTR_7XX(64838806_04088406, "(nop3) sel.b32 r1.z, (last)r1.z, r1.w, (last)r2.x"),
    INSTR_7XX(6286880e_040ee002, "(nop3) mad.f32.mul2 r3.z, (neg)r0.z, r3.y, (last)r3.z"),
@@ -451,12 +462,24 @@ static const struct test {
    INSTR_6XX(c0260000_00c78080, "ldc.offset0.1.nonuniform r0.x, 0, r0.x"), /* ldc.1.mode2.base0 r0.x, 0, r0.x */
    INSTR_6XX(c0260201_00c78080, "ldc.offset0.1.nonuniform r0.y, 0, r0.y"), /* ldc.1.mode2.base0 r0.y, 0, r0.y */
 
-   /* a4xx-a5xx has the exact same instrs in
-    * dEQP-GLES31.functional.shaders.opaque_type_indexing.ubo.(dynamically_)uniform_fragment
-    * with no change based on the mode. Note that we can't decode this yet.
+   /* a4xx's ldc also takes the UBO address in a register.  Uniform and
+    * dynamically uniform UBO indices produce the same instructions, as on
+    * a5xx.
     */
-   /* INSTR_4XX(c7860000_00810001), */ /* ldc.1 r0.x, g[r1.x], 0, r0.x */
-   /* INSTR_5XX(c7860000_00800000), */ /* ldc.a.1 r0.x, g[r0.x], 0, r0.x */
+   /* dEQP-GLES31.functional.shaders.opaque_type_indexing.ubo.dynamically_uniform_fragment */
+   INSTR_4XX(c7860000_00810001, "ldc.offset0.1.uniform r0.x, g[r1.x], 0, r0.x"), /* ldc.1 r0.x,g[r1.x], 0, r0.x */
+   /* dEQP-GLES31.functional.shaders.opaque_type_indexing.ubo.dynamically_uniform_vertex */
+   INSTR_4XX(c7860804_00820001, "ldc.offset0.1.uniform r1.x, g[r2.x], 0, r1.x"), /* ldc.1 r1.x,g[r2.x], 0, r1.x */
+   /* dEQP-VK.robustness.buffer_access.compute.scalar_copy.r32_uint.oob_uniform_read.range_32_bytes */
+   INSTR_4XX(c7a6000c_0301f001, "ldc.offset0.4.imm r3.x, g[r1.w], r0.w, 0"), /* ldc.4 r3.x,g[r1.w], r0.w, 0 */
+   INSTR_4XX(c7a6000c_04027001, "ldc.offset0.4.imm r3.x, g[r2.y], r1.x, 0"), /* ldc.4 r3.x,g[r2.y], r1.x, 0 */
+
+   /* dEQP-VK.robustness.buffer_access.compute.scalar_copy.r32_uint.oob_uniform_read.range_32_bytes */
+   INSTR_5XX(c7a6000b_05003000, "ldc.offset0.4.imm r2.w, r1.y, 0"), /* ldc.4.mode0.base0 r2.w, r0.x, r1.y, 0 */
+   /* dEQP-VK.glsl.opaque_type_indexing.ubo.uniform_compute */
+   INSTR_5XX(c7860e05_00800000, "ldc.offset0.1.uniform r1.y, 0, r1.w"), /* ldc.1.mode0.base0 r1.y, r0.x, 0, r1.w */
+   /* D3D compiler: .w load from UBO 5, start component in bits 1-2 */
+   INSTR_5XX(c7a60a07_00800006, "ldc.offset3.1.imm r1.w, 0, 5"),
 
    /* custom */
    INSTR_6XX(c0260201_ffc78080, "ldc.offset0.1.nonuniform r0.y, 255, r0.y"), /* ldc.1.mode2.base0 r0.y, 255, r0.y */
@@ -559,6 +582,8 @@ static const struct test {
    /* Custom test since we've never seen the blob emit these. */
    INSTR_6XX(c0260004_00490000, "getspid.u32 r1.x"),
    INSTR_6XX(c0260005_00494000, "getwid.u32 r1.y"),
+   INSTR_5XX(c0260004_00490000, "getspid.u32 r1.x"),
+   INSTR_5XX(c0260005_00494000, "getwid.u32 r1.y"),
 
    /* cat7 */
 

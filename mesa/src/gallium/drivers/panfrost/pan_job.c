@@ -224,6 +224,9 @@ panfrost_get_fresh_render_batch(struct panfrost_context *ctx,
    struct panfrost_batch *batch;
 
    batch = find_best_render_batch(ctx);
+   if (!batch)
+      return NULL;
+
    panfrost_dirty_state_all(ctx);
 
    /* We only need to submit and get a fresh batch if there is no
@@ -233,6 +236,8 @@ panfrost_get_fresh_render_batch(struct panfrost_context *ctx,
       perf_debug(ctx, "Flushing the current FBO due to: %s", reason);
       panfrost_batch_submit(ctx, batch);
       batch = find_best_render_batch(ctx);
+      if (!batch)
+         return NULL;
    }
 
    ctx->batch[PANFROST_BATCH_RENDER] = batch;
@@ -565,6 +570,7 @@ panfrost_batch_to_fb_info(const struct panfrost_batch *batch,
       memcpy(rts[i].swizzle, id_swz, sizeof(rts[i].swizzle));
       fb->rts[i].crc_state = &prsrc->crc_state;
       fb->rts[i].view = &rts[i];
+      fb->rts[i].yuv_full_range = surf->yuv_full_range;
 
       /* Preload if the RT is read or updated */
       if (!(batch->clear & mask) &&
@@ -751,7 +757,9 @@ panfrost_batch_submit(struct panfrost_context *ctx,
    if (ret)
       mesa_loge("panfrost_batch_submit failed: %d\n", ret);
 
-   if (pan_device(ctx->base.screen)->arch >= 10)
+   if (pan_device(ctx->base.screen)->arch >= 10 &&
+       (u_trace_has_points(&batch->trace) ||
+        u_trace_should_process(&ctx->trace_context)))
       u_trace_flush(&batch->trace, NULL, U_TRACE_FRAME_UNKNOWN, false);
 
    /* We must reset the damage info of our render targets here even

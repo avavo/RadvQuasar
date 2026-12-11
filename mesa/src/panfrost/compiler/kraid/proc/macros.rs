@@ -45,11 +45,6 @@ pub fn derive_asm_swizzle_widen(input: TokenStream) -> TokenStream {
     swizzle::derive_asm_swizzle_widen(input)
 }
 
-#[proc_macro_derive(EnumAsU8)]
-pub fn derive_enum_as_u8(input: TokenStream) -> TokenStream {
-    compiler_proc::enum_as_u8::derive_enum_as_u8(input)
-}
-
 #[proc_macro_derive(FromVariants)]
 pub fn derive_from_variants(input: TokenStream) -> TokenStream {
     compiler_proc::from_variants::derive_from_variants(input)
@@ -138,6 +133,16 @@ fn cfg_isa_xml_path() -> String {
         .find(|(key, _value)| key == "kraid_isa_xml_path")
         .and_then(|(_key, value)| value)
         .expect("kraid_isa_xml_path not specified")
+}
+
+#[proc_macro]
+pub fn gen_isa_types(item: TokenStream) -> TokenStream {
+    let args = parse_macro_input!(item as GenIsaArgs);
+    let xml_path = cfg_isa_xml_path();
+
+    isa::encoder::gen_types(&xml_path, args.arch)
+        .unwrap()
+        .into()
 }
 
 #[proc_macro]

@@ -179,13 +179,16 @@ cmd_buffer_render_pass_emit_load(struct v3dv_cmd_buffer *cmd_buffer,
       load.input_image_format = iview->format->planes[0].rt_type;
 
       /* If we create an image view with only the stencil format, we
-       * re-interpret the format as RGBA8_UINT, as it is want we want in
+       * re-interpret the format as RGBA8_UINT, as it is what we want in
        * general (see CreateImageView).
        *
-       * However, when we are loading/storing tiles from the ZSTENCIL tile
-       * buffer, we need to use the underlying DS format.
+       * However, when we are loading/storing tiles from the depth/stencil
+       * tile buffers, we need to use the underlying DS format. The aspect
+       * mask of a depth/stencil attachment view must be ignored, so a
+       * stencil-only view of a combined depth/stencil image can also be used
+       * here as the depth attachment.
        */
-      if (buffer == ZSTENCIL &&
+      if ((buffer == Z || buffer == STENCIL || buffer == ZSTENCIL) &&
           iview->format->planes[0].rt_type == V3D_OUTPUT_IMAGE_FORMAT_RGBA8UI) {
          assert(image->format->planes[image_plane].rt_type == V3D_OUTPUT_IMAGE_FORMAT_D24S8);
          load.input_image_format = image->format->planes[image_plane].rt_type;
@@ -381,13 +384,16 @@ cmd_buffer_render_pass_emit_store(struct v3dv_cmd_buffer *cmd_buffer,
       store.output_image_format = iview->format->planes[0].rt_type;
 
       /* If we create an image view with only the stencil format, we
-       * re-interpret the format as RGBA8_UINT, as it is want we want in
+       * re-interpret the format as RGBA8_UINT, as it is what we want in
        * general (see CreateImageView).
        *
-       * However, when we are loading/storing tiles from the ZSTENCIL tile
-       * buffer, we need to use the underlying DS format.
+       * However, when we are loading/storing tiles from the depth/stencil
+       * tile buffers, we need to use the underlying DS format. The aspect
+       * mask of a depth/stencil attachment view must be ignored, so a
+       * stencil-only view of a combined depth/stencil image can also be used
+       * here as the depth attachment.
        */
-      if (buffer == ZSTENCIL &&
+      if ((buffer == Z || buffer == STENCIL || buffer == ZSTENCIL) &&
           iview->format->planes[0].rt_type == V3D_OUTPUT_IMAGE_FORMAT_RGBA8UI) {
          assert(image->format->planes[image_plane].rt_type == V3D_OUTPUT_IMAGE_FORMAT_D24S8);
          store.output_image_format = image->format->planes[image_plane].rt_type;
@@ -973,7 +979,7 @@ v3dX(cmd_buffer_emit_render_pass_rcl)(struct v3dv_cmd_buffer *cmd_buffer)
    cl_emit(rcl, TILE_RENDERING_MODE_CFG_COMMON, config) {
       config.image_width_pixels = framebuffer->width;
       config.image_height_pixels = framebuffer->height;
-      config.number_of_render_targets = MAX2(subpass->color_count, 1);
+      config.number_of_render_targets = MAX2(subpass->render_target_count, 1);
       config.multisample_mode_4x = tiling->msaa;
       config.double_buffer_in_non_ms_mode = tiling->double_buffer;
 #if V3D_VERSION == 42
@@ -994,7 +1000,15 @@ v3dX(cmd_buffer_emit_render_pass_rcl)(struct v3dv_cmd_buffer *cmd_buffer)
           */
          assert(iview->plane_count == 1);
          assert(iview->format->plane_count == 1);
-         config.internal_depth_type = iview->planes[0].internal_type;
+
+         /* The aspect mask of a depth/stencil attachment view must be
+          * ignored, so this can be a stencil-only view of a D24S8 image,
+          * which we re-interpret as RGBA8UI (see CreateImageView) and so has
+          * a color internal type. Use the view's depth/stencil format
+          * instead.
+          */
+         config.internal_depth_type =
+            v3dX(get_internal_depth_type)(iview->vk.format);
 
          set_rcl_early_z_config(job,
                                 &config.early_z_disable,
@@ -1082,7 +1096,7 @@ v3dX(cmd_buffer_emit_render_pass_rcl)(struct v3dv_cmd_buffer *cmd_buffer)
 #if V3D_VERSION >= 71
    uint32_t base_addr = 0;
 #endif
-   for (uint32_t i = 0; i < subpass->color_count; i++) {
+   for (uint32_t i = 0; i < subpass->render_target_count; i++) {
       uint32_t attachment_idx = subpass->color_attachments[i];
       if (attachment_idx == VK_ATTACHMENT_UNUSED) {
 #if V3D_VERSION >= 71
@@ -1190,7 +1204,7 @@ v3dX(cmd_buffer_emit_render_pass_rcl)(struct v3dv_cmd_buffer *cmd_buffer)
    /* If we don't have any color RTs, we still need to emit one and flag
     * it as not used using stride = 1.
     */
-   if (subpass->color_count == 0) {
+   if (!subpass->render_target_count) {
       cl_emit(rcl, TILE_RENDERING_MODE_CFG_RENDER_TARGET_PART1, rt) {
          rt.stride = 1;
       }
@@ -1851,6 +1865,22 @@ cmd_buffer_decide_global_ez_enable(struct v3dv_cmd_buffer *cmd_buffer)
       return false;
    }
 
+#if V3D_VERSION == 42
+   /* FIXME: in v42 if the resuming job gets an incompatible EZ direction
+    * we need to turn off EZ in the RCL for the entire chain. Identifying
+    * this scenario would require that we inspect the entire chain of jobs
+    * at submit time to merge the EZ behavior and then patch the RCL of the
+    * first job in the chain accordingly, like we do for the resume address.
+    * For now we just disable eZ for the entire chain.
+    */
+   if (state->suspending || state->resuming) {
+      perf_debug("Suspending or resuming a render pass disables early-Z tests.\n");
+      job->first_ez_state = V3D_EZ_DISABLED;
+      job->ez_state = V3D_EZ_DISABLED;
+      return false;
+   }
+#endif
+
    /* GFXH-1918: the early-z buffer may load incorrect depth values if the
     * frame has odd width or height, or if the buffer is 16-bit and
     * multisampled.
@@ -1920,12 +1950,8 @@ cmd_buffer_update_ez_state(struct v3dv_cmd_buffer *cmd_buffer,
        !BITSET_TEST(dyn->set, MESA_VK_DYNAMIC_DS_DEPTH_TEST_ENABLE) &&
        !BITSET_TEST(dyn->set, MESA_VK_DYNAMIC_DS_DEPTH_COMPARE_OP)) {
       cmd_buffer->state.ez_state = pipeline->ez_state;
-      cmd_buffer->state.incompatible_ez_test =
-         pipeline->incompatible_ez_test;
    } else {
-      v3dv_compute_ez_state(dyn, pipeline,
-                            &cmd_buffer->state.ez_state,
-                            &cmd_buffer->state.incompatible_ez_test);
+      v3dv_compute_ez_state(dyn, pipeline, &cmd_buffer->state.ez_state);
    }
 
    struct v3dv_job *job = cmd_buffer->state.job;
@@ -1984,16 +2010,38 @@ cmd_buffer_update_ez_state(struct v3dv_cmd_buffer *cmd_buffer,
        */
       if (job->ez_state == V3D_EZ_UNDECIDED) {
          job->ez_state = cmd_buffer->state.ez_state;
-      } else if (job->ez_state != pipeline->ez_state) {
+      } else if (job->ez_state != cmd_buffer->state.ez_state) {
          disable_ez = true;
          incompatible_test = true;
       }
       break;
 
-   case V3D_EZ_DISABLED:
-         disable_ez = true;
-         incompatible_test = cmd_buffer->state.incompatible_ez_test;
+   case V3D_EZ_DISABLED: {
+      disable_ez = true;
+
+#if V3D_VERSION == 42
+      /* EZ may be disabled for reasons other than the depth test (such as
+       * stencil or the FS writing depth), but if the draw writes depth, its
+       * depth test still needs to be compatible with the EZ direction of the
+       * job, or the EZ buffer would no longer match the depth buffer. If we
+       * haven't decided on a direction yet, pick the one of this draw.
+       */
+      if (!cmd_buffer->state.z_updates_enable)
+         break;
+
+      enum v3dv_ez_state test_dir =
+         v3dv_compare_op_ez_direction(dyn->ds.depth.compare_op);
+      if (test_dir == V3D_EZ_DISABLED) {
+         incompatible_test = true;
+      } else if (test_dir != V3D_EZ_UNDECIDED) {
+         if (job->ez_state == V3D_EZ_UNDECIDED)
+            job->ez_state = test_dir;
+         else if (job->ez_state != test_dir)
+            incompatible_test = true;
+      }
+#endif
       break;
+   }
    }
 
    if (job->first_ez_state == V3D_EZ_UNDECIDED && !disable_ez) {
@@ -2038,6 +2086,19 @@ merge_secondary_ez_state(struct v3dv_cmd_buffer *primary,
       p->ez_state = V3D_EZ_DISABLED;
       return;
    }
+
+   /* Draws in the secondary that write depth with EZ disabled may have
+    * picked a direction even if there are no EZ draws.
+    */
+   if (!s->has_ez_draws) {
+      if (s->ez_state != V3D_EZ_UNDECIDED) {
+         if (p->ez_state == V3D_EZ_UNDECIDED)
+            p->ez_state = s->ez_state;
+         else if (p->ez_state != s->ez_state)
+            p->ez_state = V3D_EZ_DISABLED;
+      }
+      return;
+   }
 #endif
 
    if (!s->has_ez_draws)
@@ -2059,20 +2120,33 @@ merge_secondary_ez_state(struct v3dv_cmd_buffer *primary,
       break;
 
    case V3D_EZ_LT_LE:
-   case V3D_EZ_GT_GE:
-      if (s->first_ez_state != V3D_EZ_UNDECIDED &&
-          s->first_ez_state != p->ez_state) {
+   case V3D_EZ_GT_GE: {
+      /* The direction may have been picked by a draw with EZ disabled after
+       * EZ draws with EQUAL or NEVER tests.
+       */
+      enum v3dv_ez_state s_dir =
+         s->first_ez_state != V3D_EZ_UNDECIDED ? s->first_ez_state :
+                                                 s->ez_state;
+      if ((s_dir == V3D_EZ_LT_LE || s_dir == V3D_EZ_GT_GE) &&
+          s_dir != p->ez_state) {
          /* The secondary's early-Z draws use the opposite direction;
           * conflict, give up early-Z.
           */
          p->first_ez_state = V3D_EZ_DISABLED;
          p->ez_state = V3D_EZ_DISABLED;
       } else {
-         /* Compatible direction. */
+         /* Compatible direction. The primary's direction may have been
+          * picked by draws with EZ disabled, so it may not have any EZ
+          * draws yet.
+          */
+         if (p->first_ez_state == V3D_EZ_UNDECIDED)
+            p->first_ez_state = p->ez_state;
+         p->has_ez_draws = true;
          if (s->ez_state == V3D_EZ_DISABLED)
             p->ez_state = V3D_EZ_DISABLED;
       }
       break;
+   }
 
    case V3D_EZ_DISABLED:
       /* The primary already gave up, but the secondary's draws used early-Z,
@@ -2158,6 +2232,9 @@ v3dX(cmd_buffer_emit_configuration_bits)(struct v3dv_cmd_buffer *cmd_buffer)
    BITSET_CLEAR(dyn->dirty, MESA_VK_DYNAMIC_RS_FRONT_FACE);
    BITSET_CLEAR(dyn->dirty, MESA_VK_DYNAMIC_DS_DEPTH_BOUNDS_TEST_ENABLE);
    BITSET_CLEAR(dyn->dirty, MESA_VK_DYNAMIC_DS_STENCIL_TEST_ENABLE);
+   BITSET_CLEAR(dyn->dirty, MESA_VK_DYNAMIC_DS_DEPTH_TEST_ENABLE);
+   BITSET_CLEAR(dyn->dirty, MESA_VK_DYNAMIC_DS_DEPTH_WRITE_ENABLE);
+   BITSET_CLEAR(dyn->dirty, MESA_VK_DYNAMIC_DS_DEPTH_COMPARE_OP);
    BITSET_CLEAR(dyn->dirty, MESA_VK_DYNAMIC_RS_DEPTH_BIAS_ENABLE);
    BITSET_CLEAR(dyn->dirty, MESA_VK_DYNAMIC_RS_RASTERIZER_DISCARD_ENABLE);
 }
@@ -3043,14 +3120,24 @@ v3dX(cmd_buffer_suspend)(struct v3dv_cmd_buffer *cmd_buffer)
 }
 
 void
-v3dX(job_patch_resume_address)(struct v3dv_job *first_suspend,
-                               struct v3dv_job *suspend,
-                               struct v3dv_job *resume)
+v3dX(job_patch_resume)(struct v3dv_job *first_suspend,
+                       struct v3dv_job *suspend,
+                       struct v3dv_job *resume)
 {
    assert(resume && resume->resuming);
-   assert(first_suspend && first_suspend->suspending);
+   assert(first_suspend && first_suspend->suspending &&
+          !first_suspend->resuming);
    assert(suspend && suspend->suspending);
    assert(suspend->suspend_branch_inst_ptr != NULL);
+
+   /* Only the first job in the chain is submitted, so state that is consumed
+    * at submit time must match across the chain. Barriers and performance
+    * queries recorded inside the render pass split the job, and they are not
+    * allowed between the suspended and the resumed render pass instances, so
+    * a resumed job can never carry its own serialization or perf state.
+    */
+   assert(!resume->serialize && !resume->needs_bcl_sync);
+   assert(resume->perf == first_suspend->perf);
 
    struct v3dv_bo *resume_bo =
       list_first_entry(&resume->bcl.bo_list, struct v3dv_bo, list_link);
@@ -3062,12 +3149,14 @@ v3dX(job_patch_resume_address)(struct v3dv_job *first_suspend,
    uint8_t *rewrite_addr = (uint8_t *) suspend->suspend_branch_inst_ptr;
    cl_packet_pack(BRANCH)(NULL, rewrite_addr, &branch);
 
-   if (resume != first_suspend) {
-      set_foreach(resume->bos, entry) {
-         struct v3dv_bo *bo = (void *)entry->key;
-         v3dv_job_add_bo(first_suspend, bo);
-      }
+   set_foreach(resume->bos, entry) {
+      struct v3dv_bo *bo = (void *)entry->key;
+      v3dv_job_add_bo(first_suspend, bo);
    }
+
+   first_suspend->uses_buffer_device_address |=
+      resume->uses_buffer_device_address;
+   first_suspend->tmu_dirty_rcl |= resume->tmu_dirty_rcl;
 
    first_suspend->suspended_bcl_end = resume->bcl.bo->offset +
                                       v3dv_cl_offset(&resume->bcl);

@@ -24,20 +24,18 @@ library hash that was tested.
 
 ## Source and development
 
-The current source imports Mesa **27.0.0-devel**, commit
-[`a1c054214a4a`](https://gitlab.freedesktop.org/mesa/mesa/-/commit/a1c054214a4a3fdd260e7925429a0221614f7207),
-updating the 30 October base. The [refresh report](docs/investigations/repository-refresh-20261102.md)
-records the source identity, integration changes and validation limits.
+Quasar v0.4.9a imports Mesa **27.0.0-devel**, commit
+[`327149eb7eb`](https://gitlab.freedesktop.org/mesa/mesa/-/commit/327149eb7eb47c6dcf67e9a618ee5597312f4f11),
+and includes the WoW64 submit fixes. The [source manifest](quasar/radv-integration/vendored-mesa-20261211/source.json)
+pins the imported Mesa source and Quasar build inputs.
 The active tree is [`mesa/`](mesa/); Quasar modules and probes are in
 [`quasar/`](quasar/). Historical patch series require their original revisions.
 
-All build variants now default BC6H to RGBA16F and BC7 to RGBA8 UNORM/sRGB.
-BC7 ASTC-only 8×8/12×12, BC7→BC3 and unsigned BC6H RGB9E5 are explicit options.
-BC4/BC5 policies and eligible storage sharing remain available. The named
-`re9-debug` and `re9-perf` profiles retain their separate heap/identity settings:
-O2 with memory logging versus O3 with that log off. The general `default`
-profile uses automatic Wrapper identity and no additional heap cap.
-Normal decoded storage costs more memory than the lossy carriers.
+`QUASAR_RAM=0` is the v0.4.9a default. It uses the v0.4.8 texture policy,
+automatic Wrapper identity and no additional heap cap. Set `QUASAR_RAM=1`
+in the game environment to use the v0.4.9 RE9 memory profile. It enables compact
+BC7 ASTC 12×12 and unsigned BC6H RGB9E5 where eligible, BC4/BC5 storage sharing,
+a 2048 MiB reported heap cap and RADV identity. Restart the game to apply changes.
 See [configuration](docs/bcn-configuration.md) and [build instructions](quasar/BUILDING.md).
 
 The [RE9 package and comparison record](packages/quasar940-adrenotools/re9-debug-perf-20261030/README.md)

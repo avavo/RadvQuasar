@@ -9,7 +9,7 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[2]
 MESA = ROOT / 'mesa'
-PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-refresh-20261102/source.json'
+PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-20261211/source.json'
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -32,8 +32,9 @@ def verify(profile):
     print(json.dumps({'source_identity': 'PASS', 'base': profile['base'],
                       'files': len(profile['repository_inputs_sha256'])}))
 
-def freeze(archive, template, destination, cache_abi, build_id):
+def freeze(archive, template, destination, cache_abi, build_id, base=None):
     prior = json.loads(template.read_bytes())
+    base = base or prior['base']
     upstream = {}
     with tarfile.open(archive, 'r|gz') as tar:
         prefix = None
@@ -79,10 +80,10 @@ def freeze(archive, template, destination, cache_abi, build_id):
     if violations:
         raise SystemExit('Unexpected changes to restricted upstream source: ' + ', '.join(violations))
     result = {
-        'profile': destination.parent.name, 'base': prior['base'],
+        'profile': destination.parent.name, 'base': base,
         'mesa_version': (MESA / 'VERSION').read_text().strip(),
         'upstream_repository': 'https://gitlab.freedesktop.org/mesa/mesa',
-        'upstream_commit_url': 'https://gitlab.freedesktop.org/mesa/mesa/-/commit/' + prior['base'],
+        'upstream_commit_url': 'https://gitlab.freedesktop.org/mesa/mesa/-/commit/' + base,
         'upstream_archive_sha256': digest(archive.read_bytes()),
         'upstream_files': len(upstream), 'upstream_absent': absent,
         'removed_repository_inputs': ['mesa/' + name for name in absent],
@@ -107,14 +108,17 @@ if __name__ == '__main__':
     parser.add_argument('--profile', type=Path, default=PROFILE)
     parser.add_argument('--cache-abi')
     parser.add_argument('--build-id')
+    parser.add_argument('--base', help='Upstream commit used to create the new archive')
     args = parser.parse_args()
     if args.freeze_archive:
         if not args.template or not args.cache_abi or not args.build_id:
             parser.error('--template, --cache-abi and --build-id are required with --freeze-archive')
         if not re.fullmatch(r'[0-9a-fA-F]{40}', args.build_id):
             parser.error('--build-id must contain 40 hexadecimal digits')
+        if args.base and not re.fullmatch(r'[0-9a-fA-F]{40}', args.base):
+            parser.error('--base must contain 40 hexadecimal digits')
         if args.profile.exists():
             parser.error('Refusing to overwrite an existing source profile')
-        freeze(args.freeze_archive, args.template, args.profile, args.cache_abi, args.build_id)
+        freeze(args.freeze_archive, args.template, args.profile, args.cache_abi, args.build_id, args.base)
     else:
         verify(json.loads(args.profile.read_bytes()))

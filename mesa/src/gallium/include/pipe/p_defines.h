@@ -943,6 +943,8 @@ struct pipe_caps {
    bool fake_sw_msaa;
    bool texture_query_lod;
    bool sample_shading;
+   /* Fragment shader support for the GLES sample-variable extensions. */
+   bool fs_sample_variables;
    bool texture_gather_offsets;
    bool vs_window_space_position;
    bool draw_indirect;
@@ -1101,6 +1103,7 @@ struct pipe_caps {
    bool glsl_bindless_handles_are_32bit;
    bool polygon_stipple;
    bool disable_custom_border_color_caching;
+   bool needs_split_planar_samplers;
 
    int accelerated;
    int min_texel_offset;
@@ -1489,6 +1492,17 @@ enum pipe_perf_counter_data_type
 #define PIPE_ASTC_DECODE_FORMAT_FLOAT16 0
 #define PIPE_ASTC_DECODE_FORMAT_UNORM8  1
 #define PIPE_ASTC_DECODE_FORMAT_RGB9E5  2
+
+/**
+ * Location of the chroma samples of a subsampled YUV format relative to the
+ * luma samples, along one axis.
+ */
+enum pipe_chroma_siting
+{
+   PIPE_CHROMA_SITING_DEFAULT,
+   PIPE_CHROMA_SITING_0,
+   PIPE_CHROMA_SITING_0_5,
+};
 
 #define PIPE_UUID_SIZE 16
 #define PIPE_LUID_SIZE 8

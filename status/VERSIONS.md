@@ -1,6 +1,8 @@
 # Versions and legacy work
 
-Current source refresh: [Mesa 27 / 2 November](../docs/investigations/repository-refresh-20261102.md), normal BC6H/BC7 defaults and restored legacy drain override. The [30 October refresh](../docs/investigations/mesa-refresh-20261030.md) remains historical evidence.
+Quasar v0.4.9a uses [Mesa 27 / 11 December](../quasar/radv-integration/vendored-mesa-20261211/source.json).
+The [2 November](../docs/investigations/repository-refresh-20261102.md) and
+[30 October](../docs/investigations/mesa-refresh-20261030.md) refreshes record earlier builds.
 Earlier delivered [RE9 Debug/Perf packages](../packages/quasar940-adrenotools/re9-debug-perf-20261030/README.md)
 retain the Mesa 26.3 base and their original hashes.
 
@@ -10,6 +12,7 @@ establish which library was selected in a launcher.
 
 | Version / family | Role | Record |
 | --- | --- | --- |
+| v0.4.9a | Android arm64 release with the v0.4.8 texture defaults and the v0.4.9 RE9 memory profile selected by `QUASAR_RAM=1`. Includes the WoW64 submit branch. | [Configuration](../docs/bcn-configuration.md), [build](../quasar/BUILDING.md) |
 | BC7 memory candidate, 20 October | Conflicting mode-2/BC7-alias/ASTC8 options prefer BC3 alias; other selections and 34 texture shaders preserved. 17 paired-image cases and bounded uploads pass. Game exits remain unresolved; no new HDR/pageable/interlock support. | [Investigation](../docs/investigations/bc7-memory-preference-20261020.md) |
 | v0.4.6 MM Memory r2 | Delivered 19 October, following the first 18 October package: BC alias activation, BC5 ASTC 3D and focused carrier round trip. Existing evaluator reports 96 PASS; review found partial-copy/evaluator limits. Game on this exact binary not measured. | [Package](../packages/quasar940-adrenotools/quasar4-mm-memory-20261018/README.md), [variables](../docs/bcn-configuration.md), [review](../docs/investigations/mm-memory-r2-review-20261019.md) |
 | v0.4.5 R4 RE4 Auto | Delivered 18 October: automatic RE4 Mesa cache default, existing unroll/FUSE defaults, parent cache identity preserved; 12 focused native controls, game on this exact binary not tested. | [Package](../packages/quasar940-adrenotools/quasar4-r4-re4-auto-20261018/README.md) |

@@ -12,7 +12,7 @@ set_cr0(jay_function *f, jay_cursor cursor, uint32_t *existing, uint32_t desired
    /* Only touch cr0 if we are changing bits */
    if ((*existing) != desired) {
       jay_builder b = jay_init_builder(f, cursor);
-      jay_def cr0 = jay_scalar(J_ARF, GEN_ARF_CONTROL);
+      jay_def cr0 = jay_scalar(J_ARF, 32, GEN_ARF_CONTROL);
 
       jay_XOR(&b, JAY_TYPE_U32, cr0, cr0, (*existing) ^ desired);
       *existing = desired;
@@ -47,20 +47,51 @@ is_maclh(jay_inst *I)
  * the same in current and previous inst, we need to insert a
  * dummy mov in between.
  */
+static bool
+macl_issue_2(jay_inst *u, jay_inst *v)
+{
+   return !(is_mul(u) || is_maclh(u)) &&
+          jay_num_isa_srcs(u) > 1 &&
+          is_maclh(v) &&
+          u->src[1].file == v->src[1].file &&
+          (u->src[1].reg >> 1) == (v->src[1].reg >> 1);
+}
+
+/*
+ * Experimentally, back-to-back multiplies with weird LSBs hit problems. I am
+ * assuming this is another instance of Wa_18035690555.
+ *
+ * The good news is that we can only get LSBs here in SIMD16 (or with UGPRs),
+ * since in SIMD32 each half will consume an entire GRF so everything aligns.
+ */
+static bool
+mul_issue_3(jay_builder *b, jay_inst *u, jay_inst *v)
+{
+   return (is_mul(u) && is_mul(v)) &&
+          ((u->dst.reg ^ u->src[1].reg) & 1) &&
+          (!((v->dst.reg ^ v->src[1].reg) & 1)) &&
+          ((u->src[1].file == v->src[1].file) &&
+           ((u->src[1].reg >> 1) == (v->src[1].reg >> 1))) &&
+          (b->shader->dispatch_width < 32 || (u->dst.file == UGPR &&
+                                              v->dst.file == UGPR &&
+                                              u->src[1].file == UGPR));
+}
+
 static void
 insert_dummy_mov(jay_builder *b, jay_inst *u, jay_inst *v)
 {
    bool issue_1 = ((is_mul(u) && is_mul(v)) || (is_maclh(u) && is_maclh(v))) &&
                   (u->src[1].file == UGPR && jay_num_values(u->src[1]) > 1) &&
                   (v->src[1].file == UGPR && jay_num_values(v->src[1]) == 1) &&
-                  u->src[1].reg == v->src[1].reg;
+                  (u->src[1].reg >> 1) == (v->src[1].reg >> 1);
 
-   bool issue_2 = !(is_mul(u) || is_maclh(u)) &&
-                  jay_num_isa_srcs(u) > 1 && is_maclh(v) &&
-                  u->src[1].file == v->src[1].file &&
-                  u->src[1].reg == v->src[1].reg;
+   /* Swapping sources can avoid a move from issues 2 or 3, try that */
+   if ((macl_issue_2(u, v) || mul_issue_3(b, u, v)) &&
+       !jay_is_imm(u->src[jay_num_isa_srcs(u) == 2 ? 1 : 0])) {
+      jay_try_swap_src01(u);
+   }
 
-   if (issue_1 || issue_2) {
+   if (issue_1 || macl_issue_2(u, v) || mul_issue_3(b, u, v)) {
       jay_MOV(b, jay_null(), 0);
    }
 }
@@ -109,7 +140,7 @@ jay_lower_post_sched(jay_shader *shader, uint32_t api, uint32_t float_sizes)
    jay_foreach_function(shader, func) {
       jay_foreach_block(func, block) {
          uint32_t current = cr0;
-         jay_inst *last = NULL;
+         jay_inst *last_int = NULL;
 
          jay_foreach_inst_in_block(block, I) {
             uint32_t required = cr0;
@@ -129,11 +160,25 @@ jay_lower_post_sched(jay_shader *shader, uint32_t api, uint32_t float_sizes)
 
             jay_builder b = jay_init_builder(func, jay_before_inst(I));
 
-            if (intel_needs_workaround(shader->devinfo, 18035690555) && last) {
-               insert_dummy_mov(&b, last, I);
+            if (intel_needs_workaround(shader->devinfo, 18035690555) &&
+                last_int) {
+               insert_dummy_mov(&b, last_int, I);
             }
 
-            last = I;
+            /* Commute operands to promote instruction compaction */
+            if ((I->op == JAY_OPCODE_MAD && jay_type_is_any_float(I->type)) &&
+                (I->src[1].file == UGPR &&
+                 (I->src[2].file == GPR || I->src[2].file == ACCUM))) {
+               SWAP(I->src[1], I->src[2]);
+            } else if (I->op == JAY_OPCODE_MAC &&
+                       (I->src[0].file == UGPR &&
+                        (I->src[1].file == GPR || I->src[1].file == ACCUM))) {
+               SWAP(I->src[0], I->src[1]);
+            }
+
+            if (jay_inst_exec_pipe(shader->devinfo, I) == GEN_PIPE_INT) {
+               last_int = I;
+            }
          }
 
          /* Restore to global state on block boundaries */

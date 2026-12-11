@@ -361,6 +361,12 @@ struct v3d_key {
          */
         uint32_t sampler_is_32b;
 
+        /* Mask of RGB32 buffer texture samplers.  They are bound as R32 views
+         * with three times the texels; v3d_nir_lower_txf_buffer_rgb32 rewrites
+         * their fetches.
+         */
+        uint32_t sampler_buffer_rgb32;
+
         bool is_last_geometry_stage;
         bool robust_uniform_access;
         bool robust_storage_access;
@@ -574,6 +580,7 @@ struct v3d_interp_input {
    struct qreg vp;
    struct qreg C;
    unsigned mode; /* interpolation mode */
+   bool centroid;
 };
 
 struct v3d_ra_node_info {
@@ -610,6 +617,12 @@ struct v3d_compile {
          * qreg for the values.
          */
         struct hash_table *def_ht;
+
+        /* SSA defs with the result of a TMU lookup emitted under non-uniform
+         * control flow, where the lanes that are not active may not have
+         * done the lookup.
+         */
+        struct set *nonuniform_tmu_defs;
 
         /* For each temp, the instruction generating its value. */
         struct qinst **defs;
@@ -671,6 +684,7 @@ struct v3d_compile {
         bool writes_z;
         bool writes_z_from_fep;
         bool reads_z;
+        bool reads_tlb_zs;
         bool uses_implicit_point_line_varyings;
 
         /* True if a fragment shader reads gl_PrimitiveID */
@@ -1109,6 +1123,12 @@ const struct v3d_compiler *v3d_compiler_init(const struct v3d_device_info *devin
 void v3d_compiler_free(const struct v3d_compiler *compiler);
 void v3d_optimize_nir(struct v3d_compile *c, struct nir_shader *s);
 
+/* The QPU prefetches the instruction after the one it executes, so the
+ * buffer holding the shader code needs this much space after the last
+ * instruction, or the prefetch can fall on an unmapped page.
+ */
+#define V3D_QPU_PREFETCH_PAD sizeof(uint64_t)
+
 uint64_t *v3d_compile(const struct v3d_compiler *compiler,
                       struct v3d_key *key,
                       struct v3d_prog_data **prog_data,
@@ -1206,6 +1226,7 @@ bool v3d_nir_lower_line_smooth(nir_shader *shader);
 bool v3d_nir_lower_logic_ops(nir_shader *s, struct v3d_compile *c);
 bool v3d_nir_lower_scratch(nir_shader *s);
 bool v3d_nir_lower_txf_ms(nir_shader *s);
+bool v3d_nir_lower_txf_buffer_rgb32(nir_shader *s, uint32_t sampler_mask);
 bool v3d_nir_lower_image_load_store(nir_shader *s, struct v3d_compile *c);
 bool v3d_nir_lower_null_descriptors(nir_shader *s);
 bool v3d_nir_lower_global_2x32(nir_shader *s);

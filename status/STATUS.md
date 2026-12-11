@@ -1,14 +1,13 @@
 # Current status
 
-Updated 2026-11-02. Mesa **27.0.0-devel** is pinned at
-`a1c054214a4a3fdd260e7925429a0221614f7207`; the builder/verifier select the
-[2 November manifest](../quasar/radv-integration/vendored-mesa-refresh-20261102/source.json).
-All profiles default BC6H to RGBA16F and BC7 to RGBA8; ASTC8/12, BC3 for BC7
-and RGB9E5 are opt-in. BC4/BC5 memory work remains. RE9-specific heap and
-identity defaults remain confined to the named RE9 build variants.
-See [refresh evidence](../docs/investigations/repository-refresh-20261102.md),
-[configuration](../docs/bcn-configuration.md) and
-[provenance review](../reports/audits/quasar-current-20261102/README.md).
+Updated 2026-12-11. Quasar v0.4.9a pins Mesa **27.0.0-devel** at
+`327149eb7eb47c6dcf67e9a618ee5597312f4f11` and includes the WoW64 submit fixes.
+The v0.4.8 texture and heap defaults apply with `QUASAR_RAM=0`.
+The v0.4.9 RE9 memory profile is available with `QUASAR_RAM=1`.
+See the [source manifest](../quasar/radv-integration/vendored-mesa-20261211/source.json)
+and [configuration](../docs/bcn-configuration.md).
+
+## November 2026 checkpoints
 
 The documented `RADV_XCLIPSE_HANG_WA=1` override is restored at draw,
 dispatch and ray-tracing call sites, independently of diagnostic flags.

@@ -78,7 +78,7 @@ bool zink_tracing = false;
 #if DETECT_OS_APPLE
 /* See the vulkan-loader-rpath meson option for how to specify rpath at build time. */
 #define VK_LIBNAME "@rpath/libvulkan.1.dylib"
-#elif DETECT_OS_ANDROID
+#elif defined(HAVE_ANDROID_PLATFORM)
 #define VK_LIBNAME "libvulkan.so"
 #else
 #define VK_LIBNAME "libvulkan.so.1"
@@ -762,9 +762,8 @@ zink_init_screen_caps(struct zink_screen *screen)
       uint32_t modes = BITFIELD_BIT(MESA_PRIM_LINE_STRIP) |
          BITFIELD_BIT(MESA_PRIM_TRIANGLE_STRIP) |
          BITFIELD_BIT(MESA_PRIM_LINE_STRIP_ADJACENCY) |
-         BITFIELD_BIT(MESA_PRIM_TRIANGLE_STRIP_ADJACENCY);
-      if (screen->have_triangle_fans)
-         modes |= BITFIELD_BIT(MESA_PRIM_TRIANGLE_FAN);
+         BITFIELD_BIT(MESA_PRIM_TRIANGLE_STRIP_ADJACENCY) |
+         BITFIELD_BIT(MESA_PRIM_TRIANGLE_FAN);
       if (screen->info.have_EXT_primitive_topology_list_restart) {
          modes |= BITFIELD_BIT(MESA_PRIM_POINTS) |
             BITFIELD_BIT(MESA_PRIM_LINES) |
@@ -778,13 +777,11 @@ zink_init_screen_caps(struct zink_screen *screen)
    }
    {
       uint32_t modes = BITFIELD_MASK(MESA_PRIM_COUNT);
-      if (!screen->have_triangle_fans || !screen->info.feats.features.geometryShader)
+      if (!screen->info.feats.features.geometryShader)
          modes &= ~BITFIELD_BIT(MESA_PRIM_QUADS);
       modes &= ~BITFIELD_BIT(MESA_PRIM_QUAD_STRIP);
       modes &= ~BITFIELD_BIT(MESA_PRIM_POLYGON);
       modes &= ~BITFIELD_BIT(MESA_PRIM_LINE_LOOP);
-      if (!screen->have_triangle_fans)
-         modes &= ~BITFIELD_BIT(MESA_PRIM_TRIANGLE_FAN);
       caps->supported_prim_modes = modes;
    }
 #if defined(MVK_VERSION)
@@ -1011,6 +1008,7 @@ zink_init_screen_caps(struct zink_screen *screen)
 
    caps->glsl_feature_level_compatibility =
    caps->glsl_feature_level = 460;
+   caps->fs_sample_variables = true;
 
    caps->compute = true;
 
@@ -2495,7 +2493,7 @@ setup_renderdoc(struct zink_screen *screen)
    const char *capture_id = debug_get_option("ZINK_RENDERDOC", NULL);
    if (!capture_id)
       return;
-#if DETECT_OS_ANDROID
+#ifdef HAVE_ANDROID_PLATFORM
    const char *libstr = "libVkLayer_GLES_RenderDoc.so";
 #else
    const char *libstr = "librenderdoc.so";
@@ -4018,13 +4016,6 @@ zink_internal_create_screen(const struct pipe_screen_config *config, int64_t dev
 
    if (screen->info.have_EXT_calibrated_timestamps && !check_have_device_time(screen))
       goto fail;
-
-   screen->have_triangle_fans = true;
-#if defined(VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME)
-   if (screen->info.have_KHR_portability_subset) {
-      screen->have_triangle_fans = (VK_TRUE == screen->info.portability_subset_feats.triangleFans);
-   }
-#endif // VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME
 
    check_base_requirements(screen);
    util_live_shader_cache_init(&screen->shaders, zink_create_gfx_shader_state, zink_delete_shader_state);

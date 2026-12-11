@@ -549,7 +549,7 @@ create_bci(struct zink_screen *screen, const struct pipe_resource *templ, unsign
 
    bci.usage |= VK_BUFFER_USAGE_STORAGE_TEXEL_BUFFER_BIT;
 
-   if (bind & PIPE_BIND_QUERY_BUFFER)
+   if ((bind & PIPE_BIND_QUERY_BUFFER) && screen->info.have_EXT_conditional_rendering)
       bci.usage |= VK_BUFFER_USAGE_CONDITIONAL_RENDERING_BIT_EXT;
 
    if (templ->flags & PIPE_RESOURCE_FLAG_SPARSE)
@@ -3626,7 +3626,8 @@ zink_transfer_flush_region(struct pipe_context *pctx,
                   box->z * trans->depthPitch +
                   util_format_get_2d_size(m->base.b.format, trans->base.b.stride, box->y) +
                   util_format_get_stride(m->base.b.format, box->x);
-         assert(src_offset + size <= res->obj->size);
+         /* the source range is relative to whatever the copy reads from */
+         assert(m->obj == res->obj || src_offset + size <= m->obj->size);
       }
       if (!m->obj->coherent && (!m->base.b.clientptr_heap || p_atomic_read(&trans->clientptr_maps) || trans->short_lived)) {
          VkMappedMemoryRange range = zink_resource_init_mem_range(screen, m->obj, m->obj->offset, m->obj->size);

@@ -30,6 +30,7 @@
 
 
 #include "pipe/p_context.h"
+#include "pipe/p_screen.h"
 #include "util/format/u_format.h"
 #include "util/u_sampler.h"
 #include "util/simple_mtx.h"
@@ -147,6 +148,18 @@ st_get_view_format(struct gl_texture_object *stObj)
    return stObj->surface_based ? stObj->surface_format : stObj->pt->format;
 }
 
+static inline bool
+st_needs_yuv_plane_views(struct pipe_screen *screen,
+                         enum pipe_format view_format,
+                         const struct pipe_resource *pt)
+{
+   if (view_format != pt->format)
+      return true;
+
+   return util_format_is_yuv(view_format) &&
+          screen->caps.needs_split_planar_samplers;
+}
+
 
 extern struct pipe_resource *
 st_texture_create(struct st_context *st,
@@ -191,7 +204,8 @@ st_texture_image_insert_transfer(struct gl_texture_image *stImage,
 
 /**
  * Returns the level of the gl_texture_image with respect to the resource it
- * is allocated within. Example: returns 0 for non-finalized texture.
+ * is allocated within. Example: returns 0 for an image stored on its own in
+ * a single level resource.
  */
 GLuint
 st_texture_image_resource_level(struct gl_texture_image *stImage);

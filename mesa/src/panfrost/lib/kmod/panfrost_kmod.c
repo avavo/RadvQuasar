@@ -334,6 +334,7 @@ panfrost_dev_query_props(struct pan_kmod_dev *dev)
    }
 
    props->pgsize_bitmap = PAN_PGSIZE_4K | PAN_PGSIZE_2M;
+   props->supports_madvise = true;
 }
 
 static int
@@ -788,7 +789,7 @@ panfrost_kmod_bo_label(struct pan_kmod_dev *dev, struct pan_kmod_bo *bo, const c
 }
 
 static uint32_t
-panthor_kmod_perf_hw_sample_size(struct pan_kmod_dev *dev)
+panfrost_kmod_perf_hw_sample_size(struct pan_kmod_dev *dev)
 {
    uint32_t hw_blk_cnt =
       2 + pan_query_core_count(&dev->props) + pan_query_l2_slices(&dev->props);
@@ -991,7 +992,7 @@ panfrost_kmod_perf_create(struct pan_kmod_dev *dev)
       goto err_cleanup_session;
 
    session->hw_sample =
-      pan_kmod_dev_alloc(dev, panthor_kmod_perf_hw_sample_size(dev));
+      pan_kmod_dev_alloc(dev, panfrost_kmod_perf_hw_sample_size(dev));
    ret = pan_kmod_perf_consolidated_sample_init(dev, &session->sample_layout,
                                                 &session->consolidated_sample);
    ret |= pan_kmod_perf_dumped_sample_init(dev, &session->sample_layout,
@@ -1238,7 +1239,7 @@ syncobjs_alloc_error:
 }
 
 static struct pan_kmod_bo *
-panfrost_vdrm_bo_import(struct pan_kmod_dev *dev, uint32_t handle, size_t size)
+panfrost_vdrm_bo_import(struct pan_kmod_dev *dev, uint32_t handle, uint64_t size)
 {
    struct panfrost_vdrm_device *pan_vdrm = pan_dev_to_vdrm_dev(dev);
    struct panfrost_ccmd_get_bo_offset_rsp *rsp;
@@ -1300,7 +1301,7 @@ panfrost_vdrm_bo_free(struct pan_kmod_bo *bo)
 
 static struct pan_kmod_bo *
 panfrost_vdrm_bo_alloc(struct pan_kmod_dev *dev,
-                       struct pan_kmod_vm *exclusive_vm, size_t size,
+                       struct pan_kmod_vm *exclusive_vm, uint64_t size,
                        uint32_t flags)
 {
    struct panfrost_vdrm_device *pan_vdrm = pan_dev_to_vdrm_dev(dev);
@@ -1380,7 +1381,11 @@ panfrost_vdrm_bo_mmap(struct pan_kmod_bo *bo, int prot, int flags,
 {
    struct panfrost_vdrm_device *pan_vdrm = pan_dev_to_vdrm_dev(bo->dev);
 
-   return vdrm_bo_map(pan_vdrm->vdrm, bo->handle, bo->size, host_addr);
+   void *map = vdrm_bo_map(pan_vdrm->vdrm, bo->handle, bo->size, host_addr);
+
+   /* vdrm returns NULL on failure, pan_kmod_bo_mmap() callers expect
+    * MAP_FAILED. */
+   return map ? map : MAP_FAILED;
 }
 
 static uint64_t

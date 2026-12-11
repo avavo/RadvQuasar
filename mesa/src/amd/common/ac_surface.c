@@ -183,6 +183,9 @@ static const ac_block_extent gfx9_block_size_256B_3D_S[5] = {
    {1, 4, 4},
 };
 
+static_assert(ARRAY_SIZE(gfx13_hw_swizzle_mode) == ADDR3_MAX_TYPE,
+              "gfx13_hw_swizzle_mode must match with Addr3SwizzleMode");
+
 struct ac_addrlib {
    ADDR_HANDLE handle;
    simple_mtx_t lock;
@@ -1229,7 +1232,13 @@ static int surf_config_sanity(const struct ac_surf_config *config, unsigned flag
    return 0;
 }
 
-static unsigned bpe_to_format(const struct radeon_surf *surf)
+static bool
+is_astc_format(const struct radeon_surf *surf)
+{
+   return surf->blk_w >= 5;
+}
+
+static unsigned bpe_to_format(const struct radeon_info *info, const struct radeon_surf *surf)
 {
    if (surf->blk_w != 1 || surf->blk_h != 1) {
       if (surf->blk_w == 4 && surf->blk_h == 4) {
@@ -1247,32 +1256,38 @@ static unsigned bpe_to_format(const struct radeon_surf *surf)
          default:
             UNREACHABLE("invalid compressed bpe");
          }
-      } else if (surf->blk_w == 5 && surf->blk_h == 4)
-         return ADDR_FMT_ASTC_5x4;
-      else if (surf->blk_w == 5 && surf->blk_h == 5)
-         return ADDR_FMT_ASTC_5x5;
-      else if (surf->blk_w == 6 && surf->blk_h == 5)
-         return ADDR_FMT_ASTC_6x5;
-      else if (surf->blk_w == 6 && surf->blk_h == 6)
-         return ADDR_FMT_ASTC_6x6;
-      else if (surf->blk_w == 8 && surf->blk_h == 5)
-         return ADDR_FMT_ASTC_8x5;
-      else if (surf->blk_w == 8 && surf->blk_h == 6)
-         return ADDR_FMT_ASTC_8x6;
-      else if (surf->blk_w == 8 && surf->blk_h == 8)
-         return ADDR_FMT_ASTC_8x8;
-      else if (surf->blk_w == 10 && surf->blk_h == 5)
-         return ADDR_FMT_ASTC_10x5;
-      else if (surf->blk_w == 10 && surf->blk_h == 6)
-         return ADDR_FMT_ASTC_10x6;
-      else if (surf->blk_w == 10 && surf->blk_h == 8)
-         return ADDR_FMT_ASTC_10x8;
-      else if (surf->blk_w == 10 && surf->blk_h == 10)
-         return ADDR_FMT_ASTC_10x10;
-      else if (surf->blk_w == 12 && surf->blk_h == 10)
-         return ADDR_FMT_ASTC_12x10;
-      else if (surf->blk_w == 12 && surf->blk_h == 12)
-         return ADDR_FMT_ASTC_12x12;
+      } else if (is_astc_format(surf)) {
+         if (info->gfx_level >= GFX9) {
+            if (surf->blk_w == 5 && surf->blk_h == 4)
+               return ADDR_FMT_ASTC_5x4;
+            else if (surf->blk_w == 5 && surf->blk_h == 5)
+               return ADDR_FMT_ASTC_5x5;
+            else if (surf->blk_w == 6 && surf->blk_h == 5)
+               return ADDR_FMT_ASTC_6x5;
+            else if (surf->blk_w == 6 && surf->blk_h == 6)
+               return ADDR_FMT_ASTC_6x6;
+            else if (surf->blk_w == 8 && surf->blk_h == 5)
+               return ADDR_FMT_ASTC_8x5;
+            else if (surf->blk_w == 8 && surf->blk_h == 6)
+               return ADDR_FMT_ASTC_8x6;
+            else if (surf->blk_w == 8 && surf->blk_h == 8)
+               return ADDR_FMT_ASTC_8x8;
+            else if (surf->blk_w == 10 && surf->blk_h == 5)
+               return ADDR_FMT_ASTC_10x5;
+            else if (surf->blk_w == 10 && surf->blk_h == 6)
+               return ADDR_FMT_ASTC_10x6;
+            else if (surf->blk_w == 10 && surf->blk_h == 8)
+               return ADDR_FMT_ASTC_10x8;
+            else if (surf->blk_w == 10 && surf->blk_h == 10)
+               return ADDR_FMT_ASTC_10x10;
+            else if (surf->blk_w == 12 && surf->blk_h == 10)
+               return ADDR_FMT_ASTC_12x10;
+            else if (surf->blk_w == 12 && surf->blk_h == 12)
+               return ADDR_FMT_ASTC_12x12;
+         } else {
+            return ADDR_FMT_32_32_32_32;
+         }
+      }
    } else {
       switch (surf->bpe) {
       case 1:
@@ -1298,29 +1313,6 @@ static unsigned bpe_to_format(const struct radeon_surf *surf)
       }
    }
    return ADDR_FMT_INVALID;
-}
-
-static bool
-is_astc_format(unsigned format)
-{
-   switch (format) {
-   case ADDR_FMT_ASTC_5x4:
-   case ADDR_FMT_ASTC_5x5:
-   case ADDR_FMT_ASTC_6x5:
-   case ADDR_FMT_ASTC_6x6:
-   case ADDR_FMT_ASTC_8x5:
-   case ADDR_FMT_ASTC_8x6:
-   case ADDR_FMT_ASTC_8x8:
-   case ADDR_FMT_ASTC_10x5:
-   case ADDR_FMT_ASTC_10x6:
-   case ADDR_FMT_ASTC_10x8:
-   case ADDR_FMT_ASTC_10x10:
-   case ADDR_FMT_ASTC_12x10:
-   case ADDR_FMT_ASTC_12x12:
-      return true;
-   default:
-      return false;
-   }
 }
 
 /* The addrlib pitch alignment is forced to this number for all chips to support interop
@@ -1385,6 +1377,11 @@ static int gfx6_compute_level(struct ac_addrlib *addrlib, const struct ac_surf_c
          AddrSurfInfoIn->basePitch *= surf->blk_w;
    }
 
+   if (is_astc_format(surf)) {
+      AddrSurfInfoIn->width = DIV_ROUND_UP(u_minify(config->info.width, level), surf->blk_w);
+      AddrSurfInfoIn->height = DIV_ROUND_UP(u_minify(config->info.height, level), surf->blk_h);
+   }
+
    ret = AddrComputeSurfaceInfo(addrlib->handle, AddrSurfInfoIn, AddrSurfInfoOut);
    if (ret != ADDR_OK) {
       return ret;
@@ -1392,7 +1389,7 @@ static int gfx6_compute_level(struct ac_addrlib *addrlib, const struct ac_surf_c
 
    surf_level = is_stencil ? &surf->u.legacy.zs.stencil_level[level] : &surf->u.legacy.level[level];
    dcc_level = &surf->u.legacy.color.dcc_level[level];
-   surf_level->offset_256B = align64(surf->surf_size, AddrSurfInfoOut->baseAlign) / 256;
+   surf_level->offset_256B = align64(surf->total_size, AddrSurfInfoOut->baseAlign) / 256;
    surf_level->slice_size_dw = AddrSurfInfoOut->sliceSize / 4;
    surf_level->nblk_x = AddrSurfInfoOut->pitch;
    surf_level->nblk_y = AddrSurfInfoOut->height;
@@ -1429,7 +1426,7 @@ static int gfx6_compute_level(struct ac_addrlib *addrlib, const struct ac_surf_c
       }
    }
 
-   surf->surf_size = (uint64_t)surf_level->offset_256B * 256 + AddrSurfInfoOut->surfSize;
+   surf->total_size = (uint64_t)surf_level->offset_256B * 256 + AddrSurfInfoOut->surfSize;
 
    /* Clear DCC fields at the beginning. */
    if (!AddrSurfInfoIn->flags.depth && !AddrSurfInfoIn->flags.stencil)
@@ -1698,10 +1695,6 @@ static void ac_compute_cmask(const struct radeon_info *info, const struct ac_sur
    /* Each element of CMASK is a nibble. */
    unsigned slice_bytes = slice_elements / 2;
 
-   surf->u.legacy.color.cmask_slice_tile_max = (width * height) / (128 * 128);
-   if (surf->u.legacy.color.cmask_slice_tile_max)
-      surf->u.legacy.color.cmask_slice_tile_max -= 1;
-
    unsigned num_layers;
    if (config->is_3d)
       num_layers = config->info.depth;
@@ -1713,6 +1706,10 @@ static void ac_compute_cmask(const struct radeon_info *info, const struct ac_sur
    surf->cmask_alignment_log2 = util_logbase2(MAX2(256, base_align));
    surf->cmask_slice_size = align(slice_bytes, num_pipes * pipe_interleave_bytes);
    surf->cmask_size = surf->cmask_slice_size * num_layers;
+
+   surf->u.legacy.color.cmask_slice_tile_max = surf->cmask_slice_size / 128;
+   if (surf->u.legacy.color.cmask_slice_tile_max)
+      surf->u.legacy.color.cmask_slice_tile_max -= 1;
 
    if (info->gfx_level == GFX8 && surf->flags & RADEON_SURF_TC_COMPATIBLE_CMASK) {
       /* There is a way to calculate this, but the equation is too complicated. For simplicity,
@@ -2284,7 +2281,7 @@ static int gfx6_compute_surface(struct ac_addrlib *const addrlib,
 
    compressed = surf->blk_w == 4 && surf->blk_h == 4;
 
-   AddrSurfInfoIn.format = bpe_to_format(surf);
+   AddrSurfInfoIn.format = bpe_to_format(info, surf);
    if (!compressed)
       AddrDccIn.bpp = AddrSurfInfoIn.bpp = surf->bpe * 8;
 
@@ -2319,9 +2316,11 @@ static int gfx6_compute_surface(struct ac_addrlib *const addrlib,
    surf->has_stencil = !!(surf->flags & RADEON_SURF_SBUFFER);
    surf->num_meta_levels = 0;
    surf->surf_size = 0;
+   surf->stencil_surf_size = 0;
    surf->meta_size = 0;
    surf->meta_slice_size = 0;
    surf->meta_alignment_log2 = 0;
+   surf->total_size = 0;
 
    const bool only_stencil =
       (surf->flags & RADEON_SURF_SBUFFER) && !(surf->flags & RADEON_SURF_ZBUFFER);
@@ -2355,6 +2354,8 @@ static int gfx6_compute_surface(struct ac_addrlib *const addrlib,
          if (r)
             return r;
       }
+
+      surf->surf_size = surf->total_size;
    }
 
    /* Calculate texture layout information for stencil. */
@@ -2395,6 +2396,9 @@ static int gfx6_compute_surface(struct ac_addrlib *const addrlib,
             }
          }
       }
+
+      surf->stencil_surf_size = surf->total_size -
+                                ((uint64_t)surf->u.legacy.zs.stencil_level[0].offset_256B << 8);
    }
 
    /* Compute FMASK. */
@@ -2930,7 +2934,8 @@ static int gfx9_compute_miptree(struct ac_addrlib *addrlib, const struct radeon_
          out.epitchIsHeight ? out.mipChainHeight - 1 : out.mipChainPitch - 1;
       surf->surf_alignment_log2 = MAX2(surf->surf_alignment_log2, util_logbase2(out.baseAlign));
       surf->u.gfx9.zs.stencil_offset = align(surf->surf_size, out.baseAlign);
-      surf->surf_size = surf->u.gfx9.zs.stencil_offset + out.surfSize;
+      surf->stencil_surf_size = out.surfSize;
+      surf->total_size = surf->u.gfx9.zs.stencil_offset + out.surfSize;
       return 0;
    }
 
@@ -2949,6 +2954,7 @@ static int gfx9_compute_miptree(struct ac_addrlib *addrlib, const struct radeon_
    surf->u.gfx9.surf_pitch = out.pitch;
    surf->u.gfx9.surf_height = out.height;
    surf->surf_size = out.surfSize;
+   surf->total_size = out.surfSize;
    surf->surf_alignment_log2 = util_logbase2(out.baseAlign);
 
    const int linear_alignment =
@@ -2968,6 +2974,7 @@ static int gfx9_compute_miptree(struct ac_addrlib *addrlib, const struct radeon_
        /* Adjust surf_slice_size and surf_size to reflect the change made to surf_pitch. */
       surf->u.gfx9.surf_slice_size = (uint64_t)surf->u.gfx9.surf_pitch * out.height * surf->bpe;
       surf->surf_size = surf->u.gfx9.surf_slice_size * in->numSlices;
+      surf->total_size = surf->surf_size;
 
       for (unsigned i = 0; i < in->numMipLevels; i++) {
          surf->u.gfx9.offset[i] = mip_info[i].offset;
@@ -3381,7 +3388,7 @@ static int gfx9_compute_surface(struct ac_addrlib *addrlib, const struct radeon_
 
    compressed = surf->blk_w == 4 && surf->blk_h == 4;
 
-   AddrSurfInfoIn.format = bpe_to_format(surf);
+   AddrSurfInfoIn.format = bpe_to_format(info, surf);
    if (!compressed)
       AddrSurfInfoIn.bpp = surf->bpe * 8;
 
@@ -3548,6 +3555,7 @@ static int gfx9_compute_surface(struct ac_addrlib *addrlib, const struct radeon_
    surf->num_meta_levels = 0;
    surf->surf_size = 0;
    surf->fmask_size = 0;
+   surf->total_size = 0;
    surf->meta_size = 0;
    surf->meta_slice_size = 0;
    surf->u.gfx9.surf_offset = 0;
@@ -4068,6 +4076,13 @@ static bool gfx12_compute_hiz_info(struct ac_addrlib *addrlib, const struct rade
    hiz->swizzle_mode = in.swizzleMode;
    hiz->alignment_log2 = out.baseAlign;
 
+   const unsigned log_bpe = util_logbase2(in.bpp / 8);
+   const unsigned log_samples = util_logbase2(in.numSamples);
+   assert(in.swizzleMode >= ADDR3_256B_2D && in.swizzleMode <= ADDR3_256KB_2D);
+   hiz->block256B_extent.width = gfx9_gfx12_block_size_256B_2D[log_samples][log_bpe].width;
+   hiz->block256B_extent.height = gfx9_gfx12_block_size_256B_2D[log_samples][log_bpe].height;
+   hiz->block256B_extent.depth = 1;
+
    for (unsigned i = 0; i < in.numMipLevels; i++) {
       if (i >= out.firstMipIdInTail) {
          /* Levels inside the mip tail share only one block and they can't be
@@ -4123,7 +4138,8 @@ static bool gfx12_compute_miptree(struct ac_addrlib *addrlib, const struct radeo
       surf->u.gfx9.zs.stencil_swizzle_mode = in->swizzleMode;
       surf->u.gfx9.zs.stencil_offset = align(surf->surf_size, out.baseAlign);
       surf->surf_alignment_log2 = MAX2(surf->surf_alignment_log2, util_logbase2(out.baseAlign));
-      surf->surf_size = surf->u.gfx9.zs.stencil_offset + out.surfSize;
+      surf->stencil_surf_size = out.surfSize;
+      surf->total_size = surf->u.gfx9.zs.stencil_offset + out.surfSize;
 
       assert(in->swizzleMode >= ADDR3_256B_2D && in->swizzleMode <= ADDR3_256KB_2D);
       surf->stencil_block256B_extent.width = gfx9_gfx12_block_size_256B_2D[log_samples][0].width;
@@ -4136,6 +4152,7 @@ static bool gfx12_compute_miptree(struct ac_addrlib *addrlib, const struct radeo
    surf->u.gfx9.surf_pitch = out.pitch;
    surf->u.gfx9.surf_height = out.height;
    surf->surf_size = out.surfSize;
+   surf->total_size = out.surfSize;
    surf->surf_alignment_log2 = util_logbase2(out.baseAlign);
 
    if (surf->flags & RADEON_SURF_PRT) {
@@ -4166,6 +4183,7 @@ static bool gfx12_compute_miptree(struct ac_addrlib *addrlib, const struct radeo
          MAX2(surf->u.gfx9.surf_slice_size,
               (uint64_t)surf->u.gfx9.surf_pitch * out.height * surf->bpe * surf->blk_w);
       surf->surf_size = surf->u.gfx9.surf_slice_size * in->numSlices;
+      surf->total_size = surf->surf_size;
 
       int alignment = linear_byte_alignment / surf->bpe;
       for (unsigned i = 0; i < in->numMipLevels; i++) {
@@ -4243,7 +4261,7 @@ static bool gfx12_compute_surface(struct ac_addrlib *addrlib, const struct radeo
       AddrSurfInfoIn.bpp = 8;
       AddrSurfInfoIn.format = ADDR_FMT_8;
    } else {
-      AddrSurfInfoIn.format = bpe_to_format(surf);
+      AddrSurfInfoIn.format = bpe_to_format(info, surf);
       if (!compressed)
          AddrSurfInfoIn.bpp = surf->bpe * 8;
    }
@@ -4295,7 +4313,7 @@ static bool gfx12_compute_surface(struct ac_addrlib *addrlib, const struct radeo
       AddrSurfInfoIn.swizzleMode = ADDR3_LINEAR;
    } else if (surf->flags & RADEON_SURF_VIDEO_REFERENCE) {
       AddrSurfInfoIn.swizzleMode = ADDR3_256B_2D;
-   } else if (is_astc_format(AddrSurfInfoIn.format)) {
+   } else if (is_astc_format(surf)) {
       AddrSurfInfoIn.swizzleMode = config->is_3d ? ADDR3_4KB_3D : ADDR3_4KB_2D;
    } else {
       AddrSurfInfoIn.swizzleMode = gfx12_select_swizzle_mode(addrlib, info, config, surf,
@@ -4330,6 +4348,7 @@ static bool gfx12_compute_surface(struct ac_addrlib *addrlib, const struct radeo
    surf->is_displayable = !(surf->flags & RADEON_SURF_Z_OR_SBUFFER) &&
                           surf->u.gfx9.resource_type != RADEON_RESOURCE_3D &&
                           (info->gfx_level >= GFX12 || !surf->u.gfx9.gfx12_enable_dcc);
+   surf->total_size = 0;
 
    if (surf->flags & RADEON_SURF_Z_OR_SBUFFER) {
       surf->u.gfx9.zs.hiz.offset = 0;
@@ -4572,7 +4591,6 @@ int ac_compute_surface(struct ac_addrlib *addrlib, const struct radeon_info *inf
          return ADDR_ERROR;
 
       /* Determine the memory layout of multiple allocations in one buffer. */
-      surf->total_size = surf->surf_size;
       surf->alignment_log2 = surf->surf_alignment_log2;
 
       if (surf->flags & RADEON_SURF_Z_OR_SBUFFER) {
@@ -4598,7 +4616,6 @@ int ac_compute_surface(struct ac_addrlib *addrlib, const struct radeon_info *inf
       return r;
 
    /* Determine the memory layout of multiple allocations in one buffer. */
-   surf->total_size = surf->surf_size;
    surf->alignment_log2 = surf->surf_alignment_log2;
 
    if (surf->fmask_size) {
@@ -5435,7 +5452,7 @@ gfx9_surface_copy_mem_surface(struct ac_addrlib *addrlib, const struct radeon_in
                               const struct ac_surface_copy_region *surf_copy_region,
                               bool surface_is_dst)
 {
-   uint32_t format = bpe_to_format(surf);
+   uint32_t format = bpe_to_format(info, surf);
    uint32_t bpe = surf->bpe;
    uint32_t texel_scale = 1;
 
@@ -5519,7 +5536,7 @@ gfx12_surface_copy_mem_surface(struct ac_addrlib *addrlib, const struct radeon_i
                                const struct ac_surface_copy_region *surf_copy_region,
                                bool surface_is_dst)
 {
-   uint32_t format = bpe_to_format(surf);
+   uint32_t format = bpe_to_format(info, surf);
    uint32_t bpe = surf->bpe;
    uint32_t texel_scale = 1;
 
@@ -5636,11 +5653,11 @@ void ac_surface_print_info(FILE *out, const struct radeon_info *info,
       fprintf(out,
               "    Surf: size=%" PRIu64 ", slice_size=%" PRIu64 ", "
               "alignment=%u, swmode=%u, tile_swizzle=%u, epitch=%u, pitch=%u, blk_w=%u, "
-              "blk_h=%u, bpe=%u, flags=0x%"PRIx64"\n",
+              "blk_h=%u, bpe=%u, flags=0x%"PRIx64", total_size=%" PRIu64 "\n",
               surf->surf_size, surf->u.gfx9.surf_slice_size,
               1 << surf->surf_alignment_log2, surf->u.gfx9.swizzle_mode, surf->tile_swizzle,
               surf->u.gfx9.epitch, surf->u.gfx9.surf_pitch,
-              surf->blk_w, surf->blk_h, surf->bpe, surf->flags);
+              surf->blk_w, surf->blk_h, surf->bpe, surf->flags, surf->total_size);
 
       if (surf->modifier != DRM_FORMAT_MOD_INVALID) {
          char *name = drmGetFormatModifierName(surf->modifier);
@@ -5678,7 +5695,8 @@ void ac_surface_print_info(FILE *out, const struct radeon_info *info,
 
       if (surf->has_stencil)
          fprintf(out,
-                 "    Stencil: offset=%" PRIu64 ", swmode=%u, epitch=%u\n",
+                 "    Stencil: size=%" PRIu64 ", offset=%" PRIu64 ", swmode=%u, epitch=%u\n",
+                 surf->stencil_surf_size,
                  surf->u.gfx9.zs.stencil_offset,
                  surf->u.gfx9.zs.stencil_swizzle_mode,
                  surf->u.gfx9.zs.stencil_epitch);
@@ -5694,9 +5712,9 @@ void ac_surface_print_info(FILE *out, const struct radeon_info *info,
    } else {
       fprintf(out,
               "    Surf: size=%" PRIu64 ", alignment=%u, blk_w=%u, blk_h=%u, "
-              "bpe=%u, flags=0x%"PRIx64"\n",
+              "bpe=%u, flags=0x%"PRIx64", total_size=%" PRIu64 "\n",
               surf->surf_size, 1 << surf->surf_alignment_log2, surf->blk_w,
-              surf->blk_h, surf->bpe, surf->flags);
+              surf->blk_h, surf->bpe, surf->flags, surf->total_size);
 
       fprintf(out,
               "    Layout: size=%" PRIu64 ", alignment=%u, bankw=%u, bankh=%u, "
@@ -5735,7 +5753,47 @@ void ac_surface_print_info(FILE *out, const struct radeon_info *info,
                  surf->meta_offset, surf->meta_size, 1 << surf->meta_alignment_log2);
 
       if (surf->has_stencil)
-         fprintf(out, "    StencilLayout: tilesplit=%u\n",
-                 surf->u.legacy.stencil_tile_split);
+         fprintf(out, "    Stencil: size=%" PRIu64 ", tilesplit=%u\n",
+                 surf->stencil_surf_size, surf->u.legacy.stencil_tile_split);
    }
+}
+
+/* Return whether CB/DB and TC access the metadata of a surface with the given layout through
+ * different L2 channels (the "pipe misaligned" metadata issue). If so, L2 must be invalidated
+ * between CB/DB writes and shader reads of the metadata on gfx10-11.5.
+ *
+ * bpe is the bytes per element of the color or depth plane.
+ */
+bool ac_surface_is_meta_pipe_misaligned(const struct radeon_info *info, unsigned bpe,
+                                        unsigned num_samples, unsigned num_layers, bool is_depth)
+{
+   assert(info->gfx_level >= GFX10 && info->gfx_level < GFX12);
+
+   if (info->tcc_rb_non_coherent)
+      return true;
+
+   const int log2_samples = util_logbase2(num_samples);
+   int log2_bpp = util_logbase2(bpe);
+   int log2_bpp_and_samples;
+
+   if (info->gfx_level >= GFX10_3) {
+      log2_bpp_and_samples = log2_bpp + log2_samples;
+   } else {
+      if (is_depth && num_layers >= 8)
+         log2_bpp = 2;
+
+      log2_bpp_and_samples = MIN2(6, log2_bpp + log2_samples);
+   }
+
+   const int num_pipes = G_0098F8_NUM_PIPES(info->gb_addr_config);
+   const int overlap = MAX2(0, log2_bpp_and_samples + num_pipes - 8);
+
+   if (is_depth)
+      return overlap > 0;
+
+   const int max_compressed_frags = G_0098F8_MAX_COMPRESSED_FRAGS(info->gb_addr_config);
+   const int log2_samples_frag_diff = MAX2(0, log2_samples - max_compressed_frags);
+   const int samples_overlap = MIN2(log2_samples, overlap);
+
+   return samples_overlap > log2_samples_frag_diff;
 }

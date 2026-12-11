@@ -115,9 +115,24 @@ _libkraid_rust_args = [
   '-Clink-arg=-Wno-unused-command-line-argument',
 ]
 
-if with_panfrost_disassemble
-  _libkraid_rust_args += [ '--cfg', 'kraid_disasm' ]
-endif
+libpanfrost_kraid_decode_rs = static_library(
+  'kraid_decode_rs',
+  files('lib_decode.rs'),
+  gnu_symbol_visibility : 'hidden',
+  rust_abi : 'rust',
+  rust_args : _libkraid_rust_args,
+  dependencies : [
+    dep_bitflags,
+    dep_paste,
+    dep_rustc_hash,
+    idep_compiler_rs,
+    idep_mesa_util_rs,
+  ],
+  link_with : [
+    _libkraid_bindings_rs,
+    _libkraid_proc_macros_rs,
+  ],
+)
 
 libpanfrost_kraid = static_library(
   'kraid',
@@ -135,25 +150,7 @@ libpanfrost_kraid = static_library(
   link_with : [
     _libkraid_bindings_rs,
     _libkraid_proc_macros_rs,
-  ],
-)
-
-libpanfrost_kraid_rs = static_library(
-  'kraid_rs',
-  files('lib.rs'),
-  gnu_symbol_visibility : 'hidden',
-  rust_abi : 'rust',
-  rust_args : _libkraid_rust_args,
-  dependencies : [
-    dep_bitflags,
-    dep_paste,
-    dep_rustc_hash,
-    idep_compiler_rs,
-    idep_mesa_util_rs,
-  ],
-  link_with : [
-    _libkraid_bindings_rs,
-    _libkraid_proc_macros_rs,
+    libpanfrost_kraid_decode_rs,
   ],
 )
 
@@ -167,21 +164,23 @@ if with_tools.contains('panfrost')
     native : true,
   )
 
-  if with_panfrost_disassemble
-    executable(
-      'pan-dis',
-      files('tools/disassembler.rs'),
-      link_with : [
-        libpanfrost_kraid_rs,
-      ],
-    )
-  endif
+  executable(
+    'pan-dis',
+    files('tools/disassembler.rs'),
+    link_with : [
+      libpanfrost_kraid_decode_rs,
+    ],
+  )
 endif
 
 # TODO: Linking Rust executables (such as unit tests) doesn't play nicely
 # with the sanitizers because meson doesn't know to pass -fsanitize to the
 # Rust linker.  See also https://github.com/mesonbuild/meson/issues/15222
-if with_tests and get_option('b_sanitize') == 'none' and not with_platform_android
+# Cross-compiling for Android with older Meson versions also fails to find
+# the libdrm pkg-config dependency.
+if with_tests and \
+   get_option('b_sanitize') == 'none' and \
+   (not with_platform_android or meson.version().version_compare('>= 1.9.2'))
   subdir('hw_runner')
 
   rust.test(
@@ -200,5 +199,19 @@ if with_tests and get_option('b_sanitize') == 'none' and not with_platform_andro
       '--cfg', 'test',
     ],
     dependencies : [idep_acorn_rs, idep_kraid_hw_runner_rs],
+  )
+
+  rust.test(
+    'kraid_decode_test',
+    libpanfrost_kraid_decode_rs,
+    suite : ['panfrost'],
+    rust_args: [
+      # This is needed to ensure we link against glibc
+      # See also https://gitlab.freedesktop.org/mesa/mesa/-/issues/11632
+      '-C', 'default-linker-libraries',
+      # Meson adds --test but no --cfg test, do it manually to help rust-analyzer
+      '--cfg', 'test',
+    ],
+    dependencies : [idep_acorn_rs],
   )
 endif

@@ -15,6 +15,13 @@ int quasar_option_integer(const char *environment, const char *property, int bas
                           int fallback, const char **source);
 int quasar_cached_integer(const char *environment, const char *property, int base,
                            int fallback);
+/* One texture and memory preset per driver process. */
+static inline bool
+quasar_ram_enabled(void)
+{
+   return quasar_cached_integer("QUASAR_RAM", NULL, 10, 0) == 1;
+}
+
 const char *quasar_cache_option(const char *name, const char *(*query)(const char *));
 const char *quasar_cached_environment(const char *name);
 void quasar_cache_set_path(const char *path);

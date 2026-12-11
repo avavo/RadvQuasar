@@ -184,6 +184,7 @@ enum ac_tracked_reg
    AC_TRACKED_DB_VIEWPORT_CONTROL = AC_TRACKED_VGT_PRIMITIVEID_EN, /* GFX12+ (slot reused) */
 
    AC_TRACKED_CB_DCC_CONTROL,                /* GFX8-11 */
+   AC_TRACKED_PA_SC_HISZ_RENDER_OVERRIDE = AC_TRACKED_CB_DCC_CONTROL, /* GFX12+ (slot reused) */
    AC_TRACKED_DB_STENCIL_READ_MASK,          /* GFX12+ */
    AC_TRACKED_DB_STENCIL_WRITE_MASK,         /* GFX12+ */
    AC_TRACKED_PA_SC_SHADER_CONTROL,          /* GFX9-10.3 */
@@ -279,6 +280,8 @@ enum ac_tracked_reg
     * Context register enums should be before AC_NUM_TRACKED_CONTEXT_REGS.
     */
 
+   AC_TRACKED_PA_SU_CULL_CNTL_UCONFIG,       /* GFX13+ */
+
    AC_NUM_ALL_TRACKED_REGS,
 };
 
@@ -294,7 +297,11 @@ struct ac_tracked_regs {
                             uint32_t __cs_num = __cs->cdw;                        \
                             UNUSED uint32_t __cs_num_initial = __cs_num;          \
                             UNUSED uint32_t __cs_reserved_dw = __cs->reserved_dw; \
-                            UNUSED uint32_t *__cs_buf = __cs->buf
+                            UNUSED uint32_t *__cs_buf = __cs->buf;                \
+                            UNUSED bool __cs_predicate = false
+
+#define ac_cmdbuf_begin_predicate(cs, predicate) ac_cmdbuf_begin(cs); \
+                                                 __cs_predicate = (predicate)
 
 #define ac_cmdbuf_begin_again(cs) do { \
    assert(__cs == NULL);               \
@@ -350,7 +357,7 @@ quasar_cmdbuf_register_sequence(uint32_t base, uint32_t reg, unsigned count, uns
 #define __ac_cmdbuf_set_reg_seq(reg, num, idx, prefix_name, packet, reset_filter_cam)     \
    do {                                                                                   \
       assert((reg) >= prefix_name##_REG_OFFSET && (reg) < prefix_name##_REG_END);         \
-      ac_cmdbuf_emit(PKT3(packet, num, 0) | PKT3_RESET_FILTER_CAM_S(reset_filter_cam));   \
+      ac_cmdbuf_emit(PKT3(packet, num, __cs_predicate) | PKT3_RESET_FILTER_CAM_S(reset_filter_cam)); \
       ac_cmdbuf_emit(quasar_cmdbuf_register_sequence(prefix_name##_REG_OFFSET, (reg),       \
                                                      (num), (idx)));                     \
    } while (0)
@@ -433,12 +440,12 @@ quasar_cmdbuf_register_sequence(uint32_t base, uint32_t reg, unsigned count, uns
                                  __event_type == V_028A90_PIXEL_PIPE_STAT_CONTROL ? 1 : 0)); \
    } while (0)
 
-#define ac_cmdbuf_event_write(event_type) ac_cmdbuf_event_write_predicate(event_type, false)
+#define ac_cmdbuf_event_write(event_type) ac_cmdbuf_event_write_predicate(event_type, __cs_predicate)
 
 #define ac_cmdbuf_set_privileged_cfg_reg(reg, value)                                         \
    do {                                                                                      \
       assert((reg) < CIK_UCONFIG_REG_OFFSET);                                                \
-      ac_cmdbuf_emit(PKT3(PKT3_COPY_DATA, 4, 0));                                            \
+      ac_cmdbuf_emit(PKT3(PKT3_COPY_DATA, 4, __cs_predicate));                               \
       ac_cmdbuf_emit(COPY_DATA_SRC_SEL(COPY_DATA_IMM) | COPY_DATA_DST_SEL(COPY_DATA_PERF));  \
       ac_cmdbuf_emit(value);                                                                 \
       ac_cmdbuf_emit(0); /* unused */                                                        \
@@ -476,11 +483,12 @@ quasar_cmdbuf_register_sequence(uint32_t base, uint32_t reg, unsigned count, uns
          }                                                                                                  \
          assert(__cs_context_reg_count % 2 == 0);                                                           \
          unsigned __num_dw = (__cs_context_reg_count / 2) * 3;                                              \
-         ac_cmdbuf_emit(PKT3(PKT3_SET_CONTEXT_REG_PAIRS_PACKED, __num_dw, 0) | PKT3_RESET_FILTER_CAM_S(1)); \
+         ac_cmdbuf_emit(PKT3(PKT3_SET_CONTEXT_REG_PAIRS_PACKED, __num_dw, __cs_predicate) |                 \
+                        PKT3_RESET_FILTER_CAM_S(1));                                                        \
          ac_cmdbuf_emit(__cs_context_reg_count);                                                            \
          ac_cmdbuf_emit_array(__cs_context_regs, __num_dw);                                                 \
       } else if (__cs_context_reg_count == 1) {                                                             \
-         ac_cmdbuf_emit(PKT3(PKT3_SET_CONTEXT_REG, 1, 0));                                                  \
+         ac_cmdbuf_emit(PKT3(PKT3_SET_CONTEXT_REG, 1, __cs_predicate));                                     \
          ac_cmdbuf_emit(__cs_context_regs[0].reg_offset[0]);                                                \
          ac_cmdbuf_emit(__cs_context_regs[0].reg_value[0]);                                                 \
       }                                                                                                     \
@@ -505,7 +513,8 @@ quasar_cmdbuf_register_sequence(uint32_t base, uint32_t reg, unsigned count, uns
          __cs_num--; /* no registers have been set, back off */                           \
       } else {                                                                            \
          unsigned __dw_count = __cs_num - (header) - 2;                                   \
-         __cs_buf[(header)] = PKT3((packet), __dw_count, 0) | PKT3_RESET_FILTER_CAM_S(1); \
+         __cs_buf[(header)] =                                                             \
+            PKT3((packet), __dw_count, __cs_predicate) | PKT3_RESET_FILTER_CAM_S(1);      \
       }                                                                                   \
    } while (0)
 

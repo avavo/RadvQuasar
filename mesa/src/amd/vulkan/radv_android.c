@@ -24,7 +24,6 @@
 #include "util/os_file.h"
 
 #include "vk_android.h"
-#include "vk_format.h"
 #include "vk_log.h"
 #include "vk_util.h"
 #include "quasar_android_layout.h"
@@ -293,17 +292,6 @@ vk_format_from_android(unsigned android_format, unsigned android_usage)
    }
 }
 
-unsigned
-radv_ahb_format_for_vk_format(VkFormat vk_format)
-{
-   switch (vk_format) {
-   case VK_FORMAT_G8_B8R8_2PLANE_420_UNORM:
-      return AHARDWAREBUFFER_FORMAT_Y8Cb8Cr8_420;
-   default:
-      return vk_image_format_to_ahb_format(vk_format);
-   }
-}
-
 static VkResult
 get_ahb_buffer_format_properties(VkDevice device_h, const struct AHardwareBuffer *buffer,
                                  VkAndroidHardwareBufferFormatPropertiesANDROID *pProperties)
@@ -511,9 +499,20 @@ radv_GetAndroidHardwareBufferPropertiesANDROID(VkDevice device_h, const struct A
    uint32_t memory_types = (1u << pdev->memory_properties.memoryTypeCount) - 1;
 
    pProperties->allocationSize = lseek(dma_buf, 0, SEEK_END);
-   pProperties->memoryTypeBits = memory_types & ~pdev->memory_types_32bit & pdev->memory_types_import;
+   pProperties->memoryTypeBits = memory_types & ~pdev->memory_types_32bit & pdev->memory_types_import & dev->memory_types_allowed;
 
    return VK_SUCCESS;
+}
+
+unsigned
+radv_ahb_format_for_vk_format(VkFormat vk_format)
+{
+   switch (vk_format) {
+   case VK_FORMAT_G8_B8R8_2PLANE_420_UNORM:
+      return AHARDWAREBUFFER_FORMAT_Y8Cb8Cr8_420;
+   default:
+      return vk_image_format_to_ahb_format(vk_format);
+   }
 }
 
 VkResult
