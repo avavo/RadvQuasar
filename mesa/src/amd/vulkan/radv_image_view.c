@@ -90,8 +90,14 @@ radv_set_mutable_tex_desc_fields(struct radv_device *device, struct radv_image *
    ac_set_mutable_tex_desc_fields(&pdev->info, &ac_state, state);
 
    
-   quasar_gpu_msaa_descriptor(state, pdev->info.gfx11_shader_core, image->vk.samples,
-                              radv_image_has_fmask(image));
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940 && radv_image_has_fmask(image)) {
+      /* Shader FMASK fetch already selects the fragment. The color resource must use that index directly. */
+      state[6] = 0;
+      state[7] = 0;
+   } else {
+      quasar_gpu_msaa_descriptor(state, pdev->info.gfx11_shader_core, image->vk.samples,
+                                radv_image_has_fmask(image));
+   }
 }
 
 /**
@@ -213,8 +219,14 @@ radv_make_texture_descriptor(struct radv_device *device, struct radv_image *imag
       ac_build_texture_descriptor(&pdev->info, &tex_state, &state[0]);
 
    
-   quasar_gpu_msaa_descriptor(state, pdev->info.gfx11_shader_core, image->vk.samples,
-                              radv_image_has_fmask(image));
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940 && radv_image_has_fmask(image)) {
+      /* Shader FMASK fetch already selects the fragment. The color resource must use that index directly. */
+      state[6] = 0;
+      state[7] = 0;
+   } else {
+      quasar_gpu_msaa_descriptor(state, pdev->info.gfx11_shader_core, image->vk.samples,
+                                radv_image_has_fmask(image));
+   }
 
    /* Initialize the sampler view for FMASK. */
    if (fmask_state) {
@@ -234,6 +246,7 @@ radv_make_texture_descriptor(struct radv_device *device, struct radv_image *imag
             .num_storage_samples = image->vk.samples,
             .tc_compat_cmask = !fmask_as_storage_image && radv_image_is_tc_compat_cmask(image),
             .fmask_as_integer = fmask_as_storage_image,
+            .xclipse_resource_encoding = pdev->info.xclipse_model == AC_XCLIPSE_940,
          };
 
          ac_build_fmask_descriptor(pdev->info.gfx_level, &ac_state, &fmask_state[0]);

@@ -5,7 +5,10 @@ param(
     [string]$PythonPackages,
     [string]$Ninja,
     [string]$Ndk = "$env:USERPROFILE/android-ndk-r29",
-    [string]$SourceProfile = "$PSScriptRoot/../radv-integration/vendored-mesa-20261211/source.json",
+    [switch]$ThinLto,
+    [switch]$GenerateProfile,
+    [string]$ProfileData,
+    [string]$SourceProfile = "$PSScriptRoot/../radv-integration/vendored-mesa-v049b/source.json",
     [ValidateSet('default','release','re9-debug','re9-perf')][string]$BuildVariant = 'default',
     [ValidateRange(1,16)][int]$Jobs = 6
 )
@@ -36,4 +39,7 @@ if ($BuildVariant -ne 'default') {
 }
 if ($PythonPackages) { $arguments.PythonPackages = $PythonPackages }
 if ($Ninja) { $arguments.Ninja = $Ninja }
+if ($ThinLto) { $arguments.ThinLto = $true }
+if ($GenerateProfile) { $arguments.GenerateProfile = $true }
+if ($ProfileData) { $arguments.ProfileData = $ProfileData }
 & "$PSScriptRoot/build-radv-android.ps1" @arguments

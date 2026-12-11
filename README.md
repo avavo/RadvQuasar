@@ -24,19 +24,23 @@ library hash that was tested.
 
 ## Source and development
 
-Quasar v0.4.9a imports Mesa **27.0.0-devel**, commit
+Quasar v0.4.9b uses Mesa **27.0.0-devel**, commit
 [`327149eb7eb`](https://gitlab.freedesktop.org/mesa/mesa/-/commit/327149eb7eb47c6dcf67e9a618ee5597312f4f11),
-and includes the WoW64 submit fixes. The [source manifest](quasar/radv-integration/vendored-mesa-20261211/source.json)
+and includes the WoW64 submit fixes. The [source manifest](quasar/radv-integration/vendored-mesa-v049b/source.json)
 pins the imported Mesa source and Quasar build inputs.
 The active tree is [`mesa/`](mesa/); Quasar modules and probes are in
 [`quasar/`](quasar/). Historical patch series require their original revisions.
 
-`QUASAR_RAM=0` is the v0.4.9a default. It uses the v0.4.8 texture policy,
+`QUASAR_RAM=0` is the default. It uses the v0.4.8 texture policy,
 automatic Wrapper identity and no additional heap cap. Set `QUASAR_RAM=1`
 in the game environment to use the v0.4.9 RE9 memory profile. It enables compact
 BC7 ASTC 12×12 and unsigned BC6H RGB9E5 where eligible, BC4/BC5 storage sharing,
 a 2048 MiB reported heap cap and RADV identity. Restart the game to apply changes.
 See [configuration](docs/bcn-configuration.md) and [build instructions](quasar/BUILDING.md).
+
+The [v0.4.9b integration report](docs/investigations/quasar-v049b-jimvulkan.md)
+covers the texture descriptor, memory, command recording and Android changes
+adapted after reviewing JimVulkan's `1fb017bd`.
 
 The [RE9 package and comparison record](packages/quasar940-adrenotools/re9-debug-perf-20261030/README.md)
 belongs to the earlier Mesa base: 14 native Debug/Perf image pairs matched,

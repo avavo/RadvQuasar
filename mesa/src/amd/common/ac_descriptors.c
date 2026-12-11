@@ -424,13 +424,19 @@ ac_build_gfx10_fmask_descriptor(const enum amd_gfx_level gfx_level, const struct
    }
 #undef FMASK
 
+   if (state->xclipse_resource_encoding && !state->fmask_as_integer) {
+      assert(state->num_samples == state->num_storage_samples);
+      assert(state->num_samples == 2 || state->num_samples == 4);
+      format = state->num_samples == 2 ? 96 : 97;
+   }
+
    desc[0] = (va >> 8) | surf->fmask_tile_swizzle;
    desc[1] = S_00A004_BASE_ADDRESS_HI(va >> 40) |
              S_00A004_FORMAT_GFX10(format) |
              S_00A004_WIDTH_LO(state->width - 1);
    desc[2] = S_00A008_WIDTH_HI((state->width - 1) >> 2) |
              S_00A008_HEIGHT_GFX10(state->height - 1) |
-             S_00A008_RESOURCE_LEVEL(1);
+             S_00A008_RESOURCE_LEVEL(!state->xclipse_resource_encoding);
    desc[3] = S_00A00C_DST_SEL_X_GFX10(V_008F1C_SQ_SEL_X) |
              S_00A00C_DST_SEL_Y_GFX10(state->fmask_as_integer ? V_008F1C_SQ_SEL_Y : V_008F1C_SQ_SEL_X) |
              S_00A00C_DST_SEL_Z_GFX10(V_008F1C_SQ_SEL_X) |
@@ -578,6 +584,8 @@ ac_get_gfx10_img_format(const enum amd_gfx_level gfx_level, const struct ac_text
    return img_format;
 }
 
+DEBUG_GET_ONCE_NUM_OPTION(xclipse_perf_mod, "RADV_XCLIPSE_PERFMOD", 7)
+
 static void
 ac_build_gfx10_texture_descriptor(const struct radeon_info *info, const struct ac_texture_state *state, uint32_t desc[8])
 {
@@ -676,7 +684,12 @@ ac_build_gfx10_texture_descriptor(const struct radeon_info *info, const struct a
     * In SRV mode, BASE_ARRAY is ignored and DEPTH is the last slice of mipmap level 0.
     * In UAV mode, BASE_ARRAY is the first slice and DEPTH is the last slice of the bound level.
     */
-   desc[5] = S_00A014_ARRAY_PITCH(state->gfx10.uav3d) | S_00A014_PERF_MOD_GFX10(4);
+   unsigned perf_mod = 4;
+   if (info->xclipse_model == AC_XCLIPSE_940) {
+      const long setting = debug_get_option_xclipse_perf_mod();
+      perf_mod = setting >= 0 && setting <= 7 ? setting : 7;
+   }
+   desc[5] = S_00A014_ARRAY_PITCH(state->gfx10.uav3d) | S_00A014_PERF_MOD_GFX10(perf_mod);
    desc[6] = 0;
    desc[7] = 0;
 

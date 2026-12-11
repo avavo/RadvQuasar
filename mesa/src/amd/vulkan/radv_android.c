@@ -446,6 +446,40 @@ get_ahb_buffer_format_properties2(VkDevice device_h, const struct AHardwareBuffe
    return VK_SUCCESS;
 }
 
+static VkResult
+radv_get_xclipse_ahb_layout(struct AHardwareBuffer *buffer, VkImageDrmFormatModifierExplicitCreateInfoEXT *modifier,
+                           VkSubresourceLayout layouts[RADV_ANDROID_MAX_PLANES])
+{
+   VkResult result = vk_android_get_ahb_layout(buffer, modifier, layouts, RADV_ANDROID_MAX_PLANES);
+   if (result == VK_SUCCESS)
+      return result;
+
+   AHardwareBuffer_Desc desc;
+   AHardwareBuffer_describe(buffer, &desc);
+   const unsigned bpp = desc.format == AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM ||
+                        desc.format == AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM ? 4 : 0;
+   const uint64_t cpu_usage = desc.usage & (AHARDWAREBUFFER_USAGE_CPU_READ_MASK | AHARDWAREBUFFER_USAGE_CPU_WRITE_MASK);
+   const native_handle_t *handle = AHardwareBuffer_getNativeHandle(buffer);
+   if (!bpp || !cpu_usage || desc.layers != 1 || !desc.width || !desc.height || desc.stride < desc.width ||
+       !handle || handle->numFds != 1 || handle->data[0] < 0)
+      return result;
+
+   const uint64_t row_pitch = (uint64_t)desc.stride * bpp;
+   struct stat backing;
+   if (fstat(handle->data[0], &backing) || backing.st_size <= 0 ||
+       (uint64_t)backing.st_size / desc.height < row_pitch)
+      return result;
+
+   layouts[0] = (VkSubresourceLayout){.rowPitch = row_pitch};
+   *modifier = (VkImageDrmFormatModifierExplicitCreateInfoEXT){
+      .sType = VK_STRUCTURE_TYPE_IMAGE_DRM_FORMAT_MODIFIER_EXPLICIT_CREATE_INFO_EXT,
+      .drmFormatModifier = DRM_FORMAT_MOD_LINEAR,
+      .drmFormatModifierPlaneCount = 1,
+      .pPlaneLayouts = layouts,
+   };
+   return VK_SUCCESS;
+}
+
 VkResult
 radv_GetAndroidHardwareBufferPropertiesANDROID(VkDevice device_h, const struct AHardwareBuffer *buffer,
                                                VkAndroidHardwareBufferPropertiesANDROID *pProperties)
@@ -462,7 +496,7 @@ radv_GetAndroidHardwareBufferPropertiesANDROID(VkDevice device_h, const struct A
        (desc.usage & (AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE | AHARDWAREBUFFER_USAGE_GPU_COLOR_OUTPUT))) {
       VkImageDrmFormatModifierExplicitCreateInfoEXT mod_info;
       VkSubresourceLayout layouts[RADV_ANDROID_MAX_PLANES];
-      VkResult result = vk_android_get_ahb_layout((struct AHardwareBuffer *)buffer, &mod_info, layouts, RADV_ANDROID_MAX_PLANES);
+      VkResult result = radv_get_xclipse_ahb_layout((struct AHardwareBuffer *)buffer, &mod_info, layouts);
       if (result != VK_SUCCESS)
          return VK_ERROR_INVALID_EXTERNAL_HANDLE;
    }
@@ -596,7 +630,10 @@ radv_import_ahb_memory(struct radv_device *device, struct radv_device_memory *me
       VkImageDrmFormatModifierExplicitCreateInfoEXT *mod_info_p = NULL;
       VkImageDrmFormatModifierExplicitCreateInfoEXT mod_info;
       VkSubresourceLayout layouts[RADV_ANDROID_MAX_PLANES];
-      result = vk_android_get_ahb_layout(buffer, &mod_info, layouts, RADV_ANDROID_MAX_PLANES);
+      if (radv_device_physical(device)->info.xclipse_model == AC_XCLIPSE_940)
+         result = radv_get_xclipse_ahb_layout(buffer, &mod_info, layouts);
+      else
+         result = vk_android_get_ahb_layout(buffer, &mod_info, layouts, RADV_ANDROID_MAX_PLANES);
       if (result == VK_SUCCESS)
          mod_info_p = &mod_info;
       if (result != VK_SUCCESS && radv_device_physical(device)->info.xclipse_model == AC_XCLIPSE_940) {

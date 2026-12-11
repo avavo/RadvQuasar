@@ -271,6 +271,8 @@ radv_dedicated_sparse_queue_enabled(const struct radv_physical_device *pdev)
    return pdev->info.has_timeline_syncobj && radv_sparse_enabled(pdev);
 }
 
+uint64_t radv_max_bo_size(const struct radv_physical_device *pdev);
+
 static inline bool
 radv_has_shader_buffer_float_minmax(const struct radv_physical_device *pdev, unsigned bitsize)
 {

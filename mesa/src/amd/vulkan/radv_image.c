@@ -348,6 +348,9 @@ radv_use_dcc_for_image_early(struct radv_device *device, struct radv_image *imag
    if (pdev->drirc.debug.disable_dcc_stores && (image->vk.usage & VK_IMAGE_USAGE_2_STORAGE_BIT_KHR))
       return false;
 
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940 && image->vk.samples > 1)
+      return false;
+
    /* DCC MSAA can't work on GFX10.3 and earlier without FMASK. P7.0: test use_fmask, not only the
     * debug flag, so a GFX10_3 chip without FMASK (Xclipse 940) keeps DCC off its MSAA images too;
     * with DCC, 4x MSAA read back wrong on the S721B. */
@@ -387,7 +390,9 @@ radv_use_fmask_for_image(const struct radv_device *device, const struct radv_ima
 {
    const struct radv_physical_device *pdev = radv_device_physical(device);
 
-   return pdev->use_fmask && image->vk.samples > 1 && (image->vk.usage & VK_IMAGE_USAGE_2_COLOR_ATTACHMENT_BIT_KHR);
+   const bool supported_samples = pdev->info.xclipse_model != AC_XCLIPSE_940 || image->vk.samples <= 4;
+   return supported_samples && pdev->use_fmask && image->vk.samples > 1 &&
+          (image->vk.usage & VK_IMAGE_USAGE_2_COLOR_ATTACHMENT_BIT_KHR);
 }
 
 static inline bool

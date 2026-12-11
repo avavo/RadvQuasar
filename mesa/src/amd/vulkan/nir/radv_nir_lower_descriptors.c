@@ -8,6 +8,7 @@
 #include "aco_nir_call_attribs.h"
 #include "nir.h"
 #include "nir_builder.h"
+#include "quasar_options.h"
 #include "radv_descriptor_set.h"
 #include "radv_nir.h"
 #include "radv_physical_device.h"
@@ -26,6 +27,7 @@ typedef struct {
    bool gfx10_descriptor_alias_robust;
    bool identity_fmask;
    bool use_llvm;
+   bool clamp_explicit_lod;
 
    const struct radv_shader_args *args;
    const struct radv_shader_info *info;
@@ -657,6 +659,28 @@ lower_descriptors_intrin(nir_builder *b, lower_descriptors_state *state, nir_int
    return true;
 }
 
+static void
+radv_xclipse_clamp_explicit_lod(nir_builder *b, nir_tex_instr *tex, nir_def *descriptor)
+{
+   if (tex->op != nir_texop_txl || descriptor->num_components != 8)
+      return;
+
+   const int lod_src = nir_tex_instr_src_index(tex, nir_tex_src_lod);
+   if (lod_src < 0)
+      return;
+
+   /* The descriptor stores an absolute mip in U4.8, while txl uses view-relative LODs. */
+   nir_def *base_level = nir_ubfe_imm(b, nir_channel(b, descriptor, 3), 12, 4);
+   nir_def *low = nir_ushr_imm(b, nir_channel(b, descriptor, 5), 27);
+   nir_def *high = nir_iand_imm(b, nir_channel(b, descriptor, 6), 0x7f);
+   nir_def *absolute_min = nir_ior(b, low, nir_ishl_imm(b, high, 5));
+   nir_def *relative_min = nir_imax(b, nir_isub(b, absolute_min, nir_ishl_imm(b, base_level, 8)),
+                                   nir_imm_int(b, 0));
+   nir_def *lod = tex->src[lod_src].src.ssa;
+   nir_def *clamp = nir_fmul_imm(b, nir_u2f32(b, relative_min), 1.0f / 256);
+   nir_src_rewrite(&tex->src[lod_src].src, nir_fmax(b, lod, nir_f2fN(b, clamp, lod->bit_size)));
+}
+
 static bool
 lower_descriptors_tex(nir_builder *b, lower_descriptors_state *state, nir_tex_instr *tex)
 {
@@ -723,6 +747,9 @@ lower_descriptors_tex(nir_builder *b, lower_descriptors_state *state, nir_tex_in
       sampler = get_sampler_desc(b, state, sampler_deref_instr, sampler_heap_offset, AC_DESC_SAMPLER,
                                  tex->sampler_non_uniform, tex, false);
    }
+
+   if (state->clamp_explicit_lod && plane < 0 && !tex->texture_non_uniform)
+      radv_xclipse_clamp_explicit_lod(b, tex, image);
 
    if (sampler && !tex->sampler_non_uniform)
       sampler = radv_fixup_sampler_desc(b, state, tex, sampler);
@@ -892,6 +919,8 @@ radv_nir_lower_descriptors(nir_shader *shader, const struct radv_compiler_info *
       .gfx10_descriptor_alias_robust = compiler_info->key.gfx10_descriptor_alias_robust,
       .identity_fmask = compiler_info->hw.xclipse940 && !compiler_info->key.use_fmask,
       .use_llvm = compiler_info->key.use_llvm,
+      .clamp_explicit_lod = compiler_info->hw.xclipse940 && compiler_info->ac->descriptors.generation == GFX11 &&
+         quasar_cached_integer("RADV_XCLIPSE_MINLOD", "debug.radv_xclipse_minlod", 10, 0) == 1,
       .args = &stage->args,
       .info = &stage->info,
       .layout = &stage->layout,

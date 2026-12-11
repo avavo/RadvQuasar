@@ -176,6 +176,14 @@ radv_cmd_set_depth_bias(struct radv_cmd_buffer *cmd_buffer, const struct radv_cm
 {
    struct radv_cmd_state *state = &cmd_buffer->state;
 
+   if ((state->recorded_dynamic & RADV_DYNAMIC(DEPTH_BIAS)) &&
+       state->dynamic.vk.rs.depth_bias.representation == info->representation &&
+       !memcmp(&state->dynamic.vk.rs.depth_bias.constant_factor, &info->constant_factor, sizeof(float)) &&
+       !memcmp(&state->dynamic.vk.rs.depth_bias.clamp, &info->clamp, sizeof(float)) &&
+       !memcmp(&state->dynamic.vk.rs.depth_bias.slope_factor, &info->slope_factor, sizeof(float)))
+      return;
+
+   state->recorded_dynamic |= RADV_DYNAMIC(DEPTH_BIAS);
    state->dynamic.vk.rs.depth_bias.constant_factor = info->constant_factor;
    state->dynamic.vk.rs.depth_bias.clamp = info->clamp;
    state->dynamic.vk.rs.depth_bias.slope_factor = info->slope_factor;
@@ -590,6 +598,11 @@ radv_cmd_set_blend_constants(struct radv_cmd_buffer *cmd_buffer, const float ble
 {
    struct radv_cmd_state *state = &cmd_buffer->state;
 
+   if ((state->recorded_dynamic & RADV_DYNAMIC(BLEND_CONSTANTS)) &&
+       !memcmp(state->dynamic.vk.cb.blend_constants, blend_constants, sizeof(state->dynamic.vk.cb.blend_constants)))
+      return;
+
+   state->recorded_dynamic |= RADV_DYNAMIC(BLEND_CONSTANTS);
    memcpy(state->dynamic.vk.cb.blend_constants, blend_constants, sizeof(float) * 4);
 
    state->dirty_dynamic |= RADV_DYNAMIC(BLEND_CONSTANTS);
@@ -717,6 +730,13 @@ radv_cmd_set_viewport(struct radv_cmd_buffer *cmd_buffer, uint32_t first, uint32
 {
    struct radv_cmd_state *state = &cmd_buffer->state;
 
+   const uint32_t slots = BITFIELD_RANGE(first, count);
+   if ((state->recorded_viewports & slots) == slots &&
+       !memcmp(state->dynamic.vk.vp.viewports + first, viewports, count * sizeof(*viewports)) &&
+       !memcmp(state->dynamic.vp_xform + first, vp_xform, count * sizeof(*vp_xform)))
+      return;
+
+   state->recorded_viewports |= slots;
    memcpy(state->dynamic.vk.vp.viewports + first, viewports, count * sizeof(*viewports));
    memcpy(state->dynamic.vp_xform + first, vp_xform, count * sizeof(*vp_xform));
 
@@ -739,6 +759,12 @@ radv_cmd_set_scissor(struct radv_cmd_buffer *cmd_buffer, uint32_t first, uint32_
 {
    struct radv_cmd_state *state = &cmd_buffer->state;
 
+   const uint32_t slots = BITFIELD_RANGE(first, count);
+   if ((state->recorded_scissors & slots) == slots &&
+       !memcmp(state->dynamic.vk.vp.scissors + first, scissors, count * sizeof(*scissors)))
+      return;
+
+   state->recorded_scissors |= slots;
    memcpy(state->dynamic.vk.vp.scissors + first, scissors, count * sizeof(*scissors));
 
    state->dirty_dynamic |= RADV_DYNAMIC(SCISSOR);
@@ -3513,7 +3539,11 @@ radv_emit_compute_prefetch(struct radv_cmd_buffer *cmd_buffer)
    if (!mask)
       return;
 
-   radv_emit_shader_prefetch(cmd_buffer, cmd_buffer->state.shaders[MESA_SHADER_COMPUTE]);
+   struct radv_shader *shader = state->shaders[MESA_SHADER_COMPUTE];
+   if (shader != state->prefetched_compute_shader) {
+      radv_emit_shader_prefetch(cmd_buffer, shader);
+      state->prefetched_compute_shader = shader;
+   }
 
    state->prefetch_L2_mask &= ~mask;
 }
@@ -5453,6 +5483,9 @@ radv_gfx6_emit_fb_color_state(struct radv_cmd_buffer *cmd_buffer, int index, con
    if (fmask_comp == RADV_FMASK_COMPRESSION_NONE) {
       cb_color_info &= C_028C70_COMPRESSION;
    }
+
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940 && image->vk.samples > 1)
+      cb_color_info &= C_028C70_FAST_CLEAR;
 
    if (pdev->info.gfx_level >= GFX8 && iview->disable_tc_compat_cmask_mrt)
       cb_color_info &= C_028C70_FMASK_COMPRESS_1FRAG_ONLY;

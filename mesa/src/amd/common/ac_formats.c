@@ -391,6 +391,8 @@ ac_translate_tex_dataformat(const struct radeon_info *info,
    /* uniform formats */
    switch (desc->channel[first_non_void].size) {
    case 4:
+      if (desc->format == PIPE_FORMAT_G4R4_UNORM)
+         return V_008F14_IMG_DATA_FORMAT_4_4;
       switch (desc->nr_channels) {
       case 4:
          /* 4444 UINT formats fail on Gfx8/Carrizo´. */

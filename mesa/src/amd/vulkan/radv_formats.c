@@ -458,6 +458,18 @@ radv_physical_device_get_native_format_properties(struct radv_physical_device *p
       return;
    }
 
+   if (format == VK_FORMAT_R4G4_UNORM_PACK8) {
+      const VkFormatFeatureFlags2 sampled =
+         VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_BIT | VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT |
+         VK_FORMAT_FEATURE_2_TRANSFER_SRC_BIT | VK_FORMAT_FEATURE_2_TRANSFER_DST_BIT |
+         VK_FORMAT_FEATURE_2_BLIT_SRC_BIT;
+      const VkFormatFeatureFlags2 features = pdev->info.xclipse_model == AC_XCLIPSE_940 ? sampled : 0;
+      out_properties->linearTilingFeatures = features;
+      out_properties->optimalTilingFeatures = features;
+      out_properties->bufferFeatures = 0;
+      return;
+   }
+
    if ((desc->layout == UTIL_FORMAT_LAYOUT_ETC && !pdev->info.has_etc_support) ||
        desc->layout == UTIL_FORMAT_LAYOUT_ASTC) {
       if (radv_xclipse_is_native_astc(pdev, format)) {
@@ -556,7 +568,8 @@ radv_physical_device_get_native_format_properties(struct radv_physical_device *p
       buffer |= VK_FORMAT_FEATURE_2_VERTEX_BUFFER_BIT;
 
    if (radv_is_buffer_format_supported(format, &scaled)) {
-      if (format != VK_FORMAT_R64_UINT && format != VK_FORMAT_R64_SINT && !scaled && !vk_format_is_srgb(format))
+      if (format != VK_FORMAT_R64_UINT && format != VK_FORMAT_R64_SINT &&
+          (!scaled || pdev->info.xclipse_model == AC_XCLIPSE_940) && !vk_format_is_srgb(format))
          buffer |= VK_FORMAT_FEATURE_2_UNIFORM_TEXEL_BUFFER_BIT;
       buffer |= VK_FORMAT_FEATURE_2_STORAGE_TEXEL_BUFFER_BIT | VK_FORMAT_FEATURE_2_STORAGE_READ_WITHOUT_FORMAT_BIT |
                 VK_FORMAT_FEATURE_2_STORAGE_WRITE_WITHOUT_FORMAT_BIT;
@@ -1786,8 +1799,12 @@ radv_GetImageSparseMemoryRequirements2(VkDevice _device, const VkImageSparseMemo
 
       if (req->memoryRequirements.imageMipTailFirstLod < image->vk.mip_levels) {
          if (pdev->info.gfx_level >= GFX9) {
-            /* The tail is always a single tile per layer. */
-            req->memoryRequirements.imageMipTailSize = 65536;
+            const struct radeon_surf *surface = &image->planes[0].surface;
+            const bool full_volume_tail = image->vk.image_type == VK_IMAGE_TYPE_3D &&
+                                          !surface->first_mip_tail_level &&
+                                          image->vk.extent.depth > surface->prt_tile_depth;
+            req->memoryRequirements.imageMipTailSize = full_volume_tail ?
+               align64(surface->total_size, 65536) : 65536;
             req->memoryRequirements.imageMipTailOffset =
                image->planes[0].surface.u.gfx9.prt_level_offset[req->memoryRequirements.imageMipTailFirstLod] & ~65535;
             req->memoryRequirements.imageMipTailStride = image->planes[0].surface.u.gfx9.surf_slice_size;

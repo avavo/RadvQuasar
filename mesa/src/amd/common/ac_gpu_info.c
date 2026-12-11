@@ -384,7 +384,9 @@ ac_fill_compiler_info(struct radeon_info *info, const struct drm_amdgpu_info_dev
    /* P7.0: the Xclipse 940's CB is GFX11-style and has no FMASK. With it, every MSAA target read
     * back as a grid of stray samples on the S721B; without it (RADV_DEBUG=nofmask) 4x colour,
     * depth, FP16 and vkCmdResolveImage are byte-identical to the vendor ICD. */
-   out->has_fmask = info->gfx_level <= GFX10_3 && info->xclipse_model != AC_XCLIPSE_940;
+   out->has_fmask = info->gfx_level <= GFX10_3 &&
+      (info->xclipse_model != AC_XCLIPSE_940 ||
+       quasar_cached_integer("RADV_XCLIPSE_FMASK", "debug.radv_xclipse_fmask", 10, 0) == 1);
 
    out->has_3d_cube_border_color_mipmap = info->has_graphics || info->family == CHIP_MI100;
 

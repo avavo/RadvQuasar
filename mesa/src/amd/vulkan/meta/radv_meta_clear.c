@@ -1738,6 +1738,8 @@ radv_can_fast_clear_color(struct radv_cmd_buffer *cmd_buffer, const struct radv_
 
    if (!iview || !iview->support_fast_clear)
       return FAST_CLEAR_INVALID_OTHER;
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940 && iview->image->vk.samples > 1)
+      return FAST_CLEAR_INVALID_OTHER;
 
    if (!radv_layout_can_fast_clear(device, iview->image, iview->vk.base_mip_level, image_layout,
                                    radv_image_queue_family_mask(iview->image, cmd_buffer->qf)))
@@ -2459,6 +2461,11 @@ radv_cmd_clear_image(VkCommandBuffer commandBuffer, VkImage image_h, VkImageLayo
       if (format == VK_FORMAT_E5B9G9R9_UFLOAT_PACK32 && pdev->info.gfx_level < GFX10_3) {
          format = VK_FORMAT_R32_UINT;
          internal_clear_value.color.uint32[0] = float3_to_rgb9e5(clear_value->color.float32);
+      } else if (format == VK_FORMAT_R4G4_UNORM_PACK8) {
+         uint8_t pixel;
+         util_format_pack_rgba(PIPE_FORMAT_G4R4_UNORM, &pixel, clear_value->color.float32, 1);
+         format = VK_FORMAT_R8_UINT;
+         internal_clear_value.color.uint32[0] = pixel;
       }
    } else {
       internal_clear_value.depthStencil = clear_value->depthStencil;

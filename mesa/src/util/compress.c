@@ -41,9 +41,9 @@
 #include "util/compress.h"
 #include "util/perf/cpu_trace.h"
 #include "macros.h"
+#include "detect_os.h"
 
-/* 3 is the recomended level, with 22 as the absolute maximum */
-#define ZSTD_COMPRESSION_LEVEL 3
+#define ZSTD_COMPRESSION_LEVEL (DETECT_OS_ANDROID ? 1 : 3)
 
 size_t
 util_compress_max_compressed_len(size_t in_data_size)

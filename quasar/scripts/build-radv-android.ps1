@@ -9,6 +9,9 @@ param(
     [string]$Python = "$env:USERPROFILE/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
     [string]$PythonPackages,
     [string]$Ninja,
+    [switch]$ThinLto,
+    [switch]$GenerateProfile,
+    [string]$ProfileData,
     [ValidateRange(1,16)][int]$Jobs = 6,
     [string]$RadvBuildId,
     [string]$SourceProfile,
@@ -20,6 +23,11 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($GenerateProfile -and $ProfileData) { throw 'Select profile generation or an existing profile' }
+$profileDataItem = if ($ProfileData) { Get-Item -LiteralPath $ProfileData }
+if ($profileDataItem -and ($profileDataItem.PSIsContainer -or !$profileDataItem.Length)) {
+    throw 'An indexed LLVM profile file is required'
+}
 $project = (Resolve-Path "$PSScriptRoot/..").Path
 if (!$PythonPackages) { $PythonPackages = Join-Path $project 'deps-nir-20260907/python' }
 if (!$Ninja) { $Ninja = Join-Path $PythonPackages 'bin/ninja.exe' }
@@ -189,6 +197,17 @@ $options = @(
     "-Dc_args=$cArguments", '-Dcpp_args=-march=armv8.2-a',
     '--force-fallback-for=expat,libdrm,zlib'
 )
+if ($ThinLto) {
+    $options += @('-Db_lto=true', '-Db_lto_mode=thin', "-Db_lto_threads=$Jobs", '-Dallow-broken-lto=true')
+}
+if ($GenerateProfile) {
+    $options += '-Db_pgo=generate'
+}
+if ($profileDataItem) {
+    # Meson's clang b_pgo=use mode reads the indexed profile from the build directory.
+    Copy-Item -LiteralPath $profileDataItem.FullName -Destination (Join-Path $output 'default.profdata')
+    $options += '-Db_pgo=use'
+}
 if ($QuasarSourceDirectory) {
     $quasarSource = (Resolve-Path $QuasarSourceDirectory).Path.Replace('\','/')
     $options += "-Dquasar-source-dir=$quasarSource"
@@ -224,6 +243,11 @@ $artifactItem = Get-Item -LiteralPath $artifact
     ndk = $ndkRoot
     target = 'aarch64-linux-android34'
     buildType = $BuildType
+    thinLto = [bool]$ThinLto
+    profileGeneration = [bool]$GenerateProfile
+    profileDataSha256 = if ($profileDataItem) {
+        (Get-FileHash -Algorithm SHA256 -LiteralPath $profileDataItem.FullName).Hash
+    } else { $null }
     cArguments = $cArguments
     glslangVersion = $glslangVersion
     glslangArchiveSha256 = if ($glslangArchiveItem) {

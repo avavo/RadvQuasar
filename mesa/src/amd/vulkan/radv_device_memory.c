@@ -304,6 +304,9 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
       return VK_SUCCESS;
    }
 
+   if (pAllocateInfo->allocationSize > radv_max_bo_size(pdev))
+      return vk_error(device, VK_ERROR_OUT_OF_DEVICE_MEMORY);
+
    mem = vk_device_memory_create(&device->vk, pAllocateInfo, pAllocator, sizeof(*mem));
    if (mem == NULL)
       return vk_error(device, VK_ERROR_OUT_OF_HOST_MEMORY);
@@ -574,7 +577,7 @@ radv_MapMemory2(VkDevice _device, const VkMemoryMapInfo *pMemoryMapInfo, void **
    void *fixed_address = NULL;
    bool use_fixed_address = false;
 
-   if (pMemoryMapInfo->flags & VK_MEMORY_MAP_PLACED_BIT_EXT) {
+   if (device->vk.enabled_features.memoryMapPlaced && (pMemoryMapInfo->flags & VK_MEMORY_MAP_PLACED_BIT_EXT)) {
       const VkMemoryMapPlacedInfoEXT *placed_info =
          vk_find_struct_const(pMemoryMapInfo->pNext, MEMORY_MAP_PLACED_INFO_EXT);
       if (placed_info) {
@@ -604,8 +607,11 @@ radv_UnmapMemory2(VkDevice _device, const VkMemoryUnmapInfo *pMemoryUnmapInfo)
    VK_FROM_HANDLE(radv_device_memory, mem, pMemoryUnmapInfo->memory);
 
    vk_rmv_log_cpu_map(&device->vk, radv_buffer_get_va(mem->bo), true);
-   if (mem->vk.host_ptr == NULL)
-      device->ws->buffer_unmap(device->ws, mem->bo, (pMemoryUnmapInfo->flags & VK_MEMORY_UNMAP_RESERVE_BIT_EXT));
+   if (mem->vk.host_ptr == NULL) {
+      const bool reserve = device->vk.enabled_features.memoryUnmapReserve &&
+                           (pMemoryUnmapInfo->flags & VK_MEMORY_UNMAP_RESERVE_BIT_EXT);
+      device->ws->buffer_unmap(device->ws, mem->bo, reserve);
+   }
 
    return VK_SUCCESS;
 }

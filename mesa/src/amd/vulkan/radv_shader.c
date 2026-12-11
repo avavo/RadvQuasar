@@ -2972,6 +2972,68 @@ non_uniform_access_callback(const nir_src *src, void *_)
    return nir_chase_binding(*src).success ? 0x2 : 0x3;
 }
 
+static bool
+radv_xclipse_needs_atomic_cas(const nir_intrinsic_instr *intr)
+{
+   if (intr->intrinsic != nir_intrinsic_ssbo_atomic && intr->intrinsic != nir_intrinsic_global_atomic &&
+       intr->intrinsic != nir_intrinsic_shared_atomic)
+      return false;
+
+   const nir_atomic_op op = nir_intrinsic_atomic_op(intr);
+   return (intr->def.bit_size == 32 && op == nir_atomic_op_fadd) ||
+          op == nir_atomic_op_fmin || op == nir_atomic_op_fmax;
+}
+
+static bool
+radv_xclipse_atomic_is_native(const nir_instr *instr, UNUSED const void *data)
+{
+   return !radv_xclipse_needs_atomic_cas(nir_instr_as_intrinsic(instr));
+}
+
+static bool
+radv_xclipse_guard_helper_atomic(nir_builder *b, nir_intrinsic_instr *intr, UNUSED void *data)
+{
+   if (!radv_xclipse_needs_atomic_cas(intr))
+      return false;
+
+   b->cursor = nir_instr_remove(&intr->instr);
+   nir_def *fallback = nir_undef(b, intr->def.num_components, intr->def.bit_size);
+   nir_if *active = nir_push_if(b, nir_inot(b, nir_is_helper_invocation(b, 1)));
+   nir_builder_instr_insert(b, &intr->instr);
+   nir_pop_if(b, active);
+   nir_def_rewrite_uses_after(&intr->def, nir_if_phi(b, &intr->def, fallback));
+   return true;
+}
+
+static nir_def *
+radv_xclipse_fp64_order_key(nir_builder *b, nir_def *bits)
+{
+   nir_def *negative_mask = nir_ishr_imm(b, bits, 63);
+   return nir_ixor(b, bits, nir_ior_imm(b, negative_mask, INT64_MIN));
+}
+
+static bool
+radv_xclipse_lower_atomic_minmax64(nir_builder *b, nir_alu_instr *alu, UNUSED void *data)
+{
+   if (alu->def.bit_size != 64 || alu->def.num_components != 1 ||
+       (alu->op != nir_op_fmin && alu->op != nir_op_fmax))
+      return false;
+
+   b->cursor = nir_before_instr(&alu->instr);
+   nir_def *left = nir_ssa_for_alu_src(b, alu, 0);
+   nir_def *right = nir_ssa_for_alu_src(b, alu, 1);
+   nir_def *lhs = radv_xclipse_fp64_order_key(b, left);
+   nir_def *rhs = radv_xclipse_fp64_order_key(b, right);
+   nir_def *ordered = alu->op == nir_op_fmin ? nir_ult(b, rhs, lhs) : nir_ult(b, lhs, rhs);
+   nir_def *abs_mask = nir_imm_int64(b, INT64_MAX);
+   nir_def *infinity = nir_imm_int64(b, UINT64_C(0x7ff0000000000000));
+   nir_def *left_nan = nir_ult(b, infinity, nir_iand(b, left, abs_mask));
+   nir_def *right_nan = nir_ult(b, infinity, nir_iand(b, right, abs_mask));
+   nir_def *choose_right = nir_iand(b, nir_ior(b, ordered, left_nan), nir_inot(b, right_nan));
+   nir_def_replace(&alu->def, nir_bcsel(b, choose_right, right, left));
+   return true;
+}
+
 void
 radv_postprocess_nir(const struct radv_compiler_info *compiler_info, const struct radv_graphics_state_key *gfx_state,
                      struct radv_shader_stage *stage)
@@ -3097,6 +3159,14 @@ radv_postprocess_nir(const struct radv_compiler_info *compiler_info, const struc
     * NGG culling.
     */
    NIR_PASS(_, stage->nir, radv_nir_lower_descriptors, compiler_info, stage);
+
+   if (compiler_info->hw.xclipse940 && !use_llvm) {
+      /* Helper lanes never commit the exchange, so keep them outside the CAS loop. */
+      if (stage->stage == MESA_SHADER_FRAGMENT)
+         NIR_PASS(_, stage->nir, nir_shader_intrinsics_pass, radv_xclipse_guard_helper_atomic, nir_metadata_none, NULL);
+      NIR_PASS(_, stage->nir, nir_lower_atomics, radv_xclipse_atomic_is_native);
+      NIR_PASS(_, stage->nir, nir_shader_alu_pass, radv_xclipse_lower_atomic_minmax64, nir_metadata_control_flow, NULL);
+   }
 
    NIR_PASS(_, stage->nir, nir_lower_alu_width, ac_nir_opt_vectorize_cb, &gfx_level);
 

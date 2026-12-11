@@ -12,6 +12,7 @@ establish which library was selected in a launcher.
 
 | Version / family | Role | Record |
 | --- | --- | --- |
+| v0.4.9b | Xclipse 940 texture descriptors, buffer atomics, command recording and memory improvements. Opt-in FMASK, MinLOD and cooperative matrices. | [Integration report](../docs/investigations/quasar-v049b-jimvulkan.md), [source manifest](../quasar/radv-integration/vendored-mesa-v049b/source.json) |
 | v0.4.9a | Android arm64 release with the v0.4.8 texture defaults and the v0.4.9 RE9 memory profile selected by `QUASAR_RAM=1`. Includes the WoW64 submit branch. | [Configuration](../docs/bcn-configuration.md), [build](../quasar/BUILDING.md) |
 | BC7 memory candidate, 20 October | Conflicting mode-2/BC7-alias/ASTC8 options prefer BC3 alias; other selections and 34 texture shaders preserved. 17 paired-image cases and bounded uploads pass. Game exits remain unresolved; no new HDR/pageable/interlock support. | [Investigation](../docs/investigations/bc7-memory-preference-20261020.md) |
 | v0.4.6 MM Memory r2 | Delivered 19 October, following the first 18 October package: BC alias activation, BC5 ASTC 3D and focused carrier round trip. Existing evaluator reports 96 PASS; review found partial-copy/evaluator limits. Game on this exact binary not measured. | [Package](../packages/quasar940-adrenotools/quasar4-mm-memory-20261018/README.md), [variables](../docs/bcn-configuration.md), [review](../docs/investigations/mm-memory-r2-review-20261019.md) |

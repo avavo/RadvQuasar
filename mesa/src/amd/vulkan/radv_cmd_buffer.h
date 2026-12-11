@@ -326,12 +326,16 @@ struct radv_cond_render_state {
 struct radv_cmd_state {
    uint64_t dirty;
    uint64_t dirty_dynamic;
+   uint64_t recorded_dynamic;
+   uint32_t recorded_viewports;
+   uint32_t recorded_scissors;
 
    VkShaderStageFlags active_stages;
    struct radv_shader *shaders[MESA_VULKAN_SHADER_STAGES];
    struct radv_shader_object *shader_objs[MESA_VULKAN_SHADER_STAGES];
 
    uint32_t prefetch_L2_mask;
+   const struct radv_shader *prefetched_compute_shader;
 
    struct radv_graphics_pipeline *graphics_pipeline;
    struct radv_shader_part *emitted_vs_prolog;

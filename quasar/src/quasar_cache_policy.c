@@ -7,6 +7,7 @@
 #include <string.h>
 #ifdef __ANDROID__
 #include <dlfcn.h>
+#include <strings.h>
 #include <link.h>
 #include <sys/stat.h>
 #include <sys/system_properties.h>
@@ -180,6 +181,47 @@ cache_directory(const char *root, const char *suffix, bool create, char result[5
    if (stat(result, &status) && create) mkdir(result, 0700);
    return stat(result, &status) == 0 && S_ISDIR(status.st_mode) && access(result, W_OK) == 0;
 }
+static bool
+android_application_cache(char result[512])
+{
+   char process[256];
+   FILE *cmdline = fopen("/proc/self/cmdline", "rb");
+   if (!cmdline)
+      return false;
+   const size_t bytes = fread(process, 1, sizeof(process), cmdline);
+   fclose(cmdline);
+
+   char *end = memchr(process, 0, bytes);
+   if (!end)
+      return false;
+   char *suffix = strchr(process, ':');
+   if (suffix) {
+      *suffix = '\0';
+      end = suffix;
+   }
+
+   if (end == process || !strchr(process, '.') || (end - process >= 4 && !strcasecmp(end - 4, ".exe")))
+      return false;
+
+   bool have_component = false;
+   for (const char *p = process; p < end; p++) {
+      const char c = *p;
+      if (c == '.') {
+         if (!have_component)
+            return false;
+         have_component = false;
+      } else if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                 (c >= '0' && c <= '9') || c == '_') {
+         have_component = true;
+      } else {
+         return false;
+      }
+   }
+
+   char root[320];
+   snprintf(root, sizeof(root), "/data/user/%u/%s", (unsigned)getuid() / 100000, process);
+   return have_component && cache_directory(root, "/cache", false, result);
+}
 #endif
 
 void
@@ -203,6 +245,8 @@ quasar_cache_choose_path(const void *module_address)
             if (cache_directory(directory, "", false, parent)) { strcpy(directory, parent); selected = directory; }
          }
       }
+      if (!selected && android_application_cache(directory))
+         selected = directory;
    }
 #else
    (void)module_address;

@@ -19,7 +19,7 @@ python quasar/scripts/mesa-source.py
 ```
 
 Both helpers default to
-[the v0.4.9a manifest](radv-integration/vendored-mesa-20261211/source.json).
+[the v0.4.9b manifest](radv-integration/vendored-mesa-v049b/source.json).
 The verifier pins source inputs and required removals. The manifest records the
 upstream archive hash, cache ABI, build ID and explicit variant definitions.
 The build output records the selected build type, C definitions, toolchain and
@@ -31,8 +31,8 @@ library hash. Use `-Jobs 1` on a host with limited memory.
 | `re9-debug` | debugoptimized / O2 | on |
 | `release` / `re9-perf` | release / O3 | off |
 
-Use separate output directories for each variant. The v0.4.9a ZIP uses
-`release`. All variants use `QUASAR_RAM=0` by default. Set `QUASAR_RAM=1` in
+Use separate output directories for each variant. All variants use
+`QUASAR_RAM=0` by default. Set `QUASAR_RAM=1` in
 the game environment to activate the v0.4.9 RE9 memory settings.
 Per-option environment/property overrides remain available.
 RE9 uses `WRAPPER_EMULATE_BCN=0` and `DISABLE_BCN_COMPUTE=1`
@@ -43,6 +43,14 @@ restores the corresponding identity policy. The RE9-specific 2048 MiB heap is
 not a universal game setting; `RADV_XCLIPSE_HEAP_MB=0` removes it. The reported
 RDR2 failure is on a different device from the laboratory query, so its selected
 driver must be identified first. See [BCn configuration](../docs/bcn-configuration.md).
+
+Use `-ThinLto` for a ThinLTO build. Mesa classifies LTO as experimental.
+For a profile-guided build, start with `-GenerateProfile`, run the resulting
+driver on the target with `LLVM_PROFILE_FILE` pointing to a writable path
+ending in `-%m-%p.profraw`, and merge the profiles with the NDK's
+`llvm-profdata merge`. Pass the merged file as `-ProfileData` in a fresh build
+directory with the same source and build flags. The build record includes the
+profile digest.
 
 [Refresh evidence](../docs/investigations/repository-refresh-20261102.md) applies only
 to its recorded hashes. The [earlier Debug/Perf deliveries](../packages/quasar940-adrenotools/re9-debug-perf-20261030/README.md)

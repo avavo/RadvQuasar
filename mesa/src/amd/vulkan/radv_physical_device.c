@@ -306,10 +306,24 @@ radv_filter_minmax_enabled(const struct radv_physical_device *pdev)
    return !(pdev->info.family == CHIP_TAHITI || pdev->info.family == CHIP_VERDE);
 }
 
+uint64_t
+radv_max_bo_size(const struct radv_physical_device *pdev)
+{
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
+       quasar_cached_integer("RADV_XCLIPSE_ALLOC_2GB", "debug.radv_xclipse_alloc_2gb", 10, 0) == 1)
+      return UINT64_C(2) << 30;
+
+   return RADV_MAX_MEMORY_ALLOCATION_SIZE;
+}
+
 static bool
 radv_cooperative_matrix_enabled(const struct radv_physical_device *pdev)
 {
-   return (pdev->info.gfx_level >= GFX11 || pdev->info.gfx11_shader_core) && !pdev->use_llvm;
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940)
+      return !pdev->use_llvm &&
+             quasar_cached_integer("RADV_XCLIPSE_COOPMAT", "debug.radv_xclipse_coopmat", 10, 0) == 1;
+
+   return pdev->info.gfx_level >= GFX11 && !pdev->use_llvm;
 }
 
 static bool
@@ -1618,7 +1632,8 @@ radv_physical_device_get_features(const struct radv_physical_device *pdev, struc
 
       /* VK_EXT_shader_atomic_float */
       .shaderBufferFloat32Atomics = true,
-      .shaderBufferFloat32AtomicAdd = pdev->info.gfx_level >= GFX11,
+      .shaderBufferFloat32AtomicAdd = pdev->info.gfx_level >= GFX11 ||
+                                     (pdev->info.xclipse_model == AC_XCLIPSE_940 && !pdev->use_llvm),
       .shaderBufferFloat64Atomics = true,
       .shaderBufferFloat64AtomicAdd = false,
       .shaderSharedFloat32Atomics = true,
@@ -2381,7 +2396,7 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
       .maxMultiviewInstanceIndex = INT_MAX,
       .protectedNoFault = false,
       .maxPerSetDescriptors = RADV_MAX_PER_SET_DESCRIPTORS,
-      .maxMemoryAllocationSize = RADV_MAX_MEMORY_ALLOCATION_SIZE,
+      .maxMemoryAllocationSize = radv_max_bo_size(pdev),
       .maxBufferDeviceAddressAllocationAlignment = pdev->info.xclipse_model == AC_XCLIPSE_940 ? 65536 : 0,
 
       /* Vulkan 1.2 */
@@ -2498,7 +2513,7 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
       .storageTexelBufferOffsetSingleTexelAlignment = true,
       .uniformTexelBufferOffsetAlignmentBytes = 4,
       .uniformTexelBufferOffsetSingleTexelAlignment = true,
-      .maxBufferSize = RADV_MAX_MEMORY_ALLOCATION_SIZE,
+      .maxBufferSize = radv_max_bo_size(pdev),
 
       /* Vulkan 1.4 */
       .lineSubPixelPrecisionBits = 4,
@@ -4105,6 +4120,9 @@ radv_GetPhysicalDeviceMultisamplePropertiesEXT(VkPhysicalDevice physicalDevice, 
    VkSampleCountFlagBits supported_samples = VK_SAMPLE_COUNT_2_BIT | VK_SAMPLE_COUNT_4_BIT | VK_SAMPLE_COUNT_8_BIT;
    if (pdev->info.gfx_level >= GFX10)
       supported_samples |= VK_SAMPLE_COUNT_1_BIT;
+
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940)
+      supported_samples &= ~VK_SAMPLE_COUNT_8_BIT;
 
    if (samples & supported_samples) {
       pMultisampleProperties->maxSampleLocationGridSize = (VkExtent2D){2, 2};
