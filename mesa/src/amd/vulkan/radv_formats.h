@@ -155,6 +155,7 @@ bool radv_is_colorbuffer_format_supported(const struct radv_physical_device *pde
 bool radv_is_format_emulated(const struct radv_physical_device *pdev, VkFormat format);
 enum quasar_texture_decoder radv_format_decoder(VkFormat format);
 bool radv_xclipse_is_native_astc(const struct radv_physical_device *pdev, VkFormat format);
+enum pipe_format radv_xclipse_packed_422(const struct radv_physical_device *pdev, VkFormat format);
 bool radv_xclipse_rgb8_format(const struct radv_physical_device *pdev, VkFormat format);
 struct vk_image;
 bool radv_xclipse_rgb_image(const struct radv_physical_device *pdev, const struct vk_image *image);

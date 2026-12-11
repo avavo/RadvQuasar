@@ -100,6 +100,7 @@ libradv_files = files(
   'nir/radv_nir_lower_call_abi.c',
   'nir/radv_nir_lower_cooperative_matrix.c',
   'nir/radv_nir_lower_descriptors.c',
+  'nir/radv_nir_xclipse_sampling.c',
   'nir/radv_nir_lower_fs_barycentric.c',
   'nir/radv_nir_lower_fs_intrinsics.c',
   'nir/radv_nir_lower_hit_attrib_derefs.c',
@@ -248,6 +249,20 @@ endif
 subdir('bvh')
 
 subdir('layers')
+
+quasar_shader_dir = get_option('quasar-source-dir') / 'shaders'
+libradv_files += custom_target(
+  'quasar_float64_spv.h',
+  input : [glsl2spirv, float64_glsl_file],
+  output : 'quasar_float64_spv.h',
+  depend_files : files(quasar_shader_dir / 'quasar_fp64.glsl'),
+  command : [
+    prog_python, '@INPUT@', '@OUTPUT@', prog_glslang,
+    '--vn', 'quasar_float64_spv', '--glsl-version', '450', '-Olib',
+    '-I', quasar_shader_dir, '-D', 'QUASAR_SOFT_FP64', glslang_depfile,
+  ],
+  depfile : 'quasar_float64_spv.h.d',
+)
 
 foreach v : [['r8', 1, 0], ['r8s', 1, 1], ['rg8', 2, 0], ['rg8s', 2, 1]]
   foreach dim : [2, 3]

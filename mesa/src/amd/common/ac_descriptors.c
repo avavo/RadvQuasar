@@ -601,11 +601,18 @@ ac_build_gfx10_texture_descriptor(const struct radeon_info *info, const struct a
     */
    uint32_t img_format = ac_get_gfx10_img_format(info->compiler_info.descriptors.generation, state);
    if (info->xclipse_model == AC_XCLIPSE_940) {
+      /* The Samsung descriptor table extends the compressed formats before ASTC. */
       switch (state->format) {
+      case PIPE_FORMAT_ETC2_RGB8:    img_format = 123; break;
+      case PIPE_FORMAT_ETC2_SRGB8:   img_format = 124; break;
+      case PIPE_FORMAT_ETC2_RGBA8:   img_format = 125; break;
+      case PIPE_FORMAT_ETC2_SRGBA8:  img_format = 126; break;
       case PIPE_FORMAT_ETC2_R11_UNORM:  img_format = 127; break;
       case PIPE_FORMAT_ETC2_R11_SNORM:  img_format = 128; break;
       case PIPE_FORMAT_ETC2_RG11_UNORM: img_format = 129; break;
       case PIPE_FORMAT_ETC2_RG11_SNORM: img_format = 130; break;
+      case PIPE_FORMAT_ETC2_RGB8A1:  img_format = 131; break;
+      case PIPE_FORMAT_ETC2_SRGB8A1: img_format = 132; break;
       default: break;
       }
    }

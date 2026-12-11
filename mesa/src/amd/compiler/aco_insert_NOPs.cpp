@@ -5,6 +5,7 @@
  */
 
 #include "quasar_gpu_policy.h"
+#include "quasar_isa_policy.h"
 #include "aco_builder.h"
 #include "aco_ir.h"
 
@@ -246,6 +247,7 @@ private:
 struct NOP_ctx_gfx11 {
    /* VcmpxPermlaneHazard */
    bool has_Vcmpx = false;
+   bool pending_exec_read = false;
 
    /* LdsDirectVMEMHazard */
    bitset<256> vgpr_used_by_vmem_load;
@@ -276,6 +278,7 @@ struct NOP_ctx_gfx11 {
    void join(const NOP_ctx_gfx11& other)
    {
       has_Vcmpx |= other.has_Vcmpx;
+      pending_exec_read |= other.pending_exec_read;
       vgpr_used_by_vmem_load |= other.vgpr_used_by_vmem_load;
       vgpr_used_by_vmem_sample |= other.vgpr_used_by_vmem_sample;
       vgpr_used_by_vmem_bvh |= other.vgpr_used_by_vmem_bvh;
@@ -298,6 +301,7 @@ struct NOP_ctx_gfx11 {
    bool operator==(const NOP_ctx_gfx11& other) const
    {
       return has_Vcmpx == other.has_Vcmpx &&
+             pending_exec_read == other.pending_exec_read &&
              vgpr_used_by_vmem_load == other.vgpr_used_by_vmem_load &&
              vgpr_used_by_vmem_sample == other.vgpr_used_by_vmem_sample &&
              vgpr_used_by_vmem_bvh == other.vgpr_used_by_vmem_bvh &&
@@ -1434,6 +1438,22 @@ handle_instruction_gfx11(State& state, NOP_ctx_gfx11& ctx, aco_ptr<Instruction>&
    else if (instr->isLDSDIR() && state.program->gfx_level >= GFX12)
       wait.vm_vsrc = instr->ldsdir().wait_vsrc ? 7 : 0;
 
+   if (state.program->dev.isa_contract & QUASAR_ISA_EXEC_WAR) {
+      /* MGFX2 keeps the RDNA2 EXEC dependency even when using GFX11 opcodes. */
+      if (ctx.pending_exec_read && instr->isVALU() && instr->writes_exec()) {
+         depctr_wait exec_wait;
+         exec_wait.sa_sdst = 0;
+         bld.sopp(aco_opcode::s_waitcnt_depctr, exec_wait.pack());
+         wait.sa_sdst = 0;
+         ctx.pending_exec_read = false;
+      } else if ((instr->opcode == aco_opcode::s_waitcnt_depctr && wait.sa_sdst == 0) ||
+                 (instr->isVALU() && instr_writes_sgpr(instr))) {
+         ctx.pending_exec_read = false;
+      } else if (!instr->isVALU() && (instr->reads_exec() || instr->isVMEM() || instr->isFlatLike() || instr->isDS())) {
+         ctx.pending_exec_read = true;
+      }
+   }
+
    if (instr->isLDSDIR()) {
       unsigned count = handle_lds_direct_valu_hazard(state, instr);
       LDSDIR_instruction* ldsdir = &instr->ldsdir();
@@ -1798,6 +1818,11 @@ resolve_all_gfx11(State& state, NOP_ctx_gfx11& ctx,
 
    unsigned waitcnt_depctr = 0xffff;
    bool valu_read_sgpr = false;
+
+   if (ctx.pending_exec_read) {
+      waitcnt_depctr &= 0xfffe;
+      ctx.pending_exec_read = false;
+   }
 
    /* LdsDirectVALUHazard/VALUPartialForwardingHazard/VALUTransUseHazard */
    bool has_vdst0_since_valu = true;

@@ -13,6 +13,7 @@
  */
 
 #include "radv_image.h"
+#include "quasar_options.h"
 #include "tools/radv_debug.h"
 #include "tools/radv_rmv.h"
 #include "util/u_atomic.h"
@@ -62,6 +63,9 @@ static unsigned
 radv_choose_tiling(struct radv_device *device, const struct radv_image *image, VkFormat format)
 {
    const struct radv_physical_device *pdev = radv_device_physical(device);
+
+   if (radv_xclipse_packed_422(pdev, format) != PIPE_FORMAT_NONE)
+      return RADEON_SURF_MODE_LINEAR_ALIGNED;
 
    if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
        !image->vk.external_handle_types &&
@@ -705,6 +709,10 @@ radv_get_surface_flags(struct radv_device *device, struct radv_image *image, uns
    }
 
    if (image->vk.image_type == VK_IMAGE_TYPE_3D) {
+      if ((pdev->xclipse_texture_features & QUASAR_TEXTURE_2D_VIEW_OF_3D) &&
+          (image->vk.create_flags & VK_IMAGE_CREATE_2_2D_VIEW_COMPATIBLE_BIT_EXT))
+         flags |= RADEON_SURF_VIEW_3D_AS_2D_ARRAY;
+
       if ((image->vk.usage & VK_IMAGE_USAGE_2_COLOR_ATTACHMENT_BIT_KHR) &&
           !(image->vk.usage & VK_IMAGE_USAGE_2_STORAGE_BIT_KHR)) {
          /* Select a 2D swizzle mode for 3D CB render targets because it's optimal regardless of the

@@ -10281,7 +10281,8 @@ radv_bind_compute_pipeline(struct radv_cmd_buffer *cmd_buffer, struct radv_compu
 
    cmd_buffer->state.compute_pipeline = compute_pipeline;
    cmd_buffer->state.dirty |= RADV_CMD_DIRTY(COMPUTE_PIPELINE);
-   cmd_buffer->state.prefetch_L2_mask |= RADV_PREFETCH_CS;
+   if (radv_xclipse_prefetch(radv_device_physical(radv_cmd_buffer_device(cmd_buffer))))
+      cmd_buffer->state.prefetch_L2_mask |= RADV_PREFETCH_CS;
 }
 
 static ALWAYS_INLINE void
@@ -10307,7 +10308,8 @@ radv_bind_rt_pipeline(struct radv_cmd_buffer *cmd_buffer, struct radv_ray_tracin
 
    cmd_buffer->state.rt_pipeline = rt_pipeline;
    cmd_buffer->state.dirty |= RADV_CMD_DIRTY(RAY_TRACING_PIPELINE);
-   cmd_buffer->state.prefetch_L2_mask |= RADV_PREFETCH_RT;
+   if (radv_xclipse_prefetch(radv_device_physical(device)))
+      cmd_buffer->state.prefetch_L2_mask |= RADV_PREFETCH_RT;
 
    /* Bind the stack size when it's not dynamic. */
    if (rt_pipeline->stack_size != -1u)
@@ -10370,7 +10372,7 @@ radv_bind_graphics_pipeline(struct radv_cmd_buffer *cmd_buffer, struct radv_grap
    cmd_buffer->state.dirty |= RADV_CMD_DIRTY(GRAPHICS_PIPELINE);
 
    /* Prefetch all pipeline shaders at first draw time. */
-   if (pdev->info.gfx_level >= GFX7)
+   if (pdev->info.gfx_level >= GFX7 && radv_xclipse_prefetch(pdev))
       cmd_buffer->state.prefetch_L2_mask |= RADV_PREFETCH_GFX_SHADERS;
 
    const struct radv_shader *ps = radv_get_shader(graphics_pipeline->base.shaders, MESA_SHADER_FRAGMENT);
@@ -11189,6 +11191,7 @@ radv_invalidate_state(struct radv_cmd_buffer *cmd_buffer)
    bool cp_dma_realignment_busy = cmd_buffer->state.cp_dma_realignment_is_busy;
    uint32_t perfect_occlusion_queries_enabled_save = cmd_buffer->state.perfect_occlusion_queries_enabled;
    bool uses_draw_indirect = cmd_buffer->state.uses_draw_indirect;
+   uint64_t query_buffer_va = cmd_buffer->state.shader_query_buf_va;
 
    /* From the Vulkan spec 1.4.349:
     *
@@ -11209,6 +11212,7 @@ radv_invalidate_state(struct radv_cmd_buffer *cmd_buffer)
    cmd_buffer->state.cp_dma_realignment_is_busy = cp_dma_realignment_busy;
    cmd_buffer->state.perfect_occlusion_queries_enabled = perfect_occlusion_queries_enabled_save;
    cmd_buffer->state.uses_draw_indirect = uses_draw_indirect;
+   cmd_buffer->state.shader_query_buf_va = query_buffer_va;
 
    radv_mark_descriptors_dirty(cmd_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS);
    radv_mark_descriptors_dirty(cmd_buffer, VK_PIPELINE_BIND_POINT_COMPUTE);

@@ -45,6 +45,10 @@
 #extension GL_ARB_shader_bit_encoding : enable
 #extension GL_EXT_shader_integer_mix : enable
 #extension GL_MESA_shader_integer_functions : enable
+#ifdef QUASAR_SOFT_FP64
+#extension GL_GOOGLE_include_directive : require
+#include "quasar_fp64.glsl"
+#endif
 
 #pragma warning(off)
 

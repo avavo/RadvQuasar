@@ -22,6 +22,36 @@ quasar_ram_enabled(void)
    return quasar_cached_integer("QUASAR_RAM", NULL, 10, 0) == 1;
 }
 
+static inline bool
+quasar_soft_fp64_enabled(void)
+{
+   return quasar_cached_integer("RADV_XCLIPSE_SOFT_FP64", "debug.radv_xclipse_soft_fp64", 10, 1) != 0;
+}
+
+static inline bool
+quasar_device_load_dlc_enabled(void)
+{
+   return quasar_cached_integer("RADV_XCLIPSE_DLC", "debug.radv_xclipse_dlc", 10, 1) != 0;
+}
+
+enum quasar_texture_feature {
+   QUASAR_TEXTURE_MIN_LOD = 1 << 0,
+   QUASAR_TEXTURE_MINMAX = 1 << 1,
+   QUASAR_TEXTURE_FILTER_3D = 1 << 2,
+   QUASAR_TEXTURE_LINEAR_FORMATS = 1 << 3,
+   QUASAR_TEXTURE_2D_VIEW_OF_3D = 1 << 4,
+};
+
+static inline unsigned
+quasar_texture_features(void)
+{
+   return (quasar_cached_integer("RADV_XCLIPSE_MINLOD", "debug.radv_xclipse_minlod", 10, 0) == 1 ? QUASAR_TEXTURE_MIN_LOD : 0) |
+          (quasar_cached_integer("RADV_XCLIPSE_MINMAX", "debug.radv_xclipse_minmax", 10, 0) == 1 ? QUASAR_TEXTURE_MINMAX : 0) |
+          (quasar_cached_integer("RADV_XCLIPSE_FILTER3D", "debug.radv_xclipse_filter3d", 10, 0) == 1 ? QUASAR_TEXTURE_FILTER_3D : 0) |
+          (quasar_cached_integer("RADV_XCLIPSE_LINEAR_FORMATS", "debug.radv_xclipse_linear_formats", 10, 0) == 1 ? QUASAR_TEXTURE_LINEAR_FORMATS : 0) |
+          (quasar_cached_integer("RADV_XCLIPSE_2D_VIEW_OF_3D", "debug.radv_xclipse_2d_view_of_3d", 10, 0) == 1 ? QUASAR_TEXTURE_2D_VIEW_OF_3D : 0);
+}
+
 const char *quasar_cache_option(const char *name, const char *(*query)(const char *));
 const char *quasar_cached_environment(const char *name);
 void quasar_cache_set_path(const char *path);

@@ -360,6 +360,13 @@ radv_xclipse_is_native_astc(const struct radv_physical_device *pdev, VkFormat fo
    return quasar_texture_native(format, pdev->info.xclipse_astc_ldr ? 2 : pdev->xclipse_native_astc, false);
 }
 
+static bool
+radv_xclipse_is_native_etc2(const struct radv_physical_device *pdev, VkFormat format)
+{
+   return (pdev->xclipse_texture_features & QUASAR_TEXTURE_LINEAR_FORMATS) &&
+          format >= VK_FORMAT_ETC2_R8G8B8_UNORM_BLOCK && format <= VK_FORMAT_EAC_R11G11_SNORM_BLOCK;
+}
+
 enum quasar_texture_decoder
 radv_format_decoder(VkFormat format)
 {
@@ -371,7 +378,7 @@ bool
 radv_is_format_emulated(const struct radv_physical_device *pdev, VkFormat format)
 {
    if ((pdev->xclipse_native_bc4 && format == VK_FORMAT_BC4_UNORM_BLOCK) ||
-       radv_xclipse_is_native_astc(pdev, format))
+       radv_xclipse_is_native_astc(pdev, format) || radv_xclipse_is_native_etc2(pdev, format))
       return false;
    switch (radv_format_decoder(format)) {
    case QUASAR_DECODE_ASTC:
@@ -442,15 +449,41 @@ radv_xclipse_rgb_image(const struct radv_physical_device *pdev, const struct vk_
    return image->tiling == VK_IMAGE_TILING_OPTIMAL && radv_xclipse_rgb8_format(pdev, image->format);
 }
 
+enum pipe_format
+radv_xclipse_packed_422(const struct radv_physical_device *pdev, VkFormat format)
+{
+   if (!(pdev->xclipse_texture_features & QUASAR_TEXTURE_LINEAR_FORMATS))
+      return PIPE_FORMAT_NONE;
+
+   switch (format) {
+   case VK_FORMAT_G8B8G8R8_422_UNORM:
+      return PIPE_FORMAT_G8R8_G8B8_422_UNORM;
+   case VK_FORMAT_B8G8R8G8_422_UNORM:
+      return PIPE_FORMAT_R8G8_B8G8_422_UNORM;
+   default:
+      return PIPE_FORMAT_NONE;
+   }
+}
+
+static VkFormatFeatureFlags2
+radv_linear_block_features(VkFormatFeatureFlags2 features)
+{
+   return features & (VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_BIT | VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT |
+                      VK_FORMAT_FEATURE_2_TRANSFER_SRC_BIT | VK_FORMAT_FEATURE_2_TRANSFER_DST_BIT |
+                      VK_FORMAT_FEATURE_2_BLIT_SRC_BIT | VK_FORMAT_FEATURE_2_HOST_IMAGE_TRANSFER_BIT);
+}
+
 static void
 radv_physical_device_get_native_format_properties(struct radv_physical_device *pdev, VkFormat format,
                                            VkFormatProperties3 *out_properties)
 {
    VkFormatFeatureFlags2 linear = 0, tiled = 0, buffer = 0;
    const struct util_format_description *desc = radv_format_description(format);
+   const bool linear_blocks = pdev->xclipse_texture_features & QUASAR_TEXTURE_LINEAR_FORMATS;
+   const bool packed_422 = radv_xclipse_packed_422(pdev, format) != PIPE_FORMAT_NONE;
    bool scaled = false;
    /* TODO: implement some software emulation of SUBSAMPLED formats. */
-   if (desc->format == PIPE_FORMAT_NONE || desc->layout == UTIL_FORMAT_LAYOUT_SUBSAMPLED ||
+   if (desc->format == PIPE_FORMAT_NONE || (desc->layout == UTIL_FORMAT_LAYOUT_SUBSAMPLED && !packed_422) ||
        desc->layout == UTIL_FORMAT_LAYOUT_PVRTC) {
       out_properties->linearTilingFeatures = linear;
       out_properties->optimalTilingFeatures = tiled;
@@ -472,11 +505,14 @@ radv_physical_device_get_native_format_properties(struct radv_physical_device *p
 
    if ((desc->layout == UTIL_FORMAT_LAYOUT_ETC && !pdev->info.has_etc_support) ||
        desc->layout == UTIL_FORMAT_LAYOUT_ASTC) {
-      if (radv_xclipse_is_native_astc(pdev, format)) {
-         out_properties->linearTilingFeatures = 0;
-         out_properties->optimalTilingFeatures = VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_BIT |
+      if (radv_xclipse_is_native_astc(pdev, format) || radv_xclipse_is_native_etc2(pdev, format)) {
+         tiled = VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_BIT |
             VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT | VK_FORMAT_FEATURE_2_TRANSFER_SRC_BIT |
             VK_FORMAT_FEATURE_2_TRANSFER_DST_BIT | VK_FORMAT_FEATURE_2_BLIT_SRC_BIT;
+         if (linear_blocks && radv_host_image_copy_enabled(pdev))
+            tiled |= VK_FORMAT_FEATURE_2_HOST_IMAGE_TRANSFER_BIT;
+         out_properties->linearTilingFeatures = linear_blocks ? radv_linear_block_features(tiled) : 0;
+         out_properties->optimalTilingFeatures = tiled;
          out_properties->bufferFeatures = 0;
          return;
       }
@@ -529,8 +565,10 @@ radv_physical_device_get_native_format_properties(struct radv_physical_device *p
          tiling &= ~(VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT |
                      VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_YCBCR_CONVERSION_LINEAR_FILTER_BIT);
 
-      /* Fails for unknown reasons with linear tiling & subsampled formats. */
-      if (desc->layout != UTIL_FORMAT_LAYOUT_SUBSAMPLED)
+      if (packed_422 && radv_host_image_copy_enabled(pdev))
+         tiling |= VK_FORMAT_FEATURE_2_HOST_IMAGE_TRANSFER_BIT;
+
+      if (desc->layout != UTIL_FORMAT_LAYOUT_SUBSAMPLED || packed_422)
          linear = tiling;
 
       if (pdev->video_decode_enabled) {
@@ -681,9 +719,10 @@ radv_physical_device_get_native_format_properties(struct radv_physical_device *p
    if (vk_acceleration_struct_vtx_format_supported(format))
       buffer |= VK_FORMAT_FEATURE_2_ACCELERATION_STRUCTURE_VERTEX_BUFFER_BIT_KHR;
 
-   /* addrlib does not support linear compressed textures. */
-   if (vk_format_is_compressed(format))
-      linear = 0;
+   if (vk_format_is_compressed(format)) {
+      /* Native BC1–3 can use linear block strides on the 940. */
+      linear = linear_blocks && desc->layout == UTIL_FORMAT_LAYOUT_S3TC ? radv_linear_block_features(tiled) : 0;
+   }
 
    /* From the Vulkan spec 1.2.163:
     *
@@ -1225,6 +1264,12 @@ radv_get_image_format_properties(struct radv_physical_device *pdev, const VkPhys
    if (format_feature_flags == 0)
       goto unsupported;
 
+   if (radv_xclipse_packed_422(pdev, format) != PIPE_FORMAT_NONE &&
+       (info->type != VK_IMAGE_TYPE_2D || tiling == VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT ||
+        (image_flags & (VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR | VK_IMAGE_CREATE_2_SPARSE_RESIDENCY_BIT_KHR |
+                        VK_IMAGE_CREATE_2_SPARSE_ALIASED_BIT_KHR))))
+      goto unsupported;
+
    if (radv_xclipse_pvrtc1_format(pdev, format)) {
       const VkImageUsageFlags2KHR allowed = VK_IMAGE_USAGE_2_SAMPLED_BIT_KHR |
          VK_IMAGE_USAGE_2_TRANSFER_SRC_BIT_KHR | VK_IMAGE_USAGE_2_TRANSFER_DST_BIT_KHR;
@@ -1243,7 +1288,8 @@ radv_get_image_format_properties(struct radv_physical_device *pdev, const VkPhys
 
    if (info->type == VK_IMAGE_TYPE_1D && radv_is_format_emulated(pdev, format))
       goto unsupported;
-   if (info->type != VK_IMAGE_TYPE_2D && radv_xclipse_is_native_astc(pdev, format))
+   if (info->type != VK_IMAGE_TYPE_2D &&
+       (radv_xclipse_is_native_astc(pdev, format) || radv_xclipse_is_native_etc2(pdev, format)))
       goto unsupported;
    if (info->type != VK_IMAGE_TYPE_2D && vk_format_is_depth_or_stencil(format))
       goto unsupported;

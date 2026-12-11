@@ -158,6 +158,7 @@ struct radv_physical_device {
    bool emulate_astc;
 
    bool xclipse_native_astc;
+   unsigned xclipse_texture_features;
    bool xclipse_rgb8;
    bool xclipse_pvrtc1;
    bool xclipse_bc5_alias;

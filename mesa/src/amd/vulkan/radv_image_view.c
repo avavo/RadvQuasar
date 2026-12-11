@@ -19,6 +19,7 @@
 #include "radv_formats.h"
 #include "radv_image.h"
 #include "radv_image_view.h"
+#include "quasar_options.h"
 
 #include "ac_descriptors.h"
 
@@ -130,9 +131,19 @@ radv_make_texture_descriptor(struct radv_device *device, struct radv_image *imag
       format = PIPE_FORMAT_R8G8B8X8_SRGB;
    }
 
-   desc = util_format_description(format);
-
-   radv_compose_swizzle(desc, mapping, swizzle);
+   const enum pipe_format packed_422 = radv_xclipse_packed_422(pdev, vk_format);
+   if (packed_422 != PIPE_FORMAT_NONE) {
+      format = packed_422;
+      const unsigned char channels[] = {PIPE_SWIZZLE_Z, PIPE_SWIZZLE_Y, PIPE_SWIZZLE_X, PIPE_SWIZZLE_1};
+      if (mapping)
+         vk_format_compose_swizzles(mapping, channels, swizzle);
+      else
+         for (unsigned c = 0; c < ARRAY_SIZE(channels); c++)
+            swizzle[c] = channels[c];
+   } else {
+      desc = util_format_description(format);
+      radv_compose_swizzle(desc, mapping, swizzle);
+   }
    /* Preserve numeric type and requested component mapping; logical RGB alpha is always one.
     * Internal raw views also retain their own format, so transfers never normalize their bits. */
    if (radv_xclipse_rgb_image(pdev, &image->vk)) {
@@ -142,7 +153,12 @@ radv_make_texture_descriptor(struct radv_device *device, struct radv_image *imag
    }
 
    /* GFX6-8 supports 2D views of 3D images with 2D array. */
-   if (pdev->info.gfx_level >= GFX9 && create_2d_view_of_3d) {
+   if (create_2d_view_of_3d && !is_storage_image &&
+       (pdev->xclipse_texture_features & QUASAR_TEXTURE_2D_VIEW_OF_3D) &&
+       (image->planes[0].surface.flags & RADEON_SURF_VIEW_3D_AS_2D_ARRAY)) {
+      /* Use the view's base and last slices as array layers in the sampled descriptor. */
+      type = V_008F1C_SQ_RSRC_IMG_2D_ARRAY;
+   } else if (pdev->info.gfx_level >= GFX9 && create_2d_view_of_3d) {
       assert(image->vk.image_type == VK_IMAGE_TYPE_3D);
       type = V_008F1C_SQ_RSRC_IMG_3D;
    } else {
@@ -160,9 +176,7 @@ radv_make_texture_descriptor(struct radv_device *device, struct radv_image *imag
       depth = image->vk.array_layers / 6;
 
    /* 3D UAV slicing and 2D views of 3D images are GFX10+ only. */
-   if (pdev->info.gfx_level >= GFX10 && create_2d_view_of_3d) {
-      assert(type == V_008F1C_SQ_RSRC_IMG_3D);
-
+   if (pdev->info.gfx_level >= GFX10 && create_2d_view_of_3d && type == V_008F1C_SQ_RSRC_IMG_3D) {
       depth = !is_storage_image ? depth : u_minify(depth, first_level);
       array_pitch = is_storage_image;
    } else if (pdev->info.gfx_level >= GFX10 && sliced_3d) {

@@ -19,7 +19,7 @@ python quasar/scripts/mesa-source.py
 ```
 
 Both helpers default to
-[the v0.4.9b manifest](radv-integration/vendored-mesa-v049b/source.json).
+[the v0.4.9c manifest](radv-integration/vendored-mesa-v049c/source.json).
 The verifier pins source inputs and required removals. The manifest records the
 upstream archive hash, cache ABI, build ID and explicit variant definitions.
 The build output records the selected build type, C definitions, toolchain and

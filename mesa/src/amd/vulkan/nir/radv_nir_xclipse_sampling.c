@@ -1,0 +1,288 @@
+/* SPDX-License-Identifier: MIT */
+
+#include "amdgfxregs.h"
+#include "nir_builder.h"
+#include "radv_nir.h"
+
+struct xclipse_sample {
+   nir_tex_instr *tex;
+   nir_def *image;
+   nir_def *sampler;
+   nir_def *coord;
+   unsigned dims;
+};
+
+enum xclipse_filter {
+   XCLIPSE_VIEW_LOD = 1 << 0,
+   XCLIPSE_REDUCTION = 1 << 1,
+   XCLIPSE_FILTER_3D = 1 << 2,
+};
+
+static nir_def *
+emit_texture(nir_builder *b, const struct xclipse_sample *sample, nir_texop op,
+             nir_def *sampler, nir_def *coord, nir_def *lod, nir_def *offset)
+{
+   const unsigned sources = 1 + !!sampler + !!coord + !!lod + !!offset;
+   nir_tex_instr *tex = nir_tex_instr_create(b->shader, sources);
+   tex->op = op;
+   tex->sampler_dim = sample->tex->sampler_dim;
+   tex->is_array = sample->tex->is_array;
+   tex->coord_components = coord ? coord->num_components : 0;
+   tex->dest_type = op == nir_texop_txs ? nir_type_int32 :
+                    op == nir_texop_lod ? nir_type_float32 : sample->tex->dest_type;
+
+   unsigned i = 0;
+   tex->src[i++] = (nir_tex_src){.src_type = nir_tex_src_texture_handle, .src = nir_src_for_ssa(sample->image)};
+   if (sampler)
+      tex->src[i++] = (nir_tex_src){.src_type = nir_tex_src_sampler_handle, .src = nir_src_for_ssa(sampler)};
+   if (coord)
+      tex->src[i++] = (nir_tex_src){.src_type = nir_tex_src_coord, .src = nir_src_for_ssa(coord)};
+   if (lod)
+      tex->src[i++] = (nir_tex_src){.src_type = nir_tex_src_lod, .src = nir_src_for_ssa(lod)};
+   if (offset)
+      tex->src[i++] = (nir_tex_src){.src_type = nir_tex_src_offset, .src = nir_src_for_ssa(offset)};
+   nir_def_init(&tex->instr, &tex->def, nir_tex_instr_dest_size(tex), nir_alu_type_get_type_size(tex->dest_type));
+   nir_builder_instr_insert(b, &tex->instr);
+   return &tex->def;
+}
+
+static nir_def *
+source(nir_tex_instr *tex, nir_tex_src_type type)
+{
+   const int src = nir_tex_instr_src_index(tex, type);
+   return src >= 0 ? tex->src[src].src.ssa : NULL;
+}
+
+static nir_def *
+fixed_lod(nir_builder *b, nir_def *encoded)
+{
+   return nir_fmul_imm(b, nir_u2f32(b, encoded), 1.0f / 256);
+}
+
+static nir_def *
+view_min_lod(nir_builder *b, nir_def *image, nir_def *first_level)
+{
+   nir_def *lo = nir_ushr_imm(b, nir_channel(b, image, 5), 27);
+   nir_def *hi = nir_iand_imm(b, nir_channel(b, image, 6), 0x7f);
+   nir_def *absolute = nir_ior(b, lo, nir_ishl_imm(b, hi, 5));
+   return fixed_lod(b, nir_imax(b, nir_isub(b, absolute, nir_ishl_imm(b, first_level, 8)), nir_imm_int(b, 0)));
+}
+
+static nir_def *
+sample_lambda(nir_builder *b, const struct xclipse_sample *sample, nir_def *sampler_bias)
+{
+   nir_tex_instr *tex = sample->tex;
+   if (tex->op == nir_texop_txl)
+      return nir_fadd(b, nir_f2f32(b, source(tex, nir_tex_src_lod)), sampler_bias);
+
+   if (tex->op == nir_texop_txd) {
+      nir_def *extent = emit_texture(b, sample, nir_texop_txs, NULL, NULL, nir_imm_int(b, 0), NULL);
+      extent = nir_u2f32(b, nir_trim_vector(b, extent, sample->dims));
+      nir_def *dx = nir_fmul(b, nir_f2f32(b, source(tex, nir_tex_src_ddx)), extent);
+      nir_def *dy = nir_fmul(b, nir_f2f32(b, source(tex, nir_tex_src_ddy)), extent);
+      return nir_fadd(b, nir_fmul_imm(b, nir_flog2(b, nir_fmax(b, nir_fdot(b, dx, dx), nir_fdot(b, dy, dy))), 0.5f),
+                      sampler_bias);
+   }
+
+   nir_def *lod = sampler_bias;
+   if (nir_shader_supports_implicit_lod(b->shader)) {
+      nir_def *coord = nir_trim_vector(b, sample->coord, sample->dims);
+      lod = nir_channel(b, emit_texture(b, sample, nir_texop_lod, sample->sampler, coord, NULL, NULL), 1);
+   }
+   nir_def *bias = source(tex, nir_tex_src_bias);
+   return bias ? nir_fadd(b, lod, nir_f2f32(b, bias)) : lod;
+}
+
+static nir_def *
+combine_taps(nir_builder *b, nir_alu_type type, nir_def *mode, nir_def *a, nir_def *c, nir_def *weight)
+{
+   nir_def *minimum, *maximum, *average = a;
+   switch (nir_alu_type_get_base_type(type)) {
+   case nir_type_int:
+      minimum = nir_imin(b, a, c);
+      maximum = nir_imax(b, a, c);
+      break;
+   case nir_type_uint:
+      minimum = nir_umin(b, a, c);
+      maximum = nir_umax(b, a, c);
+      break;
+   default:
+      minimum = nir_fmin(b, a, c);
+      maximum = nir_fmax(b, a, c);
+      average = nir_flrp(b, a, c, nir_f2fN(b, weight, a->bit_size));
+      break;
+   }
+   nir_def *reduced = nir_bcsel(b, nir_ieq_imm(b, mode, V_008F30_SQ_IMG_FILTER_MODE_MIN), minimum, maximum);
+   nir_def *combined = nir_bcsel(b, nir_ieq_imm(b, mode, V_008F30_SQ_IMG_FILTER_MODE_BLEND), average, reduced);
+   return nir_bcsel(b, nir_fgt_imm(b, weight, 0), combined, a);
+}
+
+static nir_def *
+sample_level(nir_builder *b, const struct xclipse_sample *sample, nir_def *sampler, nir_def *level,
+             nir_def *xy_linear, nir_def *z_linear, nir_def *mode)
+{
+   nir_def *size = emit_texture(b, sample, nir_texop_txs, NULL, NULL, level, NULL);
+   nir_def *base[3], *weight[3], *inverse_size[3];
+   nir_def *offset = source(sample->tex, nir_tex_src_offset);
+   for (unsigned i = 0; i < sample->dims; i++) {
+      nir_def *extent = nir_i2f32(b, nir_channel(b, size, i));
+      nir_def *pixel = nir_fmul(b, nir_channel(b, sample->coord, i), extent);
+      if (offset)
+         pixel = nir_fadd(b, pixel, nir_i2f32(b, nir_channel(b, offset, i)));
+      nir_def *linear = i < 2 ? xy_linear : z_linear;
+      nir_def *position = nir_bcsel(b, linear, nir_fadd_imm(b, pixel, -0.5f), pixel);
+      base[i] = nir_ffloor(b, position);
+      weight[i] = nir_bcsel(b, linear, nir_ffract(b, position), nir_imm_float(b, 0));
+      inverse_size[i] = nir_frcp(b, extent);
+   }
+
+   nir_def *taps[8];
+   for (unsigned tap = 0; tap < (1u << sample->dims); tap++) {
+      nir_def *coords[4];
+      for (unsigned i = 0; i < sample->dims; i++) {
+         nir_def *center = nir_fadd_imm(b, base[i], (tap & (1u << i)) ? 1.5f : 0.5f);
+         coords[i] = nir_fmul(b, center, inverse_size[i]);
+      }
+      if (sample->tex->is_array)
+         coords[sample->dims] = nir_channel(b, sample->coord, sample->dims);
+      taps[tap] = emit_texture(b, sample, nir_texop_txl, sampler,
+                              nir_vec(b, coords, sample->dims + sample->tex->is_array), nir_i2f32(b, level), NULL);
+   }
+
+   for (unsigned axis = 0; axis < sample->dims; axis++) {
+      const unsigned count = 1u << (sample->dims - axis - 1);
+      for (unsigned i = 0; i < count; i++)
+         taps[i] = combine_taps(b, sample->tex->dest_type, mode, taps[2 * i], taps[2 * i + 1], weight[axis]);
+   }
+   return taps[0];
+}
+
+static bool
+lower_sampling(nir_builder *b, nir_tex_instr *tex, void *data)
+{
+   const unsigned features = *(const unsigned *)data;
+   if (tex->is_sparse || tex->is_shadow || tex->texture_non_uniform || tex->sampler_non_uniform ||
+       (tex->sampler_dim != GLSL_SAMPLER_DIM_1D && tex->sampler_dim != GLSL_SAMPLER_DIM_2D &&
+        tex->sampler_dim != GLSL_SAMPLER_DIM_3D))
+      return false;
+
+   nir_def *image = source(tex, nir_tex_src_texture_handle);
+   if (!image || image->num_components != 8)
+      return false;
+
+   b->cursor = nir_before_instr(&tex->instr);
+   nir_def *first = nir_ubfe_imm(b, nir_channel(b, image, 3), 12, 4);
+   nir_def *minimum = (features & XCLIPSE_VIEW_LOD) ? view_min_lod(b, image, first) : nir_imm_float(b, 0);
+   if (tex->op == nir_texop_txf && (features & XCLIPSE_VIEW_LOD)) {
+      nir_def *level = source(tex, nir_tex_src_lod);
+      if (!level)
+         return false;
+      nir_def *invalid = nir_ilt(b, nir_i2i32(b, level), nir_f2i32(b, minimum));
+      b->cursor = nir_after_instr(&tex->instr);
+      nir_def *result = nir_bcsel(b, invalid, nir_imm_zero(b, tex->def.num_components, tex->def.bit_size), &tex->def);
+      nir_def_rewrite_uses_after(&tex->def, result);
+      return true;
+   }
+
+   if (tex->op != nir_texop_tex && tex->op != nir_texop_txb && tex->op != nir_texop_txl && tex->op != nir_texop_txd)
+      return false;
+   nir_def *sampler = source(tex, nir_tex_src_sampler_handle);
+   nir_def *coord = source(tex, nir_tex_src_coord);
+   if (!sampler || !coord || sampler->num_components != 4)
+      return false;
+
+   const bool filter3d = (features & XCLIPSE_FILTER_3D) && tex->sampler_dim == GLSL_SAMPLER_DIM_3D;
+   const bool can_filter = (features & XCLIPSE_REDUCTION) || filter3d;
+   const struct xclipse_sample sample = {
+      tex, image, sampler, nir_f2f32(b, coord), glsl_get_sampler_dim_coordinate_components(tex->sampler_dim),
+   };
+   nir_def *s0 = nir_channel(b, sampler, 0);
+   nir_def *s1 = nir_channel(b, sampler, 1);
+   nir_def *s2 = nir_channel(b, sampler, 2);
+   nir_def *mode = nir_ubfe_imm(b, s0, 29, 2);
+   nir_def *normalized = nir_ieq_imm(b, nir_iand_imm(b, s0, S_008F30_FORCE_UNNORMALIZED(1)), 0);
+   nir_def *bias = nir_fmul_imm(b, nir_i2f32(b, nir_ibfe_imm(b, s2, 0, 14)), 1.0f / 256);
+   nir_def *raw_lod = sample_lambda(b, &sample, bias);
+   nir_def *s_min = fixed_lod(b, nir_ubfe_imm(b, s1, 0, 12));
+   nir_def *s_max = fixed_lod(b, nir_ubfe_imm(b, s1, 12, 12));
+   nir_def *lod = nir_fmax(b, nir_fmin(b, nir_fmax(b, raw_lod, s_min), s_max), minimum);
+   nir_def *spirv_min = source(tex, nir_tex_src_min_lod);
+   if (spirv_min)
+      lod = nir_fmax(b, lod, nir_f2f32(b, spirv_min));
+
+   nir_def *linear_xy = nir_bcsel(b, nir_fle_imm(b, lod, 0.0f), nir_ubfe_imm(b, s2, 20, 2),
+                                 nir_ubfe_imm(b, s2, 22, 2));
+   nir_def *linear_z = nir_ieq_imm(b, nir_ubfe_imm(b, s2, 24, 2), V_008F38_SQ_TEX_Z_FILTER_LINEAR);
+   nir_def *reduce = (features & XCLIPSE_REDUCTION) ? nir_ine_imm(b, mode, 0) : nir_imm_false(b);
+   nir_def *software_filter = nir_iand(b, nir_ult_imm(b, linear_xy, 2),
+                                       filter3d ? nir_imm_true(b) : reduce);
+   nir_def *view_clamp = (features & XCLIPSE_VIEW_LOD) ?
+      nir_iand(b, nir_fgt_imm(b, minimum, 0), nir_flt(b, raw_lod, minimum)) : nir_imm_false(b);
+   if ((features & XCLIPSE_VIEW_LOD) && spirv_min)
+      view_clamp = nir_ior(b, view_clamp, nir_flt(b, raw_lod, nir_f2f32(b, spirv_min)));
+
+   nir_def *needs_software = nir_iand(b, normalized, nir_ior(b, software_filter, view_clamp));
+   /* Keep the original implicit sample quad-uniform and preserve it for lanes
+    * that don't need any correction. The explicit samples below can diverge. */
+   nir_def *old_result = nir_undef(b, tex->def.num_components, tex->def.bit_size);
+   nir_def_rewrite_uses(&tex->def, old_result);
+   nir_if *use_native = nir_push_if(b, nir_inot(b, nir_vote_all(b, 1, needs_software)));
+   nir_instr_remove(&tex->instr);
+   nir_builder_instr_insert(b, &tex->instr);
+   nir_push_else(b, use_native);
+   nir_def *no_sample = nir_undef(b, tex->def.num_components, tex->def.bit_size);
+   nir_pop_if(b, use_native);
+   nir_def *native = nir_if_phi(b, &tex->def, no_sample);
+   nir_if *use_software = nir_push_if(b, needs_software);
+   nir_def *sampler_no_bias = nir_vec4(b, s0, nir_imm_int(b, S_008F34_MAX_LOD_GFX6(0xfff)),
+                                     nir_iand_imm(b, s2, C_008F38_LOD_BIAS & C_008F38_LOD_BIAS_SEC),
+                                     nir_channel(b, sampler, 3));
+   nir_def *last = nir_isub(b, nir_ubfe_imm(b, nir_channel(b, image, 3), 16, 4), first);
+   lod = nir_fmin(b, nir_fmax(b, lod, nir_imm_float(b, 0)), nir_i2f32(b, last));
+   nir_def *software;
+   if (can_filter) {
+      nir_if *use_taps = nir_push_if(b, software_filter);
+      nir_def *point_sampler = nir_vec4(b, nir_iand_imm(b, s0, C_008F30_FILTER_MODE),
+          nir_channel(b, sampler_no_bias, 1),
+          nir_ior_imm(b, nir_iand_imm(b, nir_channel(b, sampler_no_bias, 2),
+             C_008F38_XY_MAG_FILTER & C_008F38_XY_MIN_FILTER & C_008F38_Z_FILTER & C_008F38_MIP_FILTER),
+             S_008F38_Z_FILTER(V_008F38_SQ_TEX_Z_FILTER_POINT) | S_008F38_MIP_FILTER(V_008F38_SQ_TEX_MIP_FILTER_POINT)),
+          nir_channel(b, sampler, 3));
+      nir_def *linear_mip = nir_ieq_imm(b, nir_ubfe_imm(b, s2, 26, 2), V_008F38_SQ_TEX_MIP_FILTER_LINEAR);
+      nir_def *mip = nir_ubfe_imm(b, s2, 26, 2);
+      nir_def *rounded = nir_ffloor(b, nir_fadd(b, lod,
+                                   nir_bcsel(b, linear_mip, nir_imm_float(b, 0), nir_imm_float(b, 0.5f))));
+      nir_def *level = nir_bcsel(b, nir_ieq_imm(b, mip, V_008F38_SQ_TEX_MIP_FILTER_NONE),
+                               nir_imm_int(b, 0), nir_f2i32(b, rounded));
+      nir_def *xy = nir_ine_imm(b, linear_xy, 0);
+      nir_def *low = sample_level(b, &sample, point_sampler, level, xy, linear_z, mode);
+      nir_def *mip_weight = nir_ffract(b, lod);
+      nir_if *use_next = nir_push_if(b, nir_iand(b, linear_mip, nir_fgt_imm(b, mip_weight, 0)));
+      nir_def *high = sample_level(b, &sample, point_sampler, nir_imin(b, nir_iadd_imm(b, level, 1), last),
+                                   xy, linear_z, mode);
+      nir_def *mixed = combine_taps(b, tex->dest_type, mode, low, high, mip_weight);
+      nir_pop_if(b, use_next);
+      nir_def *filtered = nir_if_phi(b, mixed, low);
+      nir_push_else(b, use_taps);
+      nir_def *clamped = emit_texture(b, &sample, nir_texop_txl, sampler_no_bias, sample.coord, lod,
+                                      source(tex, nir_tex_src_offset));
+      nir_pop_if(b, use_taps);
+      software = nir_if_phi(b, filtered, clamped);
+   } else {
+      software = emit_texture(b, &sample, nir_texop_txl, sampler_no_bias, sample.coord, lod,
+                              source(tex, nir_tex_src_offset));
+   }
+   nir_pop_if(b, use_software);
+   nir_def *result = nir_if_phi(b, software, native);
+   nir_def_replace(old_result, result);
+   return true;
+}
+
+bool
+radv_nir_xclipse_sampling(nir_shader *shader, bool min_lod, bool minmax, bool filter_3d)
+{
+   unsigned features = (min_lod ? XCLIPSE_VIEW_LOD : 0) |
+                       (minmax ? XCLIPSE_REDUCTION : 0) |
+                       (filter_3d ? XCLIPSE_FILTER_3D : 0);
+   return features && nir_shader_tex_pass(shader, lower_sampling, nir_metadata_none, &features);
+}

@@ -510,8 +510,13 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
    if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
       static const char bc7_policy_abi[] = "quasar-049a-ram-v1";
       const uint32_t ram_preset = quasar_ram_enabled();
+      const uint32_t soft_fp64 = quasar_soft_fp64_enabled();
+      const uint32_t device_load_dlc = quasar_device_load_dlc_enabled();
       _mesa_blake3_update(&ctx, &ram_preset, sizeof(ram_preset));
       _mesa_blake3_update(&ctx, bc7_policy_abi, sizeof(bc7_policy_abi));
+      _mesa_blake3_update(&ctx, &soft_fp64, sizeof(soft_fp64));
+      _mesa_blake3_update(&ctx, &device_load_dlc, sizeof(device_load_dlc));
+      _mesa_blake3_update(&ctx, &pdev->xclipse_texture_features, sizeof(pdev->xclipse_texture_features));
    }
 
 #if RADV_LLVM_BACKEND
@@ -1767,7 +1772,7 @@ radv_physical_device_get_features(const struct radv_physical_device *pdev, struc
 
       /* VK_EXT_image_2d_view_of_3d  */
       .image2DViewOf3D = true,
-      .sampler2DViewOf3D = false,
+      .sampler2DViewOf3D = (pdev->xclipse_texture_features & QUASAR_TEXTURE_2D_VIEW_OF_3D) != 0,
 
       /* VK_INTEL_shader_integer_functions2 */
       .shaderIntegerFunctions2 = true,
@@ -2424,10 +2429,12 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
       .shaderRoundingModeRTEFloat16 = has_fp16,
       .shaderRoundingModeRTZFloat16 = has_fp16 && !pdev->use_llvm,
       .shaderSignedZeroInfNanPreserveFloat16 = has_fp16,
-      .shaderDenormFlushToZeroFloat64 = !pdev->use_llvm,
+      .shaderDenormFlushToZeroFloat64 = !pdev->use_llvm &&
+         (pdev->info.xclipse_model != AC_XCLIPSE_940 || !quasar_soft_fp64_enabled()),
       .shaderDenormPreserveFloat64 = true,
       .shaderRoundingModeRTEFloat64 = true,
-      .shaderRoundingModeRTZFloat64 = !pdev->use_llvm,
+      .shaderRoundingModeRTZFloat64 = !pdev->use_llvm &&
+         (pdev->info.xclipse_model != AC_XCLIPSE_940 || !quasar_soft_fp64_enabled()),
       .shaderSignedZeroInfNanPreserveFloat64 = true,
       .maxUpdateAfterBindDescriptorsInAllPools = UINT32_MAX / 64,
       .shaderUniformBufferArrayNonUniformIndexingNative = false,
@@ -3295,6 +3302,7 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
       pdev->xclipse_rgb8 = !rgb8 || !strcmp(rgb8, "1");
       const char *bc7 = getenv("RADV_XCLIPSE_BC7_ASTC");
       const char *memory_trace = getenv("RADV_XCLIPSE_MEMORY_TRACE");
+      pdev->xclipse_texture_features = quasar_texture_features();
       const unsigned native = quasar_cached_integer("RADV_XCLIPSE_NATIVE_ASTC", "debug.radv_xclipse_native_astc", 10, 1);
       pdev->xclipse_bc_astc = quasar_cached_integer("QUASAR_BC5_ASTC", "debug.quasar_bc5_astc", 10, 1) != 0;
       pdev->xclipse_bc7_astc = false;

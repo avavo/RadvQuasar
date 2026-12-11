@@ -95,13 +95,12 @@ gfx10_copy_shader_query_gfx(struct radv_cmd_buffer *cmd_buffer, bool use_gds, ui
    /* Wait for shaders that update query counters via atomics to finish. */
    cmd_buffer->state.flush_bits |= AC_BARRIER_SYNC_VS;
 
-   if (pdev->info.cp_sdma_ge_use_system_memory_scope) {
-      /* GFX12 doesn't have GDS. */
+   if (pdev->info.cp_sdma_ge_use_system_memory_scope)
       assert(!use_gds);
 
-      /* Flush shader atomics to memory for COPY_DATA src. */
+   if (!use_gds &&
+       (pdev->info.cp_sdma_ge_use_system_memory_scope || pdev->info.xclipse_model == AC_XCLIPSE_940))
       cmd_buffer->state.flush_bits |= AC_BARRIER_WB_L2;
-   }
 
    radv_emit_cache_flush(cmd_buffer, false);
 

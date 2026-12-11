@@ -18,9 +18,11 @@
 #include "meta/radv_meta.h"
 #include "nir/nir.h"
 #include "nir/nir_builder.h"
+#include "nir/nir_softfloat.h"
 #include "nir/nir_xfb_info.h"
 #include "nir/radv_meta_nir.h"
 #include "nir/radv_nir.h"
+#include "quasar_float64_spv.h"
 
 #include "spirv/nir_spirv.h"
 #include "tools/radv_debug_hang.h"
@@ -537,6 +539,113 @@ radv_shader_stage_init(VkShaderStageFlagBits stage, const char *entrypoint, cons
    out_stage->layout.mapping = vk_find_struct_const(pNext, SHADER_DESCRIPTOR_SET_AND_BINDING_MAPPING_INFO_EXT);
 }
 
+static bool
+radv_is_fp64_alu(const nir_instr *instr, UNUSED const void *data)
+{
+   if (instr->type != nir_instr_type_alu)
+      return false;
+
+   const nir_alu_instr *alu = nir_instr_as_alu(instr);
+   const nir_op_info *op = &nir_op_infos[alu->op];
+   if (alu->def.bit_size == 64 && nir_alu_type_get_base_type(op->output_type) == nir_type_float)
+      return true;
+   for (unsigned i = 0; i < op->num_inputs; i++) {
+      if (nir_src_bit_size(alu->src[i].src) == 64 && nir_alu_type_get_base_type(op->input_types[i]) == nir_type_float)
+         return true;
+   }
+   return false;
+}
+
+static nir_def *
+radv_expand_fp64_intrinsics(nir_builder *b, nir_instr *instr, void *data)
+{
+   if (!radv_is_fp64_alu(instr, NULL))
+      return NULL;
+
+   nir_alu_instr *alu = nir_instr_as_alu(instr);
+   nir_shader *library = data;
+   const char *name = NULL, *mangled = NULL;
+   if (alu->op == nir_op_f2f64 && nir_src_bit_size(alu->src[0].src) == 16)
+      return nir_f2f64(b, nir_f2f32(b, nir_ssa_for_alu_src(b, alu, 0)));
+   if (alu->def.bit_size != 64)
+      return NULL;
+
+   switch (alu->op) {
+   case nir_op_fdiv:
+      name = "quasar_fdiv64";
+      mangled = "quasar_fdiv64(u641;u641;";
+      break;
+   case nir_op_ffma:
+      name = "quasar_ffma64";
+      mangled = "quasar_ffma64(u641;u641;u641;";
+      break;
+   case nir_op_fsqrt:
+      name = "__fsqrt64";
+      mangled = "__fsqrt64(u641;";
+      break;
+   case nir_op_frcp:
+      return nir_fdiv(b, nir_imm_double(b, 1.0), nir_ssa_for_alu_src(b, alu, 0));
+   case nir_op_frsq:
+      return nir_fdiv(b, nir_imm_double(b, 1.0), nir_fsqrt(b, nir_ssa_for_alu_src(b, alu, 0)));
+   default:
+      return NULL;
+   }
+
+   nir_function *fn = nir_shader_get_function_for_name(library, name);
+   if (!fn)
+      fn = nir_shader_get_function_for_name(library, mangled);
+   assert(fn && fn->impl);
+   return nir_lower_softfloat_func(b, alu, fn, glsl_uint64_t_type());
+}
+
+static void
+radv_lower_xclipse_fp64(nir_shader *nir)
+{
+   bool has_fp64 = false;
+   nir_foreach_function_impl (impl, nir) {
+      nir_foreach_block (block, impl) {
+         nir_foreach_instr (instr, block)
+            has_fp64 |= radv_is_fp64_alu(instr, NULL);
+      }
+   }
+   if (!has_fp64)
+      return;
+
+   const struct spirv_to_nir_options library_options = {.create_library = true};
+   nir_shader *library = spirv_to_nir(quasar_float64_spv, ARRAY_SIZE(quasar_float64_spv), NULL,
+                                      MESA_SHADER_COMPUTE, "main", &library_options, nir->options);
+   NIR_PASS(_, library, nir_lower_variable_initializers, nir_var_function_temp);
+   NIR_PASS(_, library, nir_lower_returns);
+   NIR_PASS(_, library, nir_inline_functions);
+   nir_remove_non_exported(library);
+   NIR_PASS(_, library, nir_opt_deref);
+   NIR_PASS(_, library, nir_lower_var_copies);
+   NIR_PASS(_, library, nir_lower_vars_to_ssa);
+   NIR_PASS(_, library, nir_opt_dce);
+
+   NIR_PASS(_, nir, nir_lower_frexp);
+   NIR_PASS(_, nir, nir_lower_fp16_casts, nir_lower_fp16_split_fp64);
+   const nir_lower_doubles_options options =
+      nir_lower_fp64_full_software | nir_lower_dceil | nir_lower_dsub | nir_lower_dmod;
+   bool progress;
+   do {
+      progress = false;
+      NIR_PASS(progress, nir, nir_lower_alu_to_scalar, radv_is_fp64_alu, NULL);
+      nir_foreach_function_impl (impl, nir) {
+         if (nir_function_impl_lower_instructions(impl, radv_is_fp64_alu, radv_expand_fp64_intrinsics, library)) {
+            nir_index_ssa_defs(impl);
+            nir_progress(true, impl, nir_metadata_none);
+            progress = true;
+         }
+      }
+      NIR_PASS(progress, nir, nir_lower_doubles, library, options);
+      NIR_PASS(_, nir, nir_opt_deref);
+      NIR_PASS(_, nir, nir_lower_vars_to_ssa);
+      NIR_PASS(_, nir, nir_opt_dce);
+   } while (progress);
+   ralloc_free(library);
+}
+
 nir_shader *
 radv_shader_spirv_to_nir(const struct radv_compiler_info *compiler_info, struct radv_shader_stage *stage,
                          const struct radv_spirv_to_nir_options *options, bool is_internal)
@@ -731,7 +840,10 @@ radv_shader_spirv_to_nir(const struct radv_compiler_info *compiler_info, struct 
           nir->info.stage == MESA_SHADER_GEOMETRY)
          nir_shader_gather_xfb_info(nir);
 
-      NIR_PASS(_, nir, nir_lower_doubles, NULL, nir->options->lower_doubles_options);
+      if (compiler_info->hw.xclipse940 && !compiler_info->key.use_llvm && quasar_soft_fp64_enabled())
+         radv_lower_xclipse_fp64(nir);
+      else
+         NIR_PASS(_, nir, nir_lower_doubles, NULL, nir->options->lower_doubles_options);
 
       NIR_PASS(_, nir, nir_normalize_sin_cos);
    }
@@ -2956,6 +3068,11 @@ radv_aco_fill_compiler_options(struct aco_compiler_options *aco_info, const stru
    aco_info->isa_contract = quasar_isa_policy(aco_info->gfx_level >= GFX11,
                                                compiler_info->hw.gfx11_isa,
                                                radv_xclipse_delay_alu());
+   if (compiler_info->hw.xclipse940 && compiler_info->hw.gfx11_isa) {
+      aco_info->isa_contract |= QUASAR_ISA_EXEC_WAR;
+      if (quasar_device_load_dlc_enabled())
+         aco_info->isa_contract |= QUASAR_ISA_DEVICE_LOAD_DLC;
+   }
    if (compiler_info->hw.xclipse940 &&
        quasar_cached_integer("QUASAR_WAVE64_FALLBACK", "debug.quasar_wave64_fallback", 10, 0))
       aco_info->isa_contract |= QUASAR_ISA_SPLIT_WAVE64;

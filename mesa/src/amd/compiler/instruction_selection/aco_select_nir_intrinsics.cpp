@@ -1483,7 +1483,12 @@ visit_load_per_vertex_input(isel_context* ctx, nir_intrinsic_instr* instr)
 ac_hw_cache_flags
 get_cache_flags(isel_context* ctx, unsigned access, enum ac_access_type type)
 {
-   return ac_get_hw_cache_flags(ctx->program->gfx_level, (gl_access_qualifier)access, type);
+   ac_hw_cache_flags cache = ac_get_hw_cache_flags(ctx->program->gfx_level, (gl_access_qualifier)access, type);
+   /* On the 940, GLC alone can leave a load observing its shader array's GL1. */
+   if ((ctx->program->dev.isa_contract & QUASAR_ISA_DEVICE_LOAD_DLC) &&
+       type == ac_access_type_load && (cache.value & ac_glc))
+      cache.value |= ac_dlc;
+   return cache;
 }
 
 ac_hw_cache_flags

@@ -5354,15 +5354,11 @@ gfx12_surface_compute_nbc_view(struct ac_addrlib *addrlib, const struct radeon_i
    input.size = sizeof(ADDR3_COMPUTE_NONBLOCKCOMPRESSEDVIEW_INPUT);
    input.swizzleMode = surf->u.gfx9.swizzle_mode;
    input.resourceType = (AddrResourceType)surf->u.gfx9.resource_type;
-   switch (surf->bpe) {
-   case 8:
-      input.format = ADDR_FMT_BC1;
-      break;
-   case 16:
-      input.format = ADDR_FMT_BC3;
-      break;
-   default:
-      assert(0);
+   if (info->xclipse_model == AC_XCLIPSE_940 && is_astc_format(surf)) {
+      input.format = bpe_to_format(info, surf);
+   } else {
+      assert(surf->bpe == 8 || surf->bpe == 16);
+      input.format = surf->bpe == 8 ? ADDR_FMT_BC1 : ADDR_FMT_BC3;
    }
    input.unAlignedDims.width = surf_info->width;
    input.unAlignedDims.height = surf_info->height;
@@ -5456,6 +5452,14 @@ gfx9_surface_copy_mem_surface(struct ac_addrlib *addrlib, const struct radeon_in
    uint32_t format = bpe_to_format(info, surf);
    uint32_t bpe = surf->bpe;
    uint32_t texel_scale = 1;
+   uint32_t width = surf_info->width;
+
+   if (info->xclipse_model == AC_XCLIPSE_940 && format == ADDR_FMT_INVALID &&
+       surf->blk_w == 2 && surf->blk_h == 1 && bpe == 4) {
+      /* RADV already converts the copy rectangle to 32-bit macropixels. */
+      format = ADDR_FMT_32;
+      width = DIV_ROUND_UP(width, 2);
+   }
 
    /* Adjust surface info for 96-bits formats because addrlib expects a power
     * of two.
@@ -5482,7 +5486,7 @@ gfx9_surface_copy_mem_surface(struct ac_addrlib *addrlib, const struct radeon_in
    input.flags.depth = (surf->flags & RADEON_SURF_ZBUFFER) != 0;
    input.resourceType = (AddrResourceType)surf->u.gfx9.resource_type;
    input.bpp = bpe * 8;
-   input.unAlignedDims.width = surf_info->width * texel_scale;
+   input.unAlignedDims.width = width * texel_scale;
    input.unAlignedDims.height = surf_info->height;
    input.unAlignedDims.depth = surf->u.gfx9.resource_type == RADEON_RESOURCE_3D ?
                                surf_info->depth :
