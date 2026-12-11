@@ -576,6 +576,10 @@ radv_expand_fp64_intrinsics(nir_builder *b, nir_instr *instr, void *data)
       mangled = "quasar_fdiv64(u641;u641;";
       break;
    case nir_op_ffma:
+   /* GLSL Fma can enter NIR as a weak FMA or an fmad. Lower both before
+    * algebraic optimization can select a native FP64 instruction. */
+   case nir_op_ffma_weak:
+   case nir_op_fmad:
       name = "quasar_ffma64";
       mangled = "quasar_ffma64(u641;u641;u641;";
       break;

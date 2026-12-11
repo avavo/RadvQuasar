@@ -8,7 +8,7 @@ param(
     [switch]$ThinLto,
     [switch]$GenerateProfile,
     [string]$ProfileData,
-    [string]$SourceProfile = "$PSScriptRoot/../radv-integration/vendored-mesa-v049d/source.json",
+    [string]$SourceProfile = "$PSScriptRoot/../radv-integration/vendored-mesa-v049e/source.json",
     [ValidateSet('default','release','re9-debug','re9-perf')][string]$BuildVariant = 'default',
     [ValidateRange(1,16)][int]$Jobs = 6
 )

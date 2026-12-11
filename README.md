@@ -24,9 +24,9 @@ library hash that was tested.
 
 ## Source and development
 
-Quasar v0.4.9d uses Mesa **27.0.0-devel**, commit
+Quasar v0.4.9e uses Mesa **27.0.0-devel**, commit
 [`327149eb7eb`](https://gitlab.freedesktop.org/mesa/mesa/-/commit/327149eb7eb47c6dcf67e9a618ee5597312f4f11),
-and includes the WoW64 submit fixes. The [source manifest](quasar/radv-integration/vendored-mesa-v049d/source.json)
+and includes the WoW64 submit fixes. The [source manifest](quasar/radv-integration/vendored-mesa-v049e/source.json)
 pins the imported Mesa source and Quasar build inputs.
 The active tree is [`mesa/`](mesa/); Quasar modules and probes are in
 [`quasar/`](quasar/). Historical patch series require their original revisions.
@@ -45,6 +45,8 @@ The [v0.4.9c report](docs/investigations/quasar-v049c-xclipse940.md) covers the
 FP64, image and synchronization changes for Xclipse 940.
 The [v0.4.9d report](docs/investigations/quasar-v049d-device.md) records the
 device tests, the texture filtering fix and the pending FP64 GPU timeout.
+The [v0.4.9e report](docs/investigations/quasar-v049e-fp64.md) records the
+FP64 compiler correction and its device tests.
 
 The [RE9 package and comparison record](packages/quasar940-adrenotools/re9-debug-perf-20261030/README.md)
 belongs to the earlier Mesa base: 14 native Debug/Perf image pairs matched,

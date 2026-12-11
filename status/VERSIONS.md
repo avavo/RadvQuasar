@@ -12,6 +12,7 @@ establish which library was selected in a launcher.
 
 | Version / family | Role | Record |
 | --- | --- | --- |
+| v0.4.9e | Software FP64 lowering for weak FMA and fmad, tested with combined operations on Xclipse 940. | [Device report](../docs/investigations/quasar-v049e-fp64.md), [source manifest](../quasar/radv-integration/vendored-mesa-v049e/source.json) |
 | v0.4.9d | Texture filtering fixes tested on Xclipse 940. Combined FP64 shader hangs remain under investigation. | [Device report](../docs/investigations/quasar-v049d-device.md), [source manifest](../quasar/radv-integration/vendored-mesa-v049d/source.json) |
 | v0.4.9c | Xclipse 940 software FP64, shader and query synchronization, and opt-in image features. Android arm64 ThinLTO build. | [Integration report](../docs/investigations/quasar-v049c-xclipse940.md), [source manifest](../quasar/radv-integration/vendored-mesa-v049c/source.json) |
 | v0.4.9b | Xclipse 940 texture descriptors, buffer atomics, command recording and memory improvements. Opt-in FMASK, MinLOD and cooperative matrices. | [Integration report](../docs/investigations/quasar-v049b-jimvulkan.md), [source manifest](../quasar/radv-integration/vendored-mesa-v049b/source.json) |
