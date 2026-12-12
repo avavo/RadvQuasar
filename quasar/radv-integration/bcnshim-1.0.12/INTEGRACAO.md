@@ -7,3 +7,13 @@ O componente de Kirimu é distribuído como binário no PR; sua proveniência e 
 Em 12/12/2026, no Galaxy S24+ / Xclipse 940, a combinação com a biblioteca stripped da 0.4.9i abriu pelo HAL `HMI`. RGB96 e BC1 `tight` passaram. O BC7 `tight` não passou na tolerância de 1/255 da referência de CPU: 15.462/16.384 pixels diferentes, erro máximo 171/255. No mesmo teste, a 0.4.9i sem shim e com seu modo comprimido padrão também falhou (14.971 pixels, máximo 215/255); com `QUASAR_BCN_COMPRESSED=0` sem shim, passou exatamente. Esses resultados são específicos desse padrão e não provam desempenho ou qualidade em jogos.
 
 O PR também remapeia nomes `QUASAR_BC7_ASTC_8X8` e `QUASAR_BC7_ASTC_ONLY` para outro carrier. Aqui eles continuam com a semântica que já tinham, para não alterar o perfil de memória existente. O binário BCnShim é opcional e não foi validado com RDR2; ele não é uma correção comprovada do travamento S2MPU.
+
+## Seleção na 0.4.9j
+
+O pacote 0.4.9j adiciona `quasar/bcn-selector/selector.c` antes dos dois binários. Sem variáveis, abre o BCnShim; `QUASAR_BCN=1` abre o driver anterior; `QUASAR_RAM=1` também abre o driver anterior e mantém seu perfil de memória comprimido. As variáveis precisam existir antes de abrir o Vulkan. `QUASAR_BCN_COMPRESSED=0` continua disponível no driver anterior para o caminho sem compressão.
+
+O seletor extrai o shim e o driver para um arquivo temporário privado no cache do aplicativo, carrega o HAL e remove o nome temporário após a abertura. O caminho do driver anterior usa um arquivo anônimo. A compatibilidade da extração com o processo e as restrições de cada aplicativo ainda requer teste real no Winlator. Se falhar ao abrir, consulte `QuasarSelector` no log do Android. O arquivo foi testado no aparelho por uma ferramenta de linha de comando com root; isso não equivale a teste dentro do aplicativo.
+
+Por solicitação do usuário, o ZIP final contém somente `meta.json` e `vulkan.quasar.so`; a documentação e as atribuições ficam no repositório.
+
+O teste no aparelho passou para BC1 no padrão e com `QUASAR_RAM=1`, e para BC7 com `QUASAR_BCN=1 QUASAR_BCN_COMPRESSED=0`. O BC7 padrão com o shim apresentou as diferenças informadas acima. O teste RGB96 também retornou falha na tentativa com o seletor; precisa ser investigado. RDR2 e o reinício do aparelho permanecem sem solução comprovada.
