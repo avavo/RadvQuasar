@@ -2784,7 +2784,7 @@
   ],
   "restricted_upstream_files_unchanged": true,
   "hash_normalization": "CRLF to LF unless bytes contain NUL; symlinks materialized on Windows",
-  "pipeline_cache_abi": "quasar-049f-ram-v1",
+  "pipeline_cache_abi": "quasar-049a-ram-v1",
   "radv_build_id_override": "b087d5ed690df8a48572dcd5cc8608718796c24f",
   "files_lf_sha256": {},
   "build_variants": {

@@ -428,11 +428,65 @@ lower_sampling(nir_builder *b, nir_tex_instr *tex, void *data)
    return true;
 }
 
+/* GFX11 has offset gathers only at the descriptor's base mip. Select the
+ * requested mip in a temporary descriptor and issue the level-zero form. */
+static bool
+lower_gather_offset(nir_builder *b, nir_tex_instr *tex, void *unused)
+{
+   if (tex->op != nir_texop_tg4 || !source(tex, nir_tex_src_offset))
+      return false;
+
+   int image_index = nir_tex_instr_src_index(tex, nir_tex_src_texture_handle);
+   int lod_index = nir_tex_instr_src_index(tex, nir_tex_src_lod);
+   int bias_index = nir_tex_instr_src_index(tex, nir_tex_src_bias);
+   if (image_index < 0 || tex->src[image_index].src.ssa->num_components != 8 ||
+       (lod_index < 0 && bias_index < 0 && !tex->is_gather_implicit_lod))
+      return false;
+   if (lod_index >= 0 && nir_src_is_const(tex->src[lod_index].src) &&
+       nir_src_as_float(tex->src[lod_index].src) == 0.0f && bias_index < 0)
+      return false;
+
+   nir_def *image = tex->src[image_index].src.ssa;
+   nir_def *coord = source(tex, nir_tex_src_coord);
+   nir_def *sampler = source(tex, nir_tex_src_sampler_handle);
+   if (lod_index < 0 && nir_shader_supports_implicit_lod(b->shader) && (!coord || !sampler))
+      return false;
+
+   b->cursor = nir_before_instr(&tex->instr);
+   nir_def *lod;
+   if (lod_index >= 0) {
+      lod = nir_f2f32(b, tex->src[lod_index].src.ssa);
+   } else if (nir_shader_supports_implicit_lod(b->shader)) {
+      const struct xclipse_sample sample = {tex, image, sampler, nir_f2f32(b, coord), 2};
+      lod = sample_lambda(b, &sample, nir_imm_float(b, 0));
+   } else {
+      lod = bias_index >= 0 ? nir_f2f32(b, tex->src[bias_index].src.ssa) : nir_imm_float(b, 0);
+   }
+
+   nir_def *word = nir_channel(b, image, 3);
+   nir_def *base = nir_ubfe_imm(b, word, 12, 4);
+   nir_def *last = nir_ubfe_imm(b, word, 16, 4);
+   lod = nir_fmin(b, nir_fmax(b, lod, nir_imm_float(b, -1)), nir_imm_float(b, 16));
+   nir_def *level = nir_iadd_imm(b, nir_f2i32(b, nir_fceil(b, nir_fadd_imm(b, lod, 0.5f))), -1);
+   level = nir_imin(b, nir_imax(b, level, nir_imm_int(b, 0)), nir_isub(b, last, base));
+   word = nir_bitfield_insert(b, word, nir_iadd(b, base, level), nir_imm_int(b, 12), nir_imm_int(b, 4));
+   nir_src_rewrite(&tex->src[image_index].src, nir_vector_insert_imm(b, image, word, 3));
+   if (lod_index >= 0)
+      nir_tex_instr_remove_src(tex, lod_index);
+   bias_index = nir_tex_instr_src_index(tex, nir_tex_src_bias);
+   if (bias_index >= 0)
+      nir_tex_instr_remove_src(tex, bias_index);
+   tex->is_gather_implicit_lod = false;
+   return true;
+}
+
 bool
 radv_nir_xclipse_sampling(nir_shader *shader, bool min_lod, bool minmax, bool filter_3d)
 {
    unsigned features = (min_lod ? XCLIPSE_VIEW_LOD : 0) |
                        (minmax ? XCLIPSE_REDUCTION : 0) |
                        (filter_3d ? XCLIPSE_FILTER_3D : 0);
-   return features && nir_shader_tex_pass(shader, lower_sampling, nir_metadata_none, &features);
+   bool progress = features && nir_shader_tex_pass(shader, lower_sampling, nir_metadata_none, &features);
+   progress |= nir_shader_tex_pass(shader, lower_gather_offset, nir_metadata_none, NULL);
+   return progress;
 }

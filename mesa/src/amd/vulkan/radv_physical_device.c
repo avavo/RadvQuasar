@@ -508,7 +508,7 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
       _mesa_blake3_update(&ctx, astc8_abi, sizeof(astc8_abi));
    }
    if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
-      static const char bc7_policy_abi[] = "quasar-049a-ram-v1";
+      static const char bc7_policy_abi[] = "quasar-049g-ram-v1";
       const uint32_t ram_preset = quasar_ram_enabled();
       const uint32_t soft_fp64 = quasar_soft_fp64_enabled();
       const uint32_t device_load_dlc = quasar_device_load_dlc_enabled();
