@@ -4,7 +4,7 @@
 #undef main
 int main(int argc,char **argv)
 {
-    if (argc != 3) return 2;
+    if (argc != 3 && argc != 4) return 2;
     setvbuf(stdout,NULL,_IONBF,0);
     spv_dir=argv[2]; probe_filter_minmax=true; probe_api_version=VK_API_VERSION_1_2;
     static const char *ext[]={"VK_EXT_image_view_min_lod"};
@@ -33,7 +33,9 @@ int main(int argc,char **argv)
     VkBufferImageCopy copy={.imageSubresource={VK_IMAGE_ASPECT_COLOR_BIT,0,0,1},.imageExtent={16,16,1}};
     vkCmdCopyImageToBuffer(cb,target.rt.img,VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,out.buf,1,&copy);
     mem_barrier(cb);cb_submit(cb);
-    unsigned wrong=0;for(unsigned i=0;i<16*16;i++)if(memcmp(out.map+4*i,(uint8_t[4]){200,200,200,255},4))wrong++;
-    printf("minmax_subtexel=%s wrong=%u first=%u,%u,%u,%u expected=200,200,200,255\n",wrong?"FAIL":"PASS",wrong,out.map[0],out.map[1],out.map[2],out.map[3]);
+    uint8_t value = argc == 4 && !strcmp(argv[3], "high") ? 40 : 200;
+    uint8_t expected[4]={value,value,value,255};
+    unsigned wrong=0;for(unsigned i=0;i<16*16;i++)if(memcmp(out.map+4*i,expected,4))wrong++;
+    printf("minmax_subtexel=%s wrong=%u first=%u,%u,%u,%u expected=%u,%u,%u,255\n",wrong?"FAIL":"PASS",wrong,out.map[0],out.map[1],out.map[2],out.map[3],value,value,value);
     return wrong?1:0;
 }
