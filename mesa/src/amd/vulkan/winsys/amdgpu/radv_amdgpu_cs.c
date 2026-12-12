@@ -963,12 +963,13 @@ radv_amdgpu_copy_global_bo_list(struct radv_amdgpu_winsys *ws, struct drm_amdgpu
  * the fresh array are shared by concurrent submissions and protected by quasar_resident.lock. The
  * clock is read under that lock and every difference is clamped, so two racing submissions cannot
  * produce an underflowed gap and a spurious full re-list. */
-static unsigned
-quasar_resident_take(struct radv_amdgpu_winsys *ws, struct drm_amdgpu_bo_list_entry **out)
+static VkResult
+quasar_resident_take(struct radv_amdgpu_winsys *ws, struct drm_amdgpu_bo_list_entry **out, unsigned *out_count)
 {
    *out = NULL;
+   *out_count = 0;
    if (!ws->quasar_resident.count)
-      return 0;
+      return VK_SUCCESS;
 
    simple_mtx_lock(&ws->quasar_resident.lock);
    const uint64_t count = ws->quasar_resident.count, period = ws->quasar_resident.refresh_ns;
@@ -982,7 +983,7 @@ quasar_resident_take(struct radv_amdgpu_winsys *ws, struct drm_amdgpu_bo_list_en
 
    unsigned n = 0;
    bool full = false;
-   if (gap >= 250000000ull || (period && due >= period)) {
+   if (!last_submit || gap >= 250000000ull || (period && due >= period)) {
       n = count;
       full = true;
       ws->quasar_resident.last_refresh_ns = now;
@@ -997,6 +998,13 @@ quasar_resident_take(struct radv_amdgpu_winsys *ws, struct drm_amdgpu_bo_list_en
    const unsigned fresh = full ? 0 : ws->quasar_resident.fresh_count;
    unsigned total = n + fresh;
    struct drm_amdgpu_bo_list_entry *entries = total ? malloc(total * sizeof(entries[0])) : NULL;
+   if (total && !entries) {
+      /* Do not submit without the BOs needed to validate the VM mappings. */
+      ws->quasar_resident.last_submit_ns = 0;
+      ws->quasar_resident.last_refresh_ns = 0;
+      simple_mtx_unlock(&ws->quasar_resident.lock);
+      return VK_ERROR_OUT_OF_HOST_MEMORY;
+   }
    if (entries) {
       for (unsigned i = 0; i < n; i++) {
          const struct radv_amdgpu_winsys_bo *bo = ws->quasar_resident.bos[(first + i) % count];
@@ -1007,17 +1015,14 @@ quasar_resident_take(struct radv_amdgpu_winsys *ws, struct drm_amdgpu_bo_list_en
          entries[n + i].bo_handle = ws->quasar_resident.fresh[i]->bo_handle;
          entries[n + i].bo_priority = ws->quasar_resident.fresh[i]->priority;
       }
-   } else {
-      total = 0;
    }
-   /* Fresh BOs are done once this submission lists them (or lists everything). On allocation failure
-    * they stay fresh for the next submission. */
-   if (entries || full)
-      ws->quasar_resident.fresh_count = 0;
+   /* Keep fresh BOs until the kernel accepts a submission containing them. Concurrent submitters
+    * must also include them if they race with the first ioctl. */
    simple_mtx_unlock(&ws->quasar_resident.lock);
 
    *out = entries;
-   return total;
+   *out_count = total;
+   return VK_SUCCESS;
 }
 
 static VkResult
@@ -1030,7 +1035,10 @@ radv_amdgpu_get_bo_list(struct radv_amdgpu_winsys *ws, struct ac_cmdbuf **cs_arr
    struct drm_amdgpu_bo_list_entry *handles = NULL;
    unsigned num_handles = 0;
    struct drm_amdgpu_bo_list_entry *resident_entries = NULL;
-   const unsigned resident = quasar_resident_take(ws, &resident_entries);
+   unsigned resident = 0;
+   VkResult resident_result = quasar_resident_take(ws, &resident_entries, &resident);
+   if (resident_result != VK_SUCCESS)
+      return resident_result;
 
    if (ws->debug_all_bos) {
       free(resident_entries);
@@ -1296,11 +1304,22 @@ radv_amdgpu_winsys_cs_submit_internal(struct radv_amdgpu_ctx *ctx, int queue_idx
       result = radv_amdgpu_cs_submit(ctx, &request, sem_info);
       if (result != VK_SUCCESS)
          goto fail;
+      /* The global BO list read lock prevents additions while this snapshot is in flight. */
+      simple_mtx_lock(&ws->quasar_resident.lock);
+      ws->quasar_resident.fresh_count = 0;
+      simple_mtx_unlock(&ws->quasar_resident.lock);
    }
 
    radv_assign_last_submit(ctx, &request);
 
 fail:
+   if (result != VK_SUCCESS) {
+      /* A failed BO-list allocation or submit must force revalidation on the next attempt. */
+      simple_mtx_lock(&ws->quasar_resident.lock);
+      ws->quasar_resident.last_submit_ns = 0;
+      ws->quasar_resident.last_refresh_ns = 0;
+      simple_mtx_unlock(&ws->quasar_resident.lock);
+   }
    free(handles);
    u_rwlock_rdunlock(&ws->global_bo_list.lock);
    STACK_ARRAY_FINISH(ibs);
@@ -2052,9 +2071,6 @@ radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request
          goto error_out;
       }
       num_chunks++;
-
-      sem_info->cs_emit_wait = false;
-      *queue_syncobj_wait = false;
    }
 
    if (sem_info->cs_emit_signal) {
@@ -2146,6 +2162,10 @@ radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request
                  r);
          result = VK_ERROR_UNKNOWN;
       }
+   } else if (wait_syncobj) {
+      /* A rejected submit did not consume the pending queue dependency. */
+      sem_info->cs_emit_wait = false;
+      *queue_syncobj_wait = false;
    }
 
 error_out:

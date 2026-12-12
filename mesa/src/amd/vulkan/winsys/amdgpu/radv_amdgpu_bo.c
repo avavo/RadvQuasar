@@ -379,9 +379,8 @@ radv_amdgpu_global_bo_list_del(struct radv_amdgpu_winsys *ws, struct radv_amdgpu
    u_rwlock_wrunlock(&ws->global_bo_list.lock);
 }
 
-/* RADEON_FLAG_XCLIPSE_SUBMIT_RESIDENT BOs: kept out of every BO list except the periodic refresh
- * submissions (radv_amdgpu_get_bo_list). If the array cannot grow the BO is simply never refreshed. */
-static void
+/* RADEON_FLAG_XCLIPSE_SUBMIT_RESIDENT BOs are kept out of most per-submit lists. */
+static bool
 quasar_resident_list_add(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsys_bo *bo)
 {
    u_rwlock_wrlock(&ws->global_bo_list.lock);
@@ -390,7 +389,7 @@ quasar_resident_list_add(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsy
       void *data = realloc(ws->quasar_resident.bos, capacity * sizeof(struct radv_amdgpu_winsys_bo *));
       if (!data) {
          u_rwlock_wrunlock(&ws->global_bo_list.lock);
-         return;
+         return false;
       }
       ws->quasar_resident.bos = (struct radv_amdgpu_winsys_bo **)data;
       ws->quasar_resident.capacity = capacity;
@@ -411,6 +410,7 @@ quasar_resident_list_add(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsy
    else
       ws->quasar_resident.last_submit_ns = 0;
    u_rwlock_wrunlock(&ws->global_bo_list.lock);
+   return true;
 }
 
 static void
@@ -940,8 +940,10 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned 
                       : (request.flags & AMDGPU_GEM_CREATE_VM_ALWAYS_VALID)     ? QUASAR_BOK_LOCAL
                       : !(flags & RADEON_FLAG_NO_INTERPROCESS_SHARING)          ? QUASAR_BOK_EXPORT
                                                                                 : QUASAR_BOK_OTHER);
-   if (flags & RADEON_FLAG_XCLIPSE_SUBMIT_RESIDENT)
-      quasar_resident_list_add(ws, bo);
+   if ((flags & RADEON_FLAG_XCLIPSE_SUBMIT_RESIDENT) && !quasar_resident_list_add(ws, bo)) {
+      radv_amdgpu_winsys_bo_destroy(_ws, &bo->base);
+      return VK_ERROR_OUT_OF_HOST_MEMORY;
+   }
 
    *out_bo = (struct radeon_winsys_bo *)bo;
    return VK_SUCCESS;
@@ -1119,8 +1121,10 @@ radv_amdgpu_winsys_bo_from_ptr(struct radeon_winsys *_ws, void *pointer, uint64_
       radv_amdgpu_global_bo_list_add(ws, bo);
    radv_amdgpu_log_bo(ws, bo, false);
    quasar_bo_kind_add(ws, bo, resident ? QUASAR_BOK_USERPTR_RES : QUASAR_BOK_USERPTR);
-   if (resident)
-      quasar_resident_list_add(ws, bo);
+   if (resident && !quasar_resident_list_add(ws, bo)) {
+      radv_amdgpu_winsys_bo_destroy(_ws, &bo->base);
+      return VK_ERROR_OUT_OF_HOST_MEMORY;
+   }
 
    *out_bo = (struct radeon_winsys_bo *)bo;
    return VK_SUCCESS;
