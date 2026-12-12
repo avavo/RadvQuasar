@@ -1170,7 +1170,8 @@ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *devi
     * the old preambles, scratch and rings below while earlier submissions of this queue are still
     * queued is a GPU use-after-free: RDR2 (rdr2-pws1) faulted on the old preamble IB right after
     * its first scratch growth and then hung. Wait for the queue to go idle first; this only runs
-    * when the rings grow. The wait gives up after ~10 s (a hung context is reset by the kernel). */
+    * when the rings grow. If the context never becomes idle, keep the old resources alive and
+    * report the lost device rather than freeing BOs that the GPU may still be using. */
    if (pdev->info.xclipse_model != AC_XCLIPSE_NONE && idle_ctx && queue->initial_preamble_cs) {
       const enum amd_ip_type ip = radv_queue_family_to_ring(pdev, queue->qf);
       unsigned tries = 0;
@@ -1179,6 +1180,10 @@ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *devi
       if (tries)
          fprintf(stderr, "radv: Xclipse preamble update waited %u s for the queue to go idle%s\n", tries,
                  tries == 10 ? " (gave up)" : "");
+      if (tries == 10) {
+         result = vk_device_set_lost(&device->vk, "Xclipse queue did not become idle while updating preambles");
+         goto fail;
+      }
    }
 
    if (queue->initial_full_flush_preamble_cs)

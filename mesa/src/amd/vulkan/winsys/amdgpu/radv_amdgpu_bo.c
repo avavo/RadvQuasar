@@ -1,6 +1,7 @@
 #include "quasar_device_contract.h"
 #include "quasar_bo_pool.h"
 #include "quasar_memory_pressure.h"
+#include "quasar_options.h"
 /*
  * Copyright © 2016 Red Hat.
  * Copyright © 2016 Bas Nieuwenhuizen
@@ -38,6 +39,13 @@
 
 static void radv_amdgpu_winsys_bo_destroy(struct radeon_winsys *_ws, struct radeon_winsys_bo *_bo);
 static void radv_amdgpu_winsys_bo_unmap(struct radeon_winsys *_ws, struct radeon_winsys_bo *_bo, bool replace);
+
+static bool
+quasar_bo_trace_enabled(const struct radv_amdgpu_winsys *ws)
+{
+   return ws->info.xclipse_model == AC_XCLIPSE_940 &&
+          quasar_cached_integer("QUASAR_BO_TRACE", "debug.quasar_bo_trace", 10, 0) == 1;
+}
 
 static int
 radv_amdgpu_bo_va_op(struct radv_amdgpu_winsys *ws, uint32_t bo_handle, uint64_t offset, uint64_t size, uint64_t addr,
@@ -86,6 +94,12 @@ radv_amdgpu_bo_va_op(struct radv_amdgpu_winsys *ws, uint32_t bo_handle, uint64_t
       r = ac_drm_bo_va_op_raw(ws->dev, bo_handle, offset, size, addr, flags, ops);
    }
 
+   if (quasar_bo_trace_enabled(ws)) {
+      fprintf(stderr, "QUASAR_BO_VM pid=%d ns=%" PRIu64 " op=%u handle=%u va=0x%" PRIx64
+                      " size=0x%" PRIx64 " offset=0x%" PRIx64 " flags=0x%" PRIx64 " result=%d\n",
+              getpid(), os_time_get_nano(), ops, bo_handle, addr, size, offset, flags, r);
+      fflush(stderr);
+   }
    return r;
 }
 
@@ -293,6 +307,14 @@ static void
 radv_amdgpu_log_bo(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsys_bo *bo, bool destroyed)
 {
    const uint64_t timestamp = os_time_get_nano();
+
+   if (quasar_bo_trace_enabled(ws)) {
+      fprintf(stderr, "QUASAR_BO pid=%d ns=%" PRIu64 " event=%s handle=%u va=0x%" PRIx64
+                      " size=0x%" PRIx64 " flags=0x%x virtual=%u imported=%u\n",
+              getpid(), timestamp, destroyed ? "free" : "alloc", bo->bo_handle, bo->base.va,
+              bo->base.size, bo->flags, bo->base.is_virtual, bo->base.imported);
+      fflush(stderr);
+   }
 
    if (ws->debug_log_bos) {
       struct radv_amdgpu_winsys_bo_log *bo_log = NULL;
