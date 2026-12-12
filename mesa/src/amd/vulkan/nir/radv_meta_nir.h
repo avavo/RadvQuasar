@@ -36,7 +36,7 @@ nir_shader *radv_meta_nir_build_blit_copy_fragment_shader_depth(enum glsl_sample
 nir_shader *radv_meta_nir_build_blit_copy_fragment_shader_stencil(enum glsl_sampler_dim tex_dim);
 
 nir_shader *radv_meta_nir_build_itob_compute_shader(bool is_3d, bool rgb8);
-nir_shader *radv_meta_nir_build_btoi_compute_shader(bool is_3d, bool rgb8);
+nir_shader *radv_meta_nir_build_btoi_compute_shader(bool is_3d, bool is_1d, bool rgb8, bool rgb_component_stride);
 
 typedef nir_def *(*radv_meta_nir_texel_fetch_build_func)(nir_builder *, uint32_t, nir_def *, bool, bool);
 nir_def *radv_meta_nir_build_blit2d_texel_fetch(nir_builder *b, uint32_t binding, nir_def *tex_pos, bool is_3d,

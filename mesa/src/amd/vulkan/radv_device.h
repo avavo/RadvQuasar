@@ -191,6 +191,8 @@ struct radv_device {
    uint32_t gfx_init_size_dw;
    struct radeon_winsys_bo *gfx_init;
    struct radeon_winsys_bo *zero_bo;
+   /* NGG counters shared with secondary command buffers on the Xclipse 940. */
+   struct radeon_winsys_bo *xclipse_query_bo;
 
    struct radeon_winsys_bo *trace_bo;
    struct radv_trace_data *trace_data;

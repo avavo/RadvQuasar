@@ -311,6 +311,44 @@ radv_meta_fixup_dst_metadata(struct radv_cmd_buffer *cmd_buffer, struct radv_ima
    }
 }
 
+void
+radv_xclipse_rgb96_refresh(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image)
+{
+   struct radv_image *shadow = image->xclipse_rgb96_sample;
+   if (!shadow || !image->bindings[0].bo || cmd_buffer->qf == RADV_QUEUE_TRANSFER)
+      return;
+
+   struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
+   const struct radv_physical_device *pdev = radv_device_physical(device);
+   const struct radeon_surf *surface = &image->planes[0].surface;
+   const uint64_t offset = ac_surface_get_plane_offset(pdev->info.gfx_level, surface, 0, 0) +
+                           surface->u.gfx9.offset[0];
+   if (offset >= image->bindings[0].range) {
+      vk_command_buffer_set_error(&cmd_buffer->vk, VK_ERROR_UNKNOWN);
+      return;
+   }
+
+   const VkImageSubresourceLayers subresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+   struct radv_meta_blit2d_surf dst = radv_blit_surf_for_image_level_layer(shadow, VK_IMAGE_LAYOUT_GENERAL,
+                                                                            &subresource);
+   struct radv_meta_blit2d_buffer src = {
+      .addr = image->bindings[0].addr + offset,
+      .size = image->bindings[0].range - offset,
+      .pitch = surface->u.gfx9.surf_pitch * surface->bpe / 12,
+      .rgb_component_stride = true,
+      .format = VK_FORMAT_R32_UINT,
+      .copy_flags = radv_get_copy_flags_from_bo(image->bindings[0].bo),
+   };
+   const VkOffset3D origin = {0, 0, 0};
+   const VkExtent3D extent = image->vk.extent;
+   radv_cs_add_buffer(device->ws, cmd_buffer->cs->b, image->bindings[0].bo);
+   radv_cs_add_buffer(device->ws, cmd_buffer->cs->b, shadow->bindings[0].bo);
+   cmd_buffer->state.flush_bits |= AC_BARRIER_SYNC_CS | AC_BARRIER_SYNC_PS | AC_BARRIER_WB_L2 |
+                                   AC_BARRIER_INV_L2 | AC_BARRIER_INV_VMEM;
+   radv_meta_buffer_to_image_cs(cmd_buffer, &src, &dst, &origin, &extent);
+   cmd_buffer->state.flush_bits |= AC_BARRIER_SYNC_CS | AC_BARRIER_INV_VMEM;
+}
+
 static void
 gfx_or_compute_copy_memory_to_image(struct radv_cmd_buffer *cmd_buffer, VkAddressCopyFlagsKHR src_copy_flags,
                                     struct radv_image *image, const VkDeviceMemoryImageCopyKHR *region,
@@ -507,6 +545,7 @@ radv_CmdCopyBufferToImage2_impl(VkCommandBuffer commandBuffer, const VkCopyBuffe
       }
    }
 
+   radv_xclipse_rgb96_refresh(cmd_buffer, dst_image);
    radv_meta_end(cmd_buffer);
 
    radv_resume_conditional_rendering(cmd_buffer);
@@ -583,6 +622,7 @@ radv_CmdCopyMemoryToImageKHR(VkCommandBuffer commandBuffer, const VkCopyDeviceMe
          quasar_meta_finish_bc_upload(cmd_buffer, dst_image, pCopyMemoryInfo->regionCount);
    }
 
+   radv_xclipse_rgb96_refresh(cmd_buffer, dst_image);
    radv_meta_end(cmd_buffer);
 
    radv_resume_conditional_rendering(cmd_buffer);
@@ -1440,6 +1480,7 @@ radv_CmdCopyImage2_impl(VkCommandBuffer commandBuffer, const VkCopyImageInfo2 *p
       }
    }
 
+   radv_xclipse_rgb96_refresh(cmd_buffer, dst_image);
    radv_meta_end(cmd_buffer);
 
    radv_resume_conditional_rendering(cmd_buffer);
@@ -1538,6 +1579,7 @@ radv_CmdCopyMemoryToImageIndirectKHR(VkCommandBuffer commandBuffer,
       radv_meta_decode_etc_indirect(cmd_buffer, pCopyMemoryToImageIndirectInfo);
    }
 
+   radv_xclipse_rgb96_refresh(cmd_buffer, dst_image);
    radv_meta_end(cmd_buffer);
 
    radv_resume_conditional_rendering(cmd_buffer);

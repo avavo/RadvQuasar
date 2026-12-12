@@ -8988,6 +8988,11 @@ radv_BeginCommandBuffer(VkCommandBuffer commandBuffer, const VkCommandBufferBegi
    radv_init_default_state(cmd_buffer);
    radv_xclipse_copy_epoch_reset(cmd_buffer);
 
+   if (device->xclipse_query_bo) {
+      cmd_buffer->state.shader_query_buf_va = radv_buffer_get_va(device->xclipse_query_bo);
+      radv_cs_add_buffer(device->ws, cmd_buffer->cs->b, device->xclipse_query_bo);
+   }
+
    if (cmd_buffer->qf == RADV_QUEUE_COMPUTE || device->vk.enabled_features.taskShader) {
       uint32_t pred_value = 0;
       if (!radv_cmd_buffer_upload_data(cmd_buffer, 4, 4, &pred_value, &cmd_buffer->state.cond_render.mec_inv_pred_va)) {
@@ -18580,6 +18585,13 @@ radv_barrier(struct radv_cmd_buffer *cmd_buffer, uint32_t dep_count, const VkDep
 
          radv_handle_image_transition_separate(cmd_buffer, image, src_layout, dst_layout, src_stencil_layout,
                                                dst_stencil_layout, src_qf_index, dst_qf_index, range, sample_locs_info);
+
+         const VkImageMemoryBarrier2 *image_barrier = &dep_info->pImageMemoryBarriers[i];
+         if (image->xclipse_rgb96_sample &&
+             (image_barrier->oldLayout == VK_IMAGE_LAYOUT_PREINITIALIZED ||
+              (image_barrier->srcAccessMask & VK_ACCESS_2_HOST_WRITE_BIT) ||
+              (image_barrier->dstAccessMask & (VK_ACCESS_2_SHADER_READ_BIT | VK_ACCESS_2_SHADER_SAMPLED_READ_BIT))))
+            radv_xclipse_rgb96_refresh(cmd_buffer, image);
       }
    }
 

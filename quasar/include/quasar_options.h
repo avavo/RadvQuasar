@@ -40,6 +40,7 @@ enum quasar_texture_feature {
    QUASAR_TEXTURE_FILTER_3D = 1 << 2,
    QUASAR_TEXTURE_LINEAR_FORMATS = 1 << 3,
    QUASAR_TEXTURE_2D_VIEW_OF_3D = 1 << 4,
+   QUASAR_TEXTURE_RGB96_LINEAR = 1 << 5,
 };
 
 static inline unsigned
@@ -49,7 +50,8 @@ quasar_texture_features(void)
           (quasar_cached_integer("RADV_XCLIPSE_MINMAX", "debug.radv_xclipse_minmax", 10, 0) == 1 ? QUASAR_TEXTURE_MINMAX : 0) |
           (quasar_cached_integer("RADV_XCLIPSE_FILTER3D", "debug.radv_xclipse_filter3d", 10, 0) == 1 ? QUASAR_TEXTURE_FILTER_3D : 0) |
           (quasar_cached_integer("RADV_XCLIPSE_LINEAR_FORMATS", "debug.radv_xclipse_linear_formats", 10, 0) == 1 ? QUASAR_TEXTURE_LINEAR_FORMATS : 0) |
-          (quasar_cached_integer("RADV_XCLIPSE_2D_VIEW_OF_3D", "debug.radv_xclipse_2d_view_of_3d", 10, 0) == 1 ? QUASAR_TEXTURE_2D_VIEW_OF_3D : 0);
+          (quasar_cached_integer("RADV_XCLIPSE_2D_VIEW_OF_3D", "debug.radv_xclipse_2d_view_of_3d", 10, 0) == 1 ? QUASAR_TEXTURE_2D_VIEW_OF_3D : 0) |
+          (quasar_cached_integer("RADV_XCLIPSE_RGB96_LINEAR", "debug.radv_xclipse_rgb96_linear", 10, 0) == 1 ? QUASAR_TEXTURE_RGB96_LINEAR : 0);
 }
 
 const char *quasar_cache_option(const char *name, const char *(*query)(const char *));

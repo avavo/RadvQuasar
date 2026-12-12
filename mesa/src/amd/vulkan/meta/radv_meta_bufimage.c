@@ -58,6 +58,8 @@ struct radv_copy_buffer_image_key {
    enum radv_meta_object_key_type type;
    bool is_3d;
    bool rgb8;
+   bool rgb_component_stride;
+   bool is_1d;
 };
 
 static VkResult
@@ -144,7 +146,8 @@ get_btoi_pipeline_layout(struct radv_device *device, VkPipelineLayout *layout_ou
 }
 
 static VkResult
-get_btoi_pipeline(struct radv_device *device, const struct radv_image *image, VkPipeline *pipeline_out,
+get_btoi_pipeline(struct radv_device *device, const struct radv_image *image, bool rgb_component_stride,
+                  VkPipeline *pipeline_out,
                   VkPipelineLayout *layout_out)
 {
    const bool is_3d = image->vk.image_type == VK_IMAGE_TYPE_3D;
@@ -159,6 +162,8 @@ get_btoi_pipeline(struct radv_device *device, const struct radv_image *image, Vk
    key.type = RADV_META_OBJECT_KEY_COPY_BUFFER_TO_IMAGE;
    key.is_3d = is_3d;
    key.rgb8 = radv_xclipse_rgb_image(radv_device_physical(device), &image->vk);
+   key.rgb_component_stride = rgb_component_stride;
+   key.is_1d = image->vk.image_type == VK_IMAGE_TYPE_1D;
 
    VkPipeline pipeline_from_cache = vk_meta_lookup_pipeline(&device->meta_state.device, &key, sizeof(key));
    if (pipeline_from_cache != VK_NULL_HANDLE) {
@@ -166,7 +171,7 @@ get_btoi_pipeline(struct radv_device *device, const struct radv_image *image, Vk
       return VK_SUCCESS;
    }
 
-   nir_shader *cs = radv_meta_nir_build_btoi_compute_shader(is_3d, key.rgb8);
+   nir_shader *cs = radv_meta_nir_build_btoi_compute_shader(is_3d, key.is_1d, key.rgb8, key.rgb_component_stride);
 
    const VkPipelineShaderStageCreateInfo stage_info = {
       .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
@@ -405,7 +410,7 @@ radv_meta_buffer_to_image_cs(struct radv_cmd_buffer *cmd_buffer, struct radv_met
       texel_scale = 3;
    }
 
-   result = get_btoi_pipeline(device, dst->image, &pipeline, &layout);
+   result = get_btoi_pipeline(device, dst->image, src->rgb_component_stride, &pipeline, &layout);
    if (result != VK_SUCCESS) {
       vk_command_buffer_set_error(&cmd_buffer->vk, result);
       return;

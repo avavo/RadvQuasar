@@ -1524,6 +1524,11 @@ radv_destroy_image(struct radv_device *device, const VkAllocationCallbacks *pAll
    struct radv_physical_device *pdev = radv_device_physical(device);
    struct radv_instance *instance = radv_physical_device_instance(pdev);
 
+   if (image->xclipse_rgb96_sample) {
+      radv_destroy_image(device, NULL, image->xclipse_rgb96_sample);
+      radv_free_memory(device, NULL, radv_device_memory_from_handle(image->xclipse_rgb96_memory));
+   }
+
    if ((image->vk.create_flags & VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR) && image->bindings[0].bo) {
       radv_xclipse_mem_sparse_image(device, image, -1);
       radv_bo_destroy(device, &image->vk.base, image->bindings[0].bo);
@@ -2041,6 +2046,102 @@ radv_image_create_sparse_bo(struct radv_device *device, const VkImageCreateInfo 
    return VK_SUCCESS;
 }
 
+static VkResult
+radv_xclipse_create_rgb96_sample_image(struct radv_device *device, struct radv_image *image)
+{
+   const struct radv_physical_device *pdev = radv_device_physical(device);
+   if (!(pdev->xclipse_texture_features & QUASAR_TEXTURE_RGB96_LINEAR) ||
+       !radv_xclipse_rgb8_format(pdev, image->vk.format) || !vk_format_is_96bit(image->vk.format) ||
+       image->vk.tiling != VK_IMAGE_TILING_LINEAR || image->vk.image_type == VK_IMAGE_TYPE_3D ||
+       !(image->vk.usage & VK_IMAGE_USAGE_2_SAMPLED_BIT_KHR))
+      return VK_SUCCESS;
+
+   const VkImageCreateInfo info = {
+      .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
+      .imageType = image->vk.image_type,
+      .format = image->vk.format,
+      .extent = image->vk.extent,
+      .mipLevels = 1,
+      .arrayLayers = 1,
+      .samples = VK_SAMPLE_COUNT_1_BIT,
+      .tiling = VK_IMAGE_TILING_OPTIMAL,
+      .usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT |
+               VK_IMAGE_USAGE_HOST_TRANSFER_BIT_EXT,
+      .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
+   };
+   const VkDevice device_handle = radv_device_to_handle(device);
+   VkImage shadow_handle = VK_NULL_HANDLE;
+   VkResult result = radv_image_create(device_handle,
+      &(struct radv_image_create_info){.vk_info = &info, .no_metadata_planes = true}, NULL, &shadow_handle, true);
+   if (result != VK_SUCCESS)
+      return result;
+
+   struct radv_image *shadow = radv_image_from_handle(shadow_handle);
+   VkMemoryRequirements2 requirements = {.sType = VK_STRUCTURE_TYPE_MEMORY_REQUIREMENTS_2};
+   radv_GetImageMemoryRequirements2(device_handle,
+      &(VkImageMemoryRequirementsInfo2){.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_REQUIREMENTS_INFO_2,
+                                        .image = shadow_handle}, &requirements);
+   uint32_t memory_type = UINT32_MAX;
+   for (uint32_t i = 0; i < pdev->memory_properties.memoryTypeCount; i++) {
+      const VkMemoryPropertyFlags flags = pdev->memory_properties.memoryTypes[i].propertyFlags;
+      if ((requirements.memoryRequirements.memoryTypeBits & (1u << i)) &&
+          (flags & (VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)) ==
+             (VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)) {
+         memory_type = i;
+         if (flags & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)
+            break;
+      }
+   }
+   VkDeviceMemory memory = VK_NULL_HANDLE;
+   if (memory_type == UINT32_MAX) {
+      result = VK_ERROR_OUT_OF_DEVICE_MEMORY;
+   } else {
+      result = radv_alloc_memory(device,
+         &(VkMemoryAllocateInfo){.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
+                                  .allocationSize = requirements.memoryRequirements.size,
+                                  .memoryTypeIndex = memory_type}, NULL, &memory, true);
+   }
+   if (result == VK_SUCCESS)
+      result = radv_BindImageMemory2(device_handle, 1,
+         &(VkBindImageMemoryInfo){.sType = VK_STRUCTURE_TYPE_BIND_IMAGE_MEMORY_INFO,
+                                 .image = shadow_handle, .memory = memory});
+   if (result != VK_SUCCESS) {
+      radv_destroy_image(device, NULL, shadow);
+      if (memory != VK_NULL_HANDLE)
+         radv_free_memory(device, NULL, radv_device_memory_from_handle(memory));
+      return result;
+   }
+   image->xclipse_rgb96_sample = shadow;
+   image->xclipse_rgb96_memory = memory;
+   return VK_SUCCESS;
+}
+
+void
+radv_xclipse_rgb96_host_refresh(struct radv_device *device, struct radv_image *image)
+{
+   struct radv_image *shadow = image->xclipse_rgb96_sample;
+   if (!shadow || !image->bindings[0].host_ptr || !shadow->bindings[0].host_ptr)
+      return;
+
+   const struct radv_physical_device *pdev = radv_device_physical(device);
+   const struct ac_surf_info info = radv_get_ac_surf_info(device, shadow);
+   const struct radeon_surf *source = &image->planes[0].surface;
+   const uint64_t source_offset = ac_surface_get_plane_offset(pdev->info.gfx_level, source, 0, 0) +
+                                  source->u.gfx9.offset[0];
+   const uint32_t pitch = source->u.gfx9.surf_pitch * source->bpe / 3;
+   const uint32_t alpha = image->vk.format == VK_FORMAT_R32G32B32_SFLOAT ? 0x3f800000 : 1;
+   const uint8_t *in = image->bindings[0].host_ptr;
+   uint8_t *out = shadow->bindings[0].host_ptr;
+   for (uint32_t y = 0; y < image->vk.extent.height; y++) {
+      for (uint32_t x = 0; x < image->vk.extent.width; x++) {
+         uint64_t dst = ac_surface_addr_from_coord(pdev->addrlib, &pdev->info, &shadow->planes[0].surface,
+                                                   &info, 0, x, y, 0, false);
+         memcpy(out + dst, in + source_offset + (uint64_t)y * pitch + (uint64_t)x * 12, 12);
+         memcpy(out + dst + 12, &alpha, sizeof(alpha));
+      }
+   }
+}
+
 VKAPI_ATTR VkResult VKAPI_CALL
 radv_CreateImage(VkDevice _device, const VkImageCreateInfo *pCreateInfo, const VkAllocationCallbacks *pAllocator,
                  VkImage *pImage)
@@ -2086,6 +2187,12 @@ radv_CreateImage(VkDevice _device, const VkImageCreateInfo *pCreateInfo, const V
       return result;
 
    struct radv_image *image = radv_image_from_handle(*pImage);
+
+   result = radv_xclipse_create_rgb96_sample_image(device, image);
+   if (result != VK_SUCCESS) {
+      radv_destroy_image(device, pAllocator, image);
+      return result;
+   }
 
    if (image->vk.create_flags & VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR) {
       result = radv_image_create_sparse_bo(device, pCreateInfo, image);

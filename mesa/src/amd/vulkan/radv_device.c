@@ -1475,6 +1475,8 @@ radv_destroy_device(struct radv_device *device, const VkAllocationCallbacks *pAl
 
    if (device->xclipse_indirect_guard_bo)
       radv_bo_destroy(device, NULL, device->xclipse_indirect_guard_bo);
+   if (device->xclipse_query_bo)
+      radv_bo_destroy(device, NULL, device->xclipse_query_bo);
    if (device->xclipse_wt_bo)
       radv_bo_destroy(device, NULL, device->xclipse_wt_bo);
    if (device->xclipse_wt_file)
@@ -1859,6 +1861,23 @@ radv_CreateDevice(VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *pCr
    }
 
    radv_device_init_accel_struct_build_state(device);
+
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
+       (device->vk.enabled_features.pipelineStatisticsQuery ||
+        device->vk.enabled_features.primitivesGeneratedQuery ||
+        device->vk.enabled_features.transformFeedback)) {
+      result = radv_bo_create(device, NULL, RADV_SHADER_QUERY_BUF_SIZE, 256, RADEON_DOMAIN_GTT,
+                              RADEON_FLAG_CPU_ACCESS | RADEON_FLAG_NO_INTERPROCESS_SHARING | RADEON_FLAG_32BIT,
+                              RADV_BO_PRIORITY_QUERY_POOL, 0, true, &device->xclipse_query_bo);
+      if (result != VK_SUCCESS)
+         goto fail;
+      void *query_map = radv_buffer_map(device->ws, device->xclipse_query_bo);
+      if (!query_map) {
+         result = VK_ERROR_OUT_OF_DEVICE_MEMORY;
+         goto fail;
+      }
+      memset(query_map, 0, RADV_SHADER_QUERY_BUF_SIZE);
+   }
 
    const unsigned indirect_guard = debug_get_num_option("RADV_XCLIPSE_INDIRECT_GUARD", 0);
    if (pdev->info.has_graphics && indirect_guard) {

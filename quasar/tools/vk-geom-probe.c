@@ -93,7 +93,7 @@ static int init_probe(const char *driver)
 
     feats = (VkPhysicalDeviceFeatures){.geometryShader = f.features.geometryShader,
                                        .tessellationShader = f.features.tessellationShader,
-                                       .pipelineStatisticsQuery = f.features.pipelineStatisticsQuery};
+                                       .pipelineStatisticsQuery = f.features.pipelineStatisticsQuery, .inheritedQueries = f.features.inheritedQueries};
     pgq.primitivesGeneratedQueryWithRasterizerDiscard = VK_FALSE;
     pgq.primitivesGeneratedQueryWithNonZeroStreams = VK_FALSE;
     VkQueueFamilyProperties qf[16];
@@ -442,6 +442,46 @@ static int pipestats_test(void)
            wrong, (unsigned long long)r[0], (unsigned long long)r[1], (unsigned long long)r[2],
            (unsigned long long)r[3], (unsigned long long)r[4], (unsigned long long)r[5], (unsigned long long)r[6],
            (unsigned long long)r[7], (unsigned long long)r[8], (unsigned long long)r[9], qs);
+    return wrong ? 1 : 0;
+}
+
+static int inherited_query_test(void)
+{
+    if (!feats.inheritedQueries || !feats.pipelineStatisticsQuery || !feats.geometryShader) {
+        printf("SKIP inherited queries or geometry shader unavailable\n"); return 3;
+    }
+    VkQueryPipelineStatisticFlags stats = VK_QUERY_PIPELINE_STATISTIC_GEOMETRY_SHADER_PRIMITIVES_BIT;
+    const char *gs[] = {"idx.vert.spv", "gs_xfb.geom.spv"};
+    VkPipeline pipeline = make_pipeline(gs, 2, VK_PRIMITIVE_TOPOLOGY_POINT_LIST, true, false);
+    VkQueryPool queries = make_queries(VK_QUERY_TYPE_PIPELINE_STATISTICS, 1, stats);
+    VkCommandBufferAllocateInfo ai = {.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
+        .commandPool = cpool, .level = VK_COMMAND_BUFFER_LEVEL_SECONDARY, .commandBufferCount = 1};
+    VkCommandBuffer secondary;
+    VKC(vkAllocateCommandBuffers(dev, &ai, &secondary));
+    VkCommandBufferInheritanceInfo inheritance = {.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_INHERITANCE_INFO,
+        .renderPass = rp, .framebuffer = fb, .pipelineStatistics = stats};
+    VkCommandBufferBeginInfo bi = {.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
+        .flags = VK_COMMAND_BUFFER_USAGE_RENDER_PASS_CONTINUE_BIT, .pInheritanceInfo = &inheritance};
+    VKC(vkBeginCommandBuffer(secondary, &bi));
+    vkCmdBindPipeline(secondary, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+    vkCmdDraw(secondary, 8, 1, 0, 0);
+    VKC(vkEndCommandBuffer(secondary));
+    PFN_vkCmdExecuteCommands execute = (PFN_vkCmdExecuteCommands)vkGetDeviceProcAddr(dev, "vkCmdExecuteCommands");
+    if (!execute) return 1;
+    VkCommandBuffer cb = cb_begin();
+    reset_queries(cb, queries, 0, 1);
+    VkRenderPassBeginInfo ri = {.sType=VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
+        .renderPass=rp,.framebuffer=fb,.renderArea={{0,0},{1,1}}};
+    vkCmdBeginRenderPass(cb, &ri, VK_SUBPASS_CONTENTS_SECONDARY_COMMAND_BUFFERS);
+    begin_query(cb, queries, 0, 0, 0);
+    execute(cb, 1, &secondary);
+    end_query(cb, queries, 0, 0);
+    vkCmdEndRenderPass(cb);
+    cb_submit(cb);
+    uint64_t result = 0;
+    VkResult status = get_queries(dev, queries, 0, 1, sizeof(result), &result, 8, VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT);
+    unsigned wrong = status != VK_SUCCESS || result != 16;
+    printf("inherited_query=%s result=%llu expected=16 status=%d\n", wrong?"FAIL":"PASS", (unsigned long long)result, status);
     return wrong ? 1 : 0;
 }
 
@@ -1237,6 +1277,7 @@ int main(int argc, char **argv)
     int result = !strcmp(c, "gs_xfb")        ? gs_xfb_test()
                  : !strcmp(c, "gs_streams")  ? gs_streams_test()
                  : !strcmp(c, "draw_auto")   ? draw_auto_test()
+                 : !strcmp(c, "inherited_query") ? inherited_query_test()
                  : !strcmp(c, "pipestats")   ? pipestats_test()
                  : !strcmp(c, "primgen")     ? primgen_test()
                  : !strcmp(c, "tess_gs_amp") ? tess_gs_amp_test()

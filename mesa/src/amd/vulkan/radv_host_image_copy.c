@@ -162,6 +162,7 @@ radv_CopyMemoryToImage(VkDevice _device, const VkCopyMemoryToImageInfo *pCopyMem
          return VK_ERROR_INITIALIZATION_FAILED;
    }
 
+   radv_xclipse_rgb96_host_refresh(device, image);
    return VK_SUCCESS;
 }
 

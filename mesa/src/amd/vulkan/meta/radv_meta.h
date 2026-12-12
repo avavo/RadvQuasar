@@ -306,9 +306,12 @@ struct radv_meta_blit2d_buffer {
    uint64_t size;
    uint32_t offset;
    uint32_t pitch;
+   bool rgb_component_stride;
    VkFormat format;
    VkAddressCopyFlagsKHR copy_flags;
 };
+
+void radv_xclipse_rgb96_refresh(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image);
 
 struct radv_meta_cs_blit_region {
    VkImageAspectFlags src_aspect;

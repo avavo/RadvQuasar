@@ -41,10 +41,15 @@ struct radv_image_binding {
    uint64_t range;
 };
 
+struct radv_image;
+void radv_xclipse_rgb96_host_refresh(struct radv_device *device, struct radv_image *image);
+
 struct radv_image {
    struct vk_image vk;
    bool xclipse_bc_alias;
    bool xclipse_bc7_astc_only;
+   struct radv_image *xclipse_rgb96_sample;
+   VkDeviceMemory xclipse_rgb96_memory;
 
    VkDeviceSize size;
    uint32_t alignment;

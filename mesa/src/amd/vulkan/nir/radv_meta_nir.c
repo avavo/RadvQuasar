@@ -522,9 +522,9 @@ radv_meta_nir_build_itob_compute_shader(bool is_3d, bool rgb8)
 }
 
 nir_shader *
-radv_meta_nir_build_btoi_compute_shader(bool is_3d, bool rgb8)
+radv_meta_nir_build_btoi_compute_shader(bool is_3d, bool is_1d, bool rgb8, bool rgb_component_stride)
 {
-   enum glsl_sampler_dim dim = is_3d ? GLSL_SAMPLER_DIM_3D : GLSL_SAMPLER_DIM_2D;
+   enum glsl_sampler_dim dim = is_3d ? GLSL_SAMPLER_DIM_3D : is_1d ? GLSL_SAMPLER_DIM_1D : GLSL_SAMPLER_DIM_2D;
    const struct glsl_type *buf_type = glsl_sampler_type(GLSL_SAMPLER_DIM_BUF, false, false, GLSL_TYPE_FLOAT);
    const struct glsl_type *img_type = glsl_image_type(dim, false, GLSL_TYPE_FLOAT);
    nir_builder b = radv_meta_nir_init_shader(MESA_SHADER_COMPUTE, is_3d ? "meta_btoi_cs_3d" : "meta_btoi_cs");
@@ -546,6 +546,9 @@ radv_meta_nir_build_btoi_compute_shader(bool is_3d, bool rgb8)
    nir_def *pos_x = nir_channel(&b, global_id, 0);
    nir_def *pos_y = nir_channel(&b, global_id, 1);
 
+   if (is_1d)
+      nir_push_if(&b, nir_ieq_imm(&b, pos_y, 0));
+
    nir_def *buf_coord = nir_imul(&b, pos_y, stride);
    buf_coord = nir_iadd(&b, buf_coord, pos_x);
 
@@ -554,8 +557,11 @@ radv_meta_nir_build_btoi_compute_shader(bool is_3d, bool rgb8)
 
    if (rgb8) {
       nir_def *channels[4];
+      nir_def *component_index = rgb_component_stride ?
+         nir_iadd(&b, nir_imul(&b, pos_y, stride), nir_imul_imm(&b, pos_x, 3)) :
+         nir_imul_imm(&b, buf_coord, 3);
       for (unsigned c = 0; c < 3; ++c) {
-         nir_def *byte_pos = nir_iadd_imm(&b, nir_imul_imm(&b, buf_coord, 3), c);
+         nir_def *byte_pos = nir_iadd_imm(&b, component_index, c);
          channels[c] = nir_channel(&b, nir_txf(&b, byte_pos,
                                    .texture_deref = nir_build_deref_var(&b, input_img)), 0);
       }
@@ -568,6 +574,9 @@ radv_meta_nir_build_btoi_compute_shader(bool is_3d, bool rgb8)
 
    nir_image_deref_store(&b, &nir_build_deref_var(&b, output_img)->def, img_coord, nir_undef(&b, 1, 32), outval,
                          nir_imm_int(&b, 0), .image_dim = dim);
+
+   if (is_1d)
+      nir_pop_if(&b, NULL);
 
    return b.shader;
 }

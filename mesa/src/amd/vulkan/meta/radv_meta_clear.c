@@ -2572,6 +2572,7 @@ radv_cmd_clear_image(VkCommandBuffer commandBuffer, VkImage image_h, VkImageLayo
    }
 
 done:
+   radv_xclipse_rgb96_refresh(cmd_buffer, image);
    radv_meta_end(cmd_buffer);
    radv_resume_conditional_rendering(cmd_buffer);
 

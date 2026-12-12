@@ -822,6 +822,12 @@ radv_physical_device_get_format_properties(struct radv_physical_device *pdev, Vk
    if (!radv_xclipse_rgb8_format(pdev, format))
       return;
 
+   if (vk_format_is_96bit(format) && (pdev->xclipse_texture_features & QUASAR_TEXTURE_RGB96_LINEAR)) {
+      out_properties->linearTilingFeatures |= VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_BIT;
+      if (!vk_format_is_int(format))
+         out_properties->linearTilingFeatures |= VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT;
+   }
+
    if (!vk_format_is_96bit(format))
       out_properties->linearTilingFeatures = 0;
    out_properties->optimalTilingFeatures = VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_BIT |
@@ -1345,6 +1351,10 @@ radv_get_image_format_properties(struct radv_physical_device *pdev, const VkPhys
        * TODO: Implement more if we really need to.
        */
       if (info->type == VK_IMAGE_TYPE_3D)
+         goto unsupported;
+      if ((pdev->xclipse_texture_features & QUASAR_TEXTURE_RGB96_LINEAR) &&
+          (image_usage & VK_IMAGE_USAGE_2_SAMPLED_BIT_KHR) &&
+          (image_usage & VK_IMAGE_USAGE_2_STORAGE_BIT_KHR))
          goto unsupported;
       maxArraySize = 1;
       maxMipLevels = 1;
