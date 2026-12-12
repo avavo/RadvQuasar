@@ -190,18 +190,24 @@ sample_level(nir_builder *b, const struct xclipse_sample *sample, nir_def *sampl
                                                      sample->tex->sampler_dim, sample->tex->is_array, GFX11);
    nir_def *base[3], *weight[3], *inverse_size[3];
    nir_def *offset = source(sample->tex, nir_tex_src_offset);
+   nir_def *normalized = nir_ieq_imm(b, nir_iand_imm(b, nir_channel(b, sampler, 0),
+                                                       S_008F30_FORCE_UNNORMALIZED(1)), 0);
    for (unsigned i = 0; i < sample->dims; i++) {
       nir_def *extent = nir_i2f32(b, nir_channel(b, size, i));
       nir_def *coord = nir_channel(b, sample->coord, i);
       if (sample->tex->sampler_dim == GLSL_SAMPLER_DIM_CUBE)
          coord = nir_fadd_imm(b, coord, -1.0f);
-      nir_def *pixel = nir_fmul(b, coord, extent);
+      nir_def *pixel = nir_bcsel(b, normalized, nir_fmul(b, coord, extent), coord);
       if (offset)
          pixel = nir_fadd(b, pixel, nir_i2f32(b, nir_channel(b, offset, i)));
       nir_def *linear = i < 2 ? xy_linear : z_linear;
       nir_def *position = nir_bcsel(b, linear, nir_fadd_imm(b, pixel, -0.5f), pixel);
       base[i] = nir_ffloor(b, position);
       weight[i] = nir_bcsel(b, linear, nir_ffract(b, position), nir_imm_float(b, 0));
+      /* The reduction footprint uses the hardware's eight subtexel bits.
+       * A tap rounded to zero must not participate in min/max. */
+      nir_def *quantized = nir_fmul_imm(b, nir_fround_even(b, nir_fmul_imm(b, weight[i], 256)), 1.0f / 256);
+      weight[i] = nir_bcsel(b, nir_ieq_imm(b, mode, V_008F30_SQ_IMG_FILTER_MODE_BLEND), weight[i], quantized);
       inverse_size[i] = nir_frcp(b, extent);
    }
 
@@ -248,7 +254,7 @@ sample_level(nir_builder *b, const struct xclipse_sample *sample, nir_def *sampl
       nir_def *coords[4];
       for (unsigned i = 0; i < sample->dims; i++) {
          nir_def *center = nir_fadd_imm(b, base[i], (tap & (1u << i)) ? 1.5f : 0.5f);
-         coords[i] = nir_fmul(b, center, inverse_size[i]);
+         coords[i] = nir_bcsel(b, normalized, nir_fmul(b, center, inverse_size[i]), center);
          if (sample->tex->sampler_dim == GLSL_SAMPLER_DIM_CUBE)
             coords[i] = nir_fadd_imm(b, coords[i], 1.0f);
       }
@@ -371,7 +377,7 @@ lower_sampling(nir_builder *b, nir_tex_instr *tex, void *data)
    if ((features & XCLIPSE_VIEW_LOD) && spirv_min)
       view_clamp = nir_ior(b, view_clamp, nir_flt(b, raw_lod, nir_f2f32(b, spirv_min)));
 
-   nir_def *needs_software = nir_iand(b, normalized, nir_ior(b, software_filter, view_clamp));
+   nir_def *needs_software = nir_ior(b, software_filter, nir_iand(b, normalized, view_clamp));
    /* Keep the original implicit sample quad-uniform and preserve it for lanes
     * that don't need any correction. The explicit samples below can diverge. */
    nir_def *old_result = nir_undef(b, tex->def.num_components, tex->def.bit_size);
