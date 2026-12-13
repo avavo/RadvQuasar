@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar RADV 0.4.9Q RDR1 Android WSI fix",
+  "description": "Xclipse 940. Aligns Android WSI platform gating with the Jim RADV reference, retains VK_EXT_headless_surface, and includes the SDMA and user-fence workarounds. Standalone Quasar RADV build.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.4.9Q-rdr1-android-wsi-20261213",
+  "vendor": "AMD",
+  "driverVersion": "27.0.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

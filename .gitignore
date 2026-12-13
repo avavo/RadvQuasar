@@ -37,6 +37,7 @@ captures/raw/
 
 # Archives
 *.zip
+!/dist/RADV_QUASAR_v0.4.9S.zip
 *.tar
 *.tar.gz
 *.7z

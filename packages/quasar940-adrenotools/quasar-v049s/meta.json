@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar RADV v0.4.9S",
+  "description": "Direct Quasar RADV for Xclipse 940. Includes RDR1 Android WSI and headless-surface fixes, plus Xclipse 940 SDMA and user-fence workarounds. QUASAR_BCN selects the standard driver policy; QUASAR_RAM=1 and QUASAR_ASTC_12=1 are opt-in.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.4.9S-RDR1-Android-WSI",
+  "vendor": "AMD",
+  "driverVersion": "27.0.0-devel; Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

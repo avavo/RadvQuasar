@@ -24,31 +24,25 @@ library hash that was tested.
 
 ## Source and development
 
-The current committed profile is **Quasar v0.4.9N**, based on Mesa
+The current development profile is **Quasar v0.4.9S**, based on Mesa
 **27.0.0-devel** commit [`327149eb7eb`](https://gitlab.freedesktop.org/mesa/mesa/-/commit/327149eb7eb47c6dcf67e9a618ee5597312f4f11).
-Its [source manifest](quasar/radv-integration/vendored-mesa-v049n/source.json)
-pins the imported Mesa source and Quasar inputs. The N build record reports an
-Android arm64 ThinLTO build and a valid two-file ZIP, but no device or game test.
+Its [source manifest](quasar/radv-integration/vendored-mesa-v049s/source.json)
+pins the imported Mesa source and Quasar inputs. S includes the RDR1 Android
+WSI fixes and ships RADV directly, without an external Vulkan wrapper.
 The active Mesa tree is [`mesa/`](mesa/); Quasar modules and probes are in
 [`quasar/`](quasar/). Historical source profiles are retained for comparison.
 
-The v0.4.9M package introduced **BCnShim 1.0.12 as the default layer**. Set
-`QUASAR_BCN=1` to select Quasar RADV, or `QUASAR_RAM=1` to select RADV with the
-legacy RAM profile. The explicit `QUASAR_BCN_FIDELITY`,
-`QUASAR_BCN_LOW_MEMORY` and `QUASAR_BCN_EXTREME_MEMORY` selectors choose the
-4×4, ASTC 8×8 and ASTC 12×12 BC7 carriers. See the current
-[BCn configuration guide](docs/bcn-configuration.md) and the
-[v0.4.9M profile notes](quasar/docs/bcn-memory-profiles.md).
+Quasar RADV is the only packaged Vulkan driver. `QUASAR_BCN=1` denotes its
+standard BCn policy; `QUASAR_RAM=1` opts into the RAM profile (default off), and
+`QUASAR_ASTC_12=1` opts BC7 into ASTC 12×12 where supported (default off). See
+the [BCn configuration guide](docs/bcn-configuration.md).
 
-The v0.4.9N change moves ADPF duration reports and thread updates off the
-presentation mutex to a worker. The change compiled, but its frame-time impact
-has not been measured on a device. See the [N build and validation record](quasar/radv-integration/vendored-mesa-v049n/build-validation.json)
-and [implementation notes](quasar/radv-integration/vendored-mesa-v049n/ADPF-ASYNC.md).
+S retains the ADPF work moved off the presentation mutex in N. Its Android
+arm64 build and RDR1 launch evidence are recorded in the [S build record](quasar/radv-integration/vendored-mesa-v049s/build-validation.json).
 
 On the exact v0.4.9M library, device capability probes passed the minimum
 DXVK 3.2.1 and VKD3D-Proton 3.2 gates with `QUASAR_BCN=1` and `QUASAR_RAM=1`.
-The default BCnShim path failed those capability gates. These probes do not run
-either translation layer, a game, CTS or presentation. See the
+These probes do not run either translation layer, a game, CTS or presentation. See the
 [device record](data/devices/SM-S926B/2026-12-13-dxvk-vkd3d-compatibility/README.md).
 
 RDR2 evidence remains mixed and version-specific. The v0.4.9i log captures a

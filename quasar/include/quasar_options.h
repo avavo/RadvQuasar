@@ -24,35 +24,23 @@ quasar_ram_enabled(void)
 
 enum quasar_bcn_memory_profile {
    QUASAR_BCN_PROFILE_FIDELITY = 4,
-   QUASAR_BCN_PROFILE_LOW_MEMORY = 8,
-   QUASAR_BCN_PROFILE_EXTREME_MEMORY = 12,
+   QUASAR_BCN_PROFILE_ASTC_12 = 12,
 };
 
-/* 4x4 is the default. The higher-memory-saving profiles affect BC7 only; the
- * 8x8/12x12 ASTC transcoders exist for that format. Fidelity wins conflicts;
- * otherwise the most compact explicitly requested profile wins. */
+/* The driver policy is the default. ASTC 12x12 is an explicit BC7 memory
+ * option; eligible 3D images fall back to ASTC 8x8. */
 static inline unsigned
 quasar_bcn_memory_profile(void)
 {
-   const bool fidelity = quasar_cached_integer("QUASAR_BCN_FIDELITY", NULL, 10, 0) == 1;
-   const bool low_memory = quasar_cached_integer("QUASAR_BCN_LOW_MEMORY", NULL, 10, 0) == 1;
-   const bool extreme_memory = quasar_cached_integer("QUASAR_BCN_EXTREME_MEMORY", NULL, 10, 0) == 1;
-
-   if (fidelity)
-      return QUASAR_BCN_PROFILE_FIDELITY;
-   if (extreme_memory)
-      return QUASAR_BCN_PROFILE_EXTREME_MEMORY;
-   if (low_memory)
-      return QUASAR_BCN_PROFILE_LOW_MEMORY;
+   if (quasar_cached_integer("QUASAR_ASTC_12", NULL, 10, 0) == 1)
+      return QUASAR_BCN_PROFILE_ASTC_12;
    return QUASAR_BCN_PROFILE_FIDELITY;
 }
 
 static inline bool
 quasar_bcn_memory_profile_explicit(void)
 {
-   return quasar_cached_integer("QUASAR_BCN_FIDELITY", NULL, 10, 0) == 1 ||
-          quasar_cached_integer("QUASAR_BCN_LOW_MEMORY", NULL, 10, 0) == 1 ||
-          quasar_cached_integer("QUASAR_BCN_EXTREME_MEMORY", NULL, 10, 0) == 1;
+   return quasar_cached_integer("QUASAR_ASTC_12", NULL, 10, 0) == 1;
 }
 
 static inline bool

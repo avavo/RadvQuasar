@@ -2,12 +2,14 @@
 
 ## Current findings (13 December 2026)
 
+- [RDR1 launch in BannerHub](rdr1-bannerhub-20261213.md): WSI platform,
+  SDMA and user-fence fixes; debug build Q reached the first-run privacy screen.
+  The release S build is compiled but has not been installed on-device.
 - [RDR2 reset, BO lifetime, and BC7 color regression](rdr2-reinicio-jim-20261212.md):
   v0.4.9h/i reset evidence, the unconfirmed v0.4.9k lifetime fix, and the
-  v0.4.9M BC7 default correction. There is no RDR2 game result for v0.4.9M/N.
+  v0.4.9M BC7 default correction. There is no RDR2 game result for v0.4.9M/N/S.
 - [FauxVkTest and profile comparison](faux-comparacao-20261212.md):
-  per-profile results for v0.4.9a, k and l, plus the observed BCnShim shader
-  guard message during a later RDR2 launch.
+  per-profile results for v0.4.9a, k and l and the limits of the isolated checks.
 - [DXVK/VKD3D capability probes](../../data/devices/SM-S926B/2026-12-13-dxvk-vkd3d-compatibility/README.md):
   v0.4.9M passes the recorded requirements gates on Quasar RADV; the probe
   does not run a translation layer or a game.

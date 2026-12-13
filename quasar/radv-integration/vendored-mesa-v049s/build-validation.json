@@ -1,0 +1,47 @@
+{
+  "release": "Quasar v0.4.9S",
+  "source_profile": "quasar/radv-integration/vendored-mesa-v049s/source.json",
+  "source_profile_sha256": "56f45452dca353cbabff683be809ad1fcb406a2824276cbbc88a00882bda1416",
+  "mesa_base_commit": "327149eb7eb47c6dcf67e9a618ee5597312f4f11",
+  "radv_cache_build_id": "de6ce17fea56bb4f3e16c597a825515e5a9363c6",
+  "changes": [
+    "RDR1 Android WSI platform gating aligned for Android builds",
+    "VK_EXT_headless_surface retained on Android",
+    "Xclipse 940 SDMA and user-fence workarounds",
+    "Quasar RADV packaged directly, without external selector payload"
+  ],
+  "runtime_options": {
+    "QUASAR_ASTC_12": "default 0; 1 opts eligible BC7 2D images into ASTC 12x12",
+    "QUASAR_RAM": "default 0; 1 enables RAM profile",
+    "QUASAR_BCN": "standard driver policy; standard by default"
+  },
+  "build": {
+    "raw_driver_bytes": 20335064,
+    "result": "PASS",
+    "ninja_steps": 117,
+    "stripped_driver_bytes": 16360320,
+    "thin_lto": true,
+    "raw_driver_sha256": "e34f23b7d524fd4f9339f0b1fda491b965f95f2757f18934b9293da3be011355",
+    "build_type": "release",
+    "pgo": "off",
+    "target": "aarch64-linux-android34",
+    "strip_tool": "Android NDK r29 llvm-strip --strip-unneeded",
+    "stripped_driver_sha256": "5bf4c86049ec9f8042e4b03d53d15e854c994cd30ae146e581d01a5b5be3ad22"
+  },
+  "package": {
+    "zip_integrity": "PASS",
+    "entries": [
+      "meta.json",
+      "vulkan.quasar.so"
+    ],
+    "sha256": "a112bb3ccdc3a716ad4a3949216519296076d1aac08dec91889f2417df98c085",
+    "library_sha256": "5bf4c86049ec9f8042e4b03d53d15e854c994cd30ae146e581d01a5b5be3ad22",
+    "bytes": 5856298,
+    "path": "dist/RADV_QUASAR_v0.4.9S.zip",
+    "library_elf": "ELF64 little-endian AArch64"
+  },
+  "device_validation": {
+    "previous_q_debug_build": "RDR1 reached first-run privacy screen after shader precompilation",
+    "s_package": "not installed or tested"
+  }
+}

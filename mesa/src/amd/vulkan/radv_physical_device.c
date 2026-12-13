@@ -3309,7 +3309,7 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
       if (quasar_bcn_memory_profile_explicit()) {
          const unsigned profile = quasar_bcn_memory_profile();
          pdev->xclipse_bc7_astc_only = profile != QUASAR_BCN_PROFILE_FIDELITY;
-         pdev->xclipse_bc7_astc_block = profile == QUASAR_BCN_PROFILE_EXTREME_MEMORY ? 12 : 8;
+         pdev->xclipse_bc7_astc_block = profile == QUASAR_BCN_PROFILE_ASTC_12 ? 12 : 8;
          pdev->xclipse_bc7_astc8 = profile != QUASAR_BCN_PROFILE_FIDELITY;
       } else {
          /* QUASAR_RAM keeps its BC4/BC5 memory carriers, but no longer forces

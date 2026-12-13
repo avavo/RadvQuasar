@@ -4,20 +4,20 @@ Android arm64 custom-driver packages record their library hash, source identity,
 validation scope, and installation instructions. A ZIP in Download does not
 establish which library a launcher selected.
 
-## Latest committed build
+## Current build
 
-Quasar **v0.4.9N** is the latest committed source profile and build record.
-It is based on Mesa 27.0.0-devel and moves ADPF work off the presentation
-mutex. Its Android arm64 ThinLTO build and two-entry ZIP passed integrity
-checks; device, latency and game tests were not run. See the [N manifest](../quasar/radv-integration/vendored-mesa-v049n/source.json),
-[build validation](../quasar/radv-integration/vendored-mesa-v049n/build-validation.json)
-and [change notes](../quasar/radv-integration/vendored-mesa-v049n/ADPF-ASYNC.md).
+Quasar **v0.4.9S** is the current source profile. It is based on Mesa
+27.0.0-devel, includes the RDR1 Android WSI fixes, and packages the RADV
+library directly. The Android arm64 release build and two-entry ZIP were
+verified. Device validation reached the RDR1 first-run privacy screen with
+the preceding Q driver build; the final S package has not yet been installed.
+See the [S manifest](../quasar/radv-integration/vendored-mesa-v049s/source.json),
+[build validation](../quasar/radv-integration/vendored-mesa-v049s/build-validation.json)
+and [BCn configuration](../quasar/docs/bcn-memory-profiles.md).
 
-The v0.4.9M library has the latest recorded device capability checks:
-DXVK 3.2.1 and VKD3D-Proton 3.2 gates passed on the two Quasar RADV profiles.
-The BCnShim default route did not meet those gates. These checks do not execute
-DXVK/VKD3D or a game. See the [device report](../data/devices/SM-S926B/2026-12-13-dxvk-vkd3d-compatibility/README.md)
-and [BCn profile guide](../quasar/docs/bcn-memory-profiles.md).
+The v0.4.9M library has recorded DXVK 3.2.1 and VKD3D-Proton 3.2 capability
+probes with Quasar RADV selected. These checks do not execute DXVK/VKD3D or a
+game. See the [device report](../data/devices/SM-S926B/2026-12-13-dxvk-vkd3d-compatibility/README.md).
 
 RDR2 has no recorded gameplay test on v0.4.9M/N. The current comparison keeps
 the watchdog reset, BO-lifetime candidate fix, BC7 color-fidelity change and
@@ -35,6 +35,6 @@ changes BC6H/BC7 defaults; historical ZIPs keep their original behavior.
 - [ASTC optimized experimental candidate, host/build tested](quasar940-adrenotools/quasar4-astc-opt-20261019/README.md)
 - [BC7 ASTC 8Ã—8 experimental, default off](quasar940-adrenotools/quasar4-bc7-astc8-20261019/README.md)
 
-Metadata and reviewed public evidence are versioned. Binaries, ZIPs,
-source/evidence archives, and private device logs stay local. Historical
-package identities, evidence, and required notices are retained.
+The [v0.4.9S release ZIP](../dist/RADV_QUASAR_v0.4.9S.zip) is versioned with
+the source and build record. Private device logs and temporary build outputs
+stay local. Historical package evidence remains version-bound.

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar RADV 0.4.9P RDR1 sync fix",
+  "description": "Xclipse 940. Keeps WSI blits off the unsupported SDMA ring and disables the unnecessary kernel user-fence chunk for PCI ID 0x73a0. Android build compiled; game runtime not validated.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.4.9P-rdr1-sync-fix-20261213",
+  "vendor": "AMD",
+  "driverVersion": "27.0.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

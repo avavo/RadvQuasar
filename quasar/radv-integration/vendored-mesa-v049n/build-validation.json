@@ -1,7 +1,7 @@
 {
   "release": "Quasar v0.4.9N",
   "source_profile": "quasar/radv-integration/vendored-mesa-v049n/source.json",
-  "source_profile_sha256": "756ba584a4372c5a1d888c7d80ddce7df6f80c4e99bffeff7cb5583c99490771",
+  "source_profile_sha256": "2c23ce7e9eca9df196bf0708ef0faa64b37d511bb0a8f6dc8f949032aeb2f93b",
   "mesa_base_commit": "327149eb7eb47c6dcf67e9a618ee5597312f4f11",
   "radv_cache_build_id": "de6ce17fea56bb4f3e16c597a825515e5a9363c6",
   "optimization": {
@@ -25,18 +25,6 @@
     "stripped_driver_sha256": "ffec856780f791ae3d41107f715d2c796daddfcd56ce7ab0b486f395836e41bc",
     "stripped": true,
     "build_result": "PASS: 7 Ninja steps, including ADPF object compile and RADV link"
-  },
-  "selector": {
-    "sha256": "d086fda60d8db733d7f545956495b457b0011b84d23e894c5b59aa454017eab2",
-    "arm64": true,
-    "reused_from": "0.4.9M; selector source unchanged"
-  },
-  "bcnshim": {
-    "module_version": "1.0.12",
-    "payload_bytes": 3356456,
-    "payload_sha256": "f6d7551e3578bf8a5a0e1f9a84d3e1060a52bc6a3b6f88ded8b1b3a632353780",
-    "payload_matches_user_attachment": true,
-    "payload_was_executed": false
   },
   "verification": {
     "mesa_source_identity": "PASS: 12082 repository inputs",
@@ -62,5 +50,6 @@
     "fused_library_sha256": "ee6ca130377022c356ec2834040468b7f6215d7433739b4664f58aef13304587",
     "embedded_shim_sha256": "f6d7551e3578bf8a5a0e1f9a84d3e1060a52bc6a3b6f88ded8b1b3a632353780",
     "embedded_driver_sha256": "ffec856780f791ae3d41107f715d2c796daddfcd56ce7ab0b486f395836e41bc"
-  }
+  },
+  "historical_package_artifact": "not retained in the current repository"
 }

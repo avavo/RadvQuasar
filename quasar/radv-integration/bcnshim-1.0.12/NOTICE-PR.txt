@@ -1,7 +1,0 @@
-Quasar
-Base radv-xclipse 1fb017bd6fd0509b82f08463b89b53d05409b35f (v1.9.5),
-Mesa 27.0.0-devel. Copyright notices dos autores da base e do Mesa
-permanecem nos arquivos-fonte (LICENSE / THIRD_PARTY_NOTICES.md, MIT).
-Camada Quasar reformulada: contribuidores do Quasar.
-Samsung, Xclipse, Vulkan, Mesa, RADV: nomes dos respectivos donos.
-BCnShim v1.0.12 (Kirimu) incluido na frente do driver base.

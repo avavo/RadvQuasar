@@ -192,7 +192,10 @@ radv_wsi_get_prime_blit_queue(VkDevice _device)
       return &device->private_sdma_queue->vk;
    }
 
-   if (pdev->info.gfx_level >= GFX9 && !RADV_DEBUG(instance, NO_DMA_BLIT)) {
+   /* Xclipse 940 (PCI ID 0x73a0) has no usable SDMA engine. The Samsung
+    * kernel rejects submissions on that ring, so WSI blits must stay on the
+    * graphics/present queue. */
+   if (pdev->info.gfx_level >= GFX9 && !RADV_DEBUG(instance, NO_DMA_BLIT) && pdev->info.pci_id != 0x73a0) {
 
       uint32_t queue_family_index = pdev->num_queues;
       for (uint32_t i = 0; i < pdev->num_queues; i++) {

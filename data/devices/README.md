@@ -3,8 +3,7 @@
 Latest device evidence: [DXVK 3.2.1 / VKD3D-Proton 3.2 capability probes](SM-S926B/2026-12-13-dxvk-vkd3d-compatibility/README.md)
 on the Galaxy S24+ (SM-S926B), using the exact Quasar v0.4.9M library. The
 minimum capability gates pass on Quasar RADV with `QUASAR_BCN=1` and
-`QUASAR_RAM=1`; the default BCnShim route fails those gates. These probes do
-not execute DXVK, VKD3D, CTS or a game.
+`QUASAR_RAM=1`. These probes do not execute DXVK, VKD3D, CTS or a game.
 
 There is no v0.4.9M or v0.4.9N RDR2 gameplay result in the device records. The
 latest RDR2 reset evidence is for v0.4.9h/i and the v0.4.9k BO-lifetime

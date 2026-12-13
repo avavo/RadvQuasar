@@ -13,8 +13,8 @@ that commit have been ported or are equivalent.
 | v0.4.9a | The user recalls intermittent freezes with `QUASAR_RAM=1`, but not the later phone reset. | Useful history, not a controlled comparison against newer builds. |
 | v0.4.9h/i | The kernel log records a 16-byte GPU write blocked by S2MPU, followed about five seconds later by a `gfx_0.0.0` timeout, failed GPU quiesce and explicit watchdog reset on i. The h capture ends during recovery. | A blocked access and failed recovery precede the recorded reset. They do not identify the BO, instruction or responsible component. |
 | v0.4.9k | Winsys changes retain resident BOs and queue dependencies until an ioctl submission is accepted. Focused host-pointer and submission probes passed. RDR2 was not run on this package. | A concrete lifetime/submission defect was fixed; it is not a confirmed RDR2 fix. |
-| v0.4.9l | FauxVkTest checks for nested mappings, Android `present_wait`, BC claims/decode and BC texture stats passed under both profiles. A later launch entered the game despite a BCnShim shader-guard warning. | Selected API/loader checks pass. This does not establish RDR2 stability or explain the reset. |
-| v0.4.9M/N | No RDR2 game run is recorded. | Neither a reset nor a fix is confirmed on the current profiles. |
+| v0.4.9l | FauxVkTest checks for nested mappings, Android `present_wait`, BC claims/decode and BC texture stats passed under both RAM modes. | Selected API/loader checks pass. This does not establish RDR2 stability or explain the reset. |
+| v0.4.9M/N/S | No RDR2 game run is recorded for these release packages. | Neither a reset nor a fix is confirmed on these profiles. |
 
 The physical S2MPU address must not be compared directly to a driver virtual
 address. Nearby BO frees do not prove a use-after-free. The kernel message
@@ -28,7 +28,7 @@ two driver profiles looked correct. The earlier RADV RAM preset routed BC7
 through a lossy ASTC 12×12 carrier by default. That path is a plausible match
 for the color loss. Commit `532bb9ae5` disabled the forced BC7 ASTC-only route
 by default; the v0.4.9M policy keeps that correction. ASTC 12×12 is now an
-explicit opt-in through `QUASAR_BCN_EXTREME_MEMORY=1`.
+explicit opt-in through `QUASAR_ASTC_12=1`.
 
 The BC7 selector's host policy checks pass in the v0.4.9M build record. This
 does **not** confirm that RDR2's purple textures are fixed: there is no post-
@@ -84,16 +84,15 @@ listed; changing it needs an isolated test against the kernel.
 The v0.4.9k ThinLTO package's exact library passed the recorded HAL and BC1
 checks with `QUASAR_RAM=1`; the internal driver also passed the host-pointer
 and submit probes. Winlator, ioctl-failure behavior and RDR2 were not tested on
-that package. `QUASAR_RAM=1` selected the internal Quasar driver/profile rather
-than BCnShim for this comparison.
+that package. `QUASAR_RAM=1` selected the internal Quasar driver/profile for
+this comparison.
 
 ## What would close the RDR2 issue
 
 Capture the same game scene with the exact library hash and profile identified,
 correlating S2MPU/PTE mappings with submitted command buffers and BO lifetime.
 `RADV_DEBUG=hang` may help but serializes execution and can change the failure;
-compare it with an uninstrumented run. A control using the system driver or
-BCnShim can narrow the scope, but a single negative run cannot rule out an
+compare it with an uninstrumented run. A single negative run cannot rule out an
 intermittent fault. Keep raw device addresses and private logs local.
 
 The older [RDR2 Vulkan investigation](rdr2-vulkan/README.md) and the

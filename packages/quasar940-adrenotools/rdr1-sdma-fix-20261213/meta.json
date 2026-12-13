@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar RADV 0.4.9O RDR1 SDMA fix",
+  "description": "Xclipse 940. Restores the RADV guard that keeps WSI blits off the unsupported SDMA ring. Android build compiled; game runtime not validated.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.4.9O-rdr1-sdma-fix-20261213",
+  "vendor": "AMD",
+  "driverVersion": "27.0.0-devel, Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

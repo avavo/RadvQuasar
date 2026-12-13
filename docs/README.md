@@ -2,14 +2,13 @@
 
 ## Current project status
 
-The current source profile is [Quasar v0.4.9N](../status/STATUS.md), based on
-Mesa 27.0.0-devel. The Android arm64 build and two-entry ZIP integrity are
-recorded; device/game tests and ADPF latency measurements are still missing.
-The v0.4.9M package has device capability probes for DXVK 3.2.1 and
-VKD3D-Proton 3.2, but these are not runtime or game tests.
+The current source profile is [Quasar v0.4.9S](../status/STATUS.md), based on
+Mesa 27.0.0-devel. The Android arm64 release build and two-entry ZIP are
+recorded. The prior Q driver build reached RDR1's first-run privacy screen;
+the S package itself has not been installed on a device.
 
-The current [BCn configuration guide](bcn-configuration.md) covers the v0.4.9M
-BCnShim default, Quasar RADV selectors and BC7 memory profiles. The
+The current [BCn configuration guide](bcn-configuration.md) documents the
+Quasar driver default, RAM profile and explicit ASTC 12×12 option. The
 [RDR2 regression review](investigations/rdr2-reinicio-jim-20261212.md)
 separates the watchdog reset from the reported BC7 color issue and records
 which changes still lack a post-fix game run. See also the

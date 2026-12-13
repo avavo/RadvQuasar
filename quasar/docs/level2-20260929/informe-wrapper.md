@@ -26,7 +26,7 @@ Convencion: **[C]** = comprobado (leido en codigo fuente o en desensamblado/simb
 * Extraccion con `tar` de Windows (bsdtar 3.8.1 con libzstd 1.5.5): **los .tzst y el .tar.xz se extrajeron bien** a `C:\Users\marik\wxanal\ex\<nombre>\`.
 * Los `libvulkan_wrapper.so` **conservan `.symtab` y DWARF** (`llvm-readelf -S`: `.debug_info` 8 MB), por lo que se pudo desensamblar por nombre de simbolo (`llvm-objdump --disassemble-symbols`). Scripts de apoyo en `wxanal\`: `syms.py`, `d.py` (desensamblado anotado con cadenas), `findimm.py`, `annot.py`. Desensamblados en `wxanal\a-wrapper-default-*.txt`.
 * Limites: `app\src\main\assets\imagefs.tzst` (134 B) y `proton-9.0-arm64ec.txz` (133 B) son **punteros Git LFS** (232 MB / ...): no se pudo inspeccionar el imagefs base (libxcb, libdrm stub, cargador de Vulkan bionic). No se ejecuto nada en el telefono.
-* Binarios analizados (sha256 abreviado): `wrapper-default` 18.861.352 B `f0678ab5da70...`; `wrapper-transcode` 19.021.832 B; `wrapper` (cmod-v1) 27.317.184 B; `wrapper-kirimu` 3.717.680 B; `wrapper-ld24` 18.469.888 B; `wrapper-ref4ik-v6` 19.020.352 B; `libvulkan_wrapper.tar.xz` 18.454.184 B. **`libvulkan_wrapper.tar.xz` no esta referenciado en ningun `.java`/`.cpp`** (Grep de `libvulkan_wrapper`: solo `CustomWrapperManager.java:77,104` y comentario en `XclipseDriverManager.java:336`) -> asset muerto [C].
+* Binarios analizados (sha256 abreviado): `wrapper-default` 18.861.352 B `f0678ab5da70...`; `wrapper-transcode` 19.021.832 B; `wrapper` (cmod-v1) 27.317.184 B; `wrapper-ld24` 18.469.888 B; `wrapper-ref4ik-v6` 19.020.352 B; `libvulkan_wrapper.tar.xz` 18.454.184 B. **`libvulkan_wrapper.tar.xz` no esta referenciado en ningun `.java`/`.cpp`** (Grep de `libvulkan_wrapper`: solo `CustomWrapperManager.java:77,104` y comentario en `XclipseDriverManager.java:336`) -> asset muerto [C].
 
 ---------------------------------------------------------------------------------------------------
 
@@ -43,7 +43,7 @@ Convencion: **[C]** = comprobado (leido en codigo fuente o en desensamblado/simb
 
 El paquete `wrapper-default.tzst` contiene: `usr/lib/{libvulkan_wrapper.so, libadrenotools.so, libmain_hook.so, libhook_impl.so, libgsl_alloc_hook.so, libfile_redirect_hook.so}` y `usr/share/vulkan/icd.d/wrapper_icd.aarch64.json` (`library_path: libvulkan_wrapper.so`, `api_version 1.3.289`) [C]. `VK_ICD_FILENAMES` apunta a ese JSON (`XServerDisplayActivity.java:4428`).
 
-Diferencias entre binarios [C] (matriz completa en `wxanal\matrix.txt`): solo `wrapper-default` contiene `Samsung (Xclipse)` y `Faking VK_EXT_dynamic_rendering_unused_attachments for Xclipse`. Los cuatro "modernos" (default, transcode, ref4ik, kirimu) tienen `WRAPPER_RESOURCE_TYPE`, `WRAPPER_DMAHEAP_CACHED`, `WRAPPER_BLIT`, los backends `AHardwareBuffer/DMABUF/opaque fd/auto`. `wrapper` (cmod-v1) y `wrapper-ld24` **no** tienen los backends de memoria (`Emulating vkAllocateMemory`).
+Diferencias entre binarios [C] (matriz completa en `wxanal\matrix.txt`): solo `wrapper-default` contiene `Samsung (Xclipse)` y `Faking VK_EXT_dynamic_rendering_unused_attachments for Xclipse`. Los tres "modernos" (default, transcode, ref4ik) tienen `WRAPPER_RESOURCE_TYPE`, `WRAPPER_DMAHEAP_CACHED`, `WRAPPER_BLIT`, los backends `AHardwareBuffer/DMABUF/opaque fd/auto`. `wrapper` (cmod-v1) y `wrapper-ld24` **no** tienen los backends de memoria (`Emulating vkAllocateMemory`).
 
 ---------------------------------------------------------------------------------------------------
 

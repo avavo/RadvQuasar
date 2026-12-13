@@ -1882,8 +1882,14 @@ radv_amdgpu_cs_alloc_timeline_syncobj_chunk(struct radv_winsys_sem_counts *count
 }
 
 static bool
-radv_amdgpu_cs_has_user_fence(struct radv_amdgpu_cs_request *request)
+radv_amdgpu_cs_has_user_fence(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request *request)
 {
+   /* On Xclipse 940 the kernel's user-fence path may allocate/bind the fence
+    * BO in the GART during CS submission. RADV tracks completion with the
+    * queue syncobj, so this extra fence is unnecessary and can stall submits. */
+   if (ctx->ws->info.pci_id == 0x73a0)
+      return false;
+
    return request->ip_type != AMDGPU_HW_IP_UVD && request->ip_type != AMDGPU_HW_IP_VCE &&
           request->ip_type != AMDGPU_HW_IP_UVD_ENC && request->ip_type != AMDGPU_HW_IP_VCN_DEC &&
           request->ip_type != AMDGPU_HW_IP_VCN_ENC && request->ip_type != AMDGPU_HW_IP_VCN_JPEG;
@@ -1996,7 +2002,7 @@ radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request
    void *wait_syncobj = NULL, *signal_syncobj = NULL;
    int i;
    VkResult result = VK_SUCCESS;
-   bool has_user_fence = radv_amdgpu_cs_has_user_fence(request);
+   bool has_user_fence = radv_amdgpu_cs_has_user_fence(ctx, request);
    uint32_t queue_syncobj = radv_amdgpu_ctx_queue_syncobj(ctx, request->ip_type, request->ring);
    bool *queue_syncobj_wait = &ctx->queue_syncobj_wait[request->ip_type][request->ring];
 

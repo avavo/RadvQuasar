@@ -1,6 +1,7 @@
 # Building Quasar for Android arm64
 
-The active source is Mesa `327149eb7eb47c6dcf67e9a618ee5597312f4f11`
+The active source profile is Quasar v0.4.9S on Mesa
+`327149eb7eb47c6dcf67e9a618ee5597312f4f11`
 (**27.0.0-devel**) plus the in-tree Quasar integration. No separate checkout or
 historical patch replay is required.
 
@@ -19,7 +20,7 @@ python quasar/scripts/mesa-source.py
 ```
 
 Both helpers default to
-[the v0.4.9e manifest](radv-integration/vendored-mesa-v049e/source.json).
+[the v0.4.9S manifest](radv-integration/vendored-mesa-v049s/source.json).
 The verifier pins source inputs and required removals. The manifest records the
 upstream archive hash, cache ABI, build ID and explicit variant definitions.
 The build output records the selected build type, C definitions, toolchain and
@@ -38,8 +39,8 @@ Per-option environment/property overrides remain available.
 RE9 uses `WRAPPER_EMULATE_BCN=0` and `DISABLE_BCN_COMPUTE=1`
 outside the driver. Keep `VKD3D_SHADER_CACHE_PATH` in the container; it configures
 the Windows vkd3d cache, independently of Mesa's automatic Android cache.
-For other Wrapper configurations, `RADV_XCLIPSE_DRIVER_ID=auto` or `samsung`
-restores the corresponding identity policy. The RE9-specific 2048 MiB heap is
+`RADV_XCLIPSE_DRIVER_ID=auto` or `samsung` restores the corresponding identity
+policy. The RE9-specific 2048 MiB heap is
 not a universal game setting; `RADV_XCLIPSE_HEAP_MB=0` removes it. The reported
 RDR2 failure is on a different device from the laboratory query, so its selected
 driver must be identified first. See [BCn configuration](../docs/bcn-configuration.md).

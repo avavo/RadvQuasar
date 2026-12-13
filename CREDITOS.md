@@ -7,24 +7,21 @@ pessoas que contribuíram para a construção e a evolução do projeto.
 
 Em ordem alfabética:
 
-- Alface
-- avavo
-- Bad oh
-- D7rkr
-- Gato
-- Hernando
-- Kirimu
-- Lucas
-- metal_blade_x
-- MTINSX
-- Soula
-- Souza
+* Alface - Testes Básicos e ideias.
+* avavo - Eu.
+* Bad oh - Trabalho de identificação dos nomes dos chips, nome do projeto e logo.
+* D7rkr - Base do Projeto.
+* Gato - Ideias e Debug no A55.
+* Hernando - Ideias e Debug no S23 FE.
+* Lucas - Testes massivos em um device de 8GB.
+* metal\_blade\_x - pela realização de numerosos testes em um Samsung
+Galaxy S24+, contribuindo para a validação do Quasar.
+* MTINSX - Testes massivos em um device de 8GB.
+* Soula - Co-programador
+* Souza - Testes massivos em um device de 8GB, além de ajuda na economia de ram.
 
-## Reconhecimentos específicos
+## Reconhecimento
 
-- **metal_blade_x** — pela realização de numerosos testes em um Samsung
-  Galaxy S24+, contribuindo para a validação do Quasar.
-- **Bad oh** — pelo trabalho de identificação dos nomes dos chips.
-
-Agradecemos a cada colaborador pelo tempo, pela dedicação e pelas contribuições
+* Agradecemos a cada colaborador pelo tempo, pela dedicação e pelas contribuições
 que ajudaram a tornar o Quasar possível.
+Todos citados também reportaram bugs importantes.

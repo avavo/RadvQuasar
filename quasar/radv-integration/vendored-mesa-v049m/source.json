@@ -14764,7 +14764,6 @@
     "mesa/subprojects/zerocopy-0.8-rs.wrap": "774fb94ccae3c6d8f37516dab65679e9c81a2dfd12a50baf8621676a401efde9",
     "mesa/subprojects/zerocopy-derive-0.8-rs.wrap": "acd413db2bf3e4c2e02b3bc640f888863ce46772ae4b489087330614d974500c",
     "mesa/subprojects/zlib.wrap": "6aa5c2e03aedf723af8574cb5f85bdbe14380cff9d5646f14e08dda7d343b026",
-    "quasar/bcn-selector/selector.c": "8eaf4692e19297ecfbeaa67cd435b3daeab3eb996c7890a6f24dedace6b9aa49",
     "quasar/docs/bcn-memory-profiles.md": "4e91acb8b7c92cf42e7db6953688bd9f014670b7c7dbe4c116be5c085f9ccf68",
     "quasar/include/quasar_android_layout.h": "95083845bb56a8ec7e444288cd805c4faf29f06d3dc304267828fad968f0cd93",
     "quasar/include/quasar_astc_bc5.h": "10722effeed5cbb1165c2626e50394dc7980c6720016ec430f47ce6bc2dabff9",
@@ -14777,7 +14776,6 @@
     "quasar/include/quasar_bc_format.h": "00243d34459aff8bf7a4c94f644167dc9239743a53295993bb01c3f82ec6cbeb",
     "quasar/include/quasar_bc_layout.h": "9773e00bd931d4408e02bad001fa37ebeaa814eae35a8643e4b761691cc07115",
     "quasar/include/quasar_bc_tables.h": "afade5cb29e0dd0eb61e90cefd1429d67e9f1275634ceeb8320693ad10591106",
-    "quasar/include/quasar_bcn_selector_policy.h": "166dccdd9e761b297335629d6e8edb7e366a6c22c4308eb8dc4365ba5cda3717",
     "quasar/include/quasar_bo_pool.h": "3ae1a44a085cc8bb5ffb9d89884219be7395450d3a65cee042e249ed7dc4d8ea",
     "quasar/include/quasar_cache_policy.h": "6fb63832638ce32d3158a79cd1059fbe01c8be3a6a25eda2e235e5d54051ac25",
     "quasar/include/quasar_device_contract.h": "921195e3ced90bbab122c85eea119883be45affea4e3ecfe9bb21535c5a868a6",
@@ -14813,17 +14811,13 @@
     "quasar/include/sgpu_xir.h": "7a30a4bd0618407675e53b09eac04239645df2b7ca5302b0b1b0e6e1d1cb652d",
     "quasar/include/sgpu_xir_prog.h": "0c2bdc4637036c77a8858b2e1d2c05bbf4e03355bb11ecb4c7a9168c32bde5da",
     "quasar/include/xclipse_profile.h": "181d82d3fb67f92049f92f291a4ad78c045d6fdf82a2664f424ada4350acd1b3",
-    "quasar/radv-integration/bcnshim-1.0.12/ATTACHED-PAYLOAD.md": "8b7f9552c8037d867f5947a2913735c63b6923fa2dbf8b364ea368b22644b128",
-    "quasar/radv-integration/bcnshim-1.0.12/INTEGRACAO.md": "2ac558568b76f38dc92c09574db3317a7715be4e2611425b0493000033574d54",
     "quasar/scripts/compare-stability-memory.py": "bc0f914bc24063471a8fa5dd99ba7b37d511ea237f6f1b3275157621bf28e054",
-    "quasar/scripts/package-bcnshim.py": "e64bea15508020069c2a6c255c5f143cb616f9ba2c2f5c5703e2dc384b4ba288",
     "quasar/scripts/prepare-astc-optimization.py": "f56a244285bce81f7206b756c24e8fd90add4c5d5ffd2cf4a39faf1f8532de20",
     "quasar/scripts/prepare-bc7-memory-preference.py": "3c1f236008244c8c6d9492daf735086c1ce107b5544120b9e347c7550c3929c6",
     "quasar/scripts/prepare-bcn-memory-profiles-v049m.py": "1ce693330fa250e56a0d2651678d697e1cb300e1de2de2529f139a6968bbe34f",
     "quasar/scripts/test-astc-optimization.py": "59f43faa94d4f021f48e6d03d05be4b5d5efb6402f74303d80b7ce30b6463ca8",
     "quasar/scripts/test-bc7-default-policy.py": "65325a15d4b1a77758912f12eb11e14835235f8f29d1951dc8ba06f725d78db0",
     "quasar/scripts/test-bc7-option-conflict.py": "33cd1050703106e0e4aef1a1bb8570c5b8f611381138fb87ea6903dc8a0c9f08",
-    "quasar/scripts/test-bcn-selector-policy.py": "f7188b09f37091d4bf58d04b17042080998936db0dd4906fea49fa7e56c69ef7",
     "quasar/scripts/test-port-contract-r9.py": "10f26b7b72d0cad8e04d8c39f0e2e57f66b67653caf1c13cd100032318b957e5",
     "quasar/scripts/test-port-identity.py": "ab5f90298af04167f553f5a3cab8fac83d2c56f3d417eefd91bbcc5cc86c6ffc",
     "quasar/scripts/test-port-integration.py": "b23d20b082e91bc9e0f94a92c78440bb5a1a7c1db2f63e0856be7c01d5323e00",
@@ -14897,25 +14891,11 @@
       "quasar/include/quasar_options.h"
     ],
     "added_inputs": [
-      "quasar/bcn-selector/selector.c",
       "quasar/docs/bcn-memory-profiles.md",
-      "quasar/include/quasar_bcn_selector_policy.h",
-      "quasar/radv-integration/bcnshim-1.0.12/ATTACHED-PAYLOAD.md",
-      "quasar/radv-integration/bcnshim-1.0.12/INTEGRACAO.md",
-      "quasar/scripts/package-bcnshim.py",
       "quasar/scripts/prepare-bcn-memory-profiles-v049m.py",
-      "quasar/scripts/test-bc7-default-policy.py",
-      "quasar/scripts/test-bcn-selector-policy.py"
+      "quasar/scripts/test-bc7-default-policy.py"
     ]
   },
   "release": "Quasar v0.4.9M",
-  "external_binary_payloads": [
-    {
-      "name": "BCnShim v1.0.12 user attachment payload/vulkan.samsung.so",
-      "bytes": 3356456,
-      "sha256": "f6d7551e3578bf8a5a0e1f9a84d3e1060a52bc6a3b6f88ded8b1b3a632353780",
-      "attachment_sha256": "92518d199784c803a47b1e091a06be1c90f443a108fb2f5f1cf9967190bfdccb",
-      "device_tested": false
-    }
-  ]
+  "historical_record_note": "Archived build record; external package integration removed from the current repository."
 }
