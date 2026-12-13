@@ -22,7 +22,10 @@ out.mkdir(parents=True, exist_ok=False)
 name = 'mesa/src/amd/vulkan/radv_formats.c'
 text = (root / name).read_text(encoding='utf-8')
 physical_device = (root / 'mesa/src/amd/vulkan/radv_physical_device.c').read_text(encoding='utf-8')
-assert 'quasar_cached_integer("QUASAR_BC7_ASTC_ONLY", "debug.quasar_bc7_astc_only", 10, 0) != 0' in physical_device
+assert 'if (quasar_bcn_memory_profile_explicit())' in physical_device
+assert 'pdev->xclipse_bc7_astc_only = profile != QUASAR_BCN_PROFILE_FIDELITY;' in physical_device
+assert 'pdev->xclipse_bc7_astc_block = profile == QUASAR_BCN_PROFILE_EXTREME_MEMORY ? 12 : 8;' in physical_device
+assert 'pdev->xclipse_bc7_astc8 = profile != QUASAR_BCN_PROFILE_FIDELITY;' in physical_device
 begin = text.index('VkFormat\nradv_bc_target_format(')
 opening = text.index('{', begin)
 end, depth = opening + 1, 1
@@ -34,7 +37,17 @@ source = r'''
 #include <assert.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <string.h>
 #include "quasar_bc_format.h"
+#include "quasar_options.h"
+static int opt_fidelity, opt_low_memory, opt_extreme_memory;
+int quasar_cached_integer(const char *environment, const char *property, int base, int fallback) {
+   (void)property; (void)base;
+   if (!strcmp(environment, "QUASAR_BCN_FIDELITY")) return opt_fidelity;
+   if (!strcmp(environment, "QUASAR_BCN_LOW_MEMORY")) return opt_low_memory;
+   if (!strcmp(environment, "QUASAR_BCN_EXTREME_MEMORY")) return opt_extreme_memory;
+   return fallback;
+}
 struct radv_physical_device {
    bool xclipse_bc7_astc_only, xclipse_bc7_astc8, xclipse_bc7_alias, xclipse_bc_astc;
    bool xclipse_bc5_astc_3d, xclipse_bc6h_rgb9e5, native_astc;
@@ -52,9 +65,37 @@ static bool radv_xclipse_is_native_astc(const struct radv_physical_device *pdev,
       (f == VK_FORMAT_ASTC_12x12_UNORM_BLOCK || f == VK_FORMAT_ASTC_12x12_SRGB_BLOCK);
    return compact12 || quasar_texture_native(f, pdev->native_astc, false);
 }
+static void apply_memory_profile(struct radv_physical_device *pdev) {
+   unsigned profile = quasar_bcn_memory_profile();
+   pdev->xclipse_bc7_astc_only = profile != QUASAR_BCN_PROFILE_FIDELITY;
+   pdev->xclipse_bc7_astc_block = profile == QUASAR_BCN_PROFILE_EXTREME_MEMORY ? 12 : 8;
+   pdev->xclipse_bc7_astc8 = profile != QUASAR_BCN_PROFILE_FIDELITY;
+}
 @BODY@
 int main(void) {
    unsigned cases = 0, astc8 = 0, bc3 = 0;
+   assert(quasar_bcn_memory_profile() == QUASAR_BCN_PROFILE_FIDELITY);
+   assert(!quasar_bcn_memory_profile_explicit());
+   mode = 2;
+   exact_srgb = false;
+   struct radv_physical_device profile = {.native_astc = true};
+   apply_memory_profile(&profile);
+   assert(radv_bc_target_format(&profile, VK_FORMAT_BC7_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_BC3_UNORM_BLOCK);
+   opt_low_memory = 1;
+   assert(quasar_bcn_memory_profile() == QUASAR_BCN_PROFILE_LOW_MEMORY);
+   assert(quasar_bcn_memory_profile_explicit());
+   apply_memory_profile(&profile);
+   assert(radv_bc_target_format(&profile, VK_FORMAT_BC7_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_ASTC_8x8_UNORM_BLOCK);
+   assert(radv_bc_target_format(&profile, VK_FORMAT_BC4_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_EAC_R11_UNORM_BLOCK);
+   opt_extreme_memory = 1;
+   assert(quasar_bcn_memory_profile() == QUASAR_BCN_PROFILE_EXTREME_MEMORY);
+   apply_memory_profile(&profile);
+   assert(radv_bc_target_format(&profile, VK_FORMAT_BC7_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_ASTC_12x12_UNORM_BLOCK);
+   opt_fidelity = 1;
+   assert(quasar_bcn_memory_profile() == QUASAR_BCN_PROFILE_FIDELITY);
+   apply_memory_profile(&profile);
+   assert(radv_bc_target_format(&profile, VK_FORMAT_BC7_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_BC3_UNORM_BLOCK);
+   opt_fidelity = opt_low_memory = opt_extreme_memory = 0;
    for (mode = 0; mode < 4; ++mode)
    for (unsigned bits = 0; bits < 256; ++bits)
    for (unsigned type = VK_IMAGE_TYPE_1D; type <= VK_IMAGE_TYPE_3D; ++type)
@@ -97,8 +138,9 @@ int main(void) {
    assert(radv_bc_target_format(&ram, VK_FORMAT_BC4_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_EAC_R11_UNORM_BLOCK);
    assert(radv_bc_target_format(&ram, VK_FORMAT_BC5_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_EAC_R11G11_UNORM_BLOCK);
    ram.xclipse_bc7_astc8 = true;
-   assert(radv_bc_target_format(&ram, VK_FORMAT_BC7_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_ASTC_8x8_UNORM_BLOCK);
    ram.xclipse_bc7_astc_only = true;
+   ram.xclipse_bc7_astc_block = 8;
+   assert(radv_bc_target_format(&ram, VK_FORMAT_BC7_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_ASTC_8x8_UNORM_BLOCK);
    ram.xclipse_bc7_astc_block = 12;
    assert(radv_bc_target_format(&ram, VK_FORMAT_BC7_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_ASTC_12x12_UNORM_BLOCK);
    printf("bc7_default_policy=PASS cases=%u astc8_priority=%u bc3=%u\n", cases, astc8, bc3);
@@ -123,8 +165,8 @@ else:
                     '-I' + str(root / 'quasar/include'), '-I' + str(root / 'mesa/include'),
                     str(generated), '-o', str(binary)], check=True)
     run = subprocess.run([str(binary)], capture_output=True, text=True, check=True)
-files = [name, 'quasar/include/quasar_bc_format.h', 'mesa/src/amd/vulkan/radv_physical_device.c',
-         'quasar/scripts/test-bc7-default-policy.py']
+files = [name, 'quasar/include/quasar_bc_format.h', 'quasar/include/quasar_options.h',
+         'mesa/src/amd/vulkan/radv_physical_device.c', 'quasar/scripts/test-bc7-default-policy.py']
 result = {'status': 'PASS', 'result': run.stdout.strip(), 'gpu_tested': False,
           'execution': 'Android arm64 device' if a.cc else 'host',
           'scope': 'Actual target selector with capability fixtures; no game shader or GPU sampling is executed.',

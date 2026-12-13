@@ -19,3 +19,11 @@ O seletor extrai o shim e o driver para um arquivo temporário privado no cache 
 Por solicitação do usuário, o ZIP final contém somente `meta.json` e `vulkan.quasar.so`; a documentação e as atribuições ficam no repositório.
 
 O teste no aparelho passou para BC1 no padrão e com `QUASAR_RAM=1`, e para BC7 com `QUASAR_BCN=1 QUASAR_BCN_COMPRESSED=0`. O BC7 padrão com o shim apresentou as diferenças informadas acima. O teste RGB96 também retornou falha na tentativa com o seletor; precisa ser investigado. RDR2 e o reinício do aparelho permanecem sem solução comprovada.
+
+## Seleção e perfis na 0.4.9M
+
+O padrão do pacote continua sendo o BCnShim. `QUASAR_BCN=1` e `QUASAR_RAM=1` continuam selecionando o RADV do Quasar. `QUASAR_BCN_FIDELITY=1`, `QUASAR_BCN_LOW_MEMORY=1` e `QUASAR_BCN_EXTREME_MEMORY=1` também selecionam RADV, para que os novos perfis não sejam ignorados pelo shim. Os seletores aceitam `0` ou `1` e precisam ser definidos antes de abrir o Vulkan.
+
+Os perfis de fidelidade, memória baixa e memória extrema mudam apenas o carrier BC7 no Xclipse 940; BC4/BC5 continuam seguindo `QUASAR_RAM`. Se mais de um perfil estiver em `1`, fidelidade prevalece; entre os dois perfis compactos, memória extrema prevalece. A tabela completa e as perdas dos carriers ASTC8/ASTC12 estão em `quasar/docs/bcn-memory-profiles.md`.
+
+A 0.4.9M usa como payload o `payload/vulkan.samsung.so` do ZIP BCnShim v1.0.12 enviado pelo usuário (3.356.456 bytes, SHA-256 `f6d7551e3578bf8a5a0e1f9a84d3e1060a52bc6a3b6f88ded8b1b3a632353780`). Ele é ARM64 e exporta o objeto HAL `HMI`; seu hash difere do payload pinado anteriormente no PR #10. O ZIP final continua com somente `meta.json` e `vulkan.quasar.so`. Este payload novo passou por verificações estáticas e de empacotamento, mas não foi carregado num aparelho nesta sessão.

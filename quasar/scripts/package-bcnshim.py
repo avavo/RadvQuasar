@@ -24,13 +24,20 @@ def main():
     parser.add_argument("driver_zip", type=Path)
     parser.add_argument("output_zip", type=Path)
     parser.add_argument("--selector", type=Path, help="ARM64 Android HAL selector shared object")
+    parser.add_argument("--shim-payload", type=Path,
+                        help="ARM64 BCnShim HMI payload; defaults to the pinned PR #10 binary")
     parser.add_argument("--version", help="package version for the selector build")
     args = parser.parse_args()
     if args.output_zip.exists() or args.driver_zip.resolve() == args.output_zip.resolve():
         parser.error("choose a new output ZIP")
-    shim = base64.b64decode((SHIM_DIR / "vulkan.samsung.so.b64").read_bytes(), validate=False)
-    if hashlib.sha256(shim).hexdigest() != SHIM_SHA256:
-        raise ValueError("BCnShim hash mismatch")
+    if args.shim_payload:
+        shim = args.shim_payload.read_bytes()
+        shim_sha256 = hashlib.sha256(shim).hexdigest()
+    else:
+        shim = base64.b64decode((SHIM_DIR / "vulkan.samsung.so.b64").read_bytes(), validate=False)
+        shim_sha256 = hashlib.sha256(shim).hexdigest()
+        if shim_sha256 != SHIM_SHA256:
+            raise ValueError("BCnShim hash mismatch")
     check_android_arm64_elf(shim, "BCnShim")
     with ZipFile(args.driver_zip) as source:
         entries = {info.filename: source.read(info) for info in source.infolist()}
@@ -50,7 +57,7 @@ def main():
     if "build-info.json" in entries:
         build_info = json.loads(entries["build-info.json"])
         build_info["driver_library_sha256"] = hashlib.sha256(driver).hexdigest()
-        build_info["bcnshim_sha256"] = SHIM_SHA256
+        build_info["bcnshim_sha256"] = shim_sha256
         build_info["library_sha256"] = hashlib.sha256(entries[library_name]).hexdigest()
         build_info["bcnshim_gpu_tested"] = False
         if args.selector:
@@ -62,7 +69,9 @@ def main():
     meta["packageVersion"] = args.version if args.version else meta["packageVersion"] + "-BCnShim"
     meta["description"] += " BCnShim 1.0.12 (Kirimu): BC via ASTC; build experimental."
     if args.selector:
-        meta["description"] += " QUASAR_BCN=1 ou QUASAR_RAM=1 seleciona o driver anterior."
+        meta["description"] += (" Padrão: BCnShim. QUASAR_BCN=1 ou QUASAR_RAM=1 seleciona RADV. "
+                                "QUASAR_BCN_FIDELITY=1, QUASAR_BCN_LOW_MEMORY=1 e "
+                                "QUASAR_BCN_EXTREME_MEMORY=1 selecionam o perfil BC7 do Quasar.")
     entries["meta.json"] = (json.dumps(meta, ensure_ascii=False, indent=2) + "\n").encode()
     entries["BCnShim-PROVENIENCIA.md"] = (SHIM_DIR / "PROVENIENCIA.md").read_bytes()
     entries["BCnShim-NOTICE.txt"] = (SHIM_DIR / "NOTICE-PR.txt").read_bytes()
@@ -84,7 +93,7 @@ def main():
     with ZipFile(args.output_zip) as output:
         if output.testzip() is not None or output.read(library_name) != entries[library_name]:
             raise ValueError("output ZIP verification failed")
-    print(json.dumps({"zip": str(args.output_zip), "shim_sha256": SHIM_SHA256,
+    print(json.dumps({"zip": str(args.output_zip), "shim_sha256": shim_sha256,
                       "driver_sha256": hashlib.sha256(driver).hexdigest(),
                       "fused_sha256": hashlib.sha256(entries[library_name]).hexdigest()}))
 

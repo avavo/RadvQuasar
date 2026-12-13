@@ -13,6 +13,7 @@
 #include <sys/mman.h>
 #include <sys/syscall.h>
 #include <unistd.h>
+#include "../include/quasar_bcn_selector_policy.h"
 
 struct module;
 struct device;
@@ -55,7 +56,7 @@ static int is_one(const char *name)
 static int selector_open(const struct module *unused, const char *name, struct device **device)
 {
    (void)unused;
-   int legacy = is_one("QUASAR_BCN") || is_one("QUASAR_RAM");
+   int legacy = quasar_bcn_selector_use_legacy(is_one);
    Dl_info info;
    struct stat st;
    char trailer[41] = {0}, procpath[512] = {0}, shimtrailer[33], cmdline[256] = {0};

@@ -1,4 +1,4 @@
-"""Execute the actual BC target selection body against the recorded prior revision."""
+"""Compare BC7 target selection with the earlier revision and cover compact 12x12 storage."""
 import argparse
 import hashlib
 import json
@@ -36,6 +36,8 @@ source = r'''
 struct radv_physical_device {
    bool xclipse_bc7_astc8, xclipse_bc7_alias, xclipse_bc_astc;
    bool xclipse_bc5_astc_3d, xclipse_bc6h_rgb9e5, native_astc;
+   bool xclipse_bc7_astc_only;
+   unsigned xclipse_bc7_astc_block;
 };
 static unsigned mode;
 static bool exact_srgb;
@@ -44,29 +46,34 @@ static VkFormat radv_bc_emulation_format(VkFormat f) {
       VK_FORMAT_R8G8B8A8_SRGB : quasar_bc_storage(f, mode);
 }
 static bool radv_xclipse_is_native_astc(const struct radv_physical_device *pdev, VkFormat f) {
-   return quasar_texture_native(f, pdev->native_astc, false);
+   const bool compact12 = pdev->native_astc && pdev->xclipse_bc7_astc_only &&
+      pdev->xclipse_bc7_astc_block == 12 &&
+      (f == VK_FORMAT_ASTC_12x12_UNORM_BLOCK || f == VK_FORMAT_ASTC_12x12_SRGB_BLOCK);
+   return compact12 || quasar_texture_native(f, pdev->native_astc, false);
 }
 @PRIOR@
 @CURRENT@
 int main(void) {
    unsigned cases = 0, differences = 0;
    for (mode = 0; mode < 4; ++mode)
-   for (unsigned bits = 0; bits < 256; ++bits)
+   for (unsigned bits = 0; bits < 512; ++bits)
    for (unsigned type = VK_IMAGE_TYPE_1D; type <= VK_IMAGE_TYPE_3D; ++type)
    for (unsigned format = VK_FORMAT_BC4_UNORM_BLOCK; format <= VK_FORMAT_BC7_SRGB_BLOCK; ++format) {
       struct radv_physical_device pdev = {
          .xclipse_bc7_astc8 = bits & 1, .xclipse_bc7_alias = bits & 2,
          .xclipse_bc_astc = bits & 4, .xclipse_bc5_astc_3d = bits & 8,
          .xclipse_bc6h_rgb9e5 = bits & 16, .native_astc = bits & 32,
+         .xclipse_bc7_astc_only = bits & 128,
+         .xclipse_bc7_astc_block = bits & 256 ? 12 : 8,
       };
       exact_srgb = bits & 64;
       VkFormat old = prior_target(&pdev, format, type);
       VkFormat actual = current_target(&pdev, format, type);
-      bool conflict = mode == 2 && pdev.xclipse_bc7_astc8 && pdev.xclipse_bc7_alias &&
-         pdev.native_astc && type != VK_IMAGE_TYPE_1D &&
-         (format == VK_FORMAT_BC7_UNORM_BLOCK || (format == VK_FORMAT_BC7_SRGB_BLOCK && !exact_srgb));
-      if (conflict) {
-         assert(actual == (format == VK_FORMAT_BC7_SRGB_BLOCK ? VK_FORMAT_BC3_SRGB_BLOCK : VK_FORMAT_BC3_UNORM_BLOCK));
+      bool compact12 = pdev.xclipse_bc7_astc8 && pdev.xclipse_bc7_astc_only &&
+         pdev.xclipse_bc7_astc_block == 12 && pdev.native_astc && type == VK_IMAGE_TYPE_2D &&
+         (format == VK_FORMAT_BC7_UNORM_BLOCK || format == VK_FORMAT_BC7_SRGB_BLOCK);
+      if (compact12) {
+         assert(actual == (format == VK_FORMAT_BC7_SRGB_BLOCK ? VK_FORMAT_ASTC_12x12_SRGB_BLOCK : VK_FORMAT_ASTC_12x12_UNORM_BLOCK));
          assert(old == (format == VK_FORMAT_BC7_SRGB_BLOCK ? VK_FORMAT_ASTC_8x8_SRGB_BLOCK : VK_FORMAT_ASTC_8x8_UNORM_BLOCK));
          ++differences;
       } else {
@@ -74,8 +81,8 @@ int main(void) {
       }
       ++cases;
    }
-   assert(cases == 24576 && differences == 96);
-   printf("bc7_option_conflict=PASS cases=%u intentional_changes=%u unaffected=%u\n", cases, differences, cases - differences);
+   assert(cases == 49152 && differences == 256);
+   printf("bc7_memory_target=PASS cases=%u compact12=%u baseline_compatible=%u\n", cases, differences, cases - differences);
    return 0;
 }
 '''

@@ -1,0 +1,59 @@
+{
+  "release": "Quasar v0.4.9M",
+  "source_profile": "quasar/radv-integration/vendored-mesa-v049m/source.json",
+  "source_profile_sha256": "32f90691e304fdcba1ca1c142693d03145e00d7c9167d74877a69d1341861120",
+  "mesa_base_commit": "327149eb7eb47c6dcf67e9a618ee5597312f4f11",
+  "radv_cache_build_id": "de6ce17fea56bb4f3e16c597a825515e5a9363c6",
+  "build": {
+    "target": "aarch64-linux-android34",
+    "thin_lto": true,
+    "pgo": "off",
+    "raw_driver_bytes": 16363136,
+    "raw_driver_sha256": "e78ff32e654b610b0b923a140bafac05953176c26c3867e5f0e8550df8755220",
+    "stripped": true
+  },
+  "selector": {
+    "sha256": "d086fda60d8db733d7f545956495b457b0011b84d23e894c5b59aa454017eab2",
+    "arm64": true,
+    "host_test": "PASS: default BCnShim; all explicit profile selectors choose RADV"
+  },
+  "bcnshim": {
+    "module_version": "1.0.12",
+    "payload_bytes": 3356456,
+    "payload_sha256": "f6d7551e3578bf8a5a0e1f9a84d3e1060a52bc6a3b6f88ded8b1b3a632353780",
+    "payload_matches_user_attachment": true,
+    "payload_was_executed": false
+  },
+  "host_tests": [
+    "bc7_default_policy=PASS cases=24576 astc8_priority=1024 bc3=3008",
+    "bc7_memory_target=PASS cases=49152 compact12=256 baseline_compatible=48896",
+    "bcn_selector_policy=PASS default=bcnshim explicit_profiles=legacy",
+    "mesa_source_identity=PASS"
+  ],
+  "device_test": {
+    "adb_device_connected": false,
+    "connect_attempt": "192.168.18.128:45273 timed out",
+    "gpu_tests": "not run",
+    "game_tests": [],
+    "temperature_samples": []
+  },
+  "package": {
+    "path": "C:/Users/usuario/Downloads/Quasar-v0.4.9M.zip",
+    "bytes": 6776351,
+    "sha256": "27c9ea67d2f52dd7a65389a09f4729994b6ba298d3a74b91e6ce305171a38279",
+    "entries": [
+      "meta.json",
+      "vulkan.quasar.so"
+    ],
+    "library_bytes": 19728248,
+    "selector_bytes": 8616,
+    "embedded_shim_bytes": 3356456,
+    "embedded_driver_bytes": 16363136,
+    "embedded_shim_sha256": "f6d7551e3578bf8a5a0e1f9a84d3e1060a52bc6a3b6f88ded8b1b3a632353780",
+    "embedded_driver_sha256": "e78ff32e654b610b0b923a140bafac05953176c26c3867e5f0e8550df8755220",
+    "crc_check": "PASS"
+  },
+  "boundaries": [
+    "FEX TSO, Switch emulation JIT, and kernel clock/scheduler controls are outside this Vulkan ICD."
+  ]
+}

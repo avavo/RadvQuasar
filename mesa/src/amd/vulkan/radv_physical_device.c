@@ -3306,14 +3306,20 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
       const unsigned native = quasar_cached_integer("RADV_XCLIPSE_NATIVE_ASTC", "debug.radv_xclipse_native_astc", 10, 1);
       pdev->xclipse_bc_astc = quasar_cached_integer("QUASAR_BC5_ASTC", "debug.quasar_bc5_astc", 10, 1) != 0;
       pdev->xclipse_bc7_astc = false;
-      /* Keep the RAM preset's other compressed carriers, but don't force BC7
-       * through ASTC 12x12 by default: its lossy transcode can visibly corrupt
-       * game colors. Users can still opt in explicitly. */
-      pdev->xclipse_bc7_astc_only = quasar_cached_integer("QUASAR_BC7_ASTC_ONLY", "debug.quasar_bc7_astc_only", 10, 0) != 0;
-      const unsigned astc_block = quasar_cached_integer("QUASAR_BC7_ASTC_BLOCK", "debug.quasar_bc7_astc_block", 10, quasar_ram_enabled() ? 12 : 8);
-      pdev->xclipse_bc7_astc_block = astc_block == 12 ? 12 : 8;
-      pdev->xclipse_bc7_astc8 = pdev->xclipse_bc7_astc_only ||
-         quasar_cached_integer("QUASAR_BC7_ASTC_8X8", "debug.quasar_bc7_astc_8x8", 10, 0) != 0;
+      if (quasar_bcn_memory_profile_explicit()) {
+         const unsigned profile = quasar_bcn_memory_profile();
+         pdev->xclipse_bc7_astc_only = profile != QUASAR_BCN_PROFILE_FIDELITY;
+         pdev->xclipse_bc7_astc_block = profile == QUASAR_BCN_PROFILE_EXTREME_MEMORY ? 12 : 8;
+         pdev->xclipse_bc7_astc8 = profile != QUASAR_BCN_PROFILE_FIDELITY;
+      } else {
+         /* QUASAR_RAM keeps its BC4/BC5 memory carriers, but no longer forces
+          * BC7 through lossy ASTC 12x12 by default. */
+         pdev->xclipse_bc7_astc_only = quasar_cached_integer("QUASAR_BC7_ASTC_ONLY", "debug.quasar_bc7_astc_only", 10, 0) != 0;
+         const unsigned astc_block = quasar_cached_integer("QUASAR_BC7_ASTC_BLOCK", "debug.quasar_bc7_astc_block", 10, quasar_ram_enabled() ? 12 : 8);
+         pdev->xclipse_bc7_astc_block = astc_block == 12 ? 12 : 8;
+         pdev->xclipse_bc7_astc8 = pdev->xclipse_bc7_astc_only ||
+            quasar_cached_integer("QUASAR_BC7_ASTC_8X8", "debug.quasar_bc7_astc_8x8", 10, 0) != 0;
+      }
       /* BC5 volumes use the same ASTC carrier; the volume probe matched the 2D array error profile. */
       pdev->xclipse_bc5_astc_3d = pdev->xclipse_bc_astc &&
          quasar_cached_integer("QUASAR_BC5_ASTC_3D", "debug.quasar_bc5_astc_3d", 10, 1) != 0;
