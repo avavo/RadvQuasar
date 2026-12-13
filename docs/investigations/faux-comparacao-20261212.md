@@ -16,6 +16,8 @@ O relatório completo de 0.4.8 também registrou SIGSEGV em `compat.nested_map`;
 
 No `wsi.present_wait`, a chamada do shim impedia a detecção do carregador Android; o driver retornava `VK_ERROR_EXTENSION_NOT_PRESENT`. A versão corrigida procura o carregador Vulkan já carregado, priorizando a cópia memfd do AdrenoTools, sem abrir outro carregador. O check isolado do Faux passou na correção experimental com RAM=0. O resultado anterior sob root tinha passado mesmo sem correção, por isso a comparação principal usa o UID do aplicativo.
 
+Na 0.4.9l compilada com ThinLTO, usando a biblioteca exata extraída do ZIP final, `compat.nested_map`, `wsi.present_wait`, `claim.texture_compression_bc`, `bc.bc1_decode`, `bc.bc3_decode` e `perf.bc_texture_stats` passaram no FauxVkTest com RAM=0 e com RAM=1, todos executados sob o UID do aplicativo. A medição isolada teve limite externo de 240 s e não comprova que o relatório completo do aplicativo não a interrompa antes.
+
 ## Extensões
 
 Enumerando no aparelho as extensões de dispositivo, o BCnShim da 0.4.9k com RAM=0 não anuncia `VK_EXT_shader_module_identifier`, `VK_KHR_acceleration_structure`, `VK_KHR_ray_query`, `VK_KHR_ray_tracing_maintenance1`, `VK_KHR_ray_tracing_pipeline` e `VK_KHR_ray_tracing_position_fetch`; a mesma biblioteca com RAM=1 anuncia as seis. O shim é um binário de terceiro e não há fonte disponível no PR. Não é seguro simplesmente anunciar recursos que o shim filtra sem validar o encaminhamento e o funcionamento deles.
