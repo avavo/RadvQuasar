@@ -592,6 +592,8 @@ radv_MapMemory2(VkDevice _device, const VkMemoryMapInfo *pMemoryMapInfo, void **
       *ppData = device->ws->buffer_map(device->ws, mem->bo, use_fixed_address, fixed_address);
 
    if (*ppData) {
+      if (radv_device_physical(device)->info.xclipse_model == AC_XCLIPSE_940)
+         ++mem->xclipse_map_count;
       vk_rmv_log_cpu_map(&device->vk, radv_buffer_get_va(mem->bo), false);
       *ppData = (uint8_t *)*ppData + pMemoryMapInfo->offset;
       return VK_SUCCESS;
@@ -606,6 +608,10 @@ radv_UnmapMemory2(VkDevice _device, const VkMemoryUnmapInfo *pMemoryUnmapInfo)
    VK_FROM_HANDLE(radv_device, device, _device);
    VK_FROM_HANDLE(radv_device_memory, mem, pMemoryUnmapInfo->memory);
 
+   if (radv_device_physical(device)->info.xclipse_model == AC_XCLIPSE_940 && mem->xclipse_map_count) {
+      if (--mem->xclipse_map_count)
+         return VK_SUCCESS;
+   }
    vk_rmv_log_cpu_map(&device->vk, radv_buffer_get_va(mem->bo), true);
    if (mem->vk.host_ptr == NULL) {
       const bool reserve = device->vk.enabled_features.memoryUnmapReserve &&

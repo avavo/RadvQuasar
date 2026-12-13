@@ -22,6 +22,9 @@
 #if DETECT_OS_ANDROID
 #include <dlfcn.h>
 #include <elf.h>
+#include <link.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 /* Android AdrenoTools loads libvulkan from a memfd in a separate namespace.
@@ -80,6 +83,30 @@ radv_loaded_elf_symbol(const void *base_pointer, const char *name)
    }
    return NULL;
 }
+
+struct radv_android_loader_search {
+   PFN_vkGetInstanceProcAddr get;
+   unsigned score;
+};
+
+static int
+radv_find_android_loader(struct dl_phdr_info *info, size_t size, void *data)
+{
+   (void)size;
+   struct radv_android_loader_search *search = data;
+   if (!info->dlpi_addr || !info->dlpi_name || !strstr(info->dlpi_name, "libvulkan.so"))
+      return 0;
+   const unsigned score = strstr(info->dlpi_name, "/memfd:") ? 2 : 1;
+   if (score <= search->score)
+      return 0;
+   PFN_vkGetInstanceProcAddr get = (PFN_vkGetInstanceProcAddr)
+      radv_loaded_elf_symbol((const void *)info->dlpi_addr, "vkGetInstanceProcAddr");
+   if (!get || get == radv_GetInstanceProcAddr)
+      return 0;
+   search->get = get;
+   search->score = score;
+   return 0;
+}
 #endif
 
 VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL
@@ -90,11 +117,19 @@ radv_GetDeviceProcAddr(VkDevice _device, const char *name)
    if (device && name && !strcmp(name, "vkWaitForPresentKHR")) {
       simple_mtx_lock(&device->blit_queue_mtx);
       Dl_info owner;
-      if (!device->android_loader_gipa && dladdr(__builtin_return_address(0), &owner) && owner.dli_fname &&
+      bool owner_found = dladdr(__builtin_return_address(0), &owner) && owner.dli_fname;
+      if (getenv("QUASAR_WSI_TRACE"))
+         fprintf(stderr, "quasar-wsi: gdpa caller=%s\n", owner_found ? owner.dli_fname : "unknown");
+      if (!device->android_loader_gipa && owner_found &&
           strstr(owner.dli_fname, "libvulkan")) {
          PFN_vkGetInstanceProcAddr get = (PFN_vkGetInstanceProcAddr)radv_loaded_elf_symbol(owner.dli_fbase, "vkGetInstanceProcAddr");
          if (get != radv_GetInstanceProcAddr)
             device->android_loader_gipa = get;
+      }
+      if (!device->android_loader_gipa) {
+         struct radv_android_loader_search search = {0};
+         dl_iterate_phdr(radv_find_android_loader, &search);
+         device->android_loader_gipa = search.get;
       }
       simple_mtx_unlock(&device->blit_queue_mtx);
    }
@@ -114,6 +149,8 @@ radv_WaitForPresentKHR(VkDevice _device, VkSwapchainKHR swapchain, uint64_t pres
       VkInstance instance = radv_instance_to_handle(radv_physical_device_instance(radv_device_physical(device)));
       PFN_vkWaitForPresent2KHR wait = device->android_loader_gipa ?
          (PFN_vkWaitForPresent2KHR)device->android_loader_gipa(instance, "vkWaitForPresent2KHR") : NULL;
+      if (getenv("QUASAR_WSI_TRACE"))
+         fprintf(stderr, "quasar-wsi: loader=%s wait2=%s\n", device->android_loader_gipa ? "yes" : "no", wait ? "yes" : "no");
       if (!wait)
          return VK_ERROR_EXTENSION_NOT_PRESENT;
       const VkPresentWait2InfoKHR info = {.sType = VK_STRUCTURE_TYPE_PRESENT_WAIT_2_INFO_KHR,

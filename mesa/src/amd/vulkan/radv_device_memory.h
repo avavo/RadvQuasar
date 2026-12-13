@@ -26,6 +26,8 @@ struct radv_device_memory {
    uint32_t heap_index;
    uint64_t alloc_size;
    void *map;
+   /* Compatibility for applications that map the same allocation more than once. */
+   uint32_t xclipse_map_count;
    /* enum radv_xclipse_mem_category of a dedicated allocation, for RADV_XCLIPSE_MEM_LOG */
    uint8_t xclipse_mem_category;
 };

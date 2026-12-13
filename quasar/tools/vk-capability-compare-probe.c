@@ -6,6 +6,18 @@
 #include <string.h>
 #include <vulkan/vulkan.h>
 
+struct probe_hal_module;
+struct probe_hal_methods { int (*open)(const struct probe_hal_module *, const char *, void **); };
+struct probe_hal_module {
+    uint32_t tag; uint16_t version, hal_version;
+    const char *id, *name, *author; struct probe_hal_methods *methods; void *dso; uint64_t reserved[25];
+};
+struct probe_hal_device {
+    uint32_t tag, version; struct probe_hal_module *module; uint64_t reserved[12];
+    int (*close)(void *); PFN_vkEnumerateInstanceExtensionProperties enumerate;
+    PFN_vkCreateInstance create; PFN_vkGetInstanceProcAddr get;
+};
+
 static int extension_order(const void *a, const void *b)
 {
     return strcmp(((const VkExtensionProperties *)a)->extensionName,
@@ -16,10 +28,19 @@ int main(int argc, char **argv)
 {
     if (argc < 2 || argc > 3) return 2;
     const int loader = !strncmp(argv[1], "loader:", 7);
-    void *library = dlopen(loader ? argv[1] + 7 : argv[1], RTLD_NOW | RTLD_LOCAL);
+    const int hal = !strncmp(argv[1], "hal:", 4);
+    void *library = dlopen(loader ? argv[1] + 7 : hal ? argv[1] + 4 : argv[1], RTLD_NOW | RTLD_LOCAL);
     if (!library) { puts(dlerror()); return 1; }
-    PFN_vkGetInstanceProcAddr get = (PFN_vkGetInstanceProcAddr)dlsym(
-        library, loader ? "vkGetInstanceProcAddr" : "vk_icdGetInstanceProcAddr");
+    PFN_vkGetInstanceProcAddr get;
+    if (hal) {
+        struct probe_hal_module *module = dlsym(library, "HMI");
+        struct probe_hal_device *device = NULL;
+        if (!module || !module->methods || !module->methods->open ||
+            module->methods->open(module, "vk0", (void **)&device) || !device || !device->get) return 1;
+        get = device->get;
+    } else {
+        get = (PFN_vkGetInstanceProcAddr)dlsym(library, loader ? "vkGetInstanceProcAddr" : "vk_icdGetInstanceProcAddr");
+    }
     if (!get) return 1;
     PFN_vkCreateInstance create = (PFN_vkCreateInstance)get(NULL, "vkCreateInstance");
     if (!create) return 1;
