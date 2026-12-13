@@ -1,8 +1,15 @@
-# RDR2 / Vulkan — investigação do ERR_GFX_STATE
+# RDR2 / Vulkan — historical `ERR_GFX_STATE` investigation
 
-Atualização de 02/11: o novo relato `ERR_GFX_D3D_DEFERRED_MEM` é investigado
-[separadamente](../rdr2-memory-regression-20261102.md). A fonte atual restaura
-o override legado de dreno; os resultados de jogo abaixo continuam históricos.
+**Current status (13 December 2026):** this file contains October gameplay and
+GPU evidence for older source profiles. The newer v0.4.9h/i watchdog reset,
+v0.4.9k submission-lifetime candidate, and BC7 color report are reviewed in
+the [December comparison](../rdr2-reinicio-jim-20261212.md). RDR2 has not been
+tested on v0.4.9M/N, so none of the old PASS results establishes current
+stability. The separate `ERR_GFX_D3D_DEFERRED_MEM` report remains
+[here](../rdr2-memory-regression-20261102.md).
+
+The source later restored the legacy drain override; the gameplay results
+below remain historical.
 
 Atualizado em 2026-10-06. O usuário reproduziu localmente no S926B/geom2,
 na entrada do gameplay após as cutscenes do primeiro save. A captura de

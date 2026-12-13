@@ -1,19 +1,39 @@
-# Perfis de memória BCn
+# BCn memory profiles
 
-As variáveis são lidas quando o processo abre o Vulkan. No pacote 0.4.9M, sem variáveis de seleção, o BCnShim continua sendo o padrão. `QUASAR_BCN=1` ou `QUASAR_RAM=1` seleciona o RADV do Quasar. Qualquer perfil abaixo em `1` também seleciona o RADV, para que o perfil não seja ignorado pelo BCnShim.
+These variables are read when the process initializes Vulkan. In the v0.4.9M
+package, BCnShim remains the default when no Quasar selector is set.
+`QUASAR_BCN=1` or `QUASAR_RAM=1` selects Quasar RADV. Any named profile set to
+`1` also selects RADV so the profile is not intercepted by the Shim.
 
-No RADV, `QUASAR_BCN_FIDELITY=1` seleciona o caminho BC7 padrão 4×4 do Quasar e prevalece sobre os perfis compactos. Esse é o carrier de compatibilidade atual; não significa que a transcodificação BC7 para BC3 seja bit a bit idêntica. BC1/2/3 continuam na política existente e BC4/BC5 mantêm a política escolhida por `QUASAR_RAM`.
+On RADV, `QUASAR_BCN_FIDELITY=1` selects the default BC7 4×4 carrier and takes
+priority over the compact profiles. It is the compatibility choice; it does
+not mean that a transcode to BC3 is bit-identical to reference BC7. BC1/BC2/BC3
+keep their existing policy, while BC4/BC5 follow the `QUASAR_RAM` mode.
 
-| Variável | Padrão | Efeito |
+| Variable | Default | Effect |
 | --- | --- | --- |
-| `QUASAR_BCN_FIDELITY` | `0` | `1` seleciona explicitamente o caminho BC7 padrão 4×4 e prevalece sobre os outros dois seletores. |
-| `QUASAR_BCN_LOW_MEMORY` | `0` | `1` transcodifica BC7 para ASTC 8×8 em imagens 2D e 3D, usando cerca de 1/4 do armazenamento por bloco em relação a 4×4. |
-| `QUASAR_BCN_EXTREME_MEMORY` | `0` | `1` usa ASTC 12×12 em imagens 2D, cerca de 1/9 do armazenamento. Imagens 3D ficam em ASTC 8×8; imagens 1D preservam o carrier padrão. |
+| `QUASAR_BCN_FIDELITY` | `0` | `1` selects the default 4×4 BC7 carrier and overrides the compact profiles. |
+| `QUASAR_BCN_LOW_MEMORY` | `0` | `1` transcodes eligible BC7 2D and 3D images to ASTC 8×8, using about one quarter of the 4×4 BC7 backing storage. |
+| `QUASAR_BCN_EXTREME_MEMORY` | `0` | `1` uses ASTC 12×12 for eligible 2D images, about one ninth of the 4×4 BC7 backing storage. 3D uses ASTC 8×8; 1D retains the default carrier. |
 
-Quando os três valores são `0`, vale o perfil já selecionado: BCnShim sem `QUASAR_BCN`/`QUASAR_RAM`, ou o perfil RADV correspondente a essas variáveis. Se os dois seletores compactos forem `1`, vence `QUASAR_BCN_EXTREME_MEMORY`. `QUASAR_BCN_FIDELITY=1` vence os dois. Use `0` ou `1`; outros valores são tratados como desligados.
+If all three variables are `0`, the selected layer's default applies: BCnShim
+unless `QUASAR_BCN=1`/`QUASAR_RAM=1` selected RADV, or the RADV profile chosen
+by those selector variables. Extreme Memory wins if both compact profiles are
+set; Fidelity wins over either. Use `0` or `1`; other values are treated as
+disabled.
 
-Essas proporções descrevem somente o armazenamento BC7 no carrier ASTC comparado ao carrier 4×4; não representam a RAM total do jogo. Os perfis compactos têm perdas. Os testes sintéticos mostram diferenças contra a decodificação de referência; a aparência e o consumo total precisam ser conferidos no jogo. `QUASAR_BCN_EXTREME_MEMORY=1` ativa ASTC 12×12 explicitamente. Sem esse seletor, `QUASAR_RAM=1` preserva os carriers BC4/BC5 comprimidos sem forçar BC7 para 12×12.
+The ratios apply only to BC7 backing storage compared with its 4×4 carrier.
+They are not total game-memory reductions. Compact profiles are lossy. Synthetic
+tests show their differences from reference decoding; image quality and total
+memory use still need in-game checks. `QUASAR_RAM=1` keeps the BC4/BC5 memory
+carriers but no longer forces BC7 to ASTC 12×12. That lossy mode requires the
+explicit `QUASAR_BCN_EXTREME_MEMORY=1` selector.
 
-Para desativar os carriers comprimidos do Quasar, `QUASAR_BCN_COMPRESSED=0` continua disponível depois de selecionar RADV. Esse caminho usou mais memória nos testes. Os perfis BC7 8×8/12×12 só existem no caminho Xclipse 940 com suporte ao carrier ASTC correspondente.
+`QUASAR_BCN_COMPRESSED=0` remains available after selecting RADV to disable
+Quasar's compressed carriers. This used more memory in recorded tests. BC7
+ASTC 8×8/12×12 profiles require the Xclipse 940 ASTC carrier support.
 
-O limite de clock da GPU, piso de clock da CPU e prioridade de wakeup do EMS são controles do kernel/Samsung. Eles não são expostos por estas variáveis do driver e exigem um módulo root separado. O pacote Vulkan continua contendo somente `meta.json` e `vulkan.quasar.so`.
+Maximum GPU clock, minimum CPU clock and scheduler wakeup priority are
+Samsung/kernel controls. They are not implemented by these driver variables
+and require a separate root/kernel module. The AdrenoTools package contains
+only `meta.json` and `vulkan.quasar.so`.

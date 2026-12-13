@@ -1,11 +1,42 @@
 # Current status
 
-Updated 2026-12-11. Quasar v0.4.9a pins Mesa **27.0.0-devel** at
-`327149eb7eb47c6dcf67e9a618ee5597312f4f11` and includes the WoW64 submit fixes.
-The v0.4.8 texture and heap defaults apply with `QUASAR_RAM=0`.
-The v0.4.9 RE9 memory profile is available with `QUASAR_RAM=1`.
-See the [source manifest](../quasar/radv-integration/vendored-mesa-20261211/source.json)
-and [configuration](../docs/bcn-configuration.md).
+Updated 2026-12-13. The latest committed source profile is **Quasar v0.4.9N**,
+based on Mesa **27.0.0-devel** at
+[`327149eb7eb`](https://gitlab.freedesktop.org/mesa/mesa/-/commit/327149eb7eb47c6dcf67e9a618ee5597312f4f11).
+The [N manifest](../quasar/radv-integration/vendored-mesa-v049n/source.json)
+and [build record](../quasar/radv-integration/vendored-mesa-v049n/build-validation.json)
+record the pinned inputs, Android arm64 ThinLTO build and package integrity.
+No device, latency or game test was run for N.
+
+The v0.4.9M package keeps **BCnShim 1.0.12 as the default**. `QUASAR_BCN=1`
+selects Quasar RADV; `QUASAR_RAM=1` selects RADV with the RAM profile. The
+Fidelity, Low Memory and Extreme Memory selectors control the BC7 carrier.
+See the [current BCn configuration](../docs/bcn-configuration.md) and
+[M build record](../quasar/radv-integration/vendored-mesa-v049m/build-validation.json).
+
+The v0.4.9M library passed the recorded DXVK 3.2.1 and VKD3D-Proton 3.2
+capability gates in both RADV profiles. The same checks failed on the default
+BCnShim path because that wrapper exposes lower limits and fewer required
+extensions. This is a capability probe, not a game, CTS or full runtime test.
+[Device record](../data/devices/SM-S926B/2026-12-13-dxvk-vkd3d-compatibility/README.md).
+
+## RDR2 regression review
+
+The v0.4.9i record shows an S2MPU-blocked GPU write, graphics timeout, failed
+recovery and watchdog reset. The v0.4.9h capture shows the blocked write and
+timeout but ends during recovery. The source fix in v0.4.9k retains resident
+BOs and queue dependencies until the kernel accepts submission; its focused
+probes passed, but RDR2 was not tested on that build. v0.4.9l passed the recorded
+FauxVkTest checks in both profiles, and the user reported that RDR2 entered
+despite a BCnShim shader-guard warning. That session does not prove stability.
+
+The user also reported purple textures with the RAM profile. A lossy BC7→ASTC
+12×12 default was removed before v0.4.9M; the extreme-memory selector now opts
+into that carrier explicitly. This is a plausible match for the color issue,
+not a confirmed in-game fix: there is no RDR2 run on M or N. The current record
+shows **no proven new RDR2 regression after v0.4.9k and no confirmed RDR2 fix**.
+See the [detailed comparison](../docs/investigations/rdr2-reinicio-jim-20261212.md)
+and [FauxVkTest record](../docs/investigations/faux-comparacao-20261212.md).
 
 ## November 2026 checkpoints
 

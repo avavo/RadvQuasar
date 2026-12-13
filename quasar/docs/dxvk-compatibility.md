@@ -1,12 +1,29 @@
-# Compatibilidade DXVK — matriz de continuidade
+# DXVK and VKD3D compatibility — historical matrix and current probe
 
-Atualização de 14/10: [Quasar Paridade](../radv-integration/magellan-quasar4-parity/README.md) expõe BC1–BC7, proteção e extensões adicionais. A compatibilidade DXVK/vkd3d-proton e os materiais de jogos não foram promovidos a PASS pela bateria sintética. As descrições de pacote abaixo correspondem a versões históricas.
+## Current capability evidence (13 December 2026)
 
-Atualizado em 2026-10-04. Série consolidada 0001–0022; pacote atual v0.2.3/visual5
-(0022 + 0023 + 0024 propostos); pacote de teste v0.2.5-geom2 = visual5 + 0025 revisado. Narrativas e matrizes
-datadas da auditoria P7.2 permanecem no
-[histórico](../../archive/documentation/module/dxvk-compatibility-through-2026-10-02.md).
-Não interpretá-las como estado posterior aos fixes0020/0022.
+On the exact v0.4.9M library, the recorded minimum capability gates passed
+for DXVK 3.2.1 and VKD3D-Proton 3.2 with Quasar RADV selected by
+`QUASAR_BCN=1` and `QUASAR_RAM=1`. The default BCnShim route failed those
+gates because its wrapper exposes lower limits and fewer required extensions.
+These probes only query capabilities and queues; they do not execute DXVK,
+VKD3D, a game, CTS or the presentation path. See the
+[device record](../../data/devices/SM-S926B/2026-12-13-dxvk-vkd3d-compatibility/README.md).
+
+The matrices below describe earlier source profiles. Their PASS/FAIL results
+remain tied to the recorded binary and are not current certification.
+
+The October [Quasar parity package](../radv-integration/magellan-quasar4-parity/README.md)
+exposed BC1–BC7, protected memory and additional extensions. Its synthetic
+checks did not establish general DXVK/VKD3D compatibility or game materials.
+
+## Historical snapshot: 4 October 2026
+
+This matrix covers consolidated changes 0001–0022, the v0.2.3/visual5 package
+and the v0.2.5-geom2 test package. Earlier narratives and matrices from the
+P7.2 audit remain in the [archive](../../archive/documentation/module/dxvk-compatibility-through-2026-10-02.md);
+they predate fixes0020/0022. Neither set of historical reports describes the
+current Mesa 27 source profile.
 
 ## Separar os caminhos
 

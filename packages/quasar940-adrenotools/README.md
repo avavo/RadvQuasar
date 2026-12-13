@@ -1,15 +1,24 @@
 # Android custom-driver packages
 
-Latest RE9 delivery: [Debug/Perf, 30 October](re9-debug-perf-20261030/README.md),
-with library identities, memory defaults and the measured native comparison.
-These binaries retain Mesa 26.3; the [Mesa 27 source refresh](../../docs/investigations/repository-refresh-20261102.md)
-is a separate candidate.
+The latest recorded package build is **Quasar v0.4.9N**, based on Mesa
+27.0.0-devel. Its manifest, build validation and ADPF change notes are in
+[`vendored-mesa-v049n`](../../quasar/radv-integration/vendored-mesa-v049n/source.json),
+[build record](../../quasar/radv-integration/vendored-mesa-v049n/build-validation.json)
+and [implementation notes](../../quasar/radv-integration/vendored-mesa-v049n/ADPF-ASYNC.md).
+The build and two-file ZIP integrity passed; device, performance and game tests
+were not run for N. The exact v0.4.9M library passed recorded DXVK/VKD3D
+capability probes; see the [device results](../../data/devices/SM-S926B/2026-12-13-dxvk-vkd3d-compatibility/README.md).
+
+The October RE9 Debug/Perf delivery remains a separate historical package:
+[Debug/Perf, 30 October](re9-debug-perf-20261030/README.md). Those binaries
+retain Mesa 26.3 and their original hashes; they are not replaced by Mesa 27.
+For current BCn selection, read the [configuration guide](../../docs/bcn-configuration.md).
 
 Earlier experimental delivery: [BC7 memory candidate](quasar4-bc7-memory-preference-20261020/README.md),
 20 October. It resolves an explicit option conflict; reported game exits
-remain unresolved. Latest regular delivery: [v0.4.6 MM Memory r2](quasar4-mm-memory-20261018/README.md).
-[BCn defaults and variables](../../docs/bcn-configuration.md) describe the opt-in
-memory paths and their dependencies. The [r2 review](../../docs/investigations/mm-memory-r2-review-20261019.md)
+remain unresolved. Historical regular delivery: [v0.4.6 MM Memory r2](quasar4-mm-memory-20261018/README.md).
+The [current BCn guide](../../docs/bcn-configuration.md) describes the v0.4.9M
+selectors and their dependencies. The [r2 review](../../docs/investigations/mm-memory-r2-review-20261019.md)
 records the open alias and evaluator limits.
 [BC4–BC7 R4 closure](../../docs/investigations/bcn-r4-20261017.md) records the completed texture work.
 Check [status](../../status/STATUS.md)

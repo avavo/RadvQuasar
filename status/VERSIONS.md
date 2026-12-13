@@ -1,10 +1,16 @@
 # Versions and legacy work
 
-Quasar v0.4.9a uses [Mesa 27 / 11 December](../quasar/radv-integration/vendored-mesa-20261211/source.json).
+The latest committed and build-recorded profile is **v0.4.9N**. It is based on
+Mesa 27.0.0-devel commit `327149eb7eb47c6dcf67e9a618ee5597312f4f11`;
+the source identity is pinned in the [N manifest](../quasar/radv-integration/vendored-mesa-v049n/source.json).
+The N build is Android arm64/ThinLTO and its ZIP integrity passed, but its
+build record lists no device or game tests. The exact v0.4.9M package has
+separate device capability evidence for DXVK/VKD3D; see the
+[device report](../data/devices/SM-S926B/2026-12-13-dxvk-vkd3d-compatibility/README.md).
 The [2 November](../docs/investigations/repository-refresh-20261102.md) and
-[30 October](../docs/investigations/mesa-refresh-20261030.md) refreshes record earlier builds.
-Earlier delivered [RE9 Debug/Perf packages](../packages/quasar940-adrenotools/re9-debug-perf-20261030/README.md)
-retain the Mesa 26.3 base and their original hashes.
+[30 October](../docs/investigations/mesa-refresh-20261030.md) refreshes describe
+earlier builds. Earlier [RE9 Debug/Perf packages](../packages/quasar940-adrenotools/re9-debug-perf-20261030/README.md)
+retain their Mesa 26.3 base and original hashes.
 
 Release identities are defined by the package metadata, source manifest,
 library SHA-256, and matching device evidence. Version numbers alone do not
@@ -12,6 +18,10 @@ establish which library was selected in a launcher.
 
 | Version / family | Role | Record |
 | --- | --- | --- |
+| v0.4.9N | ADPF duration reporting and thread updates moved to a worker outside the presentation mutex. Android arm64 ThinLTO build; no device latency or game validation. | [Build validation](../quasar/radv-integration/vendored-mesa-v049n/build-validation.json), [implementation notes](../quasar/radv-integration/vendored-mesa-v049n/ADPF-ASYNC.md), [source manifest](../quasar/radv-integration/vendored-mesa-v049n/source.json) |
+| v0.4.9M | BCnShim 1.0.12 is the default; explicit selectors choose Quasar RADV and the BC7 fidelity/low/extreme memory profiles. DXVK/VKD3D capability gates pass on RADV; no game tests. | [Build validation](../quasar/radv-integration/vendored-mesa-v049m/build-validation.json), [BCn profile guide](../quasar/docs/bcn-memory-profiles.md), [DXVK/VKD3D device record](../data/devices/SM-S926B/2026-12-13-dxvk-vkd3d-compatibility/README.md) |
+| v0.4.9L | Android loader compatibility fixes for nested mappings and `wsi.present_wait` through BCnShim. Focused FauxVkTest checks pass with both profiles; RDR2 reset is not resolved by this evidence. | [FauxVkTest and RDR2 comparison](../docs/investigations/faux-comparacao-20261212.md), [source manifest](../quasar/radv-integration/vendored-mesa-v049l/source.json) |
+| v0.4.9K | BO-residency and queue-dependency lifetime fixes for rejected or memory-starved submissions. Focused device probes pass; RDR2 was not tested on this build. | [RDR2 investigation](../docs/investigations/rdr2-reinicio-jim-20261212.md), [source manifest](../quasar/radv-integration/vendored-mesa-v049k/source.json) |
 | v0.4.9e | Software FP64 lowering for weak FMA and fmad, tested with combined operations on Xclipse 940. | [Device report](../docs/investigations/quasar-v049e-fp64.md), [source manifest](../quasar/radv-integration/vendored-mesa-v049e/source.json) |
 | v0.4.9d | Texture filtering fixes tested on Xclipse 940. Combined FP64 shader hangs remain under investigation. | [Device report](../docs/investigations/quasar-v049d-device.md), [source manifest](../quasar/radv-integration/vendored-mesa-v049d/source.json) |
 | v0.4.9c | Xclipse 940 software FP64, shader and query synchronization, and opt-in image features. Android arm64 ThinLTO build. | [Integration report](../docs/investigations/quasar-v049c-xclipse940.md), [source manifest](../quasar/radv-integration/vendored-mesa-v049c/source.json) |

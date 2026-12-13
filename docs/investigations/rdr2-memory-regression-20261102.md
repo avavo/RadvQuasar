@@ -1,4 +1,15 @@
-# RDR2 — novo erro de memória, 02/11/2026
+# RDR2 deferred-memory error — historical report (2 November 2026)
+
+## Current status (13 December 2026)
+
+This report concerns the separately reported `ERR_GFX_D3D_DEFERRED_MEM` on an
+unidentified second device. It is not the same evidence as the S2MPU write and
+watchdog reset recorded on the SM-S926B with v0.4.9h/i. The 2 GiB/8 GiB heap
+query below was made on the laboratory SM-S926B and does not diagnose the
+second phone. No current-device reproduction or confirmed fix is recorded.
+See the [newer reset and regression review](rdr2-reinicio-jim-20261212.md).
+
+---
 
 O usuário relatou que o jogo antes abria e agora mostra
 `ERR_GFX_D3D_DEFERRED_MEM`. A [Rockstar](https://support.rockstargames.com/articles/1qb0sh7uE9KC8zVpFoma1R/red-dead-redemption-2-crashing-with-error-err_gfx_d3d_deferred_mem)

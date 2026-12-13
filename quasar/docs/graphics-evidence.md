@@ -1,18 +1,33 @@
-# Graphics — resumo das provas e limites
+# Graphics evidence — scope and limits
 
-Entrega de 14/10: [validação Paridade](../../data/devices/SM-S926B/2026-10-14-parity-final/README.md), com layouts unificados, apresentação e BCn. [Revisão nativa BC1–BC3](../../docs/investigations/bc123-review-20261014.md): 232 pares históricos, oito adicionais no binário entregue. Jogos/CTS não foram revalidados. As matrizes anteriores permanecem delimitadas pelos seus hashes.
+## Current source and game status (13 December 2026)
 
-Atualizado em 2026-10-04. Este é o índice de continuidade gráfica.
-As 1.926 linhas de rodadas anteriores estão preservadas no
-[histórico integral](../../archive/documentation/module/graphics-evidence-through-2026-10-02.md).
-Estado vigente do projeto em [current-status](../../docs/current-status.md).
+The current source profile is v0.4.9N/Mesa 27.0.0-devel. This page's probe
+tables below describe older October profiles and must not be read as a current
+binary certification. The latest device capability evidence is for the exact
+v0.4.9M library: [DXVK 3.2.1 and VKD3D-Proton 3.2 probes](../../data/devices/SM-S926B/2026-12-13-dxvk-vkd3d-compatibility/README.md).
+Those minimum-capability checks pass in Quasar RADV profiles; they do not run
+the translation layers, presentation or a game. RDR2's watchdog reset and the
+unconfirmed v0.4.9k fix are summarized in the
+[current RDR2 review](../../docs/investigations/rdr2-reinicio-jim-20261212.md).
 
-## Caminho e base
+Historical delivery on 14 October: [Parity validation](../../data/devices/SM-S926B/2026-10-14-parity-final/README.md),
+with unified layouts, presentation and BCn. The native [BC1–BC3 review](../../docs/investigations/bc123-review-20261014.md)
+contains 232 older pairs plus eight from the delivered binary. Games and CTS
+were not revalidated. Earlier result matrices remain tied to their recorded hashes.
 
-Graphics usa RADV → NIR → **ACO** sobre Mesa `26.3.0-devel` / `e1f3f372`.
-O backend próprio Quasar é um subconjunto de compute opt-in; não declarar
-que os jogos usam o encoder XIR por renderizarem nesse ICD.
-[Série consolidada 0001–0022](../radv-integration/mesa-26.3-devel/README.md).
+## Historical graphics snapshot: 4 October 2026
+
+This index covers earlier graphics rounds. The previous 1,926 lines are
+preserved in the [full archive](../../archive/documentation/module/graphics-evidence-through-2026-10-02.md).
+The current project status is in [status/STATUS.md](../../status/STATUS.md).
+
+## Historical path and source base
+
+These tests used RADV → NIR → **ACO** on Mesa `26.3.0-devel` / `e1f3f372`.
+Quasar's own backend is an opt-in compute subset; games rendering through this
+ICD does not mean they use the XIR encoder.
+[Consolidated historical series 0001–0022](../radv-integration/mesa-26.3-devel/README.md).
 
 ## Provas registradas
 

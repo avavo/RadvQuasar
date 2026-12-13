@@ -1,28 +1,47 @@
 # Investigations
 
-- [Mesa refresh, normal BC6H/BC7 defaults and validation, 2 November](repository-refresh-20261102.md).
-- [RDR2 memory regression and legacy drain override, 2 November](rdr2-memory-regression-20261102.md).
+## Current findings (13 December 2026)
 
+- [RDR2 reset, BO lifetime, and BC7 color regression](rdr2-reinicio-jim-20261212.md):
+  v0.4.9h/i reset evidence, the unconfirmed v0.4.9k lifetime fix, and the
+  v0.4.9M BC7 default correction. There is no RDR2 game result for v0.4.9M/N.
+- [FauxVkTest and profile comparison](faux-comparacao-20261212.md):
+  per-profile results for v0.4.9a, k and l, plus the observed BCnShim shader
+  guard message during a later RDR2 launch.
+- [DXVK/VKD3D capability probes](../../data/devices/SM-S926B/2026-12-13-dxvk-vkd3d-compatibility/README.md):
+  v0.4.9M passes the recorded requirements gates on Quasar RADV; the probe
+  does not run a translation layer or a game.
+- [v0.4.9N ADPF change](../../quasar/radv-integration/vendored-mesa-v049n/ADPF-ASYNC.md):
+  reporting moved to a worker; the device latency impact has not been measured.
+
+## Historical checkpoints
+
+- [Mesa refresh, BC6H/BC7 defaults and validation, 2 November](repository-refresh-20261102.md).
+- [RDR2 memory error and legacy drain override, 2 November](rdr2-memory-regression-20261102.md).
 - [Mesa 27 source refresh and RE9 variants, 30 October](mesa-refresh-20261030.md).
 
-Latest memory candidate: [BC7 option conflict](bc7-memory-preference-20261020.md).
+The entries below are historical unless a newer linked report says otherwise.
+Each result applies only to the package, source profile and test scope stated
+in that record.
+
+October memory candidate: [BC7 option conflict](bc7-memory-preference-20261020.md).
 Seventeen paired image comparisons and bounded uploads pass. Game exits
 remain unresolved. [Extension review](extension-contract-review-20261020.md)
 records a rejected interlock attempt and missing pageable-memory contract.
 The [BC6H HDR r2 prototype](bc6h-astc-hdr-r2-20261020.md) improves quality,
 but native sampling is still blocked and no carrier is enabled.
 
-Latest standalone encoder prototype: [BC6H→ASTC HDR](bc6h-astc-hdr-prototype-20261019.md).
+Standalone October encoder prototype: [BC6H→ASTC HDR](bc6h-astc-hdr-prototype-20261019.md).
 34,304 independent host blocks and 3,585 GPU compute cases pass. Native HDR
 sampling is not exposed for the queried formats, and lossy quality is still
 open; there is no new runtime selector or driver ZIP.
 
-Latest encoder work: [ASTC optimization](astc-optimization-20261019.md).
+October encoder optimization: [ASTC optimization](astc-optimization-20261019.md).
 Palette/selector reuse for BC5 and invariant reuse for BC7; exact prior output
 on 1,376,512 host blocks. Arm decoder and SPIR-V validation pass. No ADB was
 used; GPU performance remains unmeasured. BC7 8×8 stays optional and lossy.
 
-Latest source review: [port contract r9](port-contract-r9-20261019.md).
+October source review: [port contract r9](port-contract-r9-20261019.md).
 Preamble routing, eleven geometry decisions, DCC/MSAA and unused macros;
 4,981,600 host pairs plus 33,600 r8 controls agree. Device validation is pending.
 Ten windows and 42 short lines remain reviewed, with no zero-ancestry claim.
@@ -32,7 +51,7 @@ Two inherited integrations rewritten; 33,600 host comparisons agree. The broader
 cross-file audit retains 12 reviewed matches and does not certify zero ancestry.
 Device validation of the new library is pending.
 
-Latest source addition: [optional BC7 ASTC 8×8](bc7-astc8-option-20261019.md),
+October source addition: [optional BC7 ASTC 8×8](bc7-astc8-option-20261019.md),
 default off, with separate cache identity, partial-update handling and measured
 image requirements. The encoder is lossy and the delivered package is separate.
 
@@ -48,11 +67,10 @@ actual pipeline-cache interchange, preserving CPU failures and default-policy SK
 [first review](port-policy-reimplementation-20261019.md) retain their validation
 and limits. The original 190 fragments remain documented.
 
-Current: [Quasar 0.4.6 MM Memory r2 review, 19 October](mm-memory-r2-review-20261019.md),
-[BCn defaults and variables](../bcn-configuration.md), and
-[Miles Morales memory investigation](spiderman-mm-memory-20261018.md).
-The [0.4.5 / BCN R4 / RE4 checkpoint](quasar-045-re4-checkpoint-20261018.md)
-preserves the preceding release's evidence.
+October working-source reports: [Quasar 0.4.6 MM Memory r2 review](mm-memory-r2-review-20261019.md),
+[Miles Morales memory investigation](spiderman-mm-memory-20261018.md), and the
+[0.4.5 / BCN R4 / RE4 checkpoint](quasar-045-re4-checkpoint-20261018.md).
+The active BCn settings are in the [current guide](../bcn-configuration.md).
 The [BC4–BC7 R4 round is completed](bcn-r4-20261017.md), with its selected
 representations, 118-process validation and precision/performance limits.
 [RE4 startup](re4-startup-performance-20261018.md),
@@ -62,9 +80,9 @@ representations, 118-process validation and precision/performance limits.
 See [current status](../../status/STATUS.md) for the active package.
 Older investigations below retain the assumptions and negative results of their dates.
 
-Investigações são separadas por objetivo e mantêm hipóteses, A/B, resultados
-e limites junto dos links para evidência. Código/patches continuam no módulo;
-logs e resultados permanecem por dispositivo/sessão.
+Investigations retain hypotheses, A/B conditions, results and limits beside
+the evidence links. Code and patches remain in the source modules; device logs
+and results are indexed by device and session.
 
 ## Concluída
 

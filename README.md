@@ -24,48 +24,54 @@ library hash that was tested.
 
 ## Source and development
 
-Quasar v0.4.9e uses Mesa **27.0.0-devel**, commit
-[`327149eb7eb`](https://gitlab.freedesktop.org/mesa/mesa/-/commit/327149eb7eb47c6dcf67e9a618ee5597312f4f11),
-and includes the WoW64 submit fixes. The [source manifest](quasar/radv-integration/vendored-mesa-v049e/source.json)
-pins the imported Mesa source and Quasar build inputs.
-The active tree is [`mesa/`](mesa/); Quasar modules and probes are in
-[`quasar/`](quasar/). Historical patch series require their original revisions.
+The current committed profile is **Quasar v0.4.9N**, based on Mesa
+**27.0.0-devel** commit [`327149eb7eb`](https://gitlab.freedesktop.org/mesa/mesa/-/commit/327149eb7eb47c6dcf67e9a618ee5597312f4f11).
+Its [source manifest](quasar/radv-integration/vendored-mesa-v049n/source.json)
+pins the imported Mesa source and Quasar inputs. The N build record reports an
+Android arm64 ThinLTO build and a valid two-file ZIP, but no device or game test.
+The active Mesa tree is [`mesa/`](mesa/); Quasar modules and probes are in
+[`quasar/`](quasar/). Historical source profiles are retained for comparison.
 
-`QUASAR_RAM=0` is the default. It uses the v0.4.8 texture policy,
-automatic Wrapper identity and no additional heap cap. Set `QUASAR_RAM=1`
-in the game environment to use the v0.4.9 RE9 memory profile. It enables compact
-BC7 ASTC 12×12 and unsigned BC6H RGB9E5 where eligible, BC4/BC5 storage sharing,
-a 2048 MiB reported heap cap and RADV identity. Restart the game to apply changes.
-See [configuration](docs/bcn-configuration.md) and [build instructions](quasar/BUILDING.md).
+The v0.4.9M package introduced **BCnShim 1.0.12 as the default layer**. Set
+`QUASAR_BCN=1` to select Quasar RADV, or `QUASAR_RAM=1` to select RADV with the
+legacy RAM profile. The explicit `QUASAR_BCN_FIDELITY`,
+`QUASAR_BCN_LOW_MEMORY` and `QUASAR_BCN_EXTREME_MEMORY` selectors choose the
+4×4, ASTC 8×8 and ASTC 12×12 BC7 carriers. See the current
+[BCn configuration guide](docs/bcn-configuration.md) and the
+[v0.4.9M profile notes](quasar/docs/bcn-memory-profiles.md).
 
-The [v0.4.9b integration report](docs/investigations/quasar-v049b-jimvulkan.md)
-covers the texture descriptor, memory, command recording and Android changes
-adapted after reviewing JimVulkan's `1fb017bd`.
-The [v0.4.9c report](docs/investigations/quasar-v049c-xclipse940.md) covers the
-FP64, image and synchronization changes for Xclipse 940.
-The [v0.4.9d report](docs/investigations/quasar-v049d-device.md) records the
-device tests, the texture filtering fix and the pending FP64 GPU timeout.
-The [v0.4.9e report](docs/investigations/quasar-v049e-fp64.md) records the
-FP64 compiler correction and its device tests.
+The v0.4.9N change moves ADPF duration reports and thread updates off the
+presentation mutex to a worker. The change compiled, but its frame-time impact
+has not been measured on a device. See the [N build and validation record](quasar/radv-integration/vendored-mesa-v049n/build-validation.json)
+and [implementation notes](quasar/radv-integration/vendored-mesa-v049n/ADPF-ASYNC.md).
 
-The [RE9 package and comparison record](packages/quasar940-adrenotools/re9-debug-perf-20261030/README.md)
-belongs to the earlier Mesa base: 14 native Debug/Perf image pairs matched,
-but the native timing comparison did not demonstrate consistent GPU improvement
-or a game FPS gain. Those binaries are not silently replaced by the Mesa 27 import.
-The Mesa shader cache already chooses a writable application directory automatically;
-`VKD3D_SHADER_CACHE_PATH` remains a separate container variable, as requested.
-Wrapper and Wine settings cannot safely be compiled into the Android GPU driver.
+On the exact v0.4.9M library, device capability probes passed the minimum
+DXVK 3.2.1 and VKD3D-Proton 3.2 gates with `QUASAR_BCN=1` and `QUASAR_RAM=1`.
+The default BCnShim path failed those capability gates. These probes do not run
+either translation layer, a game, CTS or presentation. See the
+[device record](data/devices/SM-S926B/2026-12-13-dxvk-vkd3d-compatibility/README.md).
 
-The [current provenance review](reports/audits/quasar-current-20261102/README.md)
-rechecks the refreshed source after the earlier unused ASTC helper removal,
-preserving required hardware/interface code and notices. Lexical comparisons
-do not establish zero Jim ancestry or clean-room authorship. Older implementation reviews and package evidence remain
-available through [version history](status/VERSIONS.md).
+RDR2 evidence remains mixed and version-specific. The v0.4.9i log captures a
+watchdog reset; the v0.4.9h capture ends during recovery after a similar
+blocked write and timeout. The v0.4.9k BO-residency fix passed focused probes
+but was not tested in RDR2. A reported purple-texture regression in the RAM profile
+matches the lossy BC7→ASTC 12×12 default that was removed before v0.4.9M;
+ASTC 12×12 is now explicit opt-in. No post-fix RDR2 visual or stability run is
+recorded, so that fix is not yet confirmed in-game. See the
+[RDR2 regression review](docs/investigations/rdr2-reinicio-jim-20261212.md)
+and [FauxVkTest comparison](docs/investigations/faux-comparacao-20261212.md).
 
-General graphics and compute use Mesa NIR and ACO. The restricted Quasar compiler
-backend remains optional. Native probes, CPU-reference quality checks and game
-performance are separate validation scopes; successful synthetic controls do not
-establish RE9 stability, stutter elimination or full Vulkan conformance.
+Older [v0.4.9b](docs/investigations/quasar-v049b-jimvulkan.md),
+[v0.4.9c](docs/investigations/quasar-v049c-xclipse940.md),
+[v0.4.9d](docs/investigations/quasar-v049d-device.md) and
+[v0.4.9e](docs/investigations/quasar-v049e-fp64.md) reports remain useful as
+historical implementation and device evidence. The [provenance review](reports/audits/quasar-current-20261102/README.md)
+does not claim zero Jim ancestry or clean-room authorship.
+
+General graphics and compute use Mesa NIR and ACO. Native probes, CPU-reference
+quality checks, capability gates and game performance are separate validation
+scopes; a passing synthetic check does not establish game stability or Vulkan
+conformance.
 
 ## Contributing and project information
 

@@ -5,6 +5,8 @@ This timeline records milestones rather than cumulative support guarantees.
 
 | Date | Milestone and scope |
 | --- | --- |
+| 2026-12-13 | v0.4.9N: ADPF duration reporting and initial thread scan moved off the presentation path. Android arm64 ThinLTO build/ZIP checks pass; device latency, games and RDR2 are not tested. v0.4.9M capability probes pass DXVK/VKD3D minimum gates on Quasar RADV. [Current status](STATUS.md), [N build record](../quasar/radv-integration/vendored-mesa-v049n/build-validation.json), [device probes](../data/devices/SM-S926B/2026-12-13-dxvk-vkd3d-compatibility/README.md). |
+| 2026-12-12 | v0.4.9K adds BO-residency and queue-dependency lifetime fixes after the RDR2 watchdog logs. Focused probes pass, but RDR2 was not tested on K. BC7 ASTC12 is removed from the RAM default before the M profile; the color correction is not game-confirmed. [RDR2 comparison](../docs/investigations/rdr2-reinicio-jim-20261212.md). |
 | 2026-11-02 | [Mesa refresh and normal BC6/7 defaults](../docs/investigations/repository-refresh-20261102.md); ASTC/RGB9E5 remain opt-in. Legacy per-draw override restored; new RDR2 memory regression remains under investigation. |
 | 2026-10-30 | [Mesa 27 refresh](../docs/investigations/mesa-refresh-20261030.md), RE9 Debug/Perf build variants and removal of an unused overlapping ASTC helper. Native correctness controls pass; game/FPS validation remains open. |
 | 2026-10-19 | v0.4.6 MM Memory r2: BC storage alias activation, BC5 ASTC 3D and focused carrier round trip. [Review](../docs/investigations/mm-memory-r2-review-20261019.md) records partial-copy/evaluator limits and no game validation on this exact binary; [configuration](../docs/bcn-configuration.md) lists defaults and dependencies. |

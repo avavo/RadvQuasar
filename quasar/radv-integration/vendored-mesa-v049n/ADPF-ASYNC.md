@@ -1,19 +1,38 @@
-# ADPF fora do caminho de apresentação — Quasar v0.4.9N
+# ADPF reporting off the presentation path — Quasar v0.4.9N
 
-## Mudanças
+## Changes
 
-`vk_xclipse_adpf_frame()` antes chamava `APerformanceHint_reportActualWorkDuration()` sincronicamente e mantinha `adpf_mtx` durante a chamada. O mesmo mutex protege o limite de apresentação; uma ida lenta ao serviço Android podia segurar a thread que entrega trabalho à GPU.
+Before this change, `vk_xclipse_adpf_frame()` called
+`APerformanceHint_reportActualWorkDuration()` synchronously while holding
+`adpf_mtx`. The same mutex protects presentation pacing, so a slow Android
+service call could delay the thread submitting work to the GPU.
 
-Na 0.4.9N, a thread de apresentação só calcula o intervalo entre frames, o coloca numa fila limitada a 16 entradas e sinaliza a worker existente. A worker chama `reportActualWorkDuration()` fora do mutex. Se o serviço ficar para trás e a fila encher, descarta o registro mais antigo para manter medições recentes. A worker também chama `APerformanceHint_setThreads()` fora do mutex.
+In v0.4.9N, the presentation thread calculates the frame interval, enqueues it
+in a bounded 16-entry queue and signals the existing worker. The worker calls
+`reportActualWorkDuration()` outside the mutex. When the service falls behind
+and the queue fills, the oldest report is dropped so measurements stay recent.
+The worker also calls `APerformanceHint_setThreads()` outside the mutex.
 
-Se não for possível criar a worker, o caminho síncrono anterior continua como fallback para manter o ADPF funcional.
+If the worker cannot be created, the previous synchronous path remains as a
+fallback so ADPF continues to function.
 
-A sessão inicial passa a conter apenas a thread de apresentação. A busca de threads ocupadas em `/proc/self/task` roda imediatamente na worker; as chamadas seguintes continuam espaçadas em um segundo. Assim a leitura de até 512 arquivos `stat` sai da primeira apresentação.
+The first session now contains only the presentation thread. The initial scan
+of busy threads in `/proc/self/task` runs on the worker; later scans remain
+spaced one second apart. This removes up to 512 `stat` file reads from the
+first presentation.
 
-Um contador protege a vida da sessão enquanto as chamadas externas rodam sem o mutex. `vk_xclipse_adpf_disable_inferred()` espera essas chamadas terminarem antes de fechar a sessão; a destruição do dispositivo também aguarda a worker.
+A counter protects the session while external calls run outside the mutex.
+`vk_xclipse_adpf_disable_inferred()` waits for these calls before closing the
+session, and device destruction waits for the worker to finish.
 
-## Validação e limite
+## Validation and limits
 
-O driver ARM64 Android foi recompilado com ThinLTO. A compilação confirma os caminhos C e a integração do cabeçalho da fila. A política de fila é limitada e descarta primeiro amostras antigas; falha `EPIPE` encerra o worker como antes. A abertura do serviço e a criação da primeira sessão ADPF continuam síncronas na primeira apresentação.
+The Android ARM64 driver was rebuilt with ThinLTO. The build compiled the C
+paths and linked the queue header. The queue is bounded and discards old
+samples first; `EPIPE` still stops the worker. Loading the ADPF service and
+creating the initial session remain synchronous on the first presentation.
 
-Não há comparação de latência/FPS nem teste de jogo nesta build porque nenhum aparelho ADB estava conectado. A mudança reduz trabalho síncrono no caminho de apresentação por construção, mas o ganho no aparelho ainda precisa ser medido. O shader compiler, os binários de shader e os formatos não mudaram; o identificador de cache de pipelines permanece igual.
+No latency/FPS comparison or game test was run because no ADB device was
+connected. The change removes synchronous work from the presentation path by
+construction, but its on-device gain remains unmeasured. Shader compiler
+output, shader binaries and pipeline cache identity are unchanged.
