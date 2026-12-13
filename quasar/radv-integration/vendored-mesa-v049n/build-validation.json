@@ -1,0 +1,66 @@
+{
+  "release": "Quasar v0.4.9N",
+  "source_profile": "quasar/radv-integration/vendored-mesa-v049n/source.json",
+  "source_profile_sha256": "756ba584a4372c5a1d888c7d80ddce7df6f80c4e99bffeff7cb5583c99490771",
+  "mesa_base_commit": "327149eb7eb47c6dcf67e9a618ee5597312f4f11",
+  "radv_cache_build_id": "de6ce17fea56bb4f3e16c597a825515e5a9363c6",
+  "optimization": {
+    "area": "Android Dynamic Performance Framework (ADPF)",
+    "presentation_path": "frame duration enqueue only; reportActualWorkDuration is sent by the worker outside adpf_mtx",
+    "thread_update_path": "setThreads is sent by the worker outside adpf_mtx",
+    "initial_thread_scan": "moved to the worker; initial session includes presenting thread",
+    "queue_capacity": 16,
+    "overflow": "drop oldest report to keep measurements recent",
+    "shader_output_abi_changed": false,
+    "performance_gain_measured": false,
+    "remaining_sync_setup": "first present still loads ADPF and creates its initial session synchronously"
+  },
+  "build": {
+    "target": "aarch64-linux-android34",
+    "thin_lto": true,
+    "pgo": "off",
+    "raw_driver_bytes": 20338568,
+    "raw_driver_sha256": "6fe1511b2c223af950cbbc4618820c0ecc1c6e92103e7395eb83b25b558b3f59",
+    "stripped_driver_bytes": 16363536,
+    "stripped_driver_sha256": "ffec856780f791ae3d41107f715d2c796daddfcd56ce7ab0b486f395836e41bc",
+    "stripped": true,
+    "build_result": "PASS: 7 Ninja steps, including ADPF object compile and RADV link"
+  },
+  "selector": {
+    "sha256": "d086fda60d8db733d7f545956495b457b0011b84d23e894c5b59aa454017eab2",
+    "arm64": true,
+    "reused_from": "0.4.9M; selector source unchanged"
+  },
+  "bcnshim": {
+    "module_version": "1.0.12",
+    "payload_bytes": 3356456,
+    "payload_sha256": "f6d7551e3578bf8a5a0e1f9a84d3e1060a52bc6a3b6f88ded8b1b3a632353780",
+    "payload_matches_user_attachment": true,
+    "payload_was_executed": false
+  },
+  "verification": {
+    "mesa_source_identity": "PASS: 12082 repository inputs",
+    "android_cross_compile": "PASS",
+    "zip_crc": "PASS",
+    "zip_entries": [
+      "meta.json",
+      "vulkan.quasar.so"
+    ],
+    "device_tests": "not run",
+    "adpf_latency_test": "not run",
+    "adb_device_connected": false,
+    "temperature_samples": []
+  },
+  "package": {
+    "path": "C:/Users/usuario/Downloads/Quasar-v0.4.9N.zip",
+    "bytes": 6740488,
+    "sha256": "65427528d8dbb167baa52e1dd102188f31a846eb70f5901da75bcb0578a2a08c",
+    "library_bytes": 19728648,
+    "selector_bytes": 8616,
+    "embedded_shim_bytes": 3356456,
+    "embedded_driver_bytes": 16363536,
+    "fused_library_sha256": "ee6ca130377022c356ec2834040468b7f6215d7433739b4664f58aef13304587",
+    "embedded_shim_sha256": "f6d7551e3578bf8a5a0e1f9a84d3e1060a52bc6a3b6f88ded8b1b3a632353780",
+    "embedded_driver_sha256": "ffec856780f791ae3d41107f715d2c796daddfcd56ce7ab0b486f395836e41bc"
+  }
+}

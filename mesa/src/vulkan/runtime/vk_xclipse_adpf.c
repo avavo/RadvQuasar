@@ -27,6 +27,7 @@
 #include "util/os_time.h"
 #include "util/u_atomic.h"
 #include "vk_android_performance_loader.h"
+#include "vk_xclipse_adpf_queue.h"
 
 /* NDK <android/performance_hint.h> (API 33+, setThreads 34, setPreferPowerEfficiency 35). Declared
  * here and resolved with dlsym so the driver neither links libandroid nor needs a newer SDK. */
@@ -64,6 +65,8 @@ static void *adpf_dependency;
 static APerformanceHintSession *adpf_session;
 static int64_t adpf_target_ns;
 static uint64_t adpf_last_frame_ns;
+static struct vk_xclipse_adpf_report_queue adpf_reports;
+static unsigned adpf_calls_inflight;
 static int32_t adpf_present_tid;
 static int32_t adpf_tids[ADPF_MAX_THREADS];
 static unsigned adpf_tid_count;
@@ -241,18 +244,52 @@ adpf_rescan_main(void *arg)
 {
    (void)arg;
    pthread_setname_np(pthread_self(), "quasar-adpf");
+   struct timespec next_rescan;
+   clock_gettime(CLOCK_REALTIME, &next_rescan);
+   next_rescan.tv_sec += ADPF_RESCAN_MS / 1000;
+   bool initial_rescan = true;
+
    pthread_mutex_lock(&adpf_mtx);
    while (!adpf_worker_stop) {
-      struct timespec deadline;
-      clock_gettime(CLOCK_REALTIME, &deadline);
-      deadline.tv_sec += ADPF_RESCAN_MS / 1000;
-      int ret = 0;
-      while (!adpf_worker_stop && ret == 0)
-         ret = pthread_cond_timedwait(&adpf_cond, &adpf_mtx, &deadline);
+      int ret = initial_rescan ? ETIMEDOUT : 0;
+      while (!adpf_worker_stop && !adpf_reports.count && ret == 0)
+         ret = pthread_cond_timedwait(&adpf_cond, &adpf_mtx, &next_rescan);
       if (adpf_worker_stop)
          break;
+
+      if (adpf_reports.count) {
+         int64_t duration_ns;
+         while (vk_xclipse_adpf_report_queue_pop(&adpf_reports, &duration_ns)) {
+            if (!adpf_session || adpf_worker_stop) {
+               adpf_reports.count = 0;
+               break;
+            }
+
+            APerformanceHintSession *session = adpf_session;
+            adpf_calls_inflight++;
+            pthread_mutex_unlock(&adpf_mtx);
+            int result = adpf.report_actual(session, duration_ns);
+            pthread_mutex_lock(&adpf_mtx);
+            adpf_calls_inflight--;
+            pthread_cond_broadcast(&adpf_cond);
+
+            if (result == EPIPE && !adpf_worker_stop) {
+               adpf_log("off: performance hint service disconnected");
+               p_atomic_set(&adpf_state, ADPF_OFF);
+               adpf_worker_stop = true;
+               adpf_reports.count = 0;
+               break;
+            }
+         }
+         continue;
+      }
+
       if (ret != ETIMEDOUT)
          continue;
+
+      initial_rescan = false;
+      clock_gettime(CLOCK_REALTIME, &next_rescan);
+      next_rescan.tv_sec += ADPF_RESCAN_MS / 1000;
       pthread_mutex_unlock(&adpf_mtx);
 
       int32_t tids[ADPF_MAX_THREADS];
@@ -260,11 +297,19 @@ adpf_rescan_main(void *arg)
 
       pthread_mutex_lock(&adpf_mtx);
       if (!adpf_worker_stop && n && adpf_session && !adpf_same_set(tids, n, adpf_tids, adpf_tid_count)) {
-         int result = adpf.set_threads(adpf_session, tids, n);
+         APerformanceHintSession *session = adpf_session;
+         adpf_calls_inflight++;
+         pthread_mutex_unlock(&adpf_mtx);
+         int result = adpf.set_threads(session, tids, n);
+         pthread_mutex_lock(&adpf_mtx);
+         adpf_calls_inflight--;
+         pthread_cond_broadcast(&adpf_cond);
          if (result == 0) {
-            memcpy(adpf_tids, tids, n * sizeof(*tids));
-            adpf_tid_count = n;
-         } else if (result == EPIPE) {
+            if (!adpf_worker_stop && session == adpf_session) {
+               memcpy(adpf_tids, tids, n * sizeof(*tids));
+               adpf_tid_count = n;
+            }
+         } else if (result == EPIPE && !adpf_worker_stop) {
             adpf_log("off: performance hint service disconnected during rescan");
             p_atomic_set(&adpf_state, ADPF_OFF);
             adpf_worker_stop = true;
@@ -314,14 +359,11 @@ adpf_init(void)
       return;
    }
 
-   /* First pick ranks threads by CPU used since they started; the helper's 1 s rescans then rank
-    * by recent use. */
+   /* Keep the first presentation path short. The helper immediately selects busy threads after it
+    * starts, while the initial session covers the presenting thread. */
    int32_t tids[ADPF_MAX_THREADS];
-   unsigned n = adpf_pick_threads(tids, ADPF_RESCAN_MS);
-   if (n == 0) {
-      tids[0] = adpf_present_tid;
-      n = 1;
-   }
+   tids[0] = adpf_present_tid;
+   unsigned n = 1;
 
    APerformanceHintSession *s = adpf.create_session(mgr, tids, n, adpf_target_ns);
    if (!s) {
@@ -334,6 +376,7 @@ adpf_init(void)
    adpf_session = s;
    memcpy(adpf_tids, tids, n * sizeof(*tids));
    adpf_tid_count = n;
+   memset(&adpf_reports, 0, sizeof(adpf_reports));
 
    pthread_attr_t attr;
    pthread_attr_init(&attr);
@@ -386,6 +429,8 @@ vk_xclipse_adpf_release(void)
    adpf_dependency = NULL;
    memset(&adpf, 0, sizeof(adpf));
    adpf_last_frame_ns = 0;
+   memset(&adpf_reports, 0, sizeof(adpf_reports));
+   adpf_calls_inflight = 0;
    adpf_prev_count = 0;
    adpf_tid_count = 0;
    p_atomic_set(&adpf_present_tid, 0);
@@ -427,11 +472,17 @@ vk_xclipse_adpf_frame(void)
       return;
    }
    adpf_last_frame_ns = now;
-   if (dt <= ADPF_MAX_FRAME_NS && adpf_session && adpf.report_actual(adpf_session, (int64_t)dt) == EPIPE) {
-      adpf_log("off: performance hint service disconnected");
-      p_atomic_set(&adpf_state, ADPF_OFF);
-      adpf_worker_stop = true;
-      pthread_cond_broadcast(&adpf_cond);
+   if (dt <= ADPF_MAX_FRAME_NS && adpf_session) {
+      if (adpf_worker_started) {
+         vk_xclipse_adpf_report_queue_push(&adpf_reports, (int64_t)dt);
+         pthread_cond_signal(&adpf_cond);
+      } else if (adpf.report_actual(adpf_session, (int64_t)dt) == EPIPE) {
+         /* Keep the original fallback if worker creation failed during setup. */
+         adpf_log("off: performance hint service disconnected");
+         p_atomic_set(&adpf_state, ADPF_OFF);
+         adpf_worker_stop = true;
+         pthread_cond_broadcast(&adpf_cond);
+      }
    }
 
    /* The presenting thread can change (swapchain recreation, a different present thread); the
@@ -447,6 +498,8 @@ vk_xclipse_adpf_disable_inferred(void)
    p_atomic_set(&adpf_state, ADPF_OFF);
    adpf_worker_stop = true;
    pthread_cond_broadcast(&adpf_cond);
+   while (adpf_calls_inflight)
+      pthread_cond_wait(&adpf_cond, &adpf_mtx);
    if (adpf_session) {
       adpf.close_session(adpf_session);
       adpf_session = NULL;
