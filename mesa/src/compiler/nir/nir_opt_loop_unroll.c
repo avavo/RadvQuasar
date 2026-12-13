@@ -1181,16 +1181,24 @@ process_loops(nir_function_impl *impl, nir_cf_node *cf_node, bool *has_nested_lo
       unsigned factor = impl->function->shader->options->partial_unroll_factor;
       if (factor >= 2 && factor <= 64 && loop->control == nir_loop_control_none &&
           !loop->partially_unrolled && loop->info->exact_trip_count_known &&
-          loop->info->max_trip_count >= factor * 4 &&
-          loop->info->max_trip_count % factor == 0 &&
-          (uint64_t)loop->info->instr_cost * factor <=
-             (uint64_t)impl->function->shader->options->max_unroll_iterations * LOOP_UNROLL_LIMIT &&
           list_is_singular(&loop->info->loop_terminator_list) && has_shared_loop_loads(loop) &&
           nir_is_trivial_loop_if(loop->info->limiting_terminator->nif,
                                  loop->info->limiting_terminator->break_block)) {
-         chunk_unroll(loop, factor);
-         progress = true;
-         goto exit;
+         /* Prefer the configured factor, then try smaller chunks if the trip count or
+          * code-size budget rules it out. This keeps a bounded path for long shared-memory loops
+          * instead of leaving them untouched just because the preferred factor does not fit. */
+         const uint64_t max_cost = (uint64_t)impl->function->shader->options->max_unroll_iterations *
+                                   LOOP_UNROLL_LIMIT;
+         while (factor >= 2) {
+            if (loop->info->max_trip_count >= factor * 4 &&
+                loop->info->max_trip_count % factor == 0 &&
+                (uint64_t)loop->info->instr_cost * factor <= max_cost) {
+               chunk_unroll(loop, factor);
+               progress = true;
+               goto exit;
+            }
+            factor /= 2;
+         }
       }
 
       if (!check_unrolling_restrictions(impl->function->shader, loop))

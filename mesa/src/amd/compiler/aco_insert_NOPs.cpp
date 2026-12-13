@@ -1408,8 +1408,10 @@ handle_instruction_gfx11(State& state, NOP_ctx_gfx11& ctx, aco_ptr<Instruction>&
 {
    Builder bld(state.program, &new_instructions);
 
-   /* Due to a hazard, an s_nop is needed before "s_sendmsg sendmsg_dealloc_vgprs". */
-   if (instr->opcode == aco_opcode::s_sendmsg && instr->salu().imm == sendmsg_dealloc_vgprs &&
+   /* Due to a hazard, an s_nop is needed before "s_sendmsg sendmsg_dealloc_vgprs". On the
+    * GFX10.3 message bus, immediate 3 is also GS_DONE, so do not mistake it for dealloc_vgprs. */
+   if (!(state.program->dev.isa_contract & QUASAR_ISA_LEGACY_MESSAGE) &&
+       instr->opcode == aco_opcode::s_sendmsg && instr->salu().imm == sendmsg_dealloc_vgprs &&
        (new_instructions.empty() || new_instructions.back()->opcode != aco_opcode::s_nop)) {
       bld.sopp(aco_opcode::s_nop, 0);
    }

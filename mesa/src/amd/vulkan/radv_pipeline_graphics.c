@@ -1868,6 +1868,7 @@ radv_CreateGraphicsPipelines(VkDevice _device, VkPipelineCache pipelineCache, ui
    unsigned i = 0;
 
    const uint64_t profile_start = quasar_profile_enabled() ? quasar_time_ns() : 0;
+   const uint64_t profile_cpu_start = quasar_profile_cpu_enabled() ? quasar_cpu_time_ns() : 0;
 
    for (; i < count; i++) {
       const VkPipelineCreateFlagBits2 create_flags = vk_graphics_pipeline_create_flags(&pCreateInfos[i]);
@@ -1889,19 +1890,29 @@ radv_CreateGraphicsPipelines(VkDevice _device, VkPipelineCache pipelineCache, ui
    for (; i < count; ++i)
       pPipelines[i] = VK_NULL_HANDLE;
 
-   if (profile_start) {
+   if (profile_start || profile_cpu_start) {
       uint32_t geometry_pipelines = 0;
-      for (uint32_t pipeline = 0; pipeline < count; ++pipeline) {
-         for (uint32_t stage = 0; stage < pCreateInfos[pipeline].stageCount; ++stage) {
-            if (pCreateInfos[pipeline].pStages[stage].stage & VK_SHADER_STAGE_GEOMETRY_BIT) {
-               ++geometry_pipelines;
-               break;
+      uint64_t wall_ns = 0;
+      uint64_t cpu_ns = 0;
+      if (profile_start) {
+         for (uint32_t pipeline = 0; pipeline < count; ++pipeline) {
+            for (uint32_t stage = 0; stage < pCreateInfos[pipeline].stageCount; ++stage) {
+               if (pCreateInfos[pipeline].pStages[stage].stage & VK_SHADER_STAGE_GEOMETRY_BIT) {
+                  ++geometry_pipelines;
+                  break;
+               }
             }
          }
+         uint64_t completed = quasar_time_ns();
+         if (completed >= profile_start)
+            wall_ns = completed - profile_start;
       }
-      uint64_t completed = quasar_time_ns();
-      if (completed >= profile_start)
-         quasar_profile_pipeline(completed - profile_start, count, geometry_pipelines);
+      if (profile_cpu_start) {
+         uint64_t completed = quasar_cpu_time_ns();
+         if (completed >= profile_cpu_start)
+            cpu_ns = completed - profile_cpu_start;
+      }
+      quasar_profile_pipeline_timed(wall_ns, cpu_ns, count, geometry_pipelines);
    }
 
    return result;

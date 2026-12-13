@@ -1,8 +1,11 @@
 # Versions and legacy work
 
-The current build-recorded profile is **v0.4.9S**. It is based on
+The current build-recorded profile is **v0.4.9T**, derived from S. T contains
+the ACO/NIR and Xclipse shader-path changes plus opt-in shader and pipeline
+compilation timing. Its Android arm64 release build and ZIP integrity passed;
+the package has not been device-validated. It is based on
 Mesa 27.0.0-devel commit `327149eb7eb47c6dcf67e9a618ee5597312f4f11`;
-the source identity is pinned in the [S manifest](../quasar/radv-integration/vendored-mesa-v049s/source.json).
+the T source identity is pinned in the [T manifest](../quasar/radv-integration/vendored-mesa-v049t/source.json).
 S contains the RDR1 Android WSI fixes and uses the native Quasar driver
 directly. Its Android arm64 build and ZIP integrity passed; the final S package
 has not yet been installed on a device. The exact v0.4.9M package has separate
@@ -19,6 +22,7 @@ establish which library was selected in a launcher.
 
 | Version / family | Role | Record |
 | --- | --- | --- |
+| v0.4.9T | Direct Quasar RADV release build; ACO/NIR/Xclipse revisions and opt-in compile profiling. Android arm64 build and ZIP integrity pass; not device-validated. | [Build validation](../quasar/radv-integration/vendored-mesa-v049t/build-validation.json), [source manifest](../quasar/radv-integration/vendored-mesa-v049t/source.json), [package](../dist/RADV_QUASAR_v0.4.9T.zip) |
 | v0.4.9S | Direct Quasar RADV package; RDR1 Android WSI gating, headless-surface advertisement, Xclipse 940 SDMA and user-fence fixes. `QUASAR_RAM` and `QUASAR_ASTC_12` are opt-in. Build and ZIP verified; S itself not device-tested. | [Build validation](../quasar/radv-integration/vendored-mesa-v049s/build-validation.json), [source manifest](../quasar/radv-integration/vendored-mesa-v049s/source.json), [RDR1 investigation](../docs/investigations/rdr1-bannerhub-20261213.md) |
 | v0.4.9Q | RDR1 Android WSI candidate reached the first-run privacy screen on the SM-S926B after shader precompilation. | [RDR1 investigation](../docs/investigations/rdr1-bannerhub-20261213.md) |
 | v0.4.9P | Xclipse 940 SDMA and user-fence workarounds; RDR1 did not reach the first-run screen on this build. | [RDR1 investigation](../docs/investigations/rdr1-bannerhub-20261213.md) |

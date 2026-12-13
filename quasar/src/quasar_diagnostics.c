@@ -53,8 +53,9 @@ struct quasar_diag_config {
 
 struct quasar_thread_samples {
     uint64_t started;
-    uint64_t submit_ns, wait_ns, pipeline_ns;
-    uint64_t submits, waits, pipelines, geometry_pipelines, present_markers;
+    uint64_t submit_ns, wait_ns, pipeline_ns, compute_pipeline_ns, compile_wait_ns, aco_ns;
+    uint64_t submits, waits, pipelines, compute_pipelines, geometry_pipelines, present_markers;
+    uint64_t compile_waits, compile_jobs_limit, compile_jobs_peak, aco_calls;
     uint64_t cpu_ns[QUASAR_CPU_SCOPE_COUNT];
     uint64_t cpu_calls[QUASAR_CPU_SCOPE_COUNT];
 };
@@ -217,11 +218,19 @@ report(uint64_t now)
     quasar_diag_write(4, "QUASAR_PROFILE",
         "[QPROFILE] scope=thread wall_ns=%" PRIu64 " submit_ns=%" PRIu64 " submits=%" PRIu64
         " wait_ns=%" PRIu64 " waits=%" PRIu64 " pipeline_ns=%" PRIu64 " pipelines=%" PRIu64
+        " compute_pipeline_ns=%" PRIu64 " compute_pipelines=%" PRIu64
+        " compile_wait_ns=%" PRIu64 " compile_waits=%" PRIu64
+        " compile_jobs_limit=%" PRIu64 " compile_jobs_peak=%" PRIu64
+        " aco_ns=%" PRIu64 " aco_calls=%" PRIu64
         " geometry_pipelines=%" PRIu64 " present_markers=%" PRIu64
         " cpu_decode_ns=%" PRIu64 " cpu_submit_ns=%" PRIu64 " cpu_pipeline_ns=%" PRIu64
-        " cpu_compile_ns=%" PRIu64 " cpu_calls=%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64,
+        " cpu_compile_ns=%" PRIu64 " cpu_aco_ns=%" PRIu64 " cpu_aco_calls=%" PRIu64
+        " cpu_calls=%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64,
         elapsed, done.submit_ns, done.submits, done.wait_ns, done.waits, done.pipeline_ns, done.pipelines,
-        done.geometry_pipelines, done.present_markers, done.cpu_ns[0], done.cpu_ns[1], done.cpu_ns[2], done.cpu_ns[3],
+        done.compute_pipeline_ns, done.compute_pipelines, done.compile_wait_ns, done.compile_waits,
+        done.compile_jobs_limit, done.compile_jobs_peak, done.aco_ns, done.aco_calls,
+        done.geometry_pipelines, done.present_markers,
+        done.cpu_ns[0], done.cpu_ns[1], done.cpu_ns[2], done.cpu_ns[3], done.cpu_ns[4], done.cpu_calls[4],
         done.cpu_calls[0], done.cpu_calls[1], done.cpu_calls[2], done.cpu_calls[3]);
 }
 
@@ -257,10 +266,73 @@ quasar_profile_wait(uint64_t wall_ns)
 void
 quasar_profile_pipeline(uint64_t wall_ns, uint32_t pipelines, uint32_t geometry_pipelines)
 {
+    quasar_profile_pipeline_timed(wall_ns, 0, pipelines, geometry_pipelines);
+}
+
+void
+quasar_profile_pipeline_timed(uint64_t wall_ns, uint64_t cpu_ns, uint32_t pipelines,
+                              uint32_t geometry_pipelines)
+{
+    const bool profile = quasar_profile_enabled();
+    const bool profile_cpu = quasar_profile_cpu_enabled();
+    if (!profile && !profile_cpu) return;
+    if (profile) {
+        add(&samples.pipeline_ns, wall_ns);
+        add(&samples.pipelines, pipelines);
+        add(&samples.geometry_pipelines, geometry_pipelines);
+    }
+    if (profile_cpu && cpu_ns) {
+        add(&samples.cpu_ns[QUASAR_CPU_PIPELINE], cpu_ns);
+        add(&samples.cpu_calls[QUASAR_CPU_PIPELINE], 1);
+    }
+    tick();
+}
+
+void
+quasar_profile_compute_pipeline(uint64_t wall_ns, uint64_t cpu_ns, uint32_t pipelines)
+{
+    const bool profile = quasar_profile_enabled();
+    const bool profile_cpu = quasar_profile_cpu_enabled();
+    if (!profile && !profile_cpu) return;
+    if (profile) {
+        add(&samples.compute_pipeline_ns, wall_ns);
+        add(&samples.compute_pipelines, pipelines);
+    }
+    if (profile_cpu && cpu_ns) {
+        add(&samples.cpu_ns[QUASAR_CPU_PIPELINE], cpu_ns);
+        add(&samples.cpu_calls[QUASAR_CPU_PIPELINE], 1);
+    }
+    tick();
+}
+
+void
+quasar_profile_compile_gate(uint64_t wait_ns, bool waited, uint32_t limit, uint32_t peak)
+{
     if (!quasar_profile_enabled()) return;
-    add(&samples.pipeline_ns, wall_ns);
-    add(&samples.pipelines, pipelines);
-    add(&samples.geometry_pipelines, geometry_pipelines);
+    add(&samples.compile_wait_ns, wait_ns);
+    if (waited)
+        add(&samples.compile_waits, 1);
+    if (samples.compile_jobs_limit < limit)
+        samples.compile_jobs_limit = limit;
+    if (samples.compile_jobs_peak < peak)
+        samples.compile_jobs_peak = peak;
+    tick();
+}
+
+void
+quasar_profile_aco(uint64_t wall_ns, uint64_t cpu_ns)
+{
+    const bool profile = quasar_profile_enabled();
+    const bool profile_cpu = quasar_profile_cpu_enabled();
+    if (!profile && !profile_cpu) return;
+    if (profile && wall_ns) {
+        add(&samples.aco_ns, wall_ns);
+        add(&samples.aco_calls, 1);
+    }
+    if (profile_cpu && cpu_ns) {
+        add(&samples.cpu_ns[QUASAR_CPU_ACO], cpu_ns);
+        add(&samples.cpu_calls[QUASAR_CPU_ACO], 1);
+    }
     tick();
 }
 

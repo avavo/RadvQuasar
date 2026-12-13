@@ -3077,8 +3077,10 @@ radv_aco_fill_compiler_options(struct aco_compiler_options *aco_info, const stru
       if (quasar_device_load_dlc_enabled())
          aco_info->isa_contract |= QUASAR_ISA_DEVICE_LOAD_DLC;
    }
+   /* Xclipse does not implement RDNA3's cross-half wave64 permute reliably. Keep a readlane-based
+    * fallback enabled by default; QUASAR_WAVE64_FALLBACK=0 is available for A/B only. */
    if (compiler_info->hw.xclipse940 &&
-       quasar_cached_integer("QUASAR_WAVE64_FALLBACK", "debug.quasar_wave64_fallback", 10, 0))
+       quasar_cached_integer("QUASAR_WAVE64_FALLBACK", "debug.quasar_wave64_fallback", 10, 1))
       aco_info->isa_contract |= QUASAR_ISA_SPLIT_WAVE64;
    /* P7.0, see radv_xclipse_color32_mode() in radv_shader_graphics.c. */
    aco_info->xclipse_fp16_unpacked_export = compiler_info->hw.xclipse940 && radv_xclipse_color32_mode() == 3;
@@ -3570,6 +3572,8 @@ radv_shader_nir_to_asm(const struct radv_compiler_info *compiler_info, struct ra
       radv_aco_fill_compiler_options(&ac_opts, compiler_info, &pl_stage->key, gfx_state, wgp_mode, dump_shader);
       radv_aco_convert_shader_info(&ac_info, info, args, compiler_info);
 
+      const uint64_t aco_profile_wall_start = quasar_profile_enabled() ? quasar_time_ns() : 0;
+      const uint64_t aco_profile_cpu_start = quasar_profile_cpu_enabled() ? quasar_cpu_time_ns() : 0;
       if (compiler_info->key.use_elf) {
          struct build_binary_elf_args elf;
          elf.compiler_info = compiler_info->ac;
@@ -3579,6 +3583,21 @@ radv_shader_nir_to_asm(const struct radv_compiler_info *compiler_info, struct ra
       } else {
          aco_compile_shader(&ac_opts, &ac_info, shader_count, shaders, &args->ac, &radv_aco_build_shader_binary,
                             (void **)&binary);
+      }
+      if (aco_profile_wall_start || aco_profile_cpu_start) {
+         uint64_t wall_ns = 0;
+         uint64_t cpu_ns = 0;
+         if (aco_profile_wall_start) {
+            const uint64_t end = quasar_time_ns();
+            if (end >= aco_profile_wall_start)
+               wall_ns = end - aco_profile_wall_start;
+         }
+         if (aco_profile_cpu_start) {
+            const uint64_t end = quasar_cpu_time_ns();
+            if (end >= aco_profile_cpu_start)
+               cpu_ns = end - aco_profile_cpu_start;
+         }
+         quasar_profile_aco(wall_ns, cpu_ns);
       }
    }
 
@@ -3731,8 +3750,25 @@ radv_compile_rt_prolog(struct radv_device *device, struct radv_shader_stage *sta
    stage_key.keep_executable_info = keep_shader_info;
    radv_aco_convert_shader_info(&ac_info, &stage->info, &stage->args, compiler_info);
    radv_aco_fill_compiler_options(&ac_opts, compiler_info, &stage_key, NULL, false, dump_shader);
+   const uint64_t rt_prolog_aco_wall_start = quasar_profile_enabled() ? quasar_time_ns() : 0;
+   const uint64_t rt_prolog_aco_cpu_start = quasar_profile_cpu_enabled() ? quasar_cpu_time_ns() : 0;
    aco_compile_shader(&ac_opts, &ac_info, 1, &stage->nir, &stage->args.ac, &radv_aco_build_shader_binary,
                       (void **)&binary);
+   if (rt_prolog_aco_wall_start || rt_prolog_aco_cpu_start) {
+      uint64_t wall_ns = 0;
+      uint64_t cpu_ns = 0;
+      if (rt_prolog_aco_wall_start) {
+         const uint64_t end = quasar_time_ns();
+         if (end >= rt_prolog_aco_wall_start)
+            wall_ns = end - rt_prolog_aco_wall_start;
+      }
+      if (rt_prolog_aco_cpu_start) {
+         const uint64_t end = quasar_cpu_time_ns();
+         if (end >= rt_prolog_aco_cpu_start)
+            cpu_ns = end - rt_prolog_aco_cpu_start;
+      }
+      quasar_profile_aco(wall_ns, cpu_ns);
+   }
    binary->info = stage->info;
 
    radv_postprocess_binary_config(compiler_info, binary, &stage->args);

@@ -1,13 +1,14 @@
 # Current status
 
-Updated 2026-12-13. The current source profile is **Quasar v0.4.9S**,
+Updated 2026-12-13. The current build-recorded profile is **Quasar v0.4.9T**,
 based on Mesa **27.0.0-devel** at
 [`327149eb7eb`](https://gitlab.freedesktop.org/mesa/mesa/-/commit/327149eb7eb47c6dcf67e9a618ee5597312f4f11).
-The [S manifest](../quasar/radv-integration/vendored-mesa-v049s/source.json)
-and [build record](../quasar/radv-integration/vendored-mesa-v049s/build-validation.json)
-record its inputs, Android arm64 build and package integrity. Quasar RADV is
-the package default. `QUASAR_RAM=1` is off by default; `QUASAR_ASTC_12=1`
-explicitly opts BC7 into ASTC 12×12. See the
+The [T manifest](../quasar/radv-integration/vendored-mesa-v049t/source.json)
+records its source inputs and shader/compiler changes. The Android arm64 release
+build and ZIP integrity passed; T has not been device-validated. See the
+[T build record](../quasar/radv-integration/vendored-mesa-v049t/build-validation.json).
+Quasar RADV is the package default. `QUASAR_RAM=1` is off by default;
+`QUASAR_ASTC_12=1` explicitly opts BC7 into ASTC 12×12. See the
 [BCn configuration](../docs/bcn-configuration.md).
 
 The v0.4.9M library passed the recorded DXVK 3.2.1 and VKD3D-Proton 3.2

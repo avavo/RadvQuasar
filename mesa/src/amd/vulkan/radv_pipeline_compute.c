@@ -311,6 +311,8 @@ radv_CreateComputePipelines(VkDevice _device, VkPipelineCache pipelineCache, uin
 {
    VkResult result = VK_SUCCESS;
    unsigned i = 0;
+   const uint64_t profile_start = quasar_profile_enabled() ? quasar_time_ns() : 0;
+   const uint64_t profile_cpu_start = quasar_profile_cpu_enabled() ? quasar_cpu_time_ns() : 0;
 
    for (; i < count; i++) {
       VkResult r;
@@ -327,6 +329,22 @@ radv_CreateComputePipelines(VkDevice _device, VkPipelineCache pipelineCache, uin
 
    for (; i < count; ++i)
       pPipelines[i] = VK_NULL_HANDLE;
+
+   if (profile_start || profile_cpu_start) {
+      uint64_t wall_ns = 0;
+      uint64_t cpu_ns = 0;
+      if (profile_start) {
+         const uint64_t completed = quasar_time_ns();
+         if (completed >= profile_start)
+            wall_ns = completed - profile_start;
+      }
+      if (profile_cpu_start) {
+         const uint64_t completed = quasar_cpu_time_ns();
+         if (completed >= profile_cpu_start)
+            cpu_ns = completed - profile_cpu_start;
+      }
+      quasar_profile_compute_pipeline(wall_ns, cpu_ns, count);
+   }
 
    return result;
 }

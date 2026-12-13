@@ -1,0 +1,52 @@
+{
+  "release": "Quasar v0.4.9T",
+  "source_profile": "quasar/radv-integration/vendored-mesa-v049t/source.json",
+  "source_profile_sha256": "0660448b9cc4ff0e84bc6b0391d659b1f0419b9247b291e8a437a2a28ae1d311",
+  "mesa_base_commit": "327149eb7eb47c6dcf67e9a618ee5597312f4f11",
+  "radv_cache_build_id": "f116483cbf18479b4e05a2ff8476b6c8965cf311",
+  "changes": [
+    "ACO GFX10.3 legacy sendmsg handling and wait-count assertion correction",
+    "NIR Xclipse sampling descriptor metadata and point-filter path corrections",
+    "Conservative partial unroll fallback for eligible shared-loop loads",
+    "Cache identity covers Xclipse shader-policy defaults",
+    "Opt-in ACO, graphics/compute pipeline and compile-gate timing"
+  ],
+  "runtime_options": {
+    "QUASAR_ASTC_12": "default 0; 1 opts eligible BC7 2D images into ASTC 12x12",
+    "QUASAR_RAM": "default 0; 1 enables RAM profile",
+    "QUASAR_BCN": "standard driver policy; standard by default",
+    "QUASAR_PROFILE": "default 0; 1 enables wall-time QPROFILE metrics",
+    "QUASAR_PROFILE_CPU": "default 0; 1 enables per-thread CPU QPROFILE metrics"
+  },
+  "build": {
+    "raw_driver_bytes": 20337248,
+    "result": "PASS",
+    "ninja_steps": 890,
+    "stripped_driver_bytes": 16362448,
+    "thin_lto": true,
+    "raw_driver_sha256": "13f8faa82bd6d1db34b1cdfd40dd2792875cab855bc339910ab0e8f4425ee966",
+    "build_type": "release",
+    "pgo": "off",
+    "target": "aarch64-linux-android34",
+    "strip_tool": "Android NDK r29 llvm-strip --strip-unneeded",
+    "build_manifest": "quasar/build-v049t-aco-nir-20261213/quasar-radv-build-manifest.json"
+  },
+  "package": {
+    "zip_integrity": "PASS",
+    "entries": [
+      "meta.json",
+      "vulkan.quasar.so"
+    ],
+    "sha256": "55a8f192c064e6934893b5492e0a3537f25b33c26937503c4c5eb930df2597dc",
+    "library_sha256": "555e639d771e5464b6da37b767ebf158611cb53cec7596ed5249d8c28b78a908",
+    "bytes": 5638913,
+    "path": "dist/RADV_QUASAR_v0.4.9T.zip",
+    "library_elf": "ELF64 little-endian AArch64"
+  },
+  "device_validation": {
+    "t_package": "not installed or tested",
+    "gpu_tested": false
+  },
+  "source_profile_sha256_at_build": "a2065e7aa7695f9e809d6dd3e0d4032e179c928b332d13173348bfdacb9191e2",
+  "source_profile_metadata_update": "After compilation, only source_profile_note changed to record the completed build; repository_inputs_sha256 and radv_build_id_override are unchanged."
+}

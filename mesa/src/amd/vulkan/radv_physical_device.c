@@ -458,6 +458,8 @@ quasar_uuid_options(void *context, const void *bytes, size_t size)
    _mesa_blake3_update(context, bytes, size);
 }
 
+int radv_xclipse_color32_mode(void);
+
 static int
 radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
 {
@@ -492,7 +494,7 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
       ? quasar_cached_u32("QUASAR_PARTIAL_UNROLL", 10, 8) : 0;
    _mesa_blake3_update(&ctx, &partial_unroll, sizeof(partial_unroll));
    const uint32_t wave64_fallback = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
-      quasar_cached_integer("QUASAR_WAVE64_FALLBACK", "debug.quasar_wave64_fallback", 10, 0);
+      quasar_cached_integer("QUASAR_WAVE64_FALLBACK", "debug.quasar_wave64_fallback", 10, 1);
    _mesa_blake3_update(&ctx, &wave64_fallback, sizeof(wave64_fallback));
    const uint32_t bcn_compressed = quasar_cached_integer("QUASAR_BCN_COMPRESSED", "debug.quasar_bcn_compressed", 10, quasar_ram_enabled() ? 2 : 1);
    _mesa_blake3_update(&ctx, &bcn_compressed, sizeof(bcn_compressed));
@@ -512,11 +514,19 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
       const uint32_t ram_preset = quasar_ram_enabled();
       const uint32_t soft_fp64 = quasar_soft_fp64_enabled();
       const uint32_t device_load_dlc = quasar_device_load_dlc_enabled();
+      const uint32_t delay_alu =
+         quasar_cached_integer("RADV_XCLIPSE_DELAY_ALU", "debug.radv_xclipse_delay_alu", 10, 1) != 0;
+      const uint32_t exp_valid_mask =
+         quasar_cached_integer("RADV_XCLIPSE_EXP_VM", "debug.radv_xclipse_exp_vm", 10, 1) != 0;
+      const int32_t color32_mode = radv_xclipse_color32_mode();
       _mesa_blake3_update(&ctx, &ram_preset, sizeof(ram_preset));
       _mesa_blake3_update(&ctx, bc7_policy_abi, sizeof(bc7_policy_abi));
       _mesa_blake3_update(&ctx, &soft_fp64, sizeof(soft_fp64));
       _mesa_blake3_update(&ctx, &device_load_dlc, sizeof(device_load_dlc));
       _mesa_blake3_update(&ctx, &pdev->xclipse_texture_features, sizeof(pdev->xclipse_texture_features));
+      _mesa_blake3_update(&ctx, &delay_alu, sizeof(delay_alu));
+      _mesa_blake3_update(&ctx, &exp_valid_mask, sizeof(exp_valid_mask));
+      _mesa_blake3_update(&ctx, &color32_mode, sizeof(color32_mode));
    }
 
 #if RADV_LLVM_BACKEND

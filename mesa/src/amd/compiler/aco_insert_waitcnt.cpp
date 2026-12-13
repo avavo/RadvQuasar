@@ -616,9 +616,11 @@ kill(wait_imm& imm, depctr_wait& depctr, Instruction* instr, wait_ctx& ctx,
 
    check_instr(ctx, imm, instr);
 
-   /* Only inserted by this pass, and outside loops. */
-   assert(ctx.gfx_level < GFX11 || instr->opcode != aco_opcode::s_sendmsg ||
-          instr->salu().imm != sendmsg_dealloc_vgprs);
+   /* Only inserted by this pass, and outside loops. On the GFX10.3 message bus, immediate 3 is
+    * GS_DONE and is not the GFX11 dealloc_vgprs message. */
+   assert(ctx.gfx_level < GFX11 ||
+          (ctx.program->dev.isa_contract & QUASAR_ISA_LEGACY_MESSAGE) ||
+          instr->opcode != aco_opcode::s_sendmsg || instr->salu().imm != sendmsg_dealloc_vgprs);
 
    if (instr->opcode == aco_opcode::ds_ordered_count &&
        ((instr->ds().offset1 | (instr->ds().offset0 >> 8)) & 0x1)) {

@@ -24,11 +24,13 @@ library hash that was tested.
 
 ## Source and development
 
-The current development profile is **Quasar v0.4.9S**, based on Mesa
+The current build-recorded profile is **Quasar v0.4.9T**, based on Mesa
 **27.0.0-devel** commit [`327149eb7eb`](https://gitlab.freedesktop.org/mesa/mesa/-/commit/327149eb7eb47c6dcf67e9a618ee5597312f4f11).
-Its [source manifest](quasar/radv-integration/vendored-mesa-v049s/source.json)
-pins the imported Mesa source and Quasar inputs. S includes the RDR1 Android
-WSI fixes and ships RADV directly, without an external Vulkan wrapper.
+Its [source manifest](quasar/radv-integration/vendored-mesa-v049t/source.json)
+pins the imported Mesa source and Quasar inputs. T carries the ACO/NIR and
+Xclipse shader-path revisions plus opt-in compile timing. Its Android arm64
+release build and ZIP integrity passed; it has not been device-validated. See
+the [T build record](quasar/radv-integration/vendored-mesa-v049t/build-validation.json).
 The active Mesa tree is [`mesa/`](mesa/); Quasar modules and probes are in
 [`quasar/`](quasar/). Historical source profiles are retained for comparison.
 
@@ -38,7 +40,9 @@ standard BCn policy; `QUASAR_RAM=1` opts into the RAM profile (default off), and
 the [BCn configuration guide](docs/bcn-configuration.md).
 
 S retains the ADPF work moved off the presentation mutex in N. Its Android
-arm64 build and RDR1 launch evidence are recorded in the [S build record](quasar/radv-integration/vendored-mesa-v049s/build-validation.json).
+arm64 build and ZIP integrity passed, but that package has not been installed or
+tested on a device. The earlier RDR1 first-run-screen evidence belongs to Q;
+see the [S build record](quasar/radv-integration/vendored-mesa-v049s/build-validation.json).
 
 On the exact v0.4.9M library, device capability probes passed the minimum
 DXVK 3.2.1 and VKD3D-Proton 3.2 gates with `QUASAR_BCN=1` and `QUASAR_RAM=1`.

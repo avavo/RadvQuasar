@@ -28,6 +28,10 @@ emit_texture(nir_builder *b, const struct xclipse_sample *sample, nir_texop op,
    tex->op = op;
    tex->sampler_dim = sample->tex->sampler_dim;
    tex->is_array = sample->tex->is_array;
+   /* Keep descriptor divergence on generated LOD queries. The gather-offset lowering can run
+    * after descriptor lowering, where these handles may be non-uniform across lanes. */
+   tex->texture_non_uniform = sample->tex->texture_non_uniform;
+   tex->sampler_non_uniform = sample->tex->sampler_non_uniform;
    tex->coord_components = coord ? coord->num_components : 0;
    tex->dest_type = op == nir_texop_txs ? nir_type_int32 :
                     op == nir_texop_lod ? nir_type_float32 : sample->tex->dest_type;
@@ -226,6 +230,8 @@ sample_level(nir_builder *b, const struct xclipse_sample *sample, nir_def *sampl
          gather->op = nir_texop_tg4;
          gather->sampler_dim = GLSL_SAMPLER_DIM_CUBE;
          gather->is_array = sample->tex->is_array;
+         gather->texture_non_uniform = sample->tex->texture_non_uniform;
+         gather->sampler_non_uniform = sample->tex->sampler_non_uniform;
          gather->dest_type = sample->tex->dest_type;
          gather->component = c;
          gather->coord_components = sample->coord->num_components;
@@ -369,9 +375,11 @@ lower_sampling(nir_builder *b, nir_tex_instr *tex, void *data)
                                  nir_ubfe_imm(b, s2, 22, 2));
    /* Vulkan's min/mag filters apply to all spatial axes. RADV leaves the
     * legacy Z_FILTER field at NONE when building the sampler descriptor. */
-   nir_def *linear_z = nir_ine_imm(b, nir_iand_imm(b, linear_xy, 1), 0);
+   nir_def *linear_filter = nir_ine_imm(b, nir_iand_imm(b, linear_xy, 1), 0);
+   nir_def *linear_z = linear_filter;
    nir_def *reduce = (features & XCLIPSE_REDUCTION) ? nir_ine_imm(b, mode, 0) : nir_imm_false(b);
-   nir_def *software_filter = filter3d ? nir_imm_true(b) : reduce;
+   /* Point-filtered 3D samples need one texel, so keep them on the native path. */
+   nir_def *software_filter = nir_ior(b, reduce, filter3d ? linear_filter : nir_imm_false(b));
    nir_def *view_clamp = (features & XCLIPSE_VIEW_LOD) ?
       nir_iand(b, nir_fgt_imm(b, minimum, 0), nir_flt(b, raw_lod, minimum)) : nir_imm_false(b);
    if ((features & XCLIPSE_VIEW_LOD) && spirv_min)
@@ -410,7 +418,7 @@ lower_sampling(nir_builder *b, nir_tex_instr *tex, void *data)
                                    nir_bcsel(b, linear_mip, nir_imm_float(b, 0), nir_imm_float(b, 0.5f))));
       nir_def *level = nir_bcsel(b, nir_ieq_imm(b, mip, V_008F38_SQ_TEX_MIP_FILTER_NONE),
                                nir_imm_int(b, 0), nir_f2i32(b, rounded));
-      nir_def *xy = nir_ine_imm(b, nir_iand_imm(b, linear_xy, 1), 0);
+      nir_def *xy = linear_filter;
       nir_def *low = sample_level(b, &sample, point_sampler, level, xy, linear_z, mode);
       nir_def *mip_weight = nir_ffract(b, lod);
       nir_if *use_next = nir_push_if(b, nir_iand(b, linear_mip, nir_fgt_imm(b, mip_weight, 0)));

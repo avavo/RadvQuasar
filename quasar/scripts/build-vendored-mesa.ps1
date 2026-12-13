@@ -6,13 +6,15 @@ param(
     [string]$Ninja,
     [string]$Ndk = "$env:USERPROFILE/android-ndk-r29",
     [switch]$ThinLto,
+    [switch]$NoThinLto,
     [switch]$GenerateProfile,
     [string]$ProfileData,
-    [string]$SourceProfile = "$PSScriptRoot/../radv-integration/vendored-mesa-v049s/source.json",
+    [string]$SourceProfile = "$PSScriptRoot/../radv-integration/vendored-mesa-v049t/source.json",
     [ValidateSet('default','release','re9-debug','re9-perf')][string]$BuildVariant = 'default',
     [ValidateRange(1,16)][int]$Jobs = 6
 )
 $ErrorActionPreference = 'Stop'
+if ($ThinLto -and $NoThinLto) { throw 'Select either ThinLto or NoThinLto' }
 $repo = (Resolve-Path "$PSScriptRoot/../..").Path
 & $Python "$PSScriptRoot/mesa-source.py" --profile $SourceProfile
 if ($LASTEXITCODE) { throw 'Vendored source identity check failed' }
@@ -39,7 +41,8 @@ if ($BuildVariant -ne 'default') {
 }
 if ($PythonPackages) { $arguments.PythonPackages = $PythonPackages }
 if ($Ninja) { $arguments.Ninja = $Ninja }
-if ($ThinLto) { $arguments.ThinLto = $true }
+$useThinLto = $ThinLto -or (($BuildVariant -in @('release', 're9-perf')) -and !$NoThinLto)
+if ($useThinLto) { $arguments.ThinLto = $true }
 if ($GenerateProfile) { $arguments.GenerateProfile = $true }
 if ($ProfileData) { $arguments.ProfileData = $ProfileData }
 & "$PSScriptRoot/build-radv-android.ps1" @arguments

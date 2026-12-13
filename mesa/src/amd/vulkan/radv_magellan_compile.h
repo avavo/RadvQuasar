@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include "util/os_misc.h"
+#include "quasar_diagnostics.h"
 
 static pthread_mutex_t radv_magellan_compile_mutex = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t radv_magellan_compile_condition = PTHREAD_COND_INITIALIZER;
@@ -40,14 +41,38 @@ radv_magellan_compile_begin(bool magellan)
 {
    if (!magellan || radv_magellan_compiling) return false;
    pthread_once(&radv_magellan_compile_once, radv_magellan_compile_init);
-   if (!radv_magellan_compile_limit) return false;
+   const bool profile = quasar_profile_enabled();
+   if (!radv_magellan_compile_limit) {
+      if (profile)
+         quasar_profile_compile_gate(0, false, 0, 0);
+      return false;
+   }
+   bool waited = false;
+   bool wait_clock_started = false;
+   uint64_t wait_start = 0;
    pthread_mutex_lock(&radv_magellan_compile_mutex);
-   while (radv_magellan_compile_active >= radv_magellan_compile_limit)
+   while (radv_magellan_compile_active >= radv_magellan_compile_limit) {
+      if (profile && !wait_clock_started) {
+         wait_start = quasar_time_ns();
+         wait_clock_started = true;
+      }
+      waited = true;
       pthread_cond_wait(&radv_magellan_compile_condition, &radv_magellan_compile_mutex);
+   }
    radv_magellan_compile_active++;
    if (radv_magellan_compile_peak < radv_magellan_compile_active)
       radv_magellan_compile_peak = radv_magellan_compile_active;
+   const unsigned peak = radv_magellan_compile_peak;
    pthread_mutex_unlock(&radv_magellan_compile_mutex);
+   if (profile) {
+      uint64_t wait_ns = 0;
+      if (wait_start) {
+         const uint64_t wait_end = quasar_time_ns();
+         if (wait_end >= wait_start)
+            wait_ns = wait_end - wait_start;
+      }
+      quasar_profile_compile_gate(wait_ns, waited, radv_magellan_compile_limit, peak);
+   }
    radv_magellan_compiling = true;
    return true;
 }

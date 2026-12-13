@@ -1,6 +1,6 @@
 # Building Quasar for Android arm64
 
-The active source profile is Quasar v0.4.9S on Mesa
+The active source profile is Quasar v0.4.9T on Mesa
 `327149eb7eb47c6dcf67e9a618ee5597312f4f11`
 (**27.0.0-devel**) plus the in-tree Quasar integration. No separate checkout or
 historical patch replay is required.
@@ -20,11 +20,18 @@ python quasar/scripts/mesa-source.py
 ```
 
 Both helpers default to
-[the v0.4.9S manifest](radv-integration/vendored-mesa-v049s/source.json).
+[the v0.4.9T manifest](radv-integration/vendored-mesa-v049t/source.json).
 The verifier pins source inputs and required removals. The manifest records the
 upstream archive hash, cache ABI, build ID and explicit variant definitions.
 The build output records the selected build type, C definitions, toolchain and
 library hash. Use `-Jobs 1` on a host with limited memory.
+
+T carries the ACO/NIR and Xclipse shader-path changes listed in its manifest.
+It also adds opt-in timing for ACO compilation, graphics/compute pipeline
+creation and compile-gate waits. The Android arm64 release build and package
+ZIP integrity passed; the T package has not been device-validated. Set
+`QUASAR_PROFILE=1` and
+`QUASAR_PROFILE_CPU=1` to collect both wall and thread-CPU timings.
 
 | `-BuildVariant` | Optimization | Default memory log |
 | --- | --- | --- |
@@ -45,13 +52,20 @@ not a universal game setting; `RADV_XCLIPSE_HEAP_MB=0` removes it. The reported
 RDR2 failure is on a different device from the laboratory query, so its selected
 driver must be identified first. See [BCn configuration](../docs/bcn-configuration.md).
 
-Use `-ThinLto` for a ThinLTO build. Mesa classifies LTO as experimental.
-For a profile-guided build, start with `-GenerateProfile`, run the resulting
-driver on the target with `LLVM_PROFILE_FILE` pointing to a writable path
-ending in `-%m-%p.profraw`, and merge the profiles with the NDK's
-`llvm-profdata merge`. Pass the merged file as `-ProfileData` in a fresh build
-directory with the same source and build flags. The build record includes the
-profile digest.
+`release` and `re9-perf` enable ThinLTO by default; use `-NoThinLto` to produce
+a comparison build without it. `-ThinLto` enables it for the other variants.
+Mesa classifies LTO as experimental, so keep each build in its own output
+directory.
+
+For a profile-guided build, start with `-GenerateProfile`, run that instrumented
+driver on the target through representative gameplay, and set `LLVM_PROFILE_FILE`
+to a writable path ending in `-%m-%p.profraw`. Merge the resulting files with
+the NDK's `llvm-profdata merge`, then pass the merged file as `-ProfileData` to a
+fresh build with the same source and flags. The build record includes the
+profile digest. Profiles from another repository or source revision do not
+represent this build reliably, so collect them against the exact Quasar source
+and flags. PGO reduces compiler and driver CPU cost but cannot remove the
+first-use hitch for a shader that has never been compiled or cached.
 
 [Refresh evidence](../docs/investigations/repository-refresh-20261102.md) applies only
 to its recorded hashes. The [earlier Debug/Perf deliveries](../packages/quasar940-adrenotools/re9-debug-perf-20261030/README.md)
@@ -76,8 +90,12 @@ rotates driver order and records clocks without forcing them. Diagnostic
 replace the complete release matrix. `capture-memory-pressure.py` collects
 read-only traces without launching or modifying apps; raw traces stay local.
 
-General graphics and compute use ACO. `RADV_QUASAR_INSTALL=1` enables the
-restricted experimental installer and is not the normal runtime default.
+General graphics and compute use ACO. On Xclipse 940, cross-half wave64
+permutations use the lane-read fallback by default because the native
+`v_permlane64_b32` path is unreliable on Xclipse. `QUASAR_WAVE64_FALLBACK=0`
+or `debug.quasar_wave64_fallback=0` disables it for A/B; the device cache UUID
+includes this setting. `RADV_QUASAR_INSTALL=1` enables the restricted
+experimental installer and is not the normal runtime default.
 
 Historical profiles and patch series remain under `quasar/radv-integration/`.
 They require matching repository revisions and source inputs; do not apply them
