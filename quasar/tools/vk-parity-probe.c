@@ -38,6 +38,19 @@ DEVICE_FUNCS(DECLARE)
 GPA_FUNCS(DECLARE)
 #define CHECK(call) do { VkResult r = (call); if (r != VK_SUCCESS) { \
     printf("FAIL %s result=%d line=%d\n", #call, r, __LINE__); exit(1); } } while (0)
+static uint64_t expected_xclipse_heap_size(void)
+{
+    const char *heap_mb = getenv("RADV_XCLIPSE_HEAP_MB");
+    if (heap_mb && *heap_mb) {
+        char *end = NULL;
+        unsigned long long value = strtoull(heap_mb, &end, 10);
+        if (end && end != heap_mb && !*end && value && value <= (UINT64_MAX >> 20))
+            return (uint64_t)value << 20;
+    }
+    const char *ram_profile = getenv("QUASAR_RAM");
+    return ram_profile && strcmp(ram_profile, "1") == 0 ?
+        UINT64_C(2147483648) : UINT64_C(8589934592);
+}
 static bool extension(VkPhysicalDevice physical, const char *name)
 {
     uint32_t count = 0;
@@ -199,7 +212,11 @@ int main(int argc, char **argv)
     VkPhysicalDeviceMemoryProperties memory;
     vkGetPhysicalDeviceMemoryProperties(physical, &memory);
     printf("heaps=%u memory_types=%u\n", memory.memoryHeapCount, memory.memoryTypeCount);
-    if (!allocate_only && !(loader && protected) && (memory.memoryHeapCount != (protection_available ? 2u : 1u) + alias_queues || memory.memoryHeaps[0].size != UINT64_C(8589934592))) return 1;
+    const uint64_t expected_heap_size = expected_xclipse_heap_size();
+    printf("expected_device_local_heap_size=%llu\n", (unsigned long long)expected_heap_size);
+    if (!allocate_only && !(loader && protected) &&
+        (memory.memoryHeapCount != (protection_available ? 2u : 1u) + alias_queues ||
+         memory.memoryHeaps[0].size != expected_heap_size)) return 1;
     if (alias_queues && (memory.memoryTypeCount < 2 ||
         memory.memoryHeaps[memory.memoryHeapCount - 1].size != (UINT64_C(64) << 20) ||
         memory.memoryTypes[memory.memoryTypeCount - 2].heapIndex != memory.memoryHeapCount - 1 ||

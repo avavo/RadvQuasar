@@ -2,6 +2,8 @@
 
 Paridade 14/10: `vk-parity-probe.c` cobre filas, proteção, matrizes e GPA; `vk-present-parity-probe.c` usa BufferQueue/AImageReader; `vk-unified-layouts-probe.c` cobre sete casos; `sgpu-secure-heap-probe.c` verifica recusa de mmap sem GPU. `build-parity-probes.py` fixa fontes, compilador e outputs. [Resultados e limites](../../data/devices/SM-S926B/2026-10-14-parity-final/README.md).
 
+[`vk-dxvk-vkd3d-capabilities.c`](vk-dxvk-vkd3d-capabilities.c) verifica requisitos obrigatórios de dispositivo de DXVK 3.2.1 e VKD3D-Proton 3.2 contra o loader ou uma HAL Android carregada diretamente; não executa APIs D3D nem jogos. [Medições no SM-S926B e limites](../../data/devices/SM-S926B/2026-12-13-dxvk-vkd3d-compatibility/README.md); [análise e seleção do perfil Winlator](../docs/dxvk-vkd3d-compatibilidade.md).
+
 Addons upload/draw retirados da build por pedido do usuário em 06/10.
 Sondas preservam a reprodução histórica; não executá-las com jogo aberto.
 Perfil [perf-restored](../../packages/quasar940-adrenotools/perf-restored/README.md):
