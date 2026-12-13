@@ -25,3 +25,7 @@ Enumerando no aparelho as extensões de dispositivo, o BCnShim da 0.4.9k com RAM
 `VK_EXT_shader_early_and_late_fragment_tests`, `VK_EXT_vertex_address_binding_unrestricted` e `VK_KHR_maintenance12` aparecem nos dois perfis da 0.4.9k e na 0.4.9a verificada. `VK_NV_raw_access_chains` não aparece em nenhum dos três binários consultados. A 0.4.9a anuncia `VK_KHR_cooperative_matrix` e `VK_EXT_cooperative_matrix_maintenance1`; a 0.4.9k não os anuncia no padrão em nenhum perfil.
 
 Os dados de capacidades e logs dos testes foram mantidos localmente, pois podem conter informações do dispositivo e dos aplicativos. Esses testes não reproduzem nem corrigem comprovadamente o reinício do RDR2.
+
+## Sessão RDR2 posterior
+
+Ao iniciar o RDR2 com o BCnShim da 0.4.9l, o `sc_guard` informou uma lista antiga de shaders e recusou repetidamente uma pipeline gráfica com erro -13. Foi adicionado `app.rdr2.exe.sc_hoist=0` ao arquivo de configuração automática no cache privado do Winlator, preservando uma cópia do arquivo anterior. Isso não altera o arquivo global do BCnShim. Em nova execução o log deixou de atribuir a recusa ao `sc_hoist`, mas o mesmo shader continuou bloqueado. A lista de bloqueio foi preservada. O usuário informou que o jogo entrou apesar desse alerta; a sessão ainda estava em acompanhamento. O resultado não identifica a causa do reinício anteriormente observado.
