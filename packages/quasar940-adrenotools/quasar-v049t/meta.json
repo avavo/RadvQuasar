@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Quasar RADV v0.4.9T",
+  "description": "Quasar RADV for Xclipse 940. Includes the ACO/NIR and shader-path changes recorded in the T manifest, plus opt-in compile profiling. Not yet validated on a device.",
+  "author": "Quasar contributors",
+  "packageVersion": "Quasar-v0.4.9T-ACO-NIR-Profile",
+  "vendor": "AMD",
+  "driverVersion": "27.0.0-devel; Vulkan 1.4",
+  "minApi": 34,
+  "libraryName": "vulkan.quasar.so"
+}

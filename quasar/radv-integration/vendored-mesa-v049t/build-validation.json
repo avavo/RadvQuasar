@@ -37,9 +37,10 @@
       "meta.json",
       "vulkan.quasar.so"
     ],
-    "sha256": "55a8f192c064e6934893b5492e0a3537f25b33c26937503c4c5eb930df2597dc",
+    "sha256": "74db31b0921d17ae1d77d6f2792a7338fe9d1ee26bf79d5a2d4759b7367d46a1",
+    "meta_sha256": "b462adc120f0aa8933d4e4d27a20ea041f3478e78918fba8d66f07f56ca78df5",
     "library_sha256": "555e639d771e5464b6da37b767ebf158611cb53cec7596ed5249d8c28b78a908",
-    "bytes": 5638913,
+    "bytes": 5858272,
     "path": "dist/RADV_QUASAR_v0.4.9T.zip",
     "library_elf": "ELF64 little-endian AArch64"
   },

@@ -2,10 +2,14 @@
 
 ## Current project status
 
-The current source profile is [Quasar v0.4.9S](../status/STATUS.md), based on
+The current source profile is [Quasar v0.4.9T](../status/STATUS.md), based on
 Mesa 27.0.0-devel. The Android arm64 release build and two-entry ZIP are
-recorded. The prior Q driver build reached RDR1's first-run privacy screen;
-the S package itself has not been installed on a device.
+recorded. T has not been installed or tested on a device. The earlier Q debug
+build reached RDR1's first-run privacy screen; neither final S nor T has been
+device-validated.
+
+See the [T build record](../quasar/radv-integration/vendored-mesa-v049t/build-validation.json)
+and [release ZIP](../dist/RADV_QUASAR_v0.4.9T.zip).
 
 The current [BCn configuration guide](bcn-configuration.md) documents the
 Quasar driver default, RAM profile and explicit ASTC 12×12 option. The
