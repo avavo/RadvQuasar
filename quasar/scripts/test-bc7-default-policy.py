@@ -7,13 +7,22 @@ import subprocess
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('--output', type=Path, required=True)
-p.add_argument('--zig', type=Path, required=True)
+p.add_argument('--zig', type=Path)
+p.add_argument('--cc', type=Path, help='Optional Android clang for running the selector harness on a device.')
+p.add_argument('--adb', type=Path)
+p.add_argument('--serial')
 a = p.parse_args()
+if not a.zig and not a.cc:
+    p.error('provide --zig or --cc')
+if a.cc and (not a.adb or not a.serial):
+    p.error('--cc requires --adb and --serial')
 root = Path(__file__).resolve().parents[2]
 out = a.output.resolve()
 out.mkdir(parents=True, exist_ok=False)
 name = 'mesa/src/amd/vulkan/radv_formats.c'
 text = (root / name).read_text(encoding='utf-8')
+physical_device = (root / 'mesa/src/amd/vulkan/radv_physical_device.c').read_text(encoding='utf-8')
+assert 'quasar_cached_integer("QUASAR_BC7_ASTC_ONLY", "debug.quasar_bc7_astc_only", 10, 0) != 0' in physical_device
 begin = text.index('VkFormat\nradv_bc_target_format(')
 opening = text.index('{', begin)
 end, depth = opening + 1, 1
@@ -27,8 +36,9 @@ source = r'''
 #include <stdio.h>
 #include "quasar_bc_format.h"
 struct radv_physical_device {
-   bool xclipse_bc7_astc8, xclipse_bc7_alias, xclipse_bc_astc;
+   bool xclipse_bc7_astc_only, xclipse_bc7_astc8, xclipse_bc7_alias, xclipse_bc_astc;
    bool xclipse_bc5_astc_3d, xclipse_bc6h_rgb9e5, native_astc;
+   unsigned xclipse_bc7_astc_block;
 };
 static unsigned mode;
 static bool exact_srgb;
@@ -37,7 +47,10 @@ static VkFormat radv_bc_emulation_format(VkFormat f) {
       VK_FORMAT_R8G8B8A8_SRGB : quasar_bc_storage(f, mode);
 }
 static bool radv_xclipse_is_native_astc(const struct radv_physical_device *pdev, VkFormat f) {
-   return quasar_texture_native(f, pdev->native_astc, false);
+   const bool compact12 = pdev->native_astc && pdev->xclipse_bc7_astc_only &&
+      pdev->xclipse_bc7_astc_block == 12 &&
+      (f == VK_FORMAT_ASTC_12x12_UNORM_BLOCK || f == VK_FORMAT_ASTC_12x12_SRGB_BLOCK);
+   return compact12 || quasar_texture_native(f, pdev->native_astc, false);
 }
 @BODY@
 int main(void) {
@@ -74,20 +87,47 @@ int main(void) {
    assert(quasar_bc_storage(VK_FORMAT_BC7_SRGB_BLOCK, 1) == VK_FORMAT_BC3_SRGB_BLOCK);
    assert(quasar_bc_storage(VK_FORMAT_BC7_UNORM_BLOCK, 0) == VK_FORMAT_R8G8B8A8_UNORM);
    assert(quasar_bc_storage(VK_FORMAT_BC6H_UFLOAT_BLOCK, 1) == VK_FORMAT_R16G16B16A16_SFLOAT);
+   /* RAM keeps its BC4/BC5 compressed carriers, while BC7 defaults to BC3
+    * instead of the visibly lossy ASTC 12x12 path. */
+   mode = 2;
+   exact_srgb = false;
+   struct radv_physical_device ram = {.native_astc = true};
+   assert(radv_bc_target_format(&ram, VK_FORMAT_BC7_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_BC3_UNORM_BLOCK);
+   assert(radv_bc_target_format(&ram, VK_FORMAT_BC7_SRGB_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_BC3_SRGB_BLOCK);
+   assert(radv_bc_target_format(&ram, VK_FORMAT_BC4_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_EAC_R11_UNORM_BLOCK);
+   assert(radv_bc_target_format(&ram, VK_FORMAT_BC5_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_EAC_R11G11_UNORM_BLOCK);
+   ram.xclipse_bc7_astc8 = true;
+   assert(radv_bc_target_format(&ram, VK_FORMAT_BC7_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_ASTC_8x8_UNORM_BLOCK);
+   ram.xclipse_bc7_astc_only = true;
+   ram.xclipse_bc7_astc_block = 12;
+   assert(radv_bc_target_format(&ram, VK_FORMAT_BC7_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_ASTC_12x12_UNORM_BLOCK);
    printf("bc7_default_policy=PASS cases=%u astc8_priority=%u bc3=%u\n", cases, astc8, bc3);
    return 0;
 }
 '''.replace('@BODY@', body)
 generated, binary = out / 'selection.c', out / 'selection.exe'
 generated.write_text(source, encoding='utf-8', newline='\n')
-subprocess.run([str(a.zig), 'cc', '-std=c11', '-O2', '-UNDEBUG', '-Wall', '-Wextra', '-Werror',
-                '-I' + str(root / 'quasar/include'), '-I' + str(root / 'mesa/include'),
-                str(generated), '-o', str(binary)], check=True)
-run = subprocess.run([str(binary)], capture_output=True, text=True, check=True)
+if a.cc:
+    subprocess.run([str(a.cc), '--target=aarch64-linux-android34', '-std=c11', '-O2', '-UNDEBUG',
+                    '-Wall', '-Wextra', '-Werror', '-I' + str(root / 'quasar/include'),
+                    '-I' + str(root / 'mesa/include'), str(generated), '-o', str(binary)], check=True)
+    remote = '/data/local/tmp/quasar-bc7-default-policy'
+    adb = [str(a.adb), '-s', a.serial]
+    subprocess.run([*adb, 'push', str(binary), remote], check=True, capture_output=True, text=True)
+    subprocess.run([*adb, 'shell', 'chmod', '700', remote], check=True, capture_output=True, text=True)
+    run = subprocess.run([*adb, 'shell', remote], capture_output=True, text=True)
+    if run.returncode:
+        raise RuntimeError(run.stdout + run.stderr)
+else:
+    subprocess.run([str(a.zig), 'cc', '-std=c11', '-O2', '-UNDEBUG', '-Wall', '-Wextra', '-Werror',
+                    '-I' + str(root / 'quasar/include'), '-I' + str(root / 'mesa/include'),
+                    str(generated), '-o', str(binary)], check=True)
+    run = subprocess.run([str(binary)], capture_output=True, text=True, check=True)
 files = [name, 'quasar/include/quasar_bc_format.h', 'mesa/src/amd/vulkan/radv_physical_device.c',
          'quasar/scripts/test-bc7-default-policy.py']
 result = {'status': 'PASS', 'result': run.stdout.strip(), 'gpu_tested': False,
-          'scope': 'Actual target selector with host capability fixtures; device defaults need separate validation.',
+          'execution': 'Android arm64 device' if a.cc else 'host',
+          'scope': 'Actual target selector with capability fixtures; no game shader or GPU sampling is executed.',
           'source_lf_sha256': {n: hashlib.sha256((root / n).read_bytes().replace(b'\r\n', b'\n')).hexdigest() for n in files}}
 (out / 'results.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
 print(run.stdout.strip())

@@ -3306,7 +3306,10 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
       const unsigned native = quasar_cached_integer("RADV_XCLIPSE_NATIVE_ASTC", "debug.radv_xclipse_native_astc", 10, 1);
       pdev->xclipse_bc_astc = quasar_cached_integer("QUASAR_BC5_ASTC", "debug.quasar_bc5_astc", 10, 1) != 0;
       pdev->xclipse_bc7_astc = false;
-      pdev->xclipse_bc7_astc_only = quasar_cached_integer("QUASAR_BC7_ASTC_ONLY", "debug.quasar_bc7_astc_only", 10, quasar_ram_enabled()) != 0;
+      /* Keep the RAM preset's other compressed carriers, but don't force BC7
+       * through ASTC 12x12 by default: its lossy transcode can visibly corrupt
+       * game colors. Users can still opt in explicitly. */
+      pdev->xclipse_bc7_astc_only = quasar_cached_integer("QUASAR_BC7_ASTC_ONLY", "debug.quasar_bc7_astc_only", 10, 0) != 0;
       const unsigned astc_block = quasar_cached_integer("QUASAR_BC7_ASTC_BLOCK", "debug.quasar_bc7_astc_block", 10, quasar_ram_enabled() ? 12 : 8);
       pdev->xclipse_bc7_astc_block = astc_block == 12 ? 12 : 8;
       pdev->xclipse_bc7_astc8 = pdev->xclipse_bc7_astc_only ||

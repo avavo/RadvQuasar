@@ -12,6 +12,8 @@ O PR também remapeia nomes `QUASAR_BC7_ASTC_8X8` e `QUASAR_BC7_ASTC_ONLY` para 
 
 O pacote 0.4.9j adiciona `quasar/bcn-selector/selector.c` antes dos dois binários. Sem variáveis, abre o BCnShim; `QUASAR_BCN=1` abre o driver anterior; `QUASAR_RAM=1` também abre o driver anterior e mantém seu perfil de memória comprimido. As variáveis precisam existir antes de abrir o Vulkan. `QUASAR_BCN_COMPRESSED=0` continua disponível no driver anterior para o caminho sem compressão.
 
+No perfil `QUASAR_RAM=1`, BC3 é o carrier padrão para BC7, em vez do ASTC 12×12 que pode alterar visivelmente as cores. `QUASAR_BC7_ASTC_ONLY=1` continua disponível para ativar explicitamente o carrier compacto.
+
 O seletor extrai o shim e o driver para um arquivo temporário privado no cache do aplicativo, carrega o HAL e remove o nome temporário após a abertura. O caminho do driver anterior usa um arquivo anônimo. A compatibilidade da extração com o processo e as restrições de cada aplicativo ainda requer teste real no Winlator. Se falhar ao abrir, consulte `QuasarSelector` no log do Android. O arquivo foi testado no aparelho por uma ferramenta de linha de comando com root; isso não equivale a teste dentro do aplicativo.
 
 Por solicitação do usuário, o ZIP final contém somente `meta.json` e `vulkan.quasar.so`; a documentação e as atribuições ficam no repositório.
