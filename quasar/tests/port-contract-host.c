@@ -63,6 +63,8 @@ int main(void)
    }
    assert(quasar_soc_identify(0x73a0, 0x02600200, NULL) == QUASAR_SOC_940);
    assert(quasar_soc_identify(0x73a0, 0, "s5e9945") == QUASAR_SOC_940);
+   assert(quasar_soc_identify(0x73a0, 0x00600201, NULL) == QUASAR_SOC_920);
+   assert(quasar_soc_identify(0x73a0, 0x01300100, NULL) == QUASAR_SOC_530);
    assert(quasar_soc_identify(0x73a0, 0x01600000, NULL) == QUASAR_SOC_SGPU_UNKNOWN);
    assert(quasar_soc_identify(0x744c, 0x02600200, "s5e9945") == QUASAR_SOC_OTHER);
    const uint32_t upper[] = {0, 1, 0xffff, 0xffffffff};

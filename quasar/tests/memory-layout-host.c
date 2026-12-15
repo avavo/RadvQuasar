@@ -5,6 +5,28 @@
 #include <string.h>
 int main(void)
 {
+   /* A fully pressured system must still report nonzero budgets for valid heaps. */
+   {
+      VkPhysicalDeviceMemoryProperties heaps = {0};
+      VkPhysicalDeviceMemoryBudgetPropertiesEXT budget = {0};
+      heaps.memoryHeapCount = 2;
+      heaps.memoryHeaps[0].size = UINT64_C(4) << 30;
+      heaps.memoryHeaps[1].size = UINT64_C(2) << 30;
+      budget.heapUsage[1] = UINT64_C(64) << 20;
+      struct quasar_memory_snapshot memory = {
+         .total = UINT64_C(8) << 30, .available = 0, .available_valid = true
+      };
+      quasar_memory_limit_report(memory, NULL, &heaps, &budget);
+      assert(budget.heapBudget[0] == 1);
+      assert(budget.heapBudget[1] == budget.heapUsage[1]);
+      assert(budget.heapBudget[0] <= heaps.memoryHeaps[0].size);
+      memory.available = UINT64_C(3) << 30;
+      /* The caller supplies fresh heap estimates before each limit pass. */
+      budget.heapBudget[0] = heaps.memoryHeaps[0].size;
+      budget.heapBudget[1] = heaps.memoryHeaps[1].size;
+      quasar_memory_limit_report(memory, NULL, &heaps, &budget);
+      assert(budget.heapBudget[0] > 1 && budget.heapBudget[1] >= budget.heapUsage[1]);
+   }
    VkPhysicalDeviceMemoryProperties original = {0};
    original.memoryHeapCount = 1;
    original.memoryHeaps[0] = (VkMemoryHeap){UINT64_C(8) << 30, VK_MEMORY_HEAP_DEVICE_LOCAL_BIT};

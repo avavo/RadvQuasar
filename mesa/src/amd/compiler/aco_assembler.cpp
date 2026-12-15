@@ -1061,7 +1061,7 @@ emit_exp_instruction(asm_context& ctx, std::vector<uint32_t>& out, const Instruc
 
    if (ctx.gfx_level >= GFX11) {
       encoding |= exp.row_en ? 0b1 << 13 : 0;
-      /* Xclipse 940: VM on the last PS export (see aco_compiler_options::xclipse_exp_valid_mask). */
+      /* Xclipse 940/540: VM on the last PS export (see aco_compiler_options::xclipse_exp_valid_mask). */
       if (exp.valid_mask && ctx.program->dev.xclipse_exp_valid_mask)
          encoding |= 0b1 << 12;
    } else {

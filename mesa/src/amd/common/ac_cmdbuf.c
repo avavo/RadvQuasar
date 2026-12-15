@@ -685,8 +685,8 @@ gfx10_init_graphics_preamble_state(const struct ac_preamble_state *state,
    ac_pm4_set_reg(pm4, R_030A00_PA_SU_LINE_STIPPLE_VALUE, 0);
    ac_pm4_set_reg(pm4, R_030A04_PA_SC_LINE_STIPPLE_STATE, 0);
 
-   /* Required before PIXEL_PIPE_STAT_DUMP, also on the Xclipse 940 hybrid. */
-   if (info->gfx_level >= GFX11 || info->xclipse_model == AC_XCLIPSE_940) {
+   /* Required before PIXEL_PIPE_STAT_DUMP on GFX11 shader cores, including Xclipse 940/540. */
+   if (info->gfx_level >= GFX11 || info->gfx11_shader_core) {
       uint64_t rb_mask = BITFIELD64_MASK(info->max_render_backends);
 
       ac_pm4_cmd_add(pm4, PKT3(PKT3_EVENT_WRITE, 2, 0));

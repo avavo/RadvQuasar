@@ -1,0 +1,12 @@
+{
+  "name": "Quasar RADV v0.4.9AH A55 Linear WSI Test",
+  "package_sha256": "a44d351c2798ede3589f403a1ee620963597523206c0e3f0d4c55e02223aaa8e",
+  "library_sha256": "40642888523a715838888f716ed1bd669a5f640a2a953be958ffb72359cb42a4",
+  "raw_library_sha256": "9a73f4b1555f30dc945a4c255b058126355f5b31517884597e28a42eb3049a0a",
+  "validation": "Android ARM64 build and ZIP checks; A55 video test pending",
+  "source_profile": "vendored-mesa-v049ah",
+  "source_profile_sha256": "e69fadd7bfc6187d6aad382d7270d2cb152546616e46bcff8afd580ba0f2a0fe",
+  "host_layout_test": "PASS",
+  "device_video": "pending",
+  "build": "Android arm64 release ThinLTO, incremental"
+}

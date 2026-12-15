@@ -9,11 +9,15 @@
 #include <stdlib.h>
 #include "sid.h"
 #include "quasar_register_map.h"
+#include "ac_titan_kmap.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
 int ac_xclipse_runcheck(void);
 extern bool ac_mgfx2_regmap_active;
+/* The compact register path also supports TITAN's distinct M1 kernel map. */
+extern bool ac_xclipse_titan_map;
+void ac_xclipse_set_titan_map(bool enabled);
 extern uint32_t ac_mgfx2_regmap_level;
 extern bool ac_mgfx2_regmap_suppress;
 extern int ac_mgfx2_cb_ext_slot;
@@ -33,9 +37,11 @@ static inline bool ac_mgfx2_db_active(void) {
 static inline uint32_t ac_mgfx2_ctx_dw(uint32_t dw) {
    for (int i = 0; i < ac_mgfx2_mapovr_n; i++)
       if (ac_mgfx2_mapovr_src[i] == dw) return ac_mgfx2_mapovr_dst[i];
-   return quasar_register_translate(QUASAR_REGISTER_CONTEXT, dw);
+   return ac_xclipse_titan_map ? ac_titan_kmap_ctx(dw) : quasar_register_translate(QUASAR_REGISTER_CONTEXT, dw);
 }
-static inline uint32_t ac_mgfx2_sh_dw(uint32_t dw) { return quasar_register_translate(QUASAR_REGISTER_SHADER, dw); }
+static inline uint32_t ac_mgfx2_sh_dw(uint32_t dw) {
+   return ac_xclipse_titan_map ? ac_titan_kmap_sh(dw) : quasar_register_translate(QUASAR_REGISTER_SHADER, dw);
+}
 static inline bool ac_mgfx2_sh_suppressed(uint32_t reg) {
    if (!ac_mgfx2_regmap_active || ac_mgfx2_regmap_level < 2 || !ac_mgfx2_regmap_suppress) return false;
    uint32_t dw = (reg - SI_SH_REG_OFFSET) >> 2;
@@ -53,7 +59,8 @@ static inline uint32_t ac_mgfx2_remap_dw_quiet(uint32_t base, uint32_t dw) {
    if (!ac_mgfx2_regmap_active) return dw;
    if (base == SI_CONTEXT_REG_OFFSET) return ac_mgfx2_ctx_dw(dw);
    if (base == SI_SH_REG_OFFSET) return ac_mgfx2_sh_dw(dw);
-   if (base == CIK_UCONFIG_REG_OFFSET) return quasar_register_translate(QUASAR_REGISTER_USER, dw);
+   if (base == CIK_UCONFIG_REG_OFFSET)
+      return ac_xclipse_titan_map ? ac_titan_kmap_ucfg(dw) : quasar_register_translate(QUASAR_REGISTER_USER, dw);
    return dw;
 }
 static inline uint32_t ac_mgfx2_remap_dw(uint32_t base, uint32_t dw) {

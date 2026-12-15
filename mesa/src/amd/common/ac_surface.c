@@ -3567,12 +3567,26 @@ static int gfx9_compute_surface(struct ac_addrlib *addrlib, const struct radeon_
       (surf->flags & RADEON_SURF_SBUFFER) && !(surf->flags & RADEON_SURF_ZBUFFER);
    bool uses_3d_tiling = false;
 
+   /* On Xclipse GFX10.3, AddrLib rejects SW_4KB_R_X. Its D_X counterpart has
+    * the same block geometry and padding; use D_X for layout calculation,
+    * then restore R_X for the hardware surface and modifier. */
+   const bool xclipse_4k_r_x = quasar_soc_is_supported_xclipse(info->xclipse_model) &&
+                               info->gfx_level < GFX11 &&
+                               AddrSurfInfoIn.swizzleMode == ADDR_SW_4KB_R_X;
+   if (xclipse_4k_r_x)
+      AddrSurfInfoIn.swizzleMode = ADDR_SW_4KB_D_X;
+
    /* Calculate texture layout information. */
    if (!only_stencil) {
       r = gfx9_compute_miptree(addrlib, info, config, surf, compressed, &AddrSurfInfoIn,
                                &uses_3d_tiling);
       if (r)
          return r;
+   }
+
+   if (xclipse_4k_r_x) {
+      AddrSurfInfoIn.swizzleMode = ADDR_SW_4KB_R_X;
+      surf->u.gfx9.swizzle_mode = ADDR_SW_4KB_R_X;
    }
 
    /* Calculate texture layout information for stencil. */

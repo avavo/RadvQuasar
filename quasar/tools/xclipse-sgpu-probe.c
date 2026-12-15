@@ -10,11 +10,15 @@ static void print_status(const char *label, int value)
 
 int main(void)
 {
-    const struct xclipse_profile *profile = xclipse_profile_xclipse940();
+    const struct xclipse_profile *profile = xclipse_profile_for_current_device();
     struct sgpu_backend *backend = NULL;
     struct sgpu_device_info info;
 
     printf("Quasar Xclipse SGPU probe\n\n");
+    if (!xclipse_profile_is_supported(profile)) {
+        fprintf(stderr, "no supported Xclipse profile for this device; set QUASAR_SOC_MODEL on non-Android hosts\n");
+        return EXIT_FAILURE;
+    }
     printf("profile                      %s\n", profile->name);
     printf("vendor                       0x%04x\n", profile->vendor_id);
     printf("device                       0x%08x\n", profile->device_id);

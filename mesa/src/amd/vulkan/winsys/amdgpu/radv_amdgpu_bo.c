@@ -47,6 +47,30 @@ quasar_bo_trace_enabled(const struct radv_amdgpu_winsys *ws)
           quasar_cached_integer("QUASAR_BO_TRACE", "debug.quasar_bo_trace", 10, 0) == 1;
 }
 
+/* Machlator's shader translator rejects very high buffer addresses. Prefer the
+ * ordinary VA manager for unrestricted Xclipse 940 and 530 allocations. Shader code,
+ * descriptors and other 32-bit-window allocations must keep the hardware's
+ * address32_hi window. Capture/replay must keep its original VA manager too.
+ * The high manager remains the fallback if the low manager cannot allocate.
+ */
+static int
+quasar_va_range_alloc(struct radv_amdgpu_winsys *ws, uint64_t size, uint64_t alignment,
+                      uint64_t replay_address, uint64_t *va, amdgpu_va_handle *handle,
+                      enum radeon_bo_flag bo_flags, uint64_t va_flags)
+{
+   if ((ws->info.xclipse_model == AC_XCLIPSE_940 || ws->info.xclipse_model == AC_XCLIPSE_530) && !replay_address &&
+       !(bo_flags & (RADEON_FLAG_32BIT | RADEON_FLAG_REPLAYABLE)) &&
+       quasar_cached_integer("QUASAR_LOW_VA", "debug.quasar_low_va", 10, 1)) {
+      int r = ac_drm_va_range_alloc(ws->dev, amdgpu_gpu_va_range_general, size, alignment,
+                                    0, va, handle, va_flags & ~AMDGPU_VA_RANGE_HIGH);
+      if (!r)
+         return 0;
+   }
+
+   return ac_drm_va_range_alloc(ws->dev, amdgpu_gpu_va_range_general, size, alignment,
+                                replay_address, va, handle, va_flags);
+}
+
 static int
 radv_amdgpu_bo_va_op(struct radv_amdgpu_winsys *ws, uint32_t bo_handle, uint64_t offset, uint64_t size, uint64_t addr,
                      uint32_t bo_flags, uint64_t internal_flags, uint32_t ops)
@@ -640,8 +664,8 @@ radv_amdgpu_winsys_virtual_bo_create(struct radeon_winsys *_ws, uint64_t size, u
                              (flags & RADEON_FLAG_REPLAYABLE ? AMDGPU_VA_RANGE_REPLAYABLE : 0);
    const uint64_t va_gap_size = ws->debug_vm ? MAX2(4 * virt_alignment, 64 * 1024) : 0;
 
-   r = ac_drm_va_range_alloc(ws->dev, amdgpu_gpu_va_range_general, size + va_gap_size, virt_alignment, replay_address,
-                             &va, &va_handle, va_flags);
+   r = quasar_va_range_alloc(ws, size + va_gap_size, virt_alignment, replay_address,
+                             &va, &va_handle, flags, va_flags);
    if (r) {
       result = replay_address ? VK_ERROR_INVALID_OPAQUE_CAPTURE_ADDRESS : VK_ERROR_OUT_OF_DEVICE_MEMORY;
       goto error_va_alloc;
@@ -746,6 +770,7 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned 
                           radv_quasar_release_cached_bo, ws);
 
    if (ws->info.gfx11_shader_core &&
+       (ws->info.xclipse_model != AC_XCLIPSE_940 || quasar_memory_limits_enabled()) &&
        quasar_memory_guard(p_atomic_read(&ws->alloc_tracker->allocated_gtt), size))
       return VK_ERROR_OUT_OF_DEVICE_MEMORY;
 
@@ -770,8 +795,8 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned 
                              (flags & RADEON_FLAG_REPLAYABLE ? AMDGPU_VA_RANGE_REPLAYABLE : 0);
    uint64_t va_gap_size = ws->debug_vm ? MAX2(4 * virt_alignment, 64 * 1024) : 0;
 
-   r = ac_drm_va_range_alloc(ws->dev, amdgpu_gpu_va_range_general, va_size + va_gap_size, virt_alignment,
-                             replay_address, &va, &va_handle, va_flags);
+   r = quasar_va_range_alloc(ws, va_size + va_gap_size, virt_alignment, replay_address,
+                             &va, &va_handle, flags, va_flags);
    if (r) {
       result = replay_address ? VK_ERROR_INVALID_OPAQUE_CAPTURE_ADDRESS : VK_ERROR_OUT_OF_DEVICE_MEMORY;
       goto error_va_alloc;
@@ -1183,7 +1208,7 @@ radv_amdgpu_winsys_bo_from_fd(struct radeon_winsys *_ws, int fd, unsigned priori
       *alloc_size = info.alloc_size;
    }
 
-   r = ac_drm_va_range_alloc(ws->dev, amdgpu_gpu_va_range_general, result.alloc_size, 1 << 20, 0, &va, &va_handle,
+   r = quasar_va_range_alloc(ws, result.alloc_size, 1 << 20, 0, &va, &va_handle, flags,
                              AMDGPU_VA_RANGE_HIGH | (flags & RADEON_FLAG_32BIT ? AMDGPU_VA_RANGE_32_BIT : 0));
    if (r) {
       vk_result = VK_ERROR_OUT_OF_DEVICE_MEMORY;
@@ -1215,7 +1240,8 @@ radv_amdgpu_winsys_bo_from_fd(struct radeon_winsys *_ws, int fd, unsigned priori
    bo->va_handle = va_handle;
    bo->base.initial_domain = initial;
    bo->base.size = result.alloc_size;
-   quasar_initialize_imported_bo(&bo->base, quasar_import_kernel_resident(ws->info.pci_id, bo->base.is_local));
+   quasar_initialize_imported_bo(&bo->base,
+                                 quasar_import_kernel_resident(ws->info.xclipse_model, bo->base.is_local));
    bo->priority = priority;
    bo->flags = flags;
 

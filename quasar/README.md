@@ -1,21 +1,22 @@
 # Quasar — módulo ativo
 
-O candidato atual é [BC7 padrão BC3 / prioridade ASTC8](../docs/investigations/bc7-default-20261020.md),
-com a correção do pico de preparação BCn. O pacote histórico [0.4.6 MM Memory r2](../packages/quasar940-adrenotools/quasar4-mm-memory-20261018/README.md)
-foi baseado no R4 RE4 Auto e no [BC4–BC7 R4 concluído](../docs/investigations/bcn-r4-20261017.md).
-[Padrões e variáveis](../docs/bcn-configuration.md) e
-[revisão do r2](../docs/investigations/mm-memory-r2-review-20261019.md) registram
-os caminhos opcionais de memória e suas pendências.
-Graphics e compute geral usam RADV/NIR/ACO; o backend próprio NIR → XIR → Quasar
-permanece restrito e opt-in. [Estado, configuração e limites atuais](../status/STATUS.md).
+O perfil de código atual é **v0.4.9AH**. O build ARM64 e os testes de layout no
+host passaram. O vídeo no A55 ainda precisa de validação no aparelho.
+A [revisão do WSI da 530](docs/xclipse-530-v049ah-linear-wsi.md) descreve a
+mudança e os limites da evidência.
 
-GPU integrada, quatro filas e proteção pelo heap DMA seguro Samsung foram
-validados no SM-S926B. Todos os 16 BCn são exportados; BC4–BC7 por computação.
-Matrizes cooperativas usam ALU de subgrupo, sem alegação de WMMA nativa.
-
-[Build](BUILDING.md) · [Estado](../docs/current-status.md) · [Scripts](scripts/README.md)
+[Build](BUILDING.md) · [Estado](../status/STATUS.md) · [Scripts](scripts/README.md)
 · [Testes](tests/README.md) · [Ferramentas](tools/README.md)
 · [Integração e histórico](radv-integration/README.md).
 
-Mapas MGFX2, estado inicial 940, licenças e proveniência continuam preservados.
-O perfil MAGELLAN isolado e as séries anteriores não são substituídos em silêncio.
+A GPU Xclipse 540/ARIEL do Exynos 1580 passou o triângulo Vulkan direto e
+16 padrões BCn no pacote V. A cobertura desses probes não estabelece estabilidade
+em jogos ou conformidade CTS. Consulte a
+[validação do pacote V](docs/xclipse-540-a56-v049v-validation-20261214.md).
+
+## Suporte experimental em desenvolvimento
+
+A versão **v0.4.9X** acrescenta os perfis estáticos Xclipse 920 (Exynos 2200)
+e 530 (Exynos 1480), mantendo os perfis 940 e 540. A validação dos dois chips
+novos em hardware está pendente. Consulte
+[integração e limites](docs/xclipse-920-530-v049x-static.md).

@@ -31,6 +31,11 @@ static DWORD WINAPI worker(void *argument)
 }
 int main(void)
 {
+   _putenv_s("QUASAR_MEMORY_LIMITS", "0");
+   assert(!quasar_memory_limits_enabled());
+   _putenv_s("QUASAR_MEMORY_LIMITS", "1");
+   /* Options are cached for the lifetime of the process. */
+   assert(!quasar_memory_limits_enabled());
    int parsed = 17;
    assert(quasar_parse_integer("-2147483648", 10, &parsed) && parsed == INT_MIN);
    assert(quasar_parse_integer("2147483647", 10, &parsed) && parsed == INT_MAX);

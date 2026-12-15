@@ -67,7 +67,10 @@ radv_choose_tiling(struct radv_device *device, const struct radv_image *image, V
    if (radv_xclipse_packed_422(pdev, format) != PIPE_FORMAT_NONE)
       return RADEON_SURF_MODE_LINEAR_ALIGNED;
 
-   if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
+   /* Host image copies access the allocation from the CPU. Keep optimal host-transfer images linear on
+    * both Xclipse variants so subsequent GPU operations see the same image layout as host copies.
+    */
+   if (quasar_soc_is_supported_xclipse(pdev->info.xclipse_model) &&
        !image->vk.external_handle_types &&
        (image->vk.usage & VK_IMAGE_USAGE_2_HOST_TRANSFER_BIT_KHR) &&
        !vk_format_is_depth_or_stencil(format) && vk_format_get_plane_count(format) == 1 &&
@@ -355,9 +358,8 @@ radv_use_dcc_for_image_early(struct radv_device *device, struct radv_image *imag
    if (pdev->info.xclipse_model == AC_XCLIPSE_940 && image->vk.samples > 1)
       return false;
 
-   /* DCC MSAA can't work on GFX10.3 and earlier without FMASK. P7.0: test use_fmask, not only the
-    * debug flag, so a GFX10_3 chip without FMASK (Xclipse 940) keeps DCC off its MSAA images too;
-    * with DCC, 4x MSAA read back wrong on the S721B. */
+   /* DCC MSAA can't work on GFX10.3 and earlier without FMASK. Test use_fmask, not only the
+    * debug flag, so Xclipse 940/540 keep DCC off their MSAA images when FMASK is disabled. */
    if (!quasar_gpu_dcc_msaa_supported(image->vk.samples, pdev->info.gfx_level, GFX11, pdev->use_fmask))
       return false;
 
@@ -394,7 +396,7 @@ radv_use_fmask_for_image(const struct radv_device *device, const struct radv_ima
 {
    const struct radv_physical_device *pdev = radv_device_physical(device);
 
-   const bool supported_samples = pdev->info.xclipse_model != AC_XCLIPSE_940 || image->vk.samples <= 4;
+   const bool supported_samples = !pdev->info.gfx11_shader_core || image->vk.samples <= 4;
    return supported_samples && pdev->use_fmask && image->vk.samples > 1 &&
           (image->vk.usage & VK_IMAGE_USAGE_2_COLOR_ATTACHMENT_BIT_KHR);
 }
@@ -847,6 +849,19 @@ radv_get_surface_flags(struct radv_device *device, struct radv_image *image, uns
          flags |= RADEON_SURF_PREFER_64K_ALIGNMENT;
    }
 
+   /* Jim's TITAN profile prefers 4 KiB swizzles for ordinary sampled images.
+    * Preserve layouts required by external, sparse, or render-target images. */
+   if (pdev->info.xclipse_model == AC_XCLIPSE_530 && !vk_format_is_depth_or_stencil(image_format) &&
+       image->vk.samples == 1 && image->vk.image_type == VK_IMAGE_TYPE_2D &&
+       image->vk.tiling == VK_IMAGE_TILING_OPTIMAL && !image->vk.external_handle_types &&
+       vk_format_get_plane_count(image->vk.format) == 1 &&
+       !(image->vk.create_flags & VK_IMAGE_CREATE_SPARSE_BINDING_BIT) &&
+       !(image->vk.usage & VK_IMAGE_USAGE_2_COLOR_ATTACHMENT_BIT_KHR)) {
+      const char *tex4k = getenv("RADV_XCLIPSE_TEX4K");
+      if (!tex4k || !tex4k[0] || tex4k[0] == '1')
+         flags |= RADEON_SURF_PREFER_4K_ALIGNMENT;
+   }
+
    if (image->vk.usage & VK_IMAGE_USAGE_2_HOST_TRANSFER_BIT_KHR)
       flags |= RADEON_SURF_HOST_TRANSFER | RADEON_SURF_NO_FMASK | RADEON_SURF_NO_HTILE |
                (pdev->info.gfx_level < GFX12 ? RADEON_SURF_DISABLE_DCC : 0);
@@ -952,6 +967,14 @@ static void
 radv_image_alloc_single_sample_cmask(const struct radv_device *device, const struct radv_image *image,
                                      struct radeon_surf *surf)
 {
+   /* TITAN uses the GFX11 color backend conventions. Single-sample CMASK
+    * fast clears can make subsequent sampling return black and drop writes.
+    * Keep this workaround scoped to the Xclipse 530.
+    */
+   const struct radv_physical_device *pdev = radv_device_physical(device);
+   if (pdev->info.xclipse_model == AC_XCLIPSE_530 && pdev->info.gfx11_shader_core)
+      return;
+
    if (!surf->cmask_size || surf->cmask_offset || surf->bpe > 8 || image->vk.mip_levels > 1 ||
        image->vk.extent.depth > 1 || radv_image_has_dcc(image) || !radv_image_use_fast_clear_for_image_early(image) ||
        !image->exclusive || (image->vk.create_flags & VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR) ||

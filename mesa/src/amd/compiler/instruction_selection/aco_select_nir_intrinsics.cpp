@@ -1488,6 +1488,12 @@ get_cache_flags(isel_context* ctx, unsigned access, enum ac_access_type type)
    if ((ctx->program->dev.isa_contract & QUASAR_ISA_DEVICE_LOAD_DLC) &&
        type == ac_access_type_load && (cache.value & ac_glc))
       cache.value |= ac_dlc;
+   /* TITAN: match the vendor/Jim policy for coherent or volatile loads in
+    * meta and tessellation evaluation shaders.
+    */
+   if ((ctx->program->dev.isa_contract & QUASAR_ISA_COHERENT_LOAD_DLC) &&
+       type == ac_access_type_load && (access & (ACCESS_COHERENT | ACCESS_VOLATILE)))
+      cache.value |= ac_dlc;
    return cache;
 }
 

@@ -1,14 +1,8 @@
 # Quasar
 
-Quasar is an experimental Vulkan driver for Samsung Xclipse 940 GPUs in
-Exynos 2400 devices. It adapts Mesa RADV to the Samsung graphics kernel and
-Android driver loading environment, using Mesa NIR and ACO for general graphics
-and compute shaders.
-
-The project combines an in-repository Mesa source tree, Xclipse compatibility
-work, texture format handling, and reproducible Android GPU probes. Development
-and device validation currently focus on the Galaxy S24+ (SM-S926B). Other
-Xclipse models are outside the validated support scope.
+Quasar is an experimental Vulkan driver for Samsung Xclipse GPUs. It adapts Mesa
+RADV to the Samsung graphics kernel and Android driver loading environment,
+using Mesa NIR and ACO for general graphics and compute shaders.
 
 ## Getting started
 
@@ -24,25 +18,20 @@ library hash that was tested.
 
 ## Source and development
 
-The current build-recorded profile is **Quasar v0.4.9T**, based on Mesa
-**27.0.0-devel** commit [`327149eb7eb`](https://gitlab.freedesktop.org/mesa/mesa/-/commit/327149eb7eb47c6dcf67e9a618ee5597312f4f11).
-Its [source manifest](quasar/radv-integration/vendored-mesa-v049t/source.json)
-pins the imported Mesa source and Quasar inputs. T carries the ACO/NIR and
-Xclipse shader-path revisions plus opt-in compile timing. Its Android arm64
-release build and ZIP integrity passed; it has not been device-validated. See
-the [T build record](quasar/radv-integration/vendored-mesa-v049t/build-validation.json).
-The active Mesa tree is [`mesa/`](mesa/); Quasar modules and probes are in
-[`quasar/`](quasar/). Historical source profiles are retained for comparison.
+The current source profile is **Quasar v0.4.9AH**, based on Mesa
+**27.0.0-devel** at [327149eb7eb](https://gitlab.freedesktop.org/mesa/mesa/-/commit/327149eb7eb47c6dcf67e9a618ee5597312f4f11).
+The [source manifest](quasar/radv-integration/vendored-mesa-v049ah/source.json)
+pins the current inputs. AH adds a targeted Xclipse 530 swapchain allocation
+change after an A55 Control test reported a black screen. The Android ARM64
+build and host layout tests passed. On-device video validation remains pending.
+See the [A55 WSI review](quasar/docs/xclipse-530-v049ah-linear-wsi.md).
+The active Mesa tree is [mesa/](mesa/) and Quasar modules and probes are in
+[quasar/](quasar/). Historical profiles remain available for comparison.
 
 Quasar RADV is the only packaged Vulkan driver. `QUASAR_BCN=1` denotes its
 standard BCn policy; `QUASAR_RAM=1` opts into the RAM profile (default off), and
 `QUASAR_ASTC_12=1` opts BC7 into ASTC 12×12 where supported (default off). See
 the [BCn configuration guide](docs/bcn-configuration.md).
-
-S retains the ADPF work moved off the presentation mutex in N. Its Android
-arm64 build and ZIP integrity passed, but that package has not been installed or
-tested on a device. The earlier RDR1 first-run-screen evidence belongs to Q;
-see the [S build record](quasar/radv-integration/vendored-mesa-v049s/build-validation.json).
 
 On the exact v0.4.9M library, device capability probes passed the minimum
 DXVK 3.2.1 and VKD3D-Proton 3.2 gates with `QUASAR_BCN=1` and `QUASAR_RAM=1`.

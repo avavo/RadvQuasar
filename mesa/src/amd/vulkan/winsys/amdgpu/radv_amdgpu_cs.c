@@ -1884,10 +1884,9 @@ radv_amdgpu_cs_alloc_timeline_syncobj_chunk(struct radv_winsys_sem_counts *count
 static bool
 radv_amdgpu_cs_has_user_fence(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request *request)
 {
-   /* On Xclipse 940 the kernel's user-fence path may allocate/bind the fence
-    * BO in the GART during CS submission. RADV tracks completion with the
-    * queue syncobj, so this extra fence is unnecessary and can stall submits. */
-   if (ctx->ws->info.pci_id == 0x73a0)
+   /* The supported Xclipse SGPU models use queue syncobjs for completion; do
+    * not request the kernel's extra GART user fence on either model. */
+   if (quasar_soc_is_supported_xclipse(ctx->ws->info.xclipse_model))
       return false;
 
    return request->ip_type != AMDGPU_HW_IP_UVD && request->ip_type != AMDGPU_HW_IP_VCE &&

@@ -96,6 +96,13 @@ quasar_android_infer_stride(const int32_t *words, size_t word_count,
    if (!words || !width || !height || !bytes_per_pixel || !allocation_bytes ||
        fd_count > word_count || word_count > 4096)
       return 0;
+   /* A Samsung layout-2 handle describes tiled/compressed storage. A stride
+    * alone cannot establish a linear layout, even if the allocation fits.
+    * Check both handle revisions before trying any generic stride inference.
+    */
+   if ((word_count > 38 && (uint32_t)words[5] == 0x59700795u && words[38] == 2) ||
+       (word_count > 62 && (uint32_t)words[11] == 0x59700795u && words[62] == 2))
+      return 0;
    struct quasar_android_layout layout;
    if (!quasar_android_parse_samsung(words, word_count, fd_count, allocation_bytes,
                                     bytes_per_pixel, &layout) &&

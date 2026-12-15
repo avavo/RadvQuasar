@@ -16,6 +16,7 @@
 #include "radv_device.h"
 #include "radv_entrypoints.h"
 #include "radv_event.h"
+#include "quasar_device_contract.h"
 
 static void
 radv_destroy_event(struct radv_device *device, const VkAllocationCallbacks *pAllocator, struct radv_event *event)
@@ -51,8 +52,15 @@ radv_create_event(struct radv_device *device, const VkEventCreateInfo *pCreateIn
       bo_flags = RADEON_FLAG_CPU_ACCESS;
    }
 
+   /* Events are polled directly by WAIT_REG_MEM. On the supported Xclipse
+    * models, keep GTT event BOs valid without per-submit GART residency. */
+   const enum quasar_soc model = radv_device_physical(device)->info.xclipse_model;
+   const enum radeon_bo_flag av_flag =
+      (bo_domain == RADEON_DOMAIN_GTT && quasar_soc_is_supported_xclipse(model)) ?
+         RADEON_FLAG_PREFER_LOCAL_BO : 0;
+
    result = radv_bo_create(device, &event->base, 8, 8, bo_domain,
-                           RADEON_FLAG_GL2_BYPASS | RADEON_FLAG_NO_INTERPROCESS_SHARING | bo_flags,
+                           RADEON_FLAG_GL2_BYPASS | RADEON_FLAG_NO_INTERPROCESS_SHARING | bo_flags | av_flag,
                            RADV_BO_PRIORITY_FENCE, 0, is_internal, &event->bo);
    if (result != VK_SUCCESS) {
       radv_destroy_event(device, pAllocator, event);

@@ -208,7 +208,20 @@ bool
 quasar_memory_guard(uint64_t local_used, uint64_t requested)
 {
    if (requested < (UINT64_C(2) << 20)) return false;
-   return quasar_memory_reject(quasar_memory_snapshot(), local_used, requested);
+   struct quasar_memory_snapshot memory = quasar_memory_snapshot();
+   bool rejected = quasar_memory_reject(memory, local_used, requested);
+   if (rejected) {
+      /* Record the first failures and powers of two to keep crash logs bounded. */
+      static atomic_uint_fast64_t failures;
+      uint64_t count = atomic_fetch_add_explicit(&failures, 1, memory_order_relaxed) + 1;
+      if (count <= 4 || !(count & (count - 1)))
+         fprintf(stderr, "quasar: memory allocation rejected #%" PRIu64
+                 " requested=%" PRIu64 " local_gtt=%" PRIu64 " global_gtt=%" PRIu64
+                 " gtt_valid=%d available=%" PRIu64 " available_valid=%d total=%" PRIu64 "\n",
+                 count, requested, local_used, memory.gtt_used, memory.gtt_valid,
+                 memory.available, memory.available_valid, memory.total);
+   }
+   return rejected;
 }
 
 void

@@ -60,6 +60,14 @@ int main(void)
    rgba(words,16,8,256);set64(words,45,4);CHECK(parse(words,61,1,2048,4,&layout)==-EINVAL);
    rgba(words,16,8,256);set64(words,43,UINT64_MAX);CHECK(parse(words,61,1,2048,4,&layout)==-EINVAL);
    rgba(words,16,8,256);CHECK(!parse(words,61,1,0,4,&layout));
+   words[38]=2;
+   CHECK(quasar_android_infer_stride(words,61,1,2048,16,8,4)==0);
+   CHECK(quasar_android_resolve_linear(words,61,1,2048,16,8,4,&layout)<0);
+   memset(words,0,sizeof(words));words[11]=0x59700795;words[62]=2;
+   words[1]=16;words[2]=8;words[3]=64;words[4]=8;words[5]=2048;
+   CHECK(quasar_android_infer_stride(words,80,1,2048,16,8,4)==0);
+   CHECK(quasar_android_resolve_linear(words,80,1,2048,16,8,4,&layout)<0);
+   rgba(words,16,8,256);
    for(unsigned count=0;count<51;count++)CHECK(parse(words,count,1,2048,4,&layout)<0);
    CHECK(parse(words,61,0,2048,4,&layout)==-EINVAL);
    CHECK(parse(words,61,4,2048,4,&layout)==-EINVAL);

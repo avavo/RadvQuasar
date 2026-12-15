@@ -109,7 +109,7 @@ int sgpu_backend_probe(struct sgpu_backend *backend, struct sgpu_device_info *ou
     out_info->has_sgpu_surface =
         sgpu_backend_symbol(backend, "sgpu_bo_alloc") != NULL &&
         sgpu_backend_symbol(backend, "sgpu_cs_submit") != NULL;
-    out_info->profile = xclipse_profile_xclipse940();
+    out_info->profile = xclipse_profile_for_current_device();
 
     return 0;
 }

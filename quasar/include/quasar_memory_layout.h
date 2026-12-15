@@ -17,6 +17,11 @@ quasar_memory_limit_report(struct quasar_memory_snapshot memory, const char *res
       sizes[i] = properties->memoryHeaps[i].size;
    quasar_memory_distribute_budget(memory.available, quasar_memory_reserve_option(memory.total, reserve_option),
       properties->memoryHeapCount, sizes, report->heapUsage, report->heapBudget);
+   /* VK_EXT_memory_budget requires a nonzero budget for each advertised heap,
+    * even when the available headroom is zero. Keep the floor conservative. */
+   for (unsigned i = 0; i < properties->memoryHeapCount; ++i)
+      if (sizes[i] && !report->heapBudget[i])
+         report->heapBudget[i] = 1;
 }
 
 struct quasar_memory_heap_indices { int alias, secure; };

@@ -19,6 +19,7 @@
 
 #include <errno.h>
 #include <unistd.h>
+#include <sys/system_properties.h>
 #endif /* VK_USE_PLATFORM_ANDROID_KHR */
 
 #include "util/os_file.h"
@@ -26,12 +27,27 @@
 #include "vk_android.h"
 #include "vk_log.h"
 #include "vk_util.h"
+#include "util/log.h"
 #include "quasar_android_layout.h"
+#include "util/u_gralloc/u_gralloc_xclipse_dump.h"
 #include <sys/stat.h>
 
 #define RADV_ANDROID_MAX_PLANES 4
 
 #ifdef VK_USE_PLATFORM_ANDROID_KHR
+
+static bool
+radv_android_tlou_diag_enabled(void)
+{
+   char value[PROP_VALUE_MAX] = {0};
+   return __system_property_get("debug.quasar_tlou_diag", value) > 0 && value[0] == '1';
+}
+
+#define RADV_ANDROID_TLOU_DIAG(...) \
+   do { \
+      if (radv_android_tlou_diag_enabled()) \
+         mesa_logi("[Quasar-TLoU] " __VA_ARGS__); \
+   } while (0)
 
 static VkResult
 radv_gralloc_import_memory(VkDevice device_h, const VkNativeBufferANDROID *gralloc_info,
@@ -102,6 +118,64 @@ radv_gralloc_import_memory(VkDevice device_h, const VkNativeBufferANDROID *grall
    return VK_SUCCESS;
 }
 
+/* Samsung's gralloc may use a private handle revision that the generic
+ * Android gralloc helper cannot decode. Recover a checked linear layout for
+ * the same RGB buffers used by the swapchain's deferred Native Buffer path.
+ */
+static VkResult
+radv_anb_synth_linear_layout(const native_handle_t *handle, const VkImageCreateInfo *info, VkResult failed,
+                             VkImageDrmFormatModifierExplicitCreateInfoEXT *mod_info,
+                             VkSubresourceLayout layouts[RADV_ANDROID_MAX_PLANES])
+{
+   if (!handle || !info || !mod_info || !layouts || handle->numFds < 1 || handle->numInts < 0 ||
+       (uint64_t)handle->numFds + handle->numInts > 4093 ||
+       vk_format_get_blockwidth(info->format) != 1 || vk_format_get_blockheight(info->format) != 1) {
+      RADV_ANDROID_TLOU_DIAG("ANB linear fallback rejected: format=%u extent=%ux%u fds=%d ints=%d\n",
+                             info ? info->format : VK_FORMAT_UNDEFINED, info ? info->extent.width : 0,
+                             info ? info->extent.height : 0, handle ? handle->numFds : -1,
+                             handle ? handle->numInts : -1);
+      return failed;
+   }
+
+   struct stat allocation;
+   if (fstat(handle->data[0], &allocation) || allocation.st_size <= 0) {
+      RADV_ANDROID_TLOU_DIAG("ANB linear fallback rejected: fstat failed, format=%u extent=%ux%u fd=%d\n",
+                             info->format, info->extent.width, info->extent.height, handle->data[0]);
+      return failed;
+   }
+
+   const size_t word_count = sizeof(*handle) / sizeof(int32_t) + handle->numFds + handle->numInts;
+   struct quasar_android_layout inferred;
+   if (word_count > 4096 ||
+       quasar_android_resolve_linear((const int32_t *)handle, word_count, handle->numFds,
+                                     allocation.st_size, info->extent.width, info->extent.height,
+                                     vk_format_get_blocksize(info->format), &inferred)) {
+      RADV_ANDROID_TLOU_DIAG("ANB linear fallback unresolved: generic_result=%d format=%u extent=%ux%u "
+                             "allocation=%lld stride metadata unavailable\n",
+                             failed, info->format, info->extent.width, info->extent.height,
+                             (long long)allocation.st_size);
+      return failed;
+   }
+
+   memset(layouts, 0, sizeof(*layouts) * RADV_ANDROID_MAX_PLANES);
+   for (unsigned plane = 0; plane < inferred.plane_count; ++plane) {
+      layouts[plane].offset = inferred.planes[plane].offset;
+      layouts[plane].rowPitch = inferred.planes[plane].stride;
+   }
+   *mod_info = (VkImageDrmFormatModifierExplicitCreateInfoEXT){
+      .sType = VK_STRUCTURE_TYPE_IMAGE_DRM_FORMAT_MODIFIER_EXPLICIT_CREATE_INFO_EXT,
+      .drmFormatModifier = DRM_FORMAT_MOD_LINEAR,
+      .drmFormatModifierPlaneCount = inferred.plane_count,
+      .pPlaneLayouts = layouts,
+   };
+   RADV_ANDROID_TLOU_DIAG("ANB linear fallback accepted: generic_result=%d format=%u extent=%ux%u "
+                          "allocation=%lld planes=%u offset=%llu rowPitch=%llu\n",
+                          failed, info->format, info->extent.width, info->extent.height,
+                          (long long)allocation.st_size, inferred.plane_count,
+                          (unsigned long long)layouts[0].offset, (unsigned long long)layouts[0].rowPitch);
+   return VK_SUCCESS;
+}
+
 VkResult
 radv_image_from_gralloc(VkDevice device_h, const VkImageCreateInfo *base_info,
                         const VkNativeBufferANDROID *gralloc_info, const VkAllocationCallbacks *alloc,
@@ -135,32 +209,10 @@ radv_image_from_gralloc(VkDevice device_h, const VkImageCreateInfo *base_info,
    VkSubresourceLayout layouts[RADV_ANDROID_MAX_PLANES];
    assert(vk_find_struct_const(base_info->pNext, NATIVE_BUFFER_ANDROID));
    result = vk_android_get_anb_layout(base_info, &mod_info, layouts, RADV_ANDROID_MAX_PLANES);
-
-   if (result != VK_SUCCESS && vk_format_get_blockwidth(base_info->format) == 1 &&
-       vk_format_get_blockheight(base_info->format) == 1) {
-      const native_handle_t *handle = gralloc_info->handle;
-      struct stat allocation;
-      const uint64_t allocation_bytes = fstat(handle->data[0], &allocation) == 0 && allocation.st_size > 0
-                                           ? allocation.st_size : 0;
-      const size_t word_count = sizeof(*handle) / sizeof(int32_t) + handle->numFds + handle->numInts;
-      struct quasar_android_layout inferred;
-      if (quasar_android_resolve_linear((const int32_t *)handle, word_count, handle->numFds,
-                                        allocation_bytes, base_info->extent.width, base_info->extent.height,
-                                        vk_format_get_blocksize(base_info->format), &inferred) == 0) {
-         memset(layouts, 0, sizeof(layouts));
-         for (unsigned p = 0; p < inferred.plane_count; ++p) {
-            layouts[p].offset = inferred.planes[p].offset;
-            layouts[p].rowPitch = inferred.planes[p].stride;
-         }
-         mod_info = (VkImageDrmFormatModifierExplicitCreateInfoEXT){
-            .sType = VK_STRUCTURE_TYPE_IMAGE_DRM_FORMAT_MODIFIER_EXPLICIT_CREATE_INFO_EXT,
-            .drmFormatModifier = DRM_FORMAT_MOD_LINEAR,
-            .drmFormatModifierPlaneCount = inferred.plane_count,
-            .pPlaneLayouts = layouts,
-         };
-         result = VK_SUCCESS;
-      }
-   }
+   RADV_ANDROID_TLOU_DIAG("ANB immediate image layout: result=%d format=%u extent=%ux%u\n", result,
+                          base_info->format, base_info->extent.width, base_info->extent.height);
+   if (result != VK_SUCCESS)
+      result = radv_anb_synth_linear_layout(gralloc_info->handle, base_info, result, &mod_info, layouts);
    if (result == VK_SUCCESS) {
       mod_info.pNext = updated_base_info.pNext;
       updated_base_info.pNext = &mod_info;
@@ -239,6 +291,10 @@ radv_android_get_wsi_memory(VkDevice device_h, const VkBindImageMemoryInfo *bind
    create_info->pNext = &local_anb;
 
    result = vk_android_get_anb_layout(create_info, &mod_info, layouts, RADV_ANDROID_MAX_PLANES);
+   RADV_ANDROID_TLOU_DIAG("ANB deferred WSI layout: result=%d format=%u extent=%ux%u\n", result,
+                          create_info->format, create_info->extent.width, create_info->extent.height);
+   if (result != VK_SUCCESS)
+      result = radv_anb_synth_linear_layout(anb->handle, create_info, result, &mod_info, layouts);
    if (result != VK_SUCCESS)
       goto restore_create_info;
 
@@ -451,24 +507,49 @@ radv_get_xclipse_ahb_layout(struct AHardwareBuffer *buffer, VkImageDrmFormatModi
                            VkSubresourceLayout layouts[RADV_ANDROID_MAX_PLANES])
 {
    VkResult result = vk_android_get_ahb_layout(buffer, modifier, layouts, RADV_ANDROID_MAX_PLANES);
-   if (result == VK_SUCCESS)
-      return result;
-
    AHardwareBuffer_Desc desc;
    AHardwareBuffer_describe(buffer, &desc);
+   const native_handle_t *handle = AHardwareBuffer_getNativeHandle(buffer);
+   u_gralloc_xclipse_dump("quasar-ahb", handle);
+   RADV_ANDROID_TLOU_DIAG("AHB layout query: result=%d format=%u usage=0x%llx extent=%ux%u stride=%u "
+                          "layers=%u fds=%d\n",
+                          result, desc.format, (unsigned long long)desc.usage, desc.width, desc.height,
+                          desc.stride, desc.layers, handle ? handle->numFds : -1);
+   if (result == VK_SUCCESS) {
+      RADV_ANDROID_TLOU_DIAG("AHB layout from gralloc: modifier=0x%llx planes=%u rowPitch=%llu offset=%llu\n",
+                             (unsigned long long)modifier->drmFormatModifier,
+                             modifier->drmFormatModifierPlaneCount,
+                             (unsigned long long)layouts[0].rowPitch,
+                             (unsigned long long)layouts[0].offset);
+      return result;
+   }
+
    const unsigned bpp = desc.format == AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM ||
                         desc.format == AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM ? 4 : 0;
-   const uint64_t cpu_usage = desc.usage & (AHARDWAREBUFFER_USAGE_CPU_READ_MASK | AHARDWAREBUFFER_USAGE_CPU_WRITE_MASK);
-   const native_handle_t *handle = AHardwareBuffer_getNativeHandle(buffer);
-   if (!bpp || !cpu_usage || desc.layers != 1 || !desc.width || !desc.height || desc.stride < desc.width ||
-       !handle || handle->numFds != 1 || handle->data[0] < 0)
+   /* Samsung's single-plane RGB AHardwareBuffers are linear even when they are
+    * GPU-only. The generic gralloc stub cannot decode their private handle, so
+    * use the public stride only after proving it fits the backing dma-buf.
+    */
+   if (!bpp || desc.layers != 1 || !desc.width || !desc.height || desc.stride < desc.width ||
+       !handle || handle->numFds != 1 || handle->data[0] < 0) {
+      RADV_ANDROID_TLOU_DIAG("AHB linear fallback rejected: bpp=%u stride=%u width=%u height=%u layers=%u "
+                             "fds=%d fd0=%d\n",
+                             bpp, desc.stride, desc.width, desc.height, desc.layers,
+                             handle ? handle->numFds : -1, handle && handle->numFds ? handle->data[0] : -1);
       return result;
+   }
 
    const uint64_t row_pitch = (uint64_t)desc.stride * bpp;
-   struct stat backing;
+   struct stat backing = {0};
    if (fstat(handle->data[0], &backing) || backing.st_size <= 0 ||
-       (uint64_t)backing.st_size / desc.height < row_pitch)
+       row_pitch < (uint64_t)desc.width * bpp ||
+       (uint64_t)backing.st_size / desc.height < row_pitch) {
+      RADV_ANDROID_TLOU_DIAG("AHB linear fallback rejected: fstat/layout invalid extent=%ux%u stride=%u "
+                             "rowPitch=%llu allocation=%lld\n",
+                             desc.width, desc.height, desc.stride, (unsigned long long)row_pitch,
+                             (long long)backing.st_size);
       return result;
+   }
 
    layouts[0] = (VkSubresourceLayout){.rowPitch = row_pitch};
    *modifier = (VkImageDrmFormatModifierExplicitCreateInfoEXT){
@@ -477,6 +558,10 @@ radv_get_xclipse_ahb_layout(struct AHardwareBuffer *buffer, VkImageDrmFormatModi
       .drmFormatModifierPlaneCount = 1,
       .pPlaneLayouts = layouts,
    };
+   RADV_ANDROID_TLOU_DIAG("AHB linear fallback accepted: format=%u usage=0x%llx extent=%ux%u "
+                          "stride=%u rowPitch=%llu allocation=%lld\n",
+                          desc.format, (unsigned long long)desc.usage, desc.width, desc.height, desc.stride,
+                          (unsigned long long)row_pitch, (long long)backing.st_size);
    return VK_SUCCESS;
 }
 
@@ -497,8 +582,11 @@ radv_GetAndroidHardwareBufferPropertiesANDROID(VkDevice device_h, const struct A
       VkImageDrmFormatModifierExplicitCreateInfoEXT mod_info;
       VkSubresourceLayout layouts[RADV_ANDROID_MAX_PLANES];
       VkResult result = radv_get_xclipse_ahb_layout((struct AHardwareBuffer *)buffer, &mod_info, layouts);
-      if (result != VK_SUCCESS)
+      if (result != VK_SUCCESS) {
+         RADV_ANDROID_TLOU_DIAG("AHB properties rejected: format=%u usage=0x%llx extent=%ux%u result=%d\n",
+                                desc.format, (unsigned long long)desc.usage, desc.width, desc.height, result);
          return VK_ERROR_INVALID_EXTERNAL_HANDLE;
+      }
    }
 
    VkAndroidHardwareBufferFormatPropertiesANDROID *format_prop =
@@ -634,6 +722,9 @@ radv_import_ahb_memory(struct radv_device *device, struct radv_device_memory *me
          result = radv_get_xclipse_ahb_layout(buffer, &mod_info, layouts);
       else
          result = vk_android_get_ahb_layout(buffer, &mod_info, layouts, RADV_ANDROID_MAX_PLANES);
+      RADV_ANDROID_TLOU_DIAG("AHB memory import layout: result=%d format=%u extent=%ux%u allocation=%llu\n",
+                             result, mem->image->vk.format, mem->image->vk.extent.width,
+                             mem->image->vk.extent.height, (unsigned long long)alloc_size);
       if (result == VK_SUCCESS)
          mod_info_p = &mod_info;
       if (result != VK_SUCCESS && radv_device_physical(device)->info.xclipse_model == AC_XCLIPSE_940) {

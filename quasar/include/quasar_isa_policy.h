@@ -11,6 +11,7 @@ enum quasar_isa_permission {
    QUASAR_ISA_SPLIT_WAVE64 = 1u << 3,
    QUASAR_ISA_EXEC_WAR = 1u << 4,
    QUASAR_ISA_DEVICE_LOAD_DLC = 1u << 5,
+   QUASAR_ISA_COHERENT_LOAD_DLC = 1u << 6,
    QUASAR_ISA_EXPLICIT = 1u << 30,
 };
 

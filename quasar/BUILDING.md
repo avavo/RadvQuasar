@@ -1,37 +1,27 @@
 # Building Quasar for Android arm64
 
-The active source profile is Quasar v0.4.9T on Mesa
-`327149eb7eb47c6dcf67e9a618ee5597312f4f11`
-(**27.0.0-devel**) plus the in-tree Quasar integration. No separate checkout or
-historical patch replay is required.
+The active source profile is Quasar v0.4.9AH on Mesa
+`327149eb7eb47c6dcf67e9a618ee5597312f4f11` (**27.0.0-devel**).
+The [AH manifest](radv-integration/vendored-mesa-v049ah/source.json) pins
+the source inputs and build settings. The profile is verified by default.
+The A55 video test remains pending.
 
-Prerequisites: Git, Python with Meson/Mako/PyYAML, Ninja, Android NDK r29 and
-glslang 16.6.0. The reviewed Windows toolchain targets Android API 34 / arm64.
-From the repository root, using a fresh output directory:
+Prerequisites include Git, Python with Meson/Mako/PyYAML, Ninja, Android NDK r29
+and glslang 16.6.0. From the repository root, use a fresh output directory.
 
 ```powershell
 python quasar/scripts/mesa-source.py
 ./quasar/scripts/build-vendored-mesa.ps1 `
-  -OutputDirectory C:/work/quasar-re9-debug `
+  -OutputDirectory C:/work/quasar-ah-release `
   -GlslangDirectory C:/tools/glslang-16.6.0/bin `
   -PythonPackages C:/tools/python-packages `
   -Ninja C:/tools/python-packages/bin/ninja.exe `
   -BuildVariant release
 ```
 
-Both helpers default to
-[the v0.4.9T manifest](radv-integration/vendored-mesa-v049t/source.json).
-The verifier pins source inputs and required removals. The manifest records the
-upstream archive hash, cache ABI, build ID and explicit variant definitions.
-The build output records the selected build type, C definitions, toolchain and
-library hash. Use `-Jobs 1` on a host with limited memory.
-
-T carries the ACO/NIR and Xclipse shader-path changes listed in its manifest.
-It also adds opt-in timing for ACO compilation, graphics/compute pipeline
-creation and compile-gate waits. The Android arm64 release build and package
-ZIP integrity passed; the T package has not been device-validated. Set
-`QUASAR_PROFILE=1` and
-`QUASAR_PROFILE_CPU=1` to collect both wall and thread-CPU timings.
+Use `-Jobs 1` on a host with limited memory. The build record identifies
+toolchain settings and the generated library hash. Historical profiles require
+their matching source revisions.
 
 | `-BuildVariant` | Optimization | Default memory log |
 | --- | --- | --- |

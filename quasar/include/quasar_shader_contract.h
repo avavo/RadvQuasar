@@ -19,8 +19,12 @@ struct quasar_shader_hardware_key {
    uint32_t address_prt_wa_control_bit : 8;
    uint32_t gfx11_isa : 1;
    uint32_t xclipse940 : 1;
+   uint32_t xclipse540 : 1;
    uint32_t gfx11_ge : 1;
-   uint32_t reserved : 12;
+   uint32_t xclipse_query_mem : 1;
+   uint32_t xclipse920 : 1;
+   uint32_t xclipse530 : 1;
+   uint32_t reserved : 8;
 };
 struct quasar_texture_pipeline_key { uint32_t space, program, codec; };
 #endif

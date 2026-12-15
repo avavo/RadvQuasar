@@ -59,6 +59,19 @@
 
 static struct u_gralloc *_gralloc;
 
+static bool
+vk_android_tlou_diag_enabled(void)
+{
+   char value[PROP_VALUE_MAX] = {0};
+   return __system_property_get("debug.quasar_tlou_diag", value) > 0 && value[0] == '1';
+}
+
+#define VK_ANDROID_TLOU_DIAG(...) \
+   do { \
+      if (vk_android_tlou_diag_enabled()) \
+         mesa_logi("[Quasar-TLoU] " __VA_ARGS__); \
+   } while (0)
+
 static void
 vk_android_init_ugralloc_once(void)
 {
@@ -150,8 +163,12 @@ vk_gralloc_to_drm_explicit_layout(
    struct u_gralloc *u_gralloc = vk_android_get_ugralloc();
    assert(u_gralloc);
 
-   if (u_gralloc_get_buffer_basic_info(u_gralloc, in_hnd, &info) != 0) {
-      mesa_loge("u_gralloc_get_buffer_basic_info failed");
+   int gralloc_result = u_gralloc_get_buffer_basic_info(u_gralloc, in_hnd, &info);
+   if (gralloc_result != 0) {
+      mesa_loge("u_gralloc_get_buffer_basic_info failed: %d format=0x%x stride=%u fds=%d ints=%d",
+                gralloc_result, in_hnd->hal_format, in_hnd->pixel_stride,
+                in_hnd->handle ? in_hnd->handle->numFds : -1,
+                in_hnd->handle ? in_hnd->handle->numInts : -1);
       return VK_ERROR_INVALID_EXTERNAL_HANDLE;
    }
 
@@ -440,12 +457,22 @@ vk_android_gralloc_linear(void)
    char property[PROP_VALUE_MAX] = {0};
    const bool samsung = __system_property_get("ro.hardware.vulkan", property) > 0 &&
                         !strcmp(property, "samsung");
+   char soc[PROP_VALUE_MAX] = {0};
+   const bool have_soc = __system_property_get("ro.soc.model", soc) > 0;
+   /* TITAN needs CPU usage too. Its private layout-2 buffers cannot be
+    * imported as linear. Keep the existing Samsung check for other SoCs.
+    */
+   const bool titan = have_soc && !strcmp(soc, "s5e8845");
+   const bool supported_soc = have_soc &&
+                              (!strcmp(soc, "s5e9945") || !strcmp(soc, "s5e8855"));
+   if (!titan && (!samsung || !supported_soc))
+      return false;
    const char *option = getenv("MESA_GRALLOC_LINEAR");
    if (option && option[0])
-      return samsung && option[0] != '0';
+      return option[0] != '0';
    if (__system_property_get("debug.mesa_gralloc_linear", property) > 0 && property[0])
-      return samsung && property[0] != '0';
-   return samsung;
+      return property[0] != '0';
+   return true;
 }
 
 static VkResult
@@ -470,6 +497,13 @@ setup_gralloc0_usage(VkFormat format, VkImageUsageFlags image_usage,
    if (!gralloc_usage)
       return VK_ERROR_FORMAT_NOT_SUPPORTED;
 
+   /* A globally enabled protectedMemory feature does not make this swapchain
+    * protected. Pass the CPU usage bits through gralloc0/gralloc1 so Samsung
+    * allocates the shared surface linearly instead of returning a private
+    * compressed/tiled buffer that RADV cannot import. */
+   if (vk_android_gralloc_linear())
+      gralloc_usage |= GRALLOC_USAGE_SW_READ_RARELY | GRALLOC_USAGE_SW_WRITE_RARELY;
+
    *out_gralloc_usage = gralloc_usage;
 
    return VK_SUCCESS;
@@ -481,8 +515,8 @@ vk_common_GetSwapchainGrallocUsageANDROID(VkDevice device, VkFormat format,
                                           int *grallocUsage)
 {
    VkResult result = setup_gralloc0_usage(format, imageUsage, grallocUsage);
-   if (result == VK_SUCCESS && vk_android_gralloc_linear() && !vk_device_from_handle(device)->enabled_features.protectedMemory)
-      *grallocUsage |= GRALLOC_USAGE_SW_READ_RARELY | GRALLOC_USAGE_SW_WRITE_RARELY;
+   VK_ANDROID_TLOU_DIAG("Swapchain gralloc0 usage: result=%d format=%u imageUsage=0x%x usage=0x%x\n",
+                        result, format, imageUsage, result == VK_SUCCESS ? *grallocUsage : 0);
    return result;
 }
 
@@ -696,10 +730,17 @@ vk_common_GetSwapchainGrallocUsage2ANDROID(
       *grallocProducerUsage |= front_usage;
    }
 
-   if (vk_android_gralloc_linear() && !vk_device_from_handle(device)->enabled_features.protectedMemory) {
+   if (gralloc_usage & GRALLOC_USAGE_SW_READ_RARELY)
       *grallocConsumerUsage |= GRALLOC1_CONSUMER_USAGE_CPU_READ;
+   if (gralloc_usage & GRALLOC_USAGE_SW_WRITE_RARELY)
       *grallocProducerUsage |= GRALLOC1_PRODUCER_USAGE_CPU_WRITE;
-   }
+
+   VK_ANDROID_TLOU_DIAG("Swapchain gralloc1 usage: format=%u imageUsage=0x%x shared=0x%x "
+                        "protectedEnabled=%u gralloc=0x%x consumer=0x%llx producer=0x%llx\n",
+                        format, imageUsage, swapchainImageUsage,
+                        vk_device_from_handle(device)->enabled_features.protectedMemory, gralloc_usage,
+                        (unsigned long long)*grallocConsumerUsage,
+                        (unsigned long long)*grallocProducerUsage);
 
    return VK_SUCCESS;
 }

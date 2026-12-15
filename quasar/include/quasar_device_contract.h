@@ -8,10 +8,20 @@
 enum { QUASAR_DRM_FAMILY_SGPU = 0x93 };
 
 enum quasar_soc {
-   QUASAR_SOC_OTHER = 0, QUASAR_SOC_940 = 3, QUASAR_SOC_SGPU_UNKNOWN = 8,
+   QUASAR_SOC_OTHER = 0, QUASAR_SOC_920 = 1, QUASAR_SOC_530 = 2,
+   QUASAR_SOC_940 = 3, QUASAR_SOC_540 = 4, QUASAR_SOC_SGPU_UNKNOWN = 8,
    AC_XCLIPSE_NONE = QUASAR_SOC_OTHER, AC_XCLIPSE_940 = QUASAR_SOC_940,
+   AC_XCLIPSE_540 = QUASAR_SOC_540, AC_XCLIPSE_920 = QUASAR_SOC_920,
+   AC_XCLIPSE_530 = QUASAR_SOC_530,
    AC_XCLIPSE_UNKNOWN = QUASAR_SOC_SGPU_UNKNOWN,
 };
+
+static inline bool
+quasar_soc_is_supported_xclipse(enum quasar_soc model)
+{
+   return model == QUASAR_SOC_940 || model == QUASAR_SOC_540 ||
+          model == QUASAR_SOC_920 || model == QUASAR_SOC_530;
+}
 
 static inline bool
 quasar_device_accepts_drm(bool render_node, bool platform_bus, bool pci_bus,
@@ -40,16 +50,30 @@ static inline enum quasar_soc
 quasar_soc_identify(uint32_t device, uint32_t revision, const char *soc)
 {
    static const struct { uint32_t device, mask, revision; const char *soc; enum quasar_soc model; } ids[] = {
+      /* JimVulkan 1fb017bd: VOYAGER (VANGOGHLITE) and TITAN (MGFX1). */
+      {0x73a0, 0xffff0000u, 0x00600000u, "s5e9925", QUASAR_SOC_920},
+      {0x73a0, 0xffff0000u, 0x01300000u, "s5e8845", QUASAR_SOC_530},
       {0x73a0, 0xffff0000u, 0x02600000u, "s5e9945", QUASAR_SOC_940},
+      /* JimVulkan/radv-xclipse 1fb017bd: Exynos 1580 / Xclipse 540 / ARIEL. */
+      {0x73a0, 0xffff0000u, 0x02300000u, "s5e8855", QUASAR_SOC_540},
    };
-   enum quasar_soc result = QUASAR_SOC_OTHER;
-   for (unsigned i = 0; i < sizeof(ids) / sizeof(ids[0]); ++i) {
-      if (device != ids[i].device) continue;
-      result = QUASAR_SOC_SGPU_UNKNOWN;
-      if ((revision & ids[i].mask) == ids[i].revision || (soc && strcmp(soc, ids[i].soc) == 0))
+   if (device != 0x73a0)
+      return QUASAR_SOC_OTHER;
+
+   /* The kernel chip revision is authoritative when it identifies a known model. */
+   for (unsigned i = 0; i < sizeof(ids) / sizeof(ids[0]); ++i)
+      if ((revision & ids[i].mask) == ids[i].revision)
          return ids[i].model;
-   }
-   return result;
+
+   /* Fall back to Android's SoC property if the kernel omits or changes its revision. */
+   for (unsigned i = 0; i < sizeof(ids) / sizeof(ids[0]); ++i)
+      if (soc && strcmp(soc, ids[i].soc) == 0)
+         return ids[i].model;
+
+   if (soc && strcmp(soc, "s5e9935") == 0)
+      return QUASAR_SOC_920;
+
+   return QUASAR_SOC_SGPU_UNKNOWN;
 }
 
 struct quasar_memory_contract { bool expose_vram; uint64_t largest_heap_kb; };
@@ -84,9 +108,10 @@ quasar_bo_residency(bool virtual_bo, bool kernel_resident)
 }
 
 static inline bool
-quasar_import_kernel_resident(uint32_t device, bool existing)
+quasar_import_kernel_resident(enum quasar_soc model, bool existing)
 {
-   return existing || device == 0x73a0;
+   /* This BO residency shortcut was measured on the 940 path only. */
+   return existing || model == QUASAR_SOC_940;
 }
 
 static inline bool

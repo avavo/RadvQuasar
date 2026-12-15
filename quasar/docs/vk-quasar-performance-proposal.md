@@ -27,7 +27,7 @@ O Eden solicita uma meta; o Quasar seleciona uma ação admissível; Android, ke
 
 ### Relação com a implementação local
 
-O [perfil MAGELLAN](../radv-integration/magellan-940/README.md) ativo reconhece especificamente Xclipse 940. Isso não demonstra suporte às outras Xclipses. A origem RDNA 3 da 940 é documentada pela [Samsung](https://semiconductor.samsung.com/processor/mobile-processor/exynos-2400/), mas não prova equivalência de scheduler, power management, firmware ou UAPI com GPUs AMD de desktop.
+O driver local reconhece Xclipse 940/MAGELLAN e Xclipse 540/ARIEL. A renderização de um triângulo Vulkan passou no A56 com o ICD Quasar e cache de shaders habilitado; veja a [evidência](xclipse-540-a56-validation-20261214.md). Isso valida o caminho básico de renderização, sem afirmar resultados de CTS ou desempenho em jogos. O [perfil MAGELLAN](../radv-integration/magellan-940/README.md) documenta ajustes e testes específicos da 940. A origem RDNA 3 da 940 é documentada pela [Samsung](https://semiconductor.samsung.com/processor/mobile-processor/exynos-2400/), mas não prova equivalência de scheduler, power management, firmware ou UAPI com GPUs AMD de desktop.
 
 No [patch consolidado](../radv-integration/magellan-940/quasar-magellan.patch), o arquivo adicionado `src/vulkan/runtime/vk_xclipse_adpf.c` cria uma sessão ADPF compartilhada no processo, seleciona threads e usa um alvo configurado por FPS, com default de 30. `vk_xclipse_adpf_frame()` reporta o intervalo entre marcadores via `APerformanceHint_reportActualWorkDuration`. Os hooks usam `QueueSignalReleaseImageANDROID` ou uma heurística de submit sem command buffers e com fence no caminho WSI em camadas.
 

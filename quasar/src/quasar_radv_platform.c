@@ -6,6 +6,7 @@
 #include "amdgfxregs.h"
 #include "sid.h"
 #include "radv_xclipse_ctxinit_940.h"
+#include "radv_xclipse_ctxinit_540.h"
 
 static bool
 quasar_context_entry_enabled(uint32_t reg, bool cvc)
@@ -19,6 +20,8 @@ quasar_queue_policy(const struct radeon_info *info)
    const int context = quasar_cached_integer("RADV_XCLIPSE_CTXINIT", "debug.radv_xclipse_ctxinit", 10, -1);
    struct quasar_queue_policy policy = {
       .restore_context = info->xclipse_model == AC_XCLIPSE_940 && (context < 0 || context == 1),
+      .restore_context_540 = (info->xclipse_model == AC_XCLIPSE_540 ||
+                              info->xclipse_model == AC_XCLIPSE_530) && (context < 0 || context == 1),
       .restore_cvc = info->xclipse_cvc_init,
       .cache_gl2 = quasar_cached_integer("RADV_XCLIPSE_CBGL2", "debug.radv_xclipse_cbgl2", 10, 0) != 0,
       .keep_perfmon = info->gfx11_shader_core,
@@ -26,18 +29,23 @@ quasar_queue_policy(const struct radeon_info *info)
    if (policy.restore_context)
       for (unsigned i = 0; i < sizeof(radv_xclipse_ctx_init_940) / sizeof(radv_xclipse_ctx_init_940[0]); ++i)
          policy.context_registers += quasar_context_entry_enabled(radv_xclipse_ctx_init_940[i].reg, policy.restore_cvc);
+   if (policy.restore_context_540)
+      policy.context_registers += sizeof(radv_xclipse_ctx_init_540) / sizeof(radv_xclipse_ctx_init_540[0]);
    return policy;
 }
 
 void
 quasar_queue_restore_context(struct ac_pm4_state *pm4, const struct quasar_queue_policy *policy)
 {
-   if (!policy->restore_context) return;
-   for (unsigned i = 0; i < sizeof(radv_xclipse_ctx_init_940) / sizeof(radv_xclipse_ctx_init_940[0]); ++i) {
-      const uint32_t address = radv_xclipse_ctx_init_940[i].reg;
-      if (quasar_context_entry_enabled(address, policy->restore_cvc))
-         ac_pm4_set_reg(pm4, address, radv_xclipse_ctx_init_940[i].val);
-   }
+   if (policy->restore_context)
+      for (unsigned i = 0; i < sizeof(radv_xclipse_ctx_init_940) / sizeof(radv_xclipse_ctx_init_940[0]); ++i) {
+         const uint32_t address = radv_xclipse_ctx_init_940[i].reg;
+         if (quasar_context_entry_enabled(address, policy->restore_cvc))
+            ac_pm4_set_reg(pm4, address, radv_xclipse_ctx_init_940[i].val);
+      }
+   if (policy->restore_context_540)
+      for (unsigned i = 0; i < sizeof(radv_xclipse_ctx_init_540) / sizeof(radv_xclipse_ctx_init_540[0]); ++i)
+         ac_pm4_set_reg(pm4, radv_xclipse_ctx_init_540[i].reg, radv_xclipse_ctx_init_540[i].val);
 }
 
 void
@@ -52,10 +60,11 @@ quasar_queue_restore_power(struct ac_pm4_state *pm4, const struct quasar_queue_p
 }
 
 unsigned
-quasar_context_overrides(uint32_t device, enum quasar_context_event event, uint32_t value,
+quasar_context_overrides(enum quasar_soc model, enum quasar_context_event event, uint32_t value,
                          struct quasar_context_write *write)
 {
-   if (device != 0x73a0) return 0;
+   /* These debug register overrides belong to the original 940 tuning profile. */
+   if (model != QUASAR_SOC_940) return 0;
    switch (event) {
    case QUASAR_CONTEXT_NGG: {
       int depth = quasar_cached_integer("RADV_XCLIPSE_NGGREUSE", "debug.radv_xclipse_nggreuse", 10, -1);
@@ -75,7 +84,15 @@ quasar_context_overrides(uint32_t device, enum quasar_context_event event, uint3
 }
 
 bool
-quasar_draw_needs_vgt_barrier(uint32_t device, bool previous_culling)
+quasar_draw_needs_vgt_barrier(enum quasar_soc model, bool previous_culling)
 {
-   return previous_culling && device == 0x73a0;
+   switch (model) {
+   case QUASAR_SOC_940:
+   case QUASAR_SOC_540:
+   case QUASAR_SOC_920:
+   case QUASAR_SOC_530:
+      return previous_culling;
+   default:
+      return false;
+   }
 }

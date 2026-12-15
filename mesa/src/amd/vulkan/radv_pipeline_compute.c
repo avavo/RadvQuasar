@@ -15,6 +15,7 @@
 #include "quasar_diagnostics.h"
 #include "radv_pipeline_binary.h"
 #include "radv_pipeline_cache.h"
+#include "radv_physical_device.h"
 #include "radv_shader.h"
 #include "radv_shader_compute.h"
 #include "vk_pipeline.h"
@@ -88,7 +89,10 @@ radv_compute_pipeline_compile(struct radv_device *device, struct vk_pipeline_cac
 
 #ifdef RADV_QUASAR_SHADOW
    {
-      const bool quasar_install = radv_quasar_option("RADV_QUASAR_INSTALL", pipeline->base.is_internal);
+      /* The installed Quasar RSRC profile is measured for Xclipse 940/MAGELLAN only. */
+      const bool quasar_install =
+         radv_device_physical(device)->info.xclipse_model == AC_XCLIPSE_940 &&
+         radv_quasar_option("RADV_QUASAR_INSTALL", pipeline->base.is_internal);
       const uint32_t backend_key[3] = {
          quasar_install ? 1u : 0u,
          quasar_install ? SGPU_ABI_VERSION : 0u,

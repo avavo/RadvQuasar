@@ -14,6 +14,8 @@ enum xclipse_generation {
     XCLIPSE_GENERATION_930,
     XCLIPSE_GENERATION_940,
     XCLIPSE_GENERATION_950,
+    XCLIPSE_GENERATION_540,
+    XCLIPSE_GENERATION_530,
 };
 
 struct xclipse_profile {
@@ -34,11 +36,19 @@ struct xclipse_profile {
 };
 
 const struct xclipse_profile *xclipse_profile_xclipse940(void);
+const struct xclipse_profile *xclipse_profile_xclipse540(void);
+const struct xclipse_profile *xclipse_profile_xclipse920(void);
+const struct xclipse_profile *xclipse_profile_xclipse530(void);
+const struct xclipse_profile *xclipse_profile_for_soc(const char *soc_model);
+const struct xclipse_profile *xclipse_profile_for_current_device(void);
 const struct xclipse_profile *xclipse_profile_default_for_ids(uint32_t vendor_id,
                                                                 uint32_t device_id);
 bool xclipse_profile_is_supported(const struct xclipse_profile *profile);
 const struct xclipse_profile *xclipse_profile_for_drm(uint32_t family,
                                                       uint32_t device_id);
+const struct xclipse_profile *xclipse_profile_for_drm_revision(uint32_t family,
+                                                               uint32_t device_id,
+                                                               uint32_t chip_revision);
 
 #ifdef __cplusplus
 }

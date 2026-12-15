@@ -844,7 +844,8 @@ radv_shader_spirv_to_nir(const struct radv_compiler_info *compiler_info, struct 
           nir->info.stage == MESA_SHADER_GEOMETRY)
          nir_shader_gather_xfb_info(nir);
 
-      if (compiler_info->hw.xclipse940 && !compiler_info->key.use_llvm && quasar_soft_fp64_enabled())
+      if ((compiler_info->hw.xclipse940 || compiler_info->hw.xclipse920 || compiler_info->hw.xclipse530) &&
+          !compiler_info->key.use_llvm && quasar_soft_fp64_enabled())
          radv_lower_xclipse_fp64(nir);
       else
          NIR_PASS(_, nir, nir_lower_doubles, NULL, nir->options->lower_doubles_options);
@@ -1975,6 +1976,13 @@ radv_postprocess_binary_config(const struct radv_compiler_info *compiler_info, s
                        S_00B12C_SO_EN(!!info->so.enabled_stream_buffers_mask);
    }
 
+   /* The Xclipse 530 uses the legacy ordered VMEM contract. JimVulkan
+    * reports A55 freezes with MEM_ORDERED cleared by ACO. Keep the bit set
+    * for TITAN even when the compiler did not require a mixed wait.
+    */
+   if (compiler_info->hw.xclipse530 && gfx_level >= GFX10 && gfx_level < GFX12)
+      config->mem_ordered = true;
+
    if (gfx_level >= GFX13)
       config->rsrc1 = S_00B848_VGPRS_GFX13((num_vgprs - 1) / (info->wave_size == 32 ? 8 : 4)) |
                       S_00B848_DX10_CLAMP(dx10_clamp) | S_00B848_FLOAT_MODE(config->float_mode);
@@ -3034,12 +3042,14 @@ int radv_xclipse_color32_mode(void); /* radv_shader_graphics.c */
 
 
 static bool
-radv_xclipse_delay_alu(void)
+radv_xclipse_delay_alu(bool voyager)
 {
-   return quasar_cached_integer("RADV_XCLIPSE_DELAY_ALU", "debug.radv_xclipse_delay_alu", 10, 1) != 0;
+   /* Jim measured divergent-loop hangs with s_delay_alu on VOYAGER. */
+   return quasar_option_integer("RADV_XCLIPSE_DELAY_ALU", "debug.radv_xclipse_delay_alu", 10,
+                                voyager ? 0 : 1, NULL) != 0;
 }
 
-/* Xclipse 940: set the VM bit on the last PS export, see aco_compiler_options::xclipse_exp_valid_mask.
+/* Xclipse 940/540: set the VM bit on the last PS export, see aco_compiler_options::xclipse_exp_valid_mask.
  * Default on; RADV_XCLIPSE_EXP_VM=0 (or debug.radv_xclipse_exp_vm=0) restores the plain GFX11
  * encoding for A/B runs (the RADV_* knob is folded into the cache UUID). */
 static bool
@@ -3067,11 +3077,13 @@ radv_aco_fill_compiler_options(struct aco_compiler_options *aco_info, const stru
    aco_info->family = compiler_info->debug.family;
    aco_info->address32_hi = compiler_info->hw.address32_hi;
 
+   /* VOYAGER's command processor does not initialize FLAT_SCRATCH. */
+   aco_info->gfx10_scratch_init = compiler_info->hw.xclipse920;
    aco_info->gfx_level = (enum amd_gfx_level)quasar_isa_level(compiler_info->ac->gfx_level,
                                                            GFX11, compiler_info->hw.gfx11_isa);
    aco_info->isa_contract = quasar_isa_policy(aco_info->gfx_level >= GFX11,
                                                compiler_info->hw.gfx11_isa,
-                                               radv_xclipse_delay_alu());
+                                               radv_xclipse_delay_alu(compiler_info->hw.xclipse920));
    if (compiler_info->hw.xclipse940 && compiler_info->hw.gfx11_isa) {
       aco_info->isa_contract |= QUASAR_ISA_EXEC_WAR;
       if (quasar_device_load_dlc_enabled())
@@ -3084,7 +3096,8 @@ radv_aco_fill_compiler_options(struct aco_compiler_options *aco_info, const stru
       aco_info->isa_contract |= QUASAR_ISA_SPLIT_WAVE64;
    /* P7.0, see radv_xclipse_color32_mode() in radv_shader_graphics.c. */
    aco_info->xclipse_fp16_unpacked_export = compiler_info->hw.xclipse940 && radv_xclipse_color32_mode() == 3;
-   aco_info->xclipse_exp_valid_mask = compiler_info->hw.xclipse940 && compiler_info->hw.gfx11_isa && radv_xclipse_exp_vm();
+   aco_info->xclipse_exp_valid_mask = (compiler_info->hw.xclipse940 || compiler_info->hw.xclipse540) &&
+                                      compiler_info->hw.gfx11_isa && radv_xclipse_exp_vm();
 }
 
 static nir_component_mask_t
@@ -3570,6 +3583,15 @@ radv_shader_nir_to_asm(const struct radv_compiler_info *compiler_info, struct ra
       struct aco_shader_info ac_info;
       struct aco_compiler_options ac_opts;
       radv_aco_fill_compiler_options(&ac_opts, compiler_info, &pl_stage->key, gfx_state, wgp_mode, dump_shader);
+      /* TITAN follows Jim's coherent-load policy for internal shaders and
+       * tessellation evaluation. Ordinary application shaders keep their policy.
+       */
+      if (compiler_info->hw.xclipse530 && compiler_info->hw.gfx11_isa) {
+         for (unsigned i = 0; i < shader_count; ++i) {
+            if (radv_is_meta_shader(shaders[i]) || shaders[i]->info.stage == MESA_SHADER_TESS_EVAL)
+               ac_opts.isa_contract |= QUASAR_ISA_COHERENT_LOAD_DLC;
+         }
+      }
       radv_aco_convert_shader_info(&ac_info, info, args, compiler_info);
 
       const uint64_t aco_profile_wall_start = quasar_profile_enabled() ? quasar_time_ns() : 0;

@@ -328,7 +328,22 @@ radv_bc_emulation_format(VkFormat format)
 VkFormat
 radv_bc_target_format(const struct radv_physical_device *pdev, VkFormat format, VkImageType type)
 {
-   const VkFormat storage = radv_bc_emulation_format(format);
+   VkFormat storage = radv_bc_emulation_format(format);
+   const unsigned mode = quasar_cached_integer("QUASAR_BCN_COMPRESSED", "debug.quasar_bcn_compressed", 10, quasar_ram_enabled() ? 2 : 1);
+   /* The mode-1 BC3 carrier is one byte per texel, like R8. On Xclipse 540,
+    * use R8 directly so BC4 UNORM retains the exact scalar decode. */
+   if ((pdev->info.xclipse_model == AC_XCLIPSE_540 || pdev->info.xclipse_model == AC_XCLIPSE_530 ||
+        pdev->info.xclipse_model == AC_XCLIPSE_920) && mode == 1 &&
+       format == VK_FORMAT_BC4_UNORM_BLOCK)
+      storage = quasar_bc_decoded_format(format);
+   /* BC7-to-BC3 is a lossy memory shortcut. It caused large color deltas in
+    * the Xclipse 540 BC7 readback probe, so keep the decoded RGBA carrier as
+    * the default there. The option can still opt back into the compact alias. */
+   if ((pdev->info.xclipse_model == AC_XCLIPSE_540 || pdev->info.xclipse_model == AC_XCLIPSE_530 ||
+        pdev->info.xclipse_model == AC_XCLIPSE_920) &&
+       (format == VK_FORMAT_BC7_UNORM_BLOCK || format == VK_FORMAT_BC7_SRGB_BLOCK) &&
+       !quasar_cached_integer("QUASAR_BC7_BC3", "debug.quasar_bc7_bc3", 10, 0))
+      storage = quasar_bc_decoded_format(format);
    const VkFormat astc8 = quasar_bc7_astc8_format(format,
       pdev->xclipse_bc7_astc8 && type != VK_IMAGE_TYPE_1D);
    if (astc8 != VK_FORMAT_UNDEFINED && radv_xclipse_is_native_astc(pdev, astc8)) {

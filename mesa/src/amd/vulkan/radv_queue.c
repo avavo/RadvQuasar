@@ -624,6 +624,11 @@ radv_emit_graphics_shader_pointers(struct radv_device *device, struct radv_cmd_s
       for (int i = 0; i < ARRAY_SIZE(regs); ++i) {
          radeon_emit_64bit_pointer(regs[i], va);
       }
+      /* TITAN's merged HS/GS also read the ring table from the PGM registers. */
+      if (pdev->info.xclipse_model == AC_XCLIPSE_530) {
+         radeon_emit_64bit_pointer(R_00B420_SPI_SHADER_PGM_LO_HS, va);
+         radeon_emit_64bit_pointer(R_00B220_SPI_SHADER_PGM_LO_GS, va);
+      }
    } else if (pdev->info.gfx_level == GFX9) {
       uint32_t regs[] = {R_00B030_SPI_SHADER_USER_DATA_PS_0, R_00B130_SPI_SHADER_USER_DATA_VS_0,
                          R_00B208_SPI_SHADER_USER_DATA_ADDR_LO_GS, R_00B408_SPI_SHADER_USER_DATA_ADDR_LO_HS};
@@ -1172,7 +1177,8 @@ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *devi
     * its first scratch growth and then hung. Wait for the queue to go idle first; this only runs
     * when the rings grow. If the context never becomes idle, keep the old resources alive and
     * report the lost device rather than freeing BOs that the GPU may still be using. */
-   if (pdev->info.xclipse_model != AC_XCLIPSE_NONE && idle_ctx && queue->initial_preamble_cs) {
+   if (quasar_soc_is_supported_xclipse(pdev->info.xclipse_model) && idle_ctx &&
+       queue->initial_preamble_cs) {
       const enum amd_ip_type ip = radv_queue_family_to_ring(pdev, queue->qf);
       unsigned tries = 0;
       while (tries < 10 && !ws->ctx_wait_idle(idle_ctx, ip, idle_ring))

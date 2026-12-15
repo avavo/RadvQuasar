@@ -195,7 +195,9 @@ radv_compute_shader_compile(const struct radv_compiler_info *compiler_info, stru
    radv_optimize_nir(cs_stage->nir, cs_stage->key.optimisations_disabled);
 
 #ifdef RADV_QUASAR_SHADOW
-   const bool quasar_install = radv_quasar_option("RADV_QUASAR_INSTALL", is_internal);
+   /* The installed Quasar RSRC profile is measured for Xclipse 940/MAGELLAN only. */
+   const bool quasar_install = compiler_info->hw.xclipse940 &&
+                               radv_quasar_option("RADV_QUASAR_INSTALL", is_internal);
    const bool quasar_shadow = !quasar_install && radv_quasar_option("RADV_QUASAR_SHADOW", is_internal);
    struct radv_quasar_result quasar = {0};
    int quasar_rc = 0;

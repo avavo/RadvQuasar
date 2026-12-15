@@ -586,7 +586,8 @@ declare_shader_args(const struct radv_compiler_info *compiler_info, struct radv_
 {
    const enum amd_gfx_level gfx_level = compiler_info->ac->gfx_level;
    /* NGG shader query counters live in memory on GFX11+ and on the Xclipse 940 (no GDS, 0025). */
-   const bool ngg_query_buf = quasar_gpu_uses_modern_geometry(gfx_level, GFX11, compiler_info->hw.gfx11_ge);
+   const bool ngg_query_buf = compiler_info->hw.xclipse_query_mem ||
+      quasar_gpu_uses_modern_geometry(gfx_level, GFX11, compiler_info->hw.gfx11_ge);
    bool has_shader_query = info->has_prim_query || info->has_xfb_query ||
                            (stage == MESA_SHADER_GEOMETRY && info->gs.has_pipeline_stat_query) ||
                            (stage == MESA_SHADER_MESH && info->ms.has_query) ||

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "quasar_register_map.h"
+#include "ac_titan_kmap.h"
 #include "quasar_register_policy.h"
 #include "quasar_options.h"
 #include "quasar_diagnostics.h"
@@ -8,6 +9,13 @@
 #include <stdatomic.h>
 
 bool ac_mgfx2_regmap_active;
+bool ac_xclipse_titan_map;
+
+void
+ac_xclipse_set_titan_map(bool enabled)
+{
+   ac_xclipse_titan_map = enabled;
+}
 uint32_t ac_mgfx2_regmap_level;
 bool ac_mgfx2_regmap_suppress = true;
 int ac_mgfx2_cb_ext_slot = -1;
@@ -61,6 +69,13 @@ policy_address(unsigned space, uint32_t address)
       for (int i = 0; i < ac_mgfx2_mapovr_n; ++i)
          if (address == ac_mgfx2_mapovr_src[i])
             return ac_mgfx2_mapovr_dst[i];
+   }
+   if (ac_xclipse_titan_map) {
+      switch (space) {
+      case QUASAR_REGISTER_CONTEXT: return ac_titan_kmap_ctx(address);
+      case QUASAR_REGISTER_SHADER: return ac_titan_kmap_sh(address);
+      case QUASAR_REGISTER_USER: return ac_titan_kmap_ucfg(address);
+      }
    }
    return quasar_register_translate(space, address);
 }

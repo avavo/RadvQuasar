@@ -64,8 +64,8 @@ int main(void)
    const int depths[] = {-1, 0, 1, 255, 256, 2147483647};
    for (unsigned i = 0; i < sizeof(depths) / sizeof(depths[0]); ++i) {
       depth_request = depths[i];
-      assert(quasar_context_overrides(0x744c, QUASAR_CONTEXT_NGG, 0, &write) == 0);
-      unsigned count = quasar_context_overrides(0x73a0, QUASAR_CONTEXT_NGG, 0, &write);
+      assert(quasar_context_overrides(QUASAR_SOC_OTHER, QUASAR_CONTEXT_NGG, 0, &write) == 0);
+      unsigned count = quasar_context_overrides(QUASAR_SOC_940, QUASAR_CONTEXT_NGG, 0, &write);
       assert(count == (depth_request >= 0));
       if (count) assert(write.address == R_028838_PA_CL_NGG_CNTL &&
                         write.value == S_028838_VERTEX_REUSE_DEPTH(depth_request > 255 ? 255 : depth_request));
@@ -73,13 +73,14 @@ int main(void)
    const int offsets[] = {-1, 0, 1, 0x2a6, 8191, 8192, 32767};
    for (unsigned i = 0; i < sizeof(offsets) / sizeof(offsets[0]); ++i) {
       stage_request = offsets[i];
-      unsigned count = quasar_context_overrides(0x73a0, QUASAR_CONTEXT_STAGES, 0x12345678, &write);
+      unsigned count = quasar_context_overrides(QUASAR_SOC_940, QUASAR_CONTEXT_STAGES, 0x12345678, &write);
       assert(count == (stage_request > 0 && stage_request < 8192));
       if (count) assert(write.address == SI_CONTEXT_REG_OFFSET + 4u * stage_request && write.value == 0x12345678);
    }
-   assert(quasar_draw_needs_vgt_barrier(0x73a0, true));
-   assert(!quasar_draw_needs_vgt_barrier(0x73a0, false));
-   assert(!quasar_draw_needs_vgt_barrier(0x744c, true));
+   assert(quasar_draw_needs_vgt_barrier(QUASAR_SOC_940, true));
+   assert(quasar_draw_needs_vgt_barrier(QUASAR_SOC_540, true));
+   assert(!quasar_draw_needs_vgt_barrier(QUASAR_SOC_940, false));
+   assert(!quasar_draw_needs_vgt_barrier(QUASAR_SOC_SGPU_UNKNOWN, true));
    printf("PASS radv_platform configurations=%u ordered_registers=PASS cvc_entries=8 power_guard=PASS invalid_offsets=rejected\n", configurations);
    return 0;
 }

@@ -928,7 +928,6 @@ radv_check_gpu_hangs(struct radv_queue *queue, const struct radv_winsys_submit_i
       return VK_SUCCESS;
 
    struct radv_device *device = radv_queue_device(queue);
-
    radv_dump_printf_data(device, stderr, false);
 
    fprintf(stderr, "radv: GPU hang detected...\n");

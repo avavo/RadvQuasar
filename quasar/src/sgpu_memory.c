@@ -97,8 +97,8 @@ int sgpu_memory_probe(const char *node, bool exercise, const char *heap,
             info.gart_page_size);
     if (!exercise)
         goto out;
-    /* Profile based on probe_SM-S721B.txt. Other devices need their own evidence. */
-    if (info.device_id != 0x73a0 || info.family != 147) {
+    /* This exercise was measured on Xclipse 940 only; a shared PCI ID is not enough. */
+    if (info.device_id != 0x73a0 || info.chip_rev != 0x02600200 || info.family != 147) {
         rc = result(log, "require-captured-device", -1, ENODEV);
         goto out;
     }

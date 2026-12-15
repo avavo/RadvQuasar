@@ -1,4 +1,5 @@
 #include "quasar_cache_policy.h"
+#include "quasar_xclipse530_abi.h"
 #include "quasar_device_contract.h"
 #include "quasar_gpu_policy.h"
 #include "quasar_memory_layout.h"
@@ -481,7 +482,8 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
       return -1;
 #endif
 
-   if (!quasar_cache_platform_fingerprint(pdev->info.pci_id == 0x73a0, quasar_uuid_options, &ctx))
+   if (!quasar_cache_platform_fingerprint(quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+                                         quasar_uuid_options, &ctx))
       return -1;
 
    static const char format_abi[] = "quasar-re9-bc7-astc-only-v2-footprint";
@@ -490,6 +492,64 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
    const uint32_t astc_block = pdev->xclipse_bc7_astc_block;
    _mesa_blake3_update(&ctx, &astc_block, sizeof(astc_block));
    _mesa_blake3_update(&ctx, format_abi, sizeof(format_abi));
+   if (pdev->info.xclipse_model == AC_XCLIPSE_530) {
+      static const char titan_abi[] = QUASAR_XCLIPSE530_ABI;
+      _mesa_blake3_update(&ctx, titan_abi, sizeof(titan_abi));
+   }
+   /* Include the Quasar driver revision even when the build ID is overridden. */
+   static const char quasar_driver_abi[] = "quasar-v049x-xclipse-920-530-v1";
+   _mesa_blake3_update(&ctx, quasar_driver_abi, sizeof(quasar_driver_abi));
+   /* The Xclipse SoCs share PCI ID 0x73a0. Keep pipeline caches isolated even
+    * when their compiler and format options happen to match. */
+   if (quasar_soc_is_supported_xclipse(pdev->info.xclipse_model))
+      _mesa_blake3_update(&ctx, &pdev->info.xclipse_model, sizeof(pdev->info.xclipse_model));
+   /* Xclipse exposes GFX11 shader export conventions behind a GFX10.3 command processor. The
+    * fragment-export encoding changed from GFX10.3's paired channel mask + COMPR to GFX11's
+    * per-VGPR channel mask without COMPR. Keep binaries compiled with the old encoding out of
+    * the cache on these hybrid devices. */
+   if (pdev->info.gfx11_shader_core && pdev->info.gfx_level < GFX11) {
+      static const char hybrid_ps_export_abi[] = "quasar-xclipse-hybrid-gfx11-ps-export-v3";
+      _mesa_blake3_update(&ctx, hybrid_ps_export_abi, sizeof(hybrid_ps_export_abi));
+   }
+   if (pdev->info.xclipse_model == AC_XCLIPSE_540) {
+      /* Separate legacy streamout pipelines from the modern geometry path,
+       * including when the 540 comparison switch is changed. */
+      static const char geometry_abi[] = "quasar-xclipse540-modern-ge-v1";
+      const uint32_t modern_geometry = pdev->gfx11_ge;
+      _mesa_blake3_update(&ctx, geometry_abi, sizeof(geometry_abi));
+      _mesa_blake3_update(&ctx, &modern_geometry, sizeof(modern_geometry));
+      static const char exp_vm_abi[] = "quasar-xclipse540-exp-vm-v1";
+      const uint32_t exp_valid_mask =
+         quasar_cached_integer("RADV_XCLIPSE_EXP_VM", "debug.radv_xclipse_exp_vm", 10, 1) != 0;
+      _mesa_blake3_update(&ctx, exp_vm_abi, sizeof(exp_vm_abi));
+      _mesa_blake3_update(&ctx, &exp_valid_mask, sizeof(exp_valid_mask));
+      static const char bcn_carrier_abi[] = "quasar-xclipse540-bc4-r8-bc7-rgba-v1";
+      const uint32_t exact_bc4_mode1 =
+         quasar_cached_integer("QUASAR_BCN_COMPRESSED", "debug.quasar_bcn_compressed", 10,
+                               quasar_ram_enabled() ? 2 : 1) == 1;
+      _mesa_blake3_update(&ctx, bcn_carrier_abi, sizeof(bcn_carrier_abi));
+      _mesa_blake3_update(&ctx, &exact_bc4_mode1, sizeof(exact_bc4_mode1));
+      /* BC formats were not advertised by the previous 540 package. Keep those
+       * pipeline binaries separate now that BC image emulation is enabled by
+       * default on Ariel. */
+      static const char bcn_emulation_abi[] = "quasar-xclipse540-bcn-decode-v1";
+      const uint32_t bc_emulation = pdev->emulate_bc;
+      _mesa_blake3_update(&ctx, bcn_emulation_abi, sizeof(bcn_emulation_abi));
+      _mesa_blake3_update(&ctx, &bc_emulation, sizeof(bc_emulation));
+   }
+   if (pdev->info.xclipse_model == AC_XCLIPSE_920 || pdev->info.xclipse_model == AC_XCLIPSE_530) {
+      static const char experimental_abi[] = "quasar-xclipse920-530-review-v2";
+      const uint32_t delay_alu = quasar_option_integer("RADV_XCLIPSE_DELAY_ALU",
+         "debug.radv_xclipse_delay_alu", 10, pdev->info.xclipse_model != AC_XCLIPSE_920, NULL) != 0;
+      const uint32_t soft_fp64 = quasar_soft_fp64_enabled();
+      const uint32_t bc_emulation = pdev->emulate_bc;
+      const uint32_t modern_geometry = pdev->gfx11_ge;
+      _mesa_blake3_update(&ctx, experimental_abi, sizeof(experimental_abi));
+      _mesa_blake3_update(&ctx, &delay_alu, sizeof(delay_alu));
+      _mesa_blake3_update(&ctx, &soft_fp64, sizeof(soft_fp64));
+      _mesa_blake3_update(&ctx, &bc_emulation, sizeof(bc_emulation));
+      _mesa_blake3_update(&ctx, &modern_geometry, sizeof(modern_geometry));
+   }
    const uint32_t partial_unroll = pdev->info.xclipse_model == AC_XCLIPSE_940
       ? quasar_cached_u32("QUASAR_PARTIAL_UNROLL", 10, 8) : 0;
    _mesa_blake3_update(&ctx, &partial_unroll, sizeof(partial_unroll));
@@ -501,7 +561,10 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
    const uint32_t bcn_carriers[3] = {
       quasar_cached_integer("QUASAR_BC5_ASTC", "debug.quasar_bc5_astc", 10, 1) != 0,
       quasar_cached_integer("QUASAR_BC6H_RGB9E5", "debug.quasar_bc6h_rgb9e5", 10, quasar_ram_enabled()) != 0,
-      quasar_cached_integer("QUASAR_BC7_BC3", "debug.quasar_bc7_bc3", 10, 1) != 0,
+      quasar_cached_integer("QUASAR_BC7_BC3", "debug.quasar_bc7_bc3", 10,
+                            pdev->info.xclipse_model != AC_XCLIPSE_540 &&
+                            pdev->info.xclipse_model != AC_XCLIPSE_530 &&
+                            pdev->info.xclipse_model != AC_XCLIPSE_920) != 0,
    };
    _mesa_blake3_update(&ctx, bcn_carriers, sizeof(bcn_carriers));
    if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
@@ -512,6 +575,7 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
    if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
       static const char bc7_policy_abi[] = "quasar-049h-ram-v1";
       const uint32_t ram_preset = quasar_ram_enabled();
+      const uint32_t xclipse_rgb_backing = pdev->xclipse_rgb8;
       const uint32_t soft_fp64 = quasar_soft_fp64_enabled();
       const uint32_t device_load_dlc = quasar_device_load_dlc_enabled();
       const uint32_t delay_alu =
@@ -519,7 +583,10 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
       const uint32_t exp_valid_mask =
          quasar_cached_integer("RADV_XCLIPSE_EXP_VM", "debug.radv_xclipse_exp_vm", 10, 1) != 0;
       const int32_t color32_mode = radv_xclipse_color32_mode();
+      const uint32_t xclipse_sampling =
+         pdev->info.xclipse_model == AC_XCLIPSE_940 && quasar_xclipse_sampling_enabled();
       _mesa_blake3_update(&ctx, &ram_preset, sizeof(ram_preset));
+      _mesa_blake3_update(&ctx, &xclipse_rgb_backing, sizeof(xclipse_rgb_backing));
       _mesa_blake3_update(&ctx, bc7_policy_abi, sizeof(bc7_policy_abi));
       _mesa_blake3_update(&ctx, &soft_fp64, sizeof(soft_fp64));
       _mesa_blake3_update(&ctx, &device_load_dlc, sizeof(device_load_dlc));
@@ -527,6 +594,7 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
       _mesa_blake3_update(&ctx, &delay_alu, sizeof(delay_alu));
       _mesa_blake3_update(&ctx, &exp_valid_mask, sizeof(exp_valid_mask));
       _mesa_blake3_update(&ctx, &color32_mode, sizeof(color32_mode));
+      _mesa_blake3_update(&ctx, &xclipse_sampling, sizeof(xclipse_sampling));
    }
 
 #if RADV_LLVM_BACKEND
@@ -656,7 +724,7 @@ radv_get_vram_size(struct radv_physical_device *pdev)
 static bool
 radv_xclipse_pal_heaps(const struct radv_physical_device *pdev)
 {
-   return pdev->info.pci_id == 0x73a0 &&
+   return quasar_soc_is_supported_xclipse(pdev->info.xclipse_model) &&
           quasar_cached_integer("RADV_XCLIPSE_PAL_HEAPS", "debug.radv_xclipse_pal_heaps", 10, 0) != 0;
 }
 
@@ -1256,7 +1324,7 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device 
       .EXT_legacy_vertex_attributes = !pdev->use_llvm,
       .EXT_line_rasterization = true,
       .EXT_load_store_op_none = true,
-      .EXT_map_memory_placed = true,
+      .EXT_map_memory_placed = pdev->info.xclipse_model != AC_XCLIPSE_530,
       .EXT_memory_budget = true,
       .EXT_memory_priority = true,
       .EXT_mesh_shader = radv_taskmesh_enabled(pdev),
@@ -1708,7 +1776,7 @@ radv_physical_device_get_features(const struct radv_physical_device *pdev, struc
       .shaderSubgroupUniformControlFlow = true,
 
       /* VK_EXT_map_memory_placed */
-      .memoryMapPlaced = true,
+      .memoryMapPlaced = pdev->info.xclipse_model != AC_XCLIPSE_530,
       .memoryMapRangePlaced = false,
       .memoryUnmapReserve = !pdev->info.is_virtio,
 
@@ -2217,12 +2285,13 @@ radv_init_image_properties(struct radv_physical_device *pdev)
 static void
 radv_get_physical_device_properties(struct radv_physical_device *pdev)
 {
-   /* P7.0: 1/2/4 on the Xclipse 940, like the vendor ICD (8x rendered garbage on the S721B). */
-   VkSampleCountFlags sample_counts = pdev->info.xclipse_model == AC_XCLIPSE_940 ? 0x7 : 0xf;
+   /* Xclipse GFX11 shader cores support 1/2/4 samples; 8x resolves incorrectly. */
+   VkSampleCountFlags sample_counts = pdev->info.gfx11_shader_core ? 0x7 : 0xf;
 
    size_t max_descriptor_set_size = radv_max_descriptor_set_size();
 
-   const bool discrete = pdev->info.has_dedicated_vram && pdev->info.xclipse_model != AC_XCLIPSE_940;
+   const bool discrete = pdev->info.has_dedicated_vram &&
+                         !quasar_soc_is_supported_xclipse(pdev->info.xclipse_model);
    const VkPhysicalDeviceType device_type = discrete ? VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU :
                                                       VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU;
 
@@ -2440,11 +2509,13 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
       .shaderRoundingModeRTZFloat16 = has_fp16 && !pdev->use_llvm,
       .shaderSignedZeroInfNanPreserveFloat16 = has_fp16,
       .shaderDenormFlushToZeroFloat64 = !pdev->use_llvm &&
-         (pdev->info.xclipse_model != AC_XCLIPSE_940 || !quasar_soft_fp64_enabled()),
+         ((pdev->info.xclipse_model != AC_XCLIPSE_940 && pdev->info.xclipse_model != AC_XCLIPSE_920 && pdev->info.xclipse_model != AC_XCLIPSE_530) ||
+          !quasar_soft_fp64_enabled()),
       .shaderDenormPreserveFloat64 = true,
       .shaderRoundingModeRTEFloat64 = true,
       .shaderRoundingModeRTZFloat64 = !pdev->use_llvm &&
-         (pdev->info.xclipse_model != AC_XCLIPSE_940 || !quasar_soft_fp64_enabled()),
+         ((pdev->info.xclipse_model != AC_XCLIPSE_940 && pdev->info.xclipse_model != AC_XCLIPSE_920 && pdev->info.xclipse_model != AC_XCLIPSE_530) ||
+          !quasar_soft_fp64_enabled()),
       .shaderSignedZeroInfNanPreserveFloat64 = true,
       .maxUpdateAfterBindDescriptorsInAllPools = UINT32_MAX / 64,
       .shaderUniformBufferArrayNonUniformIndexingNative = false,
@@ -2624,7 +2695,7 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
       /* VK_EXT_sample_locations */
       .sampleLocationSampleCounts = (pdev->info.gfx_level >= GFX10 ? VK_SAMPLE_COUNT_1_BIT : 0) |
                                     VK_SAMPLE_COUNT_2_BIT | VK_SAMPLE_COUNT_4_BIT |
-                                    (pdev->info.xclipse_model == AC_XCLIPSE_940 ? 0 : VK_SAMPLE_COUNT_8_BIT),
+                                    (pdev->info.gfx11_shader_core ? 0 : VK_SAMPLE_COUNT_8_BIT),
       .maxSampleLocationGridSize = (VkExtent2D){2, 2},
       .sampleLocationCoordinateRange = {0.0f, 0.9375f},
       .sampleLocationSubPixelBits = 4,
@@ -2894,7 +2965,7 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
    /* Xclipse 940 under the Winlator Wrapper reports the Samsung ID; see radv_xclipse_driver_id(). */
    p->driverID = radv_xclipse_driver_id(pdev);
    snprintf(p->driverName, VK_MAX_DRIVER_NAME_SIZE, "%s",
-            pdev->info.xclipse_model == AC_XCLIPSE_940 ? "Quasar" : "radv");
+            quasar_soc_is_supported_xclipse(pdev->info.xclipse_model) ? "Quasar" : "radv");
    snprintf(p->driverInfo, VK_MAX_DRIVER_INFO_SIZE, "Mesa " PACKAGE_VERSION MESA_GIT_SHA1 "%s",
             radv_get_compiler_string(pdev));
 
@@ -3107,7 +3178,25 @@ radv_init_dri_options(struct radv_physical_device *pdev)
 static const char *
 radv_xclipse_display_name(enum quasar_soc model)
 {
-   return model == AC_XCLIPSE_940 ? "MAGELLAN" : NULL;
+   switch (model) {
+   case AC_XCLIPSE_940: return "MAGELLAN";
+   case AC_XCLIPSE_540: return "ARIEL";
+   case AC_XCLIPSE_920: return "VOYAGER";
+   case AC_XCLIPSE_530: return "TITAN";
+   default: return NULL;
+   }
+}
+
+static const char *
+radv_xclipse_model_number(enum quasar_soc model)
+{
+   switch (model) {
+   case AC_XCLIPSE_940: return "940";
+   case AC_XCLIPSE_540: return "540";
+   case AC_XCLIPSE_920: return "920";
+   case AC_XCLIPSE_530: return "530";
+   default: return NULL;
+   }
 }
 
 static VkResult
@@ -3212,8 +3301,9 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
    memcpy(&pdev->syncobj_sync_type, &winsys_info.syncobj_sync_type, sizeof(pdev->syncobj_sync_type));
 
    if (pdev->info.xclipse_model != AC_XCLIPSE_NONE &&
-       pdev->info.xclipse_model != AC_XCLIPSE_940) {
-      result = vk_errorf(instance, VK_ERROR_INCOMPATIBLE_DRIVER, "Quasar supports Xclipse 940 only");
+       !quasar_soc_is_supported_xclipse(pdev->info.xclipse_model)) {
+      result = vk_errorf(instance, VK_ERROR_INCOMPATIBLE_DRIVER,
+                         "Quasar supports Xclipse 940, 540, 920 and 530");
       goto fail;
    }
 
@@ -3308,11 +3398,13 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
 
    if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
       const char *astc = getenv("RADV_XCLIPSE_BC_TRANSCODE_ASTC");
-      const char *rgb8 = getenv("RADV_XCLIPSE_RGB8");
-      pdev->xclipse_rgb8 = !rgb8 || !strcmp(rgb8, "1");
+      pdev->xclipse_rgb8 = quasar_cached_integer("RADV_XCLIPSE_RGB8", "debug.radv_xclipse_rgb8", 10, 1) != 0;
+      fprintf(stderr, "radv: Xclipse 940 RGB backing=%d (RADV_XCLIPSE_RGB8)\n", pdev->xclipse_rgb8);
       const char *bc7 = getenv("RADV_XCLIPSE_BC7_ASTC");
       const char *memory_trace = getenv("RADV_XCLIPSE_MEMORY_TRACE");
       pdev->xclipse_texture_features = quasar_texture_features();
+      if (!quasar_xclipse_sampling_enabled())
+         fprintf(stderr, "radv: Xclipse 940 NIR sampling lowerings disabled (RADV_XCLIPSE_SAMPLING)\n");
       const unsigned native = quasar_cached_integer("RADV_XCLIPSE_NATIVE_ASTC", "debug.radv_xclipse_native_astc", 10, 1);
       pdev->xclipse_bc_astc = quasar_cached_integer("QUASAR_BC5_ASTC", "debug.quasar_bc5_astc", 10, 1) != 0;
       pdev->xclipse_bc7_astc = false;
@@ -3353,7 +3445,10 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
    }
 
    if (pdev->info.gfx11_shader_core) {
-      int bc = pdev->info.xclipse_model == AC_XCLIPSE_940;
+      /* Xclipse 540 has no native BC texture path. Use the decoder/upload
+       * emulation already validated on the A56 so applications can discover
+       * and sample BC textures without a per-process environment variable. */
+      int bc = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model);
       const char *e = getenv("RADV_XCLIPSE_BC_EMULATION");
       if (e) {
          bc = atoi(e);
@@ -3366,6 +3461,9 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
       }
 #endif
       pdev->emulate_bc = bc != 0;
+      if (pdev->info.xclipse_model == AC_XCLIPSE_540)
+         fprintf(stderr, "radv: Xclipse 540 BC image emulation %s (RADV_XCLIPSE_BC_EMULATION)\n",
+                 pdev->emulate_bc ? "on" : "off");
    }
    /* Storage aliasing depends on emulate_bc, which is only known here. */
    if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
@@ -3387,19 +3485,24 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
    /* Quasar identity instead of upstream's "<marketing name> (RADV <chip>)": this is an
     * independent driver, not a RADV build for genuine AMD hardware, so the reported device
     * name should say so rather than leading with "AMD Radeon Graphics". */
-   if (pdev->info.xclipse_model == AC_XCLIPSE_940)
-      snprintf(pdev->marketing_name, sizeof(pdev->marketing_name), "Quasar Xclipse 940 %s Mesa %s%s", name,
-               PACKAGE_VERSION, radv_get_compiler_string(pdev));
-   else
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
+       quasar_cached_integer("RADV_XCLIPSE_DEVICE_NAME_COMPAT", "debug.radv_xclipse_device_name_compat", 10, 0) != 0) {
+      snprintf(pdev->marketing_name, sizeof(pdev->marketing_name), "AMD Radeon Graphics (RADV MAGELLAN CARL)");
+      fprintf(stderr, "radv: Xclipse 940 compatibility deviceName enabled (RADV_XCLIPSE_DEVICE_NAME_COMPAT)\n");
+   } else if (quasar_soc_is_supported_xclipse(pdev->info.xclipse_model)) {
+      snprintf(pdev->marketing_name, sizeof(pdev->marketing_name), "Quasar Xclipse %s %s Mesa %s%s",
+               radv_xclipse_model_number(pdev->info.xclipse_model), name, PACKAGE_VERSION,
+               radv_get_compiler_string(pdev));
+   } else {
       snprintf(pdev->marketing_name, sizeof(pdev->marketing_name), "Quasar %s Mesa %s%s", name, PACKAGE_VERSION,
                radv_get_compiler_string(pdev));
+   }
 
    if (pdev->info.gfx_level >= GFX12)
       vk_warn_non_conformant_implementation("radv");
 
    radv_get_driver_uuid(&pdev->driver_uuid);
    radv_get_device_uuid(&pdev->info, &pdev->device_uuid);
-   radv_get_optimal_tiling_layout_uuid(pdev, &pdev->optimal_tiling_layout_uuid);
 
    pdev->dcc_msaa_allowed = (instance->perftest_flags & RADV_PERFTEST_DCC_MSAA);
 
@@ -3441,7 +3544,15 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
     * and uses ds_ordered_count + ds_add_gs_reg_rtn like GFX11. So every legacy VS/GS path is dead
     * here: always use NGG, GFX11 streamout, and memory instead of GDS for the shader query counters.
     */
-   pdev->gfx11_ge = pdev->use_ngg && pdev->info.xclipse_model == AC_XCLIPSE_940;
+   /* The A56 shares the m2 register map and uses the modern streamout path.
+    * The option allows reverting it for comparisons on the 540. */
+   const bool xclipse540_modern_ge = pdev->info.xclipse_model == AC_XCLIPSE_540 &&
+      quasar_cached_integer("RADV_XCLIPSE_540_MODERN_GE", "debug.radv_xclipse_540_modern_ge", 10, 1) != 0;
+   /* TITAN uses GFX11 streamout registers while retaining GFX10.3 geometry
+    * command handling. Streamout is selected separately. */
+   pdev->gfx11_ge = pdev->use_ngg &&
+                    (pdev->info.xclipse_model == AC_XCLIPSE_940 || xclipse540_modern_ge);
+   radv_get_optimal_tiling_layout_uuid(pdev, &pdev->optimal_tiling_layout_uuid);
 
    /* TODO: Investigate if NGG culling helps on GFX11. */
    /* P7.0: NGG culling is off on the Xclipse 940 (a GFX11 shader core behind a GFX10_3 front
@@ -3452,7 +3563,7 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
    pdev->use_ngg_culling = pdev->use_ngg &&
                            (((pdev->info.gfx_level == GFX10 ||
                               (pdev->info.gfx_level == GFX10_3 && pdev->info.family != CHIP_RAPHAEL_MENDOCINO)) &&
-                             pdev->info.xclipse_model != AC_XCLIPSE_940) ||
+                             !pdev->gfx11_ge) ||
                             instance->perftest_flags & RADV_PERFTEST_NGGC) &&
                            !(RADV_DEBUG(instance, NO_NGGC));
 
@@ -3553,7 +3664,8 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
     */
    char buf[VK_UUID_SIZE * 2 + 1];
    mesa_bytes_to_hex(buf, pdev->cache_uuid, VK_UUID_SIZE);
-   quasar_cache_platform_path(pdev->info.pci_id == 0x73a0, (const void *)radv_device_get_cache_uuid);
+   quasar_cache_platform_path(quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+                              (const void *)radv_device_get_cache_uuid);
    pdev->vk.disk_cache = disk_cache_create("RADV", buf, 0);
 
    pdev->disk_cache_meta =
@@ -4104,7 +4216,7 @@ radv_get_memory_budget_properties(VkPhysicalDevice physicalDevice,
       }
    }
 
-   if (pdev->info.xclipse_model == AC_XCLIPSE_940)
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940 && quasar_memory_limits_enabled())
       quasar_memory_limit_report(quasar_memory_snapshot(), getenv("RADV_XCLIPSE_MEMORY_RESERVE_MB"),
          memory_properties, memoryBudget);
 
@@ -4148,7 +4260,7 @@ radv_GetPhysicalDeviceMultisamplePropertiesEXT(VkPhysicalDevice physicalDevice, 
    if (pdev->info.gfx_level >= GFX10)
       supported_samples |= VK_SAMPLE_COUNT_1_BIT;
 
-   if (pdev->info.xclipse_model == AC_XCLIPSE_940)
+   if (pdev->info.gfx11_shader_core)
       supported_samples &= ~VK_SAMPLE_COUNT_8_BIT;
 
    if (samples & supported_samples) {

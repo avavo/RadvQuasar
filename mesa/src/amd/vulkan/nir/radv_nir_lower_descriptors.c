@@ -905,7 +905,8 @@ radv_nir_lower_descriptors(nir_shader *shader, const struct radv_compiler_info *
    progress |= nir_shader_intrinsics_pass(shader, lower_descriptors_early_intrin, nir_metadata_control_flow, &state);
    progress |= nir_shader_instructions_pass(shader, lower_descriptors_instr, nir_metadata_control_flow, &state);
 
-   if (compiler_info->hw.xclipse940 && compiler_info->ac->descriptors.generation == GFX11) {
+   if (compiler_info->hw.xclipse940 && compiler_info->ac->descriptors.generation == GFX11 &&
+       quasar_xclipse_sampling_enabled()) {
       const unsigned features = quasar_texture_features();
       progress |= radv_nir_xclipse_sampling(shader, features & QUASAR_TEXTURE_MIN_LOD,
                                             features & QUASAR_TEXTURE_MINMAX, features & QUASAR_TEXTURE_FILTER_3D);

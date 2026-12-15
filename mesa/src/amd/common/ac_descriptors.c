@@ -692,7 +692,7 @@ ac_build_gfx10_texture_descriptor(const struct radeon_info *info, const struct a
     * In UAV mode, BASE_ARRAY is the first slice and DEPTH is the last slice of the bound level.
     */
    unsigned perf_mod = 4;
-   if (info->xclipse_model == AC_XCLIPSE_940) {
+   if (info->xclipse_model == AC_XCLIPSE_940 || info->xclipse_model == AC_XCLIPSE_530) {
       const long setting = debug_get_option_xclipse_perf_mod();
       perf_mod = setting >= 0 && setting <= 7 ? setting : 7;
    }
@@ -1582,8 +1582,19 @@ ac_init_gfx10_cb_surface(const struct radeon_info *info, const struct ac_cb_stat
       cb->cb_dcc_control |= S_028C78_INDEPENDENT_128B_BLOCKS_GFX10(surf->u.gfx9.color.dcc.independent_128B_blocks);
 
       
+      if ((info->xclipse_model == AC_XCLIPSE_530 || info->xclipse_model == AC_XCLIPSE_920) &&
+          state->num_storage_samples > 1) {
+         /* Jim's Xclipse CB layout stores the sample count in bits 3:5. */
+         cb->cb_color_attrib &= ~0xfffffu;
+         cb->cb_color_attrib |= S_028C74_NUM_FRAGMENTS_GFX11(util_logbase2(state->num_storage_samples)) |
+                                S_028C74_FORCE_DST_ALPHA_1_GFX11(force_dst_alpha_1) |
+                                (util_logbase2(state->num_samples) << 3);
+         return;
+      }
       const enum quasar_msaa_layout msaa_layout = quasar_gpu_msaa_layout(
-         info->gfx11_shader_core, info->xclipse_model == AC_XCLIPSE_940, state->num_storage_samples);
+         info->gfx11_shader_core,
+         info->xclipse_model == AC_XCLIPSE_940 || info->xclipse_model == AC_XCLIPSE_540,
+         state->num_storage_samples);
       cb->cb_color_attrib = quasar_gpu_msaa_attribute(
          cb->cb_color_attrib, msaa_layout, util_logbase2(state->num_samples),
          util_logbase2(state->num_storage_samples), force_dst_alpha_1);

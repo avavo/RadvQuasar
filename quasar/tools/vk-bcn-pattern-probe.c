@@ -582,6 +582,18 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
     double channel_sum[4] = {0};
     unsigned native_tolerance = pattern_base(format) == VK_FORMAT_BC1_RGBA_UNORM_BLOCK ||
         pattern_base(format) == VK_FORMAT_BC2_UNORM_BLOCK || pattern_base(format) == VK_FORMAT_BC3_UNORM_BLOCK ? 2 : 1;
+    const VkFormat base_format = pattern_base(format);
+    const bool rgb565_srgb = pattern_srgb(format) &&
+        (base_format == VK_FORMAT_BC1_RGBA_UNORM_BLOCK || base_format == VK_FORMAT_BC2_UNORM_BLOCK ||
+         base_format == VK_FORMAT_BC3_UNORM_BLOCK);
+    /* Xclipse rounds BC1-3 RGB565 palette interpolation differently from the CPU oracle.
+     * The sRGB transfer curve expands that one-code source difference to at most four
+     * linear UNORM output levels. */
+    if (rgb565_srgb)
+        native_tolerance = 4;
+    /* Sampler interpolation uses implementation-defined fixed-point precision. */
+    if (linear && native_tolerance < 2)
+        native_tolerance = 2;
     const char *reference_dir = getenv("BCN_REFERENCE_DIR");
     bool stock_oracle = reference_dir && (pattern_base(format) == VK_FORMAT_BC1_RGBA_UNORM_BLOCK ||
         pattern_base(format) == VK_FORMAT_BC2_UNORM_BLOCK || pattern_base(format) == VK_FORMAT_BC3_UNORM_BLOCK);

@@ -75,6 +75,14 @@ typedef enum {
    radv_viewports_y_inversion_mixed, /* Some viewports are regular, others are Y-inverted. */
 } radv_viewports_y_inversion;
 
+/* TITAN has GFX11 streamout registers with GFX10.3 geometry commands. */
+static bool
+radv_use_xclipse_streamout(const struct radv_physical_device *pdev)
+{
+   return pdev->info.xclipse_model == AC_XCLIPSE_530 ||
+          quasar_gpu_uses_modern_geometry(pdev->info.gfx_level, GFX11, pdev->gfx11_ge);
+}
+
 static void radv_handle_image_transition(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
                                          VkImageLayout src_layout, VkImageLayout dst_layout, uint32_t src_family_index,
                                          uint32_t dst_family_index, const VkImageSubresourceRange *range,
@@ -3448,16 +3456,15 @@ radv_emit_binning_state(struct radv_cmd_buffer *cmd_buffer)
    }
 }
 
-/* Xclipse 940 (0029): no CP DMA shader prefetch (DMA_DATA SRC=L2, DST=NOWHERE). The Samsung driver
- * never emits it; in the localized hangs (GTA SA diag8, RDR2 rdr2-lt1/rdr2-pws1) the ME stopped
- * right after a dispatch followed by this prefetch. RADV_XCLIPSE_PREFETCH=1 (or the Android property
- * debug.radv_xclipse_prefetch=1) restores it for A/B runs. */
+/* Xclipse 540 (0230) and 940 (0029): the Samsung driver doesn't issue CP DMA shader prefetch.
+ * On the 940, captured ME hangs stopped right after a dispatch followed by this prefetch. Keep it
+ * off on both by default; RADV_XCLIPSE_PREFETCH=1 (or debug.radv_xclipse_prefetch=1) restores it. */
 static bool
 radv_xclipse_prefetch(const struct radv_physical_device *pdev)
 {
    static int cached = -1;
 
-   if (pdev->info.xclipse_model != AC_XCLIPSE_940)
+   if (pdev->info.xclipse_model != AC_XCLIPSE_540 && pdev->info.xclipse_model != AC_XCLIPSE_940)
       return true;
 
    if (cached < 0) {
@@ -3471,7 +3478,8 @@ radv_xclipse_prefetch(const struct radv_physical_device *pdev)
       }
 #endif
       cached = v > 0;
-      fprintf(stderr, "radv: Xclipse 940 shader prefetch=%d (RADV_XCLIPSE_PREFETCH)\n", cached);
+      const char *model = pdev->info.xclipse_model == AC_XCLIPSE_540 ? "540" : "940";
+      fprintf(stderr, "radv: Xclipse %s shader prefetch=%d (RADV_XCLIPSE_PREFETCH)\n", model, cached);
    }
    return cached != 0;
 }
@@ -3924,7 +3932,7 @@ radv_emit_hw_ngg(struct radv_cmd_buffer *cmd_buffer, const struct radv_shader *e
    radeon_begin(cs);
 
    struct quasar_context_write platform_write;
-   if (quasar_context_overrides(pdev->info.pci_id, QUASAR_CONTEXT_NGG, 0, &platform_write))
+   if (quasar_context_overrides(pdev->info.xclipse_model, QUASAR_CONTEXT_NGG, 0, &platform_write))
       radeon_set_context_reg(platform_write.address, platform_write.value);
 
    if (pdev->info.xclipse_model == AC_XCLIPSE_940)
@@ -4608,7 +4616,7 @@ radv_emit_vgt_shader_config_gfx6(struct radv_cmd_buffer *cmd_buffer, const struc
 
    
    struct quasar_context_write platform_write;
-   if (quasar_context_overrides(pdev->info.pci_id, QUASAR_CONTEXT_STAGES, stages, &platform_write))
+   if (quasar_context_overrides(pdev->info.xclipse_model, QUASAR_CONTEXT_STAGES, stages, &platform_write))
       radeon_set_context_reg(platform_write.address, platform_write.value);
    radeon_end();
 }
@@ -8081,7 +8089,7 @@ radv_flush_streamout_descriptors(struct radv_cmd_buffer *cmd_buffer)
           */
          size = 0xffffffff;
 
-         if (quasar_gpu_uses_modern_geometry(pdev->info.gfx_level, GFX11, pdev->gfx11_ge)) {
+         if (radv_use_xclipse_streamout(pdev)) {
             /* With NGG streamout, the buffer size is used to determine the max emit per buffer
              * and also acts as a disable bit when it's 0.
              */
@@ -16039,7 +16047,7 @@ radv_before_draw(struct radv_cmd_buffer *cmd_buffer, const struct radv_draw_info
 
    const bool preceding_cull = cmd_buffer->state.last_vgt_shader &&
                                cmd_buffer->state.last_vgt_shader->info.has_ngg_culling;
-   if (unlikely(quasar_draw_needs_vgt_barrier(pdev->info.pci_id, preceding_cull)))
+   if (unlikely(quasar_draw_needs_vgt_barrier(pdev->info.xclipse_model, preceding_cull)))
       cmd_buffer->state.flush_bits |= AC_BARRIER_VGT_FLUSH;
 
    if (likely(!info->indirect_va)) {
@@ -18391,6 +18399,12 @@ radv_emit_cache_flush(struct radv_cmd_buffer *cmd_buffer, bool pws_defer_allowed
 
    enum ac_barrier_flags flush_bits = cmd_buffer->state.flush_bits;
 
+   /* TITAN needs the full cache flush for depth-only barriers, per Jim's 530 path. */
+   if (pdev->info.xclipse_model == AC_XCLIPSE_530 &&
+       (flush_bits & (AC_BARRIER_SYNC_AND_INV_DB | AC_BARRIER_SYNC_AND_INV_CB)) ==
+          AC_BARRIER_SYNC_AND_INV_DB)
+      flush_bits |= AC_BARRIER_SYNC_AND_INV_CB;
+
    /* The full timestamp event flushes HTILE too, including metadata-only barriers. */
    if (radv_xclipse_depth_sync(pdev) &&
        (flush_bits & (AC_BARRIER_SYNC_AND_INV_DB | AC_BARRIER_SYNC_AND_INV_DB_META))) {
@@ -18987,7 +19001,7 @@ radv_set_streamout_enable(struct radv_cmd_buffer *cmd_buffer, bool enable)
    so->hw_enabled_mask =
       so->enabled_mask | (so->enabled_mask << 4) | (so->enabled_mask << 8) | (so->enabled_mask << 12);
 
-   if (quasar_gpu_uses_modern_geometry(pdev->info.gfx_level, GFX11, pdev->gfx11_ge)) {
+   if (radv_use_xclipse_streamout(pdev)) {
       /* Re-emit streamout desciptors because with NGG streamout, a buffer size of 0 acts like a
        * disable bit and this is needed when streamout needs to be ignored in shaders.
        */
@@ -19109,7 +19123,7 @@ radv_CmdBeginTransformFeedback2EXT(VkCommandBuffer commandBuffer, uint32_t first
          cmd_buffer->state.flush_bits |= AC_BARRIER_INV_L2;
          radv_emit_cache_flush(cmd_buffer, false);
       }
-   } else if (!quasar_gpu_uses_modern_geometry(pdev->info.gfx_level, GFX11, pdev->gfx11_ge)) {
+   } else if (!radv_use_xclipse_streamout(pdev)) {
       /* The 940 has no CP_STRMOUT_CNTL/VGT streamout to flush (0025). */
       radv_flush_vgt_streamout(cmd_buffer);
    }
@@ -19130,7 +19144,7 @@ radv_CmdBeginTransformFeedback2EXT(VkCommandBuffer commandBuffer, uint32_t first
             ac_emit_cp_copy_data(cs->b, COPY_DATA_SRC_MEM, COPY_DATA_DST_MEM, va, so->state_va + i * 8 + 4,
                                  AC_CP_COPY_DATA_WR_CONFIRM, false);
          }
-      } else if (quasar_gpu_uses_modern_geometry(pdev->info.gfx_level, GFX11, pdev->gfx11_ge)) {
+      } else if (radv_use_xclipse_streamout(pdev)) {
          /* On the 940 these are SPI_STRMOUT_DWORDS_WRITTEN_*, same offsets (0025). */
          if (append) {
             ac_emit_cp_copy_data(cs->b, COPY_DATA_SRC_MEM, COPY_DATA_REG, va,
@@ -19180,7 +19194,7 @@ radv_CmdBeginTransformFeedback2EXT(VkCommandBuffer commandBuffer, uint32_t first
 
    radv_set_streamout_enable(cmd_buffer, true);
 
-   if (!quasar_gpu_uses_modern_geometry(pdev->info.gfx_level, GFX11, pdev->gfx11_ge))
+   if (!radv_use_xclipse_streamout(pdev))
       cmd_buffer->state.dirty |= RADV_CMD_DIRTY(STREAMOUT_ENABLE);
 }
 
@@ -19231,7 +19245,7 @@ radv_CmdEndTransformFeedback2EXT(VkCommandBuffer commandBuffer, uint32_t firstCo
 
    assert(firstCounterRange + counterRangeCount <= MAX_SO_BUFFERS);
 
-   if (quasar_gpu_uses_modern_geometry(pdev->info.gfx_level, GFX11, pdev->gfx11_ge)) {
+   if (radv_use_xclipse_streamout(pdev)) {
       /* Wait for streamout to finish before copying back the number of bytes
        * written.
        */
@@ -19262,7 +19276,7 @@ radv_CmdEndTransformFeedback2EXT(VkCommandBuffer commandBuffer, uint32_t firstCo
             ac_emit_cp_copy_data(cs->b, COPY_DATA_SRC_MEM, COPY_DATA_DST_MEM, so->state_va + i * 8 + 4, va,
                                  AC_CP_COPY_DATA_WR_CONFIRM, false);
          }
-      } else if (quasar_gpu_uses_modern_geometry(pdev->info.gfx_level, GFX11, pdev->gfx11_ge)) {
+      } else if (radv_use_xclipse_streamout(pdev)) {
          if (append) {
             ac_emit_cp_copy_data(cs->b, COPY_DATA_REG, COPY_DATA_DST_MEM,
                                  (R_031088_GDS_STRMOUT_DWORDS_WRITTEN_0 >> 2) + i, va, AC_CP_COPY_DATA_WR_CONFIRM,

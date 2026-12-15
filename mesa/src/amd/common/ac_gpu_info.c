@@ -37,8 +37,6 @@
 #include <stdlib.h>
 
 
-#define QUASAR_XCLIPSE940_CHIP_REV 0x02600200u
-
 static int
 xclipse_knob_hex(const char *environment, const char *property, const char **source)
 {
@@ -370,28 +368,36 @@ ac_fill_compiler_info(struct radeon_info *info, const struct drm_amdgpu_info_dev
       (info->family >= CHIP_MI100 && info->family != CHIP_NAVI10 && info->family != CHIP_GFX1013);
    /* GFX1013 is GFX10 plus ray tracing instructions */
    out->has_image_bvh_intersect_ray = info->gfx_level >= GFX10_3 || info->family == CHIP_GFX1013;
+   /* JimVulkan's Xclipse 540 profile marks ARIEL as having no ray-tracing hardware. */
+   if (info->xclipse_model == AC_XCLIPSE_540 || info->xclipse_model == AC_XCLIPSE_530)
+      out->has_image_bvh_intersect_ray = false;
 
    /* On newer chips, it is not necessary for NGG shaders to request
     * the allocation of GS space in passthrough mode, when they set
     * PRIMGEN_PASSTHRU_NO_MSG.
     */
    out->has_ngg_passthru_no_msg =
-      info->family >= CHIP_NAVI23 || info->xclipse_model != AC_XCLIPSE_NONE;
+      info->family >= CHIP_NAVI23 || info->xclipse_model == AC_XCLIPSE_940 ||
+      info->xclipse_model == AC_XCLIPSE_540;
 
    out->local_invocation_ids_packed = quasar_gpu_packed_local_ids(
       quasar_isa_level(info->gfx_level, GFX11, info->gfx11_shader_core), GFX11,
       info->has_graphics, info->family, CHIP_MI200);
-   /* P7.0: the Xclipse 940's CB is GFX11-style and has no FMASK. With it, every MSAA target read
-    * back as a grid of stray samples on the S721B; without it (RADV_DEBUG=nofmask) 4x colour,
-    * depth, FP16 and vkCmdResolveImage are byte-identical to the vendor ICD. */
+   /* The 940's GFX11-style CB was validated without FMASK on Quasar. Jim's 540 profile also
+    * leaves FMASK off; keep it opt-in until Ariel is checked on Quasar. */
+   const bool xclipse_fmask_opt_in =
+      quasar_soc_is_supported_xclipse(info->xclipse_model);
    out->has_fmask = info->gfx_level <= GFX10_3 &&
-      (info->xclipse_model != AC_XCLIPSE_940 ||
+      (!xclipse_fmask_opt_in ||
        quasar_cached_integer("RADV_XCLIPSE_FMASK", "debug.radv_xclipse_fmask", 10, 0) == 1);
 
    out->has_3d_cube_border_color_mipmap = info->has_graphics || info->family == CHIP_MI100;
 
    out->conformant_trunc_coord = device_info &&
                                  device_info->ids_flags & AMDGPU_IDS_FLAGS_CONFORMANT_TRUNC_COORD;
+   /* Jim's Xclipse testing found incorrect array-layer rounding with this mode. */
+   if (info->xclipse_model == AC_XCLIPSE_530)
+      out->conformant_trunc_coord = false;
 
    out->has_attr_ring = info->gfx_level >= GFX11;
 
@@ -717,6 +723,14 @@ ac_identify_chip(struct radeon_info *info, const struct drm_amdgpu_info_device *
    char soc_property[92];
    quasar_read_property("ro.soc.model", soc_property, sizeof(soc_property));
    info->xclipse_model = quasar_soc_identify(device_info->device_id, device_info->chip_rev, soc_property);
+   /* Older MGFX1 kernels can report 10.0 for TITAN. The Jim profile uses
+    * GFX10.3 command packets with the GFX11 shader ISA. */
+   if (info->xclipse_model == AC_XCLIPSE_530 && info->ip[AMD_IP_GFX].ver_major == 10 &&
+       info->ip[AMD_IP_GFX].ver_minor == 0) {
+      info->ip[AMD_IP_GFX].ver_minor = 3;
+      if (info->ip[AMD_IP_COMPUTE].ver_major == 10)
+         info->ip[AMD_IP_COMPUTE].ver_minor = 3;
+   }
    info->vce_harvest_config = device_info->vce_harvest_config;
 
    info->family = CHIP_UNKNOWN;
@@ -785,7 +799,8 @@ ac_identify_chip(struct radeon_info *info, const struct drm_amdgpu_info_device *
          identify_chip(VANGOGH);
          info->family = quasar_device_identification_fallback(
             info->family, CHIP_UNKNOWN, CHIP_VANGOGH,
-            device_info->family == QUASAR_DRM_FAMILY_SGPU && device_info->external_rev == QUASAR_XCLIPSE940_CHIP_REV);
+            device_info->family == QUASAR_DRM_FAMILY_SGPU &&
+               quasar_soc_is_supported_xclipse(info->xclipse_model));
          break;
       case FAMILY_RMB:
          identify_chip(REMBRANDT);
@@ -864,7 +879,9 @@ ac_identify_chip(struct radeon_info *info, const struct drm_amdgpu_info_device *
       return false;
    }
 
-   if (info->xclipse_model == AC_XCLIPSE_940) {
+   ac_xclipse_set_titan_map(info->xclipse_model == AC_XCLIPSE_530);
+   if (info->xclipse_model == AC_XCLIPSE_940 || info->xclipse_model == AC_XCLIPSE_540 ||
+       info->xclipse_model == AC_XCLIPSE_530) {
       const char *msrc = "default";
       int mwant = xclipse_knob_int("RADV_XCLIPSE_MGFX2", "debug.radv_xclipse_mgfx2", &msrc);
 
@@ -874,10 +891,11 @@ ac_identify_chip(struct radeon_info *info, const struct drm_amdgpu_info_device *
       if (mwant > 0) {
          const char *ssrc = "default";
          int swant = xclipse_knob_int("RADV_XCLIPSE_MGFX2_SUP", "debug.radv_xclipse_mgfx2_sup", &ssrc);
-         ac_mgfx2_regmap_suppress = swant != 0;
+         /* The M1 kernel map places TITAN's CU masks at their own addresses. */
+         ac_mgfx2_regmap_suppress = info->xclipse_model == AC_XCLIPSE_530 ? swant > 0 : swant != 0;
          ac_mgfx2_regmap_set_level(mwant);
          QUASAR_TRACE("[XCLIPSE] MGFX2 kernel register map LEVEL %d (from %s), suppress=%d (from %s)",
-                   ac_mgfx2_regmap_level, msrc, ac_mgfx2_regmap_suppress, ssrc);
+            ac_mgfx2_regmap_level, msrc, ac_mgfx2_regmap_suppress, ssrc);
       }
    }
 
@@ -910,10 +928,10 @@ ac_identify_chip(struct radeon_info *info, const struct drm_amdgpu_info_device *
    }
 
    
-   const bool configurable_encoding = info->xclipse_model != AC_XCLIPSE_NONE;
+   const bool configurable_encoding = quasar_soc_is_supported_xclipse(info->xclipse_model);
    const struct quasar_gpu_encoding encoding = quasar_gpu_encoding(
       info->gfx_level, GFX11,
-      (info->family == CHIP_VANGOGH || configurable_encoding) && info->pci_id == 0x73a0,
+      configurable_encoding,
       configurable_encoding,
       quasar_cached_integer("RADV_XCLIPSE_SHADERCORE", "debug.radv_xclipse_shadercore", 10, -1),
       quasar_cached_integer("RADV_XCLIPSE_DESCGFX", "debug.radv_xclipse_descgfx", 10, -1));
@@ -1265,7 +1283,7 @@ void ac_fill_feature_info(struct radeon_info *info, const struct drm_amdgpu_info
     */
    info->has_clear_state = info->gfx_level >= GFX7 && info->gfx_level < GFX11;
 
-   if (info->pci_id == 0x73a0)
+   if (quasar_soc_is_supported_xclipse(info->xclipse_model))
       info->has_clear_state = quasar_gpu_bool_override(
          info->has_clear_state,
          quasar_cached_integer("RADV_XCLIPSE_HAS_CLEARSTATE", "debug.radv_xclipse_has_clearstate", 10, -1));
@@ -1341,6 +1359,10 @@ void ac_fill_feature_info(struct radeon_info *info, const struct drm_amdgpu_info
    info->has_kernelq_reg_shadowing = device_info->ids_flags & AMDGPU_IDS_FLAGS_PREEMPTION &&
                                      info->gfx_level < GFX11 &&
                                      !(info->userq_ip_mask & (1 << AMD_IP_GFX));
+   /* The 920 and 530 have register layouts that differ from the kernel's
+    * GFX10.3 shadow layout. Jim disables shadowing for Xclipse as well. */
+   if (info->xclipse_model == AC_XCLIPSE_920 || info->xclipse_model == AC_XCLIPSE_530)
+      info->has_kernelq_reg_shadowing = false;
 
    if (info->gfx_level >= GFX12) {
       info->has_set_context_pairs = true;
@@ -1650,7 +1672,8 @@ ac_query_gpu_info(int fd, void *dev_p, struct radeon_info *info,
       bool is_xclipse_soc = false;
       char soc[92];
       if (quasar_read_property("ro.soc.model", soc, sizeof(soc)) > 0)
-         is_xclipse_soc = !strcmp(soc, "s5e8845") || !strcmp(soc, "s5e9925") ||
+         is_xclipse_soc = !strcmp(soc, "s5e8845") || !strcmp(soc, "s5e8855") ||
+                          !strcmp(soc, "s5e9925") ||
                           !strcmp(soc, "s5e9935") || !strcmp(soc, "s5e9945");
       if (!is_xclipse_soc) {
          fprintf(stderr, "amdgpu: DRM version is %u.%u.%u, but this driver is "

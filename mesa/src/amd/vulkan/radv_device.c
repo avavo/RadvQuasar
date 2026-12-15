@@ -48,6 +48,8 @@
 #include "util/u_process.h"
 
 #include "quasar_diagnostics.h"
+#include "quasar_options.h"
+#include "quasar_xclipse530_abi.h"
 #include "git_sha1.h"
 #include "vk_sync.h"
 #include "vk_xclipse_adpf.h"
@@ -685,9 +687,7 @@ radv_device_init_device_fault_detection(struct radv_device *device)
    fprintf(stderr, "* WARNING: RADV_DEBUG=hang is costly and should only be used for debugging! *\n");
    fprintf(stderr, "*****************************************************************************\n");
 
-   /* Wait for idle after every draw/dispatch to identify the
-    * first bad call.
-    */
+   /* Wait for idle after every draw/dispatch to identify the first bad call. */
    BITSET_SET(instance->debug_flags, RADV_DEBUG_SYNC_SHADERS);
 
    radv_dump_enabled_options(device, stderr);
@@ -960,6 +960,10 @@ radv_device_init_cache_key(struct radv_device *device)
    _mesa_blake3_update(&ctx, device->compiler_info.ac, sizeof(struct ac_compiler_info));
    _mesa_blake3_update(&ctx, &device->compiler_info.hw, sizeof(device->compiler_info.hw));
    _mesa_blake3_update(&ctx, &device->compiler_info.key, sizeof(device->compiler_info.key));
+   if (device->compiler_info.hw.xclipse530) {
+      static const char titan_abi[] = QUASAR_XCLIPSE530_ABI;
+      _mesa_blake3_update(&ctx, titan_abi, sizeof(titan_abi));
+   }
    _mesa_blake3_final(&ctx, device->cache_hash);
 }
 
@@ -1263,7 +1267,12 @@ radv_device_init_compiler_info(struct radv_device *device)
             .rbplus_allowed = pdev->info.rbplus_allowed,
             .gfx11_isa = pdev->info.gfx11_shader_core,
             .xclipse940 = pdev->info.xclipse_model == AC_XCLIPSE_940,
+            .xclipse540 = pdev->info.xclipse_model == AC_XCLIPSE_540,
             .gfx11_ge = pdev->gfx11_ge,
+            .xclipse920 = pdev->info.xclipse_model == AC_XCLIPSE_920,
+            .xclipse530 = pdev->info.xclipse_model == AC_XCLIPSE_530,
+            .xclipse_query_mem = pdev->info.xclipse_model == AC_XCLIPSE_920 ||
+                                 pdev->info.xclipse_model == AC_XCLIPSE_530,
          },
       /* Misc values included as part of the cache key */
       .key =
@@ -1862,7 +1871,8 @@ radv_CreateDevice(VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *pCr
 
    radv_device_init_accel_struct_build_state(device);
 
-   if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
+   if ((pdev->gfx11_ge || pdev->info.xclipse_model == AC_XCLIPSE_920 ||
+        pdev->info.xclipse_model == AC_XCLIPSE_530) &&
        (device->vk.enabled_features.pipelineStatisticsQuery ||
         device->vk.enabled_features.primitivesGeneratedQuery ||
         device->vk.enabled_features.transformFeedback)) {

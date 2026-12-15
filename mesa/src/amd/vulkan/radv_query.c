@@ -44,11 +44,12 @@ static void radv_query_shader(struct radv_cmd_buffer *cmd_buffer, VkQueryType qu
 static bool
 radv_gfx11_shader_queries(const struct radv_physical_device *pdev)
 {
-   return quasar_gpu_uses_modern_geometry(pdev->info.gfx_level, GFX11, pdev->gfx11_ge);
+   return pdev->info.xclipse_model == AC_XCLIPSE_920 || pdev->info.xclipse_model == AC_XCLIPSE_530 ||
+          quasar_gpu_uses_modern_geometry(pdev->info.gfx_level, GFX11, pdev->gfx11_ge);
 }
 
 static enum ac_barrier_flags
-get_query_flush_bits(VkQueryType query_type)
+get_query_flush_bits(const struct radv_physical_device *pdev, VkQueryType query_type)
 {
    /* Use a BOTTOM_OF_PIPE barrier wait for EOP event writes because it's faster than waiting for
     * individual queries with WAIT_REG_MEM.
@@ -64,6 +65,13 @@ get_query_flush_bits(VkQueryType query_type)
    case VK_QUERY_TYPE_PRIMITIVES_GENERATED_EXT:
    case VK_QUERY_TYPE_ACCELERATION_STRUCTURE_SIZE_KHR:
    case VK_QUERY_TYPE_MESH_PRIMITIVES_GENERATED_EXT:
+      /* TITAN needs the legacy Xclipse query synchronization sequence.
+       * A bare bottom-of-pipe wait has been associated with A55 freezes in
+       * the JimVulkan driver. Keep other devices on their existing path.
+       */
+      if (pdev->info.xclipse_model == AC_XCLIPSE_530)
+         return AC_BARRIER_SYNC_PS | AC_BARRIER_SYNC_CS | AC_BARRIER_INV_L2 |
+                AC_BARRIER_INV_VMEM | AC_BARRIER_SYNC_AND_INV_CB | AC_BARRIER_SYNC_AND_INV_DB;
       return AC_BARRIER_SYNC_BOTTOM_OF_PIPE;
 
    /* Performance queries wait for idle in EndQuery. */
@@ -99,7 +107,8 @@ gfx10_copy_shader_query_gfx(struct radv_cmd_buffer *cmd_buffer, bool use_gds, ui
       assert(!use_gds);
 
    if (!use_gds &&
-       (pdev->info.cp_sdma_ge_use_system_memory_scope || pdev->info.xclipse_model == AC_XCLIPSE_940))
+       (pdev->info.cp_sdma_ge_use_system_memory_scope ||
+        quasar_soc_is_supported_xclipse(pdev->info.xclipse_model)))
       cmd_buffer->state.flush_bits |= AC_BARRIER_WB_L2;
 
    radv_emit_cache_flush(cmd_buffer, false);
@@ -155,7 +164,7 @@ radv_emit_event_write(const struct radeon_info *info, struct radv_cmd_stream *cs
       } else {
          radeon_emit(PKT3(PKT3_EVENT_WRITE, 2, 0));
          /* Xclipse 940 uses configurable pixel-pipe counters despite its GFX10.3 register layout. */
-         if (info->gfx_level >= GFX11 || info->xclipse_model == AC_XCLIPSE_940) {
+      if (info->gfx_level >= GFX11 || quasar_soc_is_supported_xclipse(info->xclipse_model)) {
             radeon_emit(EVENT_TYPE(V_028A90_PIXEL_PIPE_STAT_DUMP) | EVENT_INDEX(1));
          } else {
             radeon_emit(EVENT_TYPE(V_028A90_ZPASS_DONE) | EVENT_INDEX(1));
@@ -639,7 +648,7 @@ radv_begin_pipeline_stat_query(struct radv_cmd_buffer *cmd_buffer, struct radv_q
          const unsigned pipelinestat_block_size = radv_get_pipelinestat_query_size(device);
          const uint64_t prim_va = va + pipelinestat_block_size * 2;
 
-         gfx10_copy_shader_query_gfx(cmd_buffer, !pdev->gfx11_ge, RADV_SHADER_QUERY_GS_PRIM_EMIT_OFFSET, prim_va);
+         gfx10_copy_shader_query_gfx(cmd_buffer, !radv_gfx11_shader_queries(pdev), RADV_SHADER_QUERY_GS_PRIM_EMIT_OFFSET, prim_va);
       }
 
       if (pool->vk.pipeline_statistics & VK_QUERY_PIPELINE_STATISTIC_MESH_SHADER_INVOCATIONS_BIT_EXT) {
@@ -650,7 +659,7 @@ radv_begin_pipeline_stat_query(struct radv_cmd_buffer *cmd_buffer, struct radv_q
       }
 
       /* Record that the command buffer needs GDS (none on the 940, 0025). */
-      if (!pdev->gfx11_ge)
+      if (!radv_gfx11_shader_queries(pdev))
          cmd_buffer->queue_state.gds_needed = true;
 
       if (!cmd_buffer->state.active_emulated_pipeline_queries)
@@ -717,7 +726,7 @@ radv_end_pipeline_stat_query(struct radv_cmd_buffer *cmd_buffer, struct radv_que
       if (pool->vk.pipeline_statistics & VK_QUERY_PIPELINE_STATISTIC_GEOMETRY_SHADER_PRIMITIVES_BIT) {
          const uint64_t prim_va = va + pipelinestat_block_size + 8;
 
-         gfx10_copy_shader_query_gfx(cmd_buffer, !pdev->gfx11_ge, RADV_SHADER_QUERY_GS_PRIM_EMIT_OFFSET, prim_va);
+         gfx10_copy_shader_query_gfx(cmd_buffer, !radv_gfx11_shader_queries(pdev), RADV_SHADER_QUERY_GS_PRIM_EMIT_OFFSET, prim_va);
       }
 
       if (pool->vk.pipeline_statistics & VK_QUERY_PIPELINE_STATISTIC_MESH_SHADER_INVOCATIONS_BIT_EXT) {
@@ -1711,7 +1720,7 @@ radv_query_shader(struct radv_cmd_buffer *cmd_buffer, VkQueryType query_type, st
    cmd_buffer->state.flush_bits |= AC_BARRIER_INV_VMEM;
 
    if (flags & VK_QUERY_RESULT_WAIT_BIT)
-      cmd_buffer->state.flush_bits |= get_query_flush_bits(query_type);
+      cmd_buffer->state.flush_bits |= get_query_flush_bits(radv_device_physical(radv_cmd_buffer_device(cmd_buffer)), query_type);
 
    /* Make EOP event writes visible to the shader if they arrived. */
    if (pdev->info.gfx_level <= GFX8 || pdev->info.cp_sdma_ge_use_system_memory_scope)
@@ -1816,7 +1825,8 @@ radv_create_query_pool(struct radv_device *device, const VkQueryPoolCreateInfo *
    pool->uses_shader_query_buf =
       (radv_gfx11_shader_queries(pdev) && (pool->vk.query_type == VK_QUERY_TYPE_PRIMITIVES_GENERATED_EXT ||
                                            pool->vk.query_type == VK_QUERY_TYPE_TRANSFORM_FEEDBACK_STREAM_EXT)) ||
-      (pdev->gfx11_ge && pool->uses_emulated_queries && pool->vk.query_type == VK_QUERY_TYPE_PIPELINE_STATISTICS);
+      (radv_gfx11_shader_queries(pdev) && pool->uses_emulated_queries &&
+       pool->vk.query_type == VK_QUERY_TYPE_PIPELINE_STATISTICS);
 
    switch (pCreateInfo->queryType) {
    case VK_QUERY_TYPE_OCCLUSION:
@@ -2605,7 +2615,7 @@ emit_end_query(struct radv_cmd_buffer *cmd_buffer, struct radv_query_pool *pool,
       UNREACHABLE("ending unhandled query type");
    }
 
-   cmd_buffer->state.pending_query_flush_bits |= get_query_flush_bits(query_type);
+   cmd_buffer->state.pending_query_flush_bits |= get_query_flush_bits(radv_device_physical(radv_cmd_buffer_device(cmd_buffer)), query_type);
 }
 
 VKAPI_ATTR void VKAPI_CALL
@@ -2731,7 +2741,7 @@ radv_CmdWriteTimestamp2(VkCommandBuffer commandBuffer, VkPipelineStageFlags2 sta
 
    if (stage != VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT) {
       /* Only EOP timestamps need to be waited for, TOP_OF_PIPE ones are written by the CP directly. */
-      const enum ac_barrier_flags flush_bits = get_query_flush_bits(VK_QUERY_TYPE_TIMESTAMP);
+      const enum ac_barrier_flags flush_bits = get_query_flush_bits(pdev, VK_QUERY_TYPE_TIMESTAMP);
 
       cmd_buffer->state.pending_query_flush_bits |= flush_bits;
       cmd_buffer->state.pending_timestamp_flush_bits |= flush_bits;

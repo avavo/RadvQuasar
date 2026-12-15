@@ -1,5 +1,15 @@
 # Current status
 
+## Quasar v0.4.9AH — 15 December 2026
+
+The active source profile includes the Xclipse 530 coherent-load policy and a
+linear swapchain allocation request for the Exynos 1480. The A55 Control report
+confirmed low buffer addresses and reported six gralloc failures with a black
+screen. The ARM64 build and host layout checks passed. Device video validation
+remains pending. See the [WSI review](../quasar/docs/xclipse-530-v049ah-linear-wsi.md).
+
+## Earlier checkpoints
+
 Updated 2026-12-13. The current build-recorded profile is **Quasar v0.4.9T**,
 based on Mesa **27.0.0-devel** at
 [`327149eb7eb`](https://gitlab.freedesktop.org/mesa/mesa/-/commit/327149eb7eb47c6dcf67e9a618ee5597312f4f11).

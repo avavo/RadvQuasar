@@ -22,6 +22,15 @@ quasar_ram_enabled(void)
    return quasar_cached_integer("QUASAR_RAM", NULL, 10, 0) == 1;
 }
 
+/* The extra 940 allocation cap and budget redistribution are diagnostic
+ * options. By default let RADV and the kernel report and allocate memory.
+ */
+static inline bool
+quasar_memory_limits_enabled(void)
+{
+   return quasar_cached_integer("QUASAR_MEMORY_LIMITS", "debug.quasar_memory_limits", 10, 0) == 1;
+}
+
 enum quasar_bcn_memory_profile {
    QUASAR_BCN_PROFILE_FIDELITY = 4,
    QUASAR_BCN_PROFILE_ASTC_12 = 12,
@@ -73,6 +82,14 @@ quasar_texture_features(void)
           (quasar_cached_integer("RADV_XCLIPSE_LINEAR_FORMATS", "debug.radv_xclipse_linear_formats", 10, 0) == 1 ? QUASAR_TEXTURE_LINEAR_FORMATS : 0) |
           (quasar_cached_integer("RADV_XCLIPSE_2D_VIEW_OF_3D", "debug.radv_xclipse_2d_view_of_3d", 10, 0) == 1 ? QUASAR_TEXTURE_2D_VIEW_OF_3D : 0) |
           (quasar_cached_integer("RADV_XCLIPSE_RGB96_LINEAR", "debug.radv_xclipse_rgb96_linear", 10, 0) == 1 ? QUASAR_TEXTURE_RGB96_LINEAR : 0);
+}
+
+/* Temporary compatibility switch for diagnosing Xclipse GFX11 sampling.
+ * Disabling it skips both optional sampling rewrites and gather-offset lowering. */
+static inline bool
+quasar_xclipse_sampling_enabled(void)
+{
+   return quasar_cached_integer("RADV_XCLIPSE_SAMPLING", "debug.radv_xclipse_sampling", 10, 1) != 0;
 }
 
 const char *quasar_cache_option(const char *name, const char *(*query)(const char *));

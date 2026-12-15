@@ -150,7 +150,7 @@ radv_lower_ngg(const struct radv_compiler_info *compiler_info, struct radv_shade
    options.vs_output_param_offset = info->outinfo.vs_output_param_offset;
    options.has_param_exports = info->outinfo.param_exports || info->outinfo.prim_param_exports;
    options.can_cull = info->has_ngg_culling;
-   options.disable_streamout = !quasar_gpu_streamout_supported(
+   options.disable_streamout = !compiler_info->hw.xclipse530 && !quasar_gpu_streamout_supported(
       compiler_info->ac->gfx_level, GFX11, compiler_info->hw.gfx11_ge);
    options.has_xfb_prim_query = info->has_xfb_query;
    options.has_gs_primitives_query = compiler_info->ac->gfx_level < GFX11;
@@ -1349,8 +1349,10 @@ radv_xclipse_color32_mode(void)
 {
    static int mode = -1;
    if (mode < 0) {
-      const char *e = getenv("RADV_XCLIPSE_COLOR32");
-      mode = e && e[0] ? atoi(e) : 3;
+      mode = quasar_cached_integer("RADV_XCLIPSE_COLOR32", "debug.radv_xclipse_color32", 10, 3);
+      if (mode < 0 || mode > 3)
+         mode = 3;
+      fprintf(stderr, "radv: Xclipse 940 color-export mode=%d (RADV_XCLIPSE_COLOR32)\n", mode);
    }
    return mode;
 }
