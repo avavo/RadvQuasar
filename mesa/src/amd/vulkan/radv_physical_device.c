@@ -545,15 +545,29 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
       const uint32_t bc_emulation = pdev->emulate_bc;
       const uint32_t modern_geometry = pdev->gfx11_ge;
       _mesa_blake3_update(&ctx, experimental_abi, sizeof(experimental_abi));
+      if (pdev->info.xclipse_model == AC_XCLIPSE_920) {
+         static const char voyager_abi[] = "quasar-xclipse920-review-v3";
+         _mesa_blake3_update(&ctx, voyager_abi, sizeof(voyager_abi));
+      } else {
+         static const char titan_abi[] = "quasar-xclipse530-wave64-ab-v2";
+         _mesa_blake3_update(&ctx, titan_abi, sizeof(titan_abi));
+      }
       _mesa_blake3_update(&ctx, &delay_alu, sizeof(delay_alu));
       _mesa_blake3_update(&ctx, &soft_fp64, sizeof(soft_fp64));
       _mesa_blake3_update(&ctx, &bc_emulation, sizeof(bc_emulation));
       _mesa_blake3_update(&ctx, &modern_geometry, sizeof(modern_geometry));
+      if (pdev->info.xclipse_model == AC_XCLIPSE_530) {
+         const uint32_t bcn_exact = quasar_cached_integer("QUASAR_530_BCN_EXACT", "debug.quasar_530_bcn_exact", 10, 1) != 0;
+         _mesa_blake3_update(&ctx, &bcn_exact, sizeof(bcn_exact));
+         const uint32_t bc7_astc = pdev->xclipse_native_astc;
+         _mesa_blake3_update(&ctx, &bc7_astc, sizeof(bc7_astc));
+      }
    }
    const uint32_t partial_unroll = pdev->info.xclipse_model == AC_XCLIPSE_940
       ? quasar_cached_u32("QUASAR_PARTIAL_UNROLL", 10, 8) : 0;
    _mesa_blake3_update(&ctx, &partial_unroll, sizeof(partial_unroll));
-   const uint32_t wave64_fallback = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
+   const uint32_t wave64_fallback = (pdev->info.xclipse_model == AC_XCLIPSE_940 ||
+                                    pdev->info.xclipse_model == AC_XCLIPSE_530) &&
       quasar_cached_integer("QUASAR_WAVE64_FALLBACK", "debug.quasar_wave64_fallback", 10, 1);
    _mesa_blake3_update(&ctx, &wave64_fallback, sizeof(wave64_fallback));
    const uint32_t bcn_compressed = quasar_cached_integer("QUASAR_BCN_COMPRESSED", "debug.quasar_bcn_compressed", 10, quasar_ram_enabled() ? 2 : 1);
@@ -3396,6 +3410,14 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
    pdev->emulate_astc = pdev->drirc.features.require_astc;
 #endif
 
+   if (pdev->info.xclipse_model == AC_XCLIPSE_530) {
+      /* Jim's TITAN profile reports native ASTC support. Limit this experiment
+       * to 4x4 blocks; preserve the raw BC7 plane for copy/readback. */
+      pdev->xclipse_native_astc =
+         quasar_cached_integer("QUASAR_530_BC7_ASTC", "debug.quasar_530_bc7_astc", 10, 1) != 0;
+      pdev->info.xclipse_astc_4x4 = pdev->xclipse_native_astc;
+      fprintf(stderr, "quasar: Xclipse 530 BC7 ASTC 4x4=%d (QUASAR_530_BC7_ASTC)\n", pdev->xclipse_native_astc);
+   }
    if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
       const char *astc = getenv("RADV_XCLIPSE_BC_TRANSCODE_ASTC");
       pdev->xclipse_rgb8 = quasar_cached_integer("RADV_XCLIPSE_RGB8", "debug.radv_xclipse_rgb8", 10, 1) != 0;
@@ -3627,6 +3649,25 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
          VkMemoryHeap *heap = &pdev->memory_properties.memoryHeaps[i];
          if ((heap->flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) && heap->size > heap_cap)
             heap->size = heap_cap;
+      }
+   }
+
+   /* On 8 GiB TITAN devices, report a conservative local heap to reduce
+    * streaming pool pressure. This is a reporting policy and does not
+    * reserve physical memory or impose an allocation limit. */
+   if (pdev->info.xclipse_model == AC_XCLIPSE_530) {
+      const int preset = quasar_530_heap_preset_mb(quasar_memory_snapshot().total);
+      const int mb = quasar_cached_integer("RADV_XCLIPSE_HEAP_MB", "debug.radv_xclipse_heap_mb", 10, preset);
+      const uint64_t cap = mb > 0 && mb <= 65536 ? (uint64_t)mb << 20 : 0;
+      const bool trace = quasar_cached_integer("QUASAR_530_MEMORY_TRACE", NULL, 10, 0) != 0;
+      for (uint32_t i = 0; i < pdev->memory_properties.memoryHeapCount; ++i) {
+         VkMemoryHeap *heap = &pdev->memory_properties.memoryHeaps[i];
+         const uint64_t original = heap->size;
+         if (cap && (heap->flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT))
+            heap->size = MIN2(heap->size, cap);
+         if (trace || heap->size != original)
+            fprintf(stderr, "quasar: Xclipse 530 heap %u flags=0x%x original=%llu MiB reported=%llu MiB\n",
+                    i, heap->flags, (unsigned long long)(original >> 20), (unsigned long long)(heap->size >> 20));
       }
    }
 
@@ -4216,7 +4257,12 @@ radv_get_memory_budget_properties(VkPhysicalDevice physicalDevice,
       }
    }
 
-   if (pdev->info.xclipse_model == AC_XCLIPSE_940 && quasar_memory_limits_enabled())
+   /* TITAN shares RAM with Android. Reflect current system headroom in the
+    * budget when queried, without rejecting allocations. Keep an A/B switch
+    * for the original RADV estimate. */
+   const bool titan_dynamic_budget = pdev->info.xclipse_model == AC_XCLIPSE_530 &&
+      quasar_cached_integer("QUASAR_530_DYNAMIC_BUDGET", "debug.quasar_530_dynamic_budget", 10, 1) != 0;
+   if ((pdev->info.xclipse_model == AC_XCLIPSE_940 && quasar_memory_limits_enabled()) || titan_dynamic_budget)
       quasar_memory_limit_report(quasar_memory_snapshot(), getenv("RADV_XCLIPSE_MEMORY_RESERVE_MB"),
          memory_properties, memoryBudget);
 

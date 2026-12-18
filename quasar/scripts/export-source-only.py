@@ -7,7 +7,7 @@ import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-PROFILE = 'quasar/radv-integration/vendored-mesa-v049ah/source.json'
+PROFILE = 'quasar/radv-integration/vendored-mesa-v049ap/source.json'
 QUASAR_DIRS = ('src/', 'include/', 'shaders/', 'scripts/', 'tests/', 'tools/',
                'compat/', 'extensions/', 'third_party/', 'wine-integration/', 'wrapper-integration/')
 EXCLUDED_SUFFIXES = {'.so', '.a', '.o', '.obj', '.dll', '.exe', '.elf', '.bin', '.spv',

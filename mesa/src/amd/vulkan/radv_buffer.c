@@ -20,6 +20,28 @@
 #include "vk_common_entrypoints.h"
 #include "vk_debug_utils.h"
 #include "vk_log.h"
+#include "util/u_atomic.h"
+#include "util/u_debug.h"
+
+/* Experimental: expose 4 KiB sparse-buffer pages to investigate applications
+ * that alias guest pages at offsets that aren't multiples of 64 KiB. The RE4
+ * test driver enables this on Xclipse 940 by default; the environment option
+ * can switch it off. Sparse images keep their separate 64 KiB tile requirements.
+ */
+static uint32_t
+quasar_sparse_buffer_alignment(const struct radv_physical_device *pdev)
+{
+   const bool use_4k = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
+                       debug_get_bool_option("QUASAR_XCLIPSE_SPARSE_4K", true);
+   const uint32_t alignment = use_4k ? 4096 : RADV_SPARSE_BUFFER_ALIGNMENT;
+   static int log_count;
+
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940 && p_atomic_inc_return(&log_count) <= 8)
+      fprintf(stderr, "[quasar] sparse buffer memory alignment: %u bytes (test option %s)\n", alignment,
+              use_4k ? "4 KiB" : "64 KiB");
+
+   return alignment;
+}
 
 static void
 radv_destroy_buffer(struct radv_device *device, const VkAllocationCallbacks *pAllocator, struct radv_buffer *buffer)
@@ -106,8 +128,9 @@ radv_create_buffer(struct radv_device *device, const VkBufferCreateInfo *pCreate
           (VK_BUFFER_USAGE_2_RESOURCE_DESCRIPTOR_BUFFER_BIT_EXT | VK_BUFFER_USAGE_2_SAMPLER_DESCRIPTOR_BUFFER_BIT_EXT))
          flags |= RADEON_FLAG_32BIT;
 
-      VkResult result = radv_bo_create(device, &buffer->vk.base, align64(buffer->vk.size, RADV_SPARSE_BUFFER_ALIGNMENT),
-                                       MAX2(RADV_SPARSE_BUFFER_ALIGNMENT, requested_alignment), 0, flags, RADV_BO_PRIORITY_VIRTUAL, replay_address,
+      const uint32_t sparse_alignment = quasar_sparse_buffer_alignment(pdev);
+      VkResult result = radv_bo_create(device, &buffer->vk.base, align64(buffer->vk.size, sparse_alignment),
+                                       MAX2(sparse_alignment, requested_alignment), 0, flags, RADV_BO_PRIORITY_VIRTUAL, replay_address,
                                        is_internal, &buffer->bo);
       if (result != VK_SUCCESS) {
          radv_destroy_buffer(device, pAllocator, buffer);
@@ -213,7 +236,7 @@ radv_get_buffer_memory_requirements(struct radv_device *device, VkDeviceSize siz
       pMemoryRequirements->memoryRequirements.memoryTypeBits &= pdev->memory_types_protected;
 
    if (flags & VK_BUFFER_CREATE_SPARSE_BINDING_BIT) {
-      pMemoryRequirements->memoryRequirements.alignment = RADV_SPARSE_BUFFER_ALIGNMENT;
+      pMemoryRequirements->memoryRequirements.alignment = quasar_sparse_buffer_alignment(pdev);
    } else {
       if (usage & VK_BUFFER_USAGE_2_PREPROCESS_BUFFER_BIT_EXT)
          pMemoryRequirements->memoryRequirements.alignment = radv_dgc_get_buffer_alignment(device);

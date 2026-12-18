@@ -328,6 +328,20 @@ radv_bc_emulation_format(VkFormat format)
 VkFormat
 radv_bc_target_format(const struct radv_physical_device *pdev, VkFormat format, VkImageType type)
 {
+   /* TITAN: retain the original BC7 plane for exact raw copies and sample a
+    * 4x4 ASTC carrier. This reduces residency at the cost of lossy encoding. */
+   if (pdev->info.xclipse_model == AC_XCLIPSE_530 && pdev->xclipse_native_astc && type == VK_IMAGE_TYPE_2D &&
+       (format == VK_FORMAT_BC7_UNORM_BLOCK || format == VK_FORMAT_BC7_SRGB_BLOCK))
+      return format == VK_FORMAT_BC7_SRGB_BLOCK ? VK_FORMAT_ASTC_4x4_SRGB_BLOCK : VK_FORMAT_ASTC_4x4_UNORM_BLOCK;
+   /* TITAN's compact BC carriers can lose precision. Keep the decoded
+    * representation for BC4-BC7 unless explicitly testing the old policy.
+    * The original compressed plane is still retained for raw copies. */
+   if (pdev->info.xclipse_model == AC_XCLIPSE_530 &&
+       quasar_cached_integer("QUASAR_530_BCN_EXACT", "debug.quasar_530_bcn_exact", 10, 1)) {
+      const VkFormat decoded = quasar_bc_decoded_format(format);
+      if (decoded != VK_FORMAT_UNDEFINED)
+         return decoded;
+   }
    VkFormat storage = radv_bc_emulation_format(format);
    const unsigned mode = quasar_cached_integer("QUASAR_BCN_COMPRESSED", "debug.quasar_bcn_compressed", 10, quasar_ram_enabled() ? 2 : 1);
    /* The mode-1 BC3 carrier is one byte per texel, like R8. On Xclipse 540,
@@ -368,6 +382,9 @@ radv_bc_target_format(const struct radv_physical_device *pdev, VkFormat format, 
 bool
 radv_xclipse_is_native_astc(const struct radv_physical_device *pdev, VkFormat format)
 {
+   if (pdev->info.xclipse_model == AC_XCLIPSE_530)
+      return pdev->xclipse_native_astc &&
+         (format == VK_FORMAT_ASTC_4x4_UNORM_BLOCK || format == VK_FORMAT_ASTC_4x4_SRGB_BLOCK);
    const bool compact12 = pdev->xclipse_native_astc && pdev->xclipse_bc7_astc_only &&
       pdev->xclipse_bc7_astc_block == 12 &&
       (format == VK_FORMAT_ASTC_12x12_UNORM_BLOCK || format == VK_FORMAT_ASTC_12x12_SRGB_BLOCK);

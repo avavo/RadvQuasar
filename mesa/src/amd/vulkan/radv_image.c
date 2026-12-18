@@ -967,12 +967,12 @@ static void
 radv_image_alloc_single_sample_cmask(const struct radv_device *device, const struct radv_image *image,
                                      struct radeon_surf *surf)
 {
-   /* TITAN uses the GFX11 color backend conventions. Single-sample CMASK
-    * fast clears can make subsequent sampling return black and drop writes.
-    * Keep this workaround scoped to the Xclipse 530.
+   /* The 920 and 530 use GFX11 color backend conventions. Single-sample
+    * CMASK fast clears can make subsequent sampling return black and drop writes.
     */
    const struct radv_physical_device *pdev = radv_device_physical(device);
-   if (pdev->info.xclipse_model == AC_XCLIPSE_530 && pdev->info.gfx11_shader_core)
+   if ((pdev->info.xclipse_model == AC_XCLIPSE_530 || pdev->info.xclipse_model == AC_XCLIPSE_920) &&
+       pdev->info.gfx11_shader_core)
       return;
 
    if (!surf->cmask_size || surf->cmask_offset || surf->bpe > 8 || image->vk.mip_levels > 1 ||

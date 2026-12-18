@@ -129,7 +129,14 @@ static const uint32_t code_astc8_readback[] = {
 #include "quasar_bc7_astc8_readback_spv.h"
 };
 
-struct quasar_bc_program { VkFormat target; bool volume; const uint32_t *code; size_t bytes; bool buffer; bool bc4; };
+static const uint32_t code_astc4_bc7_image[] = {
+#include "quasar_bc7_astc4_image_spv.h"
+};
+static const uint32_t code_astc4_bc7_buffer[] = {
+#include "quasar_bc7_astc4_buffer_spv.h"
+};
+
+struct quasar_bc_program { VkFormat target; bool volume; const uint32_t *code; size_t bytes; bool buffer; bool bc4; bool bc7_astc4; };
 static const struct quasar_bc_program programs[] = {
    {VK_FORMAT_R8_UNORM, false, code_r8_2d, sizeof(code_r8_2d)},
    {VK_FORMAT_R8_SNORM, false, code_r8s_2d, sizeof(code_r8s_2d)},
@@ -170,6 +177,8 @@ static const struct quasar_bc_program programs[] = {
    {VK_FORMAT_ASTC_8x8_UNORM_BLOCK, false, code_astc8_buffer, sizeof(code_astc8_buffer), true},
    {VK_FORMAT_ASTC_12x12_UNORM_BLOCK, false, code_astc12_image, sizeof(code_astc12_image)},
    {VK_FORMAT_ASTC_12x12_UNORM_BLOCK, false, code_astc12_buffer, sizeof(code_astc12_buffer), true},
+   {VK_FORMAT_ASTC_4x4_UNORM_BLOCK, false, code_astc4_bc7_image, sizeof(code_astc4_bc7_image), false, false, true},
+   {VK_FORMAT_ASTC_4x4_UNORM_BLOCK, false, code_astc4_bc7_buffer, sizeof(code_astc4_bc7_buffer), true, false, true},
    {VK_FORMAT_BC7_UNORM_BLOCK, false, code_astc8_readback, sizeof(code_astc8_readback), true},
 };
 
@@ -272,7 +281,8 @@ quasar_bc_record(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
    while (program < ARRAY_SIZE(programs) &&
           (programs[program].target != target || programs[program].volume != volume ||
            programs[program].buffer != (address != 0) ||
-           programs[program].bc4 != (codec == 0 && target == VK_FORMAT_BC3_UNORM_BLOCK)))
+           programs[program].bc4 != (codec == 0 && target == VK_FORMAT_BC3_UNORM_BLOCK) ||
+           programs[program].bc7_astc4 != (codec == 6 && target == VK_FORMAT_ASTC_4x4_UNORM_BLOCK)))
       ++program;
    if (program == ARRAY_SIZE(programs)) {
       vk_command_buffer_set_error(&cmd_buffer->vk, VK_ERROR_FORMAT_NOT_SUPPORTED);

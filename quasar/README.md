@@ -1,7 +1,11 @@
 # Quasar — módulo ativo
 
-O perfil de código atual é **v0.4.9AH**. O build ARM64 e os testes de layout no
-host passaram. O vídeo no A55 ainda precisa de validação no aparelho.
+O perfil de código atual é **v0.4.9AP**, um candidato experimental para
+Xclipse 530 e 920. A AP acrescenta uma representação ASTC 4x4 experimental
+para BC7 na 530. A validação visual e de memória no A55 continua aberta; a
+920 também aguarda teste em um S22. Consulte as notas da
+[AP no A55](docs/a55-v049ap-bc7-astc.md) e da
+[AI na 920](docs/xclipse-920-v049ai-review.md).
 A [revisão do WSI da 530](docs/xclipse-530-v049ah-linear-wsi.md) descreve a
 mudança e os limites da evidência.
 

@@ -10,6 +10,14 @@ struct quasar_memory_snapshot {
    bool available_valid, gtt_valid;
 };
 
+/* Conservative reported heap preset for the 8 GiB TITAN test device.
+ * This is a reporting policy, independent of allocation limits. */
+static inline int
+quasar_530_heap_preset_mb(uint64_t total)
+{
+   return total && total <= (UINT64_C(9) << 30) ? 2048 : 0;
+}
+
 static inline uint64_t
 quasar_memory_reserve(uint64_t total)
 {

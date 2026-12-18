@@ -396,7 +396,7 @@ ac_fill_compiler_info(struct radeon_info *info, const struct drm_amdgpu_info_dev
    out->conformant_trunc_coord = device_info &&
                                  device_info->ids_flags & AMDGPU_IDS_FLAGS_CONFORMANT_TRUNC_COORD;
    /* Jim's Xclipse testing found incorrect array-layer rounding with this mode. */
-   if (info->xclipse_model == AC_XCLIPSE_530)
+   if (info->xclipse_model == AC_XCLIPSE_530 || info->xclipse_model == AC_XCLIPSE_920)
       out->conformant_trunc_coord = false;
 
    out->has_attr_ring = info->gfx_level >= GFX11;

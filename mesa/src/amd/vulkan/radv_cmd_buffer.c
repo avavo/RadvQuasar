@@ -3598,7 +3598,8 @@ radv_emit_rbplus_state(struct radv_cmd_buffer *cmd_buffer)
    /* If there are no color outputs, the first color export is always enabled as 32_R, so also set
     * this to enable RB+.
     */
-   if (!sx_ps_downconvert)
+   /* VOYAGER remaps exports to 32_ABGR, whose downconvert is legitimately zero. */
+   if (!sx_ps_downconvert && !(pdev->info.xclipse_model == AC_XCLIPSE_920 && pdev->info.gfx11_shader_core))
       sx_ps_downconvert = V_028754_SX_RT_EXPORT_32_R;
 
    /* Do not set the DISABLE bits for the unused attachments, as that
@@ -13011,6 +13012,29 @@ radv_emit_direct_draw_indexed_packet(struct radv_cmd_buffer *cmd_buffer, uint32_
       radv_emit_thread_trace_marker(device, cmd_buffer->cs, cmd_buffer->state.cond_render.enabled);
 }
 
+/* VOYAGER can hang on long indexed multiview multi-draws with NGG geometry.
+ * Flush VGT between draws, following the JimVulkan workaround.
+ */
+static bool
+radv_xclipse_multi_draw_needs_vgt_flush(const struct radv_cmd_buffer *cmd_buffer)
+{
+   const struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
+   const struct radv_physical_device *pdev = radv_device_physical(device);
+   const struct radv_shader *shader = cmd_buffer->state.last_vgt_shader;
+
+   return pdev->info.xclipse_model == AC_XCLIPSE_920 && cmd_buffer->state.render.view_mask &&
+          shader && shader->info.is_ngg && shader->info.stage == MESA_SHADER_GEOMETRY;
+}
+
+static void
+radv_xclipse_multi_draw_vgt_flush(struct radv_cmd_buffer *cmd_buffer)
+{
+   struct radv_cmd_stream *cs = cmd_buffer->cs;
+   radeon_begin(cs);
+   radeon_event_write(V_028A90_VGT_FLUSH);
+   radeon_end();
+}
+
 ALWAYS_INLINE static void
 radv_emit_direct_multi_draw_indexed_packets(struct radv_cmd_buffer *cmd_buffer, const struct radv_draw_info *info,
                                             uint32_t drawCount, const VkMultiDrawIndexedInfoEXT *minfo, uint32_t stride,
@@ -13023,7 +13047,8 @@ radv_emit_direct_multi_draw_indexed_packets(struct radv_cmd_buffer *cmd_buffer, 
    struct radv_cmd_stream *cs = cmd_buffer->cs;
    unsigned i = 0;
    const bool uses_drawid = state->uses_drawid;
-   const bool can_eop = !uses_drawid && pdev->info.gfx_level >= GFX10 && pdev->info.gfx_level < GFX12;
+   const bool xclipse_vgt_flush = radv_xclipse_multi_draw_needs_vgt_flush(cmd_buffer);
+   const bool can_eop = !uses_drawid && !xclipse_vgt_flush && pdev->info.gfx_level >= GFX10 && pdev->info.gfx_level < GFX12;
 
    if (uses_drawid) {
       if (vertexOffset) {
@@ -13040,6 +13065,9 @@ radv_emit_direct_multi_draw_indexed_packets(struct radv_cmd_buffer *cmd_buffer, 
                radeon_set_sh_reg(state->vtx_base_sgpr + (state->uses_baseinstance ? 8 : 4), i);
                radeon_end();
             }
+
+            if (xclipse_vgt_flush && i > 0)
+               radv_xclipse_multi_draw_vgt_flush(cmd_buffer);
 
             radv_emit_draw_indexed_packet_views(cmd_buffer, index_va, remaining_indexes, draw->indexCount, false);
          }
@@ -13062,6 +13090,9 @@ radv_emit_direct_multi_draw_indexed_packets(struct radv_cmd_buffer *cmd_buffer, 
                   radeon_end();
                }
             }
+
+            if (xclipse_vgt_flush && i > 0)
+               radv_xclipse_multi_draw_vgt_flush(cmd_buffer);
 
             radv_emit_draw_indexed_packet_views(cmd_buffer, index_va, remaining_indexes, draw->indexCount, false);
          }
@@ -13092,6 +13123,9 @@ radv_emit_direct_multi_draw_indexed_packets(struct radv_cmd_buffer *cmd_buffer, 
             if (!remaining_indexes && pdev->info.has_zero_index_buffer_bug)
                radv_handle_zero_index_buffer_bug(cmd_buffer, &index_va, &remaining_indexes);
 
+            if (xclipse_vgt_flush && i > 0)
+               radv_xclipse_multi_draw_vgt_flush(cmd_buffer);
+
             radv_emit_draw_indexed_packet_views(cmd_buffer, index_va, remaining_indexes, draw->indexCount,
                                                 can_eop && i < drawCount - 1);
          }
@@ -13109,6 +13143,9 @@ radv_emit_direct_multi_draw_indexed_packets(struct radv_cmd_buffer *cmd_buffer, 
             const bool offset_changes = next && next->vertexOffset != draw->vertexOffset;
             if (i > 0)
                radv_emit_userdata_vertex(cmd_buffer, info, draw->vertexOffset);
+
+            if (xclipse_vgt_flush && i > 0)
+               radv_xclipse_multi_draw_vgt_flush(cmd_buffer);
 
             radv_emit_draw_indexed_packet_views(cmd_buffer, index_va, remaining_indexes, draw->indexCount,
                                                 can_eop && !offset_changes && i < drawCount - 1);

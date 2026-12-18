@@ -1,5 +1,22 @@
 # Current status
 
+## Quasar v0.4.9AP — 15 December 2026
+
+The current experimental source profile adds a BC7-to-ASTC 4x4 path for
+Xclipse 530 while carrying the earlier Xclipse 920 work. Android ARM64 and ZIP
+checks and the recorded host BCn and memory-layout checks passed. The A55 run
+rendered at about 21.6 FPS but later stalled, and visual artifacts remain
+reported. The Xclipse 920 awaits hardware validation. See the
+[AP test note](../quasar/docs/a55-v049ap-bc7-astc.md).
+
+## Quasar v0.4.9AI — 15 December 2026
+
+The experimental Xclipse 920 profile adds synchronization, color export,
+single-sample CMASK, indexed multiview, low-VA and Android linear-buffer changes.
+The ARM64 build, ZIP checks and five host suites passed. S22 hardware validation
+remains pending. The [920 review](../quasar/docs/xclipse-920-v049ai-review.md)
+records the changes and the remaining FMASK work.
+
 ## Quasar v0.4.9AH — 15 December 2026
 
 The active source profile includes the Xclipse 530 coherent-load policy and a

@@ -5,6 +5,10 @@
 #include <string.h>
 int main(void)
 {
+   assert(quasar_530_heap_preset_mb(0) == 0);
+   assert(quasar_530_heap_preset_mb(UINT64_C(8) << 30) == 2048);
+   assert(quasar_530_heap_preset_mb(UINT64_C(9) << 30) == 2048);
+   assert(quasar_530_heap_preset_mb((UINT64_C(9) << 30) + 1) == 0);
    /* A fully pressured system must still report nonzero budgets for valid heaps. */
    {
       VkPhysicalDeviceMemoryProperties heaps = {0};

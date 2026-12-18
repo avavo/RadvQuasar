@@ -1179,6 +1179,12 @@ emit_bpermute_readlane(Builder& bld, aco_ptr<Instruction>& instr)
    /* Save original EXEC */
    bld.sop1(Builder::s_mov, temp_exec, Operand(exec, bld.lm));
 
+   /* ds_bpermute uses the index modulo the wave size; the per-lane compare below matches only 0..wave_size-1,
+    * so a lane whose index is out of range would keep whatever was in dst. Start every lane with its own value
+    * (what a shuffle out of range gives on the hardware path in practice is garbage too, but a defined value
+    * keeps the result stable from frame to frame). */
+   bld.vop1(aco_opcode::v_mov_b32, dst, input);
+
    /* An "unrolled loop" that is executed per each lane.
     * This takes only a few instructions per lane, as opposed to a "real" loop
     * with branching, where the branch instruction alone would take 16+ cycles.

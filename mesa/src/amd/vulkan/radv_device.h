@@ -360,6 +360,7 @@ struct radv_device {
     * env, for launchers whose env and files cannot be read. See radv_xclipse_mem_*.
     */
    bool xclipse_mem_log;
+   bool xclipse_mem_verbose;
    uint64_t xclipse_mem[RADV_XCLIPSE_MEM_COUNT];
    uint64_t xclipse_mem_peak;
    uint64_t xclipse_mem_bcn_format[16]; /* bound bytes per BC format, index = format - BC1_RGB_UNORM */

@@ -1,0 +1,15 @@
+{
+  "name": "Quasar RADV v0.4.9AI Xclipse 920 Test",
+  "package_sha256": "1cd7f38ce1a9b07b9d0656208aee1defdd59499205a8796f25f8135bb91ca858",
+  "library_sha256": "13676e427658361ae291173f95353d96b704e437105943ea845175a03d052052",
+  "raw_library_sha256": "038991153cf82bfcac5e6f1d25dc379d8c71efe492be987bd898db4467b97b18",
+  "validation": "Android ARM64 build and ZIP checks; S22 video and GPU tests pending",
+  "source_profile": "vendored-mesa-v049ai",
+  "source_profile_sha256": "ae885aeb6655a9a7cee5e0da967a30264e27061e11290793d0f8f22c9b9c66d6",
+  "host_tests": "PASS: 5 suites, no GPU work",
+  "device_video": "pending",
+  "device": "Exynos 2200 / Xclipse 920",
+  "build": "Android arm64 release ThinLTO, incremental",
+  "zip_crc": "PASS",
+  "elf": "AArch64 DYN"
+}

@@ -48,7 +48,7 @@ quasar_bo_trace_enabled(const struct radv_amdgpu_winsys *ws)
 }
 
 /* Machlator's shader translator rejects very high buffer addresses. Prefer the
- * ordinary VA manager for unrestricted Xclipse 940 and 530 allocations. Shader code,
+ * ordinary VA manager for unrestricted Xclipse 940, 920 and 530 allocations. Shader code,
  * descriptors and other 32-bit-window allocations must keep the hardware's
  * address32_hi window. Capture/replay must keep its original VA manager too.
  * The high manager remains the fallback if the low manager cannot allocate.
@@ -58,7 +58,8 @@ quasar_va_range_alloc(struct radv_amdgpu_winsys *ws, uint64_t size, uint64_t ali
                       uint64_t replay_address, uint64_t *va, amdgpu_va_handle *handle,
                       enum radeon_bo_flag bo_flags, uint64_t va_flags)
 {
-   if ((ws->info.xclipse_model == AC_XCLIPSE_940 || ws->info.xclipse_model == AC_XCLIPSE_530) && !replay_address &&
+   if ((ws->info.xclipse_model == AC_XCLIPSE_940 || ws->info.xclipse_model == AC_XCLIPSE_530 ||
+        ws->info.xclipse_model == AC_XCLIPSE_920) && !replay_address &&
        !(bo_flags & (RADEON_FLAG_32BIT | RADEON_FLAG_REPLAYABLE)) &&
        quasar_cached_integer("QUASAR_LOW_VA", "debug.quasar_low_va", 10, 1)) {
       int r = ac_drm_va_range_alloc(ws->dev, amdgpu_gpu_va_range_general, size, alignment,

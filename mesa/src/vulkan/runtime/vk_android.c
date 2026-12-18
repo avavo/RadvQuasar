@@ -459,12 +459,14 @@ vk_android_gralloc_linear(void)
                         !strcmp(property, "samsung");
    char soc[PROP_VALUE_MAX] = {0};
    const bool have_soc = __system_property_get("ro.soc.model", soc) > 0;
-   /* TITAN needs CPU usage too. Its private layout-2 buffers cannot be
-    * imported as linear. Keep the existing Samsung check for other SoCs.
+   /* TITAN needs CPU usage too. VOYAGER, ARIEL and the 940 can also
+    * receive private tiled buffers from Samsung gralloc. Request linear
+    * buffers on these SoCs, with the existing override available.
     */
    const bool titan = have_soc && !strcmp(soc, "s5e8845");
    const bool supported_soc = have_soc &&
-                              (!strcmp(soc, "s5e9945") || !strcmp(soc, "s5e8855"));
+                              (!strcmp(soc, "s5e9945") || !strcmp(soc, "s5e8855") ||
+                               !strcmp(soc, "s5e9925") || !strcmp(soc, "s5e9935"));
    if (!titan && (!samsung || !supported_soc))
       return false;
    const char *option = getenv("MESA_GRALLOC_LINEAR");

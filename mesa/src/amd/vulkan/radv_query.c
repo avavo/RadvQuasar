@@ -65,11 +65,10 @@ get_query_flush_bits(const struct radv_physical_device *pdev, VkQueryType query_
    case VK_QUERY_TYPE_PRIMITIVES_GENERATED_EXT:
    case VK_QUERY_TYPE_ACCELERATION_STRUCTURE_SIZE_KHR:
    case VK_QUERY_TYPE_MESH_PRIMITIVES_GENERATED_EXT:
-      /* TITAN needs the legacy Xclipse query synchronization sequence.
-       * A bare bottom-of-pipe wait has been associated with A55 freezes in
-       * the JimVulkan driver. Keep other devices on their existing path.
+      /* The 920 and 530 use the legacy Xclipse query synchronization sequence.
+       * JimVulkan reports A55 freezes with a bare bottom-of-pipe wait.
        */
-      if (pdev->info.xclipse_model == AC_XCLIPSE_530)
+      if (pdev->info.xclipse_model == AC_XCLIPSE_530 || pdev->info.xclipse_model == AC_XCLIPSE_920)
          return AC_BARRIER_SYNC_PS | AC_BARRIER_SYNC_CS | AC_BARRIER_INV_L2 |
                 AC_BARRIER_INV_VMEM | AC_BARRIER_SYNC_AND_INV_CB | AC_BARRIER_SYNC_AND_INV_DB;
       return AC_BARRIER_SYNC_BOTTOM_OF_PIPE;

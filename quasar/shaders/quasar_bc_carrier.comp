@@ -8,7 +8,10 @@
 #extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
 layout(buffer_reference, std430, buffer_reference_align=4) readonly buffer SourceWords { uint words[]; };
 #endif
-#ifdef QCARRIER_ASTC5
+#if defined(QCARRIER_BC7_ASTC4)
+#include "quasar_bc_decode.h"
+#include "bc_astc_pack.h"
+#elif defined(QCARRIER_ASTC5)
 /* Every loop of the BC5 encoder has a constant trip count. Asking for full unrolling lets the
  * build-time SPIR-V optimizer (-O) scalarize the arrays, so the driver compiles straight-line
  * SSA at the first BC5 upload instead of propagating thousands of array element copies. */
@@ -68,6 +71,18 @@ void main()
    uint encoded[4];
 #ifdef QCARRIER_BC4
    encoded = uint[4](words[0], words[1], 0u, 0u);
+#elif defined(QCARRIER_BC7_ASTC4)
+   int decoded[64];
+   quasar_bc_decode(words, 6, decoded);
+   uint pixels[64];
+   ivec2 valid = min(ivec2(4), ivec2(upload.width, upload.height) - block.xy * 4);
+   for (int i = 0; i < 16; ++i) {
+      int x = min(i % 4, valid.x - 1);
+      int y = min(i / 4, valid.y - 1);
+      for (int c = 0; c < 4; ++c) pixels[4*i+c] = uint(decoded[4*(4*y+x)+c]);
+   }
+   AstcBlock astc = astc_encode_bc7(pixels, words[0]);
+   encoded = uint[4](astc.word[0], astc.word[1], astc.word[2], astc.word[3]);
 #elif defined(QCARRIER_ASTC5)
    ivec2 valid = min(ivec2(4), ivec2(upload.width, upload.height) - block.xy * 4);
    AstcBlock astc = quasar_astc_bc5_blocks(words, uint(valid.x), uint(valid.y));

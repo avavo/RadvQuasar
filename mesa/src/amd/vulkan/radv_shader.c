@@ -1976,11 +1976,10 @@ radv_postprocess_binary_config(const struct radv_compiler_info *compiler_info, s
                        S_00B12C_SO_EN(!!info->so.enabled_stream_buffers_mask);
    }
 
-   /* The Xclipse 530 uses the legacy ordered VMEM contract. JimVulkan
-    * reports A55 freezes with MEM_ORDERED cleared by ACO. Keep the bit set
-    * for TITAN even when the compiler did not require a mixed wait.
+   /* The 920 and 530 use the legacy ordered VMEM contract with GFX11
+    * shader encodings. Keep MEM_ORDERED set for these hybrid paths.
     */
-   if (compiler_info->hw.xclipse530 && gfx_level >= GFX10 && gfx_level < GFX12)
+   if ((compiler_info->hw.xclipse530 || compiler_info->hw.xclipse920) && gfx_level >= GFX10 && gfx_level < GFX12)
       config->mem_ordered = true;
 
    if (gfx_level >= GFX13)
@@ -3091,7 +3090,8 @@ radv_aco_fill_compiler_options(struct aco_compiler_options *aco_info, const stru
    }
    /* Xclipse does not implement RDNA3's cross-half wave64 permute reliably. Keep a readlane-based
     * fallback enabled by default; QUASAR_WAVE64_FALLBACK=0 is available for A/B only. */
-   if (compiler_info->hw.xclipse940 &&
+   /* 530: the same QUASAR_WAVE64_FALLBACK switch as the 940, so the split path can be A/B tested (it was forced). */
+   if ((compiler_info->hw.xclipse530 || compiler_info->hw.xclipse940) &&
        quasar_cached_integer("QUASAR_WAVE64_FALLBACK", "debug.quasar_wave64_fallback", 10, 1))
       aco_info->isa_contract |= QUASAR_ISA_SPLIT_WAVE64;
    /* P7.0, see radv_xclipse_color32_mode() in radv_shader_graphics.c. */
@@ -3583,10 +3583,10 @@ radv_shader_nir_to_asm(const struct radv_compiler_info *compiler_info, struct ra
       struct aco_shader_info ac_info;
       struct aco_compiler_options ac_opts;
       radv_aco_fill_compiler_options(&ac_opts, compiler_info, &pl_stage->key, gfx_state, wgp_mode, dump_shader);
-      /* TITAN follows Jim's coherent-load policy for internal shaders and
-       * tessellation evaluation. Ordinary application shaders keep their policy.
+      /* The 920 and 530 follow Jim's coherent-load policy for internal shaders
+       * and tessellation evaluation. Ordinary application shaders keep their policy.
        */
-      if (compiler_info->hw.xclipse530 && compiler_info->hw.gfx11_isa) {
+      if ((compiler_info->hw.xclipse530 || compiler_info->hw.xclipse920) && compiler_info->hw.gfx11_isa) {
          for (unsigned i = 0; i < shader_count; ++i) {
             if (radv_is_meta_shader(shaders[i]) || shaders[i]->info.stage == MESA_SHADER_TESS_EVAL)
                ac_opts.isa_contract |= QUASAR_ISA_COHERENT_LOAD_DLC;

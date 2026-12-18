@@ -1,10 +1,11 @@
 # Building Quasar for Android arm64
 
-The active source profile is Quasar v0.4.9AH on Mesa
+The active source profile is Quasar v0.4.9AP on Mesa
 `327149eb7eb47c6dcf67e9a618ee5597312f4f11` (**27.0.0-devel**).
-The [AH manifest](radv-integration/vendored-mesa-v049ah/source.json) pins
-the source inputs and build settings. The profile is verified by default.
-The A55 video test remains pending.
+The [AP manifest](radv-integration/vendored-mesa-v049ap/source.json) pins
+the source inputs and build settings. AP is an experimental profile; its BC7
+to ASTC 4x4 path still needs visual and memory validation on the A55. The
+Xclipse 920 profile also awaits a device test.
 
 Prerequisites include Git, Python with Meson/Mako/PyYAML, Ninja, Android NDK r29
 and glslang 16.6.0. From the repository root, use a fresh output directory.
@@ -12,7 +13,7 @@ and glslang 16.6.0. From the repository root, use a fresh output directory.
 ```powershell
 python quasar/scripts/mesa-source.py
 ./quasar/scripts/build-vendored-mesa.ps1 `
-  -OutputDirectory C:/work/quasar-ah-release `
+  -OutputDirectory C:/work/quasar-ap-release `
   -GlslangDirectory C:/tools/glslang-16.6.0/bin `
   -PythonPackages C:/tools/python-packages `
   -Ninja C:/tools/python-packages/bin/ninja.exe `
