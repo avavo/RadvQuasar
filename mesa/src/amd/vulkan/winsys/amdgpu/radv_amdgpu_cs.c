@@ -1163,6 +1163,7 @@ radv_amdgpu_winsys_cs_submit_internal(struct radv_amdgpu_ctx *ctx, int queue_idx
                                       bool secure)
 {
    VkResult result;
+   const bool emit_signal = sem_info->cs_emit_signal;
 
    /* Last CS is "the gang leader", its IP type determines which fence to signal. */
    struct radv_amdgpu_cs *last_cs = radv_amdgpu_cs(cs_array[cs_count - 1]);
@@ -1301,6 +1302,9 @@ radv_amdgpu_winsys_cs_submit_internal(struct radv_amdgpu_ctx *ctx, int queue_idx
 
       /* Submit the CS. */
       request.number_of_ibs = num_submitted_ibs;
+      /* A Vulkan submit can span multiple kernel CS ioctls. Its semaphore signals and queue
+       * completion must belong to the final ioctl, after every IB in the submit has run. */
+      sem_info->cs_emit_signal = emit_signal && cs_idx == cs_count;
       result = radv_amdgpu_cs_submit(ctx, &request, sem_info);
       if (result != VK_SUCCESS)
          goto fail;
