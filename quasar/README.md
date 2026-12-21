@@ -1,6 +1,6 @@
 # Quasar — módulo ativo
 
-O perfil de código atual é **v0.4.9AP**, um candidato experimental para
+A integração experimental de BC7 segue documentada na linha **v0.4.9AP** para
 Xclipse 530 e 920. A AP acrescenta uma representação ASTC 4x4 experimental
 para BC7 na 530. A validação visual e de memória no A55 continua aberta; a
 920 também aguarda teste em um S22. Consulte as notas da
@@ -8,6 +8,12 @@ para BC7 na 530. A validação visual e de memória no A55 continua aberta; a
 [AI na 920](docs/xclipse-920-v049ai-review.md).
 A [revisão do WSI da 530](docs/xclipse-530-v049ah-linear-wsi.md) descreve a
 mudança e os limites da evidência.
+
+A candidata de pacote mais recente gerada para o A55 é a **v0.4.9AV**. Ela reúne o
+sinal de conclusão no último ioctl de uma submissão dividida e o orçamento
+dinâmico de memória da Xclipse 530. A compilação ARM64 e o ZIP foram conferidos;
+os testes de Pokémon Legends: Z-A e Resident Evil Village no aparelho continuam
+pendentes. Veja o [relatório da candidata AV](docs/v049av-pokemon-re8-a55-20261221.md).
 
 [Build](BUILDING.md) · [Estado](../status/STATUS.md) · [Scripts](scripts/README.md)
 · [Testes](tests/README.md) · [Ferramentas](tools/README.md)

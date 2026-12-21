@@ -13,3 +13,7 @@ Na 530, a estimativa de orçamento Vulkan passa a considerar `MemAvailable` com 
 A cada 10 segundos de submissões, o driver registra `quasar: 530 memory MiB` em stderr com totais alocados, pico, BOs e imagens vinculadas por classe. Os valores de imagens vinculadas e alocações podem se sobrepor. `QUASAR_530_MEMORY_STATS=0` desativa o resumo. O modo detalhado existente pode ser ativado com `RADV_XCLIPSE_MEM_LOG=1` e escreve no logcat com a tag `QUASAR_MEM`.
 
 O caminho de BCn e a política de heap da AN foram preservados. A AO não implementa os intrínsecos AIR ausentes. A correção deles requer acesso ao tradutor do Machlator. A compilação ARM64 e a integridade do ZIP foram verificadas no PC. A execução no A55 permanece pendente.
+
+## Pacote AV — 21/12/2026
+
+A candidata de pacote `v0.4.9AV` conserva o orçamento dinâmico da AO e o resumo periódico de memória. O manifesto registra SHA-256 do ZIP e da biblioteca em [a55-pokemon-re8-v049av](../../dist/a55-pokemon-re8-v049av/manifest.json). Esse orçamento altera os valores consultados pelo aplicativo; não força a liberação de memória. O teste de RE Village no A55 continua pendente. Os fallbacks AIR do Machlator não foram corrigidos por esta candidata; veja o [relatório AV](v049av-pokemon-re8-a55-20261221.md).

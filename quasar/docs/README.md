@@ -1,7 +1,10 @@
 # Quasar module technical references
 
-The active source is Mesa 27.0.0-devel, with the latest committed profile
-recorded as v0.4.9N. Build/device scopes and open issues are summarized in the
+The active source is Mesa 27.0.0-devel. The v0.4.9AP source profile remains the
+baseline for the experimental BC7 integration; the newest packaged A55 candidate
+is v0.4.9AV. Its Pokémon Legends: Z-A and Resident Evil Village scope and open
+device-validation items are recorded in the [AV candidate report](v049av-pokemon-re8-a55-20261221.md).
+Build/device scopes and open issues are summarized in the
 [current project status](../../status/STATUS.md). The December
 [RDR2 review](../../docs/investigations/rdr2-reinicio-jim-20261212.md) and
 [DXVK/VKD3D device probes](../../data/devices/SM-S926B/2026-12-13-dxvk-vkd3d-compatibility/README.md)
@@ -13,6 +16,7 @@ their exact package and should not be transferred to current builds.
 
 | Area | Documents |
 | --- | --- |
+| Latest A55 candidate | [v0.4.9AV — Pokémon and RE Village](v049av-pokemon-re8-a55-20261221.md) |
 | Compute and limits | [Matrix](compute-matrix.md), [NIR](nir-acceptance.md), [ABI](radv-quasar-abi.md), [design](DESIGN.md) |
 | Graphics and compatibility | [Evidence](graphics-evidence.md), [DXVK](dxvk-compatibility.md), [register layout](register-layout-audit-20260927.md) |
 | Vulkan extensions | [Counts and contracts](vulkan-extensions.md), [20-item review and Wrapper](vulkan-extension-expansion.md) |
