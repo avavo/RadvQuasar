@@ -38,7 +38,7 @@ submeter trabalho GPU, mediu o mesmo arquivo em dois processos:
 | Sem override | 2 GiB | 64 MiB |
 | `RADV_XCLIPSE_HEAP_MB=0` | 8 GiB | 64 MiB |
 
-[Registro e hashes](../../reports/repository-refresh-20261102/public/rdr2-heap-query.json).
+[Registro e hashes](../reports/repository-refresh-20261102/public/rdr2-heap-query.json).
 O teto de 2 GiB foi uma política de streaming do RE9. O
 [snapshot histórico do RDR2](rdr2-vulkan/README.md#reprodução-local-e-captura-disponível)
 registrou 4.340.289.536 bytes de BOs GPU. Isso torna o heap artificialmente

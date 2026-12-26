@@ -40,7 +40,7 @@ Para cada combinação suportada, registrar primeiro uma referência com jogo/ce
 ## Fraquezas e lacunas que motivam o trabalho
 
 - **Materiais e sombras em jogos:** há defeitos registrados no RE2 em versões anteriores, inclusive roupa molhada e plantas. O controle sem BC7 ASTC manteve o defeito da roupa; trocar o codec não é correção comprovada. Os mesmos cenários ainda precisam ser revalidados na v0.3.7. [Investigação](../investigations/re2-r8-materials-20261011.md).
-- **BC4–BC7, memória e uploads:** o caminho entregue continua usando emulação compute e backings descomprimidos por padrão. A auditoria aponta alternativas de carriers e uploads a comparar; não há economia de RAM ou ganho em jogos demonstrado por essa troca. [Auditoria](../../reports/audits/jimvulkan-11-commits-20261014/README.md).
+- **BC4–BC7, memória e uploads:** o caminho entregue continua usando emulação compute e backings descomprimidos por padrão. A auditoria aponta alternativas de carriers e uploads a comparar; não há economia de RAM ou ganho em jogos demonstrado por essa troca. [Auditoria](../reports/audits/jimvulkan-11-commits-20261014/README.md).
 - **Estado e sincronização reais:** os probes passaram, mas não cobrem todas as sequências de um jogo. A hipótese do command buffer continua aberta; não retirar esperas ou invalidações apenas para melhorar o benchmark.
 - **Wave64 e caminhos menos exercitados:** a auditoria de 14/10 identificou ausência de fallback geral para permutações entre as metades da wave. Revalidar essa diferença na fonte de cada candidato e testar lanes ativos/divergentes; não classificar todas as operações wave64 como defeituosas. RT/offsets e layouts Android externos também têm casos pendentes. A correção de swapchain v0.3.3 já entregue não deve ser contada novamente como ausente.
 - **Execução completa CPU/Wine/tradutor/driver:** há observações anteriores compatíveis com dependências CPU, esperas e pressão de memória, sem isolamento causal suficiente para apontar Box64, FEX ou Proton como culpados. Falta a matriz comparativa de jogos. [Mapa anterior do RDR2 e limites](../investigations/rdr2-vulkan/performance-map-20261006.md).
@@ -51,7 +51,7 @@ Para cada combinação suportada, registrar primeiro uma referência com jogo/ce
 - Entrega local atual: v0.3.1, perfil `magellan-quasar4-own-residual`.
 - Base atual: Mesa `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`, 26.3.0-devel.
 - Referência Jim conferida nesta auditoria: `e4b202ed06e1cf0170d436e01b0ff633036de7d6`. Conferir novamente a ponta do repositório ao retomar.
-- [Revisão dos 11 commits](../../reports/audits/jimvulkan-11-commits-20261014/README.md): distingue mudanças já equivalentes, candidatos e limitações da evidência.
+- [Revisão dos 11 commits](../reports/audits/jimvulkan-11-commits-20261014/README.md): distingue mudanças já equivalentes, candidatos e limitações da evidência.
 - Candidatos relevantes: fallback wave64, política de buffers Android GPU-only, carriers/uploads BC e diferenças de RT/offsets que exigem ensaio na 940.
 - BC4 UNORM no alpha de BC3, com swizzle R←A, está confirmado no Jim; o Quasar atual usa R8. O truque não foi integrado. BC4 SNORM exige seu caminho próprio.
 - A causa das manchas/texturas em jogos continua aberta. Comparar a integração BCn e as sequências reais de upload/estado; não registrar a troca de BCn como correção comprovada antes de testá-la.

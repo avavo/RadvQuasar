@@ -500,6 +500,6 @@ Unroll 8 e FUSE fix já eram padrões; as opções FEX pertencem ao preset,
 e o caminho do cache VKD3D permanece no Winlator. A importação/seleção do
 preset final não foi confirmada. [Configuração](re4-auto-profile-20261018.txt).
 
-As [evidências públicas revisadas](../../reports/validation-20261018/README.md)
+As [evidências públicas revisadas](../reports/validation-20261018/README.md)
 preservam os hashes dos originais locais. A preferência vigente é registrar
 temperaturas sem pausa automática, mantendo os controles Android/kernel intactos.

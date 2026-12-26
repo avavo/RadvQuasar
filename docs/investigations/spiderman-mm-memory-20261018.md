@@ -8,7 +8,7 @@ a revisão diferencia perdas aceitas, comparação exata e falhas do gate.
 Aparelho SM-S926B (Xclipse 940, 11 GB), Winlator vanilla, FEX 2610, DXVK 3.1.1 gplasync +
 vkd3d-proton 3.0.1, 1280x720, gráficos do jogo todos no mínimo (registro `Graphics`: texturas 0,
 RT desligado). Evidência bruta em `artifacts/spiderman-mm-adb-20261018/` (local); derivados revisados
-em [reports/spiderman-mm-20261018](../../reports/spiderman-mm-20261018/) (controles, tamanhos de imagem
+em [reports/spiderman-mm-20261018](../reports/spiderman-mm-20261018) (controles, tamanhos de imagem
 e resumos dos traces das runs 04–06).
 
 ## O "crash" é o Android matando o Winlator
@@ -75,7 +75,7 @@ r2 (`14cb1613…`) cobre esses quatro casos nos controles existentes:
   quantização de 8 bits fica dentro da tolerância de 1 nível já usada.
 
 `run-spiderman-alias-controls.sh` + `evaluate-spiderman-alias-controls.py`: 96/96 PASS, contadores de
-falha da GPU inalterados ([resultado](../../reports/spiderman-mm-20261018/controls-final2.json)).
+falha da GPU inalterados ([resultado](../reports/spiderman-mm-20261018/controls-final2.json)).
 A revisão dos logs encontrou 50 saídas 0 e 46 saídas 1, todas com resultados; as saídas 1
 incluem perdas aceitas, não identidade com o BCn original. O avaliador tem caminhos de falso PASS
 reproduzidos no host e não limita o erro RGB9E5/EAC. FPS do jogo e CTS completo não foram medidos

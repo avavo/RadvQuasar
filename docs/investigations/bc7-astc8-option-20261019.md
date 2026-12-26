@@ -3,7 +3,7 @@
 O fonte atual acrescenta **`QUASAR_BC7_ASTC_8X8=1`**, desligado por padrão.
 O candidato deriva da r7 e não está no ZIP MM Memory r2 já entregue.
 [Perfil de fonte](../../quasar/radv-integration/vendored-mesa-bc7-astc8-20261019/source.json),
-[evidência](../../reports/bc7-astc8-20261019/README.md).
+[evidência](../reports/bc7-astc8-20261019/README.md).
 
 ```ini
 QUASAR_BC7_ASTC_8X8=1

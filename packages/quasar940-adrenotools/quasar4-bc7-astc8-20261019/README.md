@@ -9,7 +9,7 @@ ZIP e TXT também foram copiados para `Download` do celular, com SHA-256 conferi
 - ZIP: `Quasar-BC7-ASTC8-Experimental-20261019.zip`.
 - [TXT da variável](Quasar-BC7-ASTC8-LEIA-ME.txt).
 - [Metadados](meta.json), [validação focada](validation.json), [hashes do pacote](package-validation.json).
-- [41 processos do binário final e decoder Arm](../../../reports/bc7-astc8-20261019/README.md).
+- [41 processos do binário final e decoder Arm](../../../docs/reports/bc7-astc8-20261019/README.md).
 - [Configuração, precedência e limites](../../../docs/investigations/bc7-astc8-option-20261019.md).
 - [Avisos e licenças](THIRD_PARTY_NOTICES.txt).
 

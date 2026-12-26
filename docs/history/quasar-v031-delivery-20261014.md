@@ -15,12 +15,12 @@ O ZIP foi conferido antes do envio: `meta.json`, `vulkan.quasar.so` e `THIRD_PAR
 
 ## Escopo da versão
 
-A [revisão dos resíduos](../../reports/audits/jimvulkan-residual-review-20261014/README.md) registra oito grupos de política reimplementados em nove fontes Mesa nesta última etapa, dentro de uma série de 36 patches. Permanecem 206 linhas coincidentes em contexto, incluindo 117 de código executável de compatibilidade; isso não certifica ausência de código do Jim ou autoria exclusiva.
+A [revisão dos resíduos](../reports/audits/jimvulkan-residual-review-20261014/README.md) registra oito grupos de política reimplementados em nove fontes Mesa nesta última etapa, dentro de uma série de 36 patches. Permanecem 206 linhas coincidentes em contexto, incluindo 117 de código executável de compatibilidade; isso não certifica ausência de código do Jim ou autoria exclusiva.
 
-O mesmo binário foi validado anteriormente no SM-S926B em 20 cenários raster, 26 BC, 15 controles nativos, nove pares MSAA e quatro pares ASTC. Dois modos MSAA 8× ficaram SKIP nas duas versões comparadas. Contadores de falha da GPU permaneceram estáveis. [Validação pública](../../reports/audits/jimvulkan-residual-review-20261014/public/validation.json). Jogos, CTS, scanout físico e ganho de FPS não foram certificados.
+O mesmo binário foi validado anteriormente no SM-S926B em 20 cenários raster, 26 BC, 15 controles nativos, nove pares MSAA e quatro pares ASTC. Dois modos MSAA 8× ficaram SKIP nas duas versões comparadas. Contadores de falha da GPU permaneceram estáveis. [Validação pública](../reports/audits/jimvulkan-residual-review-20261014/public/validation.json). Jogos, CTS, scanout físico e ganho de FPS não foram certificados.
 
 Esta publicação inclui fonte própria, perfis/patches, ferramentas, auditorias e derivadas públicas revisadas. ZIPs, bibliotecas reconstruídas, readbacks binários, logs brutos e identificadores do aparelho continuam locais. As derivadas identificam explicitamente os hashes dos originais; não devem ser usadas como se fossem os arquivos brutos exigidos pelos verificadores locais.
 
 ## Próxima sessão
 
-O [plano de 15/10](../plans/2026-10-15-jim-bcn-mesa.md) registra a preferência nova: usar a implementação BCn do Jim como referência principal, integrar as diferenças relevantes, manter a fonte Mesa diretamente no repositório e atualizar a base. Esses trabalhos não foram aplicados à v0.3.1 enviada. A [auditoria dos 11 commits](../../reports/audits/jimvulkan-11-commits-20261014/README.md) é o ponto de partida.
+O [plano de 15/10](../plans/2026-10-15-jim-bcn-mesa.md) registra a preferência nova: usar a implementação BCn do Jim como referência principal, integrar as diferenças relevantes, manter a fonte Mesa diretamente no repositório e atualizar a base. Esses trabalhos não foram aplicados à v0.3.1 enviada. A [auditoria dos 11 commits](../reports/audits/jimvulkan-11-commits-20261014/README.md) é o ponto de partida.

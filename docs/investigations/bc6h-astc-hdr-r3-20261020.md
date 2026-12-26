@@ -37,4 +37,4 @@ O encoder continua separado do caminho de texturas do jogo. Não foi adicionada
 `VK_EXT_texture_compression_astc_hdr`, uma variável BC6H ASTC, HDR10 de tela
 ou um fallback silencioso com perda de faixa dinâmica.
 
-[Evidência e reprodução](../../reports/bc6h-astc-hdr-r3-20261020/README.md).
+[Evidência e reprodução](../reports/bc6h-astc-hdr-r3-20261020/README.md).

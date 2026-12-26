@@ -1,5 +1,6 @@
 #include "quasar_radv_platform.h"
 #include "quasar_gpu_policy.h"
+#include "quasar_device_contract.h"
 #include "quasar_options.h"
 /*
  * Copyright Â© 2016 Red Hat.
@@ -4272,9 +4273,12 @@ static void
 radv_emit_vgt_gs_out(struct radv_cmd_buffer *cmd_buffer, uint32_t vgt_gs_out_prim_type)
 {
    
-   vgt_gs_out_prim_type = quasar_cached_u32("RADV_XCLIPSE_GSOUTPRIM", 0, vgt_gs_out_prim_type);
    const struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
    const struct radv_physical_device *pdev = radv_device_physical(device);
+   if (quasar_soc_is_supported_xclipse(pdev->info.xclipse_model) &&
+       !cmd_buffer->state.shaders[MESA_SHADER_GEOMETRY] && !cmd_buffer->state.shaders[MESA_SHADER_MESH])
+      vgt_gs_out_prim_type = 0;
+   vgt_gs_out_prim_type = quasar_cached_u32("RADV_XCLIPSE_GSOUTPRIM", 0, vgt_gs_out_prim_type);
    struct radv_cmd_stream *cs = cmd_buffer->cs;
 
    radeon_begin(cs);
@@ -12143,8 +12147,8 @@ radv_cmd_buffer_begin_rendering(struct radv_cmd_buffer *cmd_buffer, const VkRend
    for (uint32_t i = 0; i < pRenderingInfo->colorAttachmentCount; i++)
       has_msrtss |= color_att[i].msrtss;
 
-   /* Resumed MSRTSS attachments get new images, so the render area and framebuffer state must be emitted again. */
-   if (resuming && !has_msrtss)
+   /* Xclipse reloads framebuffer registers at each command-buffer boundary. */
+   if (resuming && !has_msrtss && !quasar_soc_is_supported_xclipse(pdev->info.xclipse_model))
       return;
 
    radeon_check_space(device->ws, cs->b, 10);
@@ -15755,6 +15759,16 @@ radv_emit_all_graphics_states(struct radv_cmd_buffer *cmd_buffer, bool indexed_d
 
          cmd_buffer->state.dirty |= RADV_CMD_DIRTY(PS_STATE) | RADV_CMD_DIRTY(NGG_STATE) |
                                     RADV_CMD_DIRTY(NGGC_SETTINGS) | RADV_CMD_DIRTY(VGT_PRIM_STATE);
+      }
+
+      /* The Xclipse GS output register changes when GS is bound or unbound,
+       * even when the output topology stays the same.
+       */
+      const bool has_gs = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model) &&
+         (cmd_buffer->state.shaders[MESA_SHADER_GEOMETRY] || cmd_buffer->state.shaders[MESA_SHADER_MESH]);
+      if (cmd_buffer->state.xclipse_has_gs != has_gs) {
+         cmd_buffer->state.xclipse_has_gs = has_gs;
+         cmd_buffer->state.dirty |= RADV_CMD_DIRTY(VGT_PRIM_STATE);
       }
 
       const float clip_discard_distance = radv_get_guardband_clip_discard_distance(cmd_buffer);

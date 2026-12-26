@@ -192,7 +192,7 @@ Frente/verso e os 40 casos de arrays compartilhados passaram no novo
 binário. Os seis contadores GPU foram iguais antes/depois. Jogos, FPS no
 novo ZIP e CTS não foram testados nessa última etapa.
 
-[Evidências públicas revisadas](../../reports/validation-20261018/README.md)
+[Evidências públicas revisadas](../reports/validation-20261018/README.md)
 guardam resultados e hashes de originais. Capturas de jogos, preferências
 do aplicativo, dumps, bibliotecas e grandes buffers de readback permanecem
 locais. O Git contém fontes, testes, perfis pinados, preset e metadados dos

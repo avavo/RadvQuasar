@@ -10,6 +10,6 @@ Build Android e replay dos 25 patches passaram. Nove cenários host exercitaram 
 
 O perfil original do teste e o perfil final diferem somente em `device_validation`. O empacotador confere essa relação, os hashes do fonte e os registros/readbacks. O arquivo de reprodução inclui os dois perfis, o módulo Quasar, a série, os inputs modificados e a evidência.
 
-[Detalhes e configurações](../../../quasar/radv-integration/magellan-quasar4-own-diag/README.md) · [Auditoria da substituição](../../../reports/audits/quasar-owned-diagnostics-20261014/README.md).
+[Detalhes e configurações](../../../quasar/radv-integration/magellan-quasar4-own-diag/README.md) · [Auditoria da substituição](../../../docs/reports/audits/quasar-owned-diagnostics-20261014/README.md).
 
 Esta etapa substitui diagnóstico/profiling. Mapa MGFX2, decoders BC e passes NIR continuam com seus avisos de autoria. Jogos, CTS, FPS, RAM total e scanout físico não foram avaliados nesta rodada.

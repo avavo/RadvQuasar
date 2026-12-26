@@ -96,7 +96,7 @@ de jogos nem coleta dos seus logs.
 O [verificador offline](../../quasar/scripts/verify-bc6-astc-hdr-r2.py)
 confere hashes das fontes, SPIR-V e fixtures, a saída real da GPU e a
 decodificação independente. As evidências estruturadas ficam em
-[reports/bc6h-astc-hdr-r2-20261020](../../reports/bc6h-astc-hdr-r2-20261020/README.md).
+[reports/bc6h-astc-hdr-r2-20261020](../reports/bc6h-astc-hdr-r2-20261020/README.md).
 O [manifesto](../../quasar/radv-integration/bc6h-astc-hdr-prototype-r2-20261020/manifest.json)
 identifica este protótipo separadamente dos perfis de build de produção.
 

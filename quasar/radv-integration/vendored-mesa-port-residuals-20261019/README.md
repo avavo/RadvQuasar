@@ -1,7 +1,7 @@
 # Port residual integration — 19 October 2026
 
 [Pinned inputs](source.json), [implementation and limits](../../../docs/investigations/port-policy-residuals-r8-20261019.md),
-[review and build evidence](../../../reports/audits/quasar-port-policy-r8-20261019/README.md).
+[review and build evidence](../../../docs/reports/audits/quasar-port-policy-r8-20261019/README.md).
 
 Derived from the BC7 ASTC8 profile. Compute local-ID layout and NGG streamout
 consume Quasar capability policies. The actual prior/current assignments agree

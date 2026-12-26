@@ -25,7 +25,7 @@ Pipeline-cache UUID: `082f798adbd1f28276ad9acccb6fe7a9`.
 
 Ten profile cases plus frontface/shared-array controls passed on the phone;
 the six GPU fault counters did not increase. The parent cache UUID matched.
-[Reviewed evidence](../../../reports/validation-20261018/README.md) includes
+[Reviewed evidence](../../../docs/reports/validation-20261018/README.md) includes
 separate public derivatives and source hashes. Game FPS, repeated RE4 startup
 and full CTS were not tested on this exact binary. Completed BCN R4 evidence
 belongs to its own library hash and is not a full regression of this update.

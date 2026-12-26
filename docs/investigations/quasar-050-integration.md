@@ -9,15 +9,15 @@ The AP source manifest had a stale hash for `radv_buffer.c`. Git commit `d4ce8ef
 ## Mesa and build
 
 The source is based on the official Mesa commit
-`31ffcd5c6056fe6c07d7fca86ecef1ba7fc49183`. Local Quasar changes were
+`83f308a58e9c16c5730690944be77f639149bb1d` after the 26 December upstream refresh. Local Quasar changes were
 reconciled with upstream changes, including Vulkan runtime, shader arenas,
 queue preambles, command submission and Android allocation interfaces.
 The [source manifest](../../quasar/radv-integration/vendored-mesa-v050/source.json)
 records the inputs and build identity. The Android build targets API 34 on
 AArch64 using NDK r29 and glslang 16.6.0. The release build uses no ThinLTO.
 The Android ARM64 release build completed. ELF architecture and the ICD export,
-ZIP integrity, seven XPC host analyzers, the BC7 reference comparison and the
-Mesa adapter and shader-cache failure-path host checks passed. The [build record](../../quasar/radv-integration/vendored-mesa-v050/build-validation.json)
+ZIP integrity, seven XPC host analyzers, the BC7 reference comparison, the
+Xclipse policy and shader-cache failure-path host checks passed. The [build record](../../quasar/radv-integration/vendored-mesa-v050/build-validation.json)
 contains the exact hashes. The [release ZIP](../../dist/Quasar_0.5.0.zip) is
 experimental and has no recorded hardware or Vulkan CTS result.
 

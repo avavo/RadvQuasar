@@ -1,6 +1,6 @@
 # Quasar v0.3.1 — revisão dos resíduos
 
-Pacote local para Xclipse 940 / SM-S926B. A [auditoria revisada](../../../reports/audits/jimvulkan-residual-review-20261014/README.md) corrige a classificação anterior de código de compatibilidade como se fosse apenas ABI/dados.
+Pacote local para Xclipse 940 / SM-S926B. A [auditoria revisada](../../../docs/reports/audits/jimvulkan-residual-review-20261014/README.md) corrige a classificação anterior de código de compatibilidade como se fosse apenas ABI/dados.
 
 **Enviado ao celular em 14/10, 21:23 (Brasília):** `Download/Quasar-v0.3.1-residual-AdrenoTools.zip`, com SHA-256 conferido no PC e no SM-S926B. A seleção do driver no launcher não foi alterada. [Registro da entrega](../../../docs/history/quasar-v031-delivery-20261014.md) · [Comprovante público](public/device-delivery.json).
 

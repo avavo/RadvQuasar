@@ -17,10 +17,10 @@ required bindings, upstream notices and historical provenance remain.
 Host comparisons and the existing platform suite pass. The fresh 874-step
 Android build produces stripped library SHA-256
 `f79778204b538fbf6881ef9191f6c4d884a08e5adbb4b0c6f5b4fd5fe764d94b`.
-[Build identity](../../../reports/audits/quasar-port-policy-20261019/build.json).
+[Build identity](../../../docs/reports/audits/quasar-port-policy-20261019/build.json).
 Nine focused USB native runs pass on SM-S926B, with unchanged GPU fault
 counters: parent/candidate clear, frontface, compute and image-memory controls,
 plus candidate clear with the optimization disabled. All 11 clear cases
-execute. [Native evidence](../../../reports/audits/quasar-port-policy-20261019/native.json).
+execute. [Native evidence](../../../docs/reports/audits/quasar-port-policy-20261019/native.json).
 No game/FPS result or new release package is claimed. Use this profile explicitly with
 `build-vendored-mesa.ps1`; defaults still select an older manifest.

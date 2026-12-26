@@ -8,7 +8,7 @@ import re
 
 root = Path(__file__).resolve().parents[2]
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--output', type=Path, default=root / 'reports/validation-20261018')
+parser.add_argument('--output', type=Path, default=root / 'docs/reports/validation-20261018')
 args = parser.parse_args()
 out = args.output.resolve()
 out.mkdir(parents=True, exist_ok=True)

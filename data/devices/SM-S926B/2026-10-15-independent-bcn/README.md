@@ -51,4 +51,4 @@ individual records, logs, driver/probe/fixture identities, guards, clocks, and
 battery observations verified by the publication and package tools.
 
 [Source profile](../../../../quasar/radv-integration/vendored-mesa-independent-bcn-20261015/README.md)
-· [Current status](../../../../status/STATUS.md)
+· [Current status](../../../../docs/status/STATUS.md)

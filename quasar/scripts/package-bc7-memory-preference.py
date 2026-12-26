@@ -16,7 +16,7 @@ p.add_argument('--output', type=Path, required=True)
 p.add_argument('--downloads', type=Path, required=True)
 a = p.parse_args()
 root = Path(__file__).resolve().parents[2]
-report = root / 'reports/bc7-memory-preference-20261020'
+report = root / 'docs/reports/bc7-memory-preference-20261020'
 sha = lambda data: hashlib.sha256(data).hexdigest()
 build = json.loads((report / 'build.json').read_bytes())
 device = json.loads((report / 'device.json').read_bytes())

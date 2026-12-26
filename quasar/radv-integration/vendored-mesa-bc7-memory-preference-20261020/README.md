@@ -9,5 +9,5 @@ The conflict has a new cache tag. Global format defaults are unchanged.
 The rejected POPS experiment and the BC6H ASTC HDR prototype are excluded.
 
 See [investigation and limits](../../../docs/investigations/bc7-memory-preference-20261020.md)
-and [structured evidence](../../../reports/bc7-memory-preference-20261020/README.md).
+and [structured evidence](../../../docs/reports/bc7-memory-preference-20261020/README.md).
 Historical source profiles require their matching revisions.

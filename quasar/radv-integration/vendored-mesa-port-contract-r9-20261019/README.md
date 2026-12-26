@@ -1,7 +1,7 @@
 # Port contract integration r9 — 19 October 2026
 
 [Pinned source](source.json), [implementation and limits](../../../docs/investigations/port-contract-r9-20261019.md),
-[build and evidence](../../../reports/audits/quasar-port-policy-r9-20261019/README.md).
+[build and evidence](../../../docs/reports/audits/quasar-port-policy-r9-20261019/README.md).
 
 The preamble PM4 remapping uses the Quasar opcode/window policy. Eleven
 geometry decisions share one generation resolver. The DCC-MSAA gate consumes

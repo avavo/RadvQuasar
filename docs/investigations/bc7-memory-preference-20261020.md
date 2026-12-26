@@ -73,7 +73,7 @@ O acompanhamento de cópias parciais continua com os limites da
 
 ## Evidência e limites dos testes
 
-A [evidência estruturada](../../reports/bc7-memory-preference-20261020/README.md)
+A [evidência estruturada](../reports/bc7-memory-preference-20261020/README.md)
 registra:
 
 - 24.576 combinações executando o corpo real do seletor no host: 96 mudanças

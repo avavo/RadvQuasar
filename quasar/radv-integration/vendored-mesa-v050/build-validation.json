@@ -1,26 +1,27 @@
 {
   "version": "Quasar-v0.5.0",
-  "mesaCommit": "31ffcd5c6056fe6c07d7fca86ecef1ba7fc49183",
-  "radvBuildId": "67b252e55a50c42261ddbc92a32255ea93ddc8e8",
-  "sourceProfileSha256": "50dcc270d1cedc3d8e0c8bd2cbfaac8a9e5845261d3c1683935047dcffc72b15",
+  "mesaCommit": "83f308a58e9c16c5730690944be77f639149bb1d",
+  "radvBuildId": "61a3f9acd6fa817cb9d64753d4833baf550fd980",
+  "sourceProfileSha256": "ac21d25e3d5c2eb466045dd3dc65f13c9edbf102f9f0ab3b082d5e7c17ad4aab",
   "target": "aarch64-linux-android34",
   "ndk": "r29",
   "glslang": "16.6.0",
   "buildType": "release",
   "thinLto": false,
-  "unstrippedLibrarySha256": "464c8e9f531dc33603b6180e4c043ceab32efcab081726ac2c5a37daed7a389a",
-  "librarySha256": "eb9dfe0b04aa3256d3816bfa257d16cf5f08185d46a9c3d29508be5abe759186",
-  "zipSha256": "c2a861e7695acc6d02ac18fd1dcc1261cb5f9d4e68c3010b082816a70d91b692",
+  "unstrippedLibrarySha256": "3a779b808c91441d213b2506a6ae8ac9b1f0d5edcd5fc47d8034cb69030b5e5b",
+  "librarySha256": "3cd8f9a859ce53ba2b7fc383cf6ce7f8b37f8ee2c848df5f8a2093eb173cf25a",
+  "zipSha256": "d9dc43b9d37d661ce7faf0b0cc57b166a72df4aa148066898d078932c095c67d",
   "checks": {
     "androidArm64Build": "PASS",
     "elfArchitectureAndExports": "PASS",
     "zipIntegrity": "PASS",
     "xpcHostAnalyzers": "PASS",
     "bc7HostReference": "PASS",
-    "mesaAdapterHostTests": "PASS",
-    "shaderCacheHostTest": "PASS"
+    "xclipseRenderAndSubmitPolicies": "PASS",
+    "shaderCacheHostTest": "PASS",
+    "sourceIdentity": "PASS"
   },
   "deviceValidated": false,
   "vulkanCtsRun": false,
-  "notes": "Host checks do not establish game stability or hardware rendering correctness."
+  "notes": "Host checks and Android compilation do not establish game stability or hardware rendering correctness."
 }

@@ -12,8 +12,8 @@ The verifier and builder default to this profile. `default` preserves the genera
 driver policy; `re9-debug` and `re9-perf` apply the explicit `build_variants`
 definitions from the manifest. See [building](../../BUILDING.md),
 [integration changes](../../../docs/investigations/mesa-refresh-20261030.md),
-[validation](../../../reports/mesa-refresh-20261030/README.md) and
-[provenance review](../../../reports/audits/quasar-current-20261030/README.md).
+[validation](../../../docs/reports/mesa-refresh-20261030/README.md) and
+[provenance review](../../../docs/reports/audits/quasar-current-20261030/README.md).
 
 The new RE9 Debug library has native correctness controls. The new-base Perf
 variant has not been rebuilt/tested here. Earlier delivered Debug/Perf ZIPs

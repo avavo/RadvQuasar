@@ -1,5 +1,4 @@
-# Project status
+# Current status
 
-The active status is now [status/STATUS.md](../status/STATUS.md).
-See [versions and legacy work](../status/VERSIONS.md) and the
-[previous status checkpoints](history/checkpoints-20261015.md).
+See [Status](status/STATUS.md), [version history](status/VERSIONS.md) and the
+[Quasar 0.5.0 Xclipse review](investigations/quasar-050-xclipse-r3.md).

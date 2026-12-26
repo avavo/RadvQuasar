@@ -15,7 +15,7 @@ p.add_argument('output', type=Path)
 p.add_argument('--llvm-bin', type=Path, required=True)
 a = p.parse_args()
 root = Path(__file__).resolve().parents[2]
-report = root / 'reports/audits/jimvulkan-replacement-20261014'
+report = root / 'docs/reports/audits/jimvulkan-replacement-20261014'
 profile = root / 'quasar/radv-integration/magellan-quasar4-own-closure/profile.json'
 sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
 manifest = json.loads(profile.read_text(encoding='utf-8'))

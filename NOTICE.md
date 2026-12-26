@@ -1,15 +1,18 @@
-# Provenance and Notice
+# Provenance and notices
 
-This repository was initialized from the project plan `PLANO_Xclipse_Open_940.pdf` and a Quick Share archive supplied by the project owner on 2026-09-05.
+Quasar builds on Mesa RADV, NIR and ACO. The vendored Mesa source retains its
+upstream copyright and license notices. The [source manifest](quasar/radv-integration/vendored-mesa-v050/source.json)
+records the base and local changes.
 
-Samsung, Xclipse, Android, Vulkan, Mesa, RADV, and Turnip are names associated with their respective owners and projects. This repository does not claim ownership of Samsung source, firmware, trademarks, or vendor binaries.
+The Xclipse port has historical contributions from JimVulkan's RADV Xclipse
+work. Some policies have been independently implemented in `quasar/include/`,
+but earlier contributions and their attribution remain part of the history.
+The [R3 review](docs/investigations/quasar-050-xclipse-r3.md) records the
+additional reference to paulowesll's RADV Xclipse release and the supplied R12
+package description.
 
-The private repository setting is an access-control choice, not a relicensing decision. Before redistribution, publication, or incorporation of any external file, record its license, copyright notice, provenance, and compatibility with the project license.
-
-The 30 October 2026 source refresh vendors Mesa commit
-`1c3e49ad4118ad03836b2c8e5c1b6ac949b08dc2`. Upstream component licenses and
-copyright notices remain in `mesa/`; the source manifest records the imported
-archive and local deviations. The Xclipse port retains historical contributions
-from JimVulkan's RADV Xclipse work. Removing an unused helper does not erase that
-history or establish clean-room provenance. See the
-[current review](reports/audits/quasar-current-20261030/README.md).
+The root MIT license covers project-owned material. Third-party components retain
+their own licenses. Samsung firmware, proprietary libraries and vendor material
+are excluded from that grant and must remain private unless redistribution rights
+are established. Trademarks belong to their respective owners. See the
+[license inventory](docs/provenance/license-inventory.md).

@@ -81,7 +81,7 @@ temperaturas sem limite automático de pausa. Não altera controles térmicos
 Android. O Winlator estava em segundo plano, sem processo de jogo ou atividade
 de display; nenhuma aplicação foi fechada para executar as sondas.
 
-[Build, resultados, distinção das remoções e logs](../../reports/audits/quasar-port-policy-r3-20261019/README.md).
+[Build, resultados, distinção das remoções e logs](../reports/audits/quasar-port-policy-r3-20261019/README.md).
 Não foram medidos FPS em jogos, RAM sob pressão, latência de cache hit ou CTS
 completo. A importação nativa cobre DMA-BUF; não há teste novo dedicado de
 importação por ponteiro nesta rodada.

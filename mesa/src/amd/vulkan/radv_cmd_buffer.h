@@ -426,6 +426,7 @@ struct radv_cmd_state {
 
    VkLineRasterizationMode line_rast_mode;
    unsigned vgt_outprim_type;
+   bool xclipse_has_gs;
 
    float guardband_clip_discard_distance_watermark;
    float guardband_clip_discard_distance;

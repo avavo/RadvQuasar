@@ -60,7 +60,7 @@ um cache explícito com GS comum e NV passthrough. A recarga exige feedback de
 hit e `FAIL_ON_PIPELINE_COMPILE_REQUIRED`; cache vazio deve exigir compilação.
 Compara o desenho dos dois GS, cobertura e guards.
 [Build](../scripts/build-cache-reuse-probe.py),
-[r6/r7 e limites](../../reports/audits/quasar-port-policy-r7-expanded-20261019/README.md).
+[r6/r7 e limites](../../docs/reports/audits/quasar-port-policy-r7-expanded-20261019/README.md).
 
 [bc7-astc8-host.cpp](bc7-astc8-host.cpp) usa o mesmo encoder 8×8 da GPU, com
 entrada RGBA ou blocos BC7 decodificados pela referência CPU Mesa. Os blocos
@@ -69,4 +69,4 @@ gerados são conferidos pelo decoder independente Arm.
 BC7 UNORM/sRGB 4096² sem alocar memória nem submeter comandos GPU.
 A sonda de padrões tem `subblocks` para cinco atualizações 4×4 em blocos
 ASTC compartilhados e dumps opcionais da referência CPU.
-[Evidência](../../reports/bc7-astc8-20261019/README.md).
+[Evidência](../../docs/reports/bc7-astc8-20261019/README.md).

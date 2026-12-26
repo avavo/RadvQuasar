@@ -5,6 +5,7 @@
  */
 
 #include "quasar_gpu_policy.h"
+#include "quasar_xclipse_render_policy.h"
 #include "ac_shader_util.h"
 #include "ac_gpu_info.h"
 
@@ -999,6 +1000,12 @@ void ac_compute_late_alloc(const struct radeon_info *info, bool ngg, bool ngg_cu
    /* CU masking can decrease performance and cause a hang with <= 2 CUs per SA. */
    if (info->min_good_cu_per_sa <= 2)
       return;
+
+   /* Reserve one CU for pixel waves. Xclipse does not use late allocation here. */
+   if (quasar_soc_is_supported_xclipse(info->xclipse_model)) {
+      *cu_mask = quasar_xclipse_vertex_mask(info->xclipse_model, info->min_good_cu_per_sa, *cu_mask);
+      return;
+   }
 
    /* If scratch is used with late alloc, the GPU could deadlock if PS uses scratch too. A more
     * complicated computation is needed to enable late alloc with scratch (see PAL).

@@ -5,5 +5,5 @@ inputs, totaling 13,029. This profile groups platform properties, cache identity
 memory reporting, fence export, profiled waits and ordered NIR interface setup.
 
 [Changes, validation and limits](../../../docs/investigations/port-policy-platform-r4-20261019.md).
-[Exact build and native evidence](../../../reports/audits/quasar-port-policy-r4-20261019/README.md).
+[Exact build and native evidence](../../../docs/reports/audits/quasar-port-policy-r4-20261019/README.md).
 The source candidate is separate from the delivered MM Memory r2 ZIP.

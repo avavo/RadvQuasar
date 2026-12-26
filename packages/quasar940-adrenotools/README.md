@@ -21,8 +21,8 @@ The [current BCn guide](../../docs/bcn-configuration.md) describes the v0.4.9M
 selectors and their dependencies. The [r2 review](../../docs/investigations/mm-memory-r2-review-20261019.md)
 records the open alias and evaluator limits.
 [BC4–BC7 R4 closure](../../docs/investigations/bcn-r4-20261017.md) records the completed texture work.
-Check [status](../../status/STATUS.md)
-and [versions](../../status/VERSIONS.md) before selecting a package.
+Check [status](../../docs/status/STATUS.md)
+and [versions](../../docs/status/VERSIONS.md) before selecting a package.
 
 Historical package directories retain their original evidence and notices.
 

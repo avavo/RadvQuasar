@@ -20,7 +20,7 @@ were not revalidated. Earlier result matrices remain tied to their recorded hash
 
 This index covers earlier graphics rounds. The previous 1,926 lines are
 preserved in the [full archive](../../archive/documentation/module/graphics-evidence-through-2026-10-02.md).
-The current project status is in [status/STATUS.md](../../status/STATUS.md).
+The current project status is in [status/STATUS.md](../../docs/status/STATUS.md).
 
 ## Historical path and source base
 

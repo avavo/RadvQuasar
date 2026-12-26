@@ -27,7 +27,7 @@ exports = sorted(re.findall(r'\s+\d+:\s+[0-9a-f]+\s+\d+\s+(?:FUNC|OBJECT)\s+GLOB
 assert exports == sorted(['HMI', 'vk_icdGetInstanceProcAddr', 'vk_icdGetPhysicalDeviceProcAddr', 'vk_icdNegotiateLoaderICDInterfaceVersion'])
 parent = (root / 'quasar/build-astc-opt-20261019/vulkan.quasar.so').read_bytes()
 assert sha(parent) == 'be9474f98cf080e0bfdc4b9dc2e134dfbf9e9df5d18168c304b9960869a1de7a'
-prior_shaders = json.loads((root / 'reports/astc-optimization-20261019/embedded-shaders.json').read_bytes())
+prior_shaders = json.loads((root / 'docs/reports/astc-optimization-20261019/embedded-shaders.json').read_bytes())
 shaders = []
 for row in prior_shaders['shaders']:
     path = build / 'src/amd/vulkan' / row['header']

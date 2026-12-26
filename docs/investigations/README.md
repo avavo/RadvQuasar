@@ -1,6 +1,11 @@
 # Investigations
 
-## Current findings (13 December 2026)
+## Current review
+
+- [Quasar 0.5.0 Xclipse R3 and R12 review](quasar-050-xclipse-r3.md)
+- [Quasar 0.5.0 integration and device log review](quasar-050-integration.md)
+
+## Historical findings (13 December 2026)
 
 - [RDR1 launch in BannerHub](rdr1-bannerhub-20261213.md): WSI platform,
   SDMA and user-fence fixes; debug build Q reached the first-run privacy screen.
@@ -60,7 +65,7 @@ image requirements. The encoder is lossy and the delivered package is separate.
 Working source: [seventh port-policy round, 19 October](port-policy-schema-r7-20261019.md),
 nine remaining context matches to zero through explicit contracts, grouped
 dispatch and canonical exports. Zero is not an authorship certificate.
-[Expanded r7 validation](../../reports/audits/quasar-port-policy-r7-expanded-20261019/README.md)
+[Expanded r7 validation](../reports/audits/quasar-port-policy-r7-expanded-20261019/README.md)
 adds 88 paired BCn cases, descriptor/reset and synchronization controls and
 actual pipeline-cache interchange, preserving CPU failures and default-policy SKIPs.
 [Runtime r6](port-policy-runtime-r6-20261019.md), [identity r5](port-policy-identity-r5-20261019.md),
@@ -79,7 +84,7 @@ representations, 118-process validation and precision/performance limits.
 [reduced configuration](re4-auto-profile-20261018.txt),
 [Wine self-context experiment](wine-ntcontinue-server-calls-20261018.md) and
 [XVKD3D/GoW analysis](xvkd3d-gowr-memory-20261017.md) record separate scopes.
-See [current status](../../status/STATUS.md) for the active package.
+See [current status](../status/STATUS.md) for the active package.
 Older investigations below retain the assumptions and negative results of their dates.
 
 Investigations retain hypotheses, A/B conditions, results and limits beside

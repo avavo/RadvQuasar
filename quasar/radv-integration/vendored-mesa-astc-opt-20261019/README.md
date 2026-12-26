@@ -11,6 +11,6 @@ workgroups and barriers are unchanged. Persistent pipeline hashing includes
 the embedded SPIR-V; existing cache ABI and option UUID tags are retained.
 
 [Analysis and timings](../../../docs/investigations/astc-optimization-20261019.md)
-and [build/evidence](../../../reports/astc-optimization-20261019/README.md).
+and [build/evidence](../../../docs/reports/astc-optimization-20261019/README.md).
 No ADB or GPU tests were run, as requested. Host timings do not establish GPU
 performance. The BC7 option remains experimental and lossy.

@@ -14,7 +14,7 @@ logging for Debug and O3/log off for Perf. The general `default` variant uses
 automatic identity and no added heap cap. See [building](../../BUILDING.md),
 [configuration](../../../docs/bcn-configuration.md),
 [validation](../../../docs/investigations/repository-refresh-20261102.md) and
-[provenance review](../../../reports/audits/quasar-current-20261102/README.md).
+[provenance review](../../../docs/reports/audits/quasar-current-20261102/README.md).
 
 Historical profiles require matching repository revisions. Their ZIP identities
 and game evidence do not transfer to this source. Full CTS, game stability and
