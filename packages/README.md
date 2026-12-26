@@ -1,5 +1,8 @@
 # Quasar packages
 
+Historical package metadata and installation notes are preserved here. Older binary packages are excluded from the public distribution. Current packages are in [dist](../dist/).
+
+
 Android arm64 custom-driver packages record their library hash, source identity,
 validation scope, and installation instructions. A ZIP in Download does not
 establish which library a launcher selected.

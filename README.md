@@ -35,4 +35,4 @@ project credits and [NOTICE](NOTICE.md) for third-party provenance.
 ## Licensing
 
 Project-owned code and documentation use the [MIT License](LICENSE). Mesa and
-other components retain their respective notices and licenses. See [NOTICE](NOTICE.md).
+other components retain their respective notices and licenses. See [NOTICE](NOTICE.md) and [public distribution](PUBLIC_DISTRIBUTION.md).
