@@ -912,6 +912,28 @@ radv_init_graphics_state(struct radv_cmd_stream *cs, struct radv_device *device)
    }
 }
 
+/* Only reclaim after the original queue-idle guarantee, or valid device teardown. */
+static void
+radv_reclaim_retired_preambles(struct radv_queue_state *queue, struct radv_device *device)
+{
+   for (unsigned i = 0; i < queue->retired_count; i++) {
+      struct radv_retired_preamble *r = &queue->retired[i];
+      for (unsigned j = 0; j < ARRAY_SIZE(r->cs); j++)
+         if (r->cs[j])
+            radv_destroy_cmd_stream(device, r->cs[j]);
+      for (unsigned j = 0; j < ARRAY_SIZE(r->bo); j++) {
+         if (!r->bo[j])
+            continue;
+         if (r->resident[j])
+            device->ws->buffer_make_resident(device->ws, r->bo[j], false);
+         if (j != 4 && j < 9)
+            radv_rmv_log_command_buffer_bo_destroy(device, r->bo[j]);
+         radv_bo_destroy(device, NULL, r->bo[j]);
+      }
+   }
+   queue->retired_count = 0;
+}
+
 static VkResult
 radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *device,
                         const struct radv_queue_ring_info *needs, bool secure, struct radeon_winsys_ctx *idle_ctx,
@@ -1170,6 +1192,47 @@ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *devi
          goto fail;
    }
 
+   /* v7: drain a full deferred-retirement queue under the same idle
+    * guarantee used by the blocking path, before deciding to defer again.
+    * Without this, a full queue silently fell back to destroying the
+    * current resources while older retired BOs were still retained, and
+    * the next growth could retire the same set a second time. */
+   if (queue->retired_count >= ARRAY_SIZE(queue->retired) && idle_ctx && queue->initial_preamble_cs) {
+      const enum amd_ip_type drain_ip = radv_queue_family_to_ring(pdev, queue->qf);
+      unsigned tries = 0;
+      while (tries < 10 && !ws->ctx_wait_idle(idle_ctx, drain_ip, idle_ring))
+         tries++;
+      if (tries == 10) {
+         result = vk_device_set_lost(&device->vk, "Xclipse queue did not become idle while updating preambles");
+         goto fail;
+      }
+      radv_reclaim_retired_preambles(queue, device);
+   }
+   /* Bounded retirement: retain old BOs rather than blocking on every growth.
+    * Opt-in until SGPU lifetime and memory pressure are validated. */
+   const bool defer_retire = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model) &&
+      idle_ctx && queue->initial_preamble_cs &&
+      debug_get_bool_option("RADV_XCLIPSE_DEFER_PREAMBLE", false) &&
+      queue->retired_count < ARRAY_SIZE(queue->retired);
+   if (defer_retire) {
+      struct radv_retired_preamble *r = &queue->retired[queue->retired_count++];
+      *r = (struct radv_retired_preamble){
+         .cs = {queue->initial_full_flush_preamble_cs, queue->initial_preamble_cs, queue->continue_preamble_cs},
+         .bo = {scratch_bo != queue->scratch_bo ? queue->scratch_bo : NULL,
+                compute_scratch_bo != queue->compute_scratch_bo ? queue->compute_scratch_bo : NULL,
+                esgs_ring_bo != queue->esgs_ring_bo ? queue->esgs_ring_bo : NULL,
+                gsvs_ring_bo != queue->gsvs_ring_bo ? queue->gsvs_ring_bo : NULL,
+                descriptor_bo != queue->descriptor_bo ? queue->descriptor_bo : NULL,
+                tess_rings_bo != queue->tess_rings_bo ? queue->tess_rings_bo : NULL,
+                task_rings_bo != queue->task_rings_bo ? queue->task_rings_bo : NULL,
+                mesh_scratch_ring_bo != queue->mesh_scratch_ring_bo ? queue->mesh_scratch_ring_bo : NULL,
+                ge_rings_bo != queue->ge_rings_bo ? queue->ge_rings_bo : NULL,
+                gds_bo != queue->gds_bo ? queue->gds_bo : NULL,
+                gds_oa_bo != queue->gds_oa_bo ? queue->gds_oa_bo : NULL},
+         .resident = {false, false, false, false, false, false, false, false, false, gds_bo != queue->gds_bo,
+                      gds_oa_bo != queue->gds_oa_bo},
+      };
+   }
    /* Xclipse (0028): the sgpu kernel does not keep a destroyed BO alive until the submissions that
     * reference it complete (the submit path attaches no fence to the BOs), unlike amdgpu. Freeing
     * the old preambles, scratch and rings below while earlier submissions of this queue are still
@@ -1178,7 +1241,7 @@ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *devi
     * when the rings grow. If the context never becomes idle, keep the old resources alive and
     * report the lost device rather than freeing BOs that the GPU may still be using. */
    if (quasar_soc_is_supported_xclipse(pdev->info.xclipse_model) && idle_ctx &&
-       queue->initial_preamble_cs) {
+       queue->initial_preamble_cs && !defer_retire) {
       const enum amd_ip_type ip = radv_queue_family_to_ring(pdev, queue->qf);
       unsigned tries = 0;
       while (tries < 10 && !ws->ctx_wait_idle(idle_ctx, ip, idle_ring))
@@ -1190,15 +1253,16 @@ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *devi
          result = vk_device_set_lost(&device->vk, "Xclipse queue did not become idle while updating preambles");
          goto fail;
       }
+      radv_reclaim_retired_preambles(queue, device);
    }
 
-   if (queue->initial_full_flush_preamble_cs)
+   if (!defer_retire && queue->initial_full_flush_preamble_cs)
       radv_destroy_cmd_stream(device, queue->initial_full_flush_preamble_cs);
 
-   if (queue->initial_preamble_cs)
+   if (!defer_retire && queue->initial_preamble_cs)
       radv_destroy_cmd_stream(device, queue->initial_preamble_cs);
 
-   if (queue->continue_preamble_cs)
+   if (!defer_retire && queue->continue_preamble_cs)
       radv_destroy_cmd_stream(device, queue->continue_preamble_cs);
 
    queue->initial_full_flush_preamble_cs = dest_cs[0];
@@ -1206,7 +1270,7 @@ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *devi
    queue->continue_preamble_cs = dest_cs[2];
 
    if (scratch_bo != queue->scratch_bo) {
-      if (queue->scratch_bo) {
+      if (!defer_retire && queue->scratch_bo) {
          radv_rmv_log_command_buffer_bo_destroy(device, queue->scratch_bo);
          radv_bo_destroy(device, NULL, queue->scratch_bo);
       }
@@ -1214,7 +1278,7 @@ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *devi
    }
 
    if (compute_scratch_bo != queue->compute_scratch_bo) {
-      if (queue->compute_scratch_bo) {
+      if (!defer_retire && queue->compute_scratch_bo) {
          radv_rmv_log_command_buffer_bo_destroy(device, queue->compute_scratch_bo);
          radv_bo_destroy(device, NULL, queue->compute_scratch_bo);
       }
@@ -1222,7 +1286,7 @@ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *devi
    }
 
    if (esgs_ring_bo != queue->esgs_ring_bo) {
-      if (queue->esgs_ring_bo) {
+      if (!defer_retire && queue->esgs_ring_bo) {
          radv_rmv_log_command_buffer_bo_destroy(device, queue->esgs_ring_bo);
          radv_bo_destroy(device, NULL, queue->esgs_ring_bo);
       }
@@ -1230,7 +1294,7 @@ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *devi
    }
 
    if (gsvs_ring_bo != queue->gsvs_ring_bo) {
-      if (queue->gsvs_ring_bo) {
+      if (!defer_retire && queue->gsvs_ring_bo) {
          radv_rmv_log_command_buffer_bo_destroy(device, queue->gsvs_ring_bo);
          radv_bo_destroy(device, NULL, queue->gsvs_ring_bo);
       }
@@ -1238,7 +1302,7 @@ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *devi
    }
 
    if (descriptor_bo != queue->descriptor_bo) {
-      if (queue->descriptor_bo)
+      if (!defer_retire && queue->descriptor_bo)
          radv_bo_destroy(device, NULL, queue->descriptor_bo);
       queue->descriptor_bo = descriptor_bo;
    }
@@ -1625,6 +1689,12 @@ radv_update_gang_preambles(struct radv_queue *queue, bool secure)
       return VK_ERROR_OUT_OF_HOST_MEMORY;
 
    VkResult r = VK_SUCCESS;
+   const struct radv_physical_device *pdev = radv_device_physical(device);
+   struct radv_queue_state *follower = queue->follower_state;
+   const bool xclipse = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model);
+   const bool old_task_rings = follower->ring_info.task_rings;
+   struct radeon_winsys_bo *old_task_bo = follower->task_rings_bo;
+   const bool task_bo_changed = old_task_bo != queue->state.task_rings_bo;
 
    /* Copy task rings state.
     * Task shaders that are submitted on the ACE queue need to share
@@ -1642,9 +1712,34 @@ radv_update_gang_preambles(struct radv_queue *queue, bool secure)
    needs.compute_scratch_waves = queue->state.ring_info.scratch_waves;
    needs.task_rings = queue->state.ring_info.task_rings;
 
-   r = radv_update_preamble_cs(queue->follower_state, device, &needs, secure, NULL, 0);
-   if (r != VK_SUCCESS)
-      return r;
+   /* The follower preambles only depend on these three values. On Xclipse, rebuilding them on every
+    * gang submit costs CPU and frees IBs that earlier submissions may still execute. */
+   const bool stale = follower->gang_preamble_secure != secure || task_bo_changed || !follower->initial_full_flush_preamble_cs || old_task_rings != needs.task_rings ||
+                      follower->ring_info.compute_scratch_size_per_wave != needs.compute_scratch_size_per_wave ||
+                      follower->ring_info.compute_scratch_waves != needs.compute_scratch_waves;
+   if (stale || !xclipse) {
+      /* The sgpu kernel does not keep destroyed BOs alive. Gang work is fenced on the leader's ring,
+       * so wait there, not on the follower's compute ring. */
+      if (xclipse && follower->initial_preamble_cs) {
+         const enum amd_ip_type ip = radv_queue_family_to_ring(pdev, queue->state.qf);
+         unsigned tries = 0;
+         while (tries < 10 && !device->ws->ctx_wait_idle(queue->hw_ctx, ip, queue->vk.index_in_family))
+            tries++;
+         if (tries == 10) {
+            follower->ring_info.task_rings = old_task_rings;
+            follower->task_rings_bo = old_task_bo;
+            return vk_device_set_lost(&device->vk, "Xclipse queue did not become idle while updating gang preambles");
+         }
+      }
+      r = radv_update_preamble_cs(follower, device, &needs, secure, NULL, 0);
+      if (r != VK_SUCCESS) {
+         /* Keep the next submit detecting the change. */
+         follower->ring_info.task_rings = old_task_rings;
+         follower->task_rings_bo = old_task_bo;
+         return r;
+      }
+      follower->gang_preamble_secure = secure;
+   }
 
    r = radv_create_gang_wait_preambles_postambles(queue);
    if (r != VK_SUCCESS)
@@ -1753,7 +1848,13 @@ radv_queue_submit_normal(struct radv_queue *queue, struct vk_queue_submit *submi
    const unsigned max_cs_submission = radv_device_fault_detection_enabled(device) ? 1 : cmd_buffer_count;
    const unsigned cs_array_size = (use_ace ? 2 : 1) * MIN2(max_cs_submission, cmd_buffer_count);
 
-   struct ac_cmdbuf **cs_array = malloc(sizeof(struct ac_cmdbuf *) * cs_array_size);
+   /* Stack scratch for the common case (single-digit command buffers):
+    * avoids a malloc/free pair on every vkQueueSubmit. Heap fallback for
+    * unusually large submissions keeps the original behaviour. */
+   struct ac_cmdbuf *cs_array_stack[16];
+   struct ac_cmdbuf **cs_array = cs_array_size <= ARRAY_SIZE(cs_array_stack) ?
+                                 cs_array_stack :
+                                 malloc(sizeof(struct ac_cmdbuf *) * cs_array_size);
    if (!cs_array)
       return VK_ERROR_OUT_OF_HOST_MEMORY;
 
@@ -1765,9 +1866,13 @@ radv_queue_submit_normal(struct radv_queue *queue, struct vk_queue_submit *submi
       shader_upload_seq = MAX2(shader_upload_seq, cmd_buffer->queue_state.shader_upload_seq);
    }
 
+   struct vk_sync_wait new_waits_stack[8];
    if (shader_upload_seq > queue->last_shader_upload_seq) {
-      /* Patch the wait array to add waiting for referenced shaders to upload. */
-      struct vk_sync_wait *new_waits = malloc(sizeof(struct vk_sync_wait) * (wait_count + 1));
+      /* Patch the wait array to add waiting for referenced shaders to upload.
+       * Stack copy for the common small-wait case; heap only beyond it. */
+      struct vk_sync_wait *new_waits = wait_count + 1 <= ARRAY_SIZE(new_waits_stack) ?
+                                       new_waits_stack :
+                                       malloc(sizeof(struct vk_sync_wait) * (wait_count + 1));
       if (!new_waits) {
          result = VK_ERROR_OUT_OF_HOST_MEMORY;
          goto fail;
@@ -1929,8 +2034,9 @@ radv_queue_submit_normal(struct radv_queue *queue, struct vk_queue_submit *submi
    radv_dump_printf_data(device, stderr, true);
 
 fail:
-   free(cs_array);
-   if (waits != submission->waits)
+   if (cs_array != cs_array_stack)
+      free(cs_array);
+   if (waits != submission->waits && waits != new_waits_stack)
       free(waits);
    if (radv_device_fault_detection_enabled(device))
       simple_mtx_unlock(&device->trace_mtx);
@@ -2184,6 +2290,17 @@ radv_queue_init(struct radv_device *device, struct radv_queue *queue, int idx,
    if (result != VK_SUCCESS)
       goto fail;
 
+   if (quasar_soc_is_supported_xclipse(pdev->info.xclipse_model) &&
+       queue->state.qf == RADV_QUEUE_GENERAL &&
+       vk_device_supports_threaded_submit(&device->vk) &&
+       debug_get_bool_option("RADV_XCLIPSE_THREADED_SUBMIT", false)) {
+      result = vk_queue_enable_submit_thread(&queue->vk);
+      if (result != VK_SUCCESS) {
+         vk_common_DestroyCommandPool(radv_device_to_handle(device), queue->utrace_command_pool, NULL);
+         goto fail;
+      }
+   }
+
    /* Use internal synchronization for UVD < 6.3 to prevent a possible
     * race between application submissions and destroying the video session.
     */
@@ -2224,6 +2341,7 @@ radv_queue_init_emulated(struct radv_device *device, struct radv_queue *queue, i
 static void
 radv_queue_state_finish(struct radv_queue_state *queue, struct radv_device *device)
 {
+   radv_reclaim_retired_preambles(queue, device);
    radv_destroy_shadow_regs_preamble(device, queue, device->ws);
    if (queue->initial_full_flush_preamble_cs)
       radv_destroy_cmd_stream(device, queue->initial_full_flush_preamble_cs);
@@ -2285,6 +2403,9 @@ void
 radv_queue_finish(struct radv_queue *queue)
 {
    struct radv_device *device = radv_queue_device(queue);
+
+   if (queue->vk.submit.mode == VK_QUEUE_SUBMIT_MODE_THREADED)
+      vk_queue_stop_submit_thread(&queue->vk);
 
    vk_common_DestroyCommandPool(radv_device_to_handle(device), queue->utrace_command_pool, NULL);
 

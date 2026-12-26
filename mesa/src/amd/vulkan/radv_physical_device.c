@@ -3411,10 +3411,10 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
 #endif
 
    if (pdev->info.xclipse_model == AC_XCLIPSE_530) {
-      /* Jim's TITAN profile reports native ASTC support. Limit this experiment
-       * to 4x4 blocks; preserve the raw BC7 plane for copy/readback. */
+      /* BC7 to ASTC is lossy. Keep the decoded RGBA carrier by default.
+       * The 4x4 experiment remains available for device comparisons. */
       pdev->xclipse_native_astc =
-         quasar_cached_integer("QUASAR_530_BC7_ASTC", "debug.quasar_530_bc7_astc", 10, 1) != 0;
+         quasar_cached_integer("QUASAR_530_BC7_ASTC", "debug.quasar_530_bc7_astc", 10, 0) != 0;
       pdev->info.xclipse_astc_4x4 = pdev->xclipse_native_astc;
       fprintf(stderr, "quasar: Xclipse 530 BC7 ASTC 4x4=%d (QUASAR_530_BC7_ASTC)\n", pdev->xclipse_native_astc);
    }

@@ -347,7 +347,8 @@ aco_create_elf(const ac_compiler_info* compiler_info, const aco_callback_params*
 
    size_t elf_size = aco_elf_get_size(&elf);
    uint8_t* binary = (uint8_t*)calloc(size_before + elf_size + size_after, 1);
-   aco_elf_write(&elf, e_flags, binary + size_before);
+   if (binary)
+      aco_elf_write(&elf, e_flags, binary + size_before);
    aco_elf_finish(&elf);
 
    *data = binary;

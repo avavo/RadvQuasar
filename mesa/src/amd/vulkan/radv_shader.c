@@ -14,6 +14,7 @@
 #include "quasar_options.h"
 #include "radv_magellan_compile.h"
 #include "quasar_diagnostics.h"
+#include "quasar_aco_telemetry.h"
 #include "quasar_nir_raster.h"
 #include "meta/radv_meta.h"
 #include "nir/nir.h"
@@ -1208,6 +1209,12 @@ radv_create_shader_arena(struct radv_device *device, struct radv_shader_free_lis
    if (result != VK_SUCCESS)
       goto fail;
 
+   if (!(flags & RADEON_FLAG_NO_CPU_ACCESS)) {
+      arena->ptr = (char *)radv_buffer_map(device->ws, arena->bo);
+      if (!arena->ptr)
+         goto fail;
+   }
+
    list_inithead(&arena->entries);
    alloc = alloc_block_obj(device);
    if (!alloc)
@@ -1221,12 +1228,6 @@ radv_create_shader_arena(struct radv_device *device, struct radv_shader_free_lis
    if (free_list)
       add_hole(free_list, alloc);
 
-   if (!(flags & RADEON_FLAG_NO_CPU_ACCESS)) {
-      arena->ptr = (char *)radv_buffer_map(device->ws, arena->bo);
-      if (!arena->ptr)
-         goto fail;
-   }
-
    if (replay_va)
       arena->type = RADV_SHADER_ARENA_REPLAYED;
    else if (replayable)
@@ -1237,8 +1238,6 @@ radv_create_shader_arena(struct radv_device *device, struct radv_shader_free_lis
    return arena;
 
 fail:
-   if (alloc)
-      free_block_obj(device, alloc);
    if (arena && arena->bo)
       radv_bo_destroy(device, NULL, arena->bo);
    free(arena);
@@ -1270,8 +1269,6 @@ insert_block(struct radv_device *device, union radv_shader_arena_block *hole, ui
       left_hole->offset = hole->offset;
       left_hole->size = offset_in_hole;
 
-      if (free_list)
-         add_hole(free_list, left_hole);
    }
 
    if (hole->size > offset_in_hole + size) {
@@ -1285,24 +1282,28 @@ insert_block(struct radv_device *device, union radv_shader_arena_block *hole, ui
       right_hole->offset = hole_begin + offset_in_hole + size;
       right_hole->size = hole_end - right_hole->offset;
 
-      if (free_list)
-         add_hole(free_list, right_hole);
    }
 
+   /* Remove using the original size class before changing the hole. */
+   if (free_list)
+      remove_hole(free_list, hole);
+
    if (left_hole) {
+      if (free_list)
+         add_hole(free_list, left_hole);
       hole->offset += left_hole->size;
       hole->size -= left_hole->size;
 
       list_addtail(&left_hole->list, &hole->list);
    }
    if (right_hole) {
+      if (free_list)
+         add_hole(free_list, right_hole);
       hole->size -= right_hole->size;
 
       list_add(&right_hole->list, &hole->list);
    }
 
-   if (free_list)
-      remove_hole(free_list, hole);
    return hole;
 }
 
@@ -1380,6 +1381,8 @@ radv_alloc_shader_memory(struct radv_device *device, uint32_t size, bool replaya
 
    alloc =
       insert_block(device, list_entry(arena->entries.next, union radv_shader_arena_block, list), 0, size, free_list);
+   if (!alloc)
+      goto fail;
    alloc->freelist.prev = NULL;
    alloc->freelist.next = ptr;
 
@@ -1390,13 +1393,15 @@ radv_alloc_shader_memory(struct radv_device *device, uint32_t size, bool replaya
    return alloc;
 
 fail:
-   mtx_unlock(&device->shader_arena_mutex);
-   free(alloc);
    if (arena) {
-      free(arena->list.next);
+      union radv_shader_arena_block *hole =
+         list_first_entry(&arena->entries, union radv_shader_arena_block, list);
+      remove_hole(free_list, hole);
+      free_block_obj(device, hole);
       radv_bo_destroy(device, NULL, arena->bo);
+      free(arena);
    }
-   free(arena);
+   mtx_unlock(&device->shader_arena_mutex);
    return NULL;
 }
 
@@ -1588,17 +1593,19 @@ radv_init_shader_upload_queue(struct radv_device *device)
    const struct vk_device_dispatch_table *disp = &device->vk.dispatch_table;
    VkResult result = VK_SUCCESS;
 
+   mtx_init(&device->shader_dma_submission_list_mutex, mtx_plain);
+   cnd_init(&device->shader_dma_submission_list_cond);
+   list_inithead(&device->shader_dma_submissions);
+
    result = ws->ctx_create(ws, RADEON_CTX_PRIORITY_MEDIUM, &device->shader_upload_hw_ctx);
    if (result != VK_SUCCESS)
       return result;
    mtx_init(&device->shader_upload_hw_ctx_mutex, mtx_plain);
 
-   mtx_init(&device->shader_dma_submission_list_mutex, mtx_plain);
-   cnd_init(&device->shader_dma_submission_list_cond);
-   list_inithead(&device->shader_dma_submissions);
-
    for (unsigned i = 0; i < RADV_SHADER_UPLOAD_CS_COUNT; i++) {
       struct radv_shader_dma_submission *submission = calloc(1, sizeof(struct radv_shader_dma_submission));
+      if (!submission)
+         return VK_ERROR_OUT_OF_HOST_MEMORY;
 
       result = radv_create_cmd_stream(device, AMD_IP_SDMA, false, &submission->cs);
       if (result != VK_SUCCESS) {
@@ -2346,6 +2353,9 @@ radv_shader_get_code(struct radv_device *device, const struct radv_shader *shade
          unsigned num_symbols = bin->symbols_size / sizeof(struct aco_symbol);
 
          for (unsigned i = 0; i < num_symbols; i++) {
+            if (symbols[i].id != aco_symbol_const_data_addr &&
+                symbols[i].offset >= bin->code_size / sizeof(uint32_t))
+               return false;
             uint32_t *symbol_data = (uint32_t *)dest_ptr + symbols[i].offset;
 
             switch (symbols[i].id) {
@@ -2377,17 +2387,24 @@ static VkResult
 radv_shader_dma_resize_upload_buf(struct radv_device *device, struct radv_shader_dma_submission *submission,
                                   uint64_t size)
 {
-   if (submission->bo)
-      radv_bo_destroy(device, NULL, submission->bo);
-
+   /* Keep the old allocation intact until the replacement is usable. */
+   struct radeon_winsys_bo *new_bo = NULL;
    VkResult result = radv_bo_create(
       device, NULL, size, RADV_SHADER_ALLOC_ALIGNMENT, RADEON_DOMAIN_GTT,
       RADEON_FLAG_CPU_ACCESS | RADEON_FLAG_NO_INTERPROCESS_SHARING | RADEON_FLAG_32BIT | RADEON_FLAG_GTT_WC,
-      RADV_BO_PRIORITY_UPLOAD_BUFFER, 0, true, &submission->bo);
+      RADV_BO_PRIORITY_UPLOAD_BUFFER, 0, true, &new_bo);
    if (result != VK_SUCCESS)
       return result;
 
-   submission->ptr = radv_buffer_map(device->ws, submission->bo);
+   void *new_ptr = radv_buffer_map(device->ws, new_bo);
+   if (!new_ptr) {
+      radv_bo_destroy(device, NULL, new_bo);
+      return VK_ERROR_MEMORY_MAP_FAILED;
+   }
+   if (submission->bo)
+      radv_bo_destroy(device, NULL, submission->bo);
+   submission->bo = new_bo;
+   submission->ptr = new_ptr;
    submission->bo_size = size;
 
    return VK_SUCCESS;
@@ -2434,8 +2451,10 @@ radv_shader_dma_get_submission(struct radv_device *device, struct radeon_winsys_
 
    /* Wait for potentially in-flight submission to settle */
    result = radv_shader_wait_for_upload(device, submission->seq);
-   if (result != VK_SUCCESS)
-      goto fail;
+   if (result != VK_SUCCESS) {
+      radv_shader_dma_push_submission(device, submission, submission->seq);
+      return NULL;
+   }
 
    radv_reset_cmd_stream(device, cs);
 
@@ -2617,15 +2636,18 @@ radv_parse_binary_debug_info(const struct radv_compiler_info *compiler_info, con
       size_t disasm_size;
       if (ac_rtld_get_section_by_name(&rtld_binary, ".AMDGPU.disasm", &disasm_data, &disasm_size)) {
          dbg.disasm_string = malloc(disasm_size + 1);
-         memcpy(dbg.disasm_string, disasm_data, disasm_size);
-         dbg.disasm_string[disasm_size] = 0;
+         if (dbg.disasm_string) {
+            memcpy(dbg.disasm_string, disasm_data, disasm_size);
+            dbg.disasm_string[disasm_size] = 0;
+         }
       }
 
       const char *stats_data;
       size_t stats_size;
       if (ac_rtld_get_section_by_name(&rtld_binary, ".ACO.stats", &stats_data, &stats_size)) {
          dbg.statistics = malloc(stats_size);
-         memcpy(dbg.statistics, stats_data, stats_size);
+         if (dbg.statistics)
+            memcpy(dbg.statistics, stats_data, stats_size);
       }
 
       dbg.ir_string = bin->llvm_ir_size ? (char *)(bin->data + bin->elf_size) : NULL;
@@ -2638,7 +2660,8 @@ radv_parse_binary_debug_info(const struct radv_compiler_info *compiler_info, con
 
       if (bin->stats_size) {
          dbg.statistics = calloc(bin->stats_size, 1);
-         memcpy(dbg.statistics, layout.stats, bin->stats_size);
+         if (dbg.statistics)
+            memcpy(dbg.statistics, layout.stats, bin->stats_size);
       }
 
       dbg.ir_string = bin->ir_size ? layout.ir : NULL;
@@ -2646,12 +2669,25 @@ radv_parse_binary_debug_info(const struct radv_compiler_info *compiler_info, con
 
       if (bin->debug_info_size) {
          dbg.debug_info = malloc(bin->debug_info_size);
-         memcpy(dbg.debug_info, layout.debug_info, bin->debug_info_size);
-         dbg.debug_info_count = bin->debug_info_size / sizeof(struct ac_shader_debug_info);
+         if (dbg.debug_info) {
+            memcpy(dbg.debug_info, layout.debug_info, bin->debug_info_size);
+            dbg.debug_info_count = bin->debug_info_size / sizeof(struct ac_shader_debug_info);
+         }
       }
    }
 
    return dbg;
+}
+
+void
+radv_shader_debug_info_finish(struct radv_shader_debug_info *dbg)
+{
+   if (!dbg)
+      return;
+   free(dbg->spirv);
+   free(dbg->nir_string);
+   free(dbg->args_string);
+   memset(dbg, 0, sizeof(*dbg));
 }
 
 VkResult
@@ -2662,8 +2698,13 @@ radv_shader_create_uncached(struct radv_device *device, const struct radv_shader
    VkResult result = VK_SUCCESS;
    struct radv_shader *shader = calloc(1, sizeof(struct radv_shader));
    if (!shader) {
+      radv_shader_debug_info_finish(dbg);
       *out_shader = NULL;
       return VK_ERROR_OUT_OF_HOST_MEMORY;
+   }
+   if (dbg) {
+      shader->dbg = *dbg;
+      memset(dbg, 0, sizeof(*dbg));
    }
    simple_mtx_init(&shader->replay_mtx, mtx_plain);
 
@@ -2681,11 +2722,9 @@ radv_shader_create_uncached(struct radv_device *device, const struct radv_shader
    }
    memcpy(shader->binary, binary, binary->total_size);
 
-   if (dbg)
-      shader->dbg = *dbg;
-
    if (binary->type == RADV_BINARY_TYPE_RTLD) {
 #if !defined(USE_LIBELF)
+      result = VK_ERROR_FEATURE_NOT_PRESENT;
       goto out;
 #else
       const struct radv_physical_device *pdev = radv_device_physical(device);
@@ -2886,15 +2925,24 @@ radv_shader_part_cache_get(struct radv_device *device, struct radv_shader_part_c
 static char *
 radv_gather_nir_debug_info(struct nir_shader *const *shaders, int shader_count)
 {
-   char **strings = malloc(shader_count * sizeof(char *));
-   uint32_t total_size = 1;
+   if (shader_count <= 0)
+      return NULL;
+   char **strings = calloc(shader_count, sizeof(char *));
+   if (!strings)
+      return NULL;
+   size_t total_size = 1;
+   char *ret = NULL;
    uint32_t first_line = 1;
 
    for (uint32_t i = 0; i < shader_count; i++) {
       char *string = nir_shader_gather_debug_info(shaders[i], "", first_line);
       strings[i] = string;
 
-      uint32_t length = strlen(string);
+      if (!string)
+         goto cleanup;
+      size_t length = strlen(string);
+      if (length > SIZE_MAX - total_size)
+         goto cleanup;
       total_size += length;
 
       for (uint32_t c = 0; c < length; c++) {
@@ -2903,12 +2951,13 @@ radv_gather_nir_debug_info(struct nir_shader *const *shaders, int shader_count)
       }
    }
 
-   char *ret = calloc(total_size, sizeof(char));
+   ret = calloc(total_size, sizeof(char));
    if (ret) {
       for (uint32_t i = 0; i < shader_count; i++)
          strcat(ret, strings[i]);
    }
 
+cleanup:
    for (uint32_t i = 0; i < shader_count; i++)
       ralloc_free(strings[i]);
    free(strings);
@@ -2947,6 +2996,10 @@ static void
 radv_aco_build_shader_binary(void **bin, const aco_callback_params *params)
 {
    struct radv_shader_binary **binary = (struct radv_shader_binary **)bin;
+   quasar_aco_telemetry_record(params->config.num_vgprs, params->config.num_sgprs, params->wave_size,
+                              params->code_dw * sizeof(uint32_t), params->config.spilled_vgprs,
+                              params->config.spilled_sgprs, params->code,
+                              (uint64_t)params->code_dw * sizeof(uint32_t));
 
    uint32_t debug_info_size = params->debug_info_count * sizeof(struct ac_shader_debug_info);
    uint32_t stats_size = params->stats ? sizeof(struct amd_stats) : 0;
@@ -2964,6 +3017,10 @@ radv_aco_build_shader_binary(void **bin, const aco_callback_params *params)
     * padding in the struct or because legacy_binary->data can be at an offset
     * from the start less than sizeof(radv_shader_binary_legacy). */
    struct radv_shader_binary_legacy *legacy_binary = (struct radv_shader_binary_legacy *)calloc(size, 1);
+   if (!legacy_binary) {
+      *binary = NULL;
+      return;
+   }
    legacy_binary->base.type = RADV_BINARY_TYPE_LEGACY;
    legacy_binary->base.total_size = size;
    legacy_binary->base.config = params->config;
@@ -3006,10 +3063,16 @@ static void
 radv_aco_build_shader_binary_elf(void **bin, const aco_callback_params *params)
 {
    struct build_binary_elf_args *args = (struct build_binary_elf_args *)bin;
+   quasar_aco_telemetry_record(params->config.num_vgprs, params->config.num_sgprs, params->wave_size,
+                              params->code_dw * sizeof(uint32_t), params->config.spilled_vgprs,
+                              params->config.spilled_sgprs, params->code,
+                              (uint64_t)params->code_dw * sizeof(uint32_t));
 
    size_t size = aco_create_elf(args->compiler_info, params, sizeof(struct radv_shader_binary_rtld), params->ir_size,
                                 (void **)&args->binary);
 
+   if (!args->binary)
+      return;
    args->binary->base.type = RADV_BINARY_TYPE_RTLD;
    args->binary->base.total_size = sizeof(struct radv_shader_binary_rtld) + size + params->ir_size;
    args->binary->elf_size = size;
@@ -3594,14 +3657,15 @@ radv_shader_nir_to_asm(const struct radv_compiler_info *compiler_info, struct ra
       }
       radv_aco_convert_shader_info(&ac_info, info, args, compiler_info);
 
+      quasar_aco_telemetry_begin((unsigned)ac_info.hw_stage);
       const uint64_t aco_profile_wall_start = quasar_profile_enabled() ? quasar_time_ns() : 0;
       const uint64_t aco_profile_cpu_start = quasar_profile_cpu_enabled() ? quasar_cpu_time_ns() : 0;
       if (compiler_info->key.use_elf) {
-         struct build_binary_elf_args elf;
+         struct build_binary_elf_args elf = {0};
          elf.compiler_info = compiler_info->ac;
          aco_compile_shader(&ac_opts, &ac_info, shader_count, shaders, &args->ac, &radv_aco_build_shader_binary_elf,
                             (void **)&elf);
-         binary = &elf.binary->base;
+         binary = elf.binary ? &elf.binary->base : NULL;
       } else {
          aco_compile_shader(&ac_opts, &ac_info, shader_count, shaders, &args->ac, &radv_aco_build_shader_binary,
                             (void **)&binary);
@@ -3625,6 +3689,8 @@ radv_shader_nir_to_asm(const struct radv_compiler_info *compiler_info, struct ra
 
    radv_magellan_compile_end(compile_entered);
 
+   if (!binary)
+      return NULL;
    binary->info = *info;
 
    if (!radv_postprocess_binary_config(compiler_info, binary, args)) {
@@ -3639,7 +3705,7 @@ void
 radv_shader_dump_asm(const struct radv_compiler_info *compiler_info, struct radv_shader_debug_info *debug,
                      const struct radv_shader_binary *binary, const struct radv_shader_info *info)
 {
-   if (debug->dump_shader && compiler_info->debug.dump_asm) {
+   if (binary && debug->dump_shader && compiler_info->debug.dump_asm) {
       struct radv_shader_binary_debug_info dbg = radv_parse_binary_debug_info(compiler_info, binary);
 
       const char *sep = "";
@@ -3695,15 +3761,26 @@ radv_create_trap_handler_shader(struct radv_device *device)
    bool wgp_mode = radv_should_use_wgp_mode(pdev->info.gfx_level, MESA_SHADER_COMPUTE, &stage.info);
    radv_aco_fill_compiler_options(&ac_opts, &device->compiler_info, &stage_key, NULL, wgp_mode, dump_shader);
 
+   quasar_aco_telemetry_begin((unsigned)ac_info.hw_stage);
    aco_compile_trap_handler(&ac_opts, &ac_info, &stage.args.ac, &radv_aco_build_shader_binary, (void **)&binary);
+   if (!binary) {
+      radv_shader_debug_info_finish(&debug);
+      ralloc_free(b.shader);
+      return NULL;
+   }
    binary->info = stage.info;
 
-   radv_postprocess_binary_config(&device->compiler_info, binary, &stage.args);
+   if (!radv_postprocess_binary_config(&device->compiler_info, binary, &stage.args)) {
+      radv_shader_debug_info_finish(&debug);
+      ralloc_free(b.shader);
+      free(binary);
+      return NULL;
+   }
 
    struct radv_shader *shader;
    radv_shader_create_uncached(device, binary, false, NULL, &debug, &shader);
 
-   if (dump_shader) {
+   if (dump_shader && shader) {
       struct radv_shader_binary_debug_info dbg = radv_parse_binary_debug_info(&device->compiler_info, shader->binary);
       fprintf(stderr, "Trap handler");
       fprintf(stderr, "\ndisasm:\n");
@@ -3726,6 +3803,11 @@ radv_aco_build_shader_part(void **bin, const aco_callback_params *params)
 
    size += params->disasm_size;
    struct radv_shader_part_binary *part_binary = (struct radv_shader_part_binary *)calloc(size, 1);
+
+   if (!part_binary) {
+      *binary = NULL;
+      return;
+   }
 
    part_binary->num_sgprs = params->config.num_sgprs;
    part_binary->num_vgprs = params->config.num_vgprs;
@@ -3751,7 +3833,7 @@ radv_compile_rt_prolog(struct radv_device *device, struct radv_shader_stage *sta
    bool dump_shader = RADV_DEBUG(instance, DUMP_PROLOGS);
    bool keep_shader_info = radv_device_fault_detection_enabled(device);
 
-   struct radv_shader *prolog;
+   struct radv_shader *prolog = NULL;
 
    if (dump_shader) {
       simple_mtx_lock(compiler_info->debug.shader_dump_mtx);
@@ -3772,6 +3854,7 @@ radv_compile_rt_prolog(struct radv_device *device, struct radv_shader_stage *sta
    stage_key.keep_executable_info = keep_shader_info;
    radv_aco_convert_shader_info(&ac_info, &stage->info, &stage->args, compiler_info);
    radv_aco_fill_compiler_options(&ac_opts, compiler_info, &stage_key, NULL, false, dump_shader);
+   quasar_aco_telemetry_begin((unsigned)ac_info.hw_stage);
    const uint64_t rt_prolog_aco_wall_start = quasar_profile_enabled() ? quasar_time_ns() : 0;
    const uint64_t rt_prolog_aco_cpu_start = quasar_profile_cpu_enabled() ? quasar_cpu_time_ns() : 0;
    aco_compile_shader(&ac_opts, &ac_info, 1, &stage->nir, &stage->args.ac, &radv_aco_build_shader_binary,
@@ -3791,9 +3874,12 @@ radv_compile_rt_prolog(struct radv_device *device, struct radv_shader_stage *sta
       }
       quasar_profile_aco(wall_ns, cpu_ns);
    }
+   if (!binary)
+      goto done;
    binary->info = stage->info;
 
-   radv_postprocess_binary_config(compiler_info, binary, &stage->args);
+   if (!radv_postprocess_binary_config(compiler_info, binary, &stage->args))
+      goto done;
    radv_shader_create_uncached(device, binary, false, NULL, debug, &prolog);
    if (!prolog)
       goto done;
@@ -3804,11 +3890,12 @@ radv_compile_rt_prolog(struct radv_device *device, struct radv_shader_stage *sta
       fprintf(stderr, "\ndisasm:\n");
       radv_print_shader_disasm(&dbg, prolog->code_size, NULL, 0, 0x00000000, stderr);
       fprintf(stderr, "\n");
-      simple_mtx_unlock(compiler_info->debug.shader_dump_mtx);
       radv_free_binary_debug_info(&dbg);
    }
 
 done:
+   if (dump_shader)
+      simple_mtx_unlock(compiler_info->debug.shader_dump_mtx);
    free(binary);
    return prolog;
 }

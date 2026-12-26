@@ -41,6 +41,9 @@ static struct u_gralloc_cache {
 struct u_gralloc *
 u_gralloc_create(enum u_gralloc_type type)
 {
+   if ((unsigned)type >= ARRAY_SIZE(u_gralloc_cache))
+      return NULL;
+
    struct u_gralloc *out_gralloc = NULL;
 
    simple_mtx_lock(&u_gralloc_mutex);
@@ -79,10 +82,14 @@ u_gralloc_destroy(struct u_gralloc **gralloc)
 {
    int i;
 
-   if (*gralloc == NULL)
+   if (!gralloc)
       return;
 
    simple_mtx_lock(&u_gralloc_mutex);
+   if (!*gralloc) {
+      simple_mtx_unlock(&u_gralloc_mutex);
+      return;
+   }
 
    for (i = 0; i < ARRAY_SIZE(u_gralloc_cache); i++) {
       if (u_gralloc_cache[i].u_gralloc == *gralloc) {
@@ -96,11 +103,9 @@ u_gralloc_destroy(struct u_gralloc **gralloc)
       }
    }
 
-   simple_mtx_unlock(&u_gralloc_mutex);
-
-   assert(i < ARRAY_SIZE(u_grallocs));
-
+   assert(i < ARRAY_SIZE(u_gralloc_cache));
    *gralloc = NULL;
+   simple_mtx_unlock(&u_gralloc_mutex);
 }
 
 int

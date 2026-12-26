@@ -4,7 +4,7 @@
 # Mesa-local imports in the Python files must be declared here for correct
 # dependency tracking.
 
-vulkan_lite_runtime_files = files(quasar_diagnostics_dir / 'src/quasar_diagnostics.c') + files(
+vulkan_lite_runtime_files = files(quasar_diagnostics_dir / 'src/quasar_diagnostics.c', quasar_diagnostics_dir / 'src/quasar_aco_telemetry.c') + files(
   'vk_quasar.c',
   'vk_quasar_policy.c',
   'vk_quasar_android.c',

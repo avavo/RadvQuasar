@@ -43,7 +43,8 @@ static void radv_amdgpu_winsys_bo_unmap(struct radeon_winsys *_ws, struct radeon
 static bool
 quasar_bo_trace_enabled(const struct radv_amdgpu_winsys *ws)
 {
-   return ws->info.xclipse_model == AC_XCLIPSE_940 &&
+   return (ws->info.xclipse_model == AC_XCLIPSE_940 ||
+           ws->info.xclipse_model == AC_XCLIPSE_920) &&
           quasar_cached_integer("QUASAR_BO_TRACE", "debug.quasar_bo_trace", 10, 0) == 1;
 }
 
@@ -371,6 +372,10 @@ static int
 radv_amdgpu_global_bo_list_add(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsys_bo *bo)
 {
    u_rwlock_wrlock(&ws->global_bo_list.lock);
+   if (bo->quasar_global_slot) {
+      u_rwlock_wrunlock(&ws->global_bo_list.lock);
+      return VK_SUCCESS;
+   }
    if (ws->global_bo_list.count == ws->global_bo_list.capacity) {
       unsigned capacity = MAX2(4, ws->global_bo_list.capacity * 2);
       void *data = realloc(ws->global_bo_list.bos, capacity * sizeof(struct radv_amdgpu_winsys_bo *));
@@ -383,7 +388,28 @@ radv_amdgpu_global_bo_list_add(struct radv_amdgpu_winsys *ws, struct radv_amdgpu
       ws->global_bo_list.capacity = capacity;
    }
 
+   if (ws->global_bo_list.packed_capacity < ws->global_bo_list.capacity) {
+      void *packed = realloc(ws->global_bo_list.packed,
+                            ws->global_bo_list.capacity * sizeof(struct drm_amdgpu_bo_list_entry));
+      if (packed) {
+         ws->global_bo_list.packed = packed;
+         ws->global_bo_list.packed_capacity = ws->global_bo_list.capacity;
+         for (unsigned i = 0; i < ws->global_bo_list.count; i++) {
+            ws->global_bo_list.packed[i].bo_handle = ws->global_bo_list.bos[i]->bo_handle;
+            ws->global_bo_list.packed[i].bo_priority = ws->global_bo_list.bos[i]->priority;
+         }
+      } else {
+         free(ws->global_bo_list.packed);
+         ws->global_bo_list.packed = NULL;
+         ws->global_bo_list.packed_capacity = 0;
+      }
+   }
+   if (ws->global_bo_list.packed) {
+      ws->global_bo_list.packed[ws->global_bo_list.count].bo_handle = bo->bo_handle;
+      ws->global_bo_list.packed[ws->global_bo_list.count].bo_priority = bo->priority;
+   }
    ws->global_bo_list.bos[ws->global_bo_list.count++] = bo;
+   bo->quasar_global_slot = ws->global_bo_list.count;
    bo->base.use_global_list = true;
    u_rwlock_wrunlock(&ws->global_bo_list.lock);
    return VK_SUCCESS;
@@ -392,16 +418,23 @@ radv_amdgpu_global_bo_list_add(struct radv_amdgpu_winsys *ws, struct radv_amdgpu
 static void
 radv_amdgpu_global_bo_list_del(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsys_bo *bo)
 {
+   /* Wait out every submission whose BO-list snapshot may name this BO. */
+   u_rwlock_wrlock(&ws->quasar_inflight);
    u_rwlock_wrlock(&ws->global_bo_list.lock);
-   for (unsigned i = ws->global_bo_list.count; i-- > 0;) {
-      if (ws->global_bo_list.bos[i] == bo) {
-         ws->global_bo_list.bos[i] = ws->global_bo_list.bos[ws->global_bo_list.count - 1];
-         --ws->global_bo_list.count;
-         bo->base.use_global_list = false;
-         break;
-      }
+   if (bo->quasar_global_slot) {
+      const unsigned i = bo->quasar_global_slot - 1;
+      assert(i < ws->global_bo_list.count && ws->global_bo_list.bos[i] == bo);
+      const unsigned last = --ws->global_bo_list.count;
+      struct radv_amdgpu_winsys_bo *moved = ws->global_bo_list.bos[last];
+      ws->global_bo_list.bos[i] = moved;
+      moved->quasar_global_slot = i + 1;
+      if (ws->global_bo_list.packed)
+         ws->global_bo_list.packed[i] = ws->global_bo_list.packed[last];
+      bo->quasar_global_slot = 0;
+      bo->base.use_global_list = false;
    }
    u_rwlock_wrunlock(&ws->global_bo_list.lock);
+   u_rwlock_wrunlock(&ws->quasar_inflight);
 }
 
 /* RADEON_FLAG_XCLIPSE_SUBMIT_RESIDENT BOs are kept out of most per-submit lists. */
@@ -420,6 +453,7 @@ quasar_resident_list_add(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsy
       ws->quasar_resident.capacity = capacity;
    }
    ws->quasar_resident.bos[ws->quasar_resident.count++] = bo;
+   bo->quasar_resident_slot = ws->quasar_resident.count;
    /* List it in the next submission at least once (see quasar_resident.fresh). If that array cannot
     * grow, force a full re-list on the next submission instead. */
    if (ws->quasar_resident.fresh_count == ws->quasar_resident.fresh_capacity) {
@@ -430,10 +464,13 @@ quasar_resident_list_add(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsy
          ws->quasar_resident.fresh_capacity = capacity;
       }
    }
-   if (ws->quasar_resident.fresh_count < ws->quasar_resident.fresh_capacity)
+   if (ws->quasar_resident.fresh_count < ws->quasar_resident.fresh_capacity) {
       ws->quasar_resident.fresh[ws->quasar_resident.fresh_count++] = bo;
-   else
+      bo->quasar_fresh_slot = ws->quasar_resident.fresh_count;
+      bo->quasar_fresh_seq = ++ws->quasar_resident.fresh_seq;
+   } else {
       ws->quasar_resident.last_submit_ns = 0;
+   }
    u_rwlock_wrunlock(&ws->global_bo_list.lock);
    return true;
 }
@@ -441,20 +478,26 @@ quasar_resident_list_add(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsy
 static void
 quasar_resident_list_del(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsys_bo *bo)
 {
+   u_rwlock_wrlock(&ws->quasar_inflight);
    u_rwlock_wrlock(&ws->global_bo_list.lock);
-   for (unsigned i = ws->quasar_resident.count; i-- > 0;) {
-      if (ws->quasar_resident.bos[i] == bo) {
-         ws->quasar_resident.bos[i] = ws->quasar_resident.bos[--ws->quasar_resident.count];
-         break;
-      }
+   if (bo->quasar_resident_slot) {
+      const unsigned i = bo->quasar_resident_slot - 1;
+      assert(i < ws->quasar_resident.count && ws->quasar_resident.bos[i] == bo);
+      struct radv_amdgpu_winsys_bo *moved = ws->quasar_resident.bos[--ws->quasar_resident.count];
+      ws->quasar_resident.bos[i] = moved;
+      moved->quasar_resident_slot = i + 1;
+      bo->quasar_resident_slot = 0;
    }
-   for (unsigned i = ws->quasar_resident.fresh_count; i-- > 0;) {
-      if (ws->quasar_resident.fresh[i] == bo) {
-         ws->quasar_resident.fresh[i] = ws->quasar_resident.fresh[--ws->quasar_resident.fresh_count];
-         break;
-      }
+   if (bo->quasar_fresh_slot) {
+      const unsigned i = bo->quasar_fresh_slot - 1;
+      assert(i < ws->quasar_resident.fresh_count && ws->quasar_resident.fresh[i] == bo);
+      struct radv_amdgpu_winsys_bo *moved = ws->quasar_resident.fresh[--ws->quasar_resident.fresh_count];
+      ws->quasar_resident.fresh[i] = moved;
+      moved->quasar_fresh_slot = i + 1;
+      bo->quasar_fresh_slot = 0;
    }
    u_rwlock_wrunlock(&ws->global_bo_list.lock);
+   u_rwlock_wrunlock(&ws->quasar_inflight);
 }
 
 static void
@@ -478,7 +521,8 @@ quasar_park_command_bo(struct radv_amdgpu_winsys *ws, struct radv_amdgpu_winsys_
 {
    const uint32_t required = RADEON_FLAG_XCLIPSE_CACHEABLE | RADEON_FLAG_NO_INTERPROCESS_SHARING;
    const uint32_t forbidden = RADEON_FLAG_VIRTUAL | RADEON_FLAG_REPLAYABLE;
-   if (!ws->quasar_pool || !quasar_bo_cache_eligible(bo->flags, required, forbidden,
+   if (bo->quasar_global_slot || bo->quasar_resident_slot ||
+       !ws->quasar_pool || !quasar_bo_cache_eligible(bo->flags, required, forbidden,
                                                    bo->base.imported, bo->base.is_virtual,
                                                    bo->emulate_sparse_residency, 0))
       return false;
@@ -500,7 +544,7 @@ quasar_reuse_command_bo(struct radv_amdgpu_winsys *ws, uint64_t bytes, unsigned 
 {
    const uint32_t required = RADEON_FLAG_XCLIPSE_CACHEABLE | RADEON_FLAG_NO_INTERPROCESS_SHARING;
    const uint32_t forbidden = RADEON_FLAG_VIRTUAL | RADEON_FLAG_REPLAYABLE;
-   if (!quasar_bo_cache_eligible(flags, required, forbidden, false, false, false, replay_address))
+   if (!ws->quasar_pool || !quasar_bo_cache_eligible(flags, required, forbidden, false, false, false, replay_address))
       return false;
    domain = quasar_memory_domain(domain, ws->info.vram_size_kb != 0, RADEON_DOMAIN_VRAM, RADEON_DOMAIN_GTT);
    struct quasar_bo_key key = {bytes, alignment, flags, domain};
@@ -561,6 +605,8 @@ radv_amdgpu_winsys_bo_destroy(struct radeon_winsys *_ws, struct radeon_winsys_bo
    if (bo->quasar_kind == QUASAR_BOK_EXPORT_RES || bo->quasar_kind == QUASAR_BOK_USERPTR_RES)
       quasar_resident_list_del(ws, bo);
    quasar_bo_kind_remove(ws, bo);
+   if (bo->quasar_global_slot)
+      radv_amdgpu_global_bo_list_del(ws, bo);
 
    if (bo->base.is_virtual) {
       radv_amdgpu_winsys_virtual_bo_destroy(_ws, _bo);
@@ -568,9 +614,6 @@ radv_amdgpu_winsys_bo_destroy(struct radeon_winsys *_ws, struct radeon_winsys_bo
    }
 
    radv_amdgpu_winsys_bo_unmap(_ws, _bo, false);
-
-   if (ws->debug_all_bos)
-      radv_amdgpu_global_bo_list_del(ws, bo);
 
    const uint64_t va_size = radv_amdgpu_bo_va_size(bo->base.size, bo->flags);
 
@@ -816,6 +859,8 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned 
 
    request.alloc_size = size;
    request.phys_alignment = alignment;
+   bool main_mapped = false;
+   bool padding_mapped = false;
 
    initial_domain = (enum radeon_bo_domain)quasar_memory_domain(initial_domain, ws->info.vram_size_kb != 0,
                                                                RADEON_DOMAIN_VRAM, RADEON_DOMAIN_GTT);
@@ -915,6 +960,7 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned 
       result = VK_ERROR_OUT_OF_DEVICE_MEMORY;
       goto error_va_map;
    }
+   main_mapped = true;
 
    if (flags & RADEON_FLAG_VM_PAD_1PAGE) {
       /* Map the first page of the same BO as read-only after the BO itself. */
@@ -924,6 +970,7 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned 
          result = VK_ERROR_OUT_OF_DEVICE_MEMORY;
          goto error_va_map;
       }
+      padding_mapped = true;
    }
 
    quasar_memory_track(size, true);
@@ -974,6 +1021,10 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned 
    *out_bo = (struct radeon_winsys_bo *)bo;
    return VK_SUCCESS;
 error_va_map:
+   if (padding_mapped)
+      radv_amdgpu_bo_va_op(ws, kms_handle, 0, 4096, va + align64(size, 4096), 0, 0, AMDGPU_VA_OP_UNMAP);
+   if (main_mapped)
+      radv_amdgpu_bo_va_op(ws, kms_handle, 0, size, va, 0, 0, AMDGPU_VA_OP_UNMAP);
    ac_drm_bo_free(ws->dev, buf_handle);
 
 error_bo_alloc:
@@ -993,11 +1044,10 @@ radv_amdgpu_winsys_bo_map(struct radeon_winsys *_ws, struct radeon_winsys_bo *_b
    if (bo->flags & RADEON_FLAG_ENCRYPTED)
       return NULL;
 
-   /* Safeguard for the Quantic Dream layer skipping unmaps. */
-   if (bo->cpu_map && !use_fixed_addr)
-      return bo->cpu_map;
-
-   assert(!bo->cpu_map);
+   /* Never replace an existing mapping with MAP_FIXED: doing so loses the
+    * original address and can unmap unrelated application memory. */
+   if (bo->cpu_map)
+      return use_fixed_addr ? NULL : bo->cpu_map;
 
 #if HAVE_AMDGPU_VIRTIO
    struct radv_amdgpu_winsys *ws = radv_amdgpu_winsys(_ws);
@@ -1594,7 +1644,7 @@ radv_amdgpu_bo_wait_for_idle(struct radeon_winsys *_ws, struct radeon_winsys_bo 
    if (r)
       fprintf(stderr, "radv/amdgpu: amdgpu_bo_wait_for_idle failed: %d\n", r);
 
-   return !buffer_busy;
+   return !r && !buffer_busy;
 }
 
 void

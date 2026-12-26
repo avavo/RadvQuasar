@@ -24,6 +24,16 @@ struct radv_amdgpu_fence {
    struct amdgpu_cs_fence fence;
 };
 
+/* BO-list scratch reused between submissions of one (ip, ring), freed with the context (no TLS
+ * destructor to outlive a dlclose). busy: a concurrent submitter falls back to the heap. */
+struct quasar_submit_scratch {
+   struct drm_amdgpu_bo_list_entry *handles;
+   uint32_t handles_capacity;
+   unsigned *index;
+   uint32_t index_capacity; /* slots, power of two */
+   uint32_t busy;
+};
+
 struct radv_amdgpu_ctx {
    struct radv_amdgpu_winsys *ws;
    uint32_t ctx_handle;
@@ -33,6 +43,7 @@ struct radv_amdgpu_ctx {
 
    uint32_t queue_syncobj[AMDGPU_HW_IP_NUM + 1][MAX_RINGS_PER_TYPE];
    bool queue_syncobj_wait[AMDGPU_HW_IP_NUM + 1][MAX_RINGS_PER_TYPE];
+   struct quasar_submit_scratch submit_scratch[AMDGPU_HW_IP_NUM + 1][MAX_RINGS_PER_TYPE];
 };
 
 static inline struct radv_amdgpu_ctx *

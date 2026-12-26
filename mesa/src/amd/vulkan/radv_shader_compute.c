@@ -310,8 +310,10 @@ radv_compute_shader_compile(const struct radv_compiler_info *compiler_info, stru
 
    if (cs_stage->key.keep_executable_info && cs_stage->spirv.size) {
       dbg->spirv = malloc(cs_stage->spirv.size);
-      memcpy(dbg->spirv, cs_stage->spirv.data, cs_stage->spirv.size);
-      dbg->spirv_size = cs_stage->spirv.size;
+      if (dbg->spirv) {
+         memcpy(dbg->spirv, cs_stage->spirv.data, cs_stage->spirv.size);
+         dbg->spirv_size = cs_stage->spirv.size;
+      }
    }
 
 #ifdef RADV_QUASAR_SHADOW
@@ -336,8 +338,10 @@ radv_compute_shader_create(struct radv_device *device, struct vk_pipeline_cache 
    struct radv_shader *cs_shader;
 
    cs_binary = radv_compute_shader_compile(compiler_info, cs_stage, is_internal, &cs_dbg);
-   if (!cs_binary)
+   if (!cs_binary) {
+      radv_shader_debug_info_finish(&cs_dbg);
       return NULL;
+   }
 
    cs_shader = radv_shader_create(device, cache, cs_binary, skip_cache, &cs_dbg);
 

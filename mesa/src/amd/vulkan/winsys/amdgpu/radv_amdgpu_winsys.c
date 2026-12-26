@@ -33,11 +33,11 @@ radv_amdgpu_winsys_query_value(struct radeon_winsys *rws, enum radeon_value_id v
 
    switch (value) {
    case RADEON_ALLOCATED_VRAM:
-      return ws->alloc_tracker->allocated_vram;
+      return p_atomic_read(&ws->alloc_tracker->allocated_vram);
    case RADEON_ALLOCATED_VRAM_VIS:
-      return ws->alloc_tracker->allocated_vram_vis;
+      return p_atomic_read(&ws->alloc_tracker->allocated_vram_vis);
    case RADEON_ALLOCATED_GTT:
-      return ws->alloc_tracker->allocated_gtt;
+      return p_atomic_read(&ws->alloc_tracker->allocated_gtt);
    case RADEON_TIMESTAMP:
       ac_drm_query_info(ws->dev, AMDGPU_INFO_TIMESTAMP, 8, &retval);
       return retval;
@@ -167,6 +167,22 @@ radv_amdgpu_winsys_destroy(struct radeon_winsys *rws)
 {
    struct radv_amdgpu_winsys *ws = (struct radv_amdgpu_winsys *)rws;
 
+   /* Formal shutdown phase (v7): no submit or BO create/destroy may race
+    * this teardown. Callers (vk_device teardown) have already stopped the
+    * submission threads and destroyed every queue/command buffer, so the
+    * global/resident lists must be empty; verify that before touching the
+    * locks, then close the pool exactly once here. The later
+    * quasar_bo_pool_destroy() only frees the (already drained, closed)
+    * pool struct - close is idempotent, so no double release can occur.
+    * If a list is somehow non-empty, the BOs are leaked by the still-live
+    * objects above us; freeing the arrays here would only turn that leak
+    * into a use-after-free, so warn and keep the original behaviour. */
+   if (ws->global_bo_list.count || ws->quasar_resident.count)
+      fprintf(stderr,
+              "radv/amdgpu: winsys teardown with %u global / %u resident BOs still live "
+              "(upper layer must drain queues first)\n",
+              ws->global_bo_list.count, ws->quasar_resident.count);
+
    quasar_bo_pool_close(ws->quasar_pool, radv_quasar_release_cached_bo, ws);
 
    if (ws->info.compiler_info.has_smem_with_null_prt_bug) {
@@ -176,7 +192,9 @@ radv_amdgpu_winsys_destroy(struct radeon_winsys *rws)
    }
 
    u_rwlock_destroy(&ws->global_bo_list.lock);
+   u_rwlock_destroy(&ws->quasar_inflight);
    free(ws->global_bo_list.bos);
+   free(ws->global_bo_list.packed);
    free(ws->quasar_resident.bos);
    free(ws->quasar_resident.fresh);
    simple_mtx_destroy(&ws->quasar_resident.lock);
@@ -271,8 +289,10 @@ radv_amdgpu_winsys_create(int fd, const struct radeon_info *info, const struct r
          fprintf(stderr, "radv/amdgpu: Failed to create /tmp/radv_bo_history.log.\n");
    }
 
-   if (ac_drm_cs_create_syncobj2(ws->dev, 0, &ws->vm_timeline_syncobj))
+   if (ac_drm_cs_create_syncobj2(ws->dev, 0, &ws->vm_timeline_syncobj)) {
+      result = VK_ERROR_INITIALIZATION_FAILED;
       goto winsys_fail;
+   }
 
    simple_mtx_init(&ws->vm_ioctl_lock, mtx_plain);
 
@@ -309,6 +329,7 @@ radv_amdgpu_winsys_create(int fd, const struct radeon_info *info, const struct r
                         refresh_ms);
    }
    u_rwlock_init(&ws->global_bo_list.lock);
+   u_rwlock_init(&ws->quasar_inflight);
    list_inithead(&ws->log_bo_list);
    u_rwlock_init(&ws->log_bo_list_lock);
    ws->base.query_value = radv_amdgpu_winsys_query_value;
@@ -427,10 +448,10 @@ radv_amdgpu_winsys_query_heap_info(ac_drm_device *dev, struct radeon_winsys_heap
       return -1;
 
    /* Allocated memory for the current process. */
-   heap_info->allocated_vram = alloc_tracker->allocated_vram;
-   heap_info->allocated_vram_vis = alloc_tracker->allocated_vram_vis;
-   heap_info->allocated_gtt = alloc_tracker->allocated_gtt;
-   heap_info->allocated_secure = alloc_tracker->allocated_secure;
+   heap_info->allocated_vram = p_atomic_read(&alloc_tracker->allocated_vram);
+   heap_info->allocated_vram_vis = p_atomic_read(&alloc_tracker->allocated_vram_vis);
+   heap_info->allocated_gtt = p_atomic_read(&alloc_tracker->allocated_gtt);
+   heap_info->allocated_secure = p_atomic_read(&alloc_tracker->allocated_secure);
 
    radv_amdgpu_alloc_tracker_release(alloc_tracker);
 

@@ -1,0 +1,3 @@
+stage_id,vgpr,sgpr,wave_size,code_bytes,spilled_vgpr,spilled_sgpr,elapsed_until_binary_callback_ns,shader_hash_fnv1a64,driver_version,pipeline_id
+0,32,48,32,1536,0,0,842100,7c9a1b2d3e4f5061,unknown,unknown
+5,64,80,64,4096,4,0,1934200,0f1e2d3c4b5a6978,unknown,unknown

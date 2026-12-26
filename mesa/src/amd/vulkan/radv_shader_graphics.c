@@ -1853,8 +1853,10 @@ radv_graphics_shaders_nir_to_asm(const struct radv_compiler_info *compiler_info,
 
       if (stages[s].key.keep_executable_info && stages[s].spirv.size) {
          debug[s].spirv = malloc(stages[s].spirv.size);
-         memcpy(debug[s].spirv, stages[s].spirv.data, stages[s].spirv.size);
-         debug[s].spirv_size = stages[s].spirv.size;
+         if (debug[s].spirv) {
+            memcpy(debug[s].spirv, stages[s].spirv.data, stages[s].spirv.size);
+            debug[s].spirv_size = stages[s].spirv.size;
+         }
       }
 
       if (s == MESA_SHADER_GEOMETRY && !stages[s].info.is_ngg) {
@@ -2363,8 +2365,10 @@ radv_graphics_shaders_create(struct radv_device *device, struct vk_pipeline_cach
                                  &gs_copy_binary);
 
    for (uint32_t i = 0; i < MESA_VULKAN_SHADER_STAGES; i++) {
-      if (!binaries[i])
+      if (!binaries[i]) {
+         radv_shader_debug_info_finish(&debug[i]);
          continue;
+      }
 
       shaders[i] = radv_shader_create(device, cache, binaries[i], skip_cache, &debug[i]);
       free(binaries[i]);
@@ -2373,6 +2377,8 @@ radv_graphics_shaders_create(struct radv_device *device, struct vk_pipeline_cach
    if (gs_copy_binary) {
       *gs_copy_shader = radv_shader_create(device, cache, gs_copy_binary, skip_cache, &gs_copy_debug);
       free(gs_copy_binary);
+   } else {
+      radv_shader_debug_info_finish(&gs_copy_debug);
    }
 }
 
@@ -2510,6 +2516,8 @@ radv_create_vs_prolog(struct radv_device *device, const struct radv_vs_prolog_ke
    aco_compile_vs_prolog(&ac_opts, &ac_info, &ac_prolog_info, &stage.args.ac, &radv_aco_build_shader_part,
                          (void **)&binary);
 
+   if (!binary)
+      goto fail;
    prolog = radv_shader_part_create(device, binary, stage.info.wave_size);
    if (!prolog)
       goto fail;
@@ -2570,6 +2578,8 @@ radv_create_ps_epilog(struct radv_device *device, const struct radv_ps_epilog_ke
    radv_aco_convert_ps_epilog_key(&ac_epilog_info, key, &args);
    aco_compile_ps_epilog(&ac_opts, &ac_info, &ac_epilog_info, &args.ac, &radv_aco_build_shader_part, (void **)&binary);
 
+   if (!binary)
+      goto fail;
    binary->info.spi_shader_col_format = key->spi_shader_col_format;
    binary->info.cb_shader_mask = ac_get_cb_shader_mask(key->spi_shader_col_format);
    binary->info.db_shader_control =

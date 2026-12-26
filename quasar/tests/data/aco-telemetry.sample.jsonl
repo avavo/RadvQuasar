@@ -1,0 +1,2 @@
+{"stage_id":0,"vgpr":32,"sgpr":48,"wave_size":32,"code_bytes":1536,"spilled_vgpr":0,"spilled_sgpr":0,"elapsed_until_binary_callback_ns":842100,"shader_hash_fnv1a64":"7c9a1b2d3e4f5061","instruction_count":null,"pipeline_id":null,"cache_status":null,"driver_version":null}
+{"stage_id":5,"vgpr":64,"sgpr":80,"wave_size":64,"code_bytes":4096,"spilled_vgpr":4,"spilled_sgpr":0,"elapsed_until_binary_callback_ns":1934200,"shader_hash_fnv1a64":"0f1e2d3c4b5a6978","instruction_count":null,"pipeline_id":null,"cache_status":null,"driver_version":null}

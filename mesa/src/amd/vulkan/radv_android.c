@@ -618,9 +618,13 @@ radv_GetAndroidHardwareBufferPropertiesANDROID(VkDevice device_h, const struct A
       return VK_ERROR_INVALID_EXTERNAL_HANDLE;
 
    /* All memory types. */
-   uint32_t memory_types = (1u << pdev->memory_properties.memoryTypeCount) - 1;
+   uint32_t memory_types = pdev->memory_properties.memoryTypeCount >= 32 ? UINT32_MAX :
+                           (1u << pdev->memory_properties.memoryTypeCount) - 1;
 
-   pProperties->allocationSize = lseek(dma_buf, 0, SEEK_END);
+   off_t allocation_size = lseek(dma_buf, 0, SEEK_END);
+   if (allocation_size <= 0)
+      return VK_ERROR_INVALID_EXTERNAL_HANDLE;
+   pProperties->allocationSize = allocation_size;
    pProperties->memoryTypeBits = memory_types & ~pdev->memory_types_32bit & pdev->memory_types_import & dev->memory_types_allowed;
 
    return VK_SUCCESS;

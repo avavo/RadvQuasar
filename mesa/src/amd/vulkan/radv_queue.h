@@ -47,7 +47,15 @@ enum radv_queue_family {
    RADV_QUEUE_IGNORED,
 };
 
+struct radv_retired_preamble {
+   struct radv_cmd_stream *cs[3];
+   struct radeon_winsys_bo *bo[11];
+   bool resident[11];
+};
+
 struct radv_queue_state {
+   unsigned retired_count;
+   struct radv_retired_preamble retired[4];
    enum radv_queue_family qf;
    struct radv_queue_ring_info ring_info;
 
@@ -72,6 +80,7 @@ struct radv_queue_state {
 
    /* the uses_shadow_regs here will be set only for general queue */
    bool uses_shadow_regs;
+   bool gang_preamble_secure;
    /* register state is saved in shadowed_regs buffer */
    struct radeon_winsys_bo *shadowed_regs;
    /* shadow regs preamble ib. This will be the first preamble ib.

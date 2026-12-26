@@ -39,6 +39,11 @@ struct radv_amdgpu_winsys_bo {
    bool emulate_sparse_residency;
 
    unsigned quasar_alignment;
+   /* One-based index, protected by global_bo_list.lock. Zero means absent. */
+   uint32_t quasar_global_slot;
+   uint32_t quasar_resident_slot;
+   uint32_t quasar_fresh_slot; /* one-based, cleared on accepted submission */
+   uint64_t quasar_fresh_seq;  /* quasar_resident.fresh_seq when queued */
 
    /* Counted by radv_xclipse_bo_churn() at create? Read back at destroy, so imports (never counted)
     * are not subtracted. */

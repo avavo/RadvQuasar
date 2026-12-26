@@ -360,6 +360,7 @@ void
 radv_pipeline_stage_finish(struct radv_shader_stage *stage)
 {
    ralloc_free(stage->nir);
+   stage->nir = NULL;
 }
 
 void

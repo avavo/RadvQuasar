@@ -1,5 +1,7 @@
 # Quasar
 
+![Quasar](quasar/assets/quasar-logo.jpg)
+
 Quasar is an experimental Vulkan driver for Samsung Xclipse GPUs. It adapts Mesa
 RADV to the Samsung graphics kernel and Android driver loading environment,
 using Mesa NIR and ACO for general graphics and compute shaders.
@@ -18,13 +20,11 @@ library hash that was tested.
 
 ## Source and development
 
-The current source profile is **Quasar v0.4.9AH**, based on Mesa
+The current source profile is **Quasar v0.5.0**, based on Mesa
 **27.0.0-devel** at [327149eb7eb](https://gitlab.freedesktop.org/mesa/mesa/-/commit/327149eb7eb47c6dcf67e9a618ee5597312f4f11).
-The [source manifest](quasar/radv-integration/vendored-mesa-v049ah/source.json)
-pins the current inputs. AH adds a targeted Xclipse 530 swapchain allocation
-change after an A55 Control test reported a black screen. The Android ARM64
-build and host layout tests passed. On-device video validation remains pending.
-See the [A55 WSI review](quasar/docs/xclipse-530-v049ah-linear-wsi.md).
+The [source manifest](quasar/radv-integration/vendored-mesa-v050/source.json)
+pins the integrated RE4 V4, CPU V7.4 and XPC-08 inputs. The Android ARM64 build
+requires device validation. See the [integration review](docs/investigations/quasar-050-integration.md).
 The active Mesa tree is [mesa/](mesa/) and Quasar modules and probes are in
 [quasar/](quasar/). Historical profiles remain available for comparison.
 

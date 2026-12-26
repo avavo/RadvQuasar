@@ -420,6 +420,13 @@ radv_amdgpu_cs_grow(struct ac_cmdbuf *_cs, size_t min_size)
 
    cs->ws->base.cs_finalize(_cs);
 
+   /* cs_finalize can fail while extending ib_buffers.  Keep ownership of the
+    * current BO and do not overwrite ib_buffer on this error path. */
+   if (cs->status != VK_SUCCESS) {
+      cs->base.cdw = 0;
+      return;
+   }
+
    uint64_t ib_size = MAX2(min_size * 4 + 16, cs->base.max_dw * 4 * 2);
 
    ib_size = align(MIN2(ib_size, ~C_3F3_IB_SIZE), ib_alignment);
@@ -527,11 +534,13 @@ radv_amdgpu_cs_finalize(struct ac_cmdbuf *_cs)
    }
 
    /* Append the current (last) IB to the array of IB buffers. */
+   const unsigned num_ib_buffers = cs->num_ib_buffers;
    radv_amdgpu_cs_add_ib_buffer(cs, cs->ib_buffer, cs->ib_buffer->va,
                                 cs->chain_ib ? G_3F3_IB_SIZE(*cs->ib_size_ptr) : cs->base.cdw);
 
-   /* Prevent freeing this BO twice. */
-   cs->ib_buffer = NULL;
+   /* Prevent freeing this BO twice, but keep ownership if it could not be appended. */
+   if (cs->num_ib_buffers != num_ib_buffers)
+      cs->ib_buffer = NULL;
 
    cs->chained_to = NULL;
 
@@ -718,6 +727,9 @@ radv_amdgpu_cs_emit_secondary_ib2(struct radv_amdgpu_cs *parent, struct radv_amd
       if (parent->base.cdw + 4 > parent->base.max_dw)
          radv_amdgpu_cs_grow(&parent->base, 4);
 
+      if (parent->status != VK_SUCCESS)
+         return;
+
       parent->base.reserved_dw = MAX2(parent->base.reserved_dw, parent->base.cdw + 4);
 
       const uint64_t va = child->ib_buffers[i].va;
@@ -762,6 +774,9 @@ radv_amdgpu_cs_execute_secondary(struct ac_cmdbuf *_parent, struct ac_cmdbuf *_c
 
          if (parent->base.cdw + cdw > parent->base.max_dw)
             radv_amdgpu_cs_grow(&parent->base, cdw);
+
+         if (parent->status != VK_SUCCESS)
+            return;
 
          parent->base.reserved_dw = MAX2(parent->base.reserved_dw, parent->base.cdw + cdw);
 
@@ -873,10 +888,10 @@ radv_amdgpu_cs_chain_dgc_ib(struct ac_cmdbuf *_cs, uint64_t va, uint32_t cdw, ui
    }
 }
 
-static unsigned
+static uint64_t
 radv_amdgpu_count_cs_bo(struct radv_amdgpu_cs *start_cs)
 {
-   unsigned num_bo = 0;
+   uint64_t num_bo = 0;
 
    for (struct radv_amdgpu_cs *cs = start_cs; cs; cs = cs->chained_to) {
       num_bo += cs->num_buffers;
@@ -885,10 +900,10 @@ radv_amdgpu_count_cs_bo(struct radv_amdgpu_cs *start_cs)
    return num_bo;
 }
 
-static unsigned
+static uint64_t
 radv_amdgpu_count_cs_array_bo(struct ac_cmdbuf **cs_array, unsigned num_cs)
 {
-   unsigned num_bo = 0;
+   uint64_t num_bo = 0;
 
    for (unsigned i = 0; i < num_cs; ++i) {
       num_bo += radv_amdgpu_count_cs_bo(radv_amdgpu_cs(cs_array[i]));
@@ -897,57 +912,122 @@ radv_amdgpu_count_cs_array_bo(struct ac_cmdbuf **cs_array, unsigned num_cs)
    return num_bo;
 }
 
-static unsigned
-radv_amdgpu_add_cs_to_bo_list(struct radv_amdgpu_cs *cs, struct drm_amdgpu_bo_list_entry *handles, unsigned num_handles)
+/* Index existing handles by their first position. Zero means an empty slot. */
+static void
+quasar_bo_index_insert(unsigned *index, size_t mask,
+                       const struct drm_amdgpu_bo_list_entry *handles, unsigned pos)
 {
-   if (!cs->num_buffers)
-      return num_handles;
-
-   if (num_handles == 0) {
-      memcpy(handles, cs->handles, cs->num_buffers * sizeof(struct drm_amdgpu_bo_list_entry));
-      return cs->num_buffers;
+   size_t slot = ((uint32_t)(handles[pos].bo_handle * 2654435761u)) & mask;
+   while (index[slot]) {
+      if (handles[index[slot] - 1].bo_handle == handles[pos].bo_handle)
+         return;
+      slot = (slot + 1) & mask;
    }
+   index[slot] = pos + 1;
+}
 
-   int unique_bo_so_far = num_handles;
+static unsigned
+radv_amdgpu_add_cs_to_bo_list(struct radv_amdgpu_cs *cs, struct drm_amdgpu_bo_list_entry *handles,
+                             unsigned num_handles, unsigned *index, size_t mask)
+{
+   const unsigned prefix = num_handles;
    for (unsigned j = 0; j < cs->num_buffers; ++j) {
       bool found = false;
-      for (unsigned k = 0; k < unique_bo_so_far; ++k) {
-         if (handles[k].bo_handle == cs->handles[j].bo_handle) {
-            found = true;
-            break;
+      if (index) {
+         size_t slot = ((uint32_t)(cs->handles[j].bo_handle * 2654435761u)) & mask;
+         while (index[slot]) {
+            if (handles[index[slot] - 1].bo_handle == cs->handles[j].bo_handle) {
+               found = index[slot] - 1 < prefix;
+               break;
+            }
+            slot = (slot + 1) & mask;
+         }
+      } else {
+         for (unsigned k = 0; k < prefix; ++k) {
+            if (handles[k].bo_handle == cs->handles[j].bo_handle) {
+               found = true;
+               break;
+            }
          }
       }
       if (!found) {
          handles[num_handles] = cs->handles[j];
+         if (index)
+            quasar_bo_index_insert(index, mask, handles, num_handles);
          ++num_handles;
       }
    }
-
    return num_handles;
 }
 
 static unsigned
 radv_amdgpu_add_cs_array_to_bo_list(struct ac_cmdbuf **cs_array, unsigned num_cs,
-                                    struct drm_amdgpu_bo_list_entry *handles, unsigned num_handles)
+                                    struct drm_amdgpu_bo_list_entry *handles, unsigned num_handles,
+                                    unsigned *index, size_t mask)
 {
    for (unsigned i = 0; i < num_cs; ++i) {
       for (struct radv_amdgpu_cs *cs = radv_amdgpu_cs(cs_array[i]); cs; cs = cs->chained_to) {
-         num_handles = radv_amdgpu_add_cs_to_bo_list(cs, handles, num_handles);
+         num_handles = radv_amdgpu_add_cs_to_bo_list(cs, handles, num_handles, index, mask);
       }
    }
-
    return num_handles;
 }
 
 static unsigned
 radv_amdgpu_copy_global_bo_list(struct radv_amdgpu_winsys *ws, struct drm_amdgpu_bo_list_entry *handles)
 {
+   if (ws->global_bo_list.packed && ws->global_bo_list.count) {
+      memcpy(handles, ws->global_bo_list.packed, ws->global_bo_list.count * sizeof(*handles));
+      return ws->global_bo_list.count;
+   }
    for (uint32_t i = 0; i < ws->global_bo_list.count; i++) {
       handles[i].bo_handle = ws->global_bo_list.bos[i]->bo_handle;
       handles[i].bo_priority = ws->global_bo_list.bos[i]->priority;
    }
 
    return ws->global_bo_list.count;
+}
+
+/* Grow the queue scratch to hold `handles` entries and a power-of-two
+ * dedup index with >= 2*handles slots. Returns false on OOM (caller keeps
+ * using the stack/heap path). Contents are not preserved. */
+static bool
+quasar_submit_scratch_reserve(struct quasar_submit_scratch *s, uint32_t handles)
+{
+   /* Bound retained memory per queue; larger lists use transient heap storage. */
+   if (!s || !handles || handles > (1u << 16))
+      return false;
+   if (handles > s->handles_capacity) {
+      uint32_t cap = s->handles_capacity ? s->handles_capacity : 512;
+      while (cap < handles) {
+         if (cap > UINT32_MAX / 2)
+            return false;
+         cap *= 2;
+      }
+      /* Contents are rebuilt every submission: do not copy them. */
+      void *data = malloc((size_t)cap * sizeof(s->handles[0]));
+      if (!data)
+         return false;
+      free(s->handles);
+      s->handles = data;
+      s->handles_capacity = cap;
+   }
+   uint32_t need_slots = 1;
+   while (need_slots < handles * 2u) {
+      if (need_slots > UINT32_MAX / 2)
+         return false;
+      need_slots *= 2;
+   }
+   if (need_slots > s->index_capacity) {
+      /* Contents are rebuilt every submission: do not copy them. */
+      void *data = malloc((size_t)need_slots * sizeof(s->index[0]));
+      if (!data)
+         return false;
+      free(s->index);
+      s->index = data;
+      s->index_capacity = need_slots;
+   }
+   return true;
 }
 
 /* Submission-resident BOs (submit_resident, radv_amdgpu_winsys_create) that this submission lists:
@@ -958,18 +1038,38 @@ radv_amdgpu_copy_global_bo_list(struct radv_amdgpu_winsys *ws, struct drm_amdgpu
  * - with refresh_ns set, also slices proportional to the time since the previous slice, about once
  *   per refresh_ns each. That is off by default: a BO that was not listed for a while costs the sgpu
  *   kernel ~50 us to list again, so even spread slices cost ~0.3 ms per submission in a 2000-BO probe.
- * Returns the number of entries in *out (malloc'ed, the caller frees it). Called with
- * global_bo_list.lock held for reading, so the resident array cannot change; the refresh state and
- * the fresh array are shared by concurrent submissions and protected by quasar_resident.lock. The
- * clock is read under that lock and every difference is clamped, so two racing submissions cannot
- * produce an underflowed gap and a spurious full re-list. */
-static VkResult
-quasar_resident_take(struct radv_amdgpu_winsys *ws, struct drm_amdgpu_bo_list_entry **out, unsigned *out_count)
+ * The clock is read under quasar_resident.lock and every difference is clamped, so two racing
+ * submissions cannot produce an underflowed gap and a spurious full re-list. */
+
+/* Upper bound of what quasar_resident_take() writes. Called with global_bo_list.lock held for
+ * reading: the count is stable and a concurrent commit can only shrink fresh_count. */
+static uint64_t
+quasar_resident_bound(struct radv_amdgpu_winsys *ws)
 {
-   *out = NULL;
-   *out_count = 0;
    if (!ws->quasar_resident.count)
-      return VK_SUCCESS;
+      return 0;
+   return (uint64_t)ws->quasar_resident.count + p_atomic_read(&ws->quasar_resident.fresh_count);
+}
+
+static void
+quasar_resident_emit(const struct radv_amdgpu_winsys_bo *bo, struct drm_amdgpu_bo_list_entry *dst, unsigned *used)
+{
+   /* BOs made resident through buffer_make_resident are already in the global list. */
+   if (bo->quasar_global_slot)
+      return;
+   dst[*used].bo_handle = bo->bo_handle;
+   dst[*used].bo_priority = bo->priority;
+   (*used)++;
+}
+
+/* Writes the resident entries into dst (quasar_resident_bound() slots) and returns their number.
+ * Only the refresh state and the fresh array need quasar_resident.lock; the resident array is
+ * stable under global_bo_list.lock, so the refresh slice is copied without the mutex. */
+static unsigned
+quasar_resident_take(struct radv_amdgpu_winsys *ws, struct drm_amdgpu_bo_list_entry *dst)
+{
+   if (!ws->quasar_resident.count)
+      return 0;
 
    simple_mtx_lock(&ws->quasar_resident.lock);
    const uint64_t count = ws->quasar_resident.count, period = ws->quasar_resident.refresh_ns;
@@ -995,34 +1095,43 @@ quasar_resident_take(struct radv_amdgpu_winsys *ws, struct drm_amdgpu_bo_list_en
    const unsigned first = ws->quasar_resident.cursor % count;
    ws->quasar_resident.cursor = (first + n) % count;
 
+   /* Fresh BOs stay queued until the kernel accepts a submission containing them. Those that fall
+    * inside the refresh slice are written by the slice below, never twice. */
+   unsigned used = 0;
    const unsigned fresh = full ? 0 : ws->quasar_resident.fresh_count;
-   unsigned total = n + fresh;
-   struct drm_amdgpu_bo_list_entry *entries = total ? malloc(total * sizeof(entries[0])) : NULL;
-   if (total && !entries) {
-      /* Do not submit without the BOs needed to validate the VM mappings. */
-      ws->quasar_resident.last_submit_ns = 0;
-      ws->quasar_resident.last_refresh_ns = 0;
-      simple_mtx_unlock(&ws->quasar_resident.lock);
-      return VK_ERROR_OUT_OF_HOST_MEMORY;
+   for (unsigned i = 0; i < fresh; i++) {
+      const struct radv_amdgpu_winsys_bo *bo = ws->quasar_resident.fresh[i];
+      if ((bo->quasar_resident_slot - 1 + count - first) % count >= n)
+         quasar_resident_emit(bo, dst, &used);
    }
-   if (entries) {
-      for (unsigned i = 0; i < n; i++) {
-         const struct radv_amdgpu_winsys_bo *bo = ws->quasar_resident.bos[(first + i) % count];
-         entries[i].bo_handle = bo->bo_handle;
-         entries[i].bo_priority = bo->priority;
-      }
-      for (unsigned i = 0; i < fresh; i++) {
-         entries[n + i].bo_handle = ws->quasar_resident.fresh[i]->bo_handle;
-         entries[n + i].bo_priority = ws->quasar_resident.fresh[i]->priority;
-      }
-   }
-   /* Keep fresh BOs until the kernel accepts a submission containing them. Concurrent submitters
-    * must also include them if they race with the first ioctl. */
    simple_mtx_unlock(&ws->quasar_resident.lock);
 
-   *out = entries;
-   *out_count = total;
-   return VK_SUCCESS;
+   for (unsigned i = 0; i < n; i++)
+      quasar_resident_emit(ws->quasar_resident.bos[(first + i) % count], dst, &used);
+
+   return used;
+}
+
+/* The kernel accepted a submission whose snapshot was taken at fresh sequence `seq`. BOs made
+ * resident after that snapshot (during the ioctl) must stay queued for the next one. */
+static void
+quasar_resident_commit(struct radv_amdgpu_winsys *ws, uint64_t seq)
+{
+   u_rwlock_rdlock(&ws->global_bo_list.lock);
+   simple_mtx_lock(&ws->quasar_resident.lock);
+   unsigned kept = 0;
+   for (unsigned i = 0; i < ws->quasar_resident.fresh_count; ++i) {
+      struct radv_amdgpu_winsys_bo *bo = ws->quasar_resident.fresh[i];
+      if (bo->quasar_fresh_seq <= seq) {
+         bo->quasar_fresh_slot = 0;
+      } else {
+         ws->quasar_resident.fresh[kept] = bo;
+         bo->quasar_fresh_slot = ++kept;
+      }
+   }
+   p_atomic_set(&ws->quasar_resident.fresh_count, kept);
+   simple_mtx_unlock(&ws->quasar_resident.lock);
+   u_rwlock_rdunlock(&ws->global_bo_list.lock);
 }
 
 static VkResult
@@ -1030,65 +1139,113 @@ radv_amdgpu_get_bo_list(struct radv_amdgpu_winsys *ws, struct ac_cmdbuf **cs_arr
                         struct ac_cmdbuf **initial_preamble_array, unsigned num_initial_preambles,
                         struct ac_cmdbuf **continue_preamble_array, unsigned num_continue_preambles,
                         struct ac_cmdbuf **postamble_array, unsigned num_postambles, unsigned *rnum_handles,
-                        struct drm_amdgpu_bo_list_entry **rhandles)
+                        struct drm_amdgpu_bo_list_entry **rhandles, bool *owned,
+                        struct drm_amdgpu_bo_list_entry *scratch, unsigned scratch_count,
+                        struct quasar_submit_scratch *queue_scratch)
 {
    struct drm_amdgpu_bo_list_entry *handles = NULL;
    unsigned num_handles = 0;
-   struct drm_amdgpu_bo_list_entry *resident_entries = NULL;
-   unsigned resident = 0;
-   VkResult resident_result = quasar_resident_take(ws, &resident_entries, &resident);
-   if (resident_result != VK_SUCCESS)
-      return resident_result;
+   const uint64_t resident_bound = quasar_resident_bound(ws);
+   *owned = false;
 
    if (ws->debug_all_bos) {
-      free(resident_entries);
-      handles = malloc(sizeof(handles[0]) * ws->global_bo_list.count);
+      const uint64_t total64 = (uint64_t)ws->global_bo_list.count + resident_bound;
+      if (total64 > (1u << 22))
+         return VK_ERROR_OUT_OF_HOST_MEMORY;
+      const unsigned total = (unsigned)total64;
+      struct quasar_submit_scratch *tscratch = NULL;
+      if (total > scratch_count && quasar_submit_scratch_reserve(queue_scratch, total))
+         tscratch = queue_scratch;
+      handles = total <= scratch_count ? scratch : tscratch ? tscratch->handles :
+                malloc(sizeof(handles[0]) * total);
       if (!handles)
          return VK_ERROR_OUT_OF_HOST_MEMORY;
 
       num_handles = radv_amdgpu_copy_global_bo_list(ws, handles);
+      num_handles += quasar_resident_take(ws, handles + num_handles);
    } else if (count == 1 && !num_initial_preambles && !num_continue_preambles && !num_postambles &&
-              !radv_amdgpu_cs(cs_array[0])->chained_to && !ws->global_bo_list.count && !resident) {
+              !radv_amdgpu_cs(cs_array[0])->chained_to && !ws->global_bo_list.count && !resident_bound) {
       struct radv_amdgpu_cs *cs = (struct radv_amdgpu_cs *)cs_array[0];
       if (cs->num_buffers == 0)
          return VK_SUCCESS;
 
-      handles = malloc(sizeof(handles[0]) * cs->num_buffers);
-      if (!handles)
-         return VK_ERROR_OUT_OF_HOST_MEMORY;
-
-      memcpy(handles, cs->handles, sizeof(handles[0]) * cs->num_buffers);
-      num_handles = cs->num_buffers;
+      /* The finalized CS remains alive until the synchronous ioctl returns. */
+      *rhandles = cs->handles;
+      *rnum_handles = cs->num_buffers;
+      return VK_SUCCESS;
    } else {
-      unsigned total_buffer_count = ws->global_bo_list.count + resident;
-      total_buffer_count += radv_amdgpu_count_cs_array_bo(cs_array, count);
-      total_buffer_count += radv_amdgpu_count_cs_array_bo(initial_preamble_array, num_initial_preambles);
-      total_buffer_count += radv_amdgpu_count_cs_array_bo(continue_preamble_array, num_continue_preambles);
-      total_buffer_count += radv_amdgpu_count_cs_array_bo(postamble_array, num_postambles);
+      /* Checked accumulation: counts come from recorded command buffers,
+       * but a corrupt/huge count must fail cleanly, never wrap the
+       * allocation size below the number of entries written. */
+      uint64_t total64 = (uint64_t)ws->global_bo_list.count + resident_bound;
+      total64 += radv_amdgpu_count_cs_array_bo(cs_array, count);
+      total64 += radv_amdgpu_count_cs_array_bo(initial_preamble_array, num_initial_preambles);
+      total64 += radv_amdgpu_count_cs_array_bo(continue_preamble_array, num_continue_preambles);
+      total64 += radv_amdgpu_count_cs_array_bo(postamble_array, num_postambles);
+      if (total64 > (uint64_t)1 << 22)
+         return VK_ERROR_OUT_OF_HOST_MEMORY;
+      const unsigned total_buffer_count = (unsigned)total64;
 
       if (total_buffer_count == 0)
          return VK_SUCCESS;
 
-      handles = malloc(sizeof(handles[0]) * total_buffer_count);
-      if (!handles) {
-         free(resident_entries);
-         return VK_ERROR_OUT_OF_HOST_MEMORY;
+      /* Reuse this queue's scratch block when it is large enough; the
+       * caller must not free() it (owned stays false, see below). */
+      struct quasar_submit_scratch *tscratch = NULL;
+      if (total_buffer_count > scratch_count) {
+         if (quasar_submit_scratch_reserve(queue_scratch, total_buffer_count)) {
+            tscratch = queue_scratch;
+            handles = tscratch->handles;
+         }
       }
+      if (!handles)
+         handles = total_buffer_count <= scratch_count ? scratch :
+                   malloc(sizeof(handles[0]) * total_buffer_count);
+      if (!handles)
+         return VK_ERROR_OUT_OF_HOST_MEMORY;
 
       num_handles = radv_amdgpu_copy_global_bo_list(ws, handles);
-      if (resident) {
-         memcpy(handles + num_handles, resident_entries, resident * sizeof(handles[0]));
-         num_handles += resident;
-         free(resident_entries);
+      num_handles += quasar_resident_take(ws, handles + num_handles);
+      /* Keep the linear path for small lists and allocation failure. The
+       * dedup index is zeroed with memset (slots are a power of two, at
+       * most 2x the entry count) instead of calloc, and reused from the
+       * thread scratch when available: no allocation on the hot path. */
+      size_t slots = 1;
+      unsigned local_index[2048];
+      unsigned *index = NULL;
+      bool index_heap = false;
+      if (total_buffer_count >= 64 && total_buffer_count <= (1u << 22)) {
+         while (slots < (size_t)total_buffer_count * 2)
+            slots *= 2;
+         if (slots <= ARRAY_SIZE(local_index)) {
+            index = local_index;
+         } else if (tscratch && tscratch->index_capacity >= slots) {
+            index = tscratch->index;
+         } else {
+            index = malloc(slots * sizeof(*index));
+            index_heap = index != NULL;
+         }
+         if (index)
+            memset(index, 0, slots * sizeof(*index));
       }
-      num_handles = radv_amdgpu_add_cs_array_to_bo_list(cs_array, count, handles, num_handles);
+      const size_t mask = slots - 1;
+      if (index) {
+         for (unsigned i = 0; i < num_handles; ++i)
+            quasar_bo_index_insert(index, mask, handles, i);
+      }
+      num_handles = radv_amdgpu_add_cs_array_to_bo_list(cs_array, count, handles, num_handles, index, mask);
       num_handles =
-         radv_amdgpu_add_cs_array_to_bo_list(initial_preamble_array, num_initial_preambles, handles, num_handles);
+         radv_amdgpu_add_cs_array_to_bo_list(initial_preamble_array, num_initial_preambles, handles, num_handles, index, mask);
       num_handles =
-         radv_amdgpu_add_cs_array_to_bo_list(continue_preamble_array, num_continue_preambles, handles, num_handles);
-      num_handles = radv_amdgpu_add_cs_array_to_bo_list(postamble_array, num_postambles, handles, num_handles);
+         radv_amdgpu_add_cs_array_to_bo_list(continue_preamble_array, num_continue_preambles, handles, num_handles, index, mask);
+      num_handles = radv_amdgpu_add_cs_array_to_bo_list(postamble_array, num_postambles, handles, num_handles, index, mask);
+      if (index_heap)
+         free(index);
    }
 
+   /* Queue-scratch buffers are borrowed for the duration of the
+    * synchronous ioctl only; the caller frees solely heap-owned lists. */
+   *owned = handles && handles != scratch && !(queue_scratch && handles == queue_scratch->handles);
    *rhandles = handles;
    *rnum_handles = num_handles;
 
@@ -1174,17 +1331,32 @@ radv_amdgpu_winsys_cs_submit_internal(struct radv_amdgpu_ctx *ctx, int queue_idx
    const unsigned ib_array_size = MIN2(RADV_MAX_IBS_PER_SUBMIT, num_ibs);
 
    STACK_ARRAY(struct radv_amdgpu_cs_ib_info, ibs, ib_array_size);
+   if (!ibs)
+      return VK_ERROR_OUT_OF_HOST_MEMORY;
 
    struct drm_amdgpu_bo_list_entry *handles = NULL;
    unsigned num_handles = 0;
+   bool handles_owned = false;
+   struct drm_amdgpu_bo_list_entry handles_scratch[512];
 
+   struct quasar_submit_scratch *queue_scratch = &ctx->submit_scratch[last_cs->hw_ip][queue_idx];
+   if (p_atomic_cmpxchg(&queue_scratch->busy, 0, 1) != 0)
+      queue_scratch = NULL;
+
+   /* quasar_inflight keeps every listed BO alive until the ioctls return (removals take it for
+    * writing). global_bo_list.lock only covers the snapshot, so additions do not wait for the kernel. */
+   u_rwlock_rdlock(&ws->quasar_inflight);
    u_rwlock_rdlock(&ws->global_bo_list.lock);
+   const uint64_t fresh_seq = ws->quasar_resident.fresh_seq;
+   bool resident_pending = ws->quasar_resident.count != 0;
 
    const uint64_t prof_bo = radv_xclipse_submit_prof_begin();
    result = radv_amdgpu_get_bo_list(ws, &cs_array[0], cs_count, initial_preamble_cs, initial_preamble_count,
                                     continue_preamble_cs, continue_preamble_count, postamble_cs, postamble_count,
-                                    &num_handles, &handles);
+                                    &num_handles, &handles, &handles_owned, handles_scratch,
+                                    ARRAY_SIZE(handles_scratch), queue_scratch);
    radv_xclipse_submit_prof_end(2, prof_bo);
+   u_rwlock_rdunlock(&ws->global_bo_list.lock);
    if (result != VK_SUCCESS)
       goto fail;
 
@@ -1308,24 +1480,28 @@ radv_amdgpu_winsys_cs_submit_internal(struct radv_amdgpu_ctx *ctx, int queue_idx
       result = radv_amdgpu_cs_submit(ctx, &request, sem_info);
       if (result != VK_SUCCESS)
          goto fail;
-      /* The global BO list read lock prevents additions while this snapshot is in flight. */
-      simple_mtx_lock(&ws->quasar_resident.lock);
-      ws->quasar_resident.fresh_count = 0;
-      simple_mtx_unlock(&ws->quasar_resident.lock);
+      radv_assign_last_submit(ctx, &request);
+      if (resident_pending) {
+         resident_pending = false;
+         quasar_resident_commit(ws, fresh_seq);
+      }
    }
-
-   radv_assign_last_submit(ctx, &request);
 
 fail:
    if (result != VK_SUCCESS) {
       /* A failed BO-list allocation or submit must force revalidation on the next attempt. */
+      u_rwlock_rdlock(&ws->global_bo_list.lock);
       simple_mtx_lock(&ws->quasar_resident.lock);
       ws->quasar_resident.last_submit_ns = 0;
       ws->quasar_resident.last_refresh_ns = 0;
       simple_mtx_unlock(&ws->quasar_resident.lock);
+      u_rwlock_rdunlock(&ws->global_bo_list.lock);
    }
-   free(handles);
-   u_rwlock_rdunlock(&ws->global_bo_list.lock);
+   if (handles_owned)
+      free(handles);
+   if (queue_scratch)
+      p_atomic_set(&queue_scratch->busy, 0);
+   u_rwlock_rdunlock(&ws->quasar_inflight);
    STACK_ARRAY_FINISH(ibs);
    return result;
 }
@@ -1334,6 +1510,9 @@ static VkResult
 radv_amdgpu_cs_submit_zero(struct radv_amdgpu_ctx *ctx, enum amd_ip_type ip_type, int queue_idx,
                            struct radv_winsys_sem_info *sem_info)
 {
+   if (!sem_info->wait.syncobj_count && !sem_info->wait.timeline_syncobj_count &&
+       !sem_info->signal.syncobj_count && !sem_info->signal.timeline_syncobj_count)
+      return VK_SUCCESS;
    unsigned hw_ip = ip_type;
    unsigned queue_syncobj = radv_amdgpu_ctx_queue_syncobj(ctx, hw_ip, queue_idx);
    int ret;
@@ -1388,26 +1567,27 @@ radv_amdgpu_cs_submit_zero(struct radv_amdgpu_ctx *ctx, enum amd_ip_type ip_type
       ctx->queue_syncobj_wait[hw_ip][queue_idx] = true;
    }
 
+   /* Export the same queue fence only once for binary-only kernels. */
+   int shared_fd = -1;
+   if (sem_info->signal.syncobj_count && !ctx->ws->info.has_timeline_syncobj) {
+      ret = ac_drm_cs_syncobj_export_sync_file(ctx->ws->dev, queue_syncobj, &shared_fd);
+      if (ret < 0)
+         return VK_ERROR_DEVICE_LOST;
+   }
    for (unsigned i = 0; i < sem_info->signal.syncobj_count; ++i) {
       uint32_t dst_handle = sem_info->signal.syncobj[i];
-      uint32_t src_handle = queue_syncobj;
-
-      if (ctx->ws->info.has_timeline_syncobj) {
-         ret = ac_drm_cs_syncobj_transfer(ctx->ws->dev, dst_handle, 0, src_handle, 0, 0);
-         if (ret < 0)
-            return VK_ERROR_DEVICE_LOST;
-      } else {
-         int fd;
-         ret = ac_drm_cs_syncobj_export_sync_file(ctx->ws->dev, src_handle, &fd);
-         if (ret < 0)
-            return VK_ERROR_DEVICE_LOST;
-
-         ret = ac_drm_cs_syncobj_import_sync_file(ctx->ws->dev, dst_handle, fd);
-         close(fd);
-         if (ret < 0)
-            return VK_ERROR_DEVICE_LOST;
+      if (ctx->ws->info.has_timeline_syncobj)
+         ret = ac_drm_cs_syncobj_transfer(ctx->ws->dev, dst_handle, 0, queue_syncobj, 0, 0);
+      else
+         ret = ac_drm_cs_syncobj_import_sync_file(ctx->ws->dev, dst_handle, shared_fd);
+      if (ret < 0) {
+         if (shared_fd >= 0)
+            close(shared_fd);
+         return VK_ERROR_DEVICE_LOST;
       }
    }
+   if (shared_fd >= 0)
+      close(shared_fd);
    for (unsigned i = 0; i < sem_info->signal.timeline_syncobj_count; ++i) {
       ret = ac_drm_cs_syncobj_transfer(ctx->ws->dev, sem_info->signal.syncobj[i + sem_info->signal.syncobj_count],
                                        sem_info->signal.points[i], queue_syncobj, 0, 0);
@@ -1744,6 +1924,13 @@ radv_amdgpu_ctx_destroy(struct radeon_winsys_ctx *rwctx)
       }
    }
 
+   for (unsigned ip = 0; ip <= AMDGPU_HW_IP_NUM; ++ip) {
+      for (unsigned ring = 0; ring < MAX_RINGS_PER_TYPE; ++ring) {
+         free(ctx->submit_scratch[ip][ring].handles);
+         free(ctx->submit_scratch[ip][ring].index);
+      }
+   }
+
    ctx->ws->base.buffer_destroy(&ctx->ws->base, ctx->fence_bo);
    ac_drm_cs_ctx_free(ctx->ws->dev, ctx->ctx_handle);
    FREE(ctx);
@@ -1827,12 +2014,18 @@ radv_amdgpu_ctx_set_pstate(struct radeon_winsys_ctx *rwctx, enum radeon_ctx_psta
    return 0;
 }
 
+union quasar_sync_scratch {
+   struct drm_amdgpu_cs_chunk_sem binary[16];
+   struct drm_amdgpu_cs_chunk_syncobj timeline[16];
+};
+
 static void *
 radv_amdgpu_cs_alloc_syncobj_chunk(struct radv_winsys_sem_counts *counts, uint32_t queue_syncobj,
-                                   struct drm_amdgpu_cs_chunk *chunk, int chunk_id)
+                                   struct drm_amdgpu_cs_chunk *chunk, int chunk_id, union quasar_sync_scratch *scratch)
 {
    unsigned count = counts->syncobj_count + (queue_syncobj ? 1 : 0);
-   struct drm_amdgpu_cs_chunk_sem *syncobj = malloc(sizeof(struct drm_amdgpu_cs_chunk_sem) * count);
+   struct drm_amdgpu_cs_chunk_sem *syncobj = count <= ARRAY_SIZE(scratch->binary) ? scratch->binary :
+      malloc(sizeof(struct drm_amdgpu_cs_chunk_sem) * count);
    if (!syncobj)
       return NULL;
 
@@ -1852,10 +2045,11 @@ radv_amdgpu_cs_alloc_syncobj_chunk(struct radv_winsys_sem_counts *counts, uint32
 
 static void *
 radv_amdgpu_cs_alloc_timeline_syncobj_chunk(struct radv_winsys_sem_counts *counts, uint32_t queue_syncobj,
-                                            struct drm_amdgpu_cs_chunk *chunk, int chunk_id)
+                                            struct drm_amdgpu_cs_chunk *chunk, int chunk_id, union quasar_sync_scratch *scratch)
 {
    uint32_t count = counts->syncobj_count + counts->timeline_syncobj_count + (queue_syncobj ? 1 : 0);
-   struct drm_amdgpu_cs_chunk_syncobj *syncobj = malloc(sizeof(struct drm_amdgpu_cs_chunk_syncobj) * count);
+   struct drm_amdgpu_cs_chunk_syncobj *syncobj = count <= ARRAY_SIZE(scratch->timeline) ? scratch->timeline :
+      malloc(sizeof(struct drm_amdgpu_cs_chunk_syncobj) * count);
    if (!syncobj)
       return NULL;
 
@@ -1919,19 +2113,23 @@ quasar_wow64_trace_enabled(void)
    return enabled;
 }
 
-/* Called with ws->global_bo_list.lock held for reading (radv_amdgpu_winsys_cs_submit_internal). */
+/* Called with ws->quasar_inflight held for reading (radv_amdgpu_winsys_cs_submit_internal). */
 static void
 quasar_wow64_trace_cs(struct radv_amdgpu_winsys *ws, const struct radv_amdgpu_cs_request *request,
                       uint64_t ioctl_ns, uint64_t ioctl_cpu_ns, unsigned retries)
 {
    uint32_t global_export = 0, global_userptr = 0;
    uint64_t global_bytes = 0;
-   for (uint32_t i = 0; i < ws->global_bo_list.count; i++) {
+   u_rwlock_rdlock(&ws->global_bo_list.lock);
+   const uint32_t global_count = ws->global_bo_list.count;
+   const uint32_t resident_count = ws->quasar_resident.count;
+   for (uint32_t i = 0; i < global_count; i++) {
       const struct radv_amdgpu_winsys_bo *bo = ws->global_bo_list.bos[i];
       global_bytes += bo->base.size;
       global_export += bo->quasar_kind == QUASAR_BOK_EXPORT;
       global_userptr += bo->quasar_kind == QUASAR_BOK_USERPTR;
    }
+   u_rwlock_rdunlock(&ws->global_bo_list.lock);
 
    const uint64_t now = os_time_get_nano();
    simple_mtx_lock(&quasar_wow64_mtx);
@@ -1940,7 +2138,7 @@ quasar_wow64_trace_cs(struct radv_amdgpu_winsys *ws, const struct radv_amdgpu_cs
    quasar_wow64_win.submits++;
    quasar_wow64_win.handles += request->num_handles;
    quasar_wow64_win.handles_max = MAX2(quasar_wow64_win.handles_max, request->num_handles);
-   quasar_wow64_win.global += ws->global_bo_list.count;
+   quasar_wow64_win.global += global_count;
    quasar_wow64_win.global_export += global_export;
    quasar_wow64_win.global_userptr += global_userptr;
    quasar_wow64_win.global_bytes += global_bytes;
@@ -1988,7 +2186,7 @@ quasar_wow64_trace_cs(struct radv_amdgpu_winsys *ws, const struct radv_amdgpu_cs
                      p_atomic_read(&ws->quasar_live_bytes[QUASAR_BOK_USERPTR]) >> 20,
                      p_atomic_read(&ws->quasar_live[QUASAR_BOK_USERPTR_RES]),
                      p_atomic_read(&ws->quasar_live_bytes[QUASAR_BOK_USERPTR_RES]) >> 20,
-                     p_atomic_read(&ws->quasar_live[QUASAR_BOK_VIRTUAL]), ws->quasar_resident.count,
+                     p_atomic_read(&ws->quasar_live[QUASAR_BOK_VIRTUAL]), resident_count,
                      p_atomic_read(&ws->quasar_resident.refreshes));
 }
 
@@ -1998,10 +2196,10 @@ radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request
 {
    int r;
    int num_chunks;
-   int size;
-   struct drm_amdgpu_cs_chunk *chunks;
-   struct drm_amdgpu_cs_chunk_data *chunk_data;
+   struct drm_amdgpu_cs_chunk chunks[RADV_MAX_IBS_PER_SUBMIT + 6];
+   struct drm_amdgpu_cs_chunk_data chunk_data[RADV_MAX_IBS_PER_SUBMIT + 1];
    struct drm_amdgpu_bo_list_in bo_list_in;
+   union quasar_sync_scratch wait_scratch, signal_scratch;
    void *wait_syncobj = NULL, *signal_syncobj = NULL;
    int i;
    VkResult result = VK_SUCCESS;
@@ -2012,19 +2210,8 @@ radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request
    if (!queue_syncobj)
       return VK_ERROR_OUT_OF_HOST_MEMORY;
 
-   size = request->number_of_ibs + 1 + (has_user_fence ? 1 : 0) + 1 /* bo list */ + 3;
-
-   chunks = malloc(sizeof(chunks[0]) * size);
-   if (!chunks)
-      return VK_ERROR_OUT_OF_HOST_MEMORY;
-
-   size = request->number_of_ibs + (has_user_fence ? 1 : 0);
-
-   chunk_data = malloc(sizeof(chunk_data[0]) * size);
-   if (!chunk_data) {
-      result = VK_ERROR_OUT_OF_HOST_MEMORY;
-      goto error_out;
-   }
+   if (!request->number_of_ibs || request->number_of_ibs > RADV_MAX_IBS_PER_SUBMIT)
+      return VK_ERROR_UNKNOWN;
 
    num_chunks = request->number_of_ibs;
    for (i = 0; i < request->number_of_ibs; i++) {
@@ -2070,10 +2257,10 @@ radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request
 
       if (ctx->ws->info.has_timeline_syncobj) {
          wait_syncobj = radv_amdgpu_cs_alloc_timeline_syncobj_chunk(
-            &sem_info->wait, queue_wait_syncobj, &chunks[num_chunks], AMDGPU_CHUNK_ID_SYNCOBJ_TIMELINE_WAIT);
+            &sem_info->wait, queue_wait_syncobj, &chunks[num_chunks], AMDGPU_CHUNK_ID_SYNCOBJ_TIMELINE_WAIT, &wait_scratch);
       } else {
          wait_syncobj = radv_amdgpu_cs_alloc_syncobj_chunk(&sem_info->wait, queue_wait_syncobj, &chunks[num_chunks],
-                                                           AMDGPU_CHUNK_ID_SYNCOBJ_IN);
+                                                           AMDGPU_CHUNK_ID_SYNCOBJ_IN, &wait_scratch);
       }
       if (!wait_syncobj) {
          result = VK_ERROR_OUT_OF_HOST_MEMORY;
@@ -2085,10 +2272,10 @@ radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request
    if (sem_info->cs_emit_signal) {
       if (ctx->ws->info.has_timeline_syncobj) {
          signal_syncobj = radv_amdgpu_cs_alloc_timeline_syncobj_chunk(
-            &sem_info->signal, queue_syncobj, &chunks[num_chunks], AMDGPU_CHUNK_ID_SYNCOBJ_TIMELINE_SIGNAL);
+            &sem_info->signal, queue_syncobj, &chunks[num_chunks], AMDGPU_CHUNK_ID_SYNCOBJ_TIMELINE_SIGNAL, &signal_scratch);
       } else {
          signal_syncobj = radv_amdgpu_cs_alloc_syncobj_chunk(&sem_info->signal, queue_syncobj, &chunks[num_chunks],
-                                                             AMDGPU_CHUNK_ID_SYNCOBJ_OUT);
+                                                             AMDGPU_CHUNK_ID_SYNCOBJ_OUT, &signal_scratch);
       }
       if (!signal_syncobj) {
          result = VK_ERROR_OUT_OF_HOST_MEMORY;
@@ -2112,7 +2299,7 @@ radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request
     * often, but it eventually succeeds after enough attempts. This happens frequently with dEQP
     * using NGG streamout.
     */
-   uint64_t abs_timeout_ns = os_time_get_absolute_timeout(1000000000ull); /* 1s */
+   uint64_t abs_timeout_ns = 0; /* Initialize only on ENOMEM. */
 
    const uint64_t quasar_span = quasar_profile_span_begin();
    const uint64_t prof_ioctl = radv_xclipse_submit_prof_begin();
@@ -2140,6 +2327,8 @@ radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request
       }
 
       r = ac_drm_cs_submit_raw2(ctx->ws->dev, ctx->ctx_handle, 0, num_chunks, chunks, &request->seq_no);
+      if (r == -ENOMEM && !abs_timeout_ns)
+         abs_timeout_ns = os_time_get_absolute_timeout(1000000000ull);
    } while (r == -ENOMEM && os_time_get_nano() < abs_timeout_ns);
 
    quasar_profile_span_end(quasar_span, true);
@@ -2178,10 +2367,10 @@ radv_amdgpu_cs_submit(struct radv_amdgpu_ctx *ctx, struct radv_amdgpu_cs_request
    }
 
 error_out:
-   free(chunks);
-   free(chunk_data);
-   free(wait_syncobj);
-   free(signal_syncobj);
+   if (wait_syncobj != (void *)&wait_scratch)
+      free(wait_syncobj);
+   if (signal_syncobj != (void *)&signal_scratch)
+      free(signal_syncobj);
    return result;
 }
 

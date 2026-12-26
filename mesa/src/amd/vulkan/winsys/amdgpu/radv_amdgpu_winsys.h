@@ -65,8 +65,22 @@ struct radv_amdgpu_winsys {
       struct radv_amdgpu_winsys_bo **bos;
       uint32_t count;
       uint32_t capacity;
+      /* Packed mirror of bos[] as kernel entries, kept in sync under the
+       * write lock (add/remove) so submit copies one memcpy instead of a
+       * pointer-chasing gather. NULL after a failed realloc: submit then
+       * falls back to the gather. bo->priority is immutable while listed
+       * (only set at create/reuse, before listing), so the mirror cannot
+       * go stale. */
+      struct drm_amdgpu_bo_list_entry *packed;
+      uint32_t packed_capacity;
       struct u_rwlock lock;
    } global_bo_list;
+
+   /* Held for reading by a submission from its BO-list snapshot until the CS ioctls return, and for
+    * writing to remove a BO from global_bo_list/quasar_resident. Additions do not take it.
+    * Lock order: quasar_inflight, global_bo_list.lock, quasar_resident.lock. */
+   struct u_rwlock quasar_inflight;
+
 
    /* BO log */
    struct u_rwlock log_bo_list_lock;
@@ -108,6 +122,7 @@ struct radv_amdgpu_winsys {
       struct radv_amdgpu_winsys_bo **fresh;
       uint32_t fresh_count;
       uint32_t fresh_capacity;
+      uint64_t fresh_seq; /* last fresh BO queued; written under global_bo_list.lock */
       simple_mtx_t lock;
    } quasar_resident;
 };
