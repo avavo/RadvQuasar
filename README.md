@@ -11,8 +11,7 @@ custom-driver loaders. The experimental profiles cover Xclipse 530, 540, 920 and
 The ARM64 package is [Quasar_0.5.0.zip](dist/Quasar_0.5.0.zip). The source is
 based on [Mesa 27.0.0-devel](https://gitlab.freedesktop.org/mesa/mesa/-/commit/83f308a58e9c16c5730690944be77f639149bb1d).
 The [Linux ARM64 glibc package](dist/Quasar_0.5.0_glibc_aarch64.zip) has a separate [installation guide](docs/glibc.md). The [build record](quasar/radv-integration/vendored-mesa-v050/build-validation.json)
-identifies the exact binary and source profile. The [R3 and R12 review](docs/investigations/quasar-050-xclipse-r3.md)
-describes the rendering and submission changes. Device testing remains pending.
+identifies the exact binary and source profile.
 
 ## Getting started
 
