@@ -17,7 +17,8 @@ jobs:
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;29.0.14206865'
           git clone --depth 1 --branch 16.6.0 https://github.com/KhronosGroup/glslang.git "$RUNNER_TEMP/glslang"
-          cmake -S "$RUNNER_TEMP/glslang" -B "$RUNNER_TEMP/glslang-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DENABLE_OPT=OFF -DGLSLANG_TESTS=OFF
+          (cd "$RUNNER_TEMP/glslang" && python3 update_glslang_sources.py)
+          cmake -S "$RUNNER_TEMP/glslang" -B "$RUNNER_TEMP/glslang-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DENABLE_OPT=ON -DGLSLANG_TESTS=OFF -DSPIRV_SKIP_TESTS=ON -DSPIRV_SKIP_EXECUTABLES=ON
           cmake --build "$RUNNER_TEMP/glslang-build" -j 4
           mkdir -p "$RUNNER_TEMP/bin"
           find "$RUNNER_TEMP/glslang-build" -type f -name glslang -executable -exec cp {} "$RUNNER_TEMP/bin/glslangValidator" \;
@@ -25,6 +26,8 @@ jobs:
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: XPC host tests
         run: python quasar/scripts/xpc08-integration.py --output "$RUNNER_TEMP/xpc08.json"
+      - name: Shader cache failure paths
+        run: python quasar/scripts/test-shader-part-cache.py
       - name: Build Android driver
         run: python quasar/scripts/ci-build-android.py --ndk "$ANDROID_HOME/ndk/29.0.14206865" --output "$RUNNER_TEMP/quasar-build" --jobs 4
       - uses: actions/upload-artifact@v4

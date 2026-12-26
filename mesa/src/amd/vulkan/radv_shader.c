@@ -2893,14 +2893,24 @@ radv_shader_part_cache_get(struct radv_device *device, struct radv_shader_part_c
 {
    struct set_entry *local, *global;
    bool local_found, global_found;
-   uint32_t hash = cache->ops->hash(key);
+   /* A missing cache must fail command recording without dereferencing its ops. */
+   if (!cache || !cache->ops)
+      return NULL;
 
+   uint32_t hash = cache->ops->hash(key);
    local = _mesa_set_search_or_add_pre_hashed(local_entries, hash, key, &local_found);
+   if (!local)
+      return NULL;
    if (local_found)
       return radv_shader_part_from_cache_entry(local->key);
 
    simple_mtx_lock(&cache->lock);
    global = _mesa_set_search_or_add_pre_hashed(&cache->entries, hash, key, &global_found);
+   if (!global) {
+      simple_mtx_unlock(&cache->lock);
+      _mesa_set_remove(local_entries, local);
+      return NULL;
+   }
    if (global_found) {
       simple_mtx_unlock(&cache->lock);
       local->key = global->key;
