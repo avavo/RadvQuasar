@@ -52,7 +52,7 @@ A fixture inicial teve uma correção de tipo para `MESA_SHADER_NONE=-1` e usou
 indevidamente o limite de estágios GL, que não inclui mesh. A execução final
 usa `MESA_SHADER_MESH_STAGES`, com assert estático, e compara os campos de
 estado explicitamente. As tentativas anteriores ficam identificadas no
-[histórico da fixture](../../reports/audits/quasar-port-policy-r9-20261019/fixture-history.json)
+[histórico da fixture](../reports/audits/quasar-port-policy-r9-20261019/fixture-history.json)
 e não contam como validação aprovada.
 
 ## Auditoria e limites
@@ -93,7 +93,7 @@ O ADB continuou sem aparelhos. A documentação e publicação prosseguem confor
 solicitado; validação desta biblioteca no celular fica pendente. Não se
 reaproveitam testes GPU de outro hash para apresentá-la como testada. Não há
 afirmação de ganho de FPS, memória, qualidade BCn ou CTS completo nesta rodada.
-[Build e evidência](../../reports/audits/quasar-port-policy-r9-20261019/README.md).
+[Build e evidência](../reports/audits/quasar-port-policy-r9-20261019/README.md).
 
 ```powershell
 python quasar/scripts/mesa-source.py --profile quasar/radv-integration/vendored-mesa-port-contract-r9-20261019/source.json

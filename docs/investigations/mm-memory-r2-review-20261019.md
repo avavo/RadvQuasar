@@ -4,7 +4,7 @@ Revisão local do código, manifestos, pacote entregue e logs existentes. Esta
 revisão não executou o jogo, sondas GPU nem mudanças no aparelho. O
 [guia de configuração](../bcn-configuration.md) registra todos os seletores,
 seus padrões e as dependências confirmadas com o usuário.
-O [resumo verificável](../../reports/spiderman-mm-20261018/review-20261019.json)
+O [resumo verificável](../reports/spiderman-mm-20261018/review-20261019.json)
 registra hashes dos inputs e dos 96 logs locais, contagens e a reprodução no host.
 
 ## Identidade e escopo
@@ -35,7 +35,7 @@ não fazem parte deste ZIP.
 Os 96 logs locais de `artifacts/spiderman-mm-adb-20261018/controls-final2/`
 contêm linhas de resultado: 50 terminaram em 0 e 46 em 1. Não foram encontrados
 logs sem resultado ou saídas 137/139 nessa rodada. Os resultados interpretados
-estão em [controls-final2.json](../../reports/spiderman-mm-20261018/controls-final2.json).
+estão em [controls-final2.json](../reports/spiderman-mm-20261018/controls-final2.json).
 
 Os 46 retornos 1 incluem diferenças esperadas dos caminhos com perdas. O
 avaliador usa tolerâncias para BC4/ASTC, comparação com BC3 sem alias para

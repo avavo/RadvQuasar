@@ -117,7 +117,7 @@ para essa representação e não demonstraria a economia pretendida.
 
 A implementação e suas identidades estão no
 [manifesto do protótipo](../../quasar/radv-integration/bc6h-astc-hdr-prototype-20261019/manifest.json).
-[Evidência publicada](../../reports/bc6h-astc-hdr-20261019/README.md).
+[Evidência publicada](../reports/bc6h-astc-hdr-20261019/README.md).
 
 ```powershell
 python quasar/scripts/test-bc6-astc-hdr.py --zig <zig.exe> --astcenc <astcenc.exe> --glslang <glslangValidator.exe> --output <host-novo>

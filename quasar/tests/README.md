@@ -1,3 +1,9 @@
+# Quasar test records
+
+The dated notes below are historical. Current CI runs XPC host analyzers, shader-cache failure-path tests and [Xclipse policy tests](xclipse-render-policy.c). See the [build record](../radv-integration/vendored-mesa-v050/build-validation.json) for the current results and limitations.
+
+## Historical test notes
+
 # Testes ativos e auditorias
 
 Sétima rodada de 19/10: `port-schema-host.c.in`, via `test-port-schema.py`,
@@ -42,7 +48,7 @@ Os 50 retornos 0 e 46 retornos 1 incluem caminhos com perdas; o total de PASS
 do avaliador não representa 96 comparações exatas nem teste no jogo.
 Anterior: [0.4.5 R4 RE4 Auto e fechamento BCN](../../docs/investigations/quasar-045-re4-checkpoint-20261018.md).
 Os 118 processos R4 e os 12 controles da atualização automática pertencem
-a bibliotecas distintas. [Resultados públicos](../../reports/validation-20261018/README.md).
+a bibliotecas distintas. [Resultados públicos](../../docs/reports/validation-20261018/README.md).
 As entradas abaixo preservam testes e contratos históricos.
 
 Entrega atual: [Paridade](../radv-integration/magellan-quasar4-parity/README.md), com [resultados por hash](../../data/devices/SM-S926B/2026-10-14-parity-final/README.md). A bateria nativa anterior de 232 pares e os oito pares finais têm hashes distintos. Dois controles de min/max são SKIP, não PASS.

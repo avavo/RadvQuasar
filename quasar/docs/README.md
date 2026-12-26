@@ -5,7 +5,7 @@ baseline for the experimental BC7 integration; the newest packaged A55 candidate
 is v0.4.9AV. Its Pokémon Legends: Z-A and Resident Evil Village scope and open
 device-validation items are recorded in the [AV candidate report](v049av-pokemon-re8-a55-20261221.md).
 Build/device scopes and open issues are summarized in the
-[current project status](../../status/STATUS.md). The December
+[current project status](../../docs/status/STATUS.md). The December
 [RDR2 review](../../docs/investigations/rdr2-reinicio-jim-20261212.md) and
 [DXVK/VKD3D device probes](../../data/devices/SM-S926B/2026-12-13-dxvk-vkd3d-compatibility/README.md)
 supersede older October game/compatibility summaries where applicable.

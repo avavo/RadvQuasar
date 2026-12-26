@@ -37,4 +37,4 @@ required notices remain; this is not a clean-room or exclusive-authorship claim.
 [Device evidence](../../../data/devices/SM-S926B/2026-10-16-port-contract/README.md)
 · [Implementation and limits](../../../docs/investigations/port-contract-regression-20261016.md)
 · [Source profile](../../../quasar/radv-integration/vendored-mesa-port-contract-20261016/README.md)
-· [Current status](../../../status/STATUS.md)
+· [Current status](../../../docs/status/STATUS.md)

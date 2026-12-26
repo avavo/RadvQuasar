@@ -28,7 +28,7 @@ out.mkdir(exist_ok=False);sha=lambda data:hashlib.sha256(data).hexdigest()
 host=json.loads((session/'results.json').read_bytes());assert host['status']=='PASS'
 for name,digest in host['source_lf_sha256'].items():
     assert sha((root/name).read_bytes().replace(b'\r\n',b'\n'))==digest,name
-driver=a.driver.resolve();build=json.loads((root/'reports/astc-optimization-20261019/build.json').read_bytes())
+driver=a.driver.resolve();build=json.loads((root/'docs/reports/astc-optimization-20261019/build.json').read_bytes())
 assert sha(driver.read_bytes())==build['stripped']['sha256']
 adb=[str(a.adb),'-s',a.serial]
 def shell(command):return subprocess.check_output([*adb,'shell',command],text=True,timeout=55)

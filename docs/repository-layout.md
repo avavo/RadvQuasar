@@ -1,30 +1,24 @@
 # Repository layout
 
-## Active source
+## Source and builds
 
-- `mesa/`: complete upstream Mesa source plus the active Xclipse integration.
-- `quasar/src/`, `quasar/include/`, `quasar/shaders/`: Quasar implementations.
-- `quasar/scripts/`: build, source identity, package, and laboratory tooling.
-- `quasar/tools/`, `quasar/tests/`: Android probes, host checks, and shaders.
-- `quasar/radv-integration/vendored-*/`: immutable source identity manifests for
-  dated releases. Historical patch-series profiles are retained separately.
+- `mesa/` contains the vendored Mesa tree and its Xclipse integration.
+- `quasar/src/`, `quasar/include/` and `quasar/shaders/` contain project modules.
+- `quasar/scripts/`, `quasar/tools/` and `quasar/tests/` contain build tools and tests.
+- `quasar/radv-integration/` records source profiles and historical patch series.
+- `dist/` contains the current packaged release.
 
-The active build uses the [2 November source profile](../quasar/radv-integration/vendored-mesa-refresh-20261102/source.json) and vendored source directly. The obsolete external-source
-`radv-xclipse` gitlink has been removed; no additional reference checkout is
-required to build the current driver.
+## Documentation and records
 
-## Documentation and evidence
+- `docs/status/` contains the current status, milestones and version history.
+- `docs/investigations/` contains technical reviews and issue analysis.
+- `docs/reports/` contains dated reports and audits.
+- `docs/provenance/` contains source inventories and license reviews.
+- `docs/architecture/`, `docs/history/` and `docs/plans/` contain design records.
+- `data/devices/` contains device-specific evidence. `evidence/` contains older raw captures.
+- `archive/` preserves historical snapshots. `references/` holds external references.
+- `packages/` contains historical package metadata and installation notes.
 
-- `status/`: [current status](../status/STATUS.md),
-  [port milestones](../status/PORT_STATUS.md), and
-  [versions and legacy work](../status/VERSIONS.md).
-- `docs/investigations/`: technical findings, including negative results.
-- `docs/history/`, `docs/plans/`, `archive/`: dated history and earlier bring-up.
-- `data/devices/*/*/public/`: reviewed and sanitized device evidence.
-- `reports/audits/`: provenance decisions and their public supporting records.
-- `packages/`: release metadata, installation notes, and public evidence links.
-
-Build directories, raw captures, proprietary inputs, ZIPs, and local device
-records stay ignored. Public derivatives identify their originals by hash.
-Historical fixture paths and immutable package/source identities are preserved
-for reproduction. See [CONTRIBUTING](../CONTRIBUTING.md) for publication policy.
+Raw captures and vendor material require separate redistribution review. The
+public copy excludes unreviewed material. Historical results apply only to the
+builds identified in their records.

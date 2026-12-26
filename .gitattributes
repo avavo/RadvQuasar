@@ -25,34 +25,34 @@ quasar/third_party/powervr-pvrtc/LICENSE.md -whitespace
 # This external build input is pinned by its original raw-byte digest.
 quasar/include/quasar_memory_layout.h -text whitespace=cr-at-eol
 # Public audit derivatives record raw-byte hashes of each published file.
-reports/audits/**/public/** -text whitespace=cr-at-eol
-reports/audits/jimvulkan-11-commits-20261014/commits/*.json -text whitespace=cr-at-eol
-reports/audits/jimvulkan-11-commits-20261014/commits-index.json -text whitespace=cr-at-eol
-reports/audits/jimvulkan-11-commits-20261014/comparison.json -text whitespace=cr-at-eol
-reports/audits/jimvulkan-11-commits-20261014/commits/*.diff -whitespace
-reports/audits/jimvulkan-11-commits-20261014/generated-registry-0b22e72.diff -whitespace
+docs/reports/audits/**/public/** -text whitespace=cr-at-eol
+docs/reports/audits/jimvulkan-11-commits-20261014/commits/*.json -text whitespace=cr-at-eol
+docs/reports/audits/jimvulkan-11-commits-20261014/commits-index.json -text whitespace=cr-at-eol
+docs/reports/audits/jimvulkan-11-commits-20261014/comparison.json -text whitespace=cr-at-eol
+docs/reports/audits/jimvulkan-11-commits-20261014/commits/*.diff -whitespace
+docs/reports/audits/jimvulkan-11-commits-20261014/generated-registry-0b22e72.diff -whitespace
 
 # Reviewed probe evidence carries raw SHA-256 values, including Windows newlines.
-reports/audits/quasar-port-policy*-20261019/** -text -whitespace
-reports/bc7-astc8-20261019/** -text -whitespace
-reports/astc-optimization-20261019/** -text -whitespace
-reports/bc6h-astc-hdr-20261019/** -text -whitespace
+docs/reports/audits/quasar-port-policy*-20261019/** -text -whitespace
+docs/reports/bc7-astc8-20261019/** -text -whitespace
+docs/reports/astc-optimization-20261019/** -text -whitespace
+docs/reports/bc6h-astc-hdr-20261019/** -text -whitespace
 packages/quasar940-adrenotools/quasar4-bc7-astc8-20261019/Quasar-BC7-ASTC8-LEIA-ME.txt -text whitespace=cr-at-eol
 packages/quasar940-adrenotools/quasar4-bc7-astc8-20261019/THIRD_PARTY_NOTICES.txt -text -whitespace
 packages/quasar940-adrenotools/quasar4-astc-opt-20261019/** -text -whitespace
-reports/bc7-memory-preference-20261020/** -text -whitespace
-reports/bc6h-astc-hdr-r2-20261020/** -text -whitespace
-reports/audits/extension-contract-20261020/** -text -whitespace
+docs/reports/bc7-memory-preference-20261020/** -text -whitespace
+docs/reports/bc6h-astc-hdr-r2-20261020/** -text -whitespace
+docs/reports/audits/extension-contract-20261020/** -text -whitespace
 packages/quasar940-adrenotools/quasar4-bc7-memory-preference-20261020/** -text -whitespace
 quasar/radv-integration/vendored-mesa-bcn-prepare-memory-20261020/** -text -whitespace
 packages/quasar940-adrenotools/quasar4-bcn-prepare-memory-20261020/** -text -whitespace
-reports/bcn-prepare-memory-20261020/** -text -whitespace
-reports/audits/extension-followup-20261020/** -text -whitespace
+docs/reports/bcn-prepare-memory-20261020/** -text -whitespace
+docs/reports/audits/extension-followup-20261020/** -text -whitespace
 quasar/radv-integration/vendored-mesa-bc7-default-20261020/** -text -whitespace
 packages/quasar940-adrenotools/quasar4-bc7-default-20261020/** -text -whitespace
-reports/bc7-default-20261020/** -text -whitespace
-reports/bc6h-astc-hdr-r3-20261020/** -text -whitespace
-reports/audits/quasar-current-20261020/** -text -whitespace
+docs/reports/bc7-default-20261020/** -text -whitespace
+docs/reports/bc6h-astc-hdr-r3-20261020/** -text -whitespace
+docs/reports/audits/quasar-current-20261020/** -text -whitespace
 
 # Binary artifacts that may appear locally (all git-ignored, listed for safety).
 *.so binary
@@ -60,3 +60,6 @@ reports/audits/quasar-current-20261020/** -text -whitespace
 *.elf binary
 *.png binary
 *.pdf binary
+
+# Preserve byte-addressed historical reports after their move.
+docs/reports/** -text whitespace=cr-at-eol

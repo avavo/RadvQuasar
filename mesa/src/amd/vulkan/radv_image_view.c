@@ -10,6 +10,8 @@
  */
 
 #include "quasar_gpu_policy.h"
+#include "quasar_xclipse_render_policy.h"
+#include "amdgfxregs.h"
 #include "vk_log.h"
 
 #include "tools/radv_debug.h"
@@ -540,6 +542,16 @@ radv_initialise_ds_surface(const struct radv_device *device, struct radv_ds_buff
    };
 
    ac_set_mutable_ds_surface_fields(&pdev->info, &mutable_ds_state, &ds->ac);
+
+   /* The pre-960 Xclipse depth path needs an iterate flush for shader reads,
+    * including images whose HTILE is not texture-compatible.
+    */
+   const bool shader_readable = iview->image->vk.usage &
+      (VK_IMAGE_USAGE_2_SAMPLED_BIT_KHR | VK_IMAGE_USAGE_2_INPUT_ATTACHMENT_BIT_KHR);
+   if (pdev->info.gfx_level >= GFX10 && pdev->info.gfx_level < GFX12 &&
+       quasar_xclipse_depth_flush(pdev->info.xclipse_model,
+                                  vk_format_has_depth(iview->image->vk.format), shader_readable))
+      ds->ac.db_z_info |= S_028040_ITERATE_FLUSH(1);
 
    if (pdev->info.gfx_level >= GFX11) {
       radv_gfx11_set_db_render_control(device, iview->image->vk.samples, &ds->db_render_control);

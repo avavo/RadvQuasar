@@ -35,7 +35,7 @@ See the [RDR2 investigation](rdr2-memory-regression-20261102.md).
 
 ## Validation
 
-[Reviewed evidence](../../reports/repository-refresh-20261102/README.md) binds
+[Reviewed evidence](../reports/repository-refresh-20261102/README.md) binds
 results to the source profile and exact library hashes:
 
 - Fresh Android API 34/AArch64 Debug and Perf builds, 885 targets each, followed
@@ -54,7 +54,7 @@ results to the source profile and exact library hashes:
   counters remain zero. Initial/final GPU temperatures are 35/42 °C; battery
   temperatures 32.6/33.6 °C. Temperatures are evidence, never stop thresholds.
 
-The [provenance recheck](../../reports/audits/quasar-current-20261102/README.md)
+The [provenance recheck](../reports/audits/quasar-current-20261102/README.md)
 retains the same 12 cross-file spans and 44 short lines, each matched by exact
 tokens to a prior manual decision. No additional Jim-derived helper removal or
 zero-ancestry claim is made in this refresh. Credits and licenses remain.

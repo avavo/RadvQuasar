@@ -60,7 +60,7 @@ fixa 13.029 entradas: 25 existentes alteradas e quatro novas. As entradas novas
 incluem o teste NIR, que não era fixado pelo perfil anterior, e o wrapper Vulkan
 de sincronização. O ID de build usado no cache permanece o da rodada anterior.
 
-[Identidade da build, resultados nativos, pares BCn e logs](../../reports/audits/quasar-port-policy-r4-20261019/README.md)
+[Identidade da build, resultados nativos, pares BCn e logs](../reports/audits/quasar-port-policy-r4-20261019/README.md)
 registram o binário efetivamente testado. Os testes não alteram a seleção de
 driver do Winlator, as configurações de VPN/rede ou os controles térmicos do
 Android. As temperaturas são registradas sem corte automático.

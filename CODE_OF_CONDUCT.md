@@ -1,3 +1,9 @@
-# Code of Conduct
+# Code of conduct
 
-Contributors must discuss evidence, not status by assertion. Be precise about what was observed, what was inferred, and what remains unknown. Do not pressure others to run unsafe probes, weaken device security, publish private dumps, or bypass license review. Technical disagreement should be resolved with reproducible experiments, source references, or an explicit record of uncertainty.
+Treat contributors respectfully. Welcome different experience levels, give
+constructive feedback and discuss technical claims using evidence. Harassment,
+discrimination, threats and disclosure of private information are unacceptable.
+
+Report concerns privately to [avavosim@gmail.com](mailto:avavosim@gmail.com).
+Maintainers will review reports fairly, protect reporter privacy where possible
+and may remove content or restrict participation when necessary.

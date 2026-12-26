@@ -68,7 +68,7 @@ O [perfil r5](../../quasar/radv-integration/vendored-mesa-port-policy-r5-2026101
 fixa 13.030 entradas: 15 existentes alteradas e um novo teste. O ID de build
 do cache foi mantido para comparar o UUID e o comportamento com a biblioteca r4.
 
-[Build, disposição das 52 ocorrências, controles nativos e logs](../../reports/audits/quasar-port-policy-r5-20261019/README.md).
+[Build, disposição das 52 ocorrências, controles nativos e logs](../reports/audits/quasar-port-policy-r5-20261019/README.md).
 Este candidato permanece separado do ZIP MM Memory r2 entregue e não muda a
 seleção de driver do Winlator. Os runners registram temperatura sem corte
 automático e não alteram controles térmicos do Android.

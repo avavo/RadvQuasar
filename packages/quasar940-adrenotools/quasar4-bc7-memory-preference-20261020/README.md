@@ -25,5 +25,5 @@ No game logs were collected.
 See [configuration TXT](Quasar-BC7-Memoria-Candidato-20261020-LEIA-ME.txt),
 [investigation](../../../docs/investigations/bc7-memory-preference-20261020.md),
 [validation](validation.json), [package hashes](package-validation.json)
-and [structured evidence](../../../reports/bc7-memory-preference-20261020/README.md).
+and [structured evidence](../../../docs/reports/bc7-memory-preference-20261020/README.md).
 Reproduce using the matching source profile in `quasar/BUILDING.md`.

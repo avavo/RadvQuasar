@@ -132,7 +132,7 @@ Validação ampliada r7: [matriz](test-port-expanded-device.py),
 Os runners reutilizam as mesmas definições de guarda/execução por AST, sem
 executar a matriz no import. Exigem sessão nova ou retomada específica, fixam
 hashes e preservam FAIL de qualidade/SKIP separadamente da equivalência entre
-drivers. [Resultados e reprodução](../../reports/audits/quasar-port-policy-r7-expanded-20261019/README.md).
+drivers. [Resultados e reprodução](../../docs/reports/audits/quasar-port-policy-r7-expanded-20261019/README.md).
 
 BC7 ASTC 8×8: [perfil](prepare-bc7-astc8.py),
 [decoder Arm/qualidade host](test-bc7-astc8-host.py) e

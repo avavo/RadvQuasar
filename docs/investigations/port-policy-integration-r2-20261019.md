@@ -83,7 +83,7 @@ ponteiro foi comparada no host; não se afirma teste nativo dedicado desse
 caminho. Criação de arquivos de cache não mede latência de cache hit ou economia
 de RAM. Jogos, FPS e CTS completo continuam fora do escopo.
 
-[Relatório, build, comparação contextual e logs nativos](../../reports/audits/quasar-port-policy-r2-20261019/README.md).
+[Relatório, build, comparação contextual e logs nativos](../reports/audits/quasar-port-policy-r2-20261019/README.md).
 
 ## Reprodução e escopo
 

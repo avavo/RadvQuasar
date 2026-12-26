@@ -22,7 +22,7 @@ Historical manifests and delivered binaries retain their original identities.
   requires `RADV_QUASAR_DUMP_ACO` or `RADV_QUASAR_INSTALL`; normal hits do not
   allocate a diagnostic code copy.
 - Remove the unused `radv_bc_astc_component` helper. The live BC4/5 swizzle policy
-  remains in `quasar_bc_view_mapping`. [Provenance review](../../reports/audits/quasar-current-20261030/README.md)
+  remains in `quasar_bc_view_mapping`. [Provenance review](../reports/audits/quasar-current-20261030/README.md)
   records 13 → 12 cross-file spans with the same upstream/reference and candidate
   scope. This does not establish zero ancestry; notices are preserved.
 
@@ -36,7 +36,7 @@ upstream restricted-directory list for local deviations.
 
 ## Validation and limits
 
-[Build and host evidence](../../reports/mesa-refresh-20261030/README.md) records a
+[Build and host evidence](../reports/mesa-refresh-20261030/README.md) records a
 fresh Android API 34/AArch64 configuration, interface fixes and successful final
 link, plus 4,981,600 PM4/NGG/DCC host cases, 1,024 color-policy pairs and 128
 upload-reset cases. The concurrent option/cache-policy test passes.

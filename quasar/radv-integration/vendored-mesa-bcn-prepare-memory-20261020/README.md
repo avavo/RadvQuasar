@@ -11,4 +11,4 @@ rebuild on the existing Android build. Shaders, formats and cache UUIDs are
 inherited. No interlock or pageable extension was enabled.
 
 See [the investigation](../../../docs/investigations/bcn-prepare-memory-20261020.md)
-and [device evidence](../../../reports/bcn-prepare-memory-20261020/README.md).
+and [device evidence](../../../docs/reports/bcn-prepare-memory-20261020/README.md).

@@ -1,6 +1,6 @@
 # Quasar 4 — segunda revisão dos resíduos
 
-Perfil `quasar4-own-residual`, versão local v0.3.1. [Revisão e limites](../../../reports/audits/jimvulkan-residual-review-20261014/README.md).
+Perfil `quasar4-own-residual`, versão local v0.3.1. [Revisão e limites](../../../docs/reports/audits/jimvulkan-residual-review-20261014/README.md).
 
 36 patches, 156 entradas de fonte e 65 inputs externos fixados sobre Mesa `e1f3f372c4a661cd0e71a0cdafc4d469d56ecf35`. As políticas de encoding, NSA, coerência, MSAA/FMASK, tipos UMA e formatos foram reimplementadas; ainda existem 206 linhas coincidentes, incluindo código executável de integração/compatibilidade. Não se afirma “zero JimVulkan”.
 

@@ -15,7 +15,7 @@ p.add_argument('output', type=Path)
 a = p.parse_args()
 root = Path(__file__).resolve().parents[2]
 audit = json.loads(a.provenance.read_text(encoding='utf-8'))
-prior = json.loads((root / 'reports/audits/jimvulkan-replacement-20261014/progress.json').read_text(encoding='utf-8'))
+prior = json.loads((root / 'docs/reports/audits/jimvulkan-replacement-20261014/progress.json').read_text(encoding='utf-8'))
 scope = {item['file'] for item in prior['files']}
 notes = {item['file']: item['disposition'] for item in prior['files']}
 notes.update({

@@ -1,7 +1,7 @@
 # Archived status checkpoints
 
 Dated content of the former `docs/current-status.md` page.
-The active status is [here](../../status/STATUS.md).
+The active status is [here](../status/STATUS.md).
 
 # Estado vigente — 15/10/2026
 
@@ -39,13 +39,13 @@ Histórico: a v0.3.2 foi selecionada pelo usuário e continuou falhando no FauxV
 
 A [migração Mesa/BCn e integração dos faltantes do Jim](../plans/2026-10-15-jim-bcn-mesa.md) foi iniciada e deixada em andamento para depois da correção de swapchain, por orientação do usuário. A árvore `mesa/` no workspace está incompleta e não participa da build v0.3.7.
 
-Versão anterior: [v0.3.1 — revisão dos resíduos](../../packages/quasar940-adrenotools/quasar4-owned-residual-20261014/README.md). A [auditoria corrigida](../../reports/audits/jimvulkan-residual-review-20261014/README.md) registra 206 linhas coincidentes, incluindo código executável de compatibilidade; não afirma “zero Jim”. Novas políticas e testes MSAA foram acrescentados. Seleção do driver no launcher não alterada naquela entrega.
+Versão anterior: [v0.3.1 — revisão dos resíduos](../../packages/quasar940-adrenotools/quasar4-owned-residual-20261014/README.md). A [auditoria corrigida](../reports/audits/jimvulkan-residual-review-20261014/README.md) registra 206 linhas coincidentes, incluindo código executável de compatibilidade; não afirma “zero Jim”. Novas políticas e testes MSAA foram acrescentados. Seleção do driver no launcher não alterada naquela entrega.
 
 As entradas abaixo preservam o histórico anterior.
 
 O ZIP v0.3.1 foi enviado ao Download do SM-S926B em 14/10 às 21:23 (Brasília), com hash conferido após a transferência. [Registro e hashes](quasar-v031-delivery-20261014.md). A importação/seleção no launcher não foi executada por essa entrega.
 
-Histórico: [Quasar v0.3.0 — substituições auditadas](../../packages/quasar940-adrenotools/quasar4-owned-20261014/README.md). A [revisão dos 66 arquivos](../../reports/audits/jimvulkan-replacement-20261014/README.md) registra 47 substituições e 19 preservações de upstream, hardware ou interfaces. Permanecem 271 linhas coincidentes, sem reivindicação de autoria exclusiva. A biblioteca passou em 20 cenários raster, 26 BC, 15 controles e quatro pares ASTC no SM-S926B; contadores de falha estáveis. Jogos, CTS, scanout físico e ganho de desempenho não certificados. Driver selecionado no launcher não alterado.
+Histórico: [Quasar v0.3.0 — substituições auditadas](../../packages/quasar940-adrenotools/quasar4-owned-20261014/README.md). A [revisão dos 66 arquivos](../reports/audits/jimvulkan-replacement-20261014/README.md) registra 47 substituições e 19 preservações de upstream, hardware ou interfaces. Permanecem 271 linhas coincidentes, sem reivindicação de autoria exclusiva. A biblioteca passou em 20 cenários raster, 26 BC, 15 controles e quatro pares ASTC no SM-S926B; contadores de falha estáveis. Jogos, CTS, scanout físico e ganho de desempenho não certificados. Driver selecionado no launcher não alterado.
 
 Os dados abaixo preservam a entrega Paridade anterior e seu escopo histórico.
 

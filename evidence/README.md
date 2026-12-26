@@ -9,4 +9,4 @@
 
 Validated, per-device results live in `/data/devices/` (SM-S721B, SM-S926B).
 Do not treat a capture filename as proof of GPU execution — check
-[port status](../status/PORT_STATUS.md) and `data/devices/SM-S926B/2026-09-06-bringup/RESULTS.md`.
+[port status](../docs/status/PORT_STATUS.md) and `data/devices/SM-S926B/2026-09-06-bringup/RESULTS.md`.

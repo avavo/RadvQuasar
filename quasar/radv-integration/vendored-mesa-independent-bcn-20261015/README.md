@@ -22,6 +22,6 @@ Mesa/Intel format-table notices and port/compatibility provenance are retained.
 EAC modifier values are Khronos format constants. This is not a clean-room or
 exclusive driver authorship claim.
 
-[Build](../../BUILDING.md) · [Status](../../../status/STATUS.md).
+[Build](../../BUILDING.md) · [Status](../../../docs/status/STATUS.md).
 The matching release evidence must establish clean-build equivalence and
 regression results for the exact packaged library hash.

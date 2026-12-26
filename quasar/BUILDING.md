@@ -1,7 +1,7 @@
 # Building Quasar for Android arm64
 
 The active source profile is Quasar v0.5.0 on Mesa
-`31ffcd5c6056fe6c07d7fca86ecef1ba7fc49183` (**27.0.0-devel**).
+`83f308a58e9c16c5730690944be77f639149bb1d` (**27.0.0-devel**).
 The [0.5.0 manifest](radv-integration/vendored-mesa-v050/source.json) pins
 the source inputs and build settings. Xclipse 530, 920 and 940 device
 validation remains pending. See the [integration review](../docs/investigations/quasar-050-integration.md).
@@ -89,7 +89,7 @@ experimental installer and is not the normal runtime default.
 
 Historical profiles and patch series remain under `quasar/radv-integration/`.
 They require matching repository revisions and source inputs; do not apply them
-on top of the current tree. [Versions and legacy work](../status/VERSIONS.md)
+on top of the current tree. [Versions and legacy work](../docs/status/VERSIONS.md)
 links the dated packages, build profiles, and evidence.
 
 For the October 18 profile, `validate-re4-auto-profile.py` binds ten executable/

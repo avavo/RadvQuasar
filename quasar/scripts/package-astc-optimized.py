@@ -16,7 +16,7 @@ p.add_argument('--downloads', type=Path, required=True)
 a = p.parse_args()
 root = Path(__file__).resolve().parents[2]
 session, out = a.session.resolve(), a.output.resolve()
-report = root / 'reports/astc-optimization-20261019'
+report = root / 'docs/reports/astc-optimization-20261019'
 profile = root / 'quasar/radv-integration/vendored-mesa-astc-opt-20261019/source.json'
 sha = lambda data: hashlib.sha256(data).hexdigest()
 file_sha = lambda path: sha(path.read_bytes())

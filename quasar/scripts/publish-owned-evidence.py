@@ -135,7 +135,7 @@ def main():
     parser.add_argument('--redact-device-identifier', action='append', default=[])
     args = parser.parse_args()
     redacted = set(args.redact_device_identifier)
-    directories = sorted((ROOT / 'reports/audits').iterdir())
+    directories = sorted((ROOT / 'docs/reports/audits').iterdir())
     directories = [path for path in directories if path.is_dir()]
     for name in ('2026-10-14-owned-residual-raster', '2026-10-14-owned-residual-bc',
                  '2026-10-14-owned-residual-controls', '2026-10-14-owned-residual-msaa',
@@ -145,7 +145,7 @@ def main():
                  'quasar4-own-diag-20261014', 'quasar4-owned-20261014', 'quasar4-owned-residual-20261014'):
         directories.append(ROOT / 'packages/quasar940-adrenotools' / name)
     total = sum(publish(path, redacted) for path in directories)
-    for path in (ROOT / 'reports/audits').rglob('*.md'):
+    for path in (ROOT / 'docs/reports/audits').rglob('*.md'):
         if 'public' not in path.parts:
             public_markdown(path)
     public_markdown(ROOT / 'docs/investigations/jimvulkan-minimal-audit-20261014.md')

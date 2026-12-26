@@ -25,7 +25,7 @@ O teste nativo separou aproximadamente 30,13 ms de espera de 17,34 µs de CPU e 
 
 Esta etapa substitui os diagnósticos. Entre os arquivos fixados, seis continuam com copyright explícito de JimVulkan: mapa MGFX2, módulo BC, GLSL BC e três passes NIR. Também permanecem adaptações em arquivos compartilhados com Mesa/AMD, com os avisos de autoria existentes.
 
-[Verificação da substituição](../../../reports/audits/quasar-owned-diagnostics-20261014/public/replacement-validation.json) · [Host](../../../reports/audits/quasar-owned-diagnostics-20261014/public/host-validation.json) · [GPU](../../../reports/audits/quasar-owned-diagnostics-20261014/public/gpu/validation.json) · [Pacote local](../../../packages/quasar940-adrenotools/quasar4-own-diag-20261014/README.md).
+[Verificação da substituição](../../../docs/reports/audits/quasar-owned-diagnostics-20261014/public/replacement-validation.json) · [Host](../../../docs/reports/audits/quasar-owned-diagnostics-20261014/public/host-validation.json) · [GPU](../../../docs/reports/audits/quasar-owned-diagnostics-20261014/public/gpu/validation.json) · [Pacote local](../../../packages/quasar940-adrenotools/quasar4-own-diag-20261014/README.md).
 
 O perfil testado está preservado em `gpu/profile-tested.json`. A atualização posterior muda somente `device_validation`, sem recompilar ou trocar o binário. O empacotador compara os perfis e confere hashes dos registros, logs e readbacks.
 

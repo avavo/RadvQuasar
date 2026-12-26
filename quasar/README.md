@@ -23,7 +23,7 @@ dinâmico de memória da Xclipse 530. A compilação ARM64 e o ZIP foram conferi
 os testes de Pokémon Legends: Z-A e Resident Evil Village no aparelho continuam
 pendentes. Veja o [relatório da candidata AV](docs/v049av-pokemon-re8-a55-20261221.md).
 
-[Build](BUILDING.md) · [Estado](../status/STATUS.md) · [Scripts](scripts/README.md)
+[Build](BUILDING.md) · [Estado](../docs/status/STATUS.md) · [Scripts](scripts/README.md)
 · [Testes](tests/README.md) · [Ferramentas](tools/README.md)
 · [Integração e histórico](radv-integration/README.md).
 

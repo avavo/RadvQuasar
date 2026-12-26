@@ -1,5 +1,6 @@
 #include "quasar_device_contract.h"
 #include "quasar_sync_policy.h"
+#include "quasar_submit_policy.h"
 /*
  * Copyright © 2016 Red Hat.
  * Copyright © 2016 Bas Nieuwenhuizen
@@ -1401,7 +1402,12 @@ radv_amdgpu_winsys_cs_submit_internal(struct radv_amdgpu_ctx *ctx, int queue_idx
    for (unsigned cs_idx = 0, cs_ib_idx = 0; cs_idx < cs_count;) {
       struct ac_cmdbuf **preambles = cs_idx ? continue_preamble_cs : initial_preamble_cs;
       const unsigned preamble_count = cs_idx ? continue_preamble_count : initial_preamble_count;
-      const unsigned ib_per_submit = RADV_MAX_IBS_PER_SUBMIT - preamble_count - postamble_count;
+      const unsigned ib_per_submit = quasar_submit_capacity(ws->info.xclipse_model, RADV_MAX_IBS_PER_SUBMIT,
+                                                           preamble_count, postamble_count);
+      if (!ib_per_submit) {
+         result = VK_ERROR_DEVICE_LOST;
+         goto fail;
+      }
       unsigned num_submitted_ibs = 0;
       unsigned ibs_per_ip[AMD_NUM_IP_TYPES] = {0};
 
@@ -1485,7 +1491,13 @@ radv_amdgpu_winsys_cs_submit_internal(struct radv_amdgpu_ctx *ctx, int queue_idx
          ibs_per_ip[cs->hw_ip]++;
       }
 
-      assert(num_submitted_ibs > preamble_count);
+      /* A single unchained CS may exceed the available kernel IB slots.
+       * Return an error rather than retrying without advancing the submission.
+       */
+      if (num_submitted_ibs == preamble_count) {
+         result = VK_ERROR_DEVICE_LOST;
+         goto fail;
+      }
 
       /* Copy postambles to the submission. */
       for (unsigned i = 0; i < postamble_count; ++i) {

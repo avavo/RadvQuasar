@@ -64,7 +64,7 @@ python quasar/scripts/mesa-source.py --profile quasar/radv-integration/vendored-
 python quasar/scripts/test-port-schema.py --baseline <snapshot-r6> --mesa-build <build> --zig <zig.exe> --output <saida-nova>
 ```
 
-[Build, revisão e evidência](../../reports/audits/quasar-port-policy-r7-20261019/README.md).
+[Build, revisão e evidência](../reports/audits/quasar-port-policy-r7-20261019/README.md).
 O candidato permanece separado do ZIP MM Memory r2 entregue. Os testes
 registram temperaturas sem corte por temperatura/bateria e não mudam os
 controles térmicos Android ou a seleção de driver do Winlator.
@@ -98,7 +98,7 @@ não abre compositor e mantém ADPF desativado.
 
 ## Validação ampliada do mesmo binário
 
-A [rodada adicional](../../reports/audits/quasar-port-policy-r7-expanded-20261019/README.md)
+A [rodada adicional](../reports/audits/quasar-port-policy-r7-expanded-20261019/README.md)
 registra 204 processos com estados do aparelho: **88 pares BCn idênticos** entre
 r6/r7, 12 controles de descritores/resets, seis controles de sincronização,
 oito controles de cache e dois SKIP na política padrão de filas. Upload assíncrono

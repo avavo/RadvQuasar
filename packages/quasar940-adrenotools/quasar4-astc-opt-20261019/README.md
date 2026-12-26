@@ -10,7 +10,7 @@ o celular nem uso de ADB. A biblioteca é a mesma build otimizada do commit
 - SHA-256 biblioteca: `be9474f98cf080e0bfdc4b9dc2e134dfbf9e9df5d18168c304b9960869a1de7a`.
 - [Metadados](meta.json), [escopo de validação](validation.json),
   [hashes do pacote](package-validation.json) e [entrega](delivery.json).
-- [Build e evidência host](../../../reports/astc-optimization-20261019/README.md),
+- [Build e evidência host](../../../docs/reports/astc-optimization-20261019/README.md),
   [análise e tempos](../../../docs/investigations/astc-optimization-20261019.md).
 - [Avisos e licenças](THIRD_PARTY_NOTICES.txt).
 

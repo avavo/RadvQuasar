@@ -9,5 +9,5 @@ licença, build ou validação runtime.
 
 [Overlay ativo](../quasar/radv-integration/README.md),
 [comparações](../docs/references/README.md),
-[licenças](../source-analysis/license-inventory.md).
+[licenças](../docs/provenance/license-inventory.md).
 Gitlinks não prometem bootstrap por `.gitmodules`; conferir build guide.

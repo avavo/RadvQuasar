@@ -64,7 +64,7 @@ python quasar/scripts/mesa-source.py --profile quasar/radv-integration/vendored-
 python quasar/scripts/test-port-runtime.py --baseline <snapshot-r5> --mesa-build <build-gerada> --zig <zig.exe> --output <saida-nova>
 ```
 
-[Relatório e evidência](../../reports/audits/quasar-port-policy-r6-20261019/README.md).
+[Relatório e evidência](../reports/audits/quasar-port-policy-r6-20261019/README.md).
 O candidato é separado do ZIP MM Memory r2 entregue. Não há mudança de driver
 selecionado no Winlator, de configuração de jogo ou de controle térmico Android.
 Os runners registram temperaturas sem corte por temperatura ou bateria.

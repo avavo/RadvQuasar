@@ -15,7 +15,7 @@ Arquivo `XVKD3D-0.4-3.0.1.wcp`, SHA-256
 `ddd9e758be51575bb68c77845fd533e869e424cbedfa59206e7f39c4881ab4cc`.
 Extraído e inspecionado sem executar DLLs ou instalar o pacote. Há duas DLLs
 x64 e duas x86. Os resultados e hashes individuais estão em
-[inspeção](../../reports/xvkd3d-20261017/wcp-inspection.json).
+[inspeção](../reports/xvkd3d-20261017/wcp-inspection.json).
 
 A tabela de opções de **ambas** as `d3d12core.dll` contém:
 
@@ -51,8 +51,8 @@ diferente em raytracing_pipeline.c. Foi preparado um patch normalizado,
 sem alteração adicional da lógica proposta pelo autor. Ele passa aplicação
 normal e reversão no upstream fixado. **Não foi compilado nem instalado.**
 
-[Patch normalizado](../../reports/xvkd3d-20261017/esx-xclipse-v4-format-fixed.patch) e
-[validação](../../reports/xvkd3d-20261017/patch-validation.json).
+[Patch normalizado](../reports/xvkd3d-20261017/esx-xclipse-v4-format-fixed.patch) e
+[validação](../reports/xvkd3d-20261017/patch-validation.json).
 
 A ideia aproveitável para investigação de memória é a espera de todas as filas
 antes da destruição de swapchain, na camada VKD3D. Ela não é um conversor BCn
@@ -123,7 +123,7 @@ Enquanto esse desenho for mantido, o payload estimado é:
 | BC6H → RGB9E5 | 16 MiB | 144 MiB | 80 MiB |
 
 São contas de payload, não medições do jogo. Excluem alinhamento, metadados,
-temporários, mips e layers. [Modelo](../../reports/xvkd3d-20261017/payload-model.json).
+temporários, mips e layers. [Modelo](../reports/xvkd3d-20261017/payload-model.json).
 RGB9E5 tem expoente compartilhado e não representa valores negativos: não
 substitui BC6H signed de modo geral. RGBA8 UNORM também não preserva a faixa
 HDR de modo transparente.

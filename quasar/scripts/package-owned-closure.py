@@ -12,7 +12,7 @@ p.add_argument('driver', type=Path)
 p.add_argument('output', type=Path)
 a = p.parse_args()
 root = Path(__file__).resolve().parents[2]
-report = root / 'reports/audits/jimvulkan-replacement-20261014'
+report = root / 'docs/reports/audits/jimvulkan-replacement-20261014'
 profile = root / 'quasar/radv-integration/magellan-quasar4-own-closure/profile.json'
 manifest = json.loads(profile.read_text(encoding='utf-8'))
 validation = json.loads((report / 'validation.json').read_text(encoding='utf-8'))

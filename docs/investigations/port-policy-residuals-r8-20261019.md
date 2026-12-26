@@ -38,7 +38,7 @@ As 14 janelas agrupadas anteriores passam a 12. Isso **não é uma contagem de
 implementações do Jim**. As 12 ocorrências restantes incluem chamadas Mesa,
 nomes e valores de registradores AMD, interfaces Vulkan, contexto em torno
 de políticas já reimplementadas e a tabela normativa EAC. Todas têm decisão
-no [registro de revisão](../../reports/audits/quasar-port-policy-r8-20261019/review.json).
+no [registro de revisão](../reports/audits/quasar-port-policy-r8-20261019/review.json).
 Não se alteram constantes de formato ou protocolos para reduzir esse número.
 A condição de streamout foi identificada por leitura manual: seu campo já
 havia sido renomeado e o detector não a identificava integralmente.
@@ -86,4 +86,4 @@ o trabalho seguiu para documentação e publicação. A validação no aparelho 
 nova biblioteca fica pendente; os resultados GPU da ASTC8 anterior pertencem
 ao hash anterior e não são reapresentados como testes deste binário.
 Não se afirma ganho de FPS, redução de memória, melhoria de qualidade BCn ou
-CTS completo nesta mudança. [Build e evidência](../../reports/audits/quasar-port-policy-r8-20261019/README.md).
+CTS completo nesta mudança. [Build e evidência](../reports/audits/quasar-port-policy-r8-20261019/README.md).

@@ -8,5 +8,5 @@ technical disposition; the profile does not claim zero textual overlap or
 exclusive authorship.
 
 [Implementation and limits](../../../docs/investigations/port-policy-identity-r5-20261019.md).
-[Build and native evidence](../../../reports/audits/quasar-port-policy-r5-20261019/README.md).
+[Build and native evidence](../../../docs/reports/audits/quasar-port-policy-r5-20261019/README.md).
 This source candidate is separate from the delivered MM Memory r2 ZIP.

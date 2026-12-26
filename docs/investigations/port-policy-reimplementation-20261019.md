@@ -46,7 +46,7 @@ somente para reduzir coincidências não reimplementaria um algoritmo.
 A mesma comparação contra a referência fixa `e4b202e` passa de **190 linhas em
 42 arquivos para 180 em 40 arquivos**. Esses números não medem porcentagem do
 binário nem autoria exclusiva. Cada uma das 190 linhas e sua decisão estão no
-[registro de revisão](../../reports/audits/quasar-port-policy-20261019/review.json).
+[registro de revisão](../reports/audits/quasar-port-policy-20261019/review.json).
 
 ## Validação
 
@@ -69,7 +69,7 @@ em 874 etapas, com quatro jobs; a identidade de 13.021 inputs foi verificada
 novamente depois da compilação. A biblioteca stripped tem SHA-256
 `f79778204b538fbf6881ef9191f6c4d884a08e5adbb4b0c6f5b4fd5fe764d94b`,
 18.149.080 bytes, ELF64 AArch64 compartilhado. O
-[registro de build](../../reports/audits/quasar-port-policy-20261019/build.json)
+[registro de build](../reports/audits/quasar-port-policy-20261019/build.json)
 vincula o manifesto e os logs.
 
 O Wi-Fi foi recusado pelo Windows com erro de socket 10013. A conexão USB
@@ -90,7 +90,7 @@ limite de pausa. O runner carregou as bibliotecas diretamente; o driver
 selecionado no Winlator, a VPN e o firewall não foram alterados. A comparação
 usa o binário anterior de SHA-256
 `14cb16130a4169d8f23d8e1b5a903abe4ce6b512ec83055fd494817ee3f21ed9`.
-[Resultados nativos e hashes dos logs](../../reports/audits/quasar-port-policy-20261019/native.json).
+[Resultados nativos e hashes dos logs](../reports/audits/quasar-port-policy-20261019/native.json).
 
 Esses controles não medem FPS nem confirmam compatibilidade em jogos. Não foi
 realizada uma repetição completa de CTS ou de todos os testes históricos.

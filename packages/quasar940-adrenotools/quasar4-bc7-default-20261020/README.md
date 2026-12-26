@@ -8,8 +8,8 @@ unchanged. Cold internal BCn pipeline preparation uses the memory fix.
 
 [Configuration and limits](../../../docs/bcn-configuration.md),
 [implementation](../../../docs/investigations/bc7-default-20261020.md),
-[native evidence](../../../reports/bc7-default-20261020/README.md),
-[delivery hashes](../../../reports/bc7-default-20261020/delivery.json), and
+[native evidence](../../../docs/reports/bc7-default-20261020/README.md),
+[delivery hashes](../../../docs/reports/bc7-default-20261020/delivery.json), and
 `LEIA-ME.txt` describe the exact scope. Source and validation metadata are
 versioned; the library/ZIP stay local in PC Downloads. Nothing was installed
 or selected in the phone launcher by this packaging step.

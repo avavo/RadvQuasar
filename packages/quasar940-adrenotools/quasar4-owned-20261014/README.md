@@ -1,6 +1,6 @@
 # Quasar v0.3.0 — substituições auditadas
 
-Pacote local para Xclipse 940 / SM-S926B. [Auditoria dos 66 arquivos](../../../reports/audits/jimvulkan-replacement-20261014/README.md).
+Pacote local para Xclipse 940 / SM-S926B. [Auditoria dos 66 arquivos](../../../docs/reports/audits/jimvulkan-replacement-20261014/README.md).
 
 - ZIP AdrenoTools (`Quasar-v0.3.0-owned-AdrenoTools.zip`, artefato local fora do Git)
 - Fonte alterado, patches e evidências (`Quasar-v0.3.0-owned-source-evidence.zip`, artefato local fora do Git)

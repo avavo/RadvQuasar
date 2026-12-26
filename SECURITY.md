@@ -1,5 +1,14 @@
-# Security and Safety
+# Security policy
 
-GPU reverse engineering can affect device stability, data confidentiality, and recovery. Initial experiments must be read-only or reversible. Do not flash firmware, write vendor partitions, replay opaque command buffers, change persistent security policy, or issue unreviewed register writes.
+Quasar 0.5.0 is experimental. GPU driver defects can affect device stability and
+data confidentiality. Use compatible custom-driver loaders and keep device
+recovery available during testing.
 
-If an artifact may contain credentials, private keys, serial numbers, memory contents, or security-sensitive paths, keep it out of Git. Report security-sensitive findings privately to the project owner before publishing details.
+Report suspected vulnerabilities privately to
+[avavosim@gmail.com](mailto:avavosim@gmail.com). Include the version, affected
+device, impact and a minimal reproduction. Avoid posting credentials, private
+captures or exploit details in public issues.
+
+Do not flash firmware, replay unreviewed command buffers or change system
+security controls as part of a routine reproduction. We will review reports
+and coordinate disclosure when appropriate.

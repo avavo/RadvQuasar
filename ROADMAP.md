@@ -1,7 +1,7 @@
 # Roadmap
 
 The current Mesa refresh, normal BC6H/BC7 policy and open game regressions are documented in
-[current status](status/STATUS.md). Mesa source is maintained directly in this
+[current status](docs/status/STATUS.md). Mesa source is maintained directly in this
 repository; older patch-based profiles remain reproduction inputs.
 
 1. Continue reviewing the retained Xclipse bindings and recorded provenance
@@ -26,4 +26,4 @@ repository; older patch-based profiles remain reproduction inputs.
    trace and actual exit reason. Extend testing to complete CTS and physical scanout.
    Image-reader surface tests do not measure physical display timing.
 
-[Versions](status/VERSIONS.md) · [Port milestones](status/PORT_STATUS.md)
+[Versions](docs/status/VERSIONS.md) · [Port milestones](docs/status/PORT_STATUS.md)

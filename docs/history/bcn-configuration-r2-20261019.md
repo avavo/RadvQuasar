@@ -121,7 +121,7 @@ seletor geral de BC7 UNORM→RGBA8 dentro do modo 2; use modo 0 ou 1.
 
 ## Memória, qualidade e limites
 
-[Tamanhos medidos](../../reports/spiderman-mm-20261018/image-size-mm-memory.txt)
+[Tamanhos medidos](../reports/spiderman-mm-20261018/image-size-mm-memory.txt)
 para BC7 4096² com 13 mipmaps:
 
 | Caminho | Memória solicitada pela imagem |

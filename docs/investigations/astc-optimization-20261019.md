@@ -98,7 +98,7 @@ os 30 outros shaders Quasar coincidem com r9, e os quatro ASTC gerados coincidem
 com o SPIR-V validado. A biblioteca stripped tem 18.160.904 bytes, SHA-256
 `be9474f98cf080e0bfdc4b9dc2e134dfbf9e9df5d18168c304b9960869a1de7a`.
 As quatro exportações públicas coincidem. A
-[evidência publicada](../../reports/astc-optimization-20261019/README.md)
+[evidência publicada](../reports/astc-optimization-20261019/README.md)
 registra as identidades; não há novo ZIP nesta rodada.
 
 ## Configuração, qualidade e cache
