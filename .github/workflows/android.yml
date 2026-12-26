@@ -16,14 +16,13 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" install 'meson>=1.4' mako pyyaml packaging
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;29.0.14206865'
-          git clone --depth 1 --branch 16.6.0 https://github.com/KhronosGroup/glslang.git "$RUNNER_TEMP/glslang"
-          (cd "$RUNNER_TEMP/glslang" && python3 update_glslang_sources.py)
-          cmake -S "$RUNNER_TEMP/glslang" -B "$RUNNER_TEMP/glslang-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DENABLE_OPT=ON -DGLSLANG_TESTS=OFF -DSPIRV_SKIP_TESTS=ON -DSPIRV_SKIP_EXECUTABLES=ON
-          cmake --build "$RUNNER_TEMP/glslang-build" -j 4
-          mkdir -p "$RUNNER_TEMP/bin"
-          find "$RUNNER_TEMP/glslang-build" -type f -name glslang -executable -exec cp {} "$RUNNER_TEMP/bin/glslangValidator" \;
-          test -x "$RUNNER_TEMP/bin/glslangValidator"
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          asset=glslang-16.6.0-linux-x86_64-release.tar.gz
+          curl --fail --location --retry 3 "https://github.com/KhronosGroup/glslang/releases/download/16.6.0/$asset" -o "$RUNNER_TEMP/$asset"
+          echo "2c34071f56ecf39d16233294d3739cf43f981fd39080f2fd9dccb782101191ce  $RUNNER_TEMP/$asset" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/glslang"
+          tar -xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/glslang"
+          test -x "$RUNNER_TEMP/glslang/bin/glslangValidator"
+          echo "$RUNNER_TEMP/glslang/bin" >> "$GITHUB_PATH"
       - name: XPC host tests
         run: python quasar/scripts/xpc08-integration.py --output "$RUNNER_TEMP/xpc08.json"
       - name: Shader cache failure paths
