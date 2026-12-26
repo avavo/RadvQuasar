@@ -16,3 +16,5 @@ their own licenses. Samsung firmware, proprietary libraries and vendor material
 are excluded from that grant and must remain private unless redistribution rights
 are established. Trademarks belong to their respective owners. See the
 [license inventory](docs/provenance/license-inventory.md).
+
+Binary packages include the project license and [third-party notices](dist/THIRD_PARTY_NOTICES.txt). The notices cover source compilation units and bundled license texts.

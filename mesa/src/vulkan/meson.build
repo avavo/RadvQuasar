@@ -20,7 +20,7 @@ if with_ld_version_script
     output : 'vulkan-icd.map',
     command : [prog_python, files('vk_icd_map.py'), '@INPUT@', '--output', '@OUTPUT@'],
   )
-  vulkan_icd_link_args += ['-Wl,--version-script', vulkan_icd_map.full_path()]
+  vulkan_icd_link_args += ['-Wl,--version-script=' + vulkan_icd_map.full_path()]
   vulkan_icd_link_depends += vulkan_icd_map
 endif
 

@@ -63,3 +63,6 @@ docs/reports/audits/quasar-current-20261020/** -text -whitespace
 
 # Preserve byte-addressed historical reports after their move.
 docs/reports/** -text whitespace=cr-at-eol
+
+# Preserve upstream license notice formatting.
+dist/THIRD_PARTY_NOTICES.txt -text -whitespace

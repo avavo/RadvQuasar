@@ -1,16 +1,16 @@
 {
   "version": "Quasar-v0.5.0",
   "mesaCommit": "83f308a58e9c16c5730690944be77f639149bb1d",
-  "radvBuildId": "61a3f9acd6fa817cb9d64753d4833baf550fd980",
-  "sourceProfileSha256": "ac21d25e3d5c2eb466045dd3dc65f13c9edbf102f9f0ab3b082d5e7c17ad4aab",
+  "radvBuildId": "80b68a4a7d8dd9f39a0823ba52548d7d64ebf358",
+  "sourceProfileSha256": "6360aa79f24509d8826e250223054981e3dd508421043ee152ec33e5b42d3af7",
   "target": "aarch64-linux-android34",
   "ndk": "r29",
   "glslang": "16.6.0",
   "buildType": "release",
   "thinLto": false,
-  "unstrippedLibrarySha256": "3a779b808c91441d213b2506a6ae8ac9b1f0d5edcd5fc47d8034cb69030b5e5b",
-  "librarySha256": "3cd8f9a859ce53ba2b7fc383cf6ce7f8b37f8ee2c848df5f8a2093eb173cf25a",
-  "zipSha256": "d9dc43b9d37d661ce7faf0b0cc57b166a72df4aa148066898d078932c095c67d",
+  "unstrippedLibrarySha256": "a655755b3c41a3cf8045263e969a40c3e05c1e6787d54cd166e0bf448ee71033",
+  "librarySha256": "b49e2a1bbbc52ac0899bcc60971798669d1fc7da5f5c7126d6c33b729ce55b1e",
+  "zipSha256": "36942c66061991a28ea069b27a391dd4bbabcd3b3467e46b1020768bee5a0181",
   "checks": {
     "androidArm64Build": "PASS",
     "elfArchitectureAndExports": "PASS",
@@ -18,8 +18,10 @@
     "xpcHostAnalyzers": "PASS",
     "bc7HostReference": "PASS",
     "xclipseRenderAndSubmitPolicies": "PASS",
+    "xclipse540SocFallback": "PASS",
     "shaderCacheHostTest": "PASS",
-    "sourceIdentity": "PASS"
+    "sourceIdentity": "PASS",
+    "licenseNoticesIncluded": "PASS"
   },
   "deviceValidated": false,
   "vulkanCtsRun": false,

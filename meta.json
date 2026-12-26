@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "Quasar-v0.5.0",
-  "description": "AMD RADV Port Xclipse 940, 920 and 530. Experimental driver; device validation pending.",
+  "description": "Experimental Mesa RADV driver for Samsung Xclipse 530, 540, 920 and 940. Device validation pending.",
   "author": "Quasar contributors",
   "packageVersion": "Quasar-v0.5.0",
   "vendor": "AMD",

@@ -18,7 +18,6 @@
 #include "addrlib/src/amdgpu_asic_addr.h"
 #include "amd_family.h"
 
-#include <android/log.h>
 #include "amdgfxregs.h"
 #include "ac_mgfx2_regmap.h"
 

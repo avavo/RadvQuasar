@@ -18,7 +18,6 @@
 
 #include "radv_amdgpu_bo.h"
 #include "ac_cmdbuf.h"
-#include <android/log.h>
 
 #include <inttypes.h>
 #include <fcntl.h>
