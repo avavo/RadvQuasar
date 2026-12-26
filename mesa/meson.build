@@ -32,6 +32,14 @@ else
   libname_suffix = 'so'
 endif
 
+# X servers and DRI loaders open DRI drivers as <driver>_dri.so, even on
+# Darwin where loadable modules use .so instead of .dylib.
+if host_machine.system() == 'darwin'
+  dri_driver_suffix = 'so'
+else
+  dri_driver_suffix = libname_suffix
+endif
+
 cc = meson.get_compiler('c')
 cpp = meson.get_compiler('cpp')
 fs = import('fs')
@@ -302,7 +310,7 @@ elif _vulkan_drivers.contains('all')
    _vulkan_drivers = ['amd', 'intel', 'intel_hasvk', 'swrast',
                       'freedreno', 'panfrost', 'virtio', 'broadcom',
                       'imagination', 'microsoft-experimental',
-                      'nouveau', 'asahi', 'gfxstream', 'kosmickrisp']
+                      'nouveau', 'asahi', 'kosmickrisp']
 endif
 
 with_intel_vk = _vulkan_drivers.contains('intel')
@@ -318,7 +326,6 @@ with_imagination_srv = get_option('imagination-srv')
 with_microsoft_vk = _vulkan_drivers.contains('microsoft-experimental')
 with_nouveau_vk = _vulkan_drivers.contains('nouveau')
 with_asahi_vk = _vulkan_drivers.contains('asahi')
-with_gfxstream_vk = _vulkan_drivers.contains('gfxstream')
 with_kosmickrisp_vk = _vulkan_drivers.contains('kosmickrisp')
 with_any_vk = _vulkan_drivers.length() != 0
 
@@ -375,7 +382,7 @@ if with_virtio_vk
 endif
 
 with_dri = false
-if with_gallium and (system_has_kms_drm or (with_gallium_zink and (freedreno_kmds.contains('kgsl') or host_machine.system() == 'darwin')))
+if with_gallium and (system_has_kms_drm or freedreno_kmds.contains('kgsl') or host_machine.system() == 'darwin')
   _glx = get_option('glx')
   _egl = get_option('egl')
   if _glx == 'dri' or _egl.enabled() or (_glx == 'disabled' and _egl.allowed())
@@ -495,7 +502,7 @@ if _platforms.contains('auto')
   elif host_machine.system() == 'windows'
     _platforms = ['windows']
   elif host_machine.system() == 'darwin'
-    _platforms = ['x11', 'macos']
+    _platforms = ['x11', 'macos', 'wayland']
   else
     error('Unknown OS @0@. Please pass -Dplatforms to set platforms. Patches gladly accepted to fix this.'.format(
           host_machine.system()))
@@ -509,27 +516,6 @@ with_platform_haiku = _platforms.contains('haiku')
 with_platform_windows = _platforms.contains('windows')
 with_platform_macos = _platforms.contains('macos')
 with_platform_display = system_has_kms_drm and not cc.has_define('__ANDROID__')
-
-with_gfxstream_emulated_android = with_gfxstream_vk and with_platform_android and host_machine.system() == 'linux'
-if with_gfxstream_emulated_android
-  # When building the android_stub with a non-Bionic sysroot/target, we to have
-  # define macros that are typically in <sys/cdefs.h> when using a Bionic
-  # sysroot
-  pre_args += '-D__INTRODUCED_IN(api_level)='
-
-  # We don't want to build Vulkan common code when running the emulated
-  # gfxstream Android platform.  This causes issues when building in
-  # tandem with host Lavapipe.
-  #
-  # TODO(gfxstream-devs@): Modifying the user-provided platform can be removed
-  # when Cuttlefish moves it's host library builds off Soong, and on to Github.
-  # For now, add basic sanity checks before modifying user arguments.
-  if _platforms.contains('android') and _platforms.length() != 1
-    error('You cannot enable platform "android" at the same time as another platform')
-  endif
-  _platforms = []
-  with_platform_android = false
-endif
 
 with_glx = get_option('glx')
 if with_glx == 'auto'
@@ -729,11 +715,12 @@ endif
 
 dep_dxheaders = null_dep
 if with_gallium_d3d12 or with_microsoft_clc or with_microsoft_vk or (with_any_vk and host_machine.system() == 'windows')
-  dep_dxheaders = dependency('directx-headers', required : false)
+  dep_dxheaders = dependency('directx-headers', required : false, include_type : 'system')
   if not dep_dxheaders.found()
     dep_dxheaders = dependency('DirectX-Headers',
       version : '>= 1.620.2',
       fallback : ['DirectX-Headers', 'dep_dxheaders'],
+      include_type : 'system',
       required : with_gallium_d3d12 or with_microsoft_vk
     )
   endif
@@ -879,6 +866,7 @@ dep_va = dependency(
   _dep_va_name, version : '>= 1.8.0',
   required : _va,
   allow_fallback : allow_fallback_for_libva,
+  include_type : 'system',
   default_options : [ 'c_std=none' ]
 )
 if dep_va.found()
@@ -951,14 +939,11 @@ if with_gallium_rusticl
   endif
 endif
 
-with_virtgpu_kumquat = get_option('virtgpu_kumquat') and with_gfxstream_vk
-
 with_any_rust = [
   with_gallium_rusticl,
   with_nouveau_vk,
   with_panfrost_rust,
   with_tools.contains('etnaviv'),
-  with_virtgpu_kumquat,
   with_gallium_earthqaic,
 ].contains(true)
 
@@ -1016,6 +1001,21 @@ if with_any_rust
 
     # Being explicit has value, allow it.
     '-Aclippy::question_mark',
+
+    # While using iter().enumerate() is prefered it shouldn't be linted.
+    '-Aclippy::needless_range_loop',
+
+    # Not important enough to warn about.
+    '-Aclippy::get_first',
+
+    # We know it's bad, no point in complaining.
+    '-Aclippy::too_many_arguments',
+
+    # This is more useful for libraries, we don't care
+    '-Aclippy::new_without_default',
+
+    # This will be a programming bug in 99.9% of all cases
+    '-Dclippy::reversed_empty_ranges',
   ]
 
   rust_2024_lint_args = [
@@ -1120,7 +1120,7 @@ endif
 pre_args += '-DGLAPI_EXPORT_PROTO_ENTRY_POINTS=@0@'.format(with_glapi_export_proto_entry_points.to_int())
 
 with_android_stub = get_option('android-stub')
-need_android_stub = with_platform_android or with_gfxstream_emulated_android
+need_android_stub = with_platform_android
 if with_android_stub and not need_android_stub
   error('`-D android-stub=true` makes no sense without `-D platforms=android` or emulated Android')
 endif
@@ -1160,7 +1160,7 @@ if with_platform_android
   endif
   pre_args += '-DANDROID_API_LEVEL=' + get_option('platform-sdk-version').to_string()
   if get_option('android-strict')
-    pre_args += '-DANDROID_STRICT'
+    pre_args += '-DMESA_ANDROID_STRICT'
   endif
 endif
 
@@ -1457,7 +1457,6 @@ else
     '-Wno-unknown-pragmas',
     '-fzero-init-padding-bits=unions',
     # Clang
-    '-Wno-microsoft-enum-value',
     '-Wno-unused-function',
     '-fansi-escape-codes',
   ]
@@ -1480,7 +1479,6 @@ else
     '-Wno-unknown-pragmas',
     '-fzero-init-padding-bits=unions',
     # Clang
-    '-Wno-microsoft-enum-value',
     '-fansi-escape-codes',
   ]
 
@@ -2241,7 +2239,7 @@ else
 endif
 
 yacc_is_bison = true
-needs_flex_bison = with_any_opengl or with_freedreno_vk or with_intel_tools or with_gallium
+needs_flex_bison = with_any_opengl or with_freedreno_vk or with_intel_tools or with_gallium or with_any_vk
 
 if build_machine.system() == 'windows'
   # Prefer the winflexbison versions, they're much easier to install and have
@@ -2249,9 +2247,12 @@ if build_machine.system() == 'windows'
 
   prog_flex = find_program('win_flex', required : false)
   if prog_flex.found()
-    # windows compatibility (uses <io.h> instead of <unistd.h> and _isatty,
-    # _fileno functions)
-    prog_flex = [prog_flex, '--wincompat']
+    # Select the generated scanner's target platform, even during cross builds.
+    if host_machine.system() == 'windows'
+      prog_flex = [prog_flex, '--wincompat']
+    else
+      prog_flex = [prog_flex]
+    endif
   else
     prog_flex = [find_program('flex', 'lex', required : needs_flex_bison, disabler : true)]
   endif
@@ -2407,7 +2408,7 @@ if with_platform_x11
   endif
   if with_glx == 'dri'
     dep_glproto = dependency('glproto', version : dep_glproto_version)
-    if with_dri_platform == 'drm' or with_dri_platform == 'pseudo-drm'
+    if with_dri_platform in ['drm', 'pseudo-drm', 'apple']
       if with_glx_direct
         dep_xxf86vm = dependency('xxf86vm')
       endif
@@ -2661,6 +2662,9 @@ if with_glx == 'dri'
     if with_glx_direct
       gl_priv_reqs += 'xxf86vm'
     endif
+  endif
+  if with_dri_platform == 'apple' and with_glx_direct
+    gl_priv_reqs += 'xxf86vm'
   endif
 endif
 if dep_libdrm.found()

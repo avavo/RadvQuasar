@@ -327,10 +327,7 @@ radv_bo_create(struct radv_device *device, struct vk_object_base *object, uint64
    /* Pad the BO with an extra VM page to mitigate OOB access from SMEM instructions.
     * This doesn't allocate extra memory, just writes an extra page table entry.
     */
-   if (device->compiler_info.key.mitigate_smem_oob && !is_internal)
-      flags |= RADEON_FLAG_VM_PAD_1PAGE;
-
-   if (pdev->info.has_smem_partial_oob_access_bug && !is_internal)
+   if (radv_use_vm_pad_1page(pdev) && !is_internal)
       flags |= RADEON_FLAG_VM_PAD_1PAGE;
 
    result = ws->buffer_create(ws, size, alignment, domain, flags, priority, address, out_bo);
@@ -388,15 +385,15 @@ radv_bo_virtual_bind(struct radv_device *device, struct vk_object_base *object, 
 }
 
 VkResult
-radv_bo_from_fd(struct radv_device *device, int fd, unsigned priority, struct radv_device_memory *mem,
-                uint64_t *alloc_size, enum radeon_bo_flag flags)
+radv_bo_from_fd(struct radv_device *device, int fd, enum radeon_bo_flag flags, unsigned priority,
+                struct radv_device_memory *mem, uint64_t *alloc_size)
 {
    struct radv_physical_device *pdev = radv_device_physical(device);
    struct radv_instance *instance = radv_physical_device_instance(pdev);
    struct radeon_winsys *ws = device->ws;
    VkResult result;
 
-   result = ws->buffer_from_fd(ws, fd, priority, &mem->bo, alloc_size, flags);
+   result = ws->buffer_from_fd(ws, fd, flags, priority, &mem->bo, alloc_size);
    if (result != VK_SUCCESS)
       return result;
 

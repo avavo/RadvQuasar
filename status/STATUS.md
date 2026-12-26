@@ -1,5 +1,13 @@
 # Current status
 
+## Quasar v0.5.0 — 26 December 2026
+
+The current experimental source integrates RE4 V4, CPU V7.4 and XPC-08 on
+Mesa `31ffcd5c6056fe6c07d7fca86ecef1ba7fc49183`.
+Android ARM64 compilation is recorded in the [integration review](../docs/investigations/quasar-050-integration.md).
+No on-device validation has been recorded for this build. In particular, the
+Bio4, BOTWRecomp and Xclipse 530 texture issues still require device retesting.
+
 ## Quasar v0.4.9AP — 15 December 2026
 
 The current experimental source profile adds a BC7-to-ASTC 4x4 path for

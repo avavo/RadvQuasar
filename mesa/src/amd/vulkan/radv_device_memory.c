@@ -273,6 +273,7 @@ VkResult
 radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAllocateInfo,
                   const VkAllocationCallbacks *pAllocator, VkDeviceMemory *pMem, bool is_internal)
 {
+   const struct radv_physical_device *pdev = radv_device_physical(device);
    struct radv_device_memory *mem;
    VkResult result;
    enum radeon_bo_domain domain;
@@ -293,7 +294,6 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
    const struct wsi_memory_allocate_info *wsi_info =
       vk_find_struct_const(pAllocateInfo->pNext, WSI_MEMORY_ALLOCATE_INFO_MESA);
 
-   const struct radv_physical_device *pdev = radv_device_physical(device);
    const VkBufferDeviceAddressAlignmentAllocateInfoVALVE *alignment_info =
       vk_find_struct_const(pAllocateInfo->pNext, BUFFER_DEVICE_ADDRESS_ALIGNMENT_ALLOCATE_INFO_VALVE);
    const VkMemoryAllocateFlagsInfo *flags_info =
@@ -377,12 +377,31 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
    } else if (import_info) {
       assert(import_info->handleType == VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD_BIT ||
              import_info->handleType == VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT);
-      enum radeon_bo_flag import_flags = 0;
-      if (pdev->info.xclipse_model == AC_XCLIPSE_940)
-         import_flags = pdev->memory_flags[pAllocateInfo->memoryTypeIndex] & RADEON_FLAG_32BIT;
-      result = radv_bo_from_fd(device, import_info->fd, priority, mem, NULL, import_flags);
+      flags |= pdev->memory_flags[pAllocateInfo->memoryTypeIndex];
+
+      result = radv_bo_from_fd(device, import_info->fd, flags, priority, mem, NULL);
       if (result != VK_SUCCESS) {
          goto fail;
+      }
+
+      /* TODO: Remove this in a few Mesa releases, once clients without modifiers support on GFX6-8
+       * (Mesa < 26.3) are no longer common.
+       */
+      if (mem->image && mem->image->plane_count == 1 && !vk_format_is_depth_or_stencil(mem->image->vk.format) &&
+          mem->image->vk.samples == 1 && mem->image->vk.tiling != VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT) {
+         struct radeon_bo_metadata metadata;
+         device->ws->buffer_get_metadata(device->ws, mem->bo, &metadata);
+
+         struct radv_image_create_info create_info = {.no_metadata_planes = true, .bo_metadata = &metadata};
+
+         /* This gives a basic ability to import radeonsi images
+          * that don't have DCC. This is not guaranteed by any
+          * spec and can be removed after we support modifiers. */
+         result = radv_image_create_layout(device, create_info, NULL, NULL, mem->image);
+         if (result != VK_SUCCESS) {
+            radv_bo_destroy(device, &mem->vk.base, mem->bo);
+            goto fail;
+         }
       }
    } else if (mem->vk.host_ptr) {
       result = radv_bo_from_ptr(device, mem->vk.host_ptr, pAllocateInfo->allocationSize, priority, mem, requested_alignment);
@@ -462,6 +481,8 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
          goto fail;
       }
 
+      mem->heap_index = heap_index;
+      mem->alloc_size = alloc_size;
 
       if (flags & RADEON_FLAG_GFX12_ALLOW_DCC) {
          if (mem->image) {
@@ -469,7 +490,10 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
              * allocations because compressed writes are enabled and the kernel
              * requires a DCC view for recompression.
              */
-            radv_image_bo_set_metadata(device, mem->image, mem->bo);
+            if (!radv_image_bo_set_metadata(device, mem->image, mem->bo)) {
+               result = VK_ERROR_OUT_OF_HOST_MEMORY;
+               goto fail;
+            }
          } else {
             /* Otherwise, disable compressed writes to prevent recompression
              * when the BO is moved back to VRAM because it's not yet possible
@@ -482,15 +506,15 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
             /* dcc_write_compress_disable acts like dcc_data_format=0 but it's more explicit. */
             md.u.gfx12.dcc_write_compress_disable = true;
 
-            device->ws->buffer_set_metadata(device->ws, mem->bo, &md);
+            if (!device->ws->buffer_set_metadata(device->ws, mem->bo, &md)) {
+               result = VK_ERROR_OUT_OF_HOST_MEMORY;
+               goto fail;
+            }
          }
       }
 
-      mem->heap_index = heap_index;
-      mem->alloc_size = alloc_size;
       if (!is_internal)
          radv_xclipse_mem_allocated(device, mem, pAllocateInfo->memoryTypeIndex);
-
       radv_va_validation_update_page(device, radv_buffer_get_va(mem->bo), alloc_size, true);
 
       /* RADV_XCLIPSE_ZERO_MEMORY (1: check and zero, 2: check only): D3D12 heaps must start zeroed and vkd3d
@@ -630,9 +654,8 @@ radv_UnmapMemory2(VkDevice _device, const VkMemoryUnmapInfo *pMemoryUnmapInfo)
    }
    vk_rmv_log_cpu_map(&device->vk, radv_buffer_get_va(mem->bo), true);
    if (mem->vk.host_ptr == NULL) {
-      const bool reserve = device->vk.enabled_features.memoryUnmapReserve &&
-                           (pMemoryUnmapInfo->flags & VK_MEMORY_UNMAP_RESERVE_BIT_EXT);
-      device->ws->buffer_unmap(device->ws, mem->bo, reserve);
+      if (!device->ws->buffer_unmap(device->ws, mem->bo, (pMemoryUnmapInfo->flags & VK_MEMORY_UNMAP_RESERVE_BIT_EXT)))
+         return vk_error(device, VK_ERROR_MEMORY_MAP_FAILED);
    }
 
    return VK_SUCCESS;

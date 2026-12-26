@@ -53,6 +53,7 @@ restrict_mixed_strides(jay_shader *shader, jay_inst *I, unsigned s)
           (I->op == JAY_OPCODE_MUL_32X16 || I->op == JAY_OPCODE_MUL_32) ||
           (jay_is_send_like(I) || I->op == JAY_OPCODE_DPAS) ||
           jay_opcode_infos[I->op].shuffle ||
+          I->op == JAY_OPCODE_REPLICATE ||
           (I->op == JAY_OPCODE_CVT &&
            jay_cvt_src_type(I) == JAY_TYPE_F16 &&
            !jay_type_is_any_float(I->type)) ||
@@ -98,11 +99,6 @@ jay_dst_stride_minmax(jay_shader *shader, jay_inst *I, bool do_max)
 
    if (I->op == JAY_OPCODE_EXPAND_QUAD ||
        I->op == JAY_OPCODE_OFFSET_PACKED_PIXEL_COORDS) {
-      return JAY_STRIDE_4;
-   }
-
-   /* SLICE_REPACK assume its operands use 4-byte stride. */
-   if (I->op == JAY_OPCODE_SLICE_REPACK) {
       return JAY_STRIDE_4;
    }
 
@@ -158,11 +154,6 @@ jay_src_stride_minmax(jay_shader *shader, jay_inst *I, unsigned s,
    if (jay_src_type(I, s) == JAY_TYPE_BF16) {
       return JAY_STRIDE_2;
    } else if (I->type == JAY_TYPE_BF16 && jay_src_type(I, s) == JAY_TYPE_F32) {
-      return JAY_STRIDE_4;
-   }
-
-   /* SLICE_REPACK assume its operands use 4-byte stride. */
-   if (I->op == JAY_OPCODE_SLICE_REPACK) {
       return JAY_STRIDE_4;
    }
 

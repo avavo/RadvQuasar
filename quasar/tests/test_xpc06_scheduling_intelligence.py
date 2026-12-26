@@ -1,3 +1,8 @@
+try:
+    from ._trace_temp import trace_temp
+except ImportError:
+    from _trace_temp import trace_temp
+
 import importlib.util
 import json
 import pathlib
@@ -20,7 +25,7 @@ def event(kind, timestamp, job, queue="q0"):
 
 class SchedulingIntelligenceTests(unittest.TestCase):
     def run_trace(self, events, **kwargs):
-        with tempfile.NamedTemporaryFile("w+", encoding="utf-8") as stream:
+        with trace_temp("w+", encoding="utf-8") as stream:
             for item in events:
                 stream.write(json.dumps(item) + "\n")
             stream.flush()

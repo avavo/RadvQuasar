@@ -445,7 +445,8 @@ ac_build_gfx10_fmask_descriptor(const enum amd_gfx_level gfx_level, const struct
              S_00A00C_TYPE(state->type);
    desc[4] = S_00A010_DEPTH_GFX10(state->last_layer) | S_00A010_BASE_ARRAY(state->first_layer);
    desc[5] = 0;
-   desc[6] = S_00A018_META_PIPE_ALIGNED(1);
+   desc[6] = S_00A018_META_PIPE_ALIGNED(1) |
+             S_00A018_LLC_NOALLOC(gfx_level == GFX10_3 && state->gfx103_mall_non_temporal ? 0x3 : 0);
    desc[7] = 0;
 
    if (state->tc_compat_cmask) {
@@ -690,6 +691,10 @@ ac_build_gfx10_texture_descriptor(const struct radeon_info *info, const struct a
    /* ARRAY_PITCH is only meaningful for 3D images, 0 means SRV, 1 means UAV.
     * In SRV mode, BASE_ARRAY is ignored and DEPTH is the last slice of mipmap level 0.
     * In UAV mode, BASE_ARRAY is the first slice and DEPTH is the last slice of the bound level.
+    *
+    * LLC_NOALLOC:
+    * - bit 0: writes and atomics are non-temporal
+    * - bit 1: reads are non-temporal
     */
    unsigned perf_mod = 4;
    if (info->xclipse_model == AC_XCLIPSE_940 || info->xclipse_model == AC_XCLIPSE_530) {
@@ -697,7 +702,8 @@ ac_build_gfx10_texture_descriptor(const struct radeon_info *info, const struct a
       perf_mod = setting >= 0 && setting <= 7 ? setting : 7;
    }
    desc[5] = S_00A014_ARRAY_PITCH(state->gfx10.uav3d) | S_00A014_PERF_MOD_GFX10(perf_mod);
-   desc[6] = 0;
+   desc[6] = S_00A018_LLC_NOALLOC(info->gfx_level == GFX10_3 &&
+                                  state->gfx10.gfx103_mall_non_temporal ? 0x3 : 0);
    desc[7] = 0;
 
    uint32_t max_mip = num_samples > 1 ? util_logbase2(num_samples) : state->num_levels - 1;
@@ -1733,6 +1739,11 @@ ac_set_mutable_cb_surface_fields(const struct radeon_info *info, const struct ac
       assert(state->gfx10.nbc_view->valid);
       va += state->gfx10.nbc_view->base_address_offset;
       tile_swizzle = state->gfx10.nbc_view->tile_swizzle;
+   }
+
+   if ((state->surf->flags & RADEON_SURF_PRT) && info->has_sparse_render_vmfault_bug) {
+      /* Use VA from low address space to make sure we don't access unmapped pages. */
+      va &= ~(1ull << info->address_prt_wa_control_bit);
    }
 
    cb->cb_color_base = va >> 8;

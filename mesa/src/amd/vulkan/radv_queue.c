@@ -279,12 +279,45 @@ radv_set_ring_buffer(const struct radv_physical_device *pdev, struct radeon_wins
    ac_build_buffer_descriptor(pdev->info.gfx_level, &ac_state, desc);
 }
 
+/* Largest power of two that fits in ac_task_info's uint16_t num_entries. */
+#define RADV_TASK_MAX_NUM_ENTRIES (1u << 15)
+
+static void
+radv_get_task_ring_info(const struct radv_physical_device *pdev, uint32_t min_payload_entry_size,
+                        struct ac_task_info *task_info)
+{
+   assert(min_payload_entry_size <= pdev->task_info.payload_entry_size);
+
+   uint32_t min_stride = align(min_payload_entry_size, AMD_MEMCHANNEL_INTERLEAVE_BYTES);
+
+   if (!((min_stride / AMD_MEMCHANNEL_INTERLEAVE_BYTES) & 1))
+      min_stride += AMD_MEMCHANNEL_INTERLEAVE_BYTES;
+
+   const uint32_t ring_bytes = pdev->task_info.bo_size_bytes - pdev->task_info.draw_ring_offset;
+   uint32_t num_entries = MIN2(ring_bytes / (min_stride + AC_TASK_DRAW_ENTRY_BYTES), RADV_TASK_MAX_NUM_ENTRIES);
+
+   if (!util_is_power_of_two_nonzero(num_entries))
+      num_entries = util_next_power_of_two(num_entries) / 2;
+
+   /* Use the largest odd number of interleave units per entry that fits in
+    * the BO sized by ac_get_task_info() for this GPU. When a payload outgrows
+    * that stride, the layout with fewer entries needs a larger BO.
+    */
+   uint32_t interleave_units = (ring_bytes / num_entries - AC_TASK_DRAW_ENTRY_BYTES) / AMD_MEMCHANNEL_INTERLEAVE_BYTES;
+
+   if (!(interleave_units & 1))
+      interleave_units--;
+
+   ac_get_task_info_layout(num_entries, interleave_units * AMD_MEMCHANNEL_INTERLEAVE_BYTES, task_info);
+   assert(task_info->bo_size_bytes <= pdev->task_info.bo_size_bytes);
+}
+
 static void
 radv_fill_shader_rings(struct radv_device *device, uint32_t *desc, struct radeon_winsys_bo *scratch_bo,
                        uint32_t esgs_ring_size, struct radeon_winsys_bo *esgs_ring_bo, uint32_t gsvs_ring_size,
                        struct radeon_winsys_bo *gsvs_ring_bo, struct radeon_winsys_bo *tess_rings_bo,
-                       struct radeon_winsys_bo *task_rings_bo, struct radeon_winsys_bo *mesh_scratch_ring_bo,
-                       struct radeon_winsys_bo *ge_rings_bo)
+                       struct radeon_winsys_bo *task_rings_bo, const struct ac_task_info *task_info,
+                       struct radeon_winsys_bo *mesh_scratch_ring_bo, struct radeon_winsys_bo *ge_rings_bo)
 {
    const struct radv_physical_device *pdev = radv_device_physical(device);
 
@@ -341,12 +374,11 @@ radv_fill_shader_rings(struct radv_device *device, uint32_t *desc, struct radeon
    desc += 8;
 
    if (task_rings_bo) {
-      radv_set_ring_buffer(pdev, task_rings_bo, pdev->task_info.draw_ring_offset,
-                           pdev->task_info.num_entries * AC_TASK_DRAW_ENTRY_BYTES, false, false, false, 0, 0, &desc[0]);
+      radv_set_ring_buffer(pdev, task_rings_bo, task_info->draw_ring_offset,
+                           task_info->num_entries * AC_TASK_DRAW_ENTRY_BYTES, false, false, false, 0, 0, &desc[0]);
 
-      radv_set_ring_buffer(pdev, task_rings_bo, pdev->task_info.payload_ring_offset,
-                           pdev->task_info.num_entries * pdev->task_info.payload_entry_size, false, false, false, 0, 0,
-                           &desc[4]);
+      radv_set_ring_buffer(pdev, task_rings_bo, task_info->payload_ring_offset,
+                           task_info->num_entries * task_info->payload_entry_size, false, false, false, 0, 0, &desc[4]);
    }
 
    desc += 8;
@@ -426,16 +458,18 @@ radv_emit_tess_factor_ring(struct radv_device *device, struct radv_cmd_stream *c
 }
 
 static VkResult
-radv_initialise_task_control_buffer(struct radv_device *device, struct radeon_winsys_bo *task_rings_bo)
+radv_initialise_task_control_buffer(struct radv_device *device, struct radeon_winsys_bo *task_rings_bo,
+                                    const struct ac_task_info *task_info)
 {
-   const struct radv_physical_device *pdev = radv_device_physical(device);
    uint32_t *ptr = (uint32_t *)radv_buffer_map(device->ws, task_rings_bo);
+
    if (!ptr)
       return VK_ERROR_OUT_OF_DEVICE_MEMORY;
 
-   const uint32_t num_entries = pdev->task_info.num_entries;
+   const uint32_t num_entries = task_info->num_entries;
    const uint64_t task_va = radv_buffer_get_va(task_rings_bo);
-   const uint64_t task_draw_ring_va = task_va + pdev->task_info.draw_ring_offset;
+   const uint64_t task_draw_ring_va = task_va + task_info->draw_ring_offset;
+
    assert((task_draw_ring_va & 0xFFFFFF00) == (task_draw_ring_va & 0xFFFFFFFF));
 
    /* 64-bit write_ptr */
@@ -479,6 +513,29 @@ radv_emit_task_rings(struct radv_device *device, struct radv_cmd_stream *cs, str
    /* bits [31:0]: control buffer address hi */
    radeon_emit(task_ctrlbuf_va >> 32);
 
+   radeon_end();
+}
+
+/* EXECUTE_INDIRECT_V2 builds the per-sequence spill tables in this buffer. Always allocate it when
+ * the packet is used because the firmware also uses the end of it for a HW workaround.
+ */
+#define RADV_DGC_EIV2_BO_SIZE ((1024 + 32) * 1024)
+
+static void
+radv_emit_dgc_eiv2_base(struct radv_device *device, struct radv_cmd_stream *cs, struct radeon_winsys_bo *dgc_eiv2_bo)
+{
+   if (!dgc_eiv2_bo)
+      return;
+
+   const uint64_t va = radv_buffer_get_va(dgc_eiv2_bo);
+   assert(util_is_aligned(va, 256));
+   radv_cs_add_buffer(device->ws, cs->b, dgc_eiv2_bo);
+
+   radeon_begin(cs);
+   radeon_emit(PKT3(PKT3_SET_BASE, 2, 0));
+   radeon_emit(S_111_BASE_INDEX(V_111_EXECUTE_INDIRECT_V2));
+   radeon_emit(va);
+   radeon_emit(va >> 32);
    radeon_end();
 }
 
@@ -901,15 +958,11 @@ radv_emit_graphics(struct radv_device *device, struct radv_cmd_stream *cs)
 static void
 radv_init_graphics_state(struct radv_cmd_stream *cs, struct radv_device *device)
 {
-   if (device->gfx_init) {
-      struct radeon_winsys *ws = device->ws;
+   struct radeon_winsys *ws = device->ws;
 
-      ws->cs_execute_ib(cs->b, device->gfx_init, 0, device->gfx_init_size_dw & 0xffff, false);
+   ws->cs_execute_ib(cs->b, device->gfx_init, 0, device->gfx_init_size_dw & 0xffff, false);
 
-      radv_cs_add_buffer(device->ws, cs->b, device->gfx_init);
-   } else {
-      radv_emit_graphics(device, cs);
-   }
+   radv_cs_add_buffer(ws, cs->b, device->gfx_init);
 }
 
 /* Only reclaim after the original queue-idle guarantee, or valid device teardown. */
@@ -952,10 +1005,20 @@ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *devi
    struct radeon_winsys_bo *ge_rings_bo = queue->ge_rings_bo;
    struct radeon_winsys_bo *gds_bo = queue->gds_bo;
    struct radeon_winsys_bo *gds_oa_bo = queue->gds_oa_bo;
+   struct radeon_winsys_bo *dgc_eiv2_bo = queue->dgc_eiv2_bo;
    struct radv_cmd_stream *dest_cs[3] = {0};
    const uint32_t ring_bo_flags = RADEON_FLAG_NO_CPU_ACCESS | RADEON_FLAG_NO_INTERPROCESS_SHARING;
    const uint32_t ring_bo_flags_tmz = ring_bo_flags | (secure ? RADEON_FLAG_ENCRYPTED : 0);
    VkResult result = VK_SUCCESS;
+
+   struct ac_task_info task_info = pdev->task_info;
+
+   if (needs->task_rings)
+      radv_get_task_ring_info(pdev, needs->task_payload_entry_size, &task_info);
+
+   const bool task_rings_changed =
+      needs->task_rings &&
+      (!queue->ring_info.task_rings || queue->ring_info.task_payload_entry_size != needs->task_payload_entry_size);
 
    const bool add_sample_positions = !queue->ring_info.sample_positions && needs->sample_positions;
    const uint32_t scratch_size = needs->scratch_size_per_wave * needs->scratch_waves;
@@ -1004,7 +1067,7 @@ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *devi
       radv_rmv_log_command_buffer_bo_create(device, tess_rings_bo, 0, 0, pdev->info.total_tess_ring_size);
    }
 
-   if (!queue->ring_info.task_rings && needs->task_rings) {
+   if (needs->task_rings && (!task_rings_bo || task_info.bo_size_bytes > task_rings_bo->size)) {
       assert(pdev->info.gfx_level >= GFX10_3);
 
       /* We write the control buffer from the CPU, so need to grant CPU access to the BO.
@@ -1012,13 +1075,13 @@ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *devi
        */
       uint32_t task_rings_bo_flags = RADEON_FLAG_CPU_ACCESS | RADEON_FLAG_NO_INTERPROCESS_SHARING;
 
-      result = radv_bo_create(device, NULL, pdev->task_info.bo_size_bytes, 256, RADEON_DOMAIN_VRAM, task_rings_bo_flags,
+      result = radv_bo_create(device, NULL, task_info.bo_size_bytes, 256, RADEON_DOMAIN_VRAM, task_rings_bo_flags,
                               RADV_BO_PRIORITY_SCRATCH, 0, true, &task_rings_bo);
       if (result != VK_SUCCESS)
          goto fail;
-      radv_rmv_log_command_buffer_bo_create(device, task_rings_bo, 0, 0, pdev->task_info.bo_size_bytes);
+      radv_rmv_log_command_buffer_bo_create(device, task_rings_bo, 0, 0, task_info.bo_size_bytes);
 
-      result = radv_initialise_task_control_buffer(device, task_rings_bo);
+      result = radv_initialise_task_control_buffer(device, task_rings_bo, &task_info);
       if (result != VK_SUCCESS)
          goto fail;
    }
@@ -1080,6 +1143,17 @@ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *devi
          goto fail;
    }
 
+   if (!queue->ring_info.dgc_eiv2 && needs->dgc_eiv2) {
+      assert(queue->qf == RADV_QUEUE_GENERAL);
+
+      /* The CP writes the low 32 bits of the spill table addresses to user SGPRs. */
+      result = radv_bo_create(device, NULL, RADV_DGC_EIV2_BO_SIZE, 256, RADEON_DOMAIN_VRAM,
+                              ring_bo_flags | RADEON_FLAG_32BIT, RADV_BO_PRIORITY_SCRATCH, 0, true, &dgc_eiv2_bo);
+      if (result != VK_SUCCESS)
+         goto fail;
+      radv_rmv_log_command_buffer_bo_create(device, dgc_eiv2_bo, 0, 0, RADV_DGC_EIV2_BO_SIZE);
+   }
+
    /* Re-initialize the descriptor BO when any ring BOs changed.
     *
     * Additionally, make sure to create the descriptor BO for the compute queue
@@ -1088,7 +1162,7 @@ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *devi
     */
    if ((queue->qf == RADV_QUEUE_COMPUTE && !descriptor_bo && task_rings_bo) || scratch_bo != queue->scratch_bo ||
        esgs_ring_bo != queue->esgs_ring_bo || gsvs_ring_bo != queue->gsvs_ring_bo ||
-       tess_rings_bo != queue->tess_rings_bo || task_rings_bo != queue->task_rings_bo ||
+       tess_rings_bo != queue->tess_rings_bo || task_rings_changed ||
        mesh_scratch_ring_bo != queue->mesh_scratch_ring_bo || ge_rings_bo != queue->ge_rings_bo ||
        add_sample_positions) {
       const uint32_t size = 304;
@@ -1108,7 +1182,7 @@ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *devi
       }
 
       radv_fill_shader_rings(device, map, scratch_bo, needs->esgs_ring_size, esgs_ring_bo, needs->gsvs_ring_size,
-                             gsvs_ring_bo, tess_rings_bo, task_rings_bo, mesh_scratch_ring_bo, ge_rings_bo);
+                             gsvs_ring_bo, tess_rings_bo, task_rings_bo, &task_info, mesh_scratch_ring_bo, ge_rings_bo);
 
       ws->buffer_unmap(ws, descriptor_bo, false);
    }
@@ -1135,6 +1209,7 @@ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *devi
          if (queue->uses_shadow_regs)
             radv_emit_shadow_regs_preamble(cs, device, queue);
          radv_init_graphics_state(cs, device);
+         radv_emit_dgc_eiv2_base(device, cs, dgc_eiv2_bo);
 
          if (esgs_ring_bo || gsvs_ring_bo || tess_rings_bo || task_rings_bo) {
             radeon_begin(cs);
@@ -1307,12 +1382,20 @@ radv_update_preamble_cs(struct radv_queue_state *queue, struct radv_device *devi
       queue->descriptor_bo = descriptor_bo;
    }
 
+   if (task_rings_bo != queue->task_rings_bo) {
+      if (!defer_retire && queue->task_rings_bo) {
+         radv_rmv_log_command_buffer_bo_destroy(device, queue->task_rings_bo);
+         radv_bo_destroy(device, NULL, queue->task_rings_bo);
+      }
+      queue->task_rings_bo = task_rings_bo;
+   }
+
    queue->tess_rings_bo = tess_rings_bo;
-   queue->task_rings_bo = task_rings_bo;
    queue->mesh_scratch_ring_bo = mesh_scratch_ring_bo;
    queue->ge_rings_bo = ge_rings_bo;
    queue->gds_bo = gds_bo;
    queue->gds_oa_bo = gds_oa_bo;
+   queue->dgc_eiv2_bo = dgc_eiv2_bo;
    queue->ring_info = *needs;
    return VK_SUCCESS;
 fail:
@@ -1345,6 +1428,8 @@ fail:
       ws->buffer_make_resident(ws, gds_oa_bo, false);
       radv_bo_destroy(device, NULL, gds_oa_bo);
    }
+   if (dgc_eiv2_bo && dgc_eiv2_bo != queue->dgc_eiv2_bo)
+      radv_bo_destroy(device, NULL, dgc_eiv2_bo);
 
    return vk_error(device, result);
 }
@@ -1373,6 +1458,8 @@ radv_update_preambles(struct radv_queue_state *queue, struct radv_device *device
     * - Allocate the max size and reuse it, but don't free it until the queue is destroyed
     */
    struct radv_queue_ring_info needs = queue->ring_info;
+   uint32_t task_payload_size = 0;
+
    *use_perf_counters = false;
    *has_follower = false;
 
@@ -1390,12 +1477,21 @@ radv_update_preambles(struct radv_queue_state *queue, struct radv_device *device
       needs.gsvs_ring_size = MAX2(needs.gsvs_ring_size, cmd_buffer->queue_state.gsvs_ring_size_needed);
       needs.tess_rings |= cmd_buffer->queue_state.tess_rings_needed;
       needs.task_rings |= cmd_buffer->queue_state.task_rings_needed;
+      task_payload_size = MAX2(task_payload_size, cmd_buffer->queue_state.task_payload_size_needed);
       needs.mesh_scratch_ring |= cmd_buffer->queue_state.mesh_scratch_ring_needed;
       needs.gds |= cmd_buffer->queue_state.gds_needed;
       needs.gds_oa |= cmd_buffer->queue_state.gds_oa_needed;
       needs.sample_positions |= cmd_buffer->queue_state.sample_positions_needed;
+      needs.dgc_eiv2 |= cmd_buffer->queue_state.dgc_eiv2_needed;
       *use_perf_counters |= cmd_buffer->queue_state.uses_perf_counters;
       *has_follower |= !!cmd_buffer->gang.cs;
+   }
+
+   if (needs.task_rings && (!needs.task_payload_entry_size || task_payload_size > needs.task_payload_entry_size)) {
+      struct ac_task_info task_info;
+
+      radv_get_task_ring_info(pdev, task_payload_size, &task_info);
+      needs.task_payload_entry_size = task_info.payload_entry_size;
    }
 
    /* Sanitize scratch size information. */
@@ -1425,9 +1521,10 @@ radv_update_preambles(struct radv_queue_state *queue, struct radv_device *device
        queue->ring_info.esgs_ring_size == needs.esgs_ring_size &&
        queue->ring_info.gsvs_ring_size == needs.gsvs_ring_size && queue->ring_info.tess_rings == needs.tess_rings &&
        queue->ring_info.task_rings == needs.task_rings &&
+       queue->ring_info.task_payload_entry_size == needs.task_payload_entry_size &&
        queue->ring_info.mesh_scratch_ring == needs.mesh_scratch_ring && queue->ring_info.ge_rings == needs.ge_rings &&
        queue->ring_info.gds == needs.gds && queue->ring_info.gds_oa == needs.gds_oa &&
-       queue->ring_info.sample_positions == needs.sample_positions)
+       queue->ring_info.sample_positions == needs.sample_positions && queue->ring_info.dgc_eiv2 == needs.dgc_eiv2)
       return VK_SUCCESS;
 
    return radv_update_preamble_cs(queue, device, &needs, secure, idle_ctx, idle_ring);
@@ -1711,6 +1808,7 @@ radv_update_gang_preambles(struct radv_queue *queue, bool secure)
    needs.compute_scratch_size_per_wave = queue->state.ring_info.scratch_size_per_wave;
    needs.compute_scratch_waves = queue->state.ring_info.scratch_waves;
    needs.task_rings = queue->state.ring_info.task_rings;
+   needs.task_payload_entry_size = queue->state.ring_info.task_payload_entry_size;
 
    /* The follower preambles only depend on these three values. On Xclipse, rebuilding them on every
     * gang submit costs CPU and frees IBs that earlier submissions may still execute. */
@@ -1811,7 +1909,7 @@ static void
 radv_get_shader_upload_sync_wait(struct radv_device *device, uint64_t shader_upload_seq,
                                  struct vk_sync_wait *out_sync_wait)
 {
-   struct vk_semaphore *semaphore = vk_semaphore_from_handle(device->shader_upload_sem);
+   struct vk_semaphore *semaphore = vk_semaphore_from_handle(device->shader_upload.sem);
    struct vk_sync *sync = vk_semaphore_get_active_sync(semaphore);
    *out_sync_wait = (struct vk_sync_wait){
       .sync = sync,
@@ -1983,7 +2081,7 @@ radv_queue_submit_normal(struct radv_queue *queue, struct vk_queue_submit *submi
          /* Follower needs to be before the gang leader because the last CS must match the queue's IP type. */
          if (ace_cs) {
             device->ws->cs_unchain(ace_cs->b);
-            if (!chainable_ace || !device->ws->cs_chain(chainable_ace, ace_cs->b, false)) {
+            if (!chainable_ace || cs->hw_ip == AMD_IP_SDMA || !device->ws->cs_chain(chainable_ace, ace_cs->b, false)) {
                cs_array[num_submitted_cs++] = ace_cs->b;
 
                /* Prevent chaining the gang leader when the follower couldn't be chained.
@@ -2279,11 +2377,16 @@ radv_queue_init(struct radv_device *device, struct radv_queue *queue, int idx,
          goto fail;
    }
 
-   if (queue->state.qf == RADV_QUEUE_SPARSE) {
+   if (queue->state.qf == RADV_QUEUE_SPARSE)
       queue->vk.driver_submit = radv_queue_sparse_submit;
-      vk_queue_enable_submit_thread(&queue->vk);
-   } else {
+   else
       queue->vk.driver_submit = radv_queue_submit;
+
+   /* Enable submit_thread for virtio to let vkQueueSubmit return early */
+   if (queue->state.qf == RADV_QUEUE_SPARSE || pdev->info.is_virtio) {
+      result = vk_queue_enable_submit_thread(&queue->vk);
+      if (result != VK_SUCCESS)
+         goto fail;
    }
 
    result = radv_queue_init_utrace_command_pool(device, queue);
@@ -2396,6 +2499,10 @@ radv_queue_state_finish(struct radv_queue_state *queue, struct radv_device *devi
    if (queue->compute_scratch_bo) {
       radv_rmv_log_command_buffer_bo_destroy(device, queue->compute_scratch_bo);
       radv_bo_destroy(device, NULL, queue->compute_scratch_bo);
+   }
+   if (queue->dgc_eiv2_bo) {
+      radv_rmv_log_command_buffer_bo_destroy(device, queue->dgc_eiv2_bo);
+      radv_bo_destroy(device, NULL, queue->dgc_eiv2_bo);
    }
 }
 

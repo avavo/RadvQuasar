@@ -511,10 +511,8 @@ radv_rt_nir_to_asm(const struct radv_compiler_info *compiler_info, struct radv_r
 
    if (stage->key.keep_executable_info && stage->spirv.size) {
       debug->spirv = malloc(stage->spirv.size);
-      if (debug->spirv) {
-         memcpy(debug->spirv, stage->spirv.data, stage->spirv.size);
-         debug->spirv_size = stage->spirv.size;
-      }
+      memcpy(debug->spirv, stage->spirv.data, stage->spirv.size);
+      debug->spirv_size = stage->spirv.size;
    }
 
    if (debug->dump_shader)
@@ -542,10 +540,6 @@ radv_rt_compile_nir(struct radv_device *device, struct vk_pipeline_cache *cache,
    radv_rt_nir_to_asm(compiler_info, pipeline, mode, stage, payload_size, hit_attrib_size, stage_info,
                       traversal_stage_info, has_position_fetch, &binary, &debug);
 
-   if (!binary) {
-      radv_shader_debug_info_finish(&debug);
-      return VK_ERROR_OUT_OF_HOST_MEMORY;
-   }
    struct radv_shader *shader;
    if (replay_block || replayable) {
       VkResult result = radv_shader_create_uncached(device, binary, replayable, replay_block, &debug, &shader);
@@ -564,7 +558,7 @@ radv_rt_compile_nir(struct radv_device *device, struct vk_pipeline_cache *cache,
 
    *out_shader = shader;
 
-   if (shader && radv_can_dump_shader_stats(compiler_info, stage->nir))
+   if (radv_can_dump_shader_stats(compiler_info, stage->nir))
       radv_dump_shader_stats(device, &pipeline->base.base, shader, stderr);
 
    return shader ? VK_SUCCESS : VK_ERROR_OUT_OF_HOST_MEMORY;
@@ -749,8 +743,7 @@ radv_rt_compile_shaders(struct radv_device *device, struct vk_pipeline_cache *ca
       /* Keep the original debug information, which cache serialization strips. */
       if (!stage->key.keep_executable_info && !stage->nir->has_debug_info &&
           !radv_can_dump_shader(&device->compiler_info, stage->nir)) {
-         ralloc_free(stage->nir);
-         stage->nir = NULL;
+         radv_shader_stage_finish(stage);
       }
 
       stage->feedback.duration = os_time_get_nano() - stage_start;
@@ -875,8 +868,7 @@ radv_rt_compile_shaders(struct radv_device *device, struct vk_pipeline_cache *ca
       }
 
       /* Later stages use the serialized NIR in rt_stages, if needed. */
-      radv_pipeline_stage_finish(stage);
-      stage->nir = NULL;
+      radv_shader_stage_finish(stage);
    }
 
    if (!inline_any_hit_shaders) {
@@ -925,7 +917,7 @@ radv_rt_compile_shaders(struct radv_device *device, struct vk_pipeline_cache *ca
          result = radv_rt_compile_nir(device, cache, pipeline, RADV_RT_LOWERING_MODE_FUNCTION_CALLS, &combined_stage,
                                       &payload_size, &hit_attrib_size, &stack_size, NULL, NULL, replay_block,
                                       skip_shaders_cache, has_position_fetch, &pipeline->groups[idx].ahit_isec_shader);
-         ralloc_free(final_shader);
+         radv_shader_stage_finish(&combined_stage);
          if (isec && ahit)
             ralloc_free(ahit);
 
@@ -993,11 +985,11 @@ radv_rt_compile_shaders(struct radv_device *device, struct vk_pipeline_cache *ca
                                 &hit_attrib_size, &pipeline->traversal_stack_size, NULL, &traversal_info, NULL,
                                 skip_shaders_cache, has_position_fetch,
                                 &pipeline->base.base.shaders[MESA_SHADER_INTERSECTION]);
-   ralloc_free(traversal_nir);
+   radv_shader_stage_finish(&traversal_stage);
 
 cleanup:
    for (uint32_t i = 0; i < pCreateInfo->stageCount; i++) {
-      radv_pipeline_stage_finish(&stages[i].stage);
+      radv_shader_stage_finish(&stages[i].stage);
       if (stages[i].nir_handle)
          vk_pipeline_cache_object_unref(&device->vk, stages[i].nir_handle);
    }
@@ -1081,13 +1073,11 @@ combine_config(struct ac_shader_config *config, const struct ac_shader_config *o
 static void
 postprocess_rt_config(struct ac_shader_config *config, const struct radeon_info *info, unsigned wave_size)
 {
-   if (info->gfx_level >= GFX13) {
-      config->rsrc1 = (config->rsrc1 & C_00B848_VGPRS_GFX13) |
-                      S_00B848_VGPRS_GFX13((config->num_vgprs - 1) / (wave_size == 32 ? 8 : 4));
-   } else {
-      config->rsrc1 = (config->rsrc1 & C_00B848_VGPRS_GFX6) |
-                      S_00B848_VGPRS_GFX6((config->num_vgprs - 1) / (wave_size == 32 ? 8 : 4));
-   }
+   const unsigned vgprs = radv_shader_encode_vgprs(&info->compiler_info, config->num_vgprs, wave_size);
+   if (info->gfx_level >= GFX13)
+      config->rsrc1 = (config->rsrc1 & C_00B848_VGPRS_GFX13) | S_00B848_VGPRS_GFX13(vgprs);
+   else
+      config->rsrc1 = (config->rsrc1 & C_00B848_VGPRS_GFX6) | S_00B848_VGPRS_GFX6(vgprs);
 
    if (info->gfx_level < GFX10)
       config->rsrc1 = (config->rsrc1 & C_00B848_SGPRS) | S_00B848_SGPRS((config->num_sgprs - 1) / 8);
@@ -1103,7 +1093,7 @@ postprocess_rt_config(struct ac_shader_config *config, const struct radeon_info 
          (config->rsrc3 & C_00B8A0_SHARED_VGPR_CNT) | S_00B8A0_SHARED_VGPR_CNT(config->num_shared_vgprs / 8);
 }
 
-static VkResult
+static void
 compile_rt_prolog(struct radv_device *device, struct radv_ray_tracing_pipeline *pipeline)
 {
    const bool uses_descriptor_heap = pipeline->base.base.create_flags & VK_PIPELINE_CREATE_2_DESCRIPTOR_HEAP_BIT_EXT;
@@ -1124,10 +1114,7 @@ compile_rt_prolog(struct radv_device *device, struct radv_ray_tracing_pipeline *
    NIR_PASS(_, prolog_stage.nir, nir_opt_remove_phis);
 
    pipeline->prolog = radv_compile_rt_prolog(device, &prolog_stage, &debug);
-   ralloc_free(prolog_stage.nir);
-   radv_shader_debug_info_finish(&debug);
-   if (!pipeline->prolog)
-      return VK_ERROR_OUT_OF_HOST_MEMORY;
+   radv_shader_stage_finish(&prolog_stage);
 
    bool has_traversal = !!pipeline->base.base.shaders[MESA_SHADER_INTERSECTION];
 
@@ -1177,7 +1164,6 @@ compile_rt_prolog(struct radv_device *device, struct radv_ray_tracing_pipeline *
 
    pipeline->prolog->max_waves = radv_get_max_waves(device, config, &pipeline->prolog->info);
    pipeline->prolog->info.push_constant_size = push_constant_size;
-   return VK_SUCCESS;
 }
 
 void
@@ -1453,9 +1439,7 @@ radv_rt_pipeline_create(VkDevice _device, VkPipelineCache _cache, const VkRayTra
 
    if (!(pipeline->base.base.create_flags & VK_PIPELINE_CREATE_2_LIBRARY_BIT_KHR)) {
       compute_rt_stack_size(pCreateInfo, pipeline);
-      result = compile_rt_prolog(device, pipeline);
-      if (result != VK_SUCCESS)
-         goto fail;
+      compile_rt_prolog(device, pipeline);
    }
 
    /* write shader VAs into group handles */

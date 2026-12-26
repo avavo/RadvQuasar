@@ -1,5 +1,14 @@
 # Versions and legacy work
 
+Quasar v0.5.0 integrates RE4 V4, CPU V7.4 and XPC-08 with Mesa commit
+`31ffcd5c6056fe6c07d7fca86ecef1ba7fc49183`. See the
+[source manifest](../quasar/radv-integration/vendored-mesa-v050/source.json) and
+[integration review](../docs/investigations/quasar-050-integration.md).
+Device validation is pending. The entries below describe earlier releases.
+
+## Earlier build-recorded profiles
+
+
 The current build-recorded profile is **v0.4.9T**, derived from S. T contains
 the ACO/NIR and Xclipse shader-path changes plus opt-in shader and pipeline
 compilation timing. Its Android arm64 release build and ZIP integrity passed;

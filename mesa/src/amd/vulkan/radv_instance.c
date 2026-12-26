@@ -54,7 +54,6 @@ static const struct debug_control_bitset radv_debug_options[] = {
    OPT1("shaderstats", RADV_DEBUG_DUMP_SHADER_STATS),
    OPT1("nohiz", RADV_DEBUG_NO_HIZ),
    OPT1("allbos", RADV_DEBUG_ALL_BOS),
-   OPT1("noibchaining", RADV_DEBUG_NO_IB_CHAINING),
    OPT1("spirv", RADV_DEBUG_DUMP_SPIRV),
    OPT1("syncshaders", RADV_DEBUG_SYNC_SHADERS),
    OPT1("preoptir", RADV_DEBUG_DUMP_PREOPT_IR),
@@ -109,6 +108,7 @@ static const struct debug_control_bitset radv_debug_options[] = {
    OPT1("notmz", RADV_DEBUG_NO_TMZ),
    OPT1("noheap", RADV_DEBUG_NO_HEAP),
    OPT1("blitinfo", RADV_DEBUG_BLIT),
+   OPT1("nodgceiv2", RADV_DEBUG_NO_DGC_EIV2),
    {
       NULL,
    }
@@ -179,6 +179,7 @@ static const struct debug_control radv_queue_disable_options[] = {
    {"venc", RADV_QUEUE_DISABLE_VIDEO_ENC},
    {"transfer", RADV_QUEUE_DISABLE_TRANSFER},
    {"sparse", RADV_QUEUE_DISABLE_SPARSE},
+   {NULL, 0},
 };
 // clang-format on
 

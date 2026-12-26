@@ -63,6 +63,10 @@ etna_alu_to_scalar_filter_cb(const nir_instr *instr, const void *data)
    case nir_op_fsqrt:
    case nir_op_fcos:
    case nir_op_fsin:
+   case nir_op_fcos_pi_etna:
+   case nir_op_fsin_pi_etna:
+   case nir_op_fcos_half_pi_etna:
+   case nir_op_fsin_half_pi_etna:
    case nir_op_fdiv:
    case nir_op_imul:
    case nir_op_imul_high:
@@ -1103,11 +1107,7 @@ lower_alu(struct etna_compile *c, nir_alu_instr *alu)
       nir_def *ssa = alu->src[i].src.ssa;
 
       /* check that vecN instruction is only user of this */
-      bool need_mov = false;
-      nir_foreach_use_including_if(use_src, ssa) {
-         if (nir_src_is_if(use_src) || nir_src_use_instr(use_src) != &alu->instr)
-            need_mov = true;
-      }
+      bool need_mov = !nir_def_only_used_by_instr(ssa, &alu->instr);
 
       nir_instr *instr = nir_def_instr(ssa);
       switch (instr->type) {
@@ -1480,6 +1480,10 @@ compile_shader(struct etna_shader_variant *v, bool spill_constants)
    NIR_PASS(_, s, nir_lower_alu_width, alu_width_cb, NULL);
 
    NIR_PASS(_, s, nir_lower_alu_to_scalar, etna_alu_to_scalar_filter_cb, c->info);
+
+   if (etna_core_has_feature(c->info, ETNA_FEATURE_HAS_SQRT_TRIG))
+      NIR_PASS(_, s, etna_nir_lower_sin_cos, c->info);
+
    if (c->info->halti >= 2) {
       nir_lower_idiv_options idiv_options = {
          .allow_fp16 = true,
@@ -1532,7 +1536,8 @@ compile_shader(struct etna_shader_variant *v, bool spill_constants)
 
    NIR_PASS(_, s, etna_nir_lower_bitfield_insert);
    NIR_PASS(_, s, nir_lower_bool_to_int32);
-   NIR_PASS(_, s, etna_lower_alu, etna_core_has_feature(c->info, ETNA_FEATURE_HAS_FAST_TRANSCENDENTALS));
+   if (etna_core_has_feature(c->info, ETNA_FEATURE_HAS_FAST_TRANSCENDENTALS))
+      NIR_PASS(_, s, etna_lower_alu);
 
    if (spill_constants)
       NIR_PASS(_, s, etna_nir_spill_constants);

@@ -60,7 +60,7 @@
 static bool
 radv_trap_handler_enabled()
 {
-   return !!os_get_option("RADV_TRAP_HANDLER");
+   return debug_get_bool_option("RADV_TRAP_HANDLER", false);
 }
 
 VKAPI_ATTR VkResult VKAPI_CALL
@@ -380,7 +380,7 @@ radv_parse_vrs_rates(const char *str)
 static const char *
 radv_get_force_vrs_config_file(void)
 {
-   return os_get_option("RADV_FORCE_VRS_CONFIG_FILE");
+   return os_get_option_secure("RADV_FORCE_VRS_CONFIG_FILE");
 }
 
 static enum radv_force_vrs
@@ -967,7 +967,7 @@ radv_device_init_cache_key(struct radv_device *device)
    _mesa_blake3_final(&ctx, device->cache_hash);
 }
 
-static void
+static VkResult
 radv_create_gfx_preamble(struct radv_device *device)
 {
    struct radv_cmd_stream *cs;
@@ -975,7 +975,7 @@ radv_create_gfx_preamble(struct radv_device *device)
 
    result = radv_create_cmd_stream(device, AMD_IP_GFX, false, &cs);
    if (result != VK_SUCCESS)
-      return;
+      return result;
 
    radeon_check_space(device->ws, cs->b, 512);
 
@@ -993,8 +993,7 @@ radv_create_gfx_preamble(struct radv_device *device)
 
    void *map = radv_buffer_map(device->ws, device->gfx_init);
    if (!map) {
-      radv_bo_destroy(device, NULL, device->gfx_init);
-      device->gfx_init = NULL;
+      result = VK_ERROR_OUT_OF_DEVICE_MEMORY;
       goto fail;
    }
    memcpy(map, cs->b->buf, cs->b->cdw * 4);
@@ -1003,6 +1002,7 @@ radv_create_gfx_preamble(struct radv_device *device)
    device->gfx_init_size_dw = cs->b->cdw;
 fail:
    radv_destroy_cmd_stream(device, cs);
+   return result;
 }
 
 /* For MSAA sample positions. */
@@ -1425,7 +1425,7 @@ radv_get_winsys_options(const struct radv_physical_device *pdev, struct radv_amd
    *options = (struct radv_amdgpu_winsys_options){
       .is_virtio =
          pdev->drm_device_type == RADV_DRM_DEVICE_AMDGPU_VPIPE || pdev->drm_device_type == RADV_DRM_DEVICE_VIRTIO,
-      .chain_ib = !RADV_DEBUG(instance, NO_IB_CHAINING),
+      .vm_pad_1page = radv_use_vm_pad_1page(pdev),
       .debug_all_bos = RADV_DEBUG(instance, ALL_BOS),
       .debug_log_bos = RADV_DEBUG(instance, HANG),
       .debug_vm = RADV_DEBUG(instance, VM),
@@ -1546,8 +1546,8 @@ radv_destroy_device(struct radv_device *device, const VkAllocationCallbacks *pAl
    simple_mtx_destroy(&device->fault.mtx);
 
    radv_destroy_shader_arenas(device);
-   if (device->capture_replay_arena_vas)
-      _mesa_hash_table_u64_destroy(device->capture_replay_arena_vas);
+   if (device->shader_arenas.capture_replay_vas)
+      _mesa_hash_table_u64_destroy(device->shader_arenas.capture_replay_vas);
 
    if (device->ws)
       device->ws->destroy(device->ws);
@@ -1650,11 +1650,10 @@ radv_CreateDevice(VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *pCr
     * RADV_FORCE_VRS is mainly for testing.
     */
    if (pdev->info.gfx_level >= GFX10_3) {
-      if (pdev->info.gfx_level == GFX10_3 && !pdev->info.has_dedicated_vram &&
-          os_get_option("RADV_FORCE_VRS_CONFIG_FILE")) {
-         const char *file = radv_get_force_vrs_config_file();
+      const char *vrs_config_file = radv_get_force_vrs_config_file();
 
-         device->force_vrs = radv_parse_force_vrs_config_file(file);
+      if (pdev->info.gfx_level == GFX10_3 && !pdev->info.has_dedicated_vram && vrs_config_file) {
+         device->force_vrs = radv_parse_force_vrs_config_file(vrs_config_file);
 
          if (radv_device_init_notifier(device)) {
             device->force_vrs_enabled = true;
@@ -1688,6 +1687,9 @@ radv_CreateDevice(VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *pCr
       result = VK_ERROR_INITIALIZATION_FAILED;
       goto fail;
    }
+
+   /* No-op for AMDGPU, but required for Windows */
+   vk_device_enable_threaded_submit(&device->vk);
 
    device->overallocation_disallowed = overallocation_disallowed;
    mtx_init(&device->overallocation_mutex, mtx_plain);
@@ -1858,8 +1860,11 @@ radv_CreateDevice(VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *pCr
          goto fail;
    }
 
-   if (pdev->info.has_graphics && !RADV_DEBUG(instance, NO_IB_CHAINING))
-      radv_create_gfx_preamble(device);
+   if (pdev->info.has_graphics) {
+      result = radv_create_gfx_preamble(device);
+      if (result != VK_SUCCESS)
+         goto fail;
+   }
 
    if (device->vk.enabled_features.performanceCounterQueryPools) {
       result = radv_device_init_perf_counter(device);
@@ -1944,7 +1949,7 @@ radv_CreateDevice(VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *pCr
    }
 
    if (device->vk.enabled_features.rayTracingPipelineShaderGroupHandleCaptureReplay) {
-      device->capture_replay_arena_vas = _mesa_hash_table_u64_create(NULL);
+      device->shader_arenas.capture_replay_vas = _mesa_hash_table_u64_create(NULL);
    }
 
    if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
@@ -2132,7 +2137,8 @@ radv_GetMemoryFdKHR(VkDevice _device, const VkMemoryGetFdInfoKHR *pGetFdInfo, in
    if (memory->image) {
       struct radv_image *image = memory->image;
 
-      radv_image_bo_set_metadata(device, image, memory->bo);
+      if (!radv_image_bo_set_metadata(device, image, memory->bo))
+         return vk_error(device, VK_ERROR_OUT_OF_HOST_MEMORY);
    }
 
    bool ret = device->ws->buffer_get_fd(device->ws, memory->bo, pFD);

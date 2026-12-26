@@ -6,10 +6,25 @@ The RE4 V4 archive contributes shader allocation, cache bounds, Android buffer i
 
 The AP source manifest had a stale hash for `radv_buffer.c`. Git commit `d4ce8ef0df2b4682ddc5534ac770a764f22008d2` records the subsequent 4 KiB sparse-buffer experiment. The 0.5.0 manifest pins the checked-in version.
 
+## Mesa and build
+
+The source is based on the official Mesa commit
+`31ffcd5c6056fe6c07d7fca86ecef1ba7fc49183`. Local Quasar changes were
+reconciled with upstream changes, including Vulkan runtime, shader arenas,
+queue preambles, command submission and Android allocation interfaces.
+The [source manifest](../../quasar/radv-integration/vendored-mesa-v050/source.json)
+records the inputs and build identity. The Android build targets API 34 on
+AArch64 using NDK r29 and glslang 16.6.0. The release build uses no ThinLTO.
+The Android ARM64 release build completed. ELF architecture and the ICD export,
+ZIP integrity, seven XPC host analyzers, the BC7 reference comparison and the
+Mesa adapter host checks passed. The [build record](../../quasar/radv-integration/vendored-mesa-v050/build-validation.json)
+contains the exact hashes. The [release ZIP](../../dist/Quasar_0.5.0.zip) is
+experimental and has no recorded hardware or Vulkan CTS result.
+
 ## Device logs
 
 - Bio4, December 21 and 22. Winlator reports a failed initial swapchain allocation with `STORAGE` usage and retries without it. The logs identify AV and AW candidates respectively. Android property access denials and missing `amdgpu.ids` occur in both. The captured lines do not establish a driver crash or validate a swapchain fix.
-- BOTWRecomp, December 17. The Xclipse 940 log reports a null-address SIGSEGV with three offsets in `vulkan.quasar.so` after frame 517. It also reports nearest sampling for format 100. The exact library and its build ID were not supplied, so the offsets cannot be reliably symbolized. The defensive RE4 changes address several allocation failure paths, but a BOTW fix requires a matching binary and a new run.
+- BOTWRecomp, December 17. The Xclipse 940 log reports a null-address SIGSEGV with three offsets in `vulkan.quasar.so` after frame 517. It also reports nearest sampling for format 100. The loaded library could not be matched to a build ID and symbols, so the offsets cannot be reliably symbolized. The defensive RE4 changes address several allocation failure paths, but a BOTW fix requires a matching binary and a new run.
 - Xclipse 530. BC7-to-ASTC 4×4 is lossy. The default now uses the decoded RGBA carrier. `QUASAR_530_BC7_ASTC=1` retains the experimental comparison path. Rendering and memory use require validation on a 530 device.
 
 Other available non-Machlator log files were screened for crashes, hangs and timeouts. One December 15 log reports a GPU hang and a December 16 digest reports a SIGSEGV. Their evidence is version-specific. No physical device validation is claimed for 0.5.0.

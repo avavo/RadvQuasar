@@ -21,7 +21,7 @@ library hash that was tested.
 ## Source and development
 
 The current source profile is **Quasar v0.5.0**, based on Mesa
-**27.0.0-devel** at [327149eb7eb](https://gitlab.freedesktop.org/mesa/mesa/-/commit/327149eb7eb47c6dcf67e9a618ee5597312f4f11).
+**27.0.0-devel** at [31ffcd5c605](https://gitlab.freedesktop.org/mesa/mesa/-/commit/31ffcd5c6056fe6c07d7fca86ecef1ba7fc49183).
 The [source manifest](quasar/radv-integration/vendored-mesa-v050/source.json)
 pins the integrated RE4 V4, CPU V7.4 and XPC-08 inputs. The Android ARM64 build
 requires device validation. See the [integration review](docs/investigations/quasar-050-integration.md).

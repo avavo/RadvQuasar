@@ -1,3 +1,8 @@
+try:
+    from ._trace_temp import trace_temp
+except ImportError:
+    from _trace_temp import trace_temp
+
 import importlib.util,json,pathlib,tempfile,unittest
 P=pathlib.Path(__file__).parents[1]/'scripts/analyze-xpc05-workload-trace.py'
 s=importlib.util.spec_from_file_location('xpc05',P); m=importlib.util.module_from_spec(s); s.loader.exec_module(m)
@@ -5,7 +10,7 @@ def ev(event,t,job='j1',queue='q'):
  return {'schema':'quasar.xpc05','version':1,'event':event,'monotonic_ns':t,'process':'p','device':'d','queue':queue,'job_id':job}
 class Tests(unittest.TestCase):
  def runtrace(self,rows):
-  with tempfile.NamedTemporaryFile('w+',encoding='utf8') as f:
+  with trace_temp('w+',encoding='utf8') as f:
    for x in rows:f.write(json.dumps(x)+'\n')
    f.flush(); return m.analyze(f.name)
  def test_duration_and_gap(self):

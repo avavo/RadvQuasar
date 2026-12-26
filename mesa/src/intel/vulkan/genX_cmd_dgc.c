@@ -108,7 +108,7 @@ preprocess_gfx_sequences(struct anv_cmd_buffer *cmd_buffer,
 
    struct anv_dgc_gfx_params *params;
    struct anv_state push_data_state =
-      genX(simple_shader_alloc_push)(&simple_state, sizeof(*params));
+      anv_simple_shader_alloc_push(&simple_state, sizeof(*params));
    if (push_data_state.map == NULL)
       return NULL;
    params = push_data_state.map;
@@ -210,7 +210,7 @@ postprocess_gfx_sequences(struct anv_cmd_buffer *cmd_buffer,
 
    struct anv_dgc_gfx_params *params;
    struct anv_state push_data_state =
-      genX(simple_shader_alloc_push)(&simple_state, sizeof(*params));
+      anv_simple_shader_alloc_push(&simple_state, sizeof(*params));
    if (push_data_state.map == NULL)
       return NULL;
    params = push_data_state.map;
@@ -408,7 +408,7 @@ preprocess_cs_sequences(struct anv_cmd_buffer *cmd_buffer,
    genX(emit_simple_shader_init)(&state);
 
    struct anv_state push_data_state =
-      genX(simple_shader_alloc_push)(&state, sizeof(struct anv_dgc_cs_params));
+      anv_simple_shader_alloc_push(&state, sizeof(struct anv_dgc_cs_params));
    if (push_data_state.map == NULL)
       return NULL;
 
@@ -539,7 +539,7 @@ postprocess_cs_sequences(struct anv_cmd_buffer *cmd_buffer,
    genX(emit_simple_shader_init)(&state);
 
    struct anv_state push_data_state =
-      genX(simple_shader_alloc_push)(&state, sizeof(struct anv_dgc_cs_params));
+      anv_simple_shader_alloc_push(&state, sizeof(struct anv_dgc_cs_params));
    if (push_data_state.map == NULL)
       return NULL;
 
@@ -632,6 +632,9 @@ preprocess_rt_sequences(struct anv_cmd_buffer *cmd_buffer,
       .SWStackSize        = rt_state->scratch.layout.sw_stack_size / 64,
    };
    GENX(RT_DISPATCH_GLOBALS_pack)(&cmd_buffer->batch, rtdg_state.map, &rtdg);
+#if GFX_VERx10 >= 350
+   anv_rt_apply_ksp64_handler(device, rtdg_state.map);
+#endif
 
    const uint32_t cw_state_size =
          4 * (device->physical->uses_efficient_64bit ?
@@ -749,8 +752,7 @@ preprocess_rt_sequences(struct anv_cmd_buffer *cmd_buffer,
    genX(emit_simple_shader_init)(&state);
 
    struct anv_state push_data_state =
-      genX(simple_shader_alloc_push)(&state,
-                                     sizeof(struct anv_dgc_rt_params));
+      anv_simple_shader_alloc_push(&state, sizeof(struct anv_dgc_rt_params));
    if (push_data_state.map == NULL)
       return NULL;
 
@@ -1072,7 +1074,7 @@ void genX(CmdExecuteGeneratedCommandsEXT)(
 
       /* Dirty the bits affected by the executed commands */
       if (layout->vk.dgc_info & BITFIELD_BIT(MESA_VK_DGC_IB))
-         cmd_buffer->state.gfx.dirty |= ANV_CMD_DIRTY_INDEX_BUFFER;
+         anv_cmd_buffer_dirty_gfx(cmd_buffer, ANV_CMD_DIRTY_INDEX_BUFFER, "dgc ib");
       if (layout->vk.dgc_info & BITFIELD_BIT(MESA_VK_DGC_VB))
           cmd_buffer->state.gfx.vb_dirty |= ~0;
       if (layout->vk.dgc_info & BITFIELD_BIT(MESA_VK_DGC_PC))

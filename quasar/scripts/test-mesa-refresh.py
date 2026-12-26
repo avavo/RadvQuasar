@@ -29,8 +29,9 @@ def function(text, signature):
         end += 1
     return text[start:end]
 
-graphics = 'mesa/src/amd/vulkan/radv_pipeline_graphics.c'
-prior = function(read(graphics, True), 'static unsigned\nradv_choose_spi_color_format(')
+graphics = 'mesa/src/amd/vulkan/radv_shader_graphics.c'
+prior = function(read(graphics, True), 'static unsigned\nradv_xclipse_spi_color_format(')
+prior = prior.replace('radv_xclipse_spi_color_format(', 'radv_prior_xclipse_spi_color_format(', 1)
 current = function(read(graphics), 'static unsigned\nradv_xclipse_spi_color_format(')
 reset = function(read('mesa/src/amd/vulkan/radv_cmd_buffer.c'), 'static void\nradv_reset_cmd_buffer(')
 start = reset.index('   radv_xclipse_copy_epoch_reset(cmd_buffer);')
@@ -49,12 +50,8 @@ source = r'''
 #define V_028714_SPI_SHADER_SINT16_ABGR 5
 #define V_028714_SPI_SHADER_32_ABGR 6
 typedef unsigned VkFormat;
-struct radv_compiler_info { struct { bool xclipse940; } hw; };
 static unsigned selected_cf;
 static int selected_mode;
-static int radv_xclipse_color32_mode(void) { return selected_mode; }
-static unsigned radv_choose_spi_color_format_upstream(const struct radv_compiler_info *c,
-   VkFormat f, bool blend, bool alpha) { (void)c;(void)f;(void)blend;(void)alpha;return selected_cf; }
 '''
 source += prior + '\n' + current + r'''
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
@@ -92,8 +89,8 @@ int main(void) {
    for (selected_cf = 0; selected_cf < 32; selected_cf++)
    for (unsigned blend = 0; blend < 2; blend++)
    for (unsigned alpha = 0; alpha < 2; alpha++) {
-      struct radv_compiler_info c = { .hw.xclipse940 = x };
-      unsigned old = radv_choose_spi_color_format(&c, 0, blend, alpha);
+      (void)blend; (void)alpha;
+      unsigned old = x && selected_mode ? radv_prior_xclipse_spi_color_format(selected_cf, selected_mode) : selected_cf;
       unsigned now = x && selected_mode ? radv_xclipse_spi_color_format(selected_cf, selected_mode) : selected_cf;
       assert(old == now);color_cases++;
    }

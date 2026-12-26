@@ -886,6 +886,7 @@ static char *
 radv_create_dump_dir()
 {
 #ifndef _WIN32
+   const char *home = os_get_option_secure("HOME");
    char dump_dir[256], buf_time[128];
    struct tm *timep, result;
    time_t raw_time;
@@ -903,7 +904,7 @@ radv_create_dump_dir()
          return strdup(dump_dir);
    }
 
-   snprintf(dump_dir, sizeof(dump_dir), "%s/" RADV_DUMP_DIR "_%d_%s", debug_get_option("HOME", "."), getpid(),
+   snprintf(dump_dir, sizeof(dump_dir), "%s/" RADV_DUMP_DIR "_%d_%s", home ? home : ".", getpid(),
             buf_time);
    if (mkdir(dump_dir, 0774) && errno != EEXIST) {
       fprintf(stderr, "radv: can't create directory '%s' (%i).\n", dump_dir, errno);
@@ -1041,11 +1042,10 @@ radv_check_gpu_hangs(struct radv_queue *queue, const struct radv_winsys_submit_i
 
       report = ralloc_strdup(NULL, "========== RADV GPU hang report ==========\n");
       for (uint32_t i = 0; i < RADV_DEVICE_FAULT_CHUNK_COUNT; i++) {
-         if (!chunks[i].size)
-            continue;
-
-         ralloc_asprintf_append(&report, "\n========== %s ==========\n", chunks[i].name);
-         ralloc_asprintf_append(&report, "%s", chunks[i].ptr);
+         if (chunks[i].size) {
+            ralloc_asprintf_append(&report, "\n========== %s ==========\n", chunks[i].name);
+            ralloc_asprintf_append(&report, "%s", chunks[i].ptr);
+         }
 
          free(chunks[i].ptr);
       }

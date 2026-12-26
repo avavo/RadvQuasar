@@ -1,3 +1,8 @@
+try:
+    from ._trace_temp import trace_temp
+except ImportError:
+    from _trace_temp import trace_temp
+
 import importlib.util
 import json
 import pathlib
@@ -17,7 +22,7 @@ def api(api_name, start, end, obj=7, tid=10):
 
 class FramePacingTests(unittest.TestCase):
     def analyze_rows(self, rows, **kwargs):
-        with tempfile.NamedTemporaryFile("w+", encoding="utf-8") as stream:
+        with trace_temp("w+", encoding="utf-8") as stream:
             stream.write(json.dumps({"header": 1, "pid": 123, "start_ns": 1}) + "\n")
             for row in rows:
                 stream.write(json.dumps(row) + "\n")
@@ -57,7 +62,7 @@ class FramePacingTests(unittest.TestCase):
         self.assertTrue(any("negative duration" in item for item in result["errors"]))
 
     def test_missing_header_is_reported(self):
-        with tempfile.NamedTemporaryFile("w+", encoding="utf-8") as stream:
+        with trace_temp("w+", encoding="utf-8") as stream:
             stream.write(json.dumps(api("QueuePresentKHR", 1, 2)))
             stream.flush()
             result = MODULE.analyze(stream.name)

@@ -1,5 +1,13 @@
 # Quasar — módulo ativo
 
+O perfil ativo é o **v0.5.0**, com Mesa `31ffcd5c6056fe6c07d7fca86ecef1ba7fc49183`.
+Ele integra RE4 V4, CPU V7.4 e XPC-08. A compilação Android ARM64 foi
+verificada. Os testes em dispositivos 530, 920 e 940 continuam pendentes.
+Veja a [revisão de integração](../docs/investigations/quasar-050-integration.md)
+e o [manifesto de fontes](radv-integration/vendored-mesa-v050/source.json).
+
+## Histórico dos perfis
+
 A integração experimental de BC7 segue documentada na linha **v0.4.9AP** para
 Xclipse 530 e 920. A AP acrescenta uma representação ASTC 4x4 experimental
 para BC7 na 530. A validação visual e de memória no A55 continua aberta; a

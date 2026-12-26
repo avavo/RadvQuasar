@@ -604,6 +604,91 @@ lower_tg4_border_depth(nir_builder *b, nir_tex_instr *tex, void *data)
    return true;
 }
 
+/* The HW returns a 32-bit channel as two 16-bit halves. Component 2*c
+ * contains the low half of channel c and component 2*c + 1 the high half.
+ * Gather both and combine them, like the blob. This works for both
+ * float and integer formats.
+ */
+static bool
+lower_tg4_halves(nir_builder *b, nir_tex_instr *tex, void *data)
+{
+   const struct etna_shader_key *key = data;
+
+   if (tex->op != nir_texop_tg4)
+      return false;
+
+   const unsigned sampler = tex->sampler_index;
+
+   if (!(key->tex_gather_halves & BITFIELD_BIT(sampler)))
+      return false;
+
+   b->cursor = nir_after_instr(&tex->instr);
+
+   unsigned component = tex->component;
+
+   /* The HW does not apply the view swizzle to these gathers. For the
+    * 128-bit formats nir_lower_tex(..) applied it already.
+    */
+   if (!(key->tex_is_128bit & BITFIELD_BIT(sampler))) {
+      const nir_lower_tex_shadow_swizzle *swizzle = &key->tex_swizzle[sampler];
+      const unsigned channels[4] = {
+         swizzle->swizzle_r, swizzle->swizzle_g,
+         swizzle->swizzle_b, swizzle->swizzle_a,
+      };
+
+      component = channels[component];
+
+      if (component == PIPE_SWIZZLE_0 || component == PIPE_SWIZZLE_1) {
+         const unsigned bit_size = tex->def.bit_size;
+         nir_def *value;
+
+         if (component == PIPE_SWIZZLE_0)
+            value = nir_imm_intN_t(b, 0, bit_size);
+         else if (nir_alu_type_get_base_type(tex->dest_type) == nir_type_float)
+            value = nir_imm_floatN_t(b, 1.0, bit_size);
+         else
+            value = nir_imm_intN_t(b, 1, bit_size);
+
+         nir_def_replace(&tex->def, nir_replicate(b, value, 4));
+         return true;
+      }
+   }
+
+   /* The first plane holds R and G, the companion of a 128-bit format B
+    * and A.
+    */
+   unsigned plane = sampler;
+   if (component >= 2) {
+      assert(key->tex_is_128bit & BITFIELD_BIT(sampler));
+
+      const unsigned companion = key->sampler_companion[sampler];
+
+      if (companion == ~0U)
+         return false;
+
+      plane = companion;
+   }
+
+   const unsigned channel = component % 2;
+   nir_def *halves[2];
+
+   for (unsigned i = 0; i < 2; i++) {
+      nir_tex_instr *half =
+         nir_instr_as_tex(nir_instr_clone(b->shader, &tex->instr));
+      half->dest_type = nir_type_uint32;
+      half->texture_index = plane;
+      half->sampler_index = plane;
+      half->component = channel * 2 + i;
+      nir_builder_instr_insert(b, &half->instr);
+      halves[i] = &half->def;
+   }
+
+   nir_def_replace(&tex->def,
+                   nir_ior(b, halves[0], nir_ishl_imm(b, halves[1], 16)));
+
+   return true;
+}
+
 bool
 etna_nir_lower_texture(nir_shader *s, struct etna_shader_key *key, const struct etna_core_info *info)
 {
@@ -685,6 +770,10 @@ etna_nir_lower_texture(nir_shader *s, struct etna_shader_key *key, const struct 
       NIR_PASS(progress, s, nir_shader_tex_pass, legalize_src,
          nir_metadata_control_flow, NULL);
    }
+
+   if (key->tex_gather_halves)
+      NIR_PASS(progress, s, nir_shader_tex_pass, lower_tg4_halves,
+         nir_metadata_control_flow, key);
 
    return progress;
 }

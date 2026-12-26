@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -17,15 +18,22 @@ def digest(data):
 def canonical(data):
     return data if b'\0' in data else data.replace(b'\r\n', b'\n')
 
+def read_source(path):
+    # Git stores the link target as the blob, including links to directories.
+    if path.is_symlink():
+        return os.fsencode(os.readlink(path))
+    return path.read_bytes() if path.is_file() else None
+
 def verify(profile):
     failures = []
     for name, expected in profile['repository_inputs_sha256'].items():
         path = ROOT / name
-        actual = digest(canonical(path.read_bytes())) if path.is_file() else None
+        data = read_source(path)
+        actual = digest(canonical(data)) if data is not None else None
         if actual != expected:
             failures.append(name)
     for name in profile.get('removed_repository_inputs', []):
-        if (ROOT / name).exists():
+        if (ROOT / name).exists() or (ROOT / name).is_symlink():
             failures.append(name)
     if failures:
         raise SystemExit('Source identity mismatch: ' + ', '.join(failures[:20]))
@@ -57,10 +65,11 @@ def freeze(archive, template, destination, cache_abi, build_id, base=None):
     changed, absent = [], []
     for name in names:
         path = MESA / name
-        if not path.is_file():
+        data = read_source(path)
+        if data is None:
             absent.append(name)
             continue
-        value = digest(canonical(path.read_bytes()))
+        value = digest(canonical(data))
         repository['mesa/' + name] = value
         if upstream.get(name) != value:
             changed.append(name)

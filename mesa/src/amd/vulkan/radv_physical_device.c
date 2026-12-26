@@ -1317,6 +1317,7 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device 
       .EXT_external_memory_acquire_unmodified = true,
       .EXT_external_memory_dma_buf = true,
       .EXT_external_memory_host = pdev->info.has_userptr,
+      .EXT_external_semaphore_drm_syncobj = true,
       .EXT_fragment_shader_interlock = radv_has_pops(pdev),
       .EXT_global_priority = true,
       .EXT_global_priority_query = true,
@@ -1332,6 +1333,7 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device 
       .EXT_image_drm_format_modifier = true,
       .EXT_image_robustness = true,
       .EXT_image_sliced_view_of_3d = pdev->info.gfx_level >= GFX10,
+      .EXT_image_tiling_control = true,
       .EXT_image_view_min_lod = true,
       .EXT_index_type_uint8 = pdev->info.gfx_level >= GFX8,
       .EXT_inline_uniform_block = true,
@@ -1465,7 +1467,8 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device 
       .VALVE_mutable_descriptor_type = true,
       .VALVE_buffer_device_address_allocation_alignment = pdev->info.xclipse_model == AC_XCLIPSE_940,
       .VALVE_descriptor_set_host_mapping = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .VALVE_shader_mixed_float_dot_product = pdev->info.compiler_info.has_accelerated_dot_product,
+      .VALVE_shader_mixed_float_dot_product =
+         pdev->info.compiler_info.has_accelerated_dot_product && pdev->info.gfx_level < GFX13,
       .VALVE_video_encode_rgb_conversion =
          pdev->video_encode_enabled && pdev->info.video_caps.enc[AC_VIDEO_CODEC_AVC].efc,
    };
@@ -2212,6 +2215,12 @@ radv_physical_device_get_features(const struct radv_physical_device *pdev, struc
 
       /* VK_EXT_shader_early_and_late_fragment_tests */
       .shaderEarlyAndLateFragmentTests = true,
+
+      /* VK_EXT_external_semaphore_drm_syncobj */
+      .externalSemaphoreDrmSyncobj = true,
+
+      /* VK_EXT_image_tiling_control */
+      .imageTilingControl = true,
    };
 }
 
@@ -2352,7 +2361,7 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
       .quasarPresentationControl = false,
       .quasarTimeDomain = VK_TIME_DOMAIN_CLOCK_MONOTONIC_KHR,
       .underlyingAPI = VK_LAYERED_DRIVER_UNDERLYING_API_NONE_MSFT,
-#ifdef ANDROID_STRICT
+#ifdef MESA_ANDROID_STRICT
       .apiVersion = RADV_API_VERSION,
 #else
       .apiVersion = pdev->info.gfx_level >= GFX8 ? RADV_API_VERSION : RADV_API_VERSION_1_3,
@@ -3411,8 +3420,8 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
 #endif
 
    if (pdev->info.xclipse_model == AC_XCLIPSE_530) {
-      /* BC7 to ASTC is lossy. Keep the decoded RGBA carrier by default.
-       * The 4x4 experiment remains available for device comparisons. */
+      /* Jim's TITAN profile reports native ASTC support. Limit this experiment
+       * to 4x4 blocks; preserve the raw BC7 plane for copy/readback. */
       pdev->xclipse_native_astc =
          quasar_cached_integer("QUASAR_530_BC7_ASTC", "debug.quasar_530_bc7_astc", 10, 0) != 0;
       pdev->info.xclipse_astc_4x4 = pdev->xclipse_native_astc;
@@ -3595,6 +3604,8 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
 
    /* PKT3_LOAD_SH_REG_INDEX is supported on GFX8+, but it hangs with compute queues until GFX10.3. */
    pdev->load_grid_size_from_user_sgpr = pdev->info.gfx_level >= GFX10_3;
+
+   pdev->use_dgc_eiv2 = pdev->info.has_execute_indirect_v2 && !RADV_DEBUG(instance, NO_DGC_EIV2);
 
    /* Determine the number of threads per wave for all stages. */
    pdev->cs_wave_size = 64;

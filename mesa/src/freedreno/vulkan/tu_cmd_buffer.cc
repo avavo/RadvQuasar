@@ -1039,6 +1039,7 @@ struct tu_bin_size_params {
    enum a6xx_lrz_feedback_mask lrz_feedback_zmode_mask;
    bool force_lrz_dis;
    bool cons_vis_in_binning;
+   bool force_bi_dir_lrz_disable;
 };
 
 template <chip CHIP>
@@ -1056,7 +1057,9 @@ tu6_emit_bin_size(struct tu_cs *cs,
                                  .buffers_location = p.buffers_location,
                                  .lrz_feedback_zmode_mask = p.lrz_feedback_zmode_mask,
                                  .force_lrz_dis = p.force_lrz_dis,
-                                 .cons_vis_in_binning = p.cons_vis_in_binning, ));
+                                 .cons_vis_in_binning = p.cons_vis_in_binning,
+                                 .force_bi_dir_lrz_disable = p.force_bi_dir_lrz_disable,
+                              ));
 
    tu_cs_emit_regs(cs, RB_CNTL(CHIP,
                         .binw = bin_w,
@@ -1620,7 +1623,13 @@ tu6_emit_bin_size_gmem(struct tu_cmd_buffer *cmd,
    struct tu_physical_device *phys_dev = cmd->device->physical_device;
    const struct tu_tiling_config *tiling = cmd->state.tiling;
    bool hw_binning = use_hw_binning(cmd);
-
+   enum a6xx_lrz_feedback_mask feedback_mask =
+      phys_dev->info->props.has_lrz_feedback
+                     ? (hw_binning ? LRZ_FEEDBACK_EARLY_Z_OR_EARLY_Z_LATE_Z :
+                        LRZ_FEEDBACK_EARLY_Z_LATE_Z)
+                     : LRZ_FEEDBACK_NONE;
+   if (cmd->state.pass->has_fdm && (CHIP >= A8XX))
+      feedback_mask = LRZ_FEEDBACK_NONE;
    tu6_emit_bin_size<CHIP>(
       cs, buffers_location == BUFFERS_IN_GMEM ?
       tiling->tile0.width * gmem_extent.width : 0,
@@ -1630,12 +1639,9 @@ tu6_emit_bin_size_gmem(struct tu_cmd_buffer *cmd,
          .render_mode = RENDERING_PASS,
          .force_lrz_write_dis = !phys_dev->info->props.has_lrz_feedback,
          .buffers_location = buffers_location,
-         .lrz_feedback_zmode_mask =
-            phys_dev->info->props.has_lrz_feedback
-               ? (hw_binning ? LRZ_FEEDBACK_EARLY_Z_OR_EARLY_Z_LATE_Z :
-                  LRZ_FEEDBACK_EARLY_Z_LATE_Z)
-               : LRZ_FEEDBACK_NONE,
+         .lrz_feedback_zmode_mask = feedback_mask,
          .force_lrz_dis = CHIP >= A7XX && disable_lrz,
+         .force_bi_dir_lrz_disable = cmd->state.pass->has_fdm,
       });
 
 }
@@ -1670,6 +1676,133 @@ tu7_emit_sysmem_render_begin_regs(struct tu_cmd_buffer *cmd, struct tu_cs *cs)
    tu_cs_emit_regs(cs, RB_CLEAR_TARGET(CHIP, .clear_mode = CLEAR_MODE_SYSMEM));
 }
 
+static bool
+tu_bin_is_scaled(struct tu_cmd_buffer *cmd, const struct tu_tile_config *tile)
+{
+   unsigned views = tu_fdm_num_layers(cmd);
+
+   if (cmd->state.pass->has_fdm) {
+      for (unsigned i = 0; i < views; i++) {
+         if (tile->frag_areas[i].width != 1 ||
+             tile->frag_areas[i].height != 1) {
+            return true;
+         }
+      }
+   }
+
+   return false;
+}
+
+template <chip CHIP>
+static bool
+tu_use_hw_bin_scaling(struct tu_cmd_buffer *cmd,
+                      const struct tu_tile_config *tile,
+                      const VkOffset2D *fdm_offsets)
+{
+   unsigned layers = MAX2(cmd->state.pass->num_views,
+                          cmd->state.framebuffer->layers);
+
+   if (!cmd->device->physical_device->info->props.has_hw_bin_scaling ||
+       layers > MAX_HW_SCALED_VIEWS)
+      return false;
+
+   if (CHIP >= A8XX) {
+      return tu_bin_is_scaled(cmd, tile) ||
+             (fdm_offsets && !cmd->state.rp.shared_viewport);
+   }
+
+   return !cmd->state.rp.shared_viewport && tu_bin_is_scaled(cmd, tile);
+}
+
+template <chip CHIP>
+static void
+tu_emit_fdm_state(struct tu_cmd_buffer *cmd, struct tu_cs *cs,
+                  const struct tu_tile_config *tile, bool bin_scale_en,
+                  const VkOffset2D *frag_offsets)
+{
+   unsigned views = tu_fdm_num_layers(cmd);
+   unsigned layers = MAX2(cmd->state.pass->num_views,
+                          cmd->state.framebuffer->layers);
+
+   if (bin_scale_en) {
+      VkExtent2D frag_areas[MAX_HW_SCALED_VIEWS];
+
+      for (unsigned i = 0; i < MAX_HW_SCALED_VIEWS; i++) {
+         /* The HW bin offset is always per-layer, whereas if there is
+          * more than 1 layer (i.e. layered rendering instead of
+          * multiview rendering) and FDM is not per-layer then all
+          * layers implicitly use the scale from FDM layer 0. We have to
+          * explicitly broadcast it here.
+          */
+         unsigned view = MIN2(i, views - 1);
+
+         if (!(tile->visible_views & (1u << view)) || i >= layers) {
+            /* Make sure unused views aren't garbage */
+            frag_areas[i] = (VkExtent2D) {1, 1};
+            continue;
+         }
+
+         frag_areas[i] = tile->frag_areas[view];
+      }
+
+      with_crb (cs, 26) {
+         crb.add(GRAS_BIN_FOVEAT(CHIP,
+               .binscaleen = bin_scale_en,
+               .xscale_0 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[0].width)),
+               .yscale_0 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[0].height)),
+               .xscale_1 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[1].width)),
+               .yscale_1 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[1].height)),
+               .xscale_2 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[2].width)),
+               .yscale_2 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[2].height)),
+               .xscale_3 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[3].width)),
+               .yscale_3 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[3].height)),
+               .xscale_4 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[4].width)),
+               .yscale_4 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[4].height)),
+               .xscale_5 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[5].width)),
+               .yscale_5 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[5].height)),
+            ))
+            .add(RB_BIN_FOVEAT(CHIP,
+               .binscaleen = bin_scale_en));
+
+         if (CHIP >= A8XX) {
+            for (unsigned i = 0; i < MAX_HW_SCALED_VIEWS; i++) {
+               crb.add(GRAS_BIN_FOVEAT_XY_OFFSET(CHIP, i,
+                  .xoffset = frag_offsets[i].x,
+                  .yoffset = frag_offsets[i].y,
+               ));
+               crb.add(RB_BIN_FOVEAT_XY_OFFSET(CHIP, i,
+                  .xoffset = frag_offsets[i].x,
+                  .yoffset = frag_offsets[i].y,
+               ));
+               crb.add(GRAS_BIN_FOVEAT_XY_FDM_OFFSET(CHIP, i));
+               crb.add(RB_BIN_FOVEAT_XY_FDM_OFFSET(CHIP, i));
+            }
+         } else {
+            crb.add(GRAS_BIN_FOVEAT_OFFSET_0(CHIP,
+                     .xoffset_0 = frag_offsets[0].x,
+                     .xoffset_1 = frag_offsets[1].x,
+                     .xoffset_2 = frag_offsets[2].x))
+               .add(GRAS_BIN_FOVEAT_OFFSET_1(CHIP,
+                     .xoffset_3 = frag_offsets[3].x,
+                     .xoffset_4 = frag_offsets[4].x,
+                     .xoffset_5 = frag_offsets[5].x))
+               .add(GRAS_BIN_FOVEAT_OFFSET_2(CHIP,
+                     .yoffset_0 = frag_offsets[0].y,
+                     .yoffset_1 = frag_offsets[1].y,
+                     .yoffset_2 = frag_offsets[2].y))
+               .add(GRAS_BIN_FOVEAT_OFFSET_3(CHIP,
+                     .yoffset_3 = frag_offsets[3].y,
+                     .yoffset_4 = frag_offsets[4].y,
+                     .yoffset_5 = frag_offsets[5].y));
+         }
+      }
+
+   } else {
+      tu_cs_emit_regs(cs, GRAS_BIN_FOVEAT(CHIP));
+      tu_cs_emit_regs(cs, RB_BIN_FOVEAT(CHIP));
+   }
+}
+
 template <chip CHIP>
 static void
 tu6_emit_tile_select(struct tu_cmd_buffer *cmd,
@@ -1694,22 +1827,9 @@ tu6_emit_tile_select(struct tu_cmd_buffer *cmd,
    unsigned views = tu_fdm_num_layers(cmd);
    unsigned layers = MAX2(cmd->state.pass->num_views,
                           cmd->state.framebuffer->layers);
-   bool bin_is_scaled = false;
+   bool bin_is_scaled = tu_bin_is_scaled(cmd, tile);
 
-   if (cmd->fdm_bin_patchpoints.size != 0) {
-      for (unsigned i = 0; i < views; i++) {
-         if (tile->frag_areas[i].width != 1 ||
-             tile->frag_areas[i].height != 1) {
-            bin_is_scaled = true;
-            break;
-         }
-      }
-   }
-
-   bool bin_scale_en =
-      cmd->device->physical_device->info->props.has_hw_bin_scaling &&
-      layers <= MAX_HW_SCALED_VIEWS && !cmd->state.rp.shared_viewport &&
-      bin_is_scaled;
+   bool bin_scale_en = tile->hw_bin_scale;
 
    /* We cannot support LRZ if we cannot use HW bin scaling and the bin is
     * scaled (i.e. less than full resolution)
@@ -1720,6 +1840,9 @@ tu6_emit_tile_select(struct tu_cmd_buffer *cmd,
     * required wouldn't be aligned to HW requirements.
     */
    if (fdm_offsets && (tile->pos.x == 0 || tile->pos.y == 0))
+      disable_lrz = true;
+
+   if (CHIP >= A8XX && fdm_offsets)
       disable_lrz = true;
 
    /* When using custom resolve we need to re-emit these regs as they are
@@ -1749,17 +1872,34 @@ tu6_emit_tile_select(struct tu_cmd_buffer *cmd,
            MAX_VIEWPORT_SIZE);
 
    if (bin_scale_en) {
-      /* It seems that the window scissor happens *before*
-       * GRAS_BIN_FOVEAT_OFFSET_* is applied to the fragment coordinates,
-       * unlike the window offset which happens after it is applied. This
-       * means that the window scissor cannot do its job and we have to
-       * disable it by setting it to the entire FB size (plus an extra tile
-       * size, in case GRAS_BIN_FOVEAT_OFFSET_* is not in use). With FDM it is
-       * effectively replaced by the user's scissor anyway.
-       */
-      uint32_t width = fb->width + tiling->tile0.width;
-      uint32_t height = fb->height + tiling->tile0.height;
-      tu6_emit_window_scissor<CHIP>(cs, 0, 0, width, height);
+      if (CHIP >= A8XX) {
+         if (fdm_offsets && !cmd->state.rp.shared_viewport) {
+            uint32_t width = fb->width + tiling->tile0.width;
+            uint32_t height = fb->height + tiling->tile0.height;
+            tu6_emit_window_scissor<CHIP>(cs, 0, 0, width, height);
+         } else {
+            /* We mostly don't need special handling, compared to non-FDM case.
+             * Other than needing to account for bin-merging.
+             */
+            uint32_t sx2 = MIN2(x1 + tiling->tile0.width * tile->sysmem_extent.width,
+                               MAX_VIEWPORT_SIZE);
+            uint32_t sy2 = MIN2(y1 + tiling->tile0.height * tile->sysmem_extent.height,
+                               MAX_VIEWPORT_SIZE);
+            tu6_emit_window_scissor<CHIP>(cs, x1, y1, sx2 - 1, sy2 - 1);
+         }
+      } else {
+         /* It seems that the window scissor happens *before*
+          * GRAS_BIN_FOVEAT_OFFSET_* is applied to the fragment coordinates,
+          * unlike the window offset which happens after it is applied. This
+          * means that the window scissor cannot do its job and we have to
+          * disable it by setting it to the entire FB size (plus an extra tile
+          * size, in case GRAS_BIN_FOVEAT_OFFSET_* is not in use). With FDM it is
+          * effectively replaced by the user's scissor anyway.
+          */
+         uint32_t width = fb->width + tiling->tile0.width;
+         uint32_t height = fb->height + tiling->tile0.height;
+         tu6_emit_window_scissor<CHIP>(cs, 0, 0, width, height);
+      }
    } else {
       tu6_emit_window_scissor<CHIP>(cs, x1, y1, x2 - 1, y2 - 1);
    }
@@ -1797,7 +1937,7 @@ tu6_emit_tile_select(struct tu_cmd_buffer *cmd,
    tu_cs_emit_pkt7(cs, CP_SET_MODE, 1);
    tu_cs_emit(cs, 0x0);
 
-   if (cmd->fdm_bin_patchpoints.size != 0) {
+   if (cmd->state.pass->has_fdm || cmd->fdm_bin_patchpoints.size) {
       VkRect2D bin = {
          { x1, y1 },
          {
@@ -1838,7 +1978,6 @@ tu6_emit_tile_select(struct tu_cmd_buffer *cmd,
 
       if (cmd->device->physical_device->info->props.has_hw_bin_scaling) {
          if (bin_scale_en) {
-            VkExtent2D frag_areas[MAX_HW_SCALED_VIEWS];
             for (unsigned i = 0; i < MAX_HW_SCALED_VIEWS; i++) {
                /* The HW bin offset is always per-layer, whereas if there is
                 * more than 1 layer (i.e. layered rendering instead of
@@ -1850,77 +1989,24 @@ tu6_emit_tile_select(struct tu_cmd_buffer *cmd,
 
                if (!(tile->visible_views & (1u << view)) || i >= layers) {
                   /* Make sure unused views aren't garbage */
-                  frag_areas[i] = (VkExtent2D) {1, 1};
                   frag_offsets[i] = (VkOffset2D) { 0, 0 };
                   continue;
                }
 
-               frag_areas[i] = tile->frag_areas[view];
-               frag_offsets[i].x = x1 - x1 / tile->frag_areas[view].width;
-               frag_offsets[i].y = y1 - y1 / tile->frag_areas[view].height;
-            }
-
-            with_crb (cs, 26) {
-               crb.add(GRAS_BIN_FOVEAT(CHIP,
-                     .binscaleen = bin_scale_en,
-                     .xscale_0 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[0].width)),
-                     .yscale_0 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[0].height)),
-                     .xscale_1 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[1].width)),
-                     .yscale_1 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[1].height)),
-                     .xscale_2 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[2].width)),
-                     .yscale_2 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[2].height)),
-                     .xscale_3 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[3].width)),
-                     .yscale_3 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[3].height)),
-                     .xscale_4 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[4].width)),
-                     .yscale_4 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[4].height)),
-                     .xscale_5 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[5].width)),
-                     .yscale_5 = static_cast<enum a7xx_bin_scale>(util_logbase2(frag_areas[5].height))))
-                  .add(RB_BIN_FOVEAT(CHIP,
-                     .binscaleen = bin_scale_en));
-
                if (CHIP >= A8XX) {
-                  for (unsigned i = 0; i < MAX_HW_SCALED_VIEWS; i++) {
-                     crb.add(GRAS_BIN_FOVEAT_XY_OFFSET(CHIP, i,
-                        .xoffset = frag_offsets[i].x,
-                        .yoffset = frag_offsets[i].y,
-                     ));
-                     crb.add(RB_BIN_FOVEAT_XY_OFFSET(CHIP, i,
-                        .xoffset = frag_offsets[i].x,
-                        .yoffset = frag_offsets[i].y,
-                     ));
-                     crb.add(GRAS_BIN_FOVEAT_XY_FDM_OFFSET(CHIP, i,
-                        .xoffset = frag_offsets[i].x,
-                        .yoffset = frag_offsets[i].y,
-                     ));
-                     crb.add(RB_BIN_FOVEAT_XY_FDM_OFFSET(CHIP, i,
-                        .xoffset = frag_offsets[i].x,
-                        .yoffset = frag_offsets[i].y,
-                     ));
-                  }
+                  frag_offsets[i] =
+                     tu_fdm_per_bin_offset(tile->frag_areas[view], bins[view],
+                                           (VkOffset2D) {
+                                              static_cast<int32_t>(x1),
+                                              static_cast<int32_t>(y1) });
                } else {
-                  crb.add(GRAS_BIN_FOVEAT_OFFSET_0(CHIP,
-                           .xoffset_0 = frag_offsets[0].x,
-                           .xoffset_1 = frag_offsets[1].x,
-                           .xoffset_2 = frag_offsets[2].x))
-                     .add(GRAS_BIN_FOVEAT_OFFSET_1(CHIP,
-                           .xoffset_3 = frag_offsets[3].x,
-                           .xoffset_4 = frag_offsets[4].x,
-                           .xoffset_5 = frag_offsets[5].x))
-                     .add(GRAS_BIN_FOVEAT_OFFSET_2(CHIP,
-                           .yoffset_0 = frag_offsets[0].y,
-                           .yoffset_1 = frag_offsets[1].y,
-                           .yoffset_2 = frag_offsets[2].y))
-                     .add(GRAS_BIN_FOVEAT_OFFSET_3(CHIP,
-                           .yoffset_3 = frag_offsets[3].y,
-                           .yoffset_4 = frag_offsets[4].y,
-                           .yoffset_5 = frag_offsets[5].y));
+                  frag_offsets[i].x = x1 - x1 / tile->frag_areas[view].width;
+                  frag_offsets[i].y = y1 - y1 / tile->frag_areas[view].height;
                }
             }
-
-         } else {
-            tu_cs_emit_regs(cs, GRAS_BIN_FOVEAT(CHIP));
-            tu_cs_emit_regs(cs, RB_BIN_FOVEAT(CHIP));
          }
+
+         tu_emit_fdm_state<CHIP>(cmd, cs, tile, bin_scale_en, frag_offsets);
       }
 
       if (CHIP >= A7XX) {
@@ -2496,7 +2582,7 @@ tu_init_bin_preamble(struct tu_device *device)
 
    device->bin_preamble_entry = tu_cs_end_sub_stream(&device->sub_cs, &preamble_cs);
 
-   if (device->physical_device->info->chip >= 7) {
+   if (device->physical_device->info->props.has_bv) {
       result = tu_cs_begin_sub_stream(&device->sub_cs, 256, &preamble_cs);
       if (result != VK_SUCCESS)
          return vk_startup_errorf(device->instance, result, "bin restore");
@@ -2536,7 +2622,7 @@ void
 tu_init_hw_rp(struct tu_cs *cs)
 {
    if (CHIP >= A7XX) {
-      tu_cs_emit_regs(cs, VPC_UNKNOWN_CNTL(CHIP));
+      tu_cs_emit_regs(cs, VPC_MESH_CNTL(CHIP));
       tu_cs_emit_regs(cs, RB_A2D_DEST_BUFFER_ARRAY_PITCH(CHIP));
    }
 }
@@ -2634,7 +2720,7 @@ tu_init_hw(struct tu_cmd_buffer *cmd, struct tu_cs *cs)
                                         sizeof(uint32_t)) |
                   CP_SET_AMBLE_2_TYPE(BIN_PREAMBLE_AMBLE_TYPE));
 
-   if (CHIP >= A7XX) {
+   if (phys_dev->info->props.has_bv) {
       tu7_thread_control(cs, CP_SET_THREAD_BV);
 
       tu_cs_emit_pkt7(cs, CP_SET_AMBLE, 3);
@@ -2643,7 +2729,9 @@ tu_init_hw(struct tu_cmd_buffer *cmd, struct tu_cs *cs)
       tu_cs_emit(cs, CP_SET_AMBLE_2_DWORDS(cmd->device->bin_preamble_bv_entry.size /
                                            sizeof(uint32_t)) |
                      CP_SET_AMBLE_2_TYPE(BIN_PREAMBLE_AMBLE_TYPE));
+   }
 
+   if (CHIP >= A7XX) {
       tu7_thread_control(cs, CP_SET_THREAD_BOTH);
 
       tu7_set_pred_mask(cs, (1u << TU_PREDICATE_VTX_STATS_RUNNING) |
@@ -2776,7 +2864,7 @@ tu6_emit_binning_pass(struct tu_cmd_buffer *cmd, struct tu_cs *cs,
     * phase.
     */
    if ((!(cmd->usage_flags & VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT) ||
-        fdm_offsets) && cmd->fdm_bin_patchpoints.size != 0) {
+        fdm_offsets) && cmd->state.pass->has_fdm) {
       unsigned num_views = tu_fdm_num_layers(cmd);
       struct tu_tile_config dummy_config = {};
       VkRect2D bins[num_views];
@@ -2810,6 +2898,7 @@ tu6_emit_binning_pass(struct tu_cmd_buffer *cmd, struct tu_cs *cs,
             bins[i] = { { 0, 0 }, { fb->width, fb->height } };
          }
       }
+
       util_dynarray_foreach (&cmd->fdm_bin_patchpoints,
                              struct tu_fdm_bin_patchpoint, patch) {
          if (patch->flags & TU_FDM_SKIP_BINNING)
@@ -3745,16 +3834,28 @@ tu6_tile_render_begin(struct tu_cmd_buffer *cmd, struct tu_cs *cs,
                                  .render_mode = BINNING_PASS,
                                  .buffers_location = BUFFERS_IN_GMEM,
                                  .lrz_feedback_zmode_mask =
-                                    phys_dev->info->props.has_lrz_feedback
+                                    phys_dev->info->props.has_lrz_feedback &&
+                                    !((CHIP >= A8XX) && cmd->state.pass->has_fdm)
                                        ? LRZ_FEEDBACK_EARLY_Z_LATE_Z
                                        : LRZ_FEEDBACK_NONE,
                                  .cons_vis_in_binning = pass->has_fdm &&
                                     !cmd->device->instance->drirc.misc.disable_conservative_fdm_binning,
+                                 .force_bi_dir_lrz_disable = cmd->state.pass->has_fdm,
                               });
 
       tu6_emit_render_cntl<CHIP>(cmd, cmd->state.subpass, cs, true);
 
       tu6_emit_binning_pass<CHIP>(cmd, cs, fdm_offsets, use_cb, rp_ctx);
+
+      /* With FDM, the slice interleaving in binning pass is full resolution,
+       * which can differ from rendering pass.  Which means slices need to
+       * be able to see other slices lrz status.
+       *
+       * So we must insert an LRZ_CACHE_FLUSH.
+       */
+      if ((CHIP >= A8XX) && cmd->state.pass->has_fdm)
+         tu_emit_event_write<CHIP>(cmd, cs, FD_LRZ_FLUSH);
+
 
       /* Enable early return from CP_INDIRECT_BUFFER once the visibility stream
        * is done.  We don't enable this if there are stores in a non-final
@@ -3965,14 +4066,6 @@ tu6_tile_render_end(struct tu_cmd_buffer *cmd, struct tu_cs *cs,
    tu_cs_sanity_check(cs);
 }
 
-static void
-tu_identity_frag_area(struct tu_cmd_buffer *cmd,
-                      struct tu_tile_config *tile)
-{
-   for (unsigned i = 0; i < tu_fdm_num_layers(cmd); i++)
-      tile->frag_areas[i] = (VkExtent2D) { 1, 1 };
-}
-
 static VkResult
 tu_allocate_transient_attachments(struct tu_cmd_buffer *cmd, bool sysmem)
 {
@@ -4167,22 +4260,19 @@ tu_cmd_render_tiles(struct tu_cmd_buffer *cmd,
                else
                   tx = tile_row_i;
 
-               struct tu_tile_config _tile = {
-                  .pos = { tx1 + tx, ty },
-                  .pipe = pipe,
-                  .slot_mask = 1u << (slot_row + tx),
-                  .sysmem_extent = { 1, 1 },
-                  .gmem_extent = { 1, 1 },
-               };
+               struct tu_tile_config _tile;
                struct tu_tile_config *tile = &_tile;
                if (has_fdm) {
                   tile = &tiles[ty * vsc->tile_count.width + (tx1 + tx)];
                   if (tile->merged_tile || !tile->visible_views)
                      continue;
                } else {
-                  tu_calc_bin_visibility(cmd, tile, fdm_offsets);
-                  tu_identity_frag_area(cmd, tile);
+                  _tile = tu_calc_tile(cmd, tx1 + tx, ty, pipe,
+                                       1u << (slot_row + tx), fdm, fdm_offsets);
                }
+
+               tile->hw_bin_scale =
+                  tu_use_hw_bin_scaling<CHIP>(cmd, tile, fdm_offsets);
 
 #ifdef HAVE_PERFETTO
                if (bin_layout_data) {
@@ -5081,7 +5171,12 @@ tu_bind_descriptor_sets(struct tu_cmd_buffer *cmd,
    }
    assert(dyn_idx == info->dynamicOffsetCount);
 
-   if (dynamic_offset_offset) {
+   /* dynamic_offset_offset also counts sets below firstSet, so it
+    * can be nonzero even when this call consumed no dynamic
+    * offsets. Only refresh the reserved set when dyn_idx shows
+    * that we wrote new dynamic descriptors above.
+    */
+   if (dyn_idx) {
       descriptors_state->max_dynamic_offset_size =
          MAX2(descriptors_state->max_dynamic_offset_size, dynamic_offset_offset);
 
@@ -7126,6 +7221,14 @@ tu_emit_subpass_custom_resolve(struct tu_cmd_buffer *cmd)
    if (CHIP >= A7XX) {
       tu7_emit_sysmem_render_begin_regs<CHIP>(cmd, cs);
 
+      /* On a8xx changing *_BIN_FOVEAT while draws from the previous subpass
+       * are still in flight makes some of their fragments in scaled bins go
+       * missing. A by-region dependency only gives us a subpass slice
+       * fence, which isn't enough, so wait for idle.
+       */
+      if (CHIP >= A8XX && cmd->state.pass->has_fdm)
+         tu_cs_emit_wfi(cs);
+
       /* Disable foveation offset here. It's not necessary for custom resolve.
        */
       tu_cs_emit_regs(cs, GRAS_BIN_FOVEAT(CHIP));
@@ -7737,13 +7840,13 @@ tu_next_subpass_lrz(struct tu_cmd_buffer *cmd,
                     const struct tu_subpass *subpass,
                     const struct tu_subpass *new_subpass)
 {
+   /* LRZ state depends on tu_subpass::input_attachments_written */
+   cmd->state.dirty |= TU_CMD_DIRTY_LRZ;
+
    /* If custom resolve writes depth LRZ shouldn't be used for it. */
    if (new_subpass->custom_resolve) {
-      if (new_subpass->depth_stencil_attachment.attachment != VK_ATTACHMENT_UNUSED) {
+      if (new_subpass->depth_stencil_attachment.attachment != VK_ATTACHMENT_UNUSED)
          tu_lrz_disable_during_renderpass<CHIP>(cmd, "Custom resolve writes depth");
-      } else {
-         cmd->state.dirty |= TU_CMD_DIRTY_LRZ;
-      }
       return;
    }
 
@@ -8434,9 +8537,10 @@ tu6_build_depth_plane_z_mode(struct tu_cmd_buffer *cmd, struct tu_cs *cs)
       zmode = A6XX_LATE_Z;
    }
 
-   /* A630/A650 hangs with this combination of states. */
-   if (CHIP == A6XX && zmode == A6XX_EARLY_Z_LATE_Z && depth_format == VK_FORMAT_D32_SFLOAT_S8_UINT &&
-       fs_kill_fragments)
+   /* A6XX may hang in sysmem with this combination of states. */
+   if (CHIP == A6XX && zmode == A6XX_EARLY_Z_LATE_Z &&
+       depth_format == VK_FORMAT_D32_SFLOAT_S8_UINT && fs_kill_fragments &&
+       stencil_test_enable && !depth_test_enable)
       zmode = A6XX_LATE_Z;
 
    if (CHIP == A6XX && FD_QUIRK(cmd->device->physical_device->info, QCTDD05884411_stencil_toggle) &&
@@ -9192,6 +9296,7 @@ tu6_emit_driver_params_consts(struct tu_cs *cs,
    tu_cs_emit_qw(cs, consts_iova);
 }
 
+template <chip CHIP>
 static void
 tu6_emit_vs_params(struct tu_cmd_buffer *cmd,
                    struct tu_cs *indirect_draw_cs,
@@ -9256,9 +9361,13 @@ tu6_emit_vs_params(struct tu_cmd_buffer *cmd,
       }
    }
 
+   const bool emit_indirect_ubo_state = need_ubo && indirect_draw_cs;
+
    uint32_t vs_params_size = 0;
    if (!indirect)
       vs_params_size += 3; /* VFD regs (3) */
+   if (emit_indirect_ubo_state)
+      vs_params_size += 2; /* SP_UPDATE_CNTL (2) */
    if (offset) {
       if (need_consts)
          vs_params_size += 4; /* CONSTS packet (4) */
@@ -9277,6 +9386,13 @@ tu6_emit_vs_params(struct tu_cmd_buffer *cmd,
       tu_cs_emit_regs(&cs,
                       A6XX_VFD_INDEX_OFFSET(vertex_offset),
                       A6XX_VFD_INSTANCE_START_OFFSET(first_instance));
+   }
+
+   if (emit_indirect_ubo_state) {
+      /* Preserve VS state invalidation from tu6_emit_empty_vs_params() so
+       * prior CP_LOAD_STATE6_GEOM constant loads cannot override DST_OFF.
+       */
+      tu_cs_emit_regs(&cs, SP_UPDATE_CNTL(CHIP, .vs_state = true));
    }
 
    /* It is implemented as INDIRECT load even on a750+ because with UBO
@@ -9307,7 +9423,7 @@ tu6_emit_vs_params(struct tu_cmd_buffer *cmd,
 
    cmd->state.dirty |= TU_CMD_DIRTY_VS_PARAMS;
 
-   if (need_ubo && indirect_draw_cs) {
+   if (emit_indirect_ubo_state) {
       tu_cs_emit_pkt7(indirect_draw_cs, CP_SET_DRAW_STATE, 3);
       tu_cs_emit_draw_state(indirect_draw_cs, TU_DRAW_STATE_VS_PARAMS,
                             cmd->state.vs_params);
@@ -9324,7 +9440,7 @@ tu6_emit_empty_vs_params(struct tu_cmd_buffer *cmd)
        * and VFD_INSTANCE_START_OFFSET from the indirect buffer, and a draw
        * state writing them would clobber those values.
        */
-      tu6_emit_vs_params(cmd, NULL, 0, 0, 0, 0, /* indirect = */ true);
+      tu6_emit_vs_params<CHIP>(cmd, NULL, 0, 0, 0, 0, /* indirect = */ true);
       return;
    }
 
@@ -9361,7 +9477,7 @@ tu_CmdDraw(VkCommandBuffer commandBuffer,
    VK_FROM_HANDLE(tu_cmd_buffer, cmd, commandBuffer);
    struct tu_cs *cs = &cmd->draw_cs;
 
-   tu6_emit_vs_params(cmd, NULL, 0, firstVertex, firstInstance);
+   tu6_emit_vs_params<CHIP>(cmd, NULL, 0, firstVertex, firstInstance);
 
    tu6_draw_common<CHIP>(cmd, cs, false, vertexCount);
 
@@ -9401,7 +9517,7 @@ tu_CmdDrawMultiEXT(VkCommandBuffer commandBuffer,
 
    uint32_t i = 0;
    vk_foreach_multi_draw(draw, i, pVertexInfo, drawCount, stride) {
-      tu6_emit_vs_params(cmd, NULL, i, draw->firstVertex, firstInstance);
+      tu6_emit_vs_params<CHIP>(cmd, NULL, i, draw->firstVertex, firstInstance);
 
       if (i == 0)
          tu6_draw_common<CHIP>(cmd, cs, false, max_vertex_count);
@@ -9435,7 +9551,7 @@ tu_CmdDrawIndexed(VkCommandBuffer commandBuffer,
    VK_FROM_HANDLE(tu_cmd_buffer, cmd, commandBuffer);
    struct tu_cs *cs = &cmd->draw_cs;
 
-   tu6_emit_vs_params(cmd, NULL, 0, vertexOffset, firstInstance);
+   tu6_emit_vs_params<CHIP>(cmd, NULL, 0, vertexOffset, firstInstance);
 
    tu6_draw_common<CHIP>(cmd, cs, true, indexCount);
 
@@ -9480,7 +9596,7 @@ tu_CmdDrawMultiIndexedEXT(VkCommandBuffer commandBuffer,
    uint32_t i = 0;
    vk_foreach_multi_draw_indexed(draw, i, pIndexInfo, drawCount, stride) {
       int32_t vertexOffset = pVertexOffset ? *pVertexOffset : draw->vertexOffset;
-      tu6_emit_vs_params(cmd, NULL, i, vertexOffset, firstInstance);
+      tu6_emit_vs_params<CHIP>(cmd, NULL, i, vertexOffset, firstInstance);
 
       if (i == 0)
          tu6_draw_common<CHIP>(cmd, cs, true, max_index_count);
@@ -9593,7 +9709,7 @@ tu_CmdDrawIndirect(VkCommandBuffer commandBuffer,
       uint32_t chunk = MIN2(remaining, limit);
 
       if (dst_off)
-         tu6_emit_vs_params(cmd, cs, 0, 0, 0, draw_id_offset, true);
+         tu6_emit_vs_params<CHIP>(cmd, cs, 0, 0, 0, draw_id_offset, true);
 
       tu_cs_emit_pkt7(cs, CP_DRAW_INDIRECT_MULTI, 6);
       tu_cs_emit(cs, tu_draw_initiator(cmd, DI_SRC_SEL_AUTO_INDEX));
@@ -9654,7 +9770,7 @@ tu_CmdDrawIndexedIndirect(VkCommandBuffer commandBuffer,
       uint32_t chunk = MIN2(remaining, limit);
 
       if (dst_off)
-         tu6_emit_vs_params(cmd, cs, 0, 0, 0, draw_id_offset, true);
+         tu6_emit_vs_params<CHIP>(cmd, cs, 0, 0, 0, draw_id_offset, true);
 
       tu_cs_emit_pkt7(cs, CP_DRAW_INDIRECT_MULTI, 9);
       tu_cs_emit(cs, tu_draw_initiator(cmd, DI_SRC_SEL_DMA));
@@ -9758,7 +9874,7 @@ tu6_emit_indirect_count_split(struct tu_cmd_buffer *cmd,
       const uint64_t indirect_slice_va = indirect_va + (uint64_t)i * limit * stride;
 
       if (dst_off)
-         tu6_emit_vs_params(cmd, cs, 0, 0, 0, i * limit, true);
+         tu6_emit_vs_params<CHIP>(cmd, cs, 0, 0, 0, i * limit, true);
 
       tu_cs_emit_pkt7(cs, CP_DRAW_INDIRECT_MULTI, indexed ? 11 : 8);
       tu_cs_emit(cs, draw_initiator);
@@ -9815,7 +9931,7 @@ tu_CmdDrawIndirectCount(VkCommandBuffer commandBuffer,
                                     limit, dst_off);
    } else {
       if (dst_off)
-         tu6_emit_vs_params(cmd, cs, 0, 0, 0, 0, true);
+         tu6_emit_vs_params<CHIP>(cmd, cs, 0, 0, 0, 0, true);
 
       tu_cs_emit_pkt7(cs, CP_DRAW_INDIRECT_MULTI, 8);
       tu_cs_emit(cs, tu_draw_initiator(cmd, DI_SRC_SEL_AUTO_INDEX));
@@ -9866,7 +9982,7 @@ tu_CmdDrawIndexedIndirectCount(VkCommandBuffer commandBuffer,
                                     limit, dst_off);
    } else {
       if (dst_off)
-         tu6_emit_vs_params(cmd, cs, 0, 0, 0, 0, true);
+         tu6_emit_vs_params<CHIP>(cmd, cs, 0, 0, 0, 0, true);
 
       tu_cs_emit_pkt7(cs, CP_DRAW_INDIRECT_MULTI, 11);
       tu_cs_emit(cs, tu_draw_initiator(cmd, DI_SRC_SEL_DMA));
@@ -9905,7 +10021,7 @@ tu_CmdDrawIndirectByteCountEXT(VkCommandBuffer commandBuffer,
     */
    draw_wfm(cmd);
 
-   tu6_emit_vs_params(cmd, NULL, 0, 0, firstInstance);
+   tu6_emit_vs_params<CHIP>(cmd, NULL, 0, 0, firstInstance);
 
    tu6_draw_common<CHIP>(cmd, cs, false, 0);
 

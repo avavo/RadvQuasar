@@ -1,14 +1,14 @@
-name: Quasar V4 Android ARM64
+name: Quasar Android ARM64
 on: [workflow_dispatch, push]
 permissions:
   contents: read
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - name: Dependencies
+      - name: Install dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y ninja-build pkg-config bison flex cmake git python3-venv
@@ -23,18 +23,21 @@ jobs:
           find "$RUNNER_TEMP/glslang-build" -type f -name glslang -executable -exec cp {} "$RUNNER_TEMP/bin/glslangValidator" \;
           test -x "$RUNNER_TEMP/bin/glslangValidator"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - name: Configure and compile
-        shell: bash
-        run: bash build-v4.sh
+      - name: XPC host tests
+        run: python quasar/scripts/xpc08-integration.py --output "$RUNNER_TEMP/xpc08.json"
+      - name: Build Android driver
+        run: python quasar/scripts/ci-build-android.py --ndk "$ANDROID_HOME/ndk/29.0.14206865" --output "$RUNNER_TEMP/quasar-build" --jobs 4
       - uses: actions/upload-artifact@v4
         with:
-          name: Quasar-V4-Android-arm64
-          path: dist/
+          name: Quasar_0.5.0-Android-arm64
+          path: |
+            ${{ runner.temp }}/quasar-build/Quasar_0.5.0.zip
+            ${{ runner.temp }}/quasar-build/SHA256SUMS.txt
+            ${{ runner.temp }}/quasar-build/build-manifest.json
+            ${{ runner.temp }}/xpc08.json
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: build-logs
-          path: |
-            build.log
-            build/meson-logs/
+          name: meson-logs
+          path: ${{ runner.temp }}/quasar-build/build/meson-logs/

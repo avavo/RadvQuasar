@@ -1,0 +1,25 @@
+{
+  "version": "Quasar-v0.5.0",
+  "mesaCommit": "31ffcd5c6056fe6c07d7fca86ecef1ba7fc49183",
+  "radvBuildId": "53237d1b7037dbb4d8d4700865432fbbc5d8bb52",
+  "sourceProfileSha256": "3d8b389320eb404db85ee3b43341bd793b7915956126d40df30d2fd4bed5e9e8",
+  "target": "aarch64-linux-android34",
+  "ndk": "r29",
+  "glslang": "16.6.0",
+  "buildType": "release",
+  "thinLto": false,
+  "unstrippedLibrarySha256": "93647ec07ac0b790fc57ddce6bdda5ec9e3f6254389266fc9203c448f5707c18",
+  "librarySha256": "ac5e9a5b2d407a38e8093cf511d7ecac4b6def9bee7bc4b51e4f1d2380c400ec",
+  "zipSha256": "db3da53ad1570e67b925342fb91c253a36371e6ac81594858cdcb5dddec29579",
+  "checks": {
+    "androidArm64Build": "PASS",
+    "elfArchitectureAndExports": "PASS",
+    "zipIntegrity": "PASS",
+    "xpcHostAnalyzers": "PASS",
+    "bc7HostReference": "PASS",
+    "mesaAdapterHostTests": "PASS"
+  },
+  "deviceValidated": false,
+  "vulkanCtsRun": false,
+  "notes": "Host checks do not establish game stability or hardware rendering correctness."
+}

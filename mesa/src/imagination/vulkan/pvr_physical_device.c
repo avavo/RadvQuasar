@@ -131,6 +131,7 @@ static void pvr_physical_device_get_supported_extensions(
       .KHR_copy_commands2 = true,
       .KHR_create_renderpass2 = true,
       .KHR_dedicated_allocation = true,
+      .KHR_depth_clamp_zero_one = true,
       .KHR_depth_stencil_resolve = true,
       .KHR_descriptor_update_template = true,
       .KHR_device_group = true,
@@ -202,7 +203,9 @@ static void pvr_physical_device_get_supported_extensions(
       .EXT_custom_border_color = true,
       .EXT_debug_marker = true,
       .EXT_depth_clamp_zero_one = true,
+      .EXT_depth_clamp_control = true,
       .EXT_depth_clip_enable = true,
+      .EXT_device_address_binding_report = true,
       .EXT_device_memory_report = true,
       .EXT_display_control = PVR_USE_WSI_PLATFORM_DISPLAY,
       .EXT_extended_dynamic_state = true,
@@ -267,7 +270,7 @@ static void pvr_physical_device_get_supported_features(
       .logicOp = true,
       .multiDrawIndirect = true,
       .drawIndirectFirstInstance = true,
-      .depthClamp = false,
+      .depthClamp = true,
       .depthBiasClamp = true,
       .fillModeNonSolid = false,
       .depthBounds = false,
@@ -360,8 +363,11 @@ static void pvr_physical_device_get_supported_features(
       .shaderOutputLayer = false,
       .subgroupBroadcastDynamicId = true,
 
-      /* VK_EXT_depth_clamp_zero_one */
+      /* VK_EXT_depth_clamp_zero_one / VK_KHR_depth_clamp_zero_one */
       .depthClampZeroOne = true,
+
+      /* VK_EXT_depth_clamp_control */
+      .depthClampControl = true,
 
       /* VK_KHR_index_type_uint8 */
       .indexTypeUint8 = true,
@@ -580,6 +586,9 @@ static void pvr_physical_device_get_supported_features(
 
       /* VK_EXT_device_memory_report */
       .deviceMemoryReport = true,
+
+      /* VK_EXT_device_address_binding_report */
+      .reportAddressBinding = true,
 
       /* VK_KHR_line_rasterization */
       .bresenhamLines = true,
@@ -1011,7 +1020,7 @@ static bool pvr_physical_device_get_properties(
       .maxTransformFeedbackStreamDataSize = PVR_XFB_MAX_DATA_SIZE,
       .maxTransformFeedbackBufferDataSize = PVR_XFB_MAX_DATA_SIZE,
       .maxTransformFeedbackBufferDataStride = PVR_XFB_MAX_DATA_STRIDE,
-      .transformFeedbackQueries = false,
+      .transformFeedbackQueries = true,
       .transformFeedbackStreamsLinesTriangles = false,
       .transformFeedbackRasterizationStreamSelect = false,
       .transformFeedbackDraw = true,
@@ -1152,6 +1161,7 @@ static bool pvr_device_is_conformant(const struct pvr_device_info *info)
 {
    const uint64_t bvnc = pvr_get_packed_bvnc(info);
    switch (bvnc) {
+   case PVR_BVNC_PACK(33, 15, 11, 3):
    case PVR_BVNC_PACK(36, 52, 104, 182):
    case PVR_BVNC_PACK(36, 53, 104, 796):
       return true;

@@ -333,6 +333,7 @@ struct radeon_info {
    bool has_set_sh_pairs;
    bool has_set_sh_pairs_packed;
    bool has_set_uconfig_pairs;
+   bool has_execute_indirect_v2;
    bool needs_llvm_wait_wa; /* True if the chip needs to workarounds based on s_waitcnt_deptr but
                              * the LLVM version doesn't work with multiparts shaders.
                              */
@@ -349,6 +350,8 @@ struct radeon_info {
    /* Allocate both aligned and unaligned DCC and use the retile blit. */
    bool use_display_dcc_with_retile_blit;
    bool gfx12_supports_dcc_write_compress_disable;
+
+   bool has_vm_timeline_syncobj_out;
 
    /* Memory info. */
    uint32_t pte_fragment_size;
@@ -433,6 +436,7 @@ struct radeon_info {
    bool has_tmz_support;
    bool has_trap_handler_support;
    bool kernel_has_modifiers;
+   bool has_sparse_render_vmfault_bug;
    uint32_t userq_ip_mask; /* AMD_IP_* bits */
    uint32_t address_prt_wa_control_bit;
 
@@ -553,9 +557,9 @@ unsigned ac_get_compute_resource_limits(const struct radeon_info *info,
  * firmware can cooperate on task->mesh dispatches and is also used to
  * store the task payload which is passed to mesh shaders.
  *
- * The driver only needs to create this BO once,
- * and it will always be able to accommodate the maximum needed
- * task payload size.
+ * The default layout returned by ac_get_task_info() accommodates the
+ * maximum task payload size. Drivers can use ac_get_task_info_layout()
+ * when the task ring configuration is selected dynamically.
  *
  * The following memory layout is used:
  * 1. Control buffer: 9 DWORDs, 256 byte aligned
@@ -564,7 +568,7 @@ unsigned ac_get_compute_resource_limits(const struct radeon_info *info,
  * 2. Draw ring: 4 DWORDs per entry, 256 byte aligned
  *    Task shaders store the mesh dispatch size here.
  * (padding)
- * 3. Payload ring: 16K bytes per entry, 256 byte aligned.
+ * 3. Payload ring: payload_entry_size bytes per entry, 256 byte aligned.
  *    This is where task payload is stored by task shaders and
  *    read by mesh shaders.
  *
@@ -585,12 +589,17 @@ struct ac_task_info {
 /* Size of the task control buffer. 9 DWORDs. */
 #define AC_TASK_CTRLBUF_BYTES 36
 
+/* num_entries must be a power of two. */
+void ac_get_task_info_layout(uint16_t num_entries, uint32_t payload_entry_size,
+                             struct ac_task_info *task_info);
 void ac_get_task_info(const struct radeon_info *info,
                       struct ac_task_info *task_info);
 
 uint32_t ac_memory_ops_per_clock(uint32_t vram_type);
 
 uint32_t ac_gfx103_get_cu_mask_ps(const struct radeon_info *info);
+
+bool ac_se_is_disabled(const struct radeon_info *info, unsigned se);
 
 /* Number of entries in the mesh shader scratch ring.
  * This depends on VGT_GS_MAX_WAVE_ID which is set by the kernel

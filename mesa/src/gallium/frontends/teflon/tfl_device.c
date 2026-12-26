@@ -1055,6 +1055,21 @@ dump_graph(struct pipe_tensor *tensors, unsigned tensor_count, struct pipe_ml_op
       case PIPE_ML_OPERATION_TYPE_MEAN:
          teflon_debug("%-15s ", "MEAN");
          break;
+      case PIPE_ML_OPERATION_TYPE_EXP:
+         teflon_debug("%-15s ", "EXP");
+         break;
+      case PIPE_ML_OPERATION_TYPE_SUM:
+         teflon_debug("%-15s ", "SUM");
+         break;
+      case PIPE_ML_OPERATION_TYPE_REDUCE_MAX:
+         teflon_debug("%-15s ", "REDUCE_MAX");
+         break;
+      case PIPE_ML_OPERATION_TYPE_DIV:
+         teflon_debug("%-15s ", "DIV");
+         break;
+      case PIPE_ML_OPERATION_TYPE_LOG:
+         teflon_debug("%-15s ", "LOG");
+         break;
       }
 
       char *input_buf = ralloc_strdup(NULL, "");

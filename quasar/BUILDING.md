@@ -1,23 +1,22 @@
 # Building Quasar for Android arm64
 
-The active source profile is Quasar v0.4.9AP on Mesa
-`327149eb7eb47c6dcf67e9a618ee5597312f4f11` (**27.0.0-devel**).
-The [AP manifest](radv-integration/vendored-mesa-v049ap/source.json) pins
-the source inputs and build settings. AP is an experimental profile; its BC7
-to ASTC 4x4 path still needs visual and memory validation on the A55. The
-Xclipse 920 profile also awaits a device test.
+The active source profile is Quasar v0.5.0 on Mesa
+`31ffcd5c6056fe6c07d7fca86ecef1ba7fc49183` (**27.0.0-devel**).
+The [0.5.0 manifest](radv-integration/vendored-mesa-v050/source.json) pins
+the source inputs and build settings. Xclipse 530, 920 and 940 device
+validation remains pending. See the [integration review](../docs/investigations/quasar-050-integration.md).
 
-Prerequisites include Git, Python with Meson/Mako/PyYAML, Ninja, Android NDK r29
-and glslang 16.6.0. From the repository root, use a fresh output directory.
+Prerequisites include Git, Python with Meson/Mako/PyYAML, Ninja, Android NDK r29,
+glslang 16.6.0, Flex and Bison. On Windows, install WinFlexBison and add its directory to PATH. From the repository root, use a fresh output directory.
 
 ```powershell
 python quasar/scripts/mesa-source.py
 ./quasar/scripts/build-vendored-mesa.ps1 `
-  -OutputDirectory C:/work/quasar-ap-release `
+  -OutputDirectory C:/work/quasar-050-release `
   -GlslangDirectory C:/tools/glslang-16.6.0/bin `
   -PythonPackages C:/tools/python-packages `
   -Ninja C:/tools/python-packages/bin/ninja.exe `
-  -BuildVariant release
+  -BuildVariant release -NoThinLto
 ```
 
 Use `-Jobs 1` on a host with limited memory. The build record identifies

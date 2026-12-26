@@ -26,6 +26,7 @@ struct radv_queue_ring_info {
    uint32_t compute_scratch_waves;
    uint32_t esgs_ring_size;
    uint32_t gsvs_ring_size;
+   uint32_t task_payload_entry_size;
    bool tess_rings;
    bool task_rings;
    bool mesh_scratch_ring;
@@ -33,6 +34,7 @@ struct radv_queue_ring_info {
    bool gds;
    bool gds_oa;
    bool sample_positions;
+   bool dgc_eiv2;
 };
 
 enum radv_queue_family {
@@ -70,6 +72,7 @@ struct radv_queue_state {
    struct radeon_winsys_bo *ge_rings_bo;
    struct radeon_winsys_bo *gds_bo;
    struct radeon_winsys_bo *gds_oa_bo;
+   struct radeon_winsys_bo *dgc_eiv2_bo;
 
    struct radv_cmd_stream *initial_preamble_cs;
    struct radv_cmd_stream *initial_full_flush_preamble_cs;

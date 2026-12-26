@@ -4,9 +4,19 @@ Android arm64 custom-driver packages record their library hash, source identity,
 validation scope, and installation instructions. A ZIP in Download does not
 establish which library a launcher selected.
 
-## Current build
+## Quasar 0.5.0
 
-Quasar **v0.4.9T** is the current source profile. It is based on Mesa
+The Android ARM64 package contains `vulkan.quasar.so` and `meta.json`.
+Checksums and build information are recorded separately. The build uses Mesa commit
+`31ffcd5c6056fe6c07d7fca86ecef1ba7fc49183`. Install it through a compatible
+custom-driver loader. The driver has not been validated on a device.
+See the [release ZIP](../dist/Quasar_0.5.0.zip),
+[build record](../quasar/radv-integration/vendored-mesa-v050/build-validation.json)
+and [integration review](../docs/investigations/quasar-050-integration.md).
+
+## Earlier build
+
+Quasar **v0.4.9T** is an earlier source profile. It is based on Mesa
 27.0.0-devel and includes the recorded ACO/NIR and Xclipse shader-path changes,
 plus opt-in compile profiling. The Android arm64 release build and two-entry
 ZIP were verified; T has not been installed or tested on a device. See the

@@ -53,10 +53,9 @@ enum radeon_bo_flag { /* bitfield */
                       RADEON_FLAG_VM_PAD_1PAGE = (1 << 14),
                       RADEON_FLAG_ENCRYPTED = (1 << 15),
                       RADEON_FLAG_EMULATE_SPARSE_RESIDENCY = (1 << 16),
-                      RADEON_FLAG_XCLIPSE_CACHEABLE = (1 << 17),
-                      /* Xclipse: exportable BO kept out of the per-submission BO list
-                       * (radv_xclipse_export_resident in radv_device_memory.c). */
-                      RADEON_FLAG_XCLIPSE_SUBMIT_RESIDENT = (1 << 18),
+                      RADEON_FLAG_EMULATE_SPARSE_RESIDENCY_WRITE = (1 << 17),
+                      RADEON_FLAG_XCLIPSE_CACHEABLE = (1 << 18),
+                      RADEON_FLAG_XCLIPSE_SUBMIT_RESIDENT = (1 << 19),
 };
 
 enum radeon_ctx_priority {
@@ -248,18 +247,18 @@ struct radeon_winsys {
    VkResult (*buffer_from_ptr)(struct radeon_winsys *ws, void *pointer, uint64_t size, unsigned priority,
                                struct radeon_winsys_bo **out_bo, unsigned alignment);
 
-   VkResult (*buffer_from_fd)(struct radeon_winsys *ws, int fd, unsigned priority, struct radeon_winsys_bo **out_bo,
-                              uint64_t *alloc_size, enum radeon_bo_flag flags);
+   VkResult (*buffer_from_fd)(struct radeon_winsys *ws, int fd, enum radeon_bo_flag flags, unsigned priority,
+                              struct radeon_winsys_bo **out_bo, uint64_t *alloc_size);
 
    bool (*buffer_get_fd)(struct radeon_winsys *ws, struct radeon_winsys_bo *bo, int *fd);
 
    bool (*buffer_get_flags_from_fd)(struct radeon_winsys *ws, int fd, enum radeon_bo_domain *domains,
                                     enum radeon_bo_flag *flags);
 
-   void (*buffer_unmap)(struct radeon_winsys *ws, struct radeon_winsys_bo *bo, bool replace);
+   bool (*buffer_unmap)(struct radeon_winsys *ws, struct radeon_winsys_bo *bo, bool replace);
 
-   void (*buffer_set_metadata)(struct radeon_winsys *ws, struct radeon_winsys_bo *bo, struct radeon_bo_metadata *md);
-   void (*buffer_get_metadata)(struct radeon_winsys *ws, struct radeon_winsys_bo *bo, struct radeon_bo_metadata *md);
+   bool (*buffer_set_metadata)(struct radeon_winsys *ws, struct radeon_winsys_bo *bo, struct radeon_bo_metadata *md);
+   bool (*buffer_get_metadata)(struct radeon_winsys *ws, struct radeon_winsys_bo *bo, struct radeon_bo_metadata *md);
 
    VkResult (*buffer_virtual_bind)(struct radeon_winsys *ws, struct radeon_winsys_bo *parent, uint64_t offset,
                                    uint64_t size, struct radeon_winsys_bo *bo, uint64_t bo_offset);
