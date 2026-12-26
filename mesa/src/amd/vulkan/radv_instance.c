@@ -19,7 +19,6 @@
 #include "tools/radv_debug.h"
 #include "quasar_diagnostics.h"
 #include "tools/radv_debug_hang.h"
-#include <android/log.h>
 #include <unistd.h>
 #include "radv_entrypoints.h"
 #include "radv_instance.h"

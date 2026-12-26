@@ -75,9 +75,14 @@ def main():
         'sourceProfileSha256': hashlib.sha256(PROFILE.read_bytes()).hexdigest(),
         'librarySha256': digest, 'target': 'aarch64-linux-android34',
         'deviceValidated': False}, indent=2) + '\n', encoding='utf-8')
-    with zipfile.ZipFile(out / 'Quasar_0.5.0.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
-        for name in ('meta.json', 'vulkan.quasar.so'):
-            archive.write(package / name, name)
+    with zipfile.ZipFile(out / 'Quasar_0.5.0.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for name, source in (('meta.json', package / 'meta.json'),
+                             ('vulkan.quasar.so', library), ('LICENSE', ROOT / 'LICENSE'),
+                             ('THIRD_PARTY_NOTICES.txt', ROOT / 'dist/THIRD_PARTY_NOTICES.txt')):
+            entry = zipfile.ZipInfo(name, (2026, 12, 26, 0, 0, 0))
+            entry.compress_type = zipfile.ZIP_DEFLATED
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, source.read_bytes(), compresslevel=9)
 
 
 if __name__ == '__main__':

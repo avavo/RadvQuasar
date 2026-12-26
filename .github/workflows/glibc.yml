@@ -1,0 +1,36 @@
+name: Quasar Linux glibc ARM64
+on: [workflow_dispatch, push]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build pkg-config bison flex cmake git binutils-aarch64-linux-gnu python3-venv
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install 'meson>=1.4' mako pyyaml packaging
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+          curl --fail --location --retry 3 https://ziglang.org/download/0.15.2/zig-x86_64-linux-0.15.2.tar.xz -o "$RUNNER_TEMP/zig.tar.xz"
+          echo "02aa270f183da276e5b5920b1dac44a63f1a49e55050ebde3aecc9eb82f93239  $RUNNER_TEMP/zig.tar.xz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/zig"
+          tar -xJf "$RUNNER_TEMP/zig.tar.xz" --strip-components=1 -C "$RUNNER_TEMP/zig"
+      - name: Check Xclipse 540 SoC fallback
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -Iquasar/include quasar/tests/glibc-soc-policy.c quasar/src/quasar_options.c quasar/src/xclipse_profile.c -o "$RUNNER_TEMP/soc-policy"
+          "$RUNNER_TEMP/soc-policy"
+      - name: Build Linux glibc ICD
+        run: |
+          python quasar/scripts/ci-build-glibc.py --zig "$RUNNER_TEMP/zig/zig" --nm /usr/bin/aarch64-linux-gnu-nm --strip /usr/bin/aarch64-linux-gnu-strip --output "$RUNNER_TEMP/quasar-glibc" --jobs 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Quasar_0.5.0-glibc-aarch64
+          path: |
+            ${{ runner.temp }}/quasar-glibc/Quasar_0.5.0_glibc_aarch64.zip
+            ${{ runner.temp }}/quasar-glibc/SHA256SUMS.txt
+            ${{ runner.temp }}/quasar-glibc/build-manifest.json
+          if-no-files-found: error

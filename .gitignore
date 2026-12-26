@@ -131,3 +131,7 @@ vendor/SM-S926B-opensource/SM-S926B_16_Opensource/Kernel/kernel/include/soc/arc/
 /artifacts/zelda-adb-20261016/
 /artifacts/zelda-adb-20261017/
 /data/devices/SM-S926B/2026-10-09-re2-dx12-39/attempt01-summary.json
+
+# Published Quasar release archives
+!/dist/Quasar_0.5.0.zip
+!/dist/Quasar_0.5.0_glibc_aarch64.zip

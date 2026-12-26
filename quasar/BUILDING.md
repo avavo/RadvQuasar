@@ -4,7 +4,7 @@ The active source profile is Quasar v0.5.0 on Mesa
 `83f308a58e9c16c5730690944be77f639149bb1d` (**27.0.0-devel**).
 The [0.5.0 manifest](radv-integration/vendored-mesa-v050/source.json) pins
 the source inputs and build settings. Xclipse 530, 920 and 940 device
-validation remains pending. See the [integration review](../docs/investigations/quasar-050-integration.md).
+validation remains pending, including Xclipse 540. The [Linux glibc guide](../docs/glibc.md) covers the separate ARM64 ICD. See the [integration review](../docs/investigations/quasar-050-integration.md).
 
 Prerequisites include Git, Python with Meson/Mako/PyYAML, Ninja, Android NDK r29,
 glslang 16.6.0, Flex and Bison. On Windows, install WinFlexBison and add its directory to PATH. From the repository root, use a fresh output directory.

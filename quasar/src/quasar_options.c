@@ -18,15 +18,15 @@ quasar_read_property(const char *name, char *value, size_t capacity)
 #ifdef __ANDROID__
    char property[PROP_VALUE_MAX] = {0};
    if (!name || __system_property_get(name, property) <= 0) return 0;
+#else
+   const char *property = name && !strcmp(name, "ro.soc.model") ? getenv("QUASAR_SOC_MODEL") : NULL;
+   if (!property || !property[0]) return 0;
+#endif
    size_t length = strlen(property);
    if (length >= capacity) length = capacity - 1;
    memcpy(value, property, length);
    value[length] = 0;
    return length;
-#else
-   (void)name;
-   return 0;
-#endif
 }
 
 static atomic_flag option_lock = ATOMIC_FLAG_INIT;

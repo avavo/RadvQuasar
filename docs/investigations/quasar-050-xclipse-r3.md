@@ -21,7 +21,7 @@ local overlays. No restricted Mesa directories were changed.
 - Limit kernel submissions to 16 IBs on supported Xclipse models, accounting for preambles and postambles.
 - Set the depth iterate-flush bit for shader-readable depth on supported pre-960 register layouts.
 
-The implementation adapts the observed behavior to Quasar's existing policies.
+The implementation adapts the observed behavior to Quasar's existing policies, including the Xclipse 540 profile. The 540 behavior is a policy extension and has not been validated on hardware.
 The R3 release also changes Android loading, memory, BC conversion and other
 paths. The existing Quasar implementations differ and require separate device
 comparisons. This review does not establish full R3 equivalence or a BOTW fix.
@@ -29,6 +29,6 @@ comparisons. This review does not establish full R3 equivalence or a BOTW fix.
 ## Validation limits
 
 Host policy tests and Android compilation verify the new code paths at build
-time. BOTW, Xclipse 530/920/940 rendering, kernel submission behavior and Vulkan
+time. BOTW, Xclipse 530/540/920/940 rendering, kernel submission behavior and Vulkan
 CTS still require device testing. Preserve the original upstream notices when
 changing any imported Mesa code.
