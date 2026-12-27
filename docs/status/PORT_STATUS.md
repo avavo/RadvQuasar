@@ -5,6 +5,7 @@ This timeline records milestones rather than cumulative support guarantees.
 
 | Date | Milestone and scope |
 | --- | --- |
+| 2026-12-27 | v0.5.5 adds graphics-stream task and mesh execution, dual BC6H signedness carriers, multi-plane Android imports and a fresh 940 PGO profile. Targeted 940 Android probes passed. [Validation matrix](../releases/0.5.5-validation.md). |
 | 2026-12-26 | v0.5.0 refreshes Mesa to `83f308a58e9c16c5730690944be77f639149bb1d`, integrates the R3/R12-informed Xclipse policies and passes Android ARM64 and host checks. Device validation remains pending. [Review](../investigations/quasar-050-xclipse-r3.md). |
 | 2026-12-13 | v0.4.9N: ADPF duration reporting and initial thread scan moved off the presentation path. Android arm64 ThinLTO build/ZIP checks pass; device latency, games and RDR2 are not tested. v0.4.9M capability probes pass DXVK/VKD3D minimum gates on Quasar RADV. [Current status](STATUS.md), [N build record](../../quasar/radv-integration/vendored-mesa-v049n/build-validation.json), [device probes](../../data/devices/SM-S926B/2026-12-13-dxvk-vkd3d-compatibility/README.md). |
 | 2026-12-12 | v0.4.9K adds BO-residency and queue-dependency lifetime fixes after the RDR2 watchdog logs. Focused probes pass, but RDR2 was not tested on K. BC7 ASTC12 is removed from the RAM default before the M profile; the color correction is not game-confirmed. [RDR2 comparison](../investigations/rdr2-reinicio-jim-20261212.md). |

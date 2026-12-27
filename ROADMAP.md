@@ -1,8 +1,19 @@
 # Roadmap
 
-The current Mesa refresh, normal BC6H/BC7 policy and open game regressions are documented in
-[current status](docs/status/STATUS.md). Mesa source is maintained directly in this
-repository; older patch-based profiles remain reproduction inputs.
+The active release and validation limits are documented in
+[current status](docs/status/STATUS.md) and the
+[0.5.5 validation matrix](docs/releases/0.5.5-validation.md).
+
+## Current priorities
+
+- Extend numerical coverage for cooperative matrices, FP16, FP64 and atomics.
+- Test AHardwareBuffer YUV imports, partial texture uploads and memory pressure
+  on hardware.
+- Run Vulkan CTS, translation-layer and game tests, including long sessions.
+- Measure compiler and rendering changes against the reference on each
+  supported GPU before enabling new hardware-specific policies.
+
+## Earlier priorities
 
 1. Continue reviewing the retained Xclipse bindings and recorded provenance
    against upstream and hardware evidence. The reviewed integration routines now

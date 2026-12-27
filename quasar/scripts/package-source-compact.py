@@ -13,6 +13,7 @@ PROFILE = ROOT / "quasar/radv-integration/vendored-mesa-v055/source.json"
 PREFIX = "Quasar_0.5.5_source/"
 EXTRA_PREFIXES = (
     ".github/workflows/",
+    "docs/releases/", "docs/status/", "docs/architecture/",
     "quasar/include/", "quasar/src/", "quasar/shaders/", "quasar/scripts/",
     "quasar/tools/", "quasar/tests/", "quasar/extensions/", "quasar/pgo/940/",
     "quasar/third_party/", "quasar/compat/", "quasar/wine-integration/",
@@ -20,6 +21,8 @@ EXTRA_PREFIXES = (
 )
 EXTRA_FILES = {
     ".gitattributes", "LICENSE", "NOTICE.md", "README.md", "CONTRIBUTORS.md",
+    "PUBLIC_DISTRIBUTION.md", "ROADMAP.md", "CREDITOS.md",
+    "docs/bcn-configuration.md", "docs/repository-layout.md", "docs/validation-and-evidence.md",
     "CODE_OF_CONDUCT.md", "CONTRIBUTING.md", "SECURITY.md", "meta.json",
     "CHANGELOG.md", "docs/README.md", "docs/glibc.md", "docs/status/STATUS.md",
     "docs/releases/0.5.5.md", "docs/releases/0.5.5-validation.md",

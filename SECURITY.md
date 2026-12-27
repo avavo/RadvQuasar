@@ -1,6 +1,6 @@
 # Security policy
 
-Quasar is experimental. GPU driver defects can affect device stability and
+Quasar is a custom Vulkan driver. GPU driver defects can affect device stability and
 data confidentiality. Use compatible custom-driver loaders and keep device
 recovery available during testing.
 

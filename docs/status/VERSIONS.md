@@ -1,8 +1,26 @@
 # Versions and legacy work
 
-Quasar v0.5.3 retains Mesa 27.0.0-devel and the four experimental Xclipse
-profiles. Android and Linux glibc ARM64 builds passed with ThinLTO and the
-reused 940 PGO profile. Hardware and CTS validation remain pending. See the
+## Quasar v0.5.5
+
+Quasar v0.5.5 adds graphics-stream task and mesh execution, dual BC6H
+signedness carriers and Android multi-plane import checks. Android and Linux
+glibc ARM64 builds use ThinLTO and a newly trained Xclipse 940 PGO profile.
+Targeted 940 Android readback probes passed. Other GPU models, CTS, games and
+Linux hardware remain unverified. See the [release notes](../releases/0.5.5.md)
+and [validation matrix](../releases/0.5.5-validation.md).
+
+## Quasar v0.5.4
+
+Quasar v0.5.4 extended push-constant invalidation, query synchronization and
+bounded compute loop unrolling. Both ARM64 targets retained ThinLTO and reused
+the earlier PGO profile. See the [release notes](../releases/0.5.4.md) and
+[validation matrix](../releases/0.5.4-validation.md).
+
+## Quasar v0.5.3
+
+Quasar v0.5.3 retained Mesa 27.0.0-devel and the four Xclipse profiles.
+Android and Linux glibc ARM64 builds passed with ThinLTO and a reused PGO
+profile. Hardware and CTS validation were pending for that revision. See the
 [release notes](../releases/0.5.3.md) and
 [validation matrix](../releases/0.5.3-validation.md).
 

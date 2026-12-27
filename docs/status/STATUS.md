@@ -53,7 +53,7 @@ and Vulkan CTS remain pending. See the [530/920 review](../../quasar/docs/xclips
 
 ## Quasar v0.5.0 — 26 December 2026
 
-The current experimental source integrates RE4 V4, CPU V7.4, XPC-08 and the
+The 0.5.0 source integrates RE4 V4, CPU V7.4, XPC-08 and the
 Xclipse R3/R12 review on Mesa `83f308a58e9c16c5730690944be77f639149bb1d`. Android ARM64 compilation and host
 checks passed. The [build record](../../quasar/radv-integration/vendored-mesa-v050/build-validation.json)
 pins the release hashes. No on-device validation has been recorded for this
