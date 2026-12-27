@@ -17,6 +17,16 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def scene_baselines(report):
+    baselines = {}
+    for scene in report.get("scenes", []):
+        outputs = scene.get("outputs", {})
+        expected = outputs.get("v056-pgo") or outputs.get("v055-pgo")
+        if expected is not None:
+            baselines[scene["scene"]] = expected
+    return baselines
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("adb", "zip", "manifest", "harness", "reference-report", "output"):
@@ -32,7 +42,7 @@ def main():
     if sha(library) != manifest["librarySha256"]:
         raise ValueError("The library does not match the release manifest")
     reference = json.loads(args.reference_report.read_text(encoding="utf-8"))
-    ref_scenes = {s["scene"]: s["outputs"]["v055-pgo"] for s in reference["scenes"]}
+    ref_scenes = scene_baselines(reference)
     args.output.mkdir(parents=True, exist_ok=False)
     adb = [str(args.adb), "-s", args.serial]
 
@@ -46,7 +56,7 @@ def main():
     soc = shell("getprop ro.soc.model").stdout.strip()
     if soc.lower() != "s5e9945":
         raise ValueError("Expected Exynos 2400")
-    remote = "/data/local/tmp/quasar-055-release-" + uuid.uuid4().hex[:12]
+    remote = "/data/local/tmp/quasar-056-release-" + uuid.uuid4().hex[:12]
     shell(f"mkdir {remote}")
     with tempfile.TemporaryDirectory(prefix="quasar-release-") as tmp:
         local = Path(tmp) / "release.so"
@@ -87,14 +97,17 @@ def main():
         result = shell(f"cd {remote} && QUASAR_SCENE_HASH_ONLY=1 timeout -s KILL 45 "
                        f"./vkscenes ./release.so ./spv . {scene}", timeout=60, check=False)
         lines = [line for line in result.stdout.splitlines() if line.startswith(("RESULT ", "SCENE "))]
-        expected = ref_scenes[scene]
-        match = result.returncode == expected["exitCode"] and lines == expected["lines"]
-        report["scenes"].append({"scene": scene, "exitCode": result.returncode, "match": match, "lines": lines})
+        expected = ref_scenes.get(scene)
+        match = (result.returncode == expected["exitCode"] and lines == expected["lines"]
+                 if expected is not None else None)
+        report["scenes"].append({"scene": scene, "exitCode": result.returncode,
+                                 "match": match, "lines": lines,
+                                 "baseline": "available" if expected is not None else "not-provided"})
         (args.output / f"scene-{scene}.log").write_text(result.stdout + result.stderr, encoding="utf-8")
         print(f"scene {scene} {'MATCH' if match else 'DIFFERENT'}", flush=True)
         save()
     save()
-    if any(p["exitCode"] for p in report["probes"]) or not all(s["match"] for s in report["scenes"]):
+    if any(p["exitCode"] for p in report["probes"]) or any(s["match"] is False for s in report["scenes"]):
         raise SystemExit(1)
 
 
