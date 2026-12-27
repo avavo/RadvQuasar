@@ -2,7 +2,6 @@
 """Freeze or rebase LLVM IR profile names for a Quasar checkout."""
 
 import argparse
-from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -19,13 +18,6 @@ SCENES = (
     "draw_indexed16", "draw_restart", "draw_instanced", "draw_indirect",
     "draw_topology", "mrt4", "clear_rp", "copy_img", "mipgen",
 )
-
-
-def temperature_snapshot(shell):
-    """Read temperatures for evidence without changing device thermal settings."""
-    battery = shell("dumpsys battery | grep -m 1 '^[[:space:]]*temperature:' || true").stdout.strip()
-    thermal = shell("dumpsys thermalservice | grep -Ei 'Temperature|Thermal Status' || true").stdout.strip()
-    return {"utc": datetime.now(timezone.utc).isoformat(), "battery": battery, "thermal": thermal}
 
 
 def verify_training(profile, report, source_profile):

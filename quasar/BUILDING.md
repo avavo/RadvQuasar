@@ -1,13 +1,13 @@
 # Building Quasar for Android arm64
 
-The active source profile is Quasar v0.5.5 on Mesa
+The active source profile is Quasar v0.5.6 on Mesa
 `83f308a58e9c16c5730690944be77f639149bb1d` (27.0.0-devel).
 The [source manifest](radv-integration/vendored-mesa-v055/source.json) pins
 the inputs and build settings. Release builds use ThinLTO and the newly
 trained Xclipse 940 PGO profile. The Linux build uses the same Android-trained
 profile with X11 and Wayland WSI. See the [Linux guide](../docs/glibc.md).
 
-The [validation matrix](../docs/releases/0.5.5-validation.md) distinguishes
+The [validation matrix](../docs/releases/0.5.6-validation.md) distinguishes
 host tests, selected 940 device tests and outstanding coverage. Historical
 profiles require their matching source revisions.
 

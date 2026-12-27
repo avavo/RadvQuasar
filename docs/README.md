@@ -1,6 +1,12 @@
 # Quasar documentation
 
+## Current v0.5.6 status
+
+- [Quasar v0.5.6 release notes](releases/0.5.6.md) and [validation matrix](releases/0.5.6-validation.md)
+
 ## Current guides
+
+- [Quasar v0.5.6 release notes](releases/0.5.6.md), [validation matrix](releases/0.5.6-validation.md), and [940 benchmark report](releases/0.5.6-940-benchmarks.md) with raw results ([JSON](releases/0.5.6-940-benchmarks.json))
 
 - [Quasar v0.5.5 release notes](releases/0.5.5.md), [validation matrix](releases/0.5.5-validation.md) and [940 benchmarks](releases/0.5.5-940-benchmarks.md)
 

@@ -9,7 +9,7 @@ import re
 import subprocess
 import uuid
 
-from pgo_profile import SCENES, temperature_snapshot
+from pgo_profile import SCENES
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -56,7 +56,6 @@ def main():
                         (args.harness / "vkscenes", "vkscenes"), (args.harness / "spv", "spv")):
         run(["push", local, remote + "/" + name])
     shell(f"chmod 700 {remote}/vkscenes")
-    temperatures = [temperature_snapshot(shell)]
     results = []
     for scene in SCENES:
         if shell("ps -A | grep -Ei 'Cuphead|gta_sa|GTAIV|GTA5|RDR2' || true").stdout.strip():
@@ -79,10 +78,9 @@ def main():
         matched = valid and outputs["baseline"] == outputs["pgo"] == outputs["pgo-zpp"]
         results.append({"scene": scene, "match": matched, "outputs": outputs})
         print(f"{scene} {'MATCH' if matched else 'DIFFERENT'}", flush=True)
-    temperatures.append(temperature_snapshot(shell))
     report = {"sourceProfileSha256": sha(source), "baselineSha256": sha(libraries[0]),
               "candidateSha256": sha(libraries[1]), "zppVertexLimit": args.zpp_limit,
-              "temperatureSamples": temperatures, "scenes": results}
+              "scenes": results}
     (args.output / "comparison.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     if not all(r["match"] for r in results):
         raise SystemExit(1)

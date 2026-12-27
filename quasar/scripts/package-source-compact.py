@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 PROFILE = ROOT / "quasar/radv-integration/vendored-mesa-v055/source.json"
-PREFIX = "Quasar_0.5.5_source/"
+PREFIX = "Quasar_0.5.6_source/"
 EXTRA_PREFIXES = (
     ".github/workflows/",
     "docs/releases/", "docs/status/", "docs/architecture/",
@@ -25,6 +25,8 @@ EXTRA_FILES = {
     "docs/bcn-configuration.md", "docs/repository-layout.md", "docs/validation-and-evidence.md",
     "CODE_OF_CONDUCT.md", "CONTRIBUTING.md", "SECURITY.md", "meta.json",
     "CHANGELOG.md", "docs/README.md", "docs/glibc.md", "docs/status/STATUS.md",
+    "docs/releases/0.5.6.md", "docs/releases/0.5.6-validation.md",
+    "docs/releases/0.5.6-940-benchmarks.md", "docs/releases/0.5.6-940-benchmarks.json",
     "docs/releases/0.5.5.md", "docs/releases/0.5.5-validation.md",
     "docs/releases/0.5.5-940-benchmarks.md", "docs/releases/0.5.5-940-benchmarks.json",
     "docs/releases/0.5.5-940-validation.json", "docs/releases/0.5.5-host-tests.json",

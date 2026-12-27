@@ -7,13 +7,28 @@ adapts Mesa RADV, NIR and ACO to the Samsung graphics kernel and compatible
 custom-driver loaders. The source includes profiles for Xclipse 530, 540, 550, 920, 940, 950 and 960.
 Hardware validation is recorded separately for each model.
 
-## Quasar 0.5.5
+## Quasar 0.5.6
+
+The release provides Android ARM64 PGO and no-PGO builds with ThinLTO, a Linux
+glibc ARM64 package with X11 and Wayland WSI, and compact source with manifests
+and SHA-256 checksums. It adds GFX10.3 auto-index state reuse and reports CPU
+command-recording time separately.
+
+The fresh PGO profile and both local Android binaries were validated on an
+Xclipse 940. PGO measured lower recording CPU time than no-PGO for Stable and
+Fill, with a higher Draw median. The 940 comparison still shows a gap to the
+reference driver. The [benchmark report](docs/releases/0.5.6-940-benchmarks.md)
+contains five-round measurements. The [validation matrix](docs/releases/0.5.6-validation.md)
+lists exact evidence and pending tests. No v0.5.6 results are inferred for the
+Xclipse 530, 540, or 920.
+
+Download the [v0.5.6 release assets](https://github.com/avavo/RadvQuasar/releases/tag/v0.5.6).
 
 Download the [v0.5.5 release assets](https://github.com/avavo/RadvQuasar/releases/tag/v0.5.5).
 The release includes Android ARM64 and Linux glibc ARM64 ICDs, X11 and Wayland
 support in the Linux package, compact source, manifests and SHA-256 checksums.
 
-This revision adds graphics-stream task and mesh execution on Xclipse,
+The previous v0.5.5 revision adds graphics-stream task and mesh execution on Xclipse,
 bounded GPU-generated indirect batches, dual BC6H signedness views and
 multi-plane Android image import handling. A fresh Xclipse 940 PGO profile
 is used with ThinLTO for both release targets. See the

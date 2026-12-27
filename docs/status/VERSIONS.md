@@ -1,5 +1,16 @@
 # Versions and legacy work
 
+## Quasar v0.5.6 status
+
+The v0.5.6 source includes GFX10.3 auto-index state reuse and command-recording
+measurements. Android ARM64 PGO and no-PGO ThinLTO builds, source-matched PGO
+training, and targeted Xclipse 940 Vulkan, mesh/task, and BCn probes passed.
+Five-round measurements show mixed PGO results and a remaining CPU gap to the
+reference. Linux glibc CI and validation on other Xclipse models remain
+separate. See the
+[release notes](../releases/0.5.6.md) and
+[validation matrix](../releases/0.5.6-validation.md).
+
 ## Quasar v0.5.5
 
 Quasar v0.5.5 adds graphics-stream task and mesh execution, dual BC6H

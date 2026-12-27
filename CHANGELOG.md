@@ -1,5 +1,24 @@
 # Changelog
 
+## Quasar 0.5.6
+
+- Preserve valid GFX10.3 auto-index state across repeated non-indexed draws.
+- Evaluate the Xclipse 940 post-draw color-buffer flush policy once per draw.
+- Add process CPU time for command recording and support queue-idle and
+  frames-in-flight benchmark runs.
+- Drop a per-dword push-constant prototype after alternating measurements showed
+  higher recording cost. It is not part of the release candidate.
+- Train a source-matched Xclipse 940 PGO profile on offscreen scenes and
+  command-recording workloads.
+- Provide Android ARM64 ThinLTO builds with PGO and without PGO. The Linux
+  glibc package and its final checks are tracked separately in the release
+  validation matrix.
+- Record five-round Draw, Stable, and Fill measurements. PGO lowers the median
+  recording time for Stable and Fill relative to no-PGO and raises it for Draw.
+
+See the [release notes](docs/releases/0.5.6.md) and
+[validation matrix](docs/releases/0.5.6-validation.md).
+
 ## Quasar 0.5.5
 
 - Add Xclipse graphics-stream task and mesh execution, including bounded indirect batches, variable draw counts and per-command-buffer scratch reuse.

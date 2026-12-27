@@ -67,5 +67,16 @@ main(void)
    assert(quasar_index_type_needs_emit(true, true, 2, 1, false, false));
    assert(!quasar_index_type_needs_emit(true, true, 2, 2, false, false));
    assert(!quasar_index_type_needs_emit(false, false, 0, -1, false, false));
+
+   /* Consecutive auto-index draws with packing enabled keep the no-write
+    * sentinel. An indexed draw still forces the index-type packet. */
+   assert(quasar_index_type_after_nonindexed_draw(-2, false) == -2);
+   assert(quasar_index_type_after_nonindexed_draw(0, false) == -2);
+   assert(!quasar_index_type_needs_emit(true, false, 0,
+                                        quasar_index_type_after_nonindexed_draw(-2, false), false, false));
+   assert(quasar_index_type_needs_emit(true, true, 2,
+                                       quasar_index_type_after_nonindexed_draw(-2, false), false, false));
+   assert(quasar_index_type_after_nonindexed_draw(-1, false) == -1);
+   assert(quasar_index_type_after_nonindexed_draw(0, true) == -1);
    return 0;
 }

@@ -7,10 +7,11 @@ import json
 import re
 import shlex
 import subprocess
+import tarfile
 import tempfile
 import uuid
 from pathlib import Path
-from pgo_profile import SCENES, convert, temperature_snapshot
+from pgo_profile import SCENES, convert
 
 ROOT = Path(__file__).resolve().parents[2]
 STAGES = {".vert", ".frag", ".comp", ".geom", ".tesc", ".tese", ".mesh", ".task"}
@@ -70,6 +71,11 @@ def main():
              "-I" + str(ROOT / "mesa/include/android_stub"), "-I" + str(ROOT / "mesa/src"),
              ROOT / f"quasar/tools/{name}.c",
              "-ldl", "-lm", "-landroid", "-lmediandk", "-o", args.output / target])
+    run([args.clang, "-O2", "-DHAVE_PTHREAD", "-DHAVE_STRUCT_TIMESPEC",
+         "-I" + str(ROOT / "mesa/include"),
+         "-I" + str(ROOT / "mesa/include/android_stub"), "-I" + str(ROOT / "mesa/src"),
+         ROOT / "quasar/scripts/bench-scenes-940.c",
+         "-ldl", "-lm", "-landroid", "-lmediandk", "-o", args.output / "bench-v056"])
 
     shader_dir = ROOT / "quasar/tests/graphics/scenes"
     shader_errors = {}
@@ -93,20 +99,20 @@ def main():
         run([args.glslang, "-V", "--target-env", "vulkan1.2", "-DFROM_TASK",
              shader_dir / (name + ".mesh"), "-o", spv / (name + "-task.mesh.spv")])
 
-    remote = "/data/local/tmp/quasar-pgo-055-" + uuid.uuid4().hex[:12]
+    remote = "/data/local/tmp/quasar-pgo-056-" + uuid.uuid4().hex[:12]
     shell("mkdir " + shlex.quote(remote) + " && mkdir " + shlex.quote(remote + "/profiles"))
     for source, dest in ((artifact, "instrumented.so"), (args.output / "vkscenes", "vkscenes"),
                          (args.output / "radv-icd-probe", "radv-icd-probe"),
                          (args.output / "mesh-task-probe", "mesh-task-probe"),
-                         (args.output / "bcn-probe", "bcn-probe"), (spv, "spv")):
+                         (args.output / "bcn-probe", "bcn-probe"),
+                         (args.output / "bench-v056", "bench-v056"), (spv, "spv")):
         run([*adb, "push", source, remote + "/" + dest])
-    shell(f"chmod 700 {remote}/vkscenes {remote}/radv-icd-probe {remote}/mesh-task-probe {remote}/bcn-probe")
+    shell(f"chmod 700 {remote}/vkscenes {remote}/radv-icd-probe {remote}/mesh-task-probe {remote}/bcn-probe {remote}/bench-v056")
     probe = shell(f"cd {remote} && ./radv-icd-probe ./instrumented.so").stdout
     if not re.search(r"Xclipse 940", probe, re.I):
         raise RuntimeError("The ICD probe did not identify Xclipse 940: " + probe)
 
     results = []
-    temperatures = [{"phase": "before", **temperature_snapshot(shell)}]
     for round_number in range(1, args.rounds + 1):
         for scene in SCENES:
             # Avoid competing with games. No system settings are changed.
@@ -124,7 +130,6 @@ def main():
             results.append({"round": round_number, "scene": scene,
                             "status": status, "exitCode": result.returncode})
             print(f"{round_number} {scene} {status}", flush=True)
-        temperatures.append({"phase": f"after-round-{round_number}", **temperature_snapshot(shell)})
     if not any(r["status"] == "DONE" for r in results):
         raise RuntimeError("No training scenes completed")
     probes = []
@@ -144,8 +149,35 @@ def main():
         (args.output / f"probe-{name}.log").write_text(result.stdout + result.stderr, encoding="utf-8")
         probes.append({"name": name, "exitCode": result.returncode})
         print(f"probe {name} {result.returncode}", flush=True)
+
+    recording = []
+    for workload in ("draw", "stable", "fill"):
+        for frames_in_flight in (1, 3):
+            name = f"record-{workload}-f{frames_in_flight}"
+            command = (f"cd {remote} && LLVM_PROFILE_FILE={remote}/profiles/%m-%p.profraw "
+                       f"timeout -s KILL 90 ./bench-v056 ./instrumented.so ./spv "
+                       f"{workload} 120 {frames_in_flight} 0 0")
+            result = shell(command, timeout=105, check=False)
+            log = args.output / f"{name}.log"
+            log.write_text(result.stdout + result.stderr, encoding="utf-8")
+            frames = len(re.findall(r"^BENCH_FRAME ", result.stdout, re.M))
+            status = "DONE" if result.returncode == 0 and frames == 120 else "FAIL"
+            recording.append({"name": name, "workload": workload,
+                              "framesInFlight": frames_in_flight, "frames": frames,
+                              "status": status, "exitCode": result.returncode})
+            print(f"{name} {status} frames={frames}", flush=True)
+    if any(row["status"] != "DONE" for row in recording):
+        raise RuntimeError("A command-recording training workload did not complete")
+    # A single compressed transfer is much faster and more reliable over Wi-Fi
+    # ADB than pulling dozens of 2 MiB profile files individually.
+    remote_archive = remote + "/profiles.tar.gz"
+    shell(f"tar -czf {remote_archive} -C {remote} profiles")
+    local_archive = args.output / "profiles.tar.gz"
+    run([*adb, "pull", remote_archive, local_archive], timeout=300)
     raw = args.output / "raw"
-    run([*adb, "pull", remote + "/profiles", raw])
+    raw.mkdir()
+    with tarfile.open(local_archive, "r:gz") as archive:
+        archive.extractall(raw, filter="data")
     profiles = sorted(raw.rglob("*.profraw"))
     if not profiles:
         raise RuntimeError("No LLVM profile counters were written")
@@ -163,7 +195,11 @@ def main():
         "profileSha256": sha(output), "profileFormat": "quasar-portable-ir-v1",
         "rebasedFunctionNames": renamed, "rawProfileCount": len(profiles),
         "rounds": args.rounds, "scenes": results, "probes": probes, "shaderCompileErrors": shader_errors,
-        "gameWorkloadTrained": False, "temperatureSamples": temperatures,
+        "shaderCompileCount": len(list(spv.glob("*.spv"))),
+        "commandRecordingTraining": {"workloads": ["draw", "stable", "fill"],
+                                     "framesPerRun": 120, "runs": recording,
+                                     "status": "DONE"},
+        "gameWorkloadTrained": False,
     }
     (args.output / "training.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Profile: {output}")

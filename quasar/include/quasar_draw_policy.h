@@ -36,4 +36,13 @@ quasar_index_type_needs_emit(bool gfx10_3, bool indexed_draw, uint32_t index_typ
       return disable_instance_packing;
    return disable_instance_packing != last_disable_instance_packing;
 }
+
+/* A non-indexed draw clobbers VGT_INDEX_TYPE. Preserve -2 when the previous
+ * value had instance packing enabled so consecutive auto-index draws can
+ * avoid re-emitting the same register on GFX10.3. */
+static inline int32_t
+quasar_index_type_after_nonindexed_draw(int32_t last_index_type, bool last_disable_instance_packing)
+{
+   return last_index_type == -2 || (last_index_type >= 0 && !last_disable_instance_packing) ? -2 : -1;
+}
 #endif

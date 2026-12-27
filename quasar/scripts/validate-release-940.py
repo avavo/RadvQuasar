@@ -10,7 +10,7 @@ import tempfile
 import uuid
 import zipfile
 
-from pgo_profile import SCENES, temperature_snapshot
+from pgo_profile import SCENES
 
 
 def sha(data):
@@ -60,7 +60,7 @@ def main():
         raise ValueError("The release ICD did not identify an Xclipse 940")
     report = {"soc": soc, "librarySha256": sha(library), "zipSha256": sha(archive),
               "sourceProfileSha256": manifest["sourceProfileSha256"],
-              "temperatureSamples": [temperature_snapshot(shell)], "probes": [], "scenes": []}
+              "probes": [], "scenes": []}
     commands = (
         ("mesh", "./mesh-task-probe ./release.so ./spv mesh"),
         ("mesh-stress", "./mesh-task-probe ./release.so ./spv stress-mesh"),
@@ -93,7 +93,6 @@ def main():
         (args.output / f"scene-{scene}.log").write_text(result.stdout + result.stderr, encoding="utf-8")
         print(f"scene {scene} {'MATCH' if match else 'DIFFERENT'}", flush=True)
         save()
-    report["temperatureSamples"].append(temperature_snapshot(shell))
     save()
     if any(p["exitCode"] for p in report["probes"]) or not all(s["match"] for s in report["scenes"]):
         raise SystemExit(1)

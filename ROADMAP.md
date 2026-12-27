@@ -2,7 +2,7 @@
 
 The active release and validation limits are documented in
 [current status](docs/status/STATUS.md) and the
-[0.5.5 validation matrix](docs/releases/0.5.5-validation.md).
+[0.5.6 validation matrix](docs/releases/0.5.6-validation.md).
 
 ## Current priorities
 
@@ -12,6 +12,11 @@ The active release and validation limits are documented in
 - Run Vulkan CTS, translation-layer and game tests, including long sessions.
 - Measure compiler and rendering changes against the reference on each
   supported GPU before enabling new hardware-specific policies.
+- Reduce command-recording CPU time, especially Draw, against the measured
+  reference baseline. Repeat the comparison with queue-idle and frames-in-flight
+  modes and investigate the large run-to-run variation.
+- Complete the Linux glibc ARM64 CI package and run downstream installation
+  checks where a Linux Xclipse system is available.
 
 ## Earlier priorities
 

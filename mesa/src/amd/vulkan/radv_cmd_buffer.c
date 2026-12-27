@@ -16372,10 +16372,15 @@ radv_before_draw(struct radv_cmd_buffer *cmd_buffer, const struct radv_draw_info
 
    if (!info->indexed && pdev->info.gfx_level >= GFX7) {
       /* On GFX7 and later, non-indexed draws overwrite VGT_INDEX_TYPE,
-       * so the state must be re-emitted before the next indexed
-       * draw.
+       * so the state must be re-emitted before an indexed draw. Preserve
+       * -2 after auto-index draws when instance packing remains enabled,
+       * which lets repeated auto-index draws skip a redundant register write.
        */
-      cmd_buffer->state.last_index_type = -1;
+      const int32_t last = cmd_buffer->state.last_index_type;
+      const bool last_disable_instance_packing =
+         last >= 0 && G_028A7C_DISABLE_INSTANCE_PACKING(last);
+      cmd_buffer->state.last_index_type =
+         quasar_index_type_after_nonindexed_draw(last, last_disable_instance_packing);
    }
 
    if (cmd_buffer->state.dirty & RADV_CMD_DIRTY(GRAPHICS_SHADERS)) {
@@ -16659,13 +16664,15 @@ radv_after_draw(struct radv_cmd_buffer *cmd_buffer)
    /* Preserve CB metadata/pixel flushes after internal meta draws. Application
     * draw dependencies still use the normal Vulkan cache-flush/barrier paths;
     * RADV_XCLIPSE_CBFLUSH=all retains the legacy per-draw workaround. */
-   if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
-       (xclipse_cbflush_policy() == XCLIPSE_CBFLUSH_ALL ||
-        (xclipse_cbflush_policy() != XCLIPSE_CBFLUSH_OFF && cmd_buffer->state.meta.inside_meta_op))) {
-      radeon_begin(cmd_buffer->cs);
-      radeon_event_write(V_028A90_FLUSH_AND_INV_CB_META);
-      radeon_event_write(V_028A90_FLUSH_AND_INV_CB_PIXEL_DATA);
-      radeon_end();
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
+      const int policy = xclipse_cbflush_policy();
+      if (policy == XCLIPSE_CBFLUSH_ALL ||
+          (policy != XCLIPSE_CBFLUSH_OFF && cmd_buffer->state.meta.inside_meta_op)) {
+         radeon_begin(cmd_buffer->cs);
+         radeon_event_write(V_028A90_FLUSH_AND_INV_CB_META);
+         radeon_event_write(V_028A90_FLUSH_AND_INV_CB_PIXEL_DATA);
+         radeon_end();
+      }
    }
 
    /* P6.7 diagnostic only (RADV_XCLIPSE_FORCE_FB_FLUSH=1): the stock Samsung IB emits a full
