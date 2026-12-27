@@ -2,7 +2,8 @@
 
 Quasar builds on Mesa RADV, NIR and ACO. The vendored Mesa source retains its
 upstream copyright and license notices. The [source manifest](quasar/radv-integration/vendored-mesa-v053/source.json)
-records the base and local changes.
+records the base and local changes. The [v0.5.4 source manifest](quasar/radv-integration/vendored-mesa-v054/source.json)
+records the current build inputs.
 
 The Xclipse port has historical contributions from JimVulkan's RADV Xclipse
 work. Some policies have been independently implemented in `quasar/include/`,
@@ -21,6 +22,8 @@ The reference is distributed under the MIT License, copyright 2026 JimVulkan
 and the Mesa authors. Its license text is included in the third-party notices.
 The [validation matrix](docs/releases/0.5.3-validation.md) identifies the
 implemented changes and remaining differences.
+The [v0.5.4 matrix](docs/releases/0.5.4-validation.md) records the query
+synchronization comparison and outstanding work.
 
 The root MIT license covers project-owned material. Third-party components retain
 their own licenses. Samsung firmware, proprietary libraries and vendor material

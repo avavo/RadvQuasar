@@ -1,5 +1,14 @@
 # Current status
 
+## Quasar v0.5.4
+
+Push-constant invalidation and Xclipse query synchronization were extended.
+The 540 and 920 compute paths use bounded loop unrolling. The unpopulated
+BC6H shadow image was removed. Full task/mesh emulation and several additional
+compatibility changes remain open. Hardware, CTS and game validation remain
+pending. See the [release notes](../releases/0.5.4.md) and
+[validation matrix](../releases/0.5.4-validation.md).
+
 ## Quasar v0.5.3
 
 The source extends Xclipse filtering, dynamic-state tracking, float atomics,

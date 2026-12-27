@@ -1,11 +1,19 @@
 # Quasar packages
 
-Historical package metadata and installation notes are preserved here. The current binaries are available in the [v0.5.3 release](https://github.com/avavo/RadvQuasar/releases/tag/v0.5.3). Older binaries may be available from their matching releases.
+Historical package metadata and installation notes are preserved here. The current binaries are available in the [v0.5.4 release](https://github.com/avavo/RadvQuasar/releases/tag/v0.5.4). Older binaries may be available from their matching releases.
 
 
 Android arm64 custom-driver packages record their library hash, source identity,
 validation scope, and installation instructions. A ZIP in Download does not
 establish which library a launcher selected.
+
+## Quasar 0.5.4
+
+The [v0.5.4 release](https://github.com/avavo/RadvQuasar/releases/tag/v0.5.4)
+contains Android ARM64 and Linux glibc ARM64 packages, compact source, manifests
+and checksums. The Linux ICD includes X11 and Wayland. See the
+[installation guide](../docs/glibc.md) and
+[validation matrix](../docs/releases/0.5.4-validation.md).
 
 ## Quasar 0.5.3
 

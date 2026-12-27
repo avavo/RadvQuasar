@@ -16,8 +16,14 @@ ENV = {
 
 
 def elapsed(start, end):
-    fmt = "%m-%d %H:%M:%S.%f"
-    return round((datetime.datetime.strptime(end, fmt) - datetime.datetime.strptime(start, fmt)).total_seconds(), 3)
+    # Logcat omits the year. Use a leap year so February 29 remains valid.
+    fmt = "%Y-%m-%d %H:%M:%S.%f"
+    first = datetime.datetime.strptime("2000-" + start, fmt)
+    last = datetime.datetime.strptime("2000-" + end, fmt)
+    delta = last - first
+    if delta < -datetime.timedelta(days=180):
+        delta += datetime.timedelta(days=366)
+    return round(delta.total_seconds(), 3)
 
 
 def summarize(path):

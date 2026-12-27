@@ -28,6 +28,11 @@ class WinlatorSummary(unittest.TestCase):
         self.assertEqual(session["status"], "DEVICE_LOST")
         self.assertEqual(session["reset_to_loss_seconds"], 10)
 
+    def test_elapsed_leap_day_and_year_boundary(self):
+        self.assertEqual(summary.elapsed("02-28 23:59:59.500", "02-29 00:00:00.500"), 1)
+        self.assertEqual(summary.elapsed("12-31 23:59:59.500", "01-01 00:00:00.500"), 1)
+        self.assertEqual(summary.elapsed("10-01 12:00:01.000", "10-01 12:00:00.000"), -1)
+
     def test_stock_identity_overrides_ui_selection(self):
         report = self.parse(line("21:00:00.000", 12, "/adrenotools/Quasar-v0.1.8-0018/vulkan.quasar.so") +
                             line("21:00:01.000", 12, "info: Game: Cuphead.exe") +

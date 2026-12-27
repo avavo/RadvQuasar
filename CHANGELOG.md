@@ -1,5 +1,17 @@
 # Changelog
 
+## Quasar 0.5.4
+
+- Invalidate push-constant register state across shader, pipeline, secondary, generated-command and meta boundaries.
+- Extend conservative query synchronization to Xclipse 540 and 940, and add a host test covering all four models.
+- Bound compute loop unrolling on Xclipse 540 and 920.
+- Remove the unpopulated BC6H shadow-image path and its remaining decoder references.
+- Correct yearless Winlator log timestamp parsing and isolate the standalone native-DLL test runner from automatic discovery.
+- Retain Android and glibc ThinLTO builds and reuse the earlier 940 PGO profile. No new hardware training was performed.
+
+Full task/mesh emulation and additional compatibility work remain open. See the
+[release notes](docs/releases/0.5.4.md) and [validation matrix](docs/releases/0.5.4-validation.md).
+
 ## Quasar 0.5.3
 
 - Extended Xclipse texture descriptor filtering and R4G4 sampled-format support across the four supported models.

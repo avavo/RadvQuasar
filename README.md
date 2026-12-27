@@ -6,6 +6,22 @@ Quasar is an experimental Android Vulkan driver for Samsung Xclipse GPUs. It
 adapts Mesa RADV, NIR and ACO to the Samsung graphics kernel and compatible
 custom-driver loaders. The experimental profiles cover Xclipse 530, 540, 920 and 940.
 
+## Quasar 0.5.4
+
+Download the [v0.5.4 release assets](https://github.com/avavo/RadvQuasar/releases/tag/v0.5.4).
+The release provides Android ARM64 and Linux glibc ARM64 ICDs, including X11 and
+Wayland in the Linux package, compact source, manifests and SHA-256 checksums.
+
+This revision improves push-constant invalidation, extends conservative query
+synchronization to all four supported Xclipse models and bounds compute loop
+unrolling on the 540 and 920. It removes an unpopulated BC6H shadow image.
+Full GFX-stream task/mesh emulation remains unfinished. See the
+[release notes](docs/releases/0.5.4.md) and
+[validation matrix](docs/releases/0.5.4-validation.md) for the remaining gaps.
+
+Both builds reuse the earlier Xclipse 940 PGO profile and use ThinLTO. Hardware,
+CTS, game compatibility and performance validation remain pending.
+
 ## Quasar 0.5.3
 
 Download the [v0.5.3 release assets](https://github.com/avavo/RadvQuasar/releases/tag/v0.5.3).
