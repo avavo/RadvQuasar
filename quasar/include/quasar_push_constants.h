@@ -5,6 +5,17 @@
 #include <stdint.h>
 #include <string.h>
 
+/* Register contents can be changed by another pipeline, a secondary command
+ * buffer, generated commands or an internal meta operation. Conservatively
+ * forget all cached stages and force the affected stages to be emitted.
+ */
+static inline void
+quasar_push_constants_invalidate(uint32_t *dirty, uint32_t *clean, uint32_t stages)
+{
+   *clean = 0;
+   *dirty |= stages;
+}
+
 /* A clean stage has already received the current bytes. Pipeline changes
  * independently mark stages dirty, even when the bytes are unchanged. */
 static inline void

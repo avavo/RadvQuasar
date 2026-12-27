@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "name": "Quasar-v0.5.3",
+  "name": "Quasar-v0.5.4",
   "description": "Experimental Mesa RADV driver for Samsung Xclipse 530, 540, 920 and 940. Hardware validation for this release is pending.",
   "author": "Quasar contributors",
-  "packageVersion": "Quasar-v0.5.3",
+  "packageVersion": "Quasar-v0.5.4",
   "vendor": "AMD",
   "driverVersion": "27.0.0-devel; Vulkan 1.4",
   "minApi": 34,

@@ -40,6 +40,9 @@ def verify_training(profile, report, source_profile):
         compatibility = report.with_name("compatibility.json")
         if not compatibility.is_file():
             raise ValueError("The source profile has no approved PGO reuse record")
+        current = report.with_name("compatibility-v054.json")
+        if current.is_file() and json.loads(current.read_text(encoding="utf-8"))["sourceProfileSha256"] == source_hash:
+            compatibility = current
         reuse = json.loads(compatibility.read_text(encoding="utf-8"))
         if (reuse["sourceProfileSha256"] != source_hash or
             reuse["trainingSourceProfileSha256"] != data["sourceProfileSha256"] or

@@ -10488,6 +10488,8 @@ radv_bind_compute_pipeline(struct radv_cmd_buffer *cmd_buffer, struct radv_compu
 
    cmd_buffer->state.compute_pipeline = compute_pipeline;
    cmd_buffer->state.dirty |= RADV_CMD_DIRTY(COMPUTE_PIPELINE);
+   quasar_push_constants_invalidate(&cmd_buffer->push_constant_stages, &cmd_buffer->push_constant_clean_stages,
+                                     VK_SHADER_STAGE_COMPUTE_BIT);
    if (radv_xclipse_prefetch(radv_device_physical(radv_cmd_buffer_device(cmd_buffer))))
       cmd_buffer->state.prefetch_L2_mask |= RADV_PREFETCH_CS;
 }
@@ -10515,6 +10517,8 @@ radv_bind_rt_pipeline(struct radv_cmd_buffer *cmd_buffer, struct radv_ray_tracin
 
    cmd_buffer->state.rt_pipeline = rt_pipeline;
    cmd_buffer->state.dirty |= RADV_CMD_DIRTY(RAY_TRACING_PIPELINE);
+   quasar_push_constants_invalidate(&cmd_buffer->push_constant_stages, &cmd_buffer->push_constant_clean_stages,
+                                     RADV_RT_STAGE_BITS);
    if (radv_xclipse_prefetch(radv_device_physical(device)))
       cmd_buffer->state.prefetch_L2_mask |= RADV_PREFETCH_RT;
 
@@ -10549,7 +10553,7 @@ radv_update_graphics_push_constants_descriptors_state(struct radv_cmd_buffer *cm
    descriptors_state->need_dynamic_descriptors_offset_addr = need_dynamic_descriptors_offset_addr;
    pc_state->need_upload = need_push_constants_upload;
    pc_state->size = align(push_constant_size, 4);
-   cmd_buffer->push_constant_stages |= stages;
+   quasar_push_constants_invalidate(&cmd_buffer->push_constant_stages, &cmd_buffer->push_constant_clean_stages, stages);
 }
 
 static ALWAYS_INLINE void
@@ -11422,6 +11426,10 @@ radv_invalidate_state(struct radv_cmd_buffer *cmd_buffer)
    cmd_buffer->state.perfect_occlusion_queries_enabled = perfect_occlusion_queries_enabled_save;
    cmd_buffer->state.uses_draw_indirect = uses_draw_indirect;
    cmd_buffer->state.shader_query_buf_va = query_buffer_va;
+
+   /* Secondary buffers may overwrite user SGPRs on either stream. */
+   quasar_push_constants_invalidate(&cmd_buffer->push_constant_stages, &cmd_buffer->push_constant_clean_stages,
+                                     RADV_GRAPHICS_STAGE_BITS | RADV_RT_STAGE_BITS | VK_SHADER_STAGE_COMPUTE_BIT);
 
    radv_mark_descriptors_dirty(cmd_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS);
    radv_mark_descriptors_dirty(cmd_buffer, VK_PIPELINE_BIND_POINT_COMPUTE);
@@ -17313,9 +17321,10 @@ radv_CmdExecuteGeneratedCommandsEXT(VkCommandBuffer commandBuffer, VkBool32 isPr
       }
    }
 
-   /* The push constant SGPRs point to the per-queue buffer of EXECUTE_INDIRECT_V2, which is reused. */
-   if (use_eiv2 && eiv2.num_spill_regs)
-      cmd_buffer->push_constant_stages |= compute ? VK_SHADER_STAGE_COMPUTE_BIT : RADV_GRAPHICS_STAGE_BITS;
+   /* Generated commands may overwrite user SGPRs or their spill pointers. */
+   quasar_push_constants_invalidate(&cmd_buffer->push_constant_stages, &cmd_buffer->push_constant_clean_stages,
+                                     rt ? RADV_RT_STAGE_BITS : compute ? VK_SHADER_STAGE_COMPUTE_BIT
+                                                                        : RADV_GRAPHICS_STAGE_BITS);
 
    if (rt) {
       radv_after_trace_rays(cmd_buffer);
@@ -17775,7 +17784,8 @@ radv_before_dispatch(struct radv_cmd_buffer *cmd_buffer, struct radv_compute_pip
        * the two we always need to switch pipelines.
        */
       radv_mark_descriptors_dirty(cmd_buffer, VK_PIPELINE_BIND_POINT_RAY_TRACING_KHR);
-      cmd_buffer->push_constant_stages |= RADV_RT_STAGE_BITS;
+      quasar_push_constants_invalidate(&cmd_buffer->push_constant_stages, &cmd_buffer->push_constant_clean_stages,
+                                        RADV_RT_STAGE_BITS);
       cmd_buffer->state.dirty |= RADV_CMD_DIRTY(RAY_TRACING_PIPELINE);
    }
 }
@@ -17858,7 +17868,8 @@ radv_before_trace_rays(struct radv_cmd_buffer *cmd_buffer, struct radv_ray_traci
        * the two we always need to switch pipelines.
        */
       radv_mark_descriptors_dirty(cmd_buffer, VK_PIPELINE_BIND_POINT_COMPUTE);
-      cmd_buffer->push_constant_stages |= VK_SHADER_STAGE_COMPUTE_BIT;
+      quasar_push_constants_invalidate(&cmd_buffer->push_constant_stages, &cmd_buffer->push_constant_clean_stages,
+                                        VK_SHADER_STAGE_COMPUTE_BIT);
       cmd_buffer->state.dirty |= RADV_CMD_DIRTY(COMPUTE_PIPELINE);
    }
 }
@@ -19841,7 +19852,8 @@ radv_bind_compute_shader(struct radv_cmd_buffer *cmd_buffer, struct radv_shader_
     * around.
     */
    radv_mark_descriptors_dirty(cmd_buffer, VK_PIPELINE_BIND_POINT_RAY_TRACING_KHR);
-   cmd_buffer->push_constant_stages |= RADV_RT_STAGE_BITS;
+   quasar_push_constants_invalidate(&cmd_buffer->push_constant_stages, &cmd_buffer->push_constant_clean_stages,
+                                     RADV_RT_STAGE_BITS);
    cmd_buffer->state.dirty |= RADV_CMD_DIRTY(RAY_TRACING_PIPELINE);
 }
 
@@ -19862,6 +19874,7 @@ radv_CmdBindShadersEXT(VkCommandBuffer commandBuffer, uint32_t stageCount, const
       cmd_buffer->state.shader_objs[stage] = shader_obj;
       stages |= pStages[i];
    }
+   quasar_push_constants_invalidate(&cmd_buffer->push_constant_stages, &cmd_buffer->push_constant_clean_stages, stages);
 
    if (stages & VK_SHADER_STAGE_COMPUTE_BIT) {
       radv_reset_pipeline_state(cmd_buffer, VK_PIPELINE_BIND_POINT_COMPUTE);

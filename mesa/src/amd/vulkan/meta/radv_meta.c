@@ -7,6 +7,7 @@
  */
 
 #include "radv_meta.h"
+#include "quasar_push_constants.h"
 #include "tools/radv_debug_nir.h"
 #include "radv_shader_object.h"
 
@@ -257,6 +258,9 @@ radv_meta_end(struct radv_cmd_buffer *cmd_buffer)
       };
 
       radv_CmdPushConstants2(radv_cmd_buffer_to_handle(cmd_buffer), &pc_info);
+      /* Meta operations can overwrite user SGPRs even when the bytes match. */
+      quasar_push_constants_invalidate(&cmd_buffer->push_constant_stages, &cmd_buffer->push_constant_clean_stages,
+                                        stage_flags);
    }
 
    radv_resume_queries(state, cmd_buffer);

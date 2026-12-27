@@ -11,7 +11,7 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-PROFILE = ROOT / "quasar/radv-integration/vendored-mesa-v053/source.json"
+PROFILE = ROOT / "quasar/radv-integration/vendored-mesa-v054/source.json"
 
 
 def sha(data):
@@ -23,7 +23,7 @@ def main():
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--strip", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-parser.add_argument("--name", default="Quasar-v0.5.3-dev-Xclipse-FauxVK")
+parser.add_argument("--name", default="Quasar-v0.5.4-dev-Xclipse-FauxVK")
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Output already exists")

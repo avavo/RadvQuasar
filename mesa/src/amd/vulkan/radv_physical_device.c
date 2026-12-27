@@ -576,6 +576,8 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
    const uint32_t partial_unroll = pdev->info.xclipse_model == AC_XCLIPSE_940
       ? quasar_cached_u32("QUASAR_PARTIAL_UNROLL", 10, 8) : 0;
    _mesa_blake3_update(&ctx, &partial_unroll, sizeof(partial_unroll));
+   const int unroll_cost = quasar_cached_integer("RADV_XCLIPSE_UNROLL", "debug.radv_xclipse_unroll", 10, -1);
+   _mesa_blake3_update(&ctx, &unroll_cost, sizeof(unroll_cost));
    const uint32_t wave64_fallback = (pdev->info.xclipse_model == AC_XCLIPSE_940 ||
                                     pdev->info.xclipse_model == AC_XCLIPSE_530) &&
       quasar_cached_integer("QUASAR_WAVE64_FALLBACK", "debug.quasar_wave64_fallback", 10, 1);

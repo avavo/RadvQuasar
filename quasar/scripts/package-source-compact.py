@@ -9,8 +9,8 @@ import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-PROFILE = ROOT / "quasar/radv-integration/vendored-mesa-v053/source.json"
-PREFIX = "Quasar_0.5.3_source/"
+PROFILE = ROOT / "quasar/radv-integration/vendored-mesa-v054/source.json"
+PREFIX = "Quasar_0.5.4_source/"
 EXTRA_PREFIXES = (
     ".github/workflows/",
     "quasar/include/", "quasar/src/", "quasar/shaders/", "quasar/scripts/",
@@ -22,11 +22,12 @@ EXTRA_FILES = {
     ".gitattributes", "LICENSE", "NOTICE.md", "README.md", "CONTRIBUTORS.md",
     "CODE_OF_CONDUCT.md", "CONTRIBUTING.md", "SECURITY.md", "meta.json",
     "CHANGELOG.md", "docs/README.md", "docs/glibc.md", "docs/status/STATUS.md",
-    "docs/releases/0.5.3.md", "docs/releases/0.5.3-validation.md",
+    "docs/releases/0.5.4.md", "docs/releases/0.5.4-validation.md", "docs/releases/0.5.3.md", "docs/releases/0.5.3-validation.md",
     "docs/releases/0.5.2.md", "docs/releases/0.5.2-validation.md", "packages/README.md",
     "quasar/BUILDING.md", "quasar/README.md", "quasar/meson.build",
     "quasar/meson_options.txt", "dist/THIRD_PARTY_NOTICES.txt",
     "quasar/assets/quasar-logo.jpg",
+    "quasar/radv-integration/vendored-mesa-v054/source.json",
     "quasar/radv-integration/vendored-mesa-v053/source.json",
     "quasar/radv-integration/vendored-mesa-v052/source.json",
     "quasar/docs/xclipse-920-530-review.md",
@@ -57,6 +58,7 @@ def main():
         "quasar/scripts/package-source-compact.py",
         "quasar/scripts/compare-device-extensions.py",
         "quasar/tests/test_compare_device_extensions.py",
+    "quasar/tests/test_push_constant_invalidation.py",
     })
     for name in sorted(files):
         if not (ROOT / name).is_file() and not (ROOT / name).is_symlink():

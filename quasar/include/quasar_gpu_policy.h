@@ -17,6 +17,19 @@ quasar_gpu_cpdma_metadata(bool xclipse530, int requested)
    return xclipse530 && (requested < 0 || requested == 1);
 }
 
+/* Bound code growth on the intermediate models. The 940 compute path keeps
+ * its separate partial-unroll policy. A nonnegative override takes precedence. */
+static inline unsigned
+quasar_gpu_unroll_cost(bool xclipse530, bool xclipse540, bool xclipse920,
+                       bool compute, int requested)
+{
+   if (requested >= 0)
+      return (unsigned)requested;
+   if (xclipse530)
+      return 64;
+   return compute && (xclipse540 || xclipse920) ? 32 : 0;
+}
+
 /* The reference descriptor path keeps small mip chains on exact filtering. */
 static inline bool
 quasar_gpu_exact_small_mips(bool xclipse, bool enabled, unsigned levels, unsigned width, unsigned height)

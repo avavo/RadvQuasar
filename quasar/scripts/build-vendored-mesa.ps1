@@ -11,7 +11,7 @@ param(
     [switch]$NoPgo,
     [switch]$PortableProfile,
     [string]$ProfileData,
-    [string]$SourceProfile = "$PSScriptRoot/../radv-integration/vendored-mesa-v053/source.json",
+    [string]$SourceProfile = "$PSScriptRoot/../radv-integration/vendored-mesa-v054/source.json",
     [ValidateSet('default','release','re9-debug','re9-perf')][string]$BuildVariant = 'default',
     [ValidateRange(1,16)][int]$Jobs = 6
 )
