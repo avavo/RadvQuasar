@@ -78,5 +78,9 @@ jobs:
             ${{ runner.temp }}/quasar-glibc/Quasar_0.5.2_glibc_aarch64.zip
             ${{ runner.temp }}/quasar-glibc/SHA256SUMS.txt
             ${{ runner.temp }}/quasar-glibc/build-manifest.json
-            ${{ runner.temp }}/Quasar_0.5.2_source.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Quasar_0.5.2-source
+          path: ${{ runner.temp }}/Quasar_0.5.2_source.zip
           if-no-files-found: error
