@@ -18,8 +18,8 @@ static double clock_ms(clockid_t clock_id)
 
 int main(int argc, char **argv)
 {
-    if (argc != 5 || (strcmp(argv[3], "draw") && strcmp(argv[3], "fill"))) {
-        fprintf(stderr, "usage: bench <icd.so|system> <spv_dir> <draw|fill> <frames>\n");
+    if (argc != 5 || (strcmp(argv[3], "draw") && strcmp(argv[3], "stable") && strcmp(argv[3], "fill"))) {
+        fprintf(stderr, "usage: bench <icd.so|system> <spv_dir> <draw|stable|fill> <frames>\n");
         return 2;
     }
     int frames = atoi(argv[4]);
@@ -53,7 +53,8 @@ int main(int argc, char **argv)
     RpDesc desc = {.ncolor = 1, .color = {VK_FORMAT_R8G8B8A8_UNORM}};
     VkRenderPass rp = rp_new(&desc);
     VkFramebuffer fb = fb_new(rp, 1, &color.view, w, h);
-    bool draw = !strcmp(argv[3], "draw");
+    bool draw = strcmp(argv[3], "fill") != 0;
+    bool changing = !strcmp(argv[3], "draw");
     PipeDesc pd = pipe_defaults(rp, "fstri.vert", draw ? "pcol.frag" : "src.frag", 1);
     VkPipeline pipeline = pipe_new(&pd);
     VkClearValue clear = {.color = {{0, 0, 0, 1}}};
@@ -71,13 +72,20 @@ int main(int argc, char **argv)
         rect(cb, 0, 0, draw ? 32 : w, draw ? 32 : h);
         vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
         for (unsigned j = 0; j < (draw ? 256u : 4u); j++) {
-            if (draw) push_color(cb, (j & 3) * 0.25f, 0.5f, 0.75f, 1.0f, 0.5f);
+            if (changing) push_color(cb, (j & 3) * 0.25f, 0.5f, 0.75f, 1.0f, 0.5f);
             else if (!j) push_color(cb, 0.25f, 0.5f, 0.75f, 1.0f, 0.5f);
             vkCmdDraw(cb, 3, 1, 0, 0);
         }
         vkCmdEndRenderPass(cb);
         if (pool) vkCmdWriteTimestamp(cb, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, pool, 1);
-        cb_submit(cb);
+        VKC(vkEndCommandBuffer(cb));
+        double recorded = clock_ms(CLOCK_MONOTONIC);
+        VkSubmitInfo submit = {.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
+            .commandBufferCount = 1, .pCommandBuffers = &cb};
+        VKC(vkQueueSubmit(queue, 1, &submit, VK_NULL_HANDLE));
+        double submitted = clock_ms(CLOCK_MONOTONIC);
+        VKC(vkQueueWaitIdle(queue));
+        double waited = clock_ms(CLOCK_MONOTONIC);
         uint64_t ticks[2] = {0};
         if (pool) VKC(vkGetQueryPoolResults(dev, pool, 0, 2, sizeof(ticks), ticks,
                                           sizeof(ticks[0]), VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT));
@@ -87,7 +95,10 @@ int main(int argc, char **argv)
         uint64_t delta = ticks[1] - ticks[0];
         if (bits && bits < 64) delta &= (UINT64_C(1) << bits) - 1;
         double gpu = pool ? (double)delta * props.limits.timestampPeriod / 1e6 : -1;
-        if (i >= 0) printf("BENCH_FRAME %d wall_ms=%.6f cpu_ms=%.6f gpu_ms=%.6f\n", i, wall, cpu, gpu);
+        if (i >= 0) printf("BENCH_FRAME %d wall_ms=%.6f cpu_ms=%.6f gpu_ms=%.6f "
+                           "record_ms=%.6f submit_ms=%.6f wait_ms=%.6f\n",
+                           i, wall, cpu, gpu, recorded - wall_start,
+                           submitted - recorded, waited - submitted);
     }
     return 0;
 }

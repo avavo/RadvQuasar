@@ -26,7 +26,12 @@ def frame_summary(stdout, expected):
     if min(wall) <= 0 or min(cpu) < 0:
         raise ValueError("Invalid frame timings")
     tail = max(1, (expected + 99) // 100)
+    phases = re.findall(r"record_ms=([\d.]+) submit_ms=([\d.]+) wait_ms=([\d.]+)", stdout)
+    phase_means = ({name: statistics.mean(float(r[i]) for r in phases)
+                    for i, name in enumerate(("recordMs", "submitMs", "waitMs"))}
+                   if len(phases) == expected else {})
     return {
+        **phase_means,
         "frames": expected,
         "meanWallMs": statistics.mean(wall),
         "medianWallMs": statistics.median(wall),
@@ -44,6 +49,8 @@ def main():
     parser.add_argument("--serial", required=True)
     parser.add_argument("--frames", type=int, choices=range(30, 301), default=120)
     parser.add_argument("--rounds", type=int, choices=range(1, 6), default=3)
+    parser.add_argument("--bench-only", action="store_true")
+    parser.add_argument("--phase-workloads", action="store_true", help="Include stable-state draws")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
     adb = [str(args.adb), "-s", args.serial]
@@ -91,7 +98,7 @@ def main():
     for round_index in range(args.rounds):
         # Rotate order to reduce systematic temperature and scheduling bias.
         ordered = modes[round_index:] + modes[:round_index]
-        for workload in ("draw", "fill"):
+        for workload in (("draw", "stable", "fill") if args.phase_workloads else ("draw", "fill")):
             for mode in ordered:
                 ready()
                 cmd = (f"cd {remote} && timeout -s KILL 90 ./bench {driver(mode)} "
@@ -113,7 +120,7 @@ def main():
                 save()
         report["temperatureSamples"].append(temperature_snapshot(shell))
         save()
-    for scene in SCENES:
+    for scene in (() if args.bench_only else SCENES):
         ready()
         outputs = {}
         for mode in modes:

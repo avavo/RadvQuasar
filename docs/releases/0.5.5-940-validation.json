@@ -1,0 +1,312 @@
+{
+  "soc": "s5e9945",
+  "librarySha256": "58eea580a73210ba02025427a162ee5b2a44d1da342a37dbbe3e63b134e0bfcd",
+  "zipSha256": "74dc6e07edb09da40321ed519c181dd603a9c494df3f04264a9b5d03a4276bfd",
+  "sourceProfileSha256": "cceb69231ccf0771424c616bd4250487a9335c50e7f26dc9bff2b7b5db12bd87",
+  "temperatureSamples": [
+    {
+      "batteryTenthsC": 350,
+      "thermalStatus": 0
+    },
+    {
+      "batteryTenthsC": 346,
+      "thermalStatus": 0
+    }
+  ],
+  "probes": [
+    {
+      "name": "mesh",
+      "exitCode": 0
+    },
+    {
+      "name": "mesh-stress",
+      "exitCode": 0
+    },
+    {
+      "name": "mesh-tiles",
+      "exitCode": 0
+    },
+    {
+      "name": "task-tiles",
+      "exitCode": 0
+    },
+    {
+      "name": "task-multi",
+      "exitCode": 0
+    },
+    {
+      "name": "task",
+      "exitCode": 0
+    },
+    {
+      "name": "task-stress",
+      "exitCode": 0
+    },
+    {
+      "name": "bc5",
+      "exitCode": 0
+    },
+    {
+      "name": "bc6u",
+      "exitCode": 0
+    },
+    {
+      "name": "bc6s",
+      "exitCode": 0
+    },
+    {
+      "name": "bc7",
+      "exitCode": 0
+    }
+  ],
+  "scenes": [
+    {
+      "scene": "tex_sampling",
+      "exitCode": 0,
+      "match": true,
+      "lines": [
+        "RESULT tag=color size=128x128 fmt=RGBA8 bytes=65536 fnv=d13e787b2efcb9cd",
+        "SCENE tex_sampling status=DONE skipped_parts=0"
+      ]
+    },
+    {
+      "scene": "tex_mip",
+      "exitCode": 0,
+      "match": true,
+      "lines": [
+        "RESULT tag=color size=256x128 fmt=RGBA8 bytes=131072 fnv=9d06a94579201d2e",
+        "SCENE tex_mip status=DONE skipped_parts=0"
+      ]
+    },
+    {
+      "scene": "tex_formats",
+      "exitCode": 0,
+      "match": true,
+      "lines": [
+        "RESULT tag=color size=256x192 fmt=RGBA8 bytes=196608 fnv=dbc70d43d3179989",
+        "SCENE tex_formats status=DONE skipped_parts=0"
+      ]
+    },
+    {
+      "scene": "tex_bc",
+      "exitCode": 0,
+      "match": true,
+      "lines": [
+        "RESULT tag=color size=256x96 fmt=RGBA8 bytes=98304 fnv=c86bb83fe54702a2",
+        "SCENE tex_bc status=DONE skipped_parts=0"
+      ]
+    },
+    {
+      "scene": "tex_int",
+      "exitCode": 0,
+      "match": true,
+      "lines": [
+        "RESULT tag=color size=160x32 fmt=RGBA8 bytes=20480 fnv=e29ab58f78e48e05",
+        "SCENE tex_int status=DONE skipped_parts=0"
+      ]
+    },
+    {
+      "scene": "tex_dims",
+      "exitCode": 0,
+      "match": true,
+      "lines": [
+        "RESULT tag=color size=128x128 fmt=RGBA8 bytes=65536 fnv=c218f89924848254",
+        "SCENE tex_dims status=DONE skipped_parts=0"
+      ]
+    },
+    {
+      "scene": "depth_ops",
+      "exitCode": 0,
+      "match": true,
+      "lines": [
+        "RESULT tag=color size=128x128 fmt=RGBA8 bytes=65536 fnv=1c786144d70b1b25",
+        "RESULT tag=ds_depth size=128x128 fmt=D32F bytes=65536 fnv=d88d205eadba0325",
+        "SCENE depth_ops status=DONE skipped_parts=0"
+      ]
+    },
+    {
+      "scene": "blend_factors_rgba8",
+      "exitCode": 0,
+      "match": true,
+      "lines": [
+        "RESULT tag=color size=152x152 fmt=RGBA8 bytes=92416 fnv=4f401b887007a1f6",
+        "SCENE blend_factors_rgba8 status=DONE skipped_parts=0"
+      ]
+    },
+    {
+      "scene": "blend_ops_rgba8",
+      "exitCode": 0,
+      "match": true,
+      "lines": [
+        "RESULT tag=color size=128x128 fmt=RGBA8 bytes=65536 fnv=7ed9849c05a6cee6",
+        "SCENE blend_ops_rgba8 status=DONE skipped_parts=0"
+      ]
+    },
+    {
+      "scene": "msaa_4x",
+      "exitCode": 0,
+      "match": true,
+      "lines": [
+        "RESULT tag=resolved size=128x128 fmt=RGBA8 bytes=65536 fnv=bcd5a9eb9a98edc9",
+        "RESULT tag=samples size=512x128 fmt=RGBA8 bytes=262144 fnv=81f93b637195cb37",
+        "SCENE msaa_4x status=DONE skipped_parts=0"
+      ]
+    },
+    {
+      "scene": "draw_indexed16",
+      "exitCode": 0,
+      "match": true,
+      "lines": [
+        "RESULT tag=color size=128x128 fmt=RGBA8 bytes=65536 fnv=fd23c84f808bad99",
+        "SCENE draw_indexed16 status=DONE skipped_parts=0"
+      ]
+    },
+    {
+      "scene": "draw_restart",
+      "exitCode": 0,
+      "match": true,
+      "lines": [
+        "RESULT tag=color size=128x128 fmt=RGBA8 bytes=65536 fnv=d5a7d3a571c48022",
+        "SCENE draw_restart status=DONE skipped_parts=0"
+      ]
+    },
+    {
+      "scene": "draw_instanced",
+      "exitCode": 0,
+      "match": true,
+      "lines": [
+        "RESULT tag=color size=128x128 fmt=RGBA8 bytes=65536 fnv=0b152848520aa325",
+        "SCENE draw_instanced status=DONE skipped_parts=0"
+      ]
+    },
+    {
+      "scene": "draw_indirect",
+      "exitCode": 0,
+      "match": true,
+      "lines": [
+        "RESULT tag=color size=128x128 fmt=RGBA8 bytes=65536 fnv=9b379419f10f48cd",
+        "SCENE draw_indirect status=DONE skipped_parts=0"
+      ]
+    },
+    {
+      "scene": "draw_topology",
+      "exitCode": 0,
+      "match": true,
+      "lines": [
+        "RESULT tag=color size=192x128 fmt=RGBA8 bytes=98304 fnv=dd44c2c9b66482e6",
+        "SCENE draw_topology status=DONE skipped_parts=0"
+      ]
+    },
+    {
+      "scene": "mrt4",
+      "exitCode": 0,
+      "match": true,
+      "lines": [
+        "RESULT tag=rt0 size=128x128 fmt=RGBA8 bytes=65536 fnv=41723d714214fc25",
+        "RESULT tag=rt1 size=128x128 fmt=RGBA16F bytes=131072 fnv=d7eb798c64d6b45d",
+        "RESULT tag=rt2 size=128x128 fmt=R32F bytes=65536 fnv=f21d1fcf4b61f161",
+        "RESULT tag=rt3 size=128x128 fmt=RG8 bytes=32768 fnv=6fe174bc742d1e25",
+        "SCENE mrt4 status=DONE skipped_parts=0"
+      ]
+    },
+    {
+      "scene": "clear_rp",
+      "exitCode": 0,
+      "match": true,
+      "lines": [
+        "RESULT tag=RGBA8_cv0 size=64x64 fmt=RGBA8 bytes=16384 fnv=82b7ca349f37de23",
+        "RESULT tag=RGBA8_cv1 size=64x64 fmt=RGBA8 bytes=16384 fnv=8f068f73ecf18bad",
+        "RESULT tag=RGBA8_cv2 size=64x64 fmt=RGBA8 bytes=16384 fnv=9bb72bbea6fd3449",
+        "RESULT tag=RGBA8_cv3 size=64x64 fmt=RGBA8 bytes=16384 fnv=2e4e54556b92d4a0",
+        "RESULT tag=RGBA8_cv4 size=64x64 fmt=RGBA8 bytes=16384 fnv=806d001d5e3fe515",
+        "RESULT tag=SRGBA8_cv0 size=64x64 fmt=SRGBA8 bytes=16384 fnv=fd78fa84769ae204",
+        "RESULT tag=SRGBA8_cv1 size=64x64 fmt=SRGBA8 bytes=16384 fnv=8f068f73ecf18bad",
+        "RESULT tag=SRGBA8_cv2 size=64x64 fmt=SRGBA8 bytes=16384 fnv=9bb72bbea6fd3449",
+        "RESULT tag=SRGBA8_cv3 size=64x64 fmt=SRGBA8 bytes=16384 fnv=2e4e54556b92d4a0",
+        "RESULT tag=SRGBA8_cv4 size=64x64 fmt=SRGBA8 bytes=16384 fnv=806d001d5e3fe515",
+        "RESULT tag=BGRA8_cv0 size=64x64 fmt=BGRA8 bytes=16384 fnv=bc41d04de8f9918b",
+        "RESULT tag=BGRA8_cv1 size=64x64 fmt=BGRA8 bytes=16384 fnv=8f068f73ecf18bad",
+        "RESULT tag=BGRA8_cv2 size=64x64 fmt=BGRA8 bytes=16384 fnv=9bb72bbea6fd3449",
+        "RESULT tag=BGRA8_cv3 size=64x64 fmt=BGRA8 bytes=16384 fnv=2e4e54556b92d4a0",
+        "RESULT tag=BGRA8_cv4 size=64x64 fmt=BGRA8 bytes=16384 fnv=806d001d5e3fe515",
+        "RESULT tag=RGBA16F_cv0 size=64x64 fmt=RGBA16F bytes=32768 fnv=0ffd44361055faf8",
+        "RESULT tag=RGBA16F_cv1 size=64x64 fmt=RGBA16F bytes=32768 fnv=c709143c7642e185",
+        "RESULT tag=RGBA16F_cv2 size=64x64 fmt=RGBA16F bytes=32768 fnv=e12edadb4ab77425",
+        "RESULT tag=RGBA16F_cv3 size=64x64 fmt=RGBA16F bytes=32768 fnv=726438a5159dc721",
+        "RESULT tag=RGBA16F_cv4 size=64x64 fmt=RGBA16F bytes=32768 fnv=fe445f0a84363ccd",
+        "RESULT tag=RGBA32F_cv0 size=64x64 fmt=RGBA32F bytes=65536 fnv=8904a9c7432bcc42",
+        "RESULT tag=RGBA32F_cv1 size=64x64 fmt=RGBA32F bytes=65536 fnv=705c11a5a08285c5",
+        "RESULT tag=RGBA32F_cv2 size=64x64 fmt=RGBA32F bytes=65536 fnv=67ff73b175d12425",
+        "RESULT tag=RGBA32F_cv3 size=64x64 fmt=RGBA32F bytes=65536 fnv=12e9e3cfb4766dc8",
+        "RESULT tag=RGBA32F_cv4 size=64x64 fmt=RGBA32F bytes=65536 fnv=55f2b1bd5da7ed68",
+        "RESULT tag=RGB10A2_cv0 size=64x64 fmt=RGB10A2 bytes=16384 fnv=388b154203ee5114",
+        "RESULT tag=RGB10A2_cv1 size=64x64 fmt=RGB10A2 bytes=16384 fnv=95b555c703926abe",
+        "RESULT tag=RGB10A2_cv2 size=64x64 fmt=RGB10A2 bytes=16384 fnv=b62d867ebd88dfba",
+        "RESULT tag=RGB10A2_cv3 size=64x64 fmt=RGB10A2 bytes=16384 fnv=40e5f94049154a7e",
+        "RESULT tag=RGB10A2_cv4 size=64x64 fmt=RGB10A2 bytes=16384 fnv=903ca486fccf382d",
+        "RESULT tag=R11G11B10F_cv0 size=64x64 fmt=R11G11B10F bytes=16384 fnv=14c063849d00d936",
+        "RESULT tag=R11G11B10F_cv1 size=64x64 fmt=R11G11B10F bytes=16384 fnv=d4e9c0f8643ff5fb",
+        "RESULT tag=R11G11B10F_cv2 size=64x64 fmt=R11G11B10F bytes=16384 fnv=65c26a0d4a1b4a68",
+        "RESULT tag=R11G11B10F_cv3 size=64x64 fmt=R11G11B10F bytes=16384 fnv=d4e9c0f8643ff5fb",
+        "RESULT tag=R11G11B10F_cv4 size=64x64 fmt=R11G11B10F bytes=16384 fnv=1d72e1fbd9582dce",
+        "RESULT tag=R5G6B5_cv0 size=64x64 fmt=R5G6B5 bytes=8192 fnv=eb735216f1f7238b",
+        "RESULT tag=R5G6B5_cv1 size=64x64 fmt=R5G6B5 bytes=8192 fnv=267f736402a547f0",
+        "RESULT tag=R5G6B5_cv2 size=64x64 fmt=R5G6B5 bytes=8192 fnv=00f6e558d61c1c0e",
+        "RESULT tag=R5G6B5_cv3 size=64x64 fmt=R5G6B5 bytes=8192 fnv=267f736402a547f0",
+        "RESULT tag=R5G6B5_cv4 size=64x64 fmt=R5G6B5 bytes=8192 fnv=436caceb535add5f",
+        "RESULT tag=R8_cv0 size=64x64 fmt=R8 bytes=4096 fnv=21d2f05a740e2165",
+        "RESULT tag=R8_cv1 size=64x64 fmt=R8 bytes=4096 fnv=b93a0c83ce3b6325",
+        "RESULT tag=R8_cv2 size=64x64 fmt=R8 bytes=4096 fnv=9bb14d19c7035cec",
+        "RESULT tag=R8_cv3 size=64x64 fmt=R8 bytes=4096 fnv=b93a0c83ce3b6325",
+        "RESULT tag=R8_cv4 size=64x64 fmt=R8 bytes=4096 fnv=9bb14d19c7035cec",
+        "RESULT tag=R32F_cv0 size=64x64 fmt=R32F bytes=16384 fnv=6cca9a5078a61e9b",
+        "RESULT tag=R32F_cv1 size=64x64 fmt=R32F bytes=16384 fnv=9c1bda7f8c872325",
+        "RESULT tag=R32F_cv2 size=64x64 fmt=R32F bytes=16384 fnv=ab25200c84332e08",
+        "RESULT tag=R32F_cv3 size=64x64 fmt=R32F bytes=16384 fnv=9c1bda7f8c872325",
+        "RESULT tag=R32F_cv4 size=64x64 fmt=R32F bytes=16384 fnv=ab25200c84332e08",
+        "RESULT tag=R8UI_cv0 size=64x64 fmt=R8UI bytes=4096 fnv=3d7d2393cd276325",
+        "RESULT tag=R8UI_cv1 size=64x64 fmt=R8UI bytes=4096 fnv=b93a0c83ce3b6325",
+        "RESULT tag=R8UI_cv2 size=64x64 fmt=R8UI bytes=4096 fnv=c0b014328067f325",
+        "RESULT tag=R8UI_cv3 size=64x64 fmt=R8UI bytes=4096 fnv=13411b19e5157325",
+        "RESULT tag=R8UI_cv4 size=64x64 fmt=R8UI bytes=4096 fnv=c0b014328067f325",
+        "RESULT tag=RGBA32UI_cv0 size=64x64 fmt=RGBA32UI bytes=65536 fnv=9926b7e155fa2325",
+        "RESULT tag=RGBA32UI_cv1 size=64x64 fmt=RGBA32UI bytes=65536 fnv=eb05052ea5b62325",
+        "RESULT tag=RGBA32UI_cv2 size=64x64 fmt=RGBA32UI bytes=65536 fnv=1f3da4cc42902325",
+        "RESULT tag=RGBA32UI_cv3 size=64x64 fmt=RGBA32UI bytes=65536 fnv=29fe729a731e2325",
+        "RESULT tag=RGBA32UI_cv4 size=64x64 fmt=RGBA32UI bytes=65536 fnv=93e57a59e219a325",
+        "SCENE clear_rp status=DONE skipped_parts=0"
+      ]
+    },
+    {
+      "scene": "copy_img",
+      "exitCode": 0,
+      "match": true,
+      "lines": [
+        "RESULT tag=a_m0_l0 size=64x64 fmt=RGBA8 bytes=16384 fnv=7baa3299550106b0",
+        "RESULT tag=a_m1_l1 size=32x32 fmt=RGBA8 bytes=4096 fnv=e31381c05415594a",
+        "RESULT tag=b size=64x64 fmt=RGBA8 bytes=16384 fnv=e6c5a052b2c55ff0",
+        "RESULT tag=c_r32ui size=64x64 fmt=R32UI bytes=16384 fnv=7baa3299550106b0",
+        "RESULT tag=a_to_padded_buffer size=18020x1 fmt=BUF bytes=18020 fnv=b38d39465400a624",
+        "RESULT tag=bc1_region size=64x64 fmt=BC1 bytes=2048 fnv=0dc96e921088cf2a",
+        "RESULT tag=bc1_as_rg32ui size=16x16 fmt=RG32UI bytes=2048 fnv=9d70d544357b3107",
+        "SCENE copy_img status=DONE skipped_parts=0"
+      ]
+    },
+    {
+      "scene": "mipgen",
+      "exitCode": 0,
+      "match": true,
+      "lines": [
+        "RESULT tag=m0 size=128x128 fmt=RGBA8 bytes=65536 fnv=ecfb63ab94034d25",
+        "RESULT tag=m1 size=64x64 fmt=RGBA8 bytes=16384 fnv=6f746391327a9d25",
+        "RESULT tag=m2 size=32x32 fmt=RGBA8 bytes=4096 fnv=d8568037cdfd1e25",
+        "RESULT tag=m3 size=16x16 fmt=RGBA8 bytes=1024 fnv=fe6fabb10e8e1725",
+        "RESULT tag=m4 size=8x8 fmt=RGBA8 bytes=256 fnv=fba6a9f6a4300b25",
+        "RESULT tag=m5 size=4x4 fmt=RGBA8 bytes=64 fnv=0d4470056e1219a5",
+        "RESULT tag=m6 size=2x2 fmt=RGBA8 bytes=16 fnv=e5b0d785f330e905",
+        "RESULT tag=m7 size=1x1 fmt=RGBA8 bytes=4 fnv=482c7237b0184472",
+        "SCENE mipgen status=DONE skipped_parts=0"
+      ]
+    }
+  ]
+}

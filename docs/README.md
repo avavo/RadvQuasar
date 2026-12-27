@@ -2,6 +2,8 @@
 
 ## Current guides
 
+- [Quasar v0.5.5 release notes](releases/0.5.5.md), [validation matrix](releases/0.5.5-validation.md) and [940 benchmarks](releases/0.5.5-940-benchmarks.md)
+
 - [Quasar v0.5.4 release notes](releases/0.5.4.md) and [validation matrix](releases/0.5.4-validation.md)
 - [Quasar v0.5.3 release notes](releases/0.5.3.md) and [validation matrix](releases/0.5.3-validation.md)
 - [Quasar v0.5.2 release notes](releases/0.5.2.md) and [validation matrix](releases/0.5.2-validation.md)

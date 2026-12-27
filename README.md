@@ -44,7 +44,7 @@ Download the [v0.5.3 release assets](https://github.com/avavo/RadvQuasar/release
 The release provides Android ARM64 and Linux glibc ARM64 ICDs, including X11 and
 Wayland in the Linux package, plus a compact source archive and SHA-256 sums.
 
-The release retains the Mesa 27.0.0-devel base and the four experimental Xclipse
+The release retains the Mesa 27.0.0-devel base and the four Xclipse
 profiles. It updates texture filtering, command-state tracking, query-sensitive
 rendering policies and BC6H mutable-view handling. See the
 [release notes](docs/releases/0.5.3.md) and

@@ -23,6 +23,8 @@ EXTRA_FILES = {
     "CODE_OF_CONDUCT.md", "CONTRIBUTING.md", "SECURITY.md", "meta.json",
     "CHANGELOG.md", "docs/README.md", "docs/glibc.md", "docs/status/STATUS.md",
     "docs/releases/0.5.5.md", "docs/releases/0.5.5-validation.md",
+    "docs/releases/0.5.5-940-benchmarks.md", "docs/releases/0.5.5-940-benchmarks.json",
+    "docs/releases/0.5.5-940-validation.json", "docs/releases/0.5.5-host-tests.json",
     "docs/releases/0.5.4.md", "docs/releases/0.5.4-validation.md", "docs/releases/0.5.3.md", "docs/releases/0.5.3-validation.md",
     "docs/releases/0.5.2.md", "docs/releases/0.5.2-validation.md", "packages/README.md",
     "quasar/BUILDING.md", "quasar/README.md", "quasar/meson.build",

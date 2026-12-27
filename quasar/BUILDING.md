@@ -1,18 +1,18 @@
 # Building Quasar for Android arm64
 
-The active source profile is Quasar v0.5.3 on Mesa
-`83f308a58e9c16c5730690944be77f639149bb1d` (**27.0.0-devel**).
-The [0.5.3 manifest](radv-integration/vendored-mesa-v053/source.json) pins
-the source inputs and build settings. Android release builds use ThinLTO
-and the reused Xclipse 940 PGO profile. Linux glibc builds use X11 and Wayland
-WSI, ThinLTO, and the same reused profile. The profile was not retrained for
-0.5.3. The [Linux glibc guide](../docs/glibc.md) covers the separate ARM64 ICD.
-Hardware validation remains pending.
+The active source profile is Quasar v0.5.5 on Mesa
+`83f308a58e9c16c5730690944be77f639149bb1d` (27.0.0-devel).
+The [source manifest](radv-integration/vendored-mesa-v055/source.json) pins
+the inputs and build settings. Release builds use ThinLTO and the newly
+trained Xclipse 940 PGO profile. The Linux build uses the same Android-trained
+profile with X11 and Wayland WSI. See the [Linux guide](../docs/glibc.md).
 
-For glibc, use `quasar/scripts/ci-build-glibc.py` on a Linux build host. Its
-release defaults enable ThinLTO and reuse the existing Xclipse 940 profile.
-Use `--no-thin-lto` or `--no-pgo` only for controlled comparison builds.
-For experimental Xclipse controls, see the [release notes](../docs/releases/0.5.3.md).
+The [validation matrix](../docs/releases/0.5.5-validation.md) distinguishes
+host tests, selected 940 device tests and outstanding coverage. Historical
+profiles require their matching source revisions.
+
+For glibc, use `quasar/scripts/ci-build-glibc.py` on a Linux build host.
+Use `--no-thin-lto` or `--no-pgo` for controlled comparison builds.
 
 Prerequisites include Git, Python with Meson/Mako/PyYAML, Ninja, Android NDK r29,
 glslang 16.6.0, Flex and Bison. On Windows, install WinFlexBison and add its directory to PATH. From the repository root, use a fresh output directory.
@@ -20,7 +20,7 @@ glslang 16.6.0, Flex and Bison. On Windows, install WinFlexBison and add its dir
 ```powershell
 python quasar/scripts/mesa-source.py
 ./quasar/scripts/build-vendored-mesa.ps1 `
-  -OutputDirectory C:/work/quasar-050-release `
+  -OutputDirectory C:/work/quasar-055-release `
   -GlslangDirectory C:/tools/glslang-16.6.0/bin `
   -PythonPackages C:/tools/python-packages `
   -Ninja C:/tools/python-packages/bin/ninja.exe `

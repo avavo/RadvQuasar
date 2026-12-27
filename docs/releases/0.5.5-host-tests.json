@@ -1,0 +1,1031 @@
+{
+  "testsRun": 452,
+  "baseline": "0.5.4",
+  "candidate": "0.5.5",
+  "sameFailingTestNames": true,
+  "errors": 197,
+  "assertionFailures": 7,
+  "errorsAre": "FileNotFoundError from missing historical fixtures",
+  "failures": [
+    {
+      "test": "setUpClass (test_descriptor_api_evidence.DescriptorApiEvidence)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "setUpClass (test_legacy_import.LegacyImportAudit)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_activation_is_private_not_original_library (test_geom3_package.Geom3MetadataTests.test_activation_is_private_not_original_library)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_actual_gpu_execution (test_spirv_evidence.SpirvEvidence.test_actual_gpu_execution)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_address_encoding (test_relocation_evidence.RelocationEvidence.test_address_encoding)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_all_captured_bytes_equal (test_stride_evidence.StrideEvidence.test_all_captured_bytes_equal)",
+      "kind": "FAIL",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_all_reference_maps_resource_delta (test_ab_resource128_evidence.ABResource128Evidence.test_all_reference_maps_resource_delta)",
+      "kind": "FAIL",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_anchor_and_predictions (test_ab_resource256_evidence.ABResource256Evidence.test_anchor_and_predictions)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_android_channel_missing_rejected (test_diag_logger_verifier.LoggerVerifier.test_android_channel_missing_rejected)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_android_emission_matches_compiler (test_emitter_evidence.EmitterEvidence.test_android_emission_matches_compiler)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_arithmetic_and_input (test_add2_evidence.AddTwoEvidence.test_arithmetic_and_input)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_arithmetic_inputs_outputs_and_fences (test_add1_evidence.AddOneEvidence.test_arithmetic_inputs_outputs_and_fences)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_artifact_hashes (test_cs_evidence.CsEvidence.test_artifact_hashes)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_available_diagnostics (test_pipeline_nir_evidence.PipelineNIREvidence.test_available_diagnostics)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_baseline_ib_and_bit16_ib_unchanged (test_ab_resource128_evidence.ABResource128Evidence.test_baseline_ib_and_bit16_ib_unchanged)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_baseline_is_the_measured_226 (test_extensions250.Extensions250Tests.test_baseline_is_the_measured_226)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_batch_is_24_new_unique_names (test_extensions250.Extensions250Tests.test_batch_is_24_new_unique_names)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_binary_provenance (test_program_evidence.ProgramEvidence.test_binary_provenance)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_borrowed_nir_and_fail_closed_gate (test_radv_nir_seam_evidence.RadvNirSeamEvidence.test_borrowed_nir_and_fail_closed_gate)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_bridge_bytes_and_gpu_completion (test_radv_shadow_bridge_gpu_evidence.RadvShadowBridgeGpuEvidence.test_bridge_bytes_and_gpu_completion)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_build_hashes (test_shader_evidence.ShaderEvidence.test_build_hashes)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_build_log_and_generator_provenance (test_add66_evidence.Add66Evidence.test_build_log_and_generator_provenance)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_build_manifest_does_not_claim_game_success (test_rollback_profile.RollbackProfileTests.test_build_manifest_does_not_claim_game_success)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_builds (test_relocation_evidence.RelocationEvidence.test_builds)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_capture (test_ab_model02_evidence.ABModel02Evidence.test_capture)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_capture_and_build_provenance (test_constants_evidence.ConstantsEvidence.test_capture_and_build_provenance)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_capture_and_generated_program (test_index2_evidence.Index2Evidence.test_capture_and_generated_program)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_capture_delta (test_nir_offsets_evidence.NirOffsetsEvidence.test_capture_delta)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_capture_hashes (test_cs_evidence.CsEvidence.test_capture_hashes)",
+      "kind": "FAIL",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_capture_integrity_and_results (test_ssboread_reference_evidence.SsboReferenceEvidence.test_capture_integrity_and_results)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_capture_manifest_and_program_delta (test_literal12345678_evidence.Literal12345678Evidence.test_capture_manifest_and_program_delta)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_captured_anchors (test_ab_rule_evidence.ABRuleEvidence.test_captured_anchors)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_captured_run_integrity (test_nir_gpu_evidence.NirGpuEvidence.test_captured_run_integrity)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_completion_arithmetic_and_inputs (test_add66_evidence.Add66Evidence.test_completion_arithmetic_and_inputs)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_constructed_without_snapshot (test_relocation_evidence.RelocationEvidence.test_constructed_without_snapshot)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_construction_matches_all_observed_programs (test_constants_evidence.ConstantsEvidence.test_construction_matches_all_observed_programs)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_construction_rejects_unobserved_constants_and_sources (test_constants_evidence.ConstantsEvidence.test_construction_rejects_unobserved_constants_and_sources)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_context_and_memory (test_nir_ssbo_evidence.NirSsboEvidence.test_context_and_memory)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_controls (test_add1_evidence.AddOneEvidence.test_controls)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_controls (test_add2_evidence.AddTwoEvidence.test_controls)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_controls (test_index17_evidence.IndexEvidence.test_controls)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_controls (test_index32_evidence.Index32Evidence.test_controls)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_controls (test_metadata_evidence.MetadataEvidence.test_controls)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_copy_path_not_legacy_fallback (test_nir_evidence.NirEvidence.test_copy_path_not_legacy_fallback)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_device_enumeration_matches_expectation (test_extensions250.Extensions250Tests.test_device_enumeration_matches_expectation)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_diagnostics (test_nir_constructor_evidence.NIRConstructorEvidence.test_diagnostics)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_diagnostics_and_binary_provenance (test_nir_persistent_evidence.NirPersistentEvidence.test_diagnostics_and_binary_provenance)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_direct_gpu (test_index1_evidence.Index1Evidence.test_direct_gpu)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_direct_submit (test_stride_evidence.StrideEvidence.test_direct_submit)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_disabled_output_rejected (test_diag_logger_verifier.LoggerVerifier.test_disabled_output_rejected)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_distinct_spirv_and_identical_program (test_nir_copy_evidence.NirCopyEvidence.test_distinct_spirv_and_identical_program)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_distinct_spirv_layouts (test_stride_evidence.StrideEvidence.test_distinct_spirv_layouts)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_dmesg_denials_preserved (test_ab_resource128_evidence.ABResource128Evidence.test_dmesg_denials_preserved)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_effects_and_identical_ib (test_index32_evidence.Index32Evidence.test_effects_and_identical_ib)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_emission_equals_capture (test_ssbo_encoding_evidence.SsboEncodingEvidence.test_emission_equals_capture)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_emitted_literal_and_wrap_are_verified (test_literal12345678_evidence.Literal12345678Evidence.test_emitted_literal_and_wrap_are_verified)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_emitted_negative_control (test_literal12345678_evidence.Literal12345678Evidence.test_emitted_negative_control)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_encoder_boundaries (test_ssbo_encoding_evidence.SsboEncodingEvidence.test_encoder_boundaries)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_exact_artifact_reached_gpu (test_radv_quasar_install_evidence.RadvQuasarInstallEvidence.test_exact_artifact_reached_gpu)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_exact_capture_delta_and_independent_emission (test_index1_evidence.Index1Evidence.test_exact_capture_delta_and_independent_emission)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_exact_programs (test_boundary12_evidence.Boundary12Evidence.test_exact_programs)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_execution_and_control (test_nir_copy_evidence.NirCopyEvidence.test_execution_and_control)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_expectation_record_is_static_not_execution (test_extensions250.Extensions250Tests.test_expectation_record_is_static_not_execution)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_failed_submit_is_preserved (test_cs_evidence.CsEvidence.test_failed_submit_is_preserved)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_failure_poisoning (test_session_evidence.SessionEvidence.test_failure_poisoning)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_fault_snapshots_are_zero_for_successes (test_submit_api_evidence.SubmitApiEvidence.test_fault_snapshots_are_zero_for_successes)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_fence_guards_and_contexts (test_nir_gpu_evidence.NirGpuEvidence.test_fence_guards_and_contexts)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_fixture_hashes (test_nir_evidence.NirEvidence.test_fixture_hashes)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_four_hardware_successes (test_cs_evidence.CsEvidence.test_four_hardware_successes)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_frontend_and_fail_closed_gate (test_nir_resource_rebind_evidence.NirResourceRebindEvidence.test_frontend_and_fail_closed_gate)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_full_bytes_and_proven_ssbo (test_upstream_reuse_evidence.UpstreamReuseEvidence.test_full_bytes_and_proven_ssbo)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_gpu (test_ab_model02_evidence.ABModel02Evidence.test_gpu)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_gpu (test_nir_offsets_evidence.NirOffsetsEvidence.test_gpu)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_gpu (test_xir_evidence.XIREvidence.test_gpu)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_gpu_and_resource_regressions (test_ab_resource256_evidence.ABResource256Evidence.test_gpu_and_resource_regressions)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_gpu_and_resource_sizes (test_ab_resource128_evidence.ABResource128Evidence.test_gpu_and_resource_sizes)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_gpu_cases (test_boundary12_evidence.Boundary12Evidence.test_gpu_cases)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_gpu_completion_and_resource_switch (test_radv_nir_seam_evidence.RadvNirSeamEvidence.test_gpu_completion_and_resource_switch)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_gpu_completion_and_resources (test_nir_rebind_evidence.NirRebindEvidence.test_gpu_completion_and_resources)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_gpu_completion_readback_guards (test_ab_lastword_evidence.ABLastwordEvidence.test_gpu_completion_readback_guards)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_gpu_constructor_path (test_nir_constructor_evidence.NIRConstructorEvidence.test_gpu_constructor_path)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_gpu_integrity_and_values (test_index2_evidence.Index2Evidence.test_gpu_integrity_and_values)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_gpu_results (test_ssbo_encoding_evidence.SsboEncodingEvidence.test_gpu_results)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_gpu_reuse_and_rejections (test_pipeline_nir_evidence.PipelineNIREvidence.test_gpu_reuse_and_rejections)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_gpu_values_and_integrity (test_nir_ssbo_evidence.NirSsboEvidence.test_gpu_values_and_integrity)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_hardware (test_ab_rule_evidence.ABRuleEvidence.test_hardware)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_hardware_effects (test_constants_evidence.ConstantsEvidence.test_hardware_effects)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_hashes_and_diagnostics (test_radv_shadow_bridge_gpu_evidence.RadvShadowBridgeGpuEvidence.test_hashes_and_diagnostics)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_host (test_index2_evidence.Index2Evidence.test_host)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_host (test_nir_offsets_evidence.NirOffsetsEvidence.test_host)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_host_and_diagnostics (test_session_evidence.SessionEvidence.test_host_and_diagnostics)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_host_and_lifetime (test_nir_constructor_evidence.NIRConstructorEvidence.test_host_and_lifetime)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_host_byte_equivalence (test_xir_evidence.XIREvidence.test_host_byte_equivalence)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_host_equivalence (test_nir_persistent_evidence.NirPersistentEvidence.test_host_equivalence)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_host_manifest (test_nir_evidence.NirEvidence.test_host_manifest)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_host_matrix (test_nir_ssbo_evidence.NirSsboEvidence.test_host_matrix)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_host_regression (test_nir_copy_evidence.NirCopyEvidence.test_host_regression)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_host_regression_and_ownership (test_pipeline_nir_evidence.PipelineNIREvidence.test_host_regression_and_ownership)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_identical_ib (test_index17_evidence.IndexEvidence.test_identical_ib)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_identity_and_build_hash (test_session_rebind_evidence.SessionRebindEvidence.test_identity_and_build_hash)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_independent_successes (test_shader_evidence.ShaderEvidence.test_independent_successes)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_install_path_is_opt_in_cache_isolated_and_fail_closed (test_radv_quasar_install_evidence.RadvQuasarInstallEvidence.test_install_path_is_opt_in_cache_isolated_and_fail_closed)",
+      "kind": "FAIL",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_invalid_profile_rejected (test_diag_logger_verifier.LoggerVerifier.test_invalid_profile_rejected)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_invariant_submission_and_metadata (test_boundary12_evidence.Boundary12Evidence.test_invariant_submission_and_metadata)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_isolated_ib_change (test_metadata_evidence.MetadataEvidence.test_isolated_ib_change)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_kernel_log_access_limitation_is_preserved (test_submit_api_evidence.SubmitApiEvidence.test_kernel_log_access_limitation_is_preserved)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_legacy_comparison_regression (test_nir_persistent_evidence.NirPersistentEvidence.test_legacy_comparison_regression)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_legacy_pipeline_regression (test_nir_constructor_evidence.NIRConstructorEvidence.test_legacy_pipeline_regression)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_literal_only_and_construction (test_add66_evidence.Add66Evidence.test_literal_only_and_construction)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_live_host_matrix_and_boundaries (test_index1_evidence.Index1Evidence.test_live_host_matrix_and_boundaries)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_live_unsupported_ops_rejected (test_nir_evidence.NirEvidence.test_live_unsupported_ops_rejected)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_log_build_and_fixture_provenance (test_spirv_evidence.SpirvEvidence.test_log_build_and_fixture_provenance)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_manifest_is_explicitly_build_only (test_radv_shadow_build_evidence.RadvShadowBuildEvidence.test_manifest_is_explicitly_build_only)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_matrix (test_upstream_reuse_evidence.UpstreamReuseEvidence.test_matrix)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_missing_event_rejected (test_diag_logger_verifier.LoggerVerifier.test_missing_event_rejected)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_native_boundary (test_constants_evidence.ConstantsEvidence.test_native_boundary)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_native_changes (test_add1_evidence.AddOneEvidence.test_native_changes)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_native_delta (test_index17_evidence.IndexEvidence.test_native_delta)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_native_evidence_passes (test_diag_logger_verifier.LoggerVerifier.test_native_evidence_passes)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_negative_control (test_relocation_evidence.RelocationEvidence.test_negative_control)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_negative_control_has_fence_without_memory_effect (test_submit_api_evidence.SubmitApiEvidence.test_negative_control_has_fence_without_memory_effect)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_negative_controls (test_cs_evidence.CsEvidence.test_negative_controls)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_new_points_not_captured (test_ab_rule_evidence.ABRuleEvidence.test_new_points_not_captured)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_nir_gpu_and_regressions (test_index1_evidence.Index1Evidence.test_nir_gpu_and_regressions)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_nir_lowering_and_encoder_parity (test_nir_gpu_evidence.NirGpuEvidence.test_nir_lowering_and_encoder_parity)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_nir_persistent_gpu (test_nir_persistent_evidence.NirPersistentEvidence.test_nir_persistent_gpu)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_no_dispatch_control (test_shader_evidence.ShaderEvidence.test_no_dispatch_control)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_no_extension_outside_the_batch_is_added (test_extensions250.Extensions250Tests.test_no_extension_outside_the_batch_is_added)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_normal_aco_path_remains_available (test_radv_quasar_install_evidence.RadvQuasarInstallEvidence.test_normal_aco_path_remains_available)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_normalization_and_native_bytes (test_spirv_evidence.SpirvEvidence.test_normalization_and_native_bytes)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_offline_template_matches_capture_and_executes (test_literal12345678_evidence.Literal12345678Evidence.test_offline_template_matches_capture_and_executes)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_old_backend_regression (test_ssbo_encoding_evidence.SsboEncodingEvidence.test_old_backend_regression)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_old_logger_cannot_validate_memsync_profile (test_diag_logger_verifier.LoggerVerifier.test_old_logger_cannot_validate_memsync_profile)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_one_shot_regression (test_session_evidence.SessionEvidence.test_one_shot_regression)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_only_two_ib_address_fields_changed (test_program_evidence.ProgramEvidence.test_only_two_ib_address_fields_changed)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_original_block_cleared (test_metadata_evidence.MetadataEvidence.test_original_block_cleared)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_ownership_and_effect (test_pipeline_evidence.PipelineEvidence.test_ownership_and_effect)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_persistence_and_accumulation (test_session_evidence.SessionEvidence.test_persistence_and_accumulation)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_positive_completion_effect_and_context (test_program_evidence.ProgramEvidence.test_positive_completion_effect_and_context)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_positive_runs (test_metadata_evidence.MetadataEvidence.test_positive_runs)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_pre_submit_disconnect_preserved (test_xir_evidence.XIREvidence.test_pre_submit_disconnect_preserved)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_predicted_literal_only (test_ab_lastword_evidence.ABLastwordEvidence.test_predicted_literal_only)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_prepare_and_negative_control (test_program_evidence.ProgramEvidence.test_prepare_and_negative_control)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_prepare_is_not_execution (test_submit_api_evidence.SubmitApiEvidence.test_prepare_is_not_execution)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_primary_log_closes_the_chain (test_radv_quasar_install_evidence.RadvQuasarInstallEvidence.test_primary_log_closes_the_chain)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_provenance (test_add1_evidence.AddOneEvidence.test_provenance)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_provenance (test_add2_evidence.AddTwoEvidence.test_provenance)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_provenance (test_emitter_evidence.EmitterEvidence.test_provenance)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_provenance (test_index17_evidence.IndexEvidence.test_provenance)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_provenance (test_index32_evidence.Index32Evidence.test_provenance)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_provenance (test_metadata_evidence.MetadataEvidence.test_provenance)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_provenance (test_pipeline_evidence.PipelineEvidence.test_provenance)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_provenance_and_diagnostics (test_nir_rebind_evidence.NirRebindEvidence.test_provenance_and_diagnostics)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_provenance_and_diagnostics (test_nir_resource_rebind_evidence.NirResourceRebindEvidence.test_provenance_and_diagnostics)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_provenance_and_diagnostics (test_radv_nir_seam_evidence.RadvNirSeamEvidence.test_provenance_and_diagnostics)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_push66_regression (test_ab_resource128_evidence.ABResource128Evidence.test_push66_regression)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_push_regression (test_ab_resource256_evidence.ABResource256Evidence.test_push_regression)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_readback_guards_and_diagnostics (test_session_rebind_evidence.SessionRebindEvidence.test_readback_guards_and_diagnostics)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_real_input_exact_size_and_scope (test_cuphead_upload.CupheadUploadTests.test_real_input_exact_size_and_scope)",
+      "kind": "FAIL",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_real_nir_and_legacy_parity (test_nir_evidence.NirEvidence.test_real_nir_and_legacy_parity)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_real_nir_input_and_modes (test_nir_ssbo_evidence.NirSsboEvidence.test_real_nir_input_and_modes)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_rebind_completion_and_resources (test_session_rebind_evidence.SessionRebindEvidence.test_rebind_completion_and_resources)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_reference_all_maps (test_ab_resource256_evidence.ABResource256Evidence.test_reference_all_maps)",
+      "kind": "FAIL",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_reference_and_predictions (test_ab_resource128_evidence.ABResource128Evidence.test_reference_and_predictions)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_rejection_and_control (test_pipeline_evidence.PipelineEvidence.test_rejection_and_control)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_rejection_and_negative_control (test_emitter_evidence.EmitterEvidence.test_rejection_and_negative_control)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_rejections (test_ab_resource256_evidence.ABResource256Evidence.test_rejections)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_rejections_and_real_transformation (test_upstream_reuse_evidence.UpstreamReuseEvidence.test_rejections_and_real_transformation)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_rejections_before_gpu (test_ab_lastword_evidence.ABLastwordEvidence.test_rejections_before_gpu)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_rejections_before_gpu (test_spirv_evidence.SpirvEvidence.test_rejections_before_gpu)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_relocation (test_ab_model02_evidence.ABModel02Evidence.test_relocation)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_relocation_and_spirv_call_through_api (test_submit_api_evidence.SubmitApiEvidence.test_relocation_and_spirv_call_through_api)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_rename_and_archive (test_xir_evidence.XIREvidence.test_rename_and_archive)",
+      "kind": "FAIL",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_replay_is_exact_old_series_and_keeps_driver_id (test_rollback_profile.RollbackProfileTests.test_replay_is_exact_old_series_and_keeps_driver_id)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_report_manifest_and_builds (test_submit_api_evidence.SubmitApiEvidence.test_report_manifest_and_builds)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_resource_convention (test_ssboread_reference_evidence.SsboReferenceEvidence.test_resource_convention)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_resource_switch_and_completion (test_nir_resource_rebind_evidence.NirResourceRebindEvidence.test_resource_switch_and_completion)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_restored_manifest_is_not_retrospectively_game_tested (test_rollback_profile.RollbackProfileTests.test_restored_manifest_is_not_retrospectively_game_tested)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_restored_replay_omits_bcn_astc_and_diagnostics (test_rollback_profile.RollbackProfileTests.test_restored_replay_omits_bcn_astc_and_diagnostics)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_run_integrity (test_nir_copy_evidence.NirCopyEvidence.test_run_integrity)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_same_ib_different_result (test_add1_evidence.AddOneEvidence.test_same_ib_different_result)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_same_process_reuses_memory_and_closes_each_call (test_submit_api_evidence.SubmitApiEvidence.test_same_process_reuses_memory_and_closes_each_call)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_self_contained_gpu_effects (test_emitter_evidence.EmitterEvidence.test_self_contained_gpu_effects)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_semantic_reference_not_byte_equality (test_nir_ssbo_evidence.NirSsboEvidence.test_semantic_reference_not_byte_equality)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_setup_failure_is_preserved_without_gpu_access (test_literal12345678_evidence.Literal12345678Evidence.test_setup_failure_is_preserved_without_gpu_access)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_shader_origin (test_shader_evidence.ShaderEvidence.test_shader_origin)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_single_byte_delta (test_add2_evidence.AddTwoEvidence.test_single_byte_delta)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_single_native_delta (test_ssboread_reference_evidence.SsboReferenceEvidence.test_single_native_delta)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_six_positive_submits (test_relocation_evidence.RelocationEvidence.test_six_positive_submits)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_spirv_frontend_and_api (test_literal12345678_evidence.Literal12345678Evidence.test_spirv_frontend_and_api)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_spirv_wrap_and_control (test_literal12345678_evidence.Literal12345678Evidence.test_spirv_wrap_and_control)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_state_and_controls (test_constants_evidence.ConstantsEvidence.test_state_and_controls)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_supported_modules_and_negative_dispatch (test_spirv_evidence.SpirvEvidence.test_supported_modules_and_negative_dispatch)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_three_native_points (test_index32_evidence.Index32Evidence.test_three_native_points)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_transport_failure_is_not_hidden (test_nir_gpu_evidence.NirGpuEvidence.test_transport_failure_is_not_hidden)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_two_frontends_and_fail_closed_gate (test_nir_rebind_evidence.NirRebindEvidence.test_two_frontends_and_fail_closed_gate)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_two_positive_api_submits_have_completion_and_effect (test_submit_api_evidence.SubmitApiEvidence.test_two_positive_api_submits_have_completion_and_effect)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_uint32_values_and_wrap (test_nir_gpu_evidence.NirGpuEvidence.test_uint32_values_and_wrap)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_vendor_and_independent (test_index17_evidence.IndexEvidence.test_vendor_and_independent)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_vendor_and_negative_controls (test_add66_evidence.Add66Evidence.test_vendor_and_negative_controls)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_vendor_capture_completed (test_literal12345678_evidence.Literal12345678Evidence.test_vendor_capture_completed)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_vendor_reference (test_shader_evidence.ShaderEvidence.test_vendor_reference)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_wrap (test_ssboread_reference_evidence.SsboReferenceEvidence.test_wrap)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    },
+    {
+      "test": "test_wrong_reference_rejected_before_gpu (test_nir_copy_evidence.NirCopyEvidence.test_wrong_reference_rejected_before_gpu)",
+      "kind": "ERROR",
+      "alsoFailsOnBaseline": true
+    }
+  ]
+}

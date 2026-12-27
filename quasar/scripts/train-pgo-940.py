@@ -76,7 +76,12 @@ def main():
     for source in sorted(shader_dir.iterdir()):
         if source.suffix not in STAGES:
             continue
-        defines = ["-DKIND=0", "-DCOMPONENT=0", "-DDEMOTE=0", "-DOFFSET=0"] if source.name == "texture-gather.frag" else []
+        defines = {
+            "texture-gather.frag": ["-DKIND=0", "-DCOMPONENT=0", "-DDEMOTE=0", "-DOFFSET=0"],
+            "bc7-astc-deferred.comp": ["-DQASTC_ROUND2", "-DQASTC_WEIGHT_DIRECT",
+                                       "-DQASTC_EXTRA_PARTITIONS=2", "-DQASTC_EXTRA_SELECT"],
+            "bc7-astc-single5.comp": ["-DQASTC_SINGLE5"],
+        }.get(source.name, [])
         result = run([args.glslang, "-V", "--target-env", "vulkan1.2", *defines,
                       "-I" + str(shader_dir), "-I" + str(ROOT / "quasar/include"),
                       "-I" + str(ROOT / "mesa/src/compiler/glsl"), source, "-o", spv / (source.name + ".spv")],

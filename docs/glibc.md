@@ -1,6 +1,6 @@
 # Linux ARM64 glibc build
 
-The `Quasar_0.5.3_glibc_aarch64.zip` package contains a Linux AArch64 Vulkan
+The `Quasar_0.5.5_glibc_aarch64.zip` package contains a Linux AArch64 Vulkan
 ICD built against the glibc 2.31 ABI. It includes X11/XCB, Wayland, and headless
 WSI in one ICD. A separate Wayland archive is not required. It does not provide
 Android native-window WSI or replace the Android Bionic driver in a
@@ -20,11 +20,11 @@ the required tool paths and a new output directory. The build verifies the
 source profile, ELF architecture, glibc symbol versions and ZIP integrity.
 The [workflow](../.github/workflows/glibc.yml) records the tool download checksum.
 
-The build enables ThinLTO and reuses the existing Xclipse 940 PGO profile. The
-profile was trained on an earlier source version, so this is not 0.5.3 PGO
-training.
+The release enables ThinLTO and uses the Xclipse 940 profile freshly trained
+on the 0.5.5 Android build. The Linux target uses that profile across
+platforms. Linux device rendering and Vulkan CTS remain unvalidated.
 
 The glibc build manifest is included with the
-[v0.5.3 release assets](https://github.com/avavo/RadvQuasar/releases/tag/v0.5.3).
-It pins the library and ZIP hashes. The [validation matrix](releases/0.5.3-validation.md)
-records the remaining device and Vulkan CTS validation.
+[v0.5.5 release assets](https://github.com/avavo/RadvQuasar/releases/tag/v0.5.5).
+It pins the library and ZIP hashes. The [validation matrix](releases/0.5.5-validation.md)
+records the remaining device and Vulkan CTS work.
