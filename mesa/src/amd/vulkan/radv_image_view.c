@@ -604,15 +604,6 @@ radv_image_view_init(struct radv_image_view *iview, struct radv_device *device,
    iview->plane_id = radv_plane_from_aspect(pCreateInfo->subresourceRange.aspectMask);
    iview->nbc_view.valid = false;
 
-   if (image->xclipse_bc6h_alt && iview->vk.format == image->xclipse_bc6h_alt_format &&
-       !(pCreateInfo->flags & VK_IMAGE_VIEW_CREATE_DRIVER_INTERNAL_BIT_MESA)) {
-      image = image->xclipse_bc6h_alt;
-      iview->image = image;
-      iview->plane_id = 0;
-      iview->vk.format = image->vk.format;
-      iview->vk.view_format = image->vk.format;
-   }
-
    if (image->xclipse_rgb96_sample && !(pCreateInfo->flags & VK_IMAGE_VIEW_CREATE_DRIVER_INTERNAL_BIT_MESA)) {
       image = image->xclipse_rgb96_sample;
       iview->image = image;
