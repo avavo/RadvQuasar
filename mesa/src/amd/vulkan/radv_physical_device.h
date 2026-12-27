@@ -83,6 +83,7 @@ struct radv_physical_device {
    struct vk_physical_device vk;
 
    struct radeon_info info;
+   unsigned quasar_zpp_limit;
    char name[VK_MAX_PHYSICAL_DEVICE_NAME_SIZE];
    char marketing_name[VK_MAX_PHYSICAL_DEVICE_NAME_SIZE];
    uint8_t driver_uuid[VK_UUID_SIZE];

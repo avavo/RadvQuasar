@@ -15,6 +15,8 @@
 #include "radv_buffer.h"
 #include "radv_entrypoints.h"
 #include "radv_image.h"
+#include "quasar_device_contract.h"
+#include "quasar_memory_pressure.h"
 #include "quasar_diagnostics.h"
 #include "quasar_options.h"
 
@@ -122,10 +124,13 @@ radv_xclipse_mem_tick(struct radv_device *device)
    if (now - last < 10ull * 1000000000ull || p_atomic_cmpxchg(&device->xclipse_mem_last_ns, last, now) != last)
       return;
    const uint64_t *m = device->xclipse_mem;
-   if (!device->xclipse_mem_verbose && radv_device_physical(device)->info.xclipse_model == AC_XCLIPSE_530) {
-      fprintf(stderr, "quasar: 530 memory MiB allocated=%" PRIu64 " peak=%" PRIu64
+   const enum quasar_soc model = radv_device_physical(device)->info.xclipse_model;
+   if (!device->xclipse_mem_verbose && (model == AC_XCLIPSE_530 || model == AC_XCLIPSE_920)) {
+      const struct quasar_memory_snapshot system = quasar_memory_snapshot();
+      RADV_XCLIPSE_MEM_PRINT("quasar: %u memory MiB allocated=%" PRIu64 " peak=%" PRIu64
               " all_bos=%" PRIu64 " bound_bc6=%" PRIu64 " bound_bcn=%" PRIu64 " bound_other=%" PRIu64
-              " bc5=%" PRIu64 " bc7=%" PRIu64 "\n",
+              " bc5=%" PRIu64 " bc7=%" PRIu64 " system_available=%" PRIu64 " valid=%d",
+              model == AC_XCLIPSE_530 ? 530u : 920u,
               p_atomic_read(&m[RADV_XCLIPSE_MEM_ALLOCATED]) >> 20,
               p_atomic_read(&device->xclipse_mem_peak) >> 20,
               p_atomic_read(&m[RADV_XCLIPSE_MEM_ALL_BOS]) >> 20,
@@ -135,7 +140,8 @@ radv_xclipse_mem_tick(struct radv_device *device)
               (p_atomic_read(&device->xclipse_mem_bcn_format[VK_FORMAT_BC5_UNORM_BLOCK - VK_FORMAT_BC1_RGB_UNORM_BLOCK]) +
                p_atomic_read(&device->xclipse_mem_bcn_format[VK_FORMAT_BC5_SNORM_BLOCK - VK_FORMAT_BC1_RGB_UNORM_BLOCK])) >> 20,
               (p_atomic_read(&device->xclipse_mem_bcn_format[VK_FORMAT_BC7_UNORM_BLOCK - VK_FORMAT_BC1_RGB_UNORM_BLOCK]) +
-               p_atomic_read(&device->xclipse_mem_bcn_format[VK_FORMAT_BC7_SRGB_BLOCK - VK_FORMAT_BC1_RGB_UNORM_BLOCK])) >> 20);
+               p_atomic_read(&device->xclipse_mem_bcn_format[VK_FORMAT_BC7_SRGB_BLOCK - VK_FORMAT_BC1_RGB_UNORM_BLOCK])) >> 20,
+              system.available >> 20, system.available_valid);
       return;
    }
    RADV_XCLIPSE_MEM_PRINT("summary MiB: allocated=%" PRIu64 " peak=%" PRIu64 " dedicated bcn=%" PRIu64 " image=%" PRIu64
@@ -632,7 +638,7 @@ radv_MapMemory2(VkDevice _device, const VkMemoryMapInfo *pMemoryMapInfo, void **
       *ppData = device->ws->buffer_map(device->ws, mem->bo, use_fixed_address, fixed_address);
 
    if (*ppData) {
-      if (radv_device_physical(device)->info.xclipse_model == AC_XCLIPSE_940)
+      if (quasar_soc_is_supported_xclipse(radv_device_physical(device)->info.xclipse_model))
          ++mem->xclipse_map_count;
       vk_rmv_log_cpu_map(&device->vk, radv_buffer_get_va(mem->bo), false);
       *ppData = (uint8_t *)*ppData + pMemoryMapInfo->offset;
@@ -648,10 +654,8 @@ radv_UnmapMemory2(VkDevice _device, const VkMemoryUnmapInfo *pMemoryUnmapInfo)
    VK_FROM_HANDLE(radv_device, device, _device);
    VK_FROM_HANDLE(radv_device_memory, mem, pMemoryUnmapInfo->memory);
 
-   if (radv_device_physical(device)->info.xclipse_model == AC_XCLIPSE_940 && mem->xclipse_map_count) {
-      if (--mem->xclipse_map_count)
-         return VK_SUCCESS;
-   }
+   if (!quasar_xclipse_map_release(radv_device_physical(device)->info.xclipse_model, &mem->xclipse_map_count))
+      return VK_SUCCESS;
    vk_rmv_log_cpu_map(&device->vk, radv_buffer_get_va(mem->bo), true);
    if (mem->vk.host_ptr == NULL) {
       if (!device->ws->buffer_unmap(device->ws, mem->bo, (pMemoryUnmapInfo->flags & VK_MEMORY_UNMAP_RESERVE_BIT_EXT)))

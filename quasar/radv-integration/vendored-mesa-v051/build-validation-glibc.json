@@ -1,0 +1,22 @@
+{
+  "target": "aarch64-linux-gnu.2.31",
+  "zig": "0.15.2",
+  "mesaCommit": "83f308a58e9c16c5730690944be77f639149bb1d",
+  "radvBuildId": "c75311d64780406f50a43dc7950131361298f73a",
+  "sourceProfileSha256": "3fec2b5d6cdf75b3e64f6a2160da81a030b50e892045634b7385b32df8d58663",
+  "librarySha256": "20609ed88944d2f9e007f5700150f04fb20aa9e2b63d899c7c6064a9a6a8df4c",
+  "zipSha256": "fcd1dfce0d4ba5605ae35ea43571d9fe16edb0445bc2b5fa4c7f974b10244d33",
+  "highestGlibcSymbol": "2.29",
+  "wsi": [
+    "linux-display",
+    "headless"
+  ],
+  "deviceValidated": false,
+  "vulkanCtsRun": false,
+  "checks": {
+    "elfArchitectureAndExports": "PASS",
+    "glibcSymbolVersions": "PASS",
+    "zipIntegrity": "PASS",
+    "licenseNoticesIncluded": "PASS"
+  }
+}

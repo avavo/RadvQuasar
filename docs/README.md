@@ -5,6 +5,9 @@
 - [Status](status/STATUS.md) and [port milestones](status/PORT_STATUS.md)
 - [Version history](status/VERSIONS.md)
 - [Android build guide](../quasar/BUILDING.md)
+- [Linux glibc guide](glibc.md)
+- [0.5.1 optimizations](architecture/optimizations-051.md)
+- [Xclipse 530 and 920 review](../quasar/docs/xclipse-920-530-review.md)
 - [BCn configuration](bcn-configuration.md)
 - [R3 and R12 review](investigations/quasar-050-xclipse-r3.md)
 

@@ -1588,11 +1588,14 @@ radv_CreateDevice(VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *pCr
 #define RADV_XCLIPSE_MEM_LOG_DEFAULT 0
 #endif
    device->xclipse_mem_verbose = (pdev->info.xclipse_model == AC_XCLIPSE_940 ||
-                                  pdev->info.xclipse_model == AC_XCLIPSE_530) &&
+                                  pdev->info.xclipse_model == AC_XCLIPSE_530 ||
+                                  pdev->info.xclipse_model == AC_XCLIPSE_920) &&
       debug_get_num_option("RADV_XCLIPSE_MEM_LOG", RADV_XCLIPSE_MEM_LOG_DEFAULT) != 0;
    device->xclipse_mem_log = device->xclipse_mem_verbose ||
       (pdev->info.xclipse_model == AC_XCLIPSE_530 &&
-       quasar_cached_integer("QUASAR_530_MEMORY_STATS", NULL, 10, 1) != 0);
+       quasar_cached_integer("QUASAR_530_MEMORY_STATS", NULL, 10, 1) != 0) ||
+      (pdev->info.xclipse_model == AC_XCLIPSE_920 &&
+       quasar_cached_integer("QUASAR_920_MEMORY_STATS", "debug.quasar_920_memory_stats", 10, 1) != 0);
 
    result = vk_device_init(&device->vk, &pdev->vk, NULL, pCreateInfo, pAllocator);
    if (result != VK_SUCCESS) {

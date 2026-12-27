@@ -12,7 +12,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-v050/source.json'
+PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-v051/source.json'
 
 
 def run(*args):
@@ -93,14 +93,14 @@ def main():
             'library_path': './libvulkan_quasar.so', 'api_version': '1.4.0'}}, indent=2) + '\n',
         encoding='utf-8')
     (package / 'README.txt').write_text(
-        'Quasar 0.5.0 Linux AArch64 glibc ICD\n'
+        'Quasar 0.5.1 Linux AArch64 glibc ICD\n'
         'Extract all files together. Set VK_DRIVER_FILES to the absolute path of quasar_icd.json.\n'
         'Requires a Linux Vulkan loader, glibc 2.31 or newer, and access to the GPU render node.\n'
         'This package exposes Linux display/headless WSI and does not provide Android WSI.\n'
         'Device rendering and Vulkan CTS have not been validated.\n', encoding='utf-8')
     shutil.copyfile(ROOT / 'LICENSE', package / 'LICENSE')
     shutil.copyfile(ROOT / 'dist/THIRD_PARTY_NOTICES.txt', package / 'THIRD_PARTY_NOTICES.txt')
-    archive = output / 'Quasar_0.5.0_glibc_aarch64.zip'
+    archive = output / 'Quasar_0.5.1_glibc_aarch64.zip'
     with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for name in ('README.txt', 'quasar_icd.json', 'libvulkan_quasar.so',
                      'LICENSE', 'THIRD_PARTY_NOTICES.txt'):

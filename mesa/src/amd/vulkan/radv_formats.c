@@ -1,3 +1,4 @@
+#include "quasar_device_contract.h"
 #include "quasar_bc_format.h"
 #include "quasar_bc_layout.h"
 #include "quasar_options.h"
@@ -812,7 +813,7 @@ radv_physical_device_get_native_format_properties(struct radv_physical_device *p
    out_properties->linearTilingFeatures = linear;
    out_properties->optimalTilingFeatures = tiled;
    out_properties->bufferFeatures = buffer;
-   if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
+   if (quasar_soc_is_supported_xclipse(pdev->info.xclipse_model)) {
       if (linear & VK_FORMAT_FEATURE_2_COLOR_ATTACHMENT_BIT)
          out_properties->linearTilingFeatures |= VK_FORMAT_FEATURE_2_LINEAR_COLOR_ATTACHMENT_BIT_NV;
       if (linear & VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT)

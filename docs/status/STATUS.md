@@ -1,5 +1,18 @@
 # Current status
 
+## Quasar v0.5.1 — 27 December 2026
+
+The release updates Xclipse 530 and 920 Android image import, context
+restoration, buffer reuse and memory-budget reporting. Additional Vulkan
+extensions are exposed through shared Xclipse paths. Android ARM64 ThinLTO
+reuses the earlier 940 PGO profile. The separate Linux glibc ICD uses the
+[glibc configuration](../glibc.md).
+
+Host checks and cross-compilation do not establish game stability. The 920
+black-screen and crash report has no recorded exception stack. Device testing
+and Vulkan CTS remain pending. See the [530/920 review](../../quasar/docs/xclipse-920-530-review.md).
+
+
 ## Quasar v0.5.0 — 26 December 2026
 
 The current experimental source integrates RE4 V4, CPU V7.4, XPC-08 and the

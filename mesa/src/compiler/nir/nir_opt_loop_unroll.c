@@ -1189,10 +1189,15 @@ process_loops(nir_function_impl *impl, nir_cf_node *cf_node, bool *has_nested_lo
           * instead of leaving them untouched just because the preferred factor does not fit. */
          const uint64_t max_cost = (uint64_t)impl->function->shader->options->max_unroll_iterations *
                                    LOOP_UNROLL_LIMIT;
+         /* Bound code growth more tightly for partial unrolling. The existing
+          * full-unroll budget can be large enough to hurt occupancy on Xclipse.
+          * Select 8, 4 or 2 per loop and retain the exact-trip-count checks.
+          */
+         const uint64_t partial_budget = MIN2(max_cost, 128u);
          while (factor >= 2) {
             if (loop->info->max_trip_count >= factor * 4 &&
                 loop->info->max_trip_count % factor == 0 &&
-                (uint64_t)loop->info->instr_cost * factor <= max_cost) {
+                (uint64_t)loop->info->instr_cost * factor <= partial_budget) {
                chunk_unroll(loop, factor);
                progress = true;
                goto exit;

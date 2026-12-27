@@ -427,6 +427,11 @@ static uint64_t fnv(const uint8_t *p, size_t n)
 static void write_result(const char *tag, uint32_t w, uint32_t h, const char *fmt, uint32_t bpb,
                          const void *data, size_t bytes)
 {
+    if (getenv("QUASAR_SCENE_HASH_ONLY")) {
+        printf("RESULT tag=%s size=%ux%u fmt=%s bytes=%zu fnv=%016llx\n", tag, w, h, fmt, bytes,
+               (unsigned long long)fnv(data, bytes));
+        return;
+    }
     char path[512];
     snprintf(path, sizeof(path), "%s/%s__%s__%ux%u__%s__%u.bin", out_dir, scene_name, tag, w, h,
              fmt, bpb);
@@ -2742,5 +2747,8 @@ int main(int argc, char **argv)
     printf("SCENE %s status=%s skipped_parts=%d\n", scene_name, r == 3 ? "SKIP" : r ? "FAIL" : "DONE",
            skipped_parts);
     fflush(stdout);
+    /* LLVM's profile runtime writes its counters at normal process exit. */
+    if (getenv("QUASAR_PGO_TRAIN"))
+        exit(r);
     _exit(r);
 }

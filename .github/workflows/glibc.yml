@@ -35,9 +35,9 @@ jobs:
           python quasar/scripts/ci-build-glibc.py --zig "$RUNNER_TEMP/zig/zig" --nm /usr/bin/aarch64-linux-gnu-nm --strip /usr/bin/aarch64-linux-gnu-strip --output "$RUNNER_TEMP/quasar-glibc" --jobs 4
       - uses: actions/upload-artifact@v4
         with:
-          name: Quasar_0.5.0-glibc-aarch64
+          name: Quasar_0.5.1-glibc-aarch64
           path: |
-            ${{ runner.temp }}/quasar-glibc/Quasar_0.5.0_glibc_aarch64.zip
+            ${{ runner.temp }}/quasar-glibc/Quasar_0.5.1_glibc_aarch64.zip
             ${{ runner.temp }}/quasar-glibc/SHA256SUMS.txt
             ${{ runner.temp }}/quasar-glibc/build-manifest.json
           if-no-files-found: error

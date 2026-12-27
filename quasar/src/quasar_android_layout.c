@@ -138,6 +138,27 @@ quasar_android_infer_stride(const int32_t *words, size_t word_count,
    return selected;
 }
 
+/* Accept only the Samsung RGB handle layout we can validate. A generic
+ * stride guess cannot establish that an imported image is linear. */
+int
+quasar_android_resolve_samsung_rgb_linear(const int32_t *words, size_t word_count, unsigned fd_count,
+                                         uint64_t allocation_bytes, uint32_t width, uint32_t height,
+                                         uint32_t stride_pixels, struct quasar_android_layout *layout)
+{
+   struct quasar_android_layout parsed;
+   if (!layout || !words || fd_count != 1 || !allocation_bytes ||
+       quasar_android_parse_samsung(words, word_count, fd_count, allocation_bytes, 4, &parsed) ||
+       (parsed.hal_format != 1 && parsed.hal_format != 2) ||
+       parsed.width != width || parsed.height != height || parsed.plane_count != 1 ||
+       parsed.planes[0].offset ||
+       quasar_android_infer_stride(words, word_count, fd_count, allocation_bytes, width, height, 4) !=
+          parsed.planes[0].stride ||
+       (stride_pixels && (uint64_t)stride_pixels * 4 != parsed.planes[0].stride))
+      return -EINVAL;
+   *layout = parsed;
+   return 0;
+}
+
 int
 quasar_android_resolve_linear(const int32_t *words, size_t word_count, unsigned fd_count,
                               uint64_t allocation_bytes, uint32_t width, uint32_t height,

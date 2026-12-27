@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-import json, os, pathlib, subprocess, tempfile
+import json, os, pathlib, shlex, subprocess, tempfile
 root=pathlib.Path(__file__).resolve().parents[2]
 src=root/'quasar/src/quasar_aco_telemetry.c'; hdr=root/'quasar/include'; test=root/'quasar/tests/test_aco_telemetry.c'
 with tempfile.TemporaryDirectory(prefix='quasar-aco-test-') as d:
- exe=pathlib.Path(d)/'test'; subprocess.run(['cc','-std=c11','-Wall','-Wextra','-Werror','-pthread','-I',str(hdr),str(src),str(test),'-o',str(exe)],check=True)
+ exe=pathlib.Path(d)/'test'; subprocess.run([*shlex.split(os.environ.get('CC','cc')),'-std=c11','-Wall','-Wextra','-Werror','-pthread','-I',str(hdr),str(src),str(test),'-o',str(exe)],check=True)
  out=pathlib.Path(d)/'telemetry.jsonl'; env=os.environ.copy(); env.update(QUASAR_ACO_TELEMETRY='1',QUASAR_ACO_TELEMETRY_PATH=str(out),QUASAR_ACO_TELEMETRY_MAX_BYTES='1048576')
  subprocess.run([str(exe)],env=env,check=True)
  rows=[json.loads(x) for x in out.read_text().splitlines()]

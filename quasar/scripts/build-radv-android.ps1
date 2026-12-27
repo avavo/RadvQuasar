@@ -11,6 +11,7 @@ param(
     [string]$Ninja,
     [switch]$ThinLto,
     [switch]$GenerateProfile,
+    [switch]$PortableProfile,
     [string]$ProfileData,
     [ValidateRange(1,16)][int]$Jobs = 6,
     [string]$RadvBuildId,
@@ -24,6 +25,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if ($GenerateProfile -and $ProfileData) { throw 'Select profile generation or an existing profile' }
+if ($PortableProfile -and !$ProfileData) { throw 'PortableProfile requires ProfileData' }
 $profileDataItem = if ($ProfileData) { Get-Item -LiteralPath $ProfileData }
 if ($profileDataItem -and ($profileDataItem.PSIsContainer -or !$profileDataItem.Length)) {
     throw 'An indexed LLVM profile file is required'
@@ -205,7 +207,14 @@ if ($GenerateProfile) {
 }
 if ($profileDataItem) {
     # Meson's clang b_pgo=use mode reads the indexed profile from the build directory.
-    Copy-Item -LiteralPath $profileDataItem.FullName -Destination (Join-Path $output 'default.profdata')
+    $localProfile = Join-Path $output 'default.profdata'
+    if ($PortableProfile) {
+        $profdata = Join-Path $toolchain 'llvm-profdata.exe'
+        & $pythonBinary "$PSScriptRoot/pgo_profile.py" materialize --llvm-profdata $profdata --build $output --input $profileDataItem.FullName --output $localProfile
+        if ($LASTEXITCODE) { throw 'Failed to rebase the portable PGO profile' }
+    } else {
+        Copy-Item -LiteralPath $profileDataItem.FullName -Destination $localProfile
+    }
     $options += '-Db_pgo=use'
 }
 if ($QuasarSourceDirectory) {
@@ -245,6 +254,7 @@ $artifactItem = Get-Item -LiteralPath $artifact
     buildType = $BuildType
     thinLto = [bool]$ThinLto
     profileGeneration = [bool]$GenerateProfile
+    portableProfile = [bool]$PortableProfile
     profileDataSha256 = if ($profileDataItem) {
         (Get-FileHash -Algorithm SHA256 -LiteralPath $profileDataItem.FullName).Hash
     } else { $null }

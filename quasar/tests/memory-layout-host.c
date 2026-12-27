@@ -31,6 +31,30 @@ int main(void)
       quasar_memory_limit_report(memory, NULL, &heaps, &budget);
       assert(budget.heapBudget[0] > 1 && budget.heapBudget[1] >= budget.heapUsage[1]);
    }
+   /* A shared-memory device must budget against available system RAM while
+    * retaining its own existing usage in the reported budget. */
+   {
+      VkPhysicalDeviceMemoryProperties heaps = {0};
+      VkPhysicalDeviceMemoryBudgetPropertiesEXT budget = {0};
+      heaps.memoryHeapCount = 1;
+      heaps.memoryHeaps[0].size = UINT64_C(6001) << 20;
+      budget.heapBudget[0] = heaps.memoryHeaps[0].size;
+      budget.heapUsage[0] = UINT64_C(3343) << 20;
+      struct quasar_memory_snapshot memory = {
+         .total = UINT64_C(7294) << 20, .available = UINT64_C(1536) << 20, .available_valid = true
+      };
+      quasar_memory_limit_report(memory, NULL, &heaps, &budget);
+      assert(budget.heapBudget[0] == (UINT64_C(3855) << 20));
+      assert(budget.heapUsage[0] == (UINT64_C(3343) << 20));
+      memory.available = 0;
+      budget.heapBudget[0] = heaps.memoryHeaps[0].size;
+      quasar_memory_limit_report(memory, NULL, &heaps, &budget);
+      assert(budget.heapBudget[0] == budget.heapUsage[0]);
+      memory.available_valid = false;
+      budget.heapBudget[0] = heaps.memoryHeaps[0].size;
+      quasar_memory_limit_report(memory, NULL, &heaps, &budget);
+      assert(budget.heapBudget[0] == heaps.memoryHeaps[0].size);
+   }
    VkPhysicalDeviceMemoryProperties original = {0};
    original.memoryHeapCount = 1;
    original.memoryHeaps[0] = (VkMemoryHeap){UINT64_C(8) << 30, VK_MEMORY_HEAP_DEVICE_LOCAL_BIT};

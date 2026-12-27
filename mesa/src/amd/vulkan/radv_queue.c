@@ -801,6 +801,7 @@ radv_emit_graphics(struct radv_device *device, struct radv_cmd_stream *cs)
    int i;
 
    const struct quasar_queue_policy platform = quasar_queue_policy(&pdev->info);
+   has_clear_state &= !platform.disable_clear_state;
    const unsigned xclipse_ctx_init_dw = 3 * platform.context_registers;
    struct ac_pm4_state *pm4 = ac_pm4_create_sized(&pdev->info, false, 512 + xclipse_ctx_init_dw, false);
    if (!pm4)

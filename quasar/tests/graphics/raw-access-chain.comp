@@ -1,0 +1,13 @@
+#version 450
+layout(local_size_x = 64) in;
+layout(set = 0, binding = 0, std430) readonly buffer Input { uint values[]; } src;
+layout(set = 0, binding = 1, std430) writeonly buffer Output { uint values[]; } dst;
+void main()
+{
+    uint i = gl_GlobalInvocationID.x;
+#ifdef QUASAR_RAW_OVERFLOW
+    dst.values[i] = src.values[i + 0x40000000u] + 1u;
+#else
+    dst.values[i] = src.values[i] + 1u;
+#endif
+}

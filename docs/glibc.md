@@ -1,6 +1,6 @@
 # Linux ARM64 glibc build
 
-The `Quasar_0.5.0_glibc_aarch64.zip` package contains a Linux AArch64 Vulkan
+The `Quasar_0.5.1_glibc_aarch64.zip` package contains a Linux AArch64 Vulkan
 ICD built against the glibc 2.31 ABI. It targets Linux display and headless WSI.
 It does not provide Android native-window WSI or replace the Android Bionic
 driver in a custom-driver loader. Device and Vulkan CTS validation remain pending.
@@ -17,4 +17,4 @@ the required tool paths and a new output directory. The build verifies the
 source profile, ELF architecture, glibc symbol versions and ZIP integrity.
 The [workflow](../.github/workflows/glibc.yml) records the tool download checksum.
 
-The [glibc build record](../quasar/radv-integration/vendored-mesa-v050/build-validation-glibc.json) pins the library and ZIP hashes.
+The [glibc build record](../quasar/radv-integration/vendored-mesa-v051/build-validation-glibc.json) pins the library and ZIP hashes.

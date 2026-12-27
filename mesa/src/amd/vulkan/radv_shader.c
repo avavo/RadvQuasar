@@ -96,8 +96,12 @@ get_nir_options_for_stage(struct radv_compiler_info *compiler_info, mesa_shader_
    options->max_unroll_iterations = 32;
    options->max_unroll_iterations_aggressive =
       compiler_info->hw.xclipse940 && stage == MESA_SHADER_COMPUTE ? 256 : 128;
-   options->partial_unroll_factor = compiler_info->hw.xclipse940 && stage == MESA_SHADER_COMPUTE
-                                     ? quasar_cached_u32("QUASAR_PARTIAL_UNROLL", 10, 8) : 0;
+   if (compiler_info->hw.xclipse940 && stage == MESA_SHADER_COMPUTE) {
+      const unsigned requested = quasar_cached_u32("QUASAR_PARTIAL_UNROLL", 10, 8);
+      options->partial_unroll_factor = requested >= 8 ? 8 : requested >= 4 ? 4 : requested >= 2 ? 2 : 0;
+   } else {
+      options->partial_unroll_factor = 0;
+   }
    options->lower_doubles_options = nir_lower_drcp | nir_lower_dsqrt | nir_lower_drsq | nir_lower_ddiv;
    options->frag_coord_form = nir_frag_coord_xy_z_w_separate | nir_frag_coord_use_w_rcp;
    options->io_options |= nir_io_mediump_is_32bit | nir_io_radv_intrinsic_component_workaround;
@@ -3151,8 +3155,9 @@ radv_aco_fill_compiler_options(struct aco_compiler_options *aco_info, const stru
    aco_info->family = compiler_info->debug.family;
    aco_info->address32_hi = compiler_info->hw.address32_hi;
 
-   /* VOYAGER's command processor does not initialize FLAT_SCRATCH. */
-   aco_info->gfx10_scratch_init = compiler_info->hw.xclipse920;
+   aco_info->gfx10_scratch_init = quasar_xclipse_scratch_init(compiler_info->hw.gfx11_isa,
+                                                   compiler_info->hw.xclipse540,
+                                                   compiler_info->hw.xclipse920);
    aco_info->gfx_level = (enum amd_gfx_level)quasar_isa_level(compiler_info->ac->gfx_level,
                                                            GFX11, compiler_info->hw.gfx11_isa);
    aco_info->isa_contract = quasar_isa_policy(aco_info->gfx_level >= GFX11,
@@ -3176,8 +3181,10 @@ radv_aco_fill_compiler_options(struct aco_compiler_options *aco_info, const stru
 }
 
 static nir_component_mask_t
-non_uniform_access_callback(const nir_src *src, void *_)
+non_uniform_access_callback(const nir_src *src, void *full_binding)
 {
+   if (full_binding)
+      return BITFIELD_MASK(src->ssa->num_components);
    if (src->ssa->num_components == 1)
       return 0x1;
    return nir_chase_binding(*src).success ? 0x2 : 0x3;
@@ -3330,7 +3337,11 @@ radv_postprocess_nir(const struct radv_compiler_info *compiler_info, const struc
          nir_lower_non_uniform_access_options options = {
             .types = lower_non_uniform_access_types,
             .callback = &non_uniform_access_callback,
-            .callback_data = NULL,
+            /* Xclipse software filtering must uniformize the full descriptor
+             * binding before descriptor materialization and sample expansion.
+             */
+            .callback_data = (void *)(uintptr_t)(compiler_info->hw.xclipse940 &&
+               (quasar_texture_features() & (QUASAR_TEXTURE_MINMAX | QUASAR_TEXTURE_FILTER_3D))),
          };
          NIR_PASS(_, stage->nir, nir_lower_non_uniform_access, &options);
       }
@@ -3658,10 +3669,12 @@ radv_shader_nir_to_asm(const struct radv_compiler_info *compiler_info, struct ra
       struct aco_shader_info ac_info;
       struct aco_compiler_options ac_opts;
       radv_aco_fill_compiler_options(&ac_opts, compiler_info, &pl_stage->key, gfx_state, wgp_mode, dump_shader);
-      /* The 920 and 530 follow Jim's coherent-load policy for internal shaders
-       * and tessellation evaluation. Ordinary application shaders keep their policy.
+      /* Hybrid Xclipse shaders can read stale tessellation offchip data.
+       * Apply the coherent-load policy to internal shaders and TES on the
+       * 530, 540 and 920. Other application shaders keep their policy.
        */
-      if ((compiler_info->hw.xclipse530 || compiler_info->hw.xclipse920) && compiler_info->hw.gfx11_isa) {
+      if ((compiler_info->hw.xclipse530 || compiler_info->hw.xclipse540 ||
+           compiler_info->hw.xclipse920) && compiler_info->hw.gfx11_isa) {
          for (unsigned i = 0; i < shader_count; ++i) {
             if (radv_is_meta_shader(shaders[i]) || shaders[i]->info.stage == MESA_SHADER_TESS_EVAL)
                ac_opts.isa_contract |= QUASAR_ISA_COHERENT_LOAD_DLC;

@@ -2,6 +2,7 @@
 #include "quasar_gpu_policy.h"
 #include "quasar_device_contract.h"
 #include "quasar_options.h"
+#include "quasar_draw_policy.h"
 /*
  * Copyright Â© 2016 Red Hat.
  * Copyright Â© 2016 Bas Nieuwenhuizen
@@ -1625,6 +1626,7 @@ radv_reset_cmd_buffer(struct vk_command_buffer *vk_cmd_buffer, VkCommandBufferRe
       cmd_buffer->descriptors[i].valid = 0;
       cmd_buffer->descriptors[i].dynamic_offset_count = 0;
       cmd_buffer->descriptors[i].dirty_dynamic = false;
+      cmd_buffer->descriptors[i].push_set.upload_valid = false;
 
       cmd_buffer->descriptors[i].dirty_heaps = 0;
       cmd_buffer->descriptors[i].valid_heaps = 0;
@@ -7466,12 +7468,89 @@ lookup_ps_epilog(struct radv_cmd_buffer *cmd_buffer)
    return radv_shader_part_cache_get(device, &device->ps_epilogs, &cmd_buffer->ps_epilogs, &key);
 }
 
-static void
-radv_flush_push_descriptors(struct radv_cmd_buffer *cmd_buffer, struct radv_descriptor_state *descriptors_state)
+static bool
+radv_reuse_push_buffers_enabled(struct radv_cmd_buffer *cmd_buffer)
 {
-   struct radv_descriptor_set *set = (struct radv_descriptor_set *)&descriptors_state->push_set.set;
+   return radv_device_physical(radv_cmd_buffer_device(cmd_buffer))->info.xclipse_model == AC_XCLIPSE_940;
+}
 
-   radv_cmd_buffer_upload_data(cmd_buffer, set->header.size, 4, set->header.mapped_ptr, &set->header.va);
+static bool
+radv_push_buffer_type(VkDescriptorType type)
+{
+   return type == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER || type == VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+}
+
+static bool
+radv_update_push_buffer(struct radv_device *device, VkDescriptorType type, uint32_t *dst,
+                        const VkDescriptorBufferInfo *info)
+{
+   uint32_t encoded[RADV_BUFFER_DESC_SIZE / 4];
+   radv_write_buffer_descriptor_impl(device, type, encoded, info);
+   if (!memcmp(dst, encoded, sizeof(encoded)))
+      return false;
+   memcpy(dst, encoded, sizeof(encoded));
+   return true;
+}
+
+/* Only buffer descriptors take this path. Other descriptor types keep their
+ * regular update handling, including immutable samplers and extension data.
+ */
+static bool
+radv_update_push_buffers(struct radv_device *device, struct radv_descriptor_set *set,
+                         uint32_t count, const VkWriteDescriptorSet *writes, bool *changed)
+{
+   for (unsigned i = 0; i < count; i++)
+      if (!radv_push_buffer_type(writes[i].descriptorType))
+         return false;
+
+   *changed = false;
+   for (unsigned i = 0; i < count; i++) {
+      const VkWriteDescriptorSet *write = &writes[i];
+      const struct radv_descriptor_set_binding_layout *binding = &set->header.layout->binding[write->dstBinding];
+      uint32_t *dst = set->header.mapped_ptr + (binding->offset + binding->size * write->dstArrayElement) / 4;
+      for (unsigned j = 0; j < write->descriptorCount; j++, dst += binding->size / 4)
+         *changed |= radv_update_push_buffer(device, write->descriptorType, dst, &write->pBufferInfo[j]);
+   }
+   return true;
+}
+
+static bool
+radv_update_push_buffer_template(struct radv_device *device, struct radv_descriptor_set *set,
+                                 const struct radv_descriptor_update_template *templ, const void *data, bool *changed)
+{
+   for (unsigned i = 0; i < templ->entry_count; i++)
+      if (!radv_push_buffer_type(templ->entry[i].descriptor_type))
+         return false;
+
+   *changed = false;
+   for (unsigned i = 0; i < templ->entry_count; i++) {
+      const struct radv_descriptor_update_template_entry *entry = &templ->entry[i];
+      uint32_t *dst = set->header.mapped_ptr + entry->dst_offset;
+      const uint8_t *src = (const uint8_t *)data + entry->src_offset;
+      for (unsigned j = 0; j < entry->descriptor_count; j++, dst += entry->dst_stride, src += entry->src_stride)
+         *changed |= radv_update_push_buffer(device, entry->descriptor_type, dst, (const VkDescriptorBufferInfo *)src);
+   }
+   return true;
+}
+
+static void
+radv_finish_push_descriptors(struct radv_cmd_buffer *cmd_buffer, struct radv_descriptor_state *state,
+                             VkPipelineBindPoint bind_point, unsigned set_idx, bool changed)
+{
+   struct radv_push_descriptor_set *push = &state->push_set;
+   struct radv_descriptor_set *set = (struct radv_descriptor_set *)&push->set;
+
+   if (changed) {
+      bool uploaded = radv_cmd_buffer_upload_data(cmd_buffer, set->header.size, 4, set->header.mapped_ptr, &set->header.va);
+      push->upload_valid = uploaded && radv_reuse_push_buffers_enabled(cmd_buffer);
+   }
+
+   /* An unchanged upload can be reused for this recording. A different set
+    * index or an intervening binding still requires a descriptor emission.
+    */
+   if (changed || push->last_set != set_idx || !(state->valid & (1u << set_idx)) || state->sets[set_idx] != set)
+      radv_set_descriptor_set(cmd_buffer, bind_point, set, set_idx);
+   push->last_set = set_idx;
 }
 
 void
@@ -9370,9 +9449,10 @@ radv_bind_descriptor_sets(struct radv_cmd_buffer *cmd_buffer, const VkBindDescri
 
       /* If the set is already bound we only need to update the
        * (potentially changed) dynamic offsets. */
-      if (descriptors_state->sets[set_idx] != set || !(descriptors_state->valid & (1u << set_idx))) {
+      const bool same_set = descriptors_state->sets[set_idx] == set &&
+                            (descriptors_state->valid & (1u << set_idx));
+      if (!same_set)
          radv_bind_descriptor_set(cmd_buffer, bind_point, set, set_idx);
-      }
 
       for (unsigned j = 0; j < set->header.layout->dynamic_offset_count; ++j, ++dyn_idx) {
          const uint32_t dynamic_offset_start = layout->set[set_idx].dynamic_offset_start;
@@ -9382,20 +9462,23 @@ radv_bind_descriptor_sets(struct radv_cmd_buffer *cmd_buffer, const VkBindDescri
 
          struct radv_descriptor_range *range = set->header.dynamic_descriptors + j;
 
-         if (!range->va) {
-            memset(dst, 0, 4 * 4);
-         } else {
+         uint32_t value[4] = {0};
+         if (range->va) {
             uint64_t va = range->va + pBindDescriptorSetsInfo->pDynamicOffsets[dyn_idx];
             const uint32_t size = no_dynamic_bounds ? 0xffffffffu : range->size;
-
             ac_build_raw_buffer_descriptor(pdev->info.gfx_level, pdev->info.compiler_info.has_desc_resource_level, va,
-                                           size, dst);
+                                           size, value);
          }
 
+         const unsigned end = dynamic_offset_start + set->header.layout->dynamic_offset_count;
+         if (!same_set || descriptors_state->dynamic_offset_count < end ||
+             descriptors_state->dynamic_descriptors_offsets[set_idx] != dynamic_offset_start ||
+             memcmp(dst, value, sizeof(value))) {
+            memcpy(dst, value, sizeof(value));
+            descriptors_state->dirty_dynamic = true;
+         }
          descriptors_state->dynamic_descriptors_offsets[set_idx] = dynamic_offset_start;
-         descriptors_state->dynamic_offset_count = MAX2(
-            descriptors_state->dynamic_offset_count, dynamic_offset_start + set->header.layout->dynamic_offset_count);
-         descriptors_state->dirty_dynamic = true;
+         descriptors_state->dynamic_offset_count = MAX2(descriptors_state->dynamic_offset_count, end);
       }
    }
 }
@@ -9427,6 +9510,7 @@ radv_init_push_descriptor_set(struct radv_cmd_buffer *cmd_buffer, struct radv_de
    set->header.size = layout->size;
 
    if (set->header.layout != layout) {
+      descriptors_state->push_set.upload_valid = false;
       if (set->header.layout)
          vk_descriptor_set_layout_unref(&device->vk, &set->header.layout->vk);
       vk_descriptor_set_layout_ref(&layout->vk);
@@ -9439,7 +9523,8 @@ radv_init_push_descriptor_set(struct radv_cmd_buffer *cmd_buffer, struct radv_de
       new_size = MIN2(new_size, 96 * MAX_PUSH_DESCRIPTORS);
 
       free(set->header.mapped_ptr);
-      set->header.mapped_ptr = malloc(new_size);
+      descriptors_state->push_set.upload_valid = false;
+      set->header.mapped_ptr = radv_reuse_push_buffers_enabled(cmd_buffer) ? calloc(1, new_size) : malloc(new_size);
 
       if (!set->header.mapped_ptr) {
          descriptors_state->push_set.capacity = 0;
@@ -9476,13 +9561,16 @@ radv_push_descriptor_set(struct radv_cmd_buffer *cmd_buffer, const VkPushDescrip
       assert(writeset->descriptorType != VK_DESCRIPTOR_TYPE_INLINE_UNIFORM_BLOCK);
    }
 
-   radv_cmd_update_descriptor_sets(device, cmd_buffer, radv_descriptor_set_to_handle(push_set),
-                                   pPushDescriptorSetInfo->descriptorWriteCount,
-                                   pPushDescriptorSetInfo->pDescriptorWrites, 0, NULL);
-
-   radv_set_descriptor_set(cmd_buffer, bind_point, push_set, pPushDescriptorSetInfo->set);
-
-   radv_flush_push_descriptors(cmd_buffer, descriptors_state);
+   bool changed = true;
+   if (!descriptors_state->push_set.upload_valid ||
+       !radv_update_push_buffers(device, push_set, pPushDescriptorSetInfo->descriptorWriteCount,
+                                 pPushDescriptorSetInfo->pDescriptorWrites, &changed)) {
+      radv_cmd_update_descriptor_sets(device, cmd_buffer, radv_descriptor_set_to_handle(push_set),
+                                      pPushDescriptorSetInfo->descriptorWriteCount,
+                                      pPushDescriptorSetInfo->pDescriptorWrites, 0, NULL);
+      changed = true;
+   }
+   radv_finish_push_descriptors(cmd_buffer, descriptors_state, bind_point, pPushDescriptorSetInfo->set, changed);
 }
 
 VKAPI_ATTR void VKAPI_CALL
@@ -9521,13 +9609,16 @@ radv_CmdPushDescriptorSetWithTemplate2(VkCommandBuffer commandBuffer,
                                       templ->bind_point))
       return;
 
-   radv_cmd_update_descriptor_set_with_template(device, cmd_buffer, push_set,
-                                                pPushDescriptorSetWithTemplateInfo->descriptorUpdateTemplate,
-                                                pPushDescriptorSetWithTemplateInfo->pData);
-
-   radv_set_descriptor_set(cmd_buffer, templ->bind_point, push_set, pPushDescriptorSetWithTemplateInfo->set);
-
-   radv_flush_push_descriptors(cmd_buffer, descriptors_state);
+   bool changed = true;
+   if (!descriptors_state->push_set.upload_valid ||
+       !radv_update_push_buffer_template(device, push_set, templ, pPushDescriptorSetWithTemplateInfo->pData, &changed)) {
+      radv_cmd_update_descriptor_set_with_template(device, cmd_buffer, push_set,
+                                                   pPushDescriptorSetWithTemplateInfo->descriptorUpdateTemplate,
+                                                   pPushDescriptorSetWithTemplateInfo->pData);
+      changed = true;
+   }
+   radv_finish_push_descriptors(cmd_buffer, descriptors_state, templ->bind_point,
+                                pPushDescriptorSetWithTemplateInfo->set, changed);
 }
 
 VKAPI_ATTR void VKAPI_CALL
@@ -13346,7 +13437,7 @@ radv_emit_indirect_taskmesh_draw_packets(const struct radv_device *device, struc
    const struct radv_physical_device *pdev = radv_device_physical(device);
    const uint32_t view_mask = cmd_state->render.view_mask;
    const unsigned num_views = MAX2(1, util_bitcount(view_mask));
-   const bool guard_count = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
+   const bool guard_count = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model) &&
                             pdev->info.has_taskmesh_indirect0_bug && info->count_va;
 
    uint32_t *ace_predication = radv_cs_begin_compute_predication(device, cmd_state, ace_cs);
@@ -16135,6 +16226,28 @@ radv_before_draw(struct radv_cmd_buffer *cmd_buffer, const struct radv_draw_info
     * is to minimize the time when the CUs are idle.
     */
    radv_emit_graphics_states(cmd_buffer, info);
+   if (unlikely(pdev->info.xclipse_model == AC_XCLIPSE_940 && pdev->info.gfx_level >= GFX12)) {
+      const unsigned limit = pdev->quasar_zpp_limit;
+      /* Bit 11 has a conservative-rasterization meaning on the GFX12
+       * register map. Leave that state entirely to the normal emitter.
+       */
+      if (limit && cmd_buffer->state.dynamic.vk.rs.conservative_mode == VK_CONSERVATIVE_RASTERIZATION_MODE_DISABLED_EXT) {
+         const bool direct = drawCount == 1 && !info->indirect_va && !info->strmout_va;
+         const bool enabled = direct && quasar_zpp_for_draw(limit, info->count, info->instance_count, false,
+            cmd_buffer->state.perfect_occlusion_queries_enabled || cmd_buffer->state.inherited_occlusion_queries);
+         /* Preserve the other bits sharing this register with conservative
+          * rasterization. State emission and secondary command buffers can
+          * change it between draws, so use the tracked register value.
+          */
+         const unsigned reg = AC_TRACKED_PA_SC_CONSERVATIVE_RASTERIZATION_CNTL;
+         const uint32_t base = BITSET_TEST(cs->tracked_regs.reg_saved_mask, reg) ?
+            cs->tracked_regs.reg_value[reg] : S_028C4C_NULL_SQUAD_AA_MASK_ENABLE(1);
+         const uint32_t value = (base & ~(1u << 11)) | (enabled ? (1u << 11) : 0);
+         radeon_begin(cs);
+         radeon_opt_set_context_reg(R_028C54_PA_SC_BINNER_CNTL_2, reg, value);
+         radeon_end();
+      }
+   }
    radv_upload_graphics_shader_descriptors(cmd_buffer);
 
    /* For direct draws, emit the vertex userdata (of the first draw for multi draws) before the

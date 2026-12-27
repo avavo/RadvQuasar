@@ -31,13 +31,18 @@ jobs:
         run: |
           cc -std=c11 -Wall -Wextra -Werror -Iquasar/include quasar/tests/xclipse-render-policy.c -o "$RUNNER_TEMP/xclipse-policy"
           "$RUNNER_TEMP/xclipse-policy"
+      - name: Xclipse policy and extension checks
+        run: |
+          python quasar/scripts/test-xclipse-policy-host.py
+          python -m unittest quasar.tests.test_xclipse_portable_extensions quasar.tests.test_pgo_reuse
+          python quasar/scripts/verify-pgo-training.py --profile quasar/pgo/940/quasar-940.profdata --report quasar/pgo/940/training.json --source-profile quasar/radv-integration/vendored-mesa-v051/source.json
       - name: Build Android driver
         run: python quasar/scripts/ci-build-android.py --ndk "$ANDROID_HOME/ndk/29.0.14206865" --output "$RUNNER_TEMP/quasar-build" --jobs 4
       - uses: actions/upload-artifact@v4
         with:
-          name: Quasar_0.5.0-Android-arm64
+          name: Quasar_0.5.1-Android-arm64
           path: |
-            ${{ runner.temp }}/quasar-build/Quasar_0.5.0.zip
+            ${{ runner.temp }}/quasar-build/Quasar_0.5.1.zip
             ${{ runner.temp }}/quasar-build/SHA256SUMS.txt
             ${{ runner.temp }}/quasar-build/build-manifest.json
             ${{ runner.temp }}/xpc08.json

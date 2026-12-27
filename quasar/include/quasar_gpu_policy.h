@@ -33,6 +33,15 @@ quasar_gpu_streamout_supported(unsigned generation, unsigned first, bool geometr
    return quasar_gpu_uses_modern_geometry(generation, first, geometry_engine);
 }
 
+/* ARIEL and VOYAGER need shader-side FLAT_SCRATCH initialization on the
+ * hybrid ISA. TITAN and MAGELLAN supply it through the command processor.
+ */
+static inline bool
+quasar_xclipse_scratch_init(bool gfx11_isa, bool ariel, bool voyager)
+{
+   return voyager || (gfx11_isa && ariel);
+}
+
 static inline bool
 quasar_gpu_dcc_msaa_supported(unsigned samples, unsigned generation, unsigned without_fmask,
                               bool fmask)

@@ -23,6 +23,15 @@ quasar_soc_is_supported_xclipse(enum quasar_soc model)
           model == QUASAR_SOC_920 || model == QUASAR_SOC_530;
 }
 
+/* Vulkan forbids nested maps. Some compatibility layers nevertheless do it.
+ * Keep the backing mapping alive until the final matching unmap on Xclipse.
+ */
+static inline bool
+quasar_xclipse_map_release(enum quasar_soc model, uint32_t *count)
+{
+   return !quasar_soc_is_supported_xclipse(model) || !*count || --*count == 0;
+}
+
 static inline bool
 quasar_device_accepts_drm(bool render_node, bool platform_bus, bool pci_bus,
                           unsigned vendor, unsigned native_vendor, unsigned virtual_vendor,

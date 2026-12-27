@@ -1,10 +1,11 @@
 # Building Quasar for Android arm64
 
-The active source profile is Quasar v0.5.0 on Mesa
+The active source profile is Quasar v0.5.1 on Mesa
 `83f308a58e9c16c5730690944be77f639149bb1d` (**27.0.0-devel**).
-The [0.5.0 manifest](radv-integration/vendored-mesa-v050/source.json) pins
-the source inputs and build settings. Xclipse 530, 920 and 940 device
-validation remains pending, including Xclipse 540. The [Linux glibc guide](../docs/glibc.md) covers the separate ARM64 ICD. See the [integration review](../docs/investigations/quasar-050-integration.md).
+The [0.5.1 manifest](radv-integration/vendored-mesa-v051/source.json) pins
+the source inputs and build settings. Android release builds use ThinLTO
+and the reused Xclipse 940 PGO profile. The [Linux glibc guide](../docs/glibc.md)
+covers the separate ARM64 ICD. Hardware validation remains pending.
 
 Prerequisites include Git, Python with Meson/Mako/PyYAML, Ninja, Android NDK r29,
 glslang 16.6.0, Flex and Bison. On Windows, install WinFlexBison and add its directory to PATH. From the repository root, use a fresh output directory.
@@ -16,7 +17,7 @@ python quasar/scripts/mesa-source.py
   -GlslangDirectory C:/tools/glslang-16.6.0/bin `
   -PythonPackages C:/tools/python-packages `
   -Ninja C:/tools/python-packages/bin/ninja.exe `
-  -BuildVariant release -NoThinLto
+  -BuildVariant release
 ```
 
 Use `-Jobs 1` on a host with limited memory. The build record identifies

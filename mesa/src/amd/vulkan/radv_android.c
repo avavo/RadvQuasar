@@ -217,6 +217,9 @@ radv_image_from_gralloc(VkDevice device_h, const VkImageCreateInfo *base_info,
                           base_info->format, base_info->extent.width, base_info->extent.height);
    if (result != VK_SUCCESS)
       result = radv_anb_synth_linear_layout(gralloc_info->handle, base_info, result, &mod_info, layouts);
+   if (result != VK_SUCCESS &&
+       (pdev->info.xclipse_model == AC_XCLIPSE_530 || pdev->info.xclipse_model == AC_XCLIPSE_920))
+      goto fail_create_image;
    if (result == VK_SUCCESS) {
       mod_info.pNext = updated_base_info.pNext;
       updated_base_info.pNext = &mod_info;
@@ -692,6 +695,40 @@ radv_select_android_external_format(const void *next, VkFormat default_format)
    return default_format;
 }
 
+#if RADV_SUPPORT_ANDROID_HARDWARE_BUFFER
+static VkResult
+radv_xclipse_legacy_ahb_linear_layout(const AHardwareBuffer_Desc *desc, const native_handle_t *handle,
+                                      const VkImageCreateInfo *info, uint64_t allocation,
+                                      VkImageDrmFormatModifierExplicitCreateInfoEXT *modifier,
+                                      VkSubresourceLayout layouts[RADV_ANDROID_MAX_PLANES])
+{
+   if ((desc->format != AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM &&
+        desc->format != AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM) ||
+       desc->layers != 1 || desc->width != info->extent.width || desc->height != info->extent.height ||
+       !handle || handle->numFds != 1 || handle->numInts < 0 ||
+       (uint64_t)handle->numFds + handle->numInts > 4093 ||
+       info->imageType != VK_IMAGE_TYPE_2D || info->mipLevels != 1 || info->arrayLayers != 1 ||
+       vk_format_get_blocksize(info->format) != 4)
+      return VK_ERROR_INVALID_EXTERNAL_HANDLE;
+
+   struct quasar_android_layout layout;
+   const size_t count = sizeof(*handle) / sizeof(int32_t) + handle->numFds + handle->numInts;
+   if (quasar_android_resolve_samsung_rgb_linear((const int32_t *)handle, count, handle->numFds,
+                                                allocation, info->extent.width, info->extent.height,
+                                                desc->stride, &layout))
+      return VK_ERROR_INVALID_EXTERNAL_HANDLE;
+
+   layouts[0] = (VkSubresourceLayout){.offset = layout.planes[0].offset, .rowPitch = layout.planes[0].stride};
+   *modifier = (VkImageDrmFormatModifierExplicitCreateInfoEXT){
+      .sType = VK_STRUCTURE_TYPE_IMAGE_DRM_FORMAT_MODIFIER_EXPLICIT_CREATE_INFO_EXT,
+      .drmFormatModifier = DRM_FORMAT_MOD_LINEAR,
+      .drmFormatModifierPlaneCount = 1,
+      .pPlaneLayouts = layouts,
+   };
+   return VK_SUCCESS;
+}
+#endif
+
 VkResult
 radv_import_ahb_memory(struct radv_device *device, struct radv_device_memory *mem, unsigned priority)
 {
@@ -735,14 +772,20 @@ radv_import_ahb_memory(struct radv_device *device, struct radv_device_memory *me
       VkSubresourceLayout layouts[RADV_ANDROID_MAX_PLANES];
       if (radv_device_physical(device)->info.xclipse_model == AC_XCLIPSE_940)
          result = radv_get_xclipse_ahb_layout(buffer, &mod_info, layouts);
-      else
+      else {
          result = vk_android_get_ahb_layout(buffer, &mod_info, layouts, RADV_ANDROID_MAX_PLANES);
+         const enum quasar_soc model = radv_device_physical(device)->info.xclipse_model;
+         if (result != VK_SUCCESS && (model == AC_XCLIPSE_530 || model == AC_XCLIPSE_920))
+            result = radv_xclipse_legacy_ahb_linear_layout(&desc, handle, create_info.vk_info,
+                                                         alloc_size, &mod_info, layouts);
+      }
       RADV_ANDROID_TLOU_DIAG("AHB memory import layout: result=%d format=%u extent=%ux%u allocation=%llu\n",
                              result, mem->image->vk.format, mem->image->vk.extent.width,
                              mem->image->vk.extent.height, (unsigned long long)alloc_size);
       if (result == VK_SUCCESS)
          mod_info_p = &mod_info;
-      if (result != VK_SUCCESS && radv_device_physical(device)->info.xclipse_model == AC_XCLIPSE_940) {
+      const enum quasar_soc model = radv_device_physical(device)->info.xclipse_model;
+      if (result != VK_SUCCESS && (model == AC_XCLIPSE_940 || model == AC_XCLIPSE_530 || model == AC_XCLIPSE_920)) {
          radv_bo_destroy(device, NULL, mem->bo);
          mem->bo = NULL;
          return VK_ERROR_INVALID_EXTERNAL_HANDLE;

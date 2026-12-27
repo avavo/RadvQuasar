@@ -60,6 +60,17 @@ int main(void)
       assert(!enabled || writes > 600);
       ++configurations;
    }
+   const enum quasar_soc models[] = {QUASAR_SOC_OTHER, QUASAR_SOC_530, QUASAR_SOC_540, QUASAR_SOC_920, QUASAR_SOC_940};
+   for (unsigned i = 0; i < sizeof(models) / sizeof(models[0]); ++i)
+      for (unsigned j = 0; j < sizeof(requests) / sizeof(requests[0]); ++j) {
+         struct radeon_info info = {0};
+         info.xclipse_model = models[i];
+         context_request = requests[j];
+         struct quasar_queue_policy policy = quasar_queue_policy(&info);
+         assert(policy.disable_clear_state == (models[i] == QUASAR_SOC_530 && context_request != 0));
+         if (models[i] == QUASAR_SOC_530)
+            assert(policy.restore_context_540 == (context_request < 0 || context_request == 1));
+      }
    struct quasar_context_write write;
    const int depths[] = {-1, 0, 1, 255, 256, 2147483647};
    for (unsigned i = 0; i < sizeof(depths) / sizeof(depths[0]); ++i) {

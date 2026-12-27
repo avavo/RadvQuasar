@@ -862,15 +862,15 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned 
       quasar_bo_pool_trim(ws->quasar_pool, quasar_memory_cache_limit(quasar_memory_snapshot()),
                           radv_quasar_release_cached_bo, ws);
 
+   /* A parked BO is already included in allocated_gtt. Reuse it before
+    * checking the allocation limit, which only applies to new kernel BOs. */
+   if (quasar_reuse_command_bo(ws, size, alignment, initial_domain, flags, replay_address, priority, out_bo))
+      return VK_SUCCESS;
+
    if (ws->info.gfx11_shader_core &&
        (ws->info.xclipse_model != AC_XCLIPSE_940 || quasar_memory_limits_enabled()) &&
        quasar_memory_guard(p_atomic_read(&ws->alloc_tracker->allocated_gtt), size))
       return VK_ERROR_OUT_OF_DEVICE_MEMORY;
-
-   /* Reuse a parked exact match: still GART-bound, so the next submit costs no flush. No churn
-    * accounting: no kernel BO was created. */
-   if (quasar_reuse_command_bo(ws, size, alignment, initial_domain, flags, replay_address, priority, out_bo))
-      return VK_SUCCESS;
 
    bo = CALLOC_STRUCT(radv_amdgpu_winsys_bo);
    if (!bo) {

@@ -1,0 +1,246 @@
+{
+  "training": "Synthetic offscreen Vulkan scenes on physical hardware",
+  "deviceModel": "SM-S926B",
+  "soc": "s5e9945",
+  "sourceProfileSha256": "8346f5d67607754d61853b7b693202a6b4bccb3c6d35f9b8faafa0c1d409c55b",
+  "instrumentedLibrarySha256": "6293f7916e1958d135bd3b2b2110a0ddcd90793300693d3b9664153c5bdd7c2a",
+  "rawProfileCount": 38,
+  "rounds": 2,
+  "scenes": [
+    {
+      "round": 1,
+      "scene": "tex_sampling",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "tex_mip",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "tex_formats",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "tex_bc",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "tex_int",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "tex_dims",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "depth_ops",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "blend_factors_rgba8",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "blend_ops_rgba8",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "msaa_4x",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "draw_indexed16",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "draw_restart",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "draw_instanced",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "draw_indirect",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "draw_topology",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "mrt4",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "clear_rp",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "copy_img",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "mipgen",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "tex_sampling",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "tex_mip",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "tex_formats",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "tex_bc",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "tex_int",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "tex_dims",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "depth_ops",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "blend_factors_rgba8",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "blend_ops_rgba8",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "msaa_4x",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "draw_indexed16",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "draw_restart",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "draw_instanced",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "draw_indirect",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "draw_topology",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "mrt4",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "clear_rp",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "copy_img",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "mipgen",
+      "status": "DONE",
+      "exitCode": 0
+    }
+  ],
+  "gameWorkloadTrained": false,
+  "profileFormat": "quasar-portable-ir-v1",
+  "profileSha256": "0ddac5153270a14f5375ae507b6e4fca323674875a9527e183814b3f3321c515",
+  "rebasedFunctionNames": 1329,
+  "deviceGpu": "Xclipse 940",
+  "llvmToolchain": "Android NDK r29",
+  "publicationNote": "Raw temperature snapshots and device captures are excluded from the public distribution."
+}

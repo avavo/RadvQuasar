@@ -181,7 +181,7 @@ radv_taskmesh_enabled(const struct radv_physical_device *pdev)
       return false;
 
    return pdev->use_ngg && !pdev->use_llvm && pdev->info.gfx_level >= GFX10_3 && radv_compute_queue_enabled(pdev) &&
-          (!pdev->info.has_taskmesh_indirect0_bug || pdev->info.xclipse_model == AC_XCLIPSE_940) &&
+          (!pdev->info.has_taskmesh_indirect0_bug || quasar_soc_is_supported_xclipse(pdev->info.xclipse_model)) &&
           (pdev->info.xclipse_model != AC_XCLIPSE_940 ||
            debug_get_bool_option("RADV_XCLIPSE_TASKMESH", true));
 }
@@ -1076,6 +1076,31 @@ static const char *const radv_xclipse_batch250[] = {
    "VK_NV_shader_subgroup_partitioned",
 };
 
+/* Extensions shared with the 940 through existing generic implementations. */
+static const char *const radv_xclipse_portable_extensions[] = {
+   "VK_EXT_image_tiling_control",
+   "VK_EXT_subpass_merge_feedback",
+   "VK_EXT_vertex_attribute_robustness",
+   "VK_EXT_shader_subgroup_partitioned",
+   "VK_EXT_pipeline_properties",
+   "VK_AMD_rasterization_order",
+   "VK_AMD_pipeline_compiler_control",
+   "VK_IMG_filter_linear_2d",
+   "VK_MSFT_layered_driver",
+   "VK_QCOM_render_pass_store_ops",
+   "VK_SEC_pipeline_cache_incremental_mode",
+   "VK_SEC_throttle_hint",
+   "VK_NV_copy_memory_indirect",
+   "VK_NV_descriptor_pool_overallocation",
+   "VK_NV_dedicated_allocation",
+   "VK_NV_dedicated_allocation_image_aliasing",
+   "VK_NV_linear_color_attachment",
+   "VK_NV_shader_subgroup_partitioned",
+   "VK_NV_fragment_shader_barycentric",
+   "VK_VALVE_buffer_device_address_allocation_alignment",
+   "VK_VALVE_descriptor_set_host_mapping",
+};
+
 static void
 radv_xclipse_hide_extension(struct vk_device_extension_table *ext, const char *name)
 {
@@ -1105,6 +1130,9 @@ radv_xclipse_hide_extensions(struct vk_device_extension_table *ext)
       if (!strcmp(tok, "batch250")) {
          for (unsigned i = 0; i < ARRAY_SIZE(radv_xclipse_batch250); i++)
             radv_xclipse_hide_extension(ext, radv_xclipse_batch250[i]);
+      } else if (!strcmp(tok, "portable")) {
+         for (unsigned i = 0; i < ARRAY_SIZE(radv_xclipse_portable_extensions); i++)
+            radv_xclipse_hide_extension(ext, radv_xclipse_portable_extensions[i]);
       } else {
          radv_xclipse_hide_extension(ext, tok);
       }
@@ -1288,11 +1316,11 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device 
       .EXT_custom_resolve = true,
       .EXT_debug_marker = (instance->vk.trace_mode & RADV_TRACE_MODE_RGP) ||
                           pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .EXT_frame_boundary = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .EXT_image_tiling_control = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .EXT_subpass_merge_feedback = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .EXT_vertex_attribute_robustness = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .EXT_shader_subgroup_partitioned = pdev->info.xclipse_model == AC_XCLIPSE_940,
+      .EXT_frame_boundary = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .EXT_image_tiling_control = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .EXT_subpass_merge_feedback = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .EXT_vertex_attribute_robustness = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .EXT_shader_subgroup_partitioned = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
       .EXT_depth_bias_control = true,
       .EXT_depth_clamp_zero_one = true,
       .EXT_depth_clamp_control = true,
@@ -1357,7 +1385,7 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device 
       .EXT_pipeline_creation_cache_control = true,
       .EXT_pipeline_creation_feedback = true,
       .EXT_pipeline_library_group_handles = radv_enable_rt(pdev),
-      .EXT_pipeline_properties = pdev->info.xclipse_model == AC_XCLIPSE_940,
+      .EXT_pipeline_properties = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
       .EXT_pipeline_protected_access = radv_tmz_enabled(pdev),
       .EXT_pipeline_robustness = !pdev->use_llvm,
       .EXT_post_depth_coverage = pdev->info.gfx_level >= GFX10,
@@ -1409,20 +1437,20 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device 
       .AMD_device_coherent_memory = radv_device_coherent_memory_enabled(pdev),
       .AMD_draw_indirect_count = true,
       .AMD_gcn_shader = true,
-      .AMD_gpa_interface = pdev->info.xclipse_model == AC_XCLIPSE_940,
+      .AMD_gpa_interface = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
       .AMD_gpu_shader_half_float = pdev->info.compiler_info.has_packed_math_16bit,
       .AMD_gpu_shader_int16 = pdev->info.compiler_info.has_packed_math_16bit,
       .AMD_memory_overallocation_behavior = true,
       .AMD_mixed_attachment_samples = true,
-      .AMD_rasterization_order = pdev->info.has_out_of_order_rast || pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .AMD_pipeline_compiler_control = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .AMD_shader_info = pdev->info.xclipse_model == AC_XCLIPSE_940,
+      .AMD_rasterization_order = pdev->info.has_out_of_order_rast || quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .AMD_pipeline_compiler_control = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .AMD_shader_info = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
       .AMD_shader_ballot = true,
       .AMD_shader_core_properties = true,
       .AMD_shader_core_properties2 = true,
       .AMD_shader_early_and_late_fragment_tests = true,
       .AMD_shader_explicit_vertex_parameter = true,
-      .AMD_shader_fragment_mask = pdev->use_fmask || pdev->info.xclipse_model == AC_XCLIPSE_940,
+      .AMD_shader_fragment_mask = pdev->use_fmask || quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
       .AMD_shader_image_load_store_lod = true,
       .AMD_shader_trinary_minmax = true,
       .AMD_texture_gather_bias_lod = pdev->info.gfx_level < GFX11,
@@ -1437,26 +1465,27 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device 
       .GOOGLE_hlsl_functionality1 = true,
       .GOOGLE_user_type = true,
       .INTEL_shader_integer_functions2 = true,
-      .IMG_filter_linear_2d = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .MSFT_layered_driver = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .QCOM_render_pass_store_ops = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .SEC_amigo_profiling = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .SEC_pipeline_cache_incremental_mode = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .SEC_throttle_hint = pdev->info.xclipse_model == AC_XCLIPSE_940,
+      .IMG_filter_linear_2d = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .MSFT_layered_driver = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .QCOM_render_pass_store_ops = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .SEC_amigo_profiling = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .SEC_pipeline_cache_incremental_mode = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .SEC_throttle_hint = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
       .QUASAR_performance_hints = radv_quasar_extensions_enabled(pdev),
       .QUASAR_execution_hints = radv_quasar_extensions_enabled(pdev),
       .QUASAR_frame_control = radv_quasar_extensions_enabled(pdev),
       .QUASAR_performance_telemetry = radv_quasar_extensions_enabled(pdev),
       .MESA_image_alignment_control = pdev->info.gfx_level >= GFX9,
       .NV_compute_shader_derivatives = true,
+      .NV_raw_access_chains = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
       .NV_cooperative_matrix2 = radv_cooperative_matrix2_nv_enabled(pdev),
-      .NV_copy_memory_indirect = pdev->info.xclipse_model == AC_XCLIPSE_940 && pdev->info.gfx_level >= GFX8,
-      .NV_descriptor_pool_overallocation = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .NV_dedicated_allocation = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .NV_dedicated_allocation_image_aliasing = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .NV_linear_color_attachment = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .NV_shader_subgroup_partitioned = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .NV_fragment_shader_barycentric = pdev->info.xclipse_model == AC_XCLIPSE_940 && pdev->info.gfx_level >= GFX10_3,
+      .NV_copy_memory_indirect = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model) && pdev->info.gfx_level >= GFX8,
+      .NV_descriptor_pool_overallocation = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .NV_dedicated_allocation = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .NV_dedicated_allocation_image_aliasing = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .NV_linear_color_attachment = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .NV_shader_subgroup_partitioned = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .NV_fragment_shader_barycentric = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model) && pdev->info.gfx_level >= GFX10_3,
       /* NV extensions, lowered in NIR: a passthrough GS is rebuilt as an ordinary one,
        * gl_ViewportMask[] becomes gl_ViewportIndex (multi-bit broadcast is not implemented), and
        * the swizzle is folded into the last pre-raster stage. */
@@ -1465,8 +1494,8 @@ radv_physical_device_get_supported_extensions(const struct radv_physical_device 
       .NV_viewport_swizzle = quasar_gpu_geometry_lowering(QUASAR_GEOMETRY_VIEWPORT_SWIZZLE),
       .NV_cooperative_matrix_decode_vector = radv_cooperative_matrix2_nv_enabled(pdev),
       .VALVE_mutable_descriptor_type = true,
-      .VALVE_buffer_device_address_allocation_alignment = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .VALVE_descriptor_set_host_mapping = pdev->info.xclipse_model == AC_XCLIPSE_940,
+      .VALVE_buffer_device_address_allocation_alignment = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .VALVE_descriptor_set_host_mapping = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
       .VALVE_shader_mixed_float_dot_product =
          pdev->info.compiler_info.has_accelerated_dot_product && pdev->info.gfx_level < GFX13,
       .VALVE_video_encode_rgb_conversion =
@@ -1496,17 +1525,17 @@ radv_physical_device_get_features(const struct radv_physical_device *pdev, struc
       .quasarFrameControl = radv_quasar_extensions_enabled(pdev),
       .quasarFramePacingAdvice = radv_quasar_extensions_enabled(pdev),
       .quasarPerformanceTelemetry = radv_quasar_extensions_enabled(pdev),
-      .frameBoundary = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .imageTilingControl = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .subpassMergeFeedback = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .vertexAttributeRobustness = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .shaderSubgroupPartitioned = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .dedicatedAllocationImageAliasing = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .linearColorAttachment = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .pipelineCacheIncrementalMode = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .throttleHint = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .amigoProfiling = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .pipelinePropertiesIdentifier = pdev->info.xclipse_model == AC_XCLIPSE_940,
+      .frameBoundary = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .imageTilingControl = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .subpassMergeFeedback = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .vertexAttributeRobustness = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .shaderSubgroupPartitioned = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .dedicatedAllocationImageAliasing = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .linearColorAttachment = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .pipelineCacheIncrementalMode = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .throttleHint = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .amigoProfiling = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .pipelinePropertiesIdentifier = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
       /* Vulkan 1.0 */
       .robustBufferAccess = true,
       .fullDrawIndexUint32 = true,
@@ -1686,6 +1715,9 @@ radv_physical_device_get_features(const struct radv_physical_device *pdev, struc
 
       /* VK_EXT_depth_clip_enable */
       .depthClipEnable = true,
+
+      /* VK_NV_raw_access_chains */
+      .shaderRawAccessChains = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
 
       /* VK_KHR_compute_shader_derivatives */
       .computeDerivativeGroupQuads = true,
@@ -2199,10 +2231,10 @@ radv_physical_device_get_features(const struct radv_physical_device *pdev, struc
 
       /* VK_KHR_extended_flags */
       .extendedFlags = true,
-      .indirectCopy = pdev->info.xclipse_model == AC_XCLIPSE_940 && pdev->info.gfx_level >= GFX8,
-      .bufferDeviceAddressAllocationAlignment = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .descriptorSetHostMapping = pdev->info.xclipse_model == AC_XCLIPSE_940,
-      .descriptorPoolOverallocation = pdev->info.xclipse_model == AC_XCLIPSE_940,
+      .indirectCopy = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model) && pdev->info.gfx_level >= GFX8,
+      .bufferDeviceAddressAllocationAlignment = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .descriptorSetHostMapping = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
+      .descriptorPoolOverallocation = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model),
 
       /* VK_AMD_anti_lag */
       .antiLag = true,
@@ -2495,7 +2527,7 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
                                      VK_SUBGROUP_FEATURE_CLUSTERED_BIT | VK_SUBGROUP_FEATURE_QUAD_BIT |
                                      VK_SUBGROUP_FEATURE_SHUFFLE_BIT | VK_SUBGROUP_FEATURE_SHUFFLE_RELATIVE_BIT |
                                      VK_SUBGROUP_FEATURE_ROTATE_BIT | VK_SUBGROUP_FEATURE_ROTATE_CLUSTERED_BIT |
-                                     (pdev->info.xclipse_model == AC_XCLIPSE_940 ? VK_SUBGROUP_FEATURE_PARTITIONED_BIT_NV
+                                     (quasar_soc_is_supported_xclipse(pdev->info.xclipse_model) ? VK_SUBGROUP_FEATURE_PARTITIONED_BIT_NV
                                                                                  : 0),
       .subgroupQuadOperationsInAllStages = true,
       .pointClippingBehavior = VK_POINT_CLIPPING_BEHAVIOR_ALL_CLIP_PLANES,
@@ -3312,6 +3344,10 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
    }
 
    memcpy(&pdev->info, &winsys_info.base, sizeof(pdev->info));
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
+      unsigned limit = quasar_cached_u32("QUASAR_ZPP_MAX_VERTICES", 10, 0);
+      pdev->quasar_zpp_limit = limit <= 8192 ? limit : 0;
+   }
 #if DETECT_OS_ANDROID
    if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
        debug_get_bool_option("RADV_XCLIPSE_SECURE_HEAP", true)) {
@@ -4268,12 +4304,15 @@ radv_get_memory_budget_properties(VkPhysicalDevice physicalDevice,
       }
    }
 
-   /* TITAN shares RAM with Android. Reflect current system headroom in the
+   /* TITAN and VOYAGER share RAM with Android. Reflect current system headroom in the
     * budget when queried, without rejecting allocations. Keep an A/B switch
     * for the original RADV estimate. */
    const bool titan_dynamic_budget = pdev->info.xclipse_model == AC_XCLIPSE_530 &&
       quasar_cached_integer("QUASAR_530_DYNAMIC_BUDGET", "debug.quasar_530_dynamic_budget", 10, 1) != 0;
-   if ((pdev->info.xclipse_model == AC_XCLIPSE_940 && quasar_memory_limits_enabled()) || titan_dynamic_budget)
+   const bool voyager_dynamic_budget = pdev->info.xclipse_model == AC_XCLIPSE_920 &&
+      quasar_cached_integer("QUASAR_920_DYNAMIC_BUDGET", "debug.quasar_920_dynamic_budget", 10, 1) != 0;
+   if ((pdev->info.xclipse_model == AC_XCLIPSE_940 && quasar_memory_limits_enabled()) ||
+       titan_dynamic_budget || voyager_dynamic_budget)
       quasar_memory_limit_report(quasar_memory_snapshot(), getenv("RADV_XCLIPSE_MEMORY_RESERVE_MB"),
          memory_properties, memoryBudget);
 

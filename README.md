@@ -6,12 +6,19 @@ Quasar is an experimental Android Vulkan driver for Samsung Xclipse GPUs. It
 adapts Mesa RADV, NIR and ACO to the Samsung graphics kernel and compatible
 custom-driver loaders. The experimental profiles cover Xclipse 530, 540, 920 and 940.
 
-## Quasar 0.5.0
+## Quasar 0.5.1
 
-The ARM64 package is [Quasar_0.5.0.zip](dist/Quasar_0.5.0.zip). The source is
-based on [Mesa 27.0.0-devel](https://gitlab.freedesktop.org/mesa/mesa/-/commit/83f308a58e9c16c5730690944be77f639149bb1d).
-The [Linux ARM64 glibc package](dist/Quasar_0.5.0_glibc_aarch64.zip) has a separate [installation guide](docs/glibc.md). The [build record](quasar/radv-integration/vendored-mesa-v050/build-validation.json)
-identifies the exact binary and source profile.
+The Android ARM64 package is [Quasar_0.5.1.zip](dist/Quasar_0.5.1.zip). The source
+is based on [Mesa 27.0.0-devel](https://gitlab.freedesktop.org/mesa/mesa/-/commit/83f308a58e9c16c5730690944be77f639149bb1d).
+The separate [Linux ARM64 glibc package](dist/Quasar_0.5.1_glibc_aarch64.zip) has an
+[installation guide](docs/glibc.md). Build records for
+[Android](quasar/radv-integration/vendored-mesa-v051/build-validation.json) and
+[glibc](quasar/radv-integration/vendored-mesa-v051/build-validation-glibc.json)
+identify the source profile and package hashes.
+
+This release updates Xclipse 530 and 920 compatibility paths, Vulkan extension
+advertising and memory reporting. Android builds use ThinLTO and reuse the
+previous Xclipse 940 PGO profile. Device testing and Vulkan CTS remain pending.
 
 ## Getting started
 

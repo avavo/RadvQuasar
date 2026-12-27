@@ -9,9 +9,10 @@ import shutil
 import subprocess
 import sys
 import zipfile
+from pgo_profile import verify_training
 
 ROOT = Path(__file__).resolve().parents[2]
-PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-v050/source.json'
+PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-v051/source.json'
 
 
 def run(*args, **kwargs):
@@ -23,6 +24,8 @@ def main():
     parser.add_argument('--ndk', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
+    parser.add_argument('--no-thin-lto', action='store_true', help='Disable experimental ThinLTO')
+    parser.add_argument('--no-pgo', action='store_true', help='Disable the bundled Xclipse 940 profile')
     args = parser.parse_args()
     if sys.platform != 'linux' or args.jobs < 1:
         parser.error('Use a Linux host and a positive job count')
@@ -57,6 +60,18 @@ def main():
                '-Dc_args=-march=armv8.2-a -DRADV_XCLIPSE_MEM_LOG_DEFAULT=0',
                '-Dcpp_args=-march=armv8.2-a', '--force-fallback-for=expat,libdrm,zlib',
                f'-Dquasar-source-dir={ROOT / "quasar"}', f'-Dradv-build-id={profile["radv_build_id_override"]}']
+    if not args.no_thin_lto:
+        options += ['-Db_lto=true', '-Db_lto_mode=thin', '-Dallow-broken-lto=true']
+    use_pgo = not args.no_pgo and not args.no_thin_lto
+    training = None
+    if use_pgo:
+        pgo = ROOT / 'quasar/pgo/940/quasar-940.profdata'
+        training = verify_training(pgo, ROOT / 'quasar/pgo/940/training.json', PROFILE)
+        build.mkdir()
+        run(sys.executable, ROOT / 'quasar/scripts/pgo_profile.py', 'materialize',
+            '--llvm-profdata', toolchain / 'llvm-profdata', '--build', build,
+            '--input', pgo, '--output', build / 'default.profdata')
+        options += ['-Db_pgo=use']
     run(sys.executable, '-m', 'mesonbuild.mesonmain', 'setup', build, ROOT / 'mesa',
         '--cross-file', cross, *options, cwd=ROOT)
     run('ninja', '-C', build, 'src/amd/vulkan/libvulkan_radeon.so', '-j', args.jobs, cwd=ROOT)
@@ -68,14 +83,26 @@ def main():
     if 'AArch64' not in header or 'DYN' not in header:
         raise RuntimeError('Output is not an AArch64 shared object')
     run(tools['strip'], '--strip-unneeded', library)
-    shutil.copyfile(ROOT / 'meta.json', package / 'meta.json')
+    variant = None if use_pgo else ('NoThinLTO' if args.no_thin_lto else 'NoPGO')
+    if variant:
+        meta = json.loads((ROOT / 'meta.json').read_text(encoding='utf-8-sig'))
+        meta['name'] = meta['packageVersion'] = f'Quasar-v0.5.1-dev-{variant}'
+        meta['description'] = f'Experimental Quasar 0.5.1 Android ARM64 {variant} for A/B testing.'
+        (package / 'meta.json').write_text(json.dumps(meta, indent=2) + '\n', encoding='utf-8')
+    else:
+        shutil.copyfile(ROOT / 'meta.json', package / 'meta.json')
     digest = hashlib.sha256(library.read_bytes()).hexdigest()
     (out / 'SHA256SUMS.txt').write_text(f'{digest}  vulkan.quasar.so\n', encoding='utf-8')
     (out / 'build-manifest.json').write_text(json.dumps({'mesaCommit': profile['base'],
         'sourceProfileSha256': hashlib.sha256(PROFILE.read_bytes()).hexdigest(),
         'librarySha256': digest, 'target': 'aarch64-linux-android34',
+        'thinLto': not args.no_thin_lto, 'pgoEnabled': use_pgo,
+        'pgoTrained': bool(training and training['sourceProfileSha256'] == hashlib.sha256(PROFILE.read_bytes()).hexdigest()),
+        'pgoReused': bool(training and training['sourceProfileSha256'] != hashlib.sha256(PROFILE.read_bytes()).hexdigest()),
+        'pgoTrainingSourceProfileSha256': training['sourceProfileSha256'] if training else None,
         'deviceValidated': False}, indent=2) + '\n', encoding='utf-8')
-    with zipfile.ZipFile(out / 'Quasar_0.5.0.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+    suffix = f'_{variant}' if variant else ''
+    with zipfile.ZipFile(out / f'Quasar_0.5.1{suffix}.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for name, source in (('meta.json', package / 'meta.json'),
                              ('vulkan.quasar.so', library), ('LICENSE', ROOT / 'LICENSE'),
                              ('THIRD_PARTY_NOTICES.txt', ROOT / 'dist/THIRD_PARTY_NOTICES.txt')):

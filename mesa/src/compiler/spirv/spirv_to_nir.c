@@ -147,6 +147,7 @@ static const struct spirv_capabilities implemented_capabilities = {
    .OptNoneINTEL = true, // FIXME: make codegen emit the EXT name
    .PerViewAttributesNV = true,
    .PhysicalStorageBufferAddresses = true,
+   .RawAccessChainsNV = true,
    .QuadControlKHR = true,
    .RayCullMaskKHR = true,
    .RayQueryKHR = true,
@@ -6388,6 +6389,7 @@ vtn_handle_body_instruction(struct vtn_builder *b, SpvOp opcode,
    case SpvOpStore:
    case SpvOpCopyMemory:
    case SpvOpCopyMemorySized:
+   case SpvOpRawAccessChainNV:
    case SpvOpAccessChain:
    case SpvOpPtrAccessChain:
    case SpvOpInBoundsAccessChain:

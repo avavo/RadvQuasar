@@ -515,6 +515,9 @@ struct vtn_pointer {
     **/
    nir_deref_instr *deref;
 
+   /* Optional overflow or per-element bounds predicate for OpRawAccessChainNV. */
+   nir_def *raw_access_valid;
+
    /* Access qualifiers */
    enum gl_access_qualifier access;
 };

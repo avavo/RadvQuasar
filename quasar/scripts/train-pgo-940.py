@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Train an instrumented Android RADV build on an unrooted Xclipse 940."""
+
+import argparse
+import hashlib
+import json
+import re
+import shlex
+import subprocess
+import tempfile
+import uuid
+from pathlib import Path
+from pgo_profile import SCENES, convert, temperature_snapshot
+
+ROOT = Path(__file__).resolve().parents[2]
+STAGES = {".vert", ".frag", ".comp", ".geom", ".tesc", ".tese", ".mesh", ".task"}
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def run(args, timeout=120, check=True):
+    result = subprocess.run([str(a) for a in args], capture_output=True,
+                            text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    if check and result.returncode:
+        raise RuntimeError(f"{args[0]} failed ({result.returncode}): "
+                           f"{result.stdout}\n{result.stderr}")
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--build", type=Path, required=True, help="Instrumented build directory")
+    parser.add_argument("--adb", type=Path, required=True)
+    parser.add_argument("--serial", required=True)
+    parser.add_argument("--clang", type=Path, required=True, help="Android NDK clang driver")
+    parser.add_argument("--profdata", type=Path, required=True, help="Matching llvm-profdata")
+    parser.add_argument("--glslang", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True, help="New host output directory")
+    parser.add_argument("--rounds", type=int, choices=range(1, 6), default=2)
+    args = parser.parse_args()
+    manifest = json.loads((args.build / "quasar-radv-build-manifest.json").read_text(encoding="utf-8-sig"))
+    profile = ROOT / "quasar/radv-integration/vendored-mesa-v051/source.json"
+    artifact = args.build / "src/amd/vulkan/libvulkan_radeon.so"
+    if not manifest["profileGeneration"] or not manifest["thinLto"]:
+        parser.error("The build must use PGO generation and ThinLTO")
+    if manifest["sourceProfileSha256"].lower() != sha(profile):
+        parser.error("The build does not match the current source profile")
+    if manifest["artifactSha256"].lower() != sha(artifact):
+        parser.error("The instrumented library does not match its build manifest")
+
+    adb = [args.adb, "-s", args.serial]
+
+    def shell(command, **kwargs):
+        return run([*adb, "shell", command], **kwargs)
+
+    soc = shell("getprop ro.soc.model").stdout.strip()
+    model = shell("getprop ro.product.model").stdout.strip()
+    if soc.lower() != "s5e9945":
+        parser.error(f"Expected Exynos 2400 (s5e9945), got {soc!r}")
+    args.output.mkdir(parents=True, exist_ok=False)
+    spv = args.output / "spv"
+    spv.mkdir()
+    for name in ("vk-scenes", "radv-icd-probe"):
+        target = "vkscenes" if name == "vk-scenes" else name
+        run([args.clang, "-O2", "-I" + str(ROOT / "mesa/include"),
+             ROOT / f"quasar/tools/{name}.c", "-ldl", "-lm", "-o", args.output / target])
+
+    shader_dir = ROOT / "quasar/tests/graphics/scenes"
+    shader_errors = {}
+    for source in sorted(shader_dir.iterdir()):
+        if source.suffix not in STAGES:
+            continue
+        result = run([args.glslang, "-V", "--target-env", "vulkan1.2",
+                      "-I" + str(shader_dir), source, "-o", spv / (source.name + ".spv")],
+                     check=False)
+        if result.returncode:
+            shader_errors[source.name] = result.stdout + result.stderr
+
+    remote = "/data/local/tmp/quasar-pgo-051-" + uuid.uuid4().hex[:12]
+    shell("mkdir " + shlex.quote(remote) + " && mkdir " + shlex.quote(remote + "/profiles"))
+    for source, dest in ((artifact, "instrumented.so"), (args.output / "vkscenes", "vkscenes"),
+                         (args.output / "radv-icd-probe", "radv-icd-probe"), (spv, "spv")):
+        run([*adb, "push", source, remote + "/" + dest])
+    shell(f"chmod 700 {remote}/vkscenes {remote}/radv-icd-probe")
+    probe = shell(f"cd {remote} && ./radv-icd-probe ./instrumented.so").stdout
+    if not re.search(r"Xclipse 940", probe, re.I):
+        raise RuntimeError("The ICD probe did not identify Xclipse 940: " + probe)
+
+    results = []
+    temperatures = [{"phase": "before", **temperature_snapshot(shell)}]
+    for round_number in range(1, args.rounds + 1):
+        for scene in SCENES:
+            # Avoid competing with games. No system settings are changed.
+            active = shell("ps -A | grep -Ei 'Cuphead|gta_sa|GTAIV|GTA5|RDR2' || true").stdout
+            if active.strip():
+                raise RuntimeError("A game is running. Close it before synthetic training.")
+            command = (f"cd {remote} && LLVM_PROFILE_FILE={remote}/profiles/%m-%p.profraw "
+                       "QUASAR_PGO_TRAIN=1 QUASAR_SCENE_HASH_ONLY=1 "
+                       f"timeout -s KILL 45 ./vkscenes ./instrumented.so ./spv . {scene}")
+            result = shell(command, timeout=60, check=False)
+            log = args.output / f"{round_number}-{scene}.log"
+            log.write_text(result.stdout + result.stderr, encoding="utf-8")
+            status = re.search(rf"^SCENE {re.escape(scene)} status=(\w+)", result.stdout, re.M)
+            status = status.group(1) if status else "CRASH_OR_TIMEOUT"
+            results.append({"round": round_number, "scene": scene,
+                            "status": status, "exitCode": result.returncode})
+            print(f"{round_number} {scene} {status}", flush=True)
+        temperatures.append({"phase": f"after-round-{round_number}", **temperature_snapshot(shell)})
+    if not any(r["status"] == "DONE" for r in results):
+        raise RuntimeError("No training scenes completed")
+    raw = args.output / "raw"
+    run([*adb, "pull", remote + "/profiles", raw])
+    profiles = sorted(raw.rglob("*.profraw"))
+    if not profiles:
+        raise RuntimeError("No LLVM profile counters were written")
+    output = args.output / "quasar-940.profdata"
+    with tempfile.TemporaryDirectory(prefix="quasar-pgo-raw-") as tmp:
+        indexed = Path(tmp) / "indexed.profdata"
+        run([args.profdata, "merge", "-sparse", *profiles, "-o", indexed])
+        renamed = convert(args.profdata, indexed, output, args.build, True)
+    summary = run([args.profdata, "show", output]).stdout
+    (args.output / "profdata-summary.txt").write_text(summary, encoding="utf-8")
+    report = {
+        "training": "Synthetic offscreen Vulkan scenes on physical hardware",
+        "deviceModel": model, "soc": soc, "probe": probe, "remoteDirectory": remote,
+        "sourceProfileSha256": sha(profile), "instrumentedLibrarySha256": sha(artifact),
+        "profileSha256": sha(output), "profileFormat": "quasar-portable-ir-v1",
+        "rebasedFunctionNames": renamed, "rawProfileCount": len(profiles),
+        "rounds": args.rounds, "scenes": results, "shaderCompileErrors": shader_errors,
+        "gameWorkloadTrained": False, "temperatureSamples": temperatures,
+    }
+    (args.output / "training.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(f"Profile: {output}")
+
+
+if __name__ == "__main__":
+    main()

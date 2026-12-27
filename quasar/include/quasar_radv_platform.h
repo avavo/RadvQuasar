@@ -8,7 +8,7 @@ struct radeon_info;
 struct ac_pm4_state;
 struct quasar_queue_policy {
    unsigned context_registers;
-   bool restore_context, restore_context_540, restore_cvc, cache_gl2, keep_perfmon;
+   bool restore_context, restore_context_540, restore_cvc, cache_gl2, keep_perfmon, disable_clear_state;
 };
 struct quasar_queue_policy quasar_queue_policy(const struct radeon_info *info);
 void quasar_queue_restore_context(struct ac_pm4_state *pm4, const struct quasar_queue_policy *policy);

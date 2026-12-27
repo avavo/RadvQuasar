@@ -447,7 +447,11 @@ lower_sampling(nir_builder *b, nir_tex_instr *tex, void *data)
 static bool
 lower_gather_offset(nir_builder *b, nir_tex_instr *tex, void *unused)
 {
-   if (tex->op != nir_texop_tg4 || !source(tex, nir_tex_src_offset))
+   /* A non-uniform descriptor may still be an address rather than the
+    * materialized image descriptor required by the mip rewrite.
+    */
+   if (tex->texture_non_uniform || tex->sampler_non_uniform ||
+       tex->op != nir_texop_tg4 || !source(tex, nir_tex_src_offset))
       return false;
 
    int image_index = nir_tex_instr_src_index(tex, nir_tex_src_texture_handle);

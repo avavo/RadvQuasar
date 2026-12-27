@@ -119,6 +119,26 @@ int main(int argc, char **argv)
                                   .pQueuePriorities = &prio};
     VkDeviceCreateInfo dci = {.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
                               .queueCreateInfoCount = 1, .pQueueCreateInfos = &dq};
+    const bool raw_access_test = getenv("QUASAR_RAW_ACCESS_TEST") != NULL;
+    const bool raw_overflow_test = getenv("QUASAR_RAW_OVERFLOW_TEST") != NULL;
+    const char *raw_extension = VK_NV_RAW_ACCESS_CHAINS_EXTENSION_NAME;
+    VkPhysicalDeviceRawAccessChainsFeaturesNV raw_features = {
+        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAW_ACCESS_CHAINS_FEATURES_NV,
+        .shaderRawAccessChains = VK_TRUE};
+    VkPhysicalDeviceFeatures enabled_features = {0};
+    if (raw_access_test) {
+        VkPhysicalDeviceFeatures supported;
+        IFN(inst, vkGetPhysicalDeviceFeatures)(phys[0], &supported);
+        if (!supported.robustBufferAccess) {
+            puts("raw_access=SKIP robustBufferAccess unavailable");
+            return 3;
+        }
+        enabled_features.robustBufferAccess = VK_TRUE;
+        dci.pNext = &raw_features;
+        dci.enabledExtensionCount = 1;
+        dci.ppEnabledExtensionNames = &raw_extension;
+        dci.pEnabledFeatures = &enabled_features;
+    }
     VkDevice dev = VK_NULL_HANDLE;
     CHECK(IFN(inst, vkCreateDevice)(phys[0], &dci, NULL, &dev), "vkCreateDevice");
 
@@ -211,6 +231,8 @@ int main(int argc, char **argv)
 
     VkDescriptorBufferInfo dbi[2] = {{.buffer = buf[0], .offset = 0, .range = size},
                                      {.buffer = buf[1], .offset = 0, .range = size}};
+    if (raw_access_test)
+        dbi[0].range = (LANES / 2) * sizeof(uint32_t);
     VkWriteDescriptorSet w[2];
     for (unsigned i = 0; i < 2; i++)
         w[i] = (VkWriteDescriptorSet){.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
@@ -249,7 +271,7 @@ int main(int argc, char **argv)
     /* Readback. The CPU never computes the result, only compares. */
     unsigned wrong = 0, guards = 0;
     for (unsigned i = 0; i < LANES; i++) {
-        const uint32_t want = host[0][i] + 1u;
+        const uint32_t want = raw_overflow_test || (raw_access_test && i >= LANES / 2) ? 1u : host[0][i] + 1u;
         if (host[1][i] != want) {
             if (wrong < 6)
                 printf("lane=%u got=%08x want=%08x\n", i, host[1][i], want);

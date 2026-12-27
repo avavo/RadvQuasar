@@ -22,6 +22,9 @@ quasar_queue_policy(const struct radeon_info *info)
       .restore_context = info->xclipse_model == AC_XCLIPSE_940 && (context < 0 || context == 1),
       .restore_context_540 = (info->xclipse_model == AC_XCLIPSE_540 ||
                               info->xclipse_model == AC_XCLIPSE_530) && (context < 0 || context == 1),
+      /* TITAN's context restore replaces CLEAR_STATE. Mode 2 disables both;
+       * only mode 0 explicitly allows the kernel clear-state buffer. */
+      .disable_clear_state = info->xclipse_model == AC_XCLIPSE_530 && context != 0,
       .restore_cvc = info->xclipse_cvc_init,
       .cache_gl2 = quasar_cached_integer("RADV_XCLIPSE_CBGL2", "debug.radv_xclipse_cbgl2", 10, 0) != 0,
       .keep_perfmon = info->gfx11_shader_core,

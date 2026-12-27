@@ -232,6 +232,8 @@ struct radv_rendering_state {
 struct radv_push_descriptor_set {
    struct radv_descriptor_set_header set;
    uint32_t capacity;
+   uint32_t last_set;
+   bool upload_valid;
 };
 
 struct radv_descriptor_state {

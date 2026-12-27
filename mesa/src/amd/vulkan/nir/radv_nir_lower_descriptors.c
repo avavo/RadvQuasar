@@ -891,7 +891,9 @@ radv_nir_lower_descriptors(nir_shader *shader, const struct radv_compiler_info *
       .disable_tg4_trunc_coord = !compiler_info->ac->conformant_trunc_coord && !compiler_info->key.disable_trunc_coord,
       .enable_custom_border_on_compute_queue = compiler_info->key.enable_custom_border_on_compute_queue,
       .gfx10_descriptor_alias_robust = compiler_info->key.gfx10_descriptor_alias_robust,
-      .identity_fmask = compiler_info->hw.xclipse940 && !compiler_info->key.use_fmask,
+      .identity_fmask = !compiler_info->key.use_fmask &&
+                        (compiler_info->hw.xclipse940 || compiler_info->hw.xclipse540 ||
+                         compiler_info->hw.xclipse920 || compiler_info->hw.xclipse530),
       .use_llvm = compiler_info->key.use_llvm,
       .args = &stage->args,
       .info = &stage->info,

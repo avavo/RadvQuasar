@@ -804,7 +804,17 @@ vtn_variable_load(struct vtn_builder *b, struct vtn_pointer *src,
                   enum gl_access_qualifier access)
 {
    struct vtn_ssa_value *val = vtn_create_ssa_value(b, src->type->pointed->type);
-   _vtn_variable_load_store(b, true, src, src->access | access, &val);
+   if (src->raw_access_valid) {
+      nir_if *in_bounds = nir_push_if(&b->nb, src->raw_access_valid);
+      _vtn_variable_load_store(b, true, src, src->access | access, &val);
+      nir_def *loaded = val->def;
+      nir_push_else(&b->nb, in_bounds);
+      nir_def *zero = nir_imm_zero(&b->nb, loaded->num_components, loaded->bit_size);
+      nir_pop_if(&b->nb, in_bounds);
+      val->def = nir_if_phi(&b->nb, loaded, zero);
+   } else {
+      _vtn_variable_load_store(b, true, src, src->access | access, &val);
+   }
    return val;
 }
 
@@ -812,7 +822,13 @@ void
 vtn_variable_store(struct vtn_builder *b, struct vtn_ssa_value *src,
                    struct vtn_pointer *dest, enum gl_access_qualifier access)
 {
-   _vtn_variable_load_store(b, false, dest, dest->access | access, &src);
+   if (dest->raw_access_valid) {
+      nir_if *in_bounds = nir_push_if(&b->nb, dest->raw_access_valid);
+      _vtn_variable_load_store(b, false, dest, dest->access | access, &src);
+      nir_pop_if(&b->nb, in_bounds);
+   } else {
+      _vtn_variable_load_store(b, false, dest, dest->access | access, &src);
+   }
 }
 
 static void
@@ -2968,6 +2984,85 @@ vtn_handle_variables(struct vtn_builder *b, SpvOp opcode,
       struct vtn_pointer *ptr = vtn_pointer_dereference(b, base, chain);
       ptr->type = ptr_type;
       ptr->access |= access;
+      vtn_push_pointer(b, w[2], ptr);
+      break;
+   }
+
+   case SpvOpRawAccessChainNV: {
+      /* SPV_NV_raw_access_chains addresses a scalar or vector by byte offset.
+       * Use an explicitly byte-strided deref so normal SSBO/physical IO lowering
+       * handles the actual load and store. See the Khronos extension specification.
+       */
+      vtn_fail_if(count < 7 || count > 8, "Invalid OpRawAccessChainNV length");
+      struct vtn_type *type = vtn_get_type(b, w[1]);
+      struct vtn_pointer *base = vtn_pointer(b, w[3]);
+      vtn_fail_if(type->base_type != vtn_base_type_pointer || !type->pointed,
+                  "OpRawAccessChainNV requires a typed pointer");
+      vtn_fail_if(base->mode != vtn_variable_mode_ssbo && base->mode != vtn_variable_mode_phys_ssbo,
+                  "OpRawAccessChainNV requires a storage buffer");
+      const unsigned flags = count == 8 ? w[7] : 0;
+      vtn_fail_if(flags & ~(SpvRawAccessChainOperandsRobustnessPerComponentNVMask |
+                            SpvRawAccessChainOperandsRobustnessPerElementNVMask),
+                  "Unknown raw access chain robustness");
+      vtn_fail_if(flags == (SpvRawAccessChainOperandsRobustnessPerComponentNVMask |
+                            SpvRawAccessChainOperandsRobustnessPerElementNVMask),
+                  "Conflicting raw access chain robustness");
+      const uint64_t stride_value = vtn_constant_uint(b, w[4]);
+      nir_def *stride = nir_imm_int(&b->nb, (uint32_t)stride_value);
+      nir_def *access_valid = NULL;
+      nir_def *index = vtn_get_nir_ssa(b, w[5]);
+      nir_def *offset = vtn_get_nir_ssa(b, w[6]);
+      nir_def *product = nir_imul(&b->nb, stride, index);
+      nir_def *bytes = nir_iadd(&b->nb, product, offset);
+      /* SPV_NV_raw_access_chains forbids faults when the 32-bit offset
+       * overflows. Suppress the access in that case, including for physical
+       * pointers, where hardware buffer bounds cannot protect the load.
+       */
+      if (stride_value > UINT32_MAX) {
+         access_valid = nir_ieq_imm(&b->nb, index, 0);
+      } else if (stride_value) {
+         nir_def *no_mul_overflow = nir_ieq_imm(&b->nb, nir_umul_high(&b->nb, stride, index), 0);
+         nir_def *no_add_overflow = nir_uge(&b->nb, bytes, product);
+         access_valid = nir_iand(&b->nb, no_mul_overflow, no_add_overflow);
+      }
+      nir_deref_instr *base_deref = vtn_pointer_to_deref(b, base);
+
+      if (flags & SpvRawAccessChainOperandsRobustnessPerElementNVMask) {
+         vtn_fail_if(stride_value == 0, "Per-element raw access requires a nonzero constant stride");
+         if (base->mode == vtn_variable_mode_ssbo) {
+            nir_deref_instr *view = nir_build_deref_cast(&b->nb, &base_deref->def, nir_var_mem_ssbo,
+                                                         glsl_array_type(glsl_uint8_t_type(), 0, 1), 0);
+            nir_def *size = nir_deref_buffer_array_length(&b->nb, 32, &view->def, .access = base->access);
+            /* Compare the element start without overflowing the multiplication.
+             * Guard the load/store, including all vector components.
+             */
+            nir_def *element_valid;
+            if (stride_value > UINT32_MAX) {
+               element_valid = nir_ine_imm(&b->nb, size, 0);
+            } else {
+               nir_def *last = nir_udiv(&b->nb, nir_iadd_imm(&b->nb, size, -1), stride);
+               element_valid = nir_iand(&b->nb, nir_ine_imm(&b->nb, size, 0),
+                                        nir_uge(&b->nb, last, index));
+            }
+            access_valid = nir_iand(&b->nb, access_valid, element_valid);
+         }
+      }
+      const struct glsl_type *pointee = vtn_type_get_nir_type(b, type->pointed, base->mode);
+      const struct glsl_type *scalar = glsl_without_array_or_matrix(pointee);
+      vtn_fail_if(!glsl_type_is_vector_or_scalar(scalar), "Raw access requires a scalar or vector");
+      unsigned alignment = 4;
+      if (glsl_type_is_vector_or_scalar(scalar) && glsl_get_bit_size(scalar) < 32)
+         alignment = glsl_get_bit_size(scalar) / 8;
+      nir_variable_mode mode;
+      vtn_storage_class_to_mode(b, type->storage_class, type->pointed, &mode);
+      nir_deref_instr *view = nir_build_deref_cast_with_alignment(&b->nb, &base_deref->def,
+                                                                 mode, pointee, 1, alignment, 0);
+      struct vtn_pointer *ptr = vtn_zalloc(b, struct vtn_pointer);
+      ptr->mode = base->mode;
+      ptr->type = type;
+      ptr->deref = nir_build_deref_ptr_as_array(&b->nb, view, nir_u2uN(&b->nb, bytes, base_deref->def.bit_size));
+      ptr->access = base->access;
+      ptr->raw_access_valid = access_valid;
       vtn_push_pointer(b, w[2], ptr);
       break;
    }
