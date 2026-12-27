@@ -903,6 +903,9 @@ radv_shader_spirv_to_nir(const struct radv_compiler_info *compiler_info, struct 
        */
       .lower_cs_local_id_to_index = nir->info.stage == MESA_SHADER_MESH && compiler_info->ac->gfx_level < GFX11,
       .lower_local_invocation_index = lower_local_invocation_index,
+      /* Xclipse task batches are flattened on the graphics stream. Keep
+       * global IDs expressed in terms of the remapped workgroup ID. */
+      .lower_global_invocation_id = nir->info.stage == MESA_SHADER_TASK && compiler_info->key.xclipse_taskmesh_emul,
    };
    NIR_PASS(_, nir, nir_lower_compute_system_values, &csv_options);
 

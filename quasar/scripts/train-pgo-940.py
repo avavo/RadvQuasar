@@ -41,7 +41,7 @@ def main():
     parser.add_argument("--rounds", type=int, choices=range(1, 6), default=2)
     args = parser.parse_args()
     manifest = json.loads((args.build / "quasar-radv-build-manifest.json").read_text(encoding="utf-8-sig"))
-    profile = ROOT / "quasar/radv-integration/vendored-mesa-v054/source.json"
+    profile = ROOT / "quasar/radv-integration/vendored-mesa-v055/source.json"
     artifact = args.build / "src/amd/vulkan/libvulkan_radeon.so"
     if not manifest["profileGeneration"] or not manifest["thinLto"]:
         parser.error("The build must use PGO generation and ThinLTO")
@@ -62,28 +62,40 @@ def main():
     args.output.mkdir(parents=True, exist_ok=False)
     spv = args.output / "spv"
     spv.mkdir()
-    for name in ("vk-scenes", "radv-icd-probe"):
-        target = "vkscenes" if name == "vk-scenes" else name
-        run([args.clang, "-O2", "-I" + str(ROOT / "mesa/include"),
-             ROOT / f"quasar/tools/{name}.c", "-ldl", "-lm", "-o", args.output / target])
+    for name in ("vk-scenes", "radv-icd-probe", "vk-mesh-task-probe", "vk-bcn-pattern-probe"):
+        target = {"vk-scenes": "vkscenes", "vk-mesh-task-probe": "mesh-task-probe",
+                  "vk-bcn-pattern-probe": "bcn-probe"}.get(name, name)
+        run([args.clang, "-O2", "-DHAVE_PTHREAD", "-DHAVE_STRUCT_TIMESPEC",
+             "-I" + str(ROOT / "mesa/include"),
+             "-I" + str(ROOT / "mesa/include/android_stub"), "-I" + str(ROOT / "mesa/src"),
+             ROOT / f"quasar/tools/{name}.c",
+             "-ldl", "-lm", "-landroid", "-lmediandk", "-o", args.output / target])
 
     shader_dir = ROOT / "quasar/tests/graphics/scenes"
     shader_errors = {}
     for source in sorted(shader_dir.iterdir()):
         if source.suffix not in STAGES:
             continue
-        result = run([args.glslang, "-V", "--target-env", "vulkan1.2",
-                      "-I" + str(shader_dir), source, "-o", spv / (source.name + ".spv")],
+        defines = ["-DKIND=0", "-DCOMPONENT=0", "-DDEMOTE=0", "-DOFFSET=0"] if source.name == "texture-gather.frag" else []
+        result = run([args.glslang, "-V", "--target-env", "vulkan1.2", *defines,
+                      "-I" + str(shader_dir), "-I" + str(ROOT / "quasar/include"),
+                      "-I" + str(ROOT / "mesa/src/compiler/glsl"), source, "-o", spv / (source.name + ".spv")],
                      check=False)
         if result.returncode:
             shader_errors[source.name] = result.stdout + result.stderr
 
-    remote = "/data/local/tmp/quasar-pgo-053-" + uuid.uuid4().hex[:12]
+    for name in ("compat6", "compat9"):
+        run([args.glslang, "-V", "--target-env", "vulkan1.2", "-DFROM_TASK",
+             shader_dir / (name + ".mesh"), "-o", spv / (name + "-task.mesh.spv")])
+
+    remote = "/data/local/tmp/quasar-pgo-055-" + uuid.uuid4().hex[:12]
     shell("mkdir " + shlex.quote(remote) + " && mkdir " + shlex.quote(remote + "/profiles"))
     for source, dest in ((artifact, "instrumented.so"), (args.output / "vkscenes", "vkscenes"),
-                         (args.output / "radv-icd-probe", "radv-icd-probe"), (spv, "spv")):
+                         (args.output / "radv-icd-probe", "radv-icd-probe"),
+                         (args.output / "mesh-task-probe", "mesh-task-probe"),
+                         (args.output / "bcn-probe", "bcn-probe"), (spv, "spv")):
         run([*adb, "push", source, remote + "/" + dest])
-    shell(f"chmod 700 {remote}/vkscenes {remote}/radv-icd-probe")
+    shell(f"chmod 700 {remote}/vkscenes {remote}/radv-icd-probe {remote}/mesh-task-probe {remote}/bcn-probe")
     probe = shell(f"cd {remote} && ./radv-icd-probe ./instrumented.so").stdout
     if not re.search(r"Xclipse 940", probe, re.I):
         raise RuntimeError("The ICD probe did not identify Xclipse 940: " + probe)
@@ -110,6 +122,23 @@ def main():
         temperatures.append({"phase": f"after-round-{round_number}", **temperature_snapshot(shell)})
     if not any(r["status"] == "DONE" for r in results):
         raise RuntimeError("No training scenes completed")
+    probes = []
+    for name, command in (("mesh", "./mesh-task-probe ./instrumented.so ./spv mesh"),
+                          ("mesh-stress", "./mesh-task-probe ./instrumented.so ./spv stress-mesh"),
+                          ("mesh-tiles", "./mesh-task-probe ./instrumented.so ./spv tiles"),
+                          ("task-tiles", "./mesh-task-probe ./instrumented.so ./spv tiles-task"),
+                          ("task-multi", "./mesh-task-probe ./instrumented.so ./spv multi"),
+                          ("task", "./mesh-task-probe ./instrumented.so ./spv task"),
+                          ("task-stress", "./mesh-task-probe ./instrumented.so ./spv stress"),
+                          ("bc5", "./bcn-probe ./instrumented.so ./spv bc5 tight"),
+                          ("bc6u", "./bcn-probe ./instrumented.so ./spv bc6u floatview"),
+                          ("bc6s", "./bcn-probe ./instrumented.so ./spv bc6s floatview"),
+                          ("bc7", "./bcn-probe ./instrumented.so ./spv bc7 tight")):
+        result = shell(f"cd {remote} && LLVM_PROFILE_FILE={remote}/profiles/%m-%p.profraw "
+                       f"timeout -s KILL 60 {command}", timeout=75, check=False)
+        (args.output / f"probe-{name}.log").write_text(result.stdout + result.stderr, encoding="utf-8")
+        probes.append({"name": name, "exitCode": result.returncode})
+        print(f"probe {name} {result.returncode}", flush=True)
     raw = args.output / "raw"
     run([*adb, "pull", remote + "/profiles", raw])
     profiles = sorted(raw.rglob("*.profraw"))
@@ -128,7 +157,7 @@ def main():
         "sourceProfileSha256": sha(profile), "instrumentedLibrarySha256": sha(artifact),
         "profileSha256": sha(output), "profileFormat": "quasar-portable-ir-v1",
         "rebasedFunctionNames": renamed, "rawProfileCount": len(profiles),
-        "rounds": args.rounds, "scenes": results, "shaderCompileErrors": shader_errors,
+        "rounds": args.rounds, "scenes": results, "probes": probes, "shaderCompileErrors": shader_errors,
         "gameWorkloadTrained": False, "temperatureSamples": temperatures,
     }
     (args.output / "training.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

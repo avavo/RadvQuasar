@@ -135,6 +135,9 @@ struct radv_physical_device {
    /* Whether to inline the compute dispatch size in user sgprs. */
    bool load_grid_size_from_user_sgpr;
 
+   /* Execute Xclipse task shaders on the graphics command stream. */
+   bool xclipse_taskmesh_emul;
+
    /* Whether DGC can use PKT3_EXECUTE_INDIRECT_V2 instead of the compute shader path. */
    bool use_dgc_eiv2;
 

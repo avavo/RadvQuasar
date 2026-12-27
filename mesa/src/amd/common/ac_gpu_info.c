@@ -372,7 +372,8 @@ ac_fill_compiler_info(struct radeon_info *info, const struct drm_amdgpu_info_dev
    /* GFX1013 is GFX10 plus ray tracing instructions */
    out->has_image_bvh_intersect_ray = info->gfx_level >= GFX10_3 || info->family == CHIP_GFX1013;
    /* JimVulkan's Xclipse 540 profile marks ARIEL as having no ray-tracing hardware. */
-   if (info->xclipse_model == AC_XCLIPSE_540 || info->xclipse_model == AC_XCLIPSE_530)
+   if (info->xclipse_model == AC_XCLIPSE_540 || info->xclipse_model == AC_XCLIPSE_530 ||
+       info->xclipse_model == AC_XCLIPSE_550)
       out->has_image_bvh_intersect_ray = false;
 
    /* On newer chips, it is not necessary for NGG shaders to request
@@ -381,7 +382,8 @@ ac_fill_compiler_info(struct radeon_info *info, const struct drm_amdgpu_info_dev
     */
    out->has_ngg_passthru_no_msg =
       info->family >= CHIP_NAVI23 || info->xclipse_model == AC_XCLIPSE_940 ||
-      info->xclipse_model == AC_XCLIPSE_540;
+      info->xclipse_model == AC_XCLIPSE_540 || info->xclipse_model == AC_XCLIPSE_550 ||
+      info->xclipse_model == AC_XCLIPSE_950 || info->xclipse_model == AC_XCLIPSE_960;
 
    out->local_invocation_ids_packed = quasar_gpu_packed_local_ids(
       quasar_isa_level(info->gfx_level, GFX11, info->gfx11_shader_core), GFX11,
@@ -882,9 +884,15 @@ ac_identify_chip(struct radeon_info *info, const struct drm_amdgpu_info_device *
       return false;
    }
 
-   ac_xclipse_set_titan_map(info->xclipse_model == AC_XCLIPSE_530);
+   /* The reference uses the TITAN kernel register map for TRITON, GALILEO
+    * and JUNO. Their paths still require validation on the respective devices. */
+   ac_xclipse_set_titan_map(info->xclipse_model == AC_XCLIPSE_530 ||
+                           info->xclipse_model == AC_XCLIPSE_550 ||
+                           info->xclipse_model == AC_XCLIPSE_950 ||
+                           info->xclipse_model == AC_XCLIPSE_960);
    if (info->xclipse_model == AC_XCLIPSE_940 || info->xclipse_model == AC_XCLIPSE_540 ||
-       info->xclipse_model == AC_XCLIPSE_530) {
+       info->xclipse_model == AC_XCLIPSE_530 || info->xclipse_model == AC_XCLIPSE_550 ||
+       info->xclipse_model == AC_XCLIPSE_950 || info->xclipse_model == AC_XCLIPSE_960) {
       const char *msrc = "default";
       int mwant = xclipse_knob_int("RADV_XCLIPSE_MGFX2", "debug.radv_xclipse_mgfx2", &msrc);
 
@@ -1064,6 +1072,9 @@ ac_identify_chip(struct radeon_info *info, const struct drm_amdgpu_info_device *
       info->rt_ip_version = RT_2_0;
    else if (info->gfx_level >= GFX10_3 || info->family == CHIP_GFX1013)
       info->rt_ip_version = RT_1_1;
+   if (info->xclipse_model == AC_XCLIPSE_530 || info->xclipse_model == AC_XCLIPSE_540 ||
+       info->xclipse_model == AC_XCLIPSE_550)
+      info->rt_ip_version = RT_NONE;
 
    info->family_id = device_info->family;
    
@@ -1372,7 +1383,9 @@ void ac_fill_feature_info(struct radeon_info *info, const struct drm_amdgpu_info
                                      !(info->userq_ip_mask & (1 << AMD_IP_GFX));
    /* The 920 and 530 have register layouts that differ from the kernel's
     * GFX10.3 shadow layout. Jim disables shadowing for Xclipse as well. */
-   if (info->xclipse_model == AC_XCLIPSE_920 || info->xclipse_model == AC_XCLIPSE_530)
+   if (info->xclipse_model == AC_XCLIPSE_920 || info->xclipse_model == AC_XCLIPSE_530 ||
+       info->xclipse_model == AC_XCLIPSE_550 || info->xclipse_model == AC_XCLIPSE_950 ||
+       info->xclipse_model == AC_XCLIPSE_960)
       info->has_kernelq_reg_shadowing = false;
 
    if (info->gfx_level >= GFX12) {

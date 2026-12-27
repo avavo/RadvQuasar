@@ -191,9 +191,7 @@ radv_taskmesh_enabled(const struct radv_physical_device *pdev)
 static bool
 radv_task_shader_enabled(const struct radv_physical_device *pdev)
 {
-   return quasar_task_shader_enabled(
-      pdev->info.xclipse_model, radv_taskmesh_enabled(pdev),
-      quasar_cached_integer("RADV_XCLIPSE_940_TASK", "debug.radv_xclipse_940_task", 10, 0) == 1);
+   return radv_taskmesh_enabled(pdev);
 }
 
 bool
@@ -293,7 +291,10 @@ radv_graphics_queue_enabled(const struct radv_physical_device *pdev)
 bool
 radv_emulated_graphics_queue_enabled(const struct radv_physical_device *pdev)
 {
-   return radv_graphics_queue_enabled(pdev) && pdev->drirc.misc.emulate_second_gfx_queue;
+   /* Xclipse task emulation shares a device ring. Do not expose a second
+    * graphics queue that could use the ring concurrently. */
+   return radv_graphics_queue_enabled(pdev) && !pdev->xclipse_taskmesh_emul &&
+          pdev->drirc.misc.emulate_second_gfx_queue;
 }
 
 static bool
@@ -2961,7 +2962,7 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
                                              VK_INDIRECT_COMMANDS_INPUT_MODE_DXGI_INDEX_BUFFER_EXT,
       .supportedIndirectCommandsShaderStages =
          VK_SHADER_STAGE_ALL_GRAPHICS | VK_SHADER_STAGE_COMPUTE_BIT |
-         (pdev->info.has_taskmesh_indirect0_bug ? 0 : taskmesh_stages) | rt_stages,
+         (pdev->info.has_taskmesh_indirect0_bug || pdev->xclipse_taskmesh_emul ? 0 : taskmesh_stages) | rt_stages,
       .supportedIndirectCommandsShaderStagesPipelineBinding = VK_SHADER_STAGE_COMPUTE_BIT,
       .supportedIndirectCommandsShaderStagesShaderBinding = VK_SHADER_STAGE_COMPUTE_BIT,
       .deviceGeneratedCommandsTransformFeedback = true,
@@ -3250,6 +3251,9 @@ radv_xclipse_display_name(enum quasar_soc model)
    case AC_XCLIPSE_540: return "ARIEL";
    case AC_XCLIPSE_920: return "VOYAGER";
    case AC_XCLIPSE_530: return "TITAN";
+   case AC_XCLIPSE_550: return "TRITON";
+   case AC_XCLIPSE_950: return "GALILEO";
+   case AC_XCLIPSE_960: return "JUNO";
    default: return NULL;
    }
 }
@@ -3262,6 +3266,9 @@ radv_xclipse_model_number(enum quasar_soc model)
    case AC_XCLIPSE_540: return "540";
    case AC_XCLIPSE_920: return "920";
    case AC_XCLIPSE_530: return "530";
+   case AC_XCLIPSE_550: return "550";
+   case AC_XCLIPSE_950: return "950";
+   case AC_XCLIPSE_960: return "960";
    default: return NULL;
    }
 }
@@ -3380,7 +3387,7 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
    if (pdev->info.xclipse_model != AC_XCLIPSE_NONE &&
        !quasar_soc_is_supported_xclipse(pdev->info.xclipse_model)) {
       result = vk_errorf(instance, VK_ERROR_INCOMPATIBLE_DRIVER,
-                         "Quasar supports Xclipse 940, 540, 920 and 530");
+                         "Quasar supports Xclipse 530, 540, 550, 920, 940, 950 and 960");
       goto fail;
    }
 
@@ -3481,6 +3488,13 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
       pdev->info.xclipse_astc_4x4 = pdev->xclipse_native_astc;
       fprintf(stderr, "quasar: Xclipse 530 BC7 ASTC 4x4=%d (QUASAR_530_BC7_ASTC)\n", pdev->xclipse_native_astc);
    }
+   if (pdev->info.xclipse_model == AC_XCLIPSE_550 || pdev->info.xclipse_model == AC_XCLIPSE_950 ||
+       pdev->info.xclipse_model == AC_XCLIPSE_960) {
+      /* The reference reports native ASTC for these shader cores. Limit the
+       * hardware path to the formats supported by Quasar's descriptor code. */
+      pdev->xclipse_native_astc = true;
+      pdev->info.xclipse_astc_4x4 = true;
+   }
    if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
       const char *astc = getenv("RADV_XCLIPSE_BC_TRANSCODE_ASTC");
       pdev->xclipse_rgb8 = quasar_cached_integer("RADV_XCLIPSE_RGB8", "debug.radv_xclipse_rgb8", 10, 1) != 0;
@@ -3491,7 +3505,10 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
       if (!quasar_xclipse_sampling_enabled())
          fprintf(stderr, "radv: Xclipse 940 NIR sampling lowerings disabled (RADV_XCLIPSE_SAMPLING)\n");
       const unsigned native = quasar_cached_integer("RADV_XCLIPSE_NATIVE_ASTC", "debug.radv_xclipse_native_astc", 10, 1);
-      pdev->xclipse_bc_astc = quasar_cached_integer("QUASAR_BC5_ASTC", "debug.quasar_bc5_astc", 10, 1) != 0;
+      /* ASTC transcoding is lossy. Keep it available as an explicit memory
+       * tradeoff and use the decoded carrier for the default fidelity path. */
+      pdev->xclipse_bc_astc = quasar_cached_integer("QUASAR_BC5_ASTC", "debug.quasar_bc5_astc", 10,
+                                                     quasar_ram_enabled()) != 0;
       pdev->xclipse_bc7_astc = false;
       if (quasar_bcn_memory_profile_explicit()) {
          const unsigned profile = quasar_bcn_memory_profile();
@@ -3636,7 +3653,10 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
    /* TITAN uses GFX11 streamout registers while retaining GFX10.3 geometry
     * command handling. Streamout is selected separately. */
    pdev->gfx11_ge = pdev->use_ngg &&
-                    (pdev->info.xclipse_model == AC_XCLIPSE_940 || xclipse540_modern_ge);
+                    (pdev->info.xclipse_model == AC_XCLIPSE_940 || xclipse540_modern_ge ||
+                     pdev->info.xclipse_model == AC_XCLIPSE_550 ||
+                     pdev->info.xclipse_model == AC_XCLIPSE_950 ||
+                     pdev->info.xclipse_model == AC_XCLIPSE_960);
    radv_get_optimal_tiling_layout_uuid(pdev, &pdev->optimal_tiling_layout_uuid);
 
    /* TODO: Investigate if NGG culling helps on GFX11. */
@@ -3658,6 +3678,7 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
 
    /* PKT3_LOAD_SH_REG_INDEX is supported on GFX8+, but it hangs with compute queues until GFX10.3. */
    pdev->load_grid_size_from_user_sgpr = pdev->info.gfx_level >= GFX10_3;
+   pdev->xclipse_taskmesh_emul = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model);
 
    pdev->use_dgc_eiv2 = pdev->info.has_execute_indirect_v2 && !RADV_DEBUG(instance, NO_DGC_EIV2);
 
@@ -3870,7 +3891,7 @@ radv_get_physical_device_queue_family_properties(struct radv_physical_device *pd
             .queueFlags = VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT | VK_QUEUE_TRANSFER_BIT |
                           (radv_sparse_enabled(pdev) ? VK_QUEUE_SPARSE_BINDING_BIT : 0) |
                           (radv_tmz_enabled(pdev) ? VK_QUEUE_PROTECTED_BIT : 0),
-            .queueCount = pdev->info.ip[AMD_IP_GFX].num_queues,
+            .queueCount = pdev->xclipse_taskmesh_emul ? 1 : pdev->info.ip[AMD_IP_GFX].num_queues,
             .timestampValidBits = 64,
             .minImageTransferGranularity = {1, 1, 1},
          };

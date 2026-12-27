@@ -67,11 +67,5 @@ main(void)
    assert(quasar_index_type_needs_emit(true, true, 2, 1, false, false));
    assert(!quasar_index_type_needs_emit(true, true, 2, 2, false, false));
    assert(!quasar_index_type_needs_emit(false, false, 0, -1, false, false));
-   assert(quasar_task_shader_enabled(QUASAR_SOC_530, true, false));
-   assert(quasar_task_shader_enabled(QUASAR_SOC_540, true, false));
-   assert(quasar_task_shader_enabled(QUASAR_SOC_920, true, false));
-   assert(!quasar_task_shader_enabled(QUASAR_SOC_940, true, false));
-   assert(quasar_task_shader_enabled(QUASAR_SOC_940, true, true));
-   assert(!quasar_task_shader_enabled(QUASAR_SOC_940, false, true));
    return 0;
 }

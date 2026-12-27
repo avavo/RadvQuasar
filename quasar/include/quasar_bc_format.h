@@ -32,6 +32,14 @@ quasar_bc6h_other_format(VkFormat format)
    return VK_FORMAT_UNDEFINED;
 }
 
+/* A mutable BC6H image can be sampled with either signedness at the same time.
+ * The two decodings cannot share a floating-point carrier. */
+static inline bool
+quasar_bc6h_needs_dual(VkFormat format, bool mutable_format)
+{
+   return mutable_format && quasar_bc6h_other_format(format) != VK_FORMAT_UNDEFINED;
+}
+
 static inline unsigned
 quasar_bc_codec(VkFormat compressed)
 {

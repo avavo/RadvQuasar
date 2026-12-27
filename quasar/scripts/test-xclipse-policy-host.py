@@ -32,7 +32,8 @@ with tempfile.TemporaryDirectory(prefix="quasar-xclipse-test-") as temp:
     (out / "tested_taskmesh_count.inc").write_text(text[start:end] + "\n", encoding="utf-8")
     (out / "tested_query_sync.inc").write_text(query_text[query_start:query_end] + "\n", encoding="utf-8")
     for name in ("xclipse-a56-policy-host", "taskmesh-count-guard-host", "zpp-model-policy-host",
-                 "vrs-model-policy-host", "render-regressions-host", "bc6h-view-policy-host", "query-sync-host"):
+                 "vrs-model-policy-host", "render-regressions-host", "bc6h-view-policy-host", "query-sync-host",
+                 "taskmesh-batch-host", "port-contract-host"):
         binary = out / (name + (".exe" if os.name == "nt" else ""))
         subprocess.run(compiler + ["-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                         "-I" + str(root / "quasar/include"), "-I" + str(root / "mesa/include"), "-I" + str(out),

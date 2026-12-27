@@ -1,5 +1,14 @@
 # Current status
 
+## Quasar v0.5.5
+
+The current source includes Xclipse graphics-stream task/mesh emulation,
+BC6H dual signedness carriers, Android multi-plane import checks and
+source-derived 550, 950 and 960 profiles. Xclipse 940 readback probes cover
+selected mesh, task and BCn paths. Hardware coverage for other models,
+Vulkan CTS and game testing remain separate requirements. See the
+[release notes](../releases/0.5.5.md) and [validation matrix](../releases/0.5.5-validation.md).
+
 ## Quasar v0.5.4
 
 Push-constant invalidation and Xclipse query synchronization were extended.

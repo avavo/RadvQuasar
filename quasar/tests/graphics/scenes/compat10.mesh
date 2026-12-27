@@ -1,0 +1,21 @@
+#version 460
+#extension GL_EXT_mesh_shader : require
+layout(local_size_x=1) in;
+layout(triangles, max_vertices=4, max_primitives=2) out;
+taskPayloadSharedEXT uint task_id;
+layout(location=0) flat out uint value[];
+void main()
+{
+   uvec3 id = gl_WorkGroupID;
+   uint index = task_id * 8u + id.x + 2u * (id.y + 2u * id.z);
+   if (any(notEqual(gl_NumWorkGroups, uvec3(2)))) index = 31u;
+   vec2 origin = vec2(index % 4u, index / 4u);
+   SetMeshOutputsEXT(4, 2);
+   for (uint i = 0; i < 4; ++i) {
+      vec2 corner = vec2(i & 1u, i >> 1u);
+      gl_MeshVerticesEXT[i].gl_Position = vec4((origin + corner) / 2.0 - 1.0, 0.5, 1);
+      value[i] = index;
+   }
+   gl_PrimitiveTriangleIndicesEXT[0] = uvec3(0, 1, 2);
+   gl_PrimitiveTriangleIndicesEXT[1] = uvec3(2, 1, 3);
+}

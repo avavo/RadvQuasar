@@ -641,8 +641,10 @@ radv_image_view_init(struct radv_image_view *iview, struct radv_device *device,
    if (radv_is_format_emulated(pdev, iview->vk.format)) {
       const VkFormat requested = iview->vk.format;
       assert(radv_is_format_emulated(pdev, image->vk.format));
-      iview->plane_id = 1;
-      iview->vk.view_format = image->planes[1].format;
+      /* BC6H signedness changes the decoded texels. Select the matching
+       * carrier for each view, including simultaneous views of one image. */
+      iview->plane_id = image->xclipse_bc6h_dual && requested != image->vk.format ? 2 : 1;
+      iview->vk.view_format = image->planes[iview->plane_id].format;
       iview->vk.view_format = quasar_bc7_view_format(requested, iview->vk.view_format);
       iview->vk.format = iview->vk.view_format;
       components = quasar_bc_view_mapping(requested, iview->vk.view_format, components);

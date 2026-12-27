@@ -1,4 +1,5 @@
 #include "quasar_bc_layout.h"
+#include "quasar_bc_format.h"
 #include "quasar_device_contract.h"
 #include "quasar_gpu_policy.h"
 /*
@@ -660,6 +661,10 @@ radv_image_get_plane_format(const struct radv_physical_device *pdev, const struc
       case QUASAR_DECODE_ASTC:
          return vk_texcompress_astc_emulation_format(image->vk.format);
       case QUASAR_DECODE_BC:
+         /* Mutable BC6H views need both signed and unsigned decodes. A
+          * shared-exponent carrier cannot represent the signed view. */
+         if (image->xclipse_bc6h_dual)
+            return quasar_bc_decoded_format(image->vk.format);
          return radv_bc_target_format(pdev, image->vk.format, image->vk.image_type);
       case QUASAR_DECODE_ETC:
          return vk_texcompress_etc2_emulation_format(image->vk.format);
@@ -1203,10 +1208,13 @@ radv_image_use_comp_to_single(const struct radv_device *device, const struct rad
 }
 
 static unsigned
-radv_get_internal_plane_count(const struct radv_physical_device *pdev, VkFormat fmt)
+radv_get_internal_plane_count(const struct radv_physical_device *pdev, VkFormat fmt, bool mutable_format)
 {
-   if (radv_is_format_emulated(pdev, fmt))
+   if (radv_is_format_emulated(pdev, fmt)) {
+      if (quasar_bc6h_needs_dual(fmt, mutable_format))
+         return 3;
       return 2;
+   }
    return vk_format_get_plane_count(fmt);
 }
 
@@ -1220,7 +1228,8 @@ radv_image_reset_layout(const struct radv_physical_device *pdev, struct radv_ima
    image->fce_pred_offset = image->dcc_pred_offset = 0;
    image->clear_value_offset = image->tc_compat_zrange_offset = 0;
 
-   unsigned plane_count = radv_get_internal_plane_count(pdev, image->vk.format);
+   unsigned plane_count = radv_get_internal_plane_count(pdev, image->vk.format,
+      !!(image->vk.create_flags & VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR));
    for (unsigned i = 0; i < plane_count; ++i) {
       VkFormat format = radv_image_get_plane_format(pdev, image, i);
       if (vk_format_has_depth(format))
@@ -1452,7 +1461,8 @@ radv_image_create_layout(struct radv_device *device, struct radv_image_create_in
       }
    }
 
-   unsigned plane_count = radv_get_internal_plane_count(pdev, image->vk.format);
+   unsigned plane_count = radv_get_internal_plane_count(pdev, image->vk.format,
+      !!(image->vk.create_flags & VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR));
    for (unsigned plane = 0; plane < plane_count; ++plane) {
       struct ac_surf_info info = image_info;
       uint64_t offset;
@@ -1713,7 +1723,8 @@ radv_image_init_layout(struct radv_device *device, struct radv_image_create_info
    const struct radv_physical_device *pdev = radv_device_physical(device);
    const VkImageCreateInfo *pCreateInfo = create_info.vk_info;
    VkFormat format = radv_select_android_external_format(pCreateInfo->pNext, pCreateInfo->format);
-   unsigned plane_count = radv_get_internal_plane_count(pdev, format);
+   unsigned plane_count = radv_get_internal_plane_count(pdev, format,
+      !!(image->vk.create_flags & VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR));
 
    for (unsigned plane = 0; plane < plane_count; ++plane) {
       image->planes[plane].surface.flags = radv_get_surface_flags(device, image, plane, pCreateInfo, format);
@@ -1768,7 +1779,8 @@ radv_image_create(VkDevice _device, const struct radv_image_create_info *create_
       vk_find_struct_const(pCreateInfo->pNext, VIDEO_PROFILE_LIST_INFO_KHR);
    VkResult result;
 
-   unsigned plane_count = radv_get_internal_plane_count(pdev, format);
+   unsigned plane_count = radv_get_internal_plane_count(pdev, format,
+      !!(vk_image_create_flags(pCreateInfo) & VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR));
 
    const size_t image_struct_size = sizeof(*image) + sizeof(struct radv_image_plane) * plane_count;
 
@@ -1777,6 +1789,8 @@ radv_image_create(VkDevice _device, const struct radv_image_create_info *create_
       return vk_error(device, VK_ERROR_OUT_OF_HOST_MEMORY);
 
    vk_image_init(&device->vk, &image->vk, pCreateInfo);
+   image->xclipse_bc6h_dual = radv_is_format_emulated(pdev, format) &&
+      quasar_bc6h_needs_dual(format, !!(image->vk.create_flags & VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR));
 
    image->plane_count = vk_format_get_plane_count(format);
    image->disjoint = image->plane_count > 1 && image->vk.create_flags & VK_IMAGE_CREATE_2_DISJOINT_BIT_KHR;
@@ -1848,7 +1862,8 @@ radv_image_create(VkDevice _device, const struct radv_image_create_info *create_
     * shader instrumentation, readbacks, extra allocations, or draw-time work. */
    if (pdev->xclipse_memory_trace && !is_internal) {
       image->xclipse_memory_traced = true;
-      const unsigned nplanes = radv_get_internal_plane_count(pdev, image->vk.format);
+      const unsigned nplanes = radv_get_internal_plane_count(pdev, image->vk.format,
+         !!(image->vk.create_flags & VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR));
       radv_xclipse_memory_trace_log(pdev,
                           "create image=%p format=%u extent=%ux%ux%u mips=%u layers=%u size=%llu "
                           "planes=%u p0=%llu p1=%llu target=%u usage=0x%llx\n",
@@ -2375,6 +2390,18 @@ radv_BindImageMemory2(VkDevice _device, uint32_t bindInfoCount, const VkBindImag
 
       const VkBindImagePlaneMemoryInfo *plane_info = NULL;
       uint32_t bind_idx = 0;
+
+      /* AHardwareBuffer imports may carry separate dma-bufs even though the
+       * application binds the external image as a single allocation. */
+      if (image->disjoint && (mem->ahb_plane_bo[0] || mem->ahb_plane_bo[1]) &&
+          !vk_find_struct_const(pBindInfos[i].pNext, BIND_IMAGE_PLANE_MEMORY_INFO)) {
+         for (unsigned p = 0; p < image->plane_count; ++p) {
+            struct radeon_winsys_bo *bo = p && mem->ahb_plane_bo[p - 1] ? mem->ahb_plane_bo[p - 1] : mem->bo;
+            radv_bind_image_memory(device, image, p, bo, radv_buffer_get_va(bo), 0,
+                                   image->planes[p].surface.total_size);
+         }
+         continue;
+      }
 
       if (image->disjoint) {
          plane_info = vk_find_struct_const(pBindInfos[i].pNext, BIND_IMAGE_PLANE_MEMORY_INFO);

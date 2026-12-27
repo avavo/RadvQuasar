@@ -207,18 +207,22 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
     bool mipmap = !strcmp(variant, "mip") || filtered_mip || batch_mips;
     bool linear = !strcmp(variant, "linear") || filtered_mip;
     bool anisotropic = !strcmp(variant, "aniso");
-    bool alias = !strcmp(variant, "viewalias");
+    bool bc6_view = !strcmp(variant, "floatview");
+    bool alias = !strcmp(variant, "viewalias") || bc6_view;
+    if (bc6_view && format != VK_FORMAT_BC6H_UFLOAT_BLOCK && format != VK_FORMAT_BC6H_SFLOAT_BLOCK) exit(2);
     bool uncompressed_control = getenv("BCN_UNCOMPRESSED_CONTROL") != NULL;
     if (uncompressed_control && ((!anisotropic && !material) ||
         (anisotropic && format != VK_FORMAT_BC1_RGBA_UNORM_BLOCK) || pattern_signed(format) ||
         format == VK_FORMAT_BC6H_UFLOAT_BLOCK || format == VK_FORMAT_BC6H_SFLOAT_BLOCK)) exit(2);
     const char *input_pixels = getenv("BCN_INPUT_PIXELS");
     if (input_pixels && (!uncompressed_control || !material)) exit(2);
-    VkFormat sample_format = alias ? (VkFormat)(format + (pattern_srgb(format) ? -1 : 1)) : format;
+    VkFormat sample_format = bc6_view ? (format == VK_FORMAT_BC6H_UFLOAT_BLOCK ?
+        VK_FORMAT_BC6H_SFLOAT_BLOCK : VK_FORMAT_BC6H_UFLOAT_BLOCK) :
+        alias ? (VkFormat)(format + (pattern_srgb(format) ? -1 : 1)) : format;
     bool imagecopy = !strcmp(variant, "imagecopy");
     bool blockcopy = !strcmp(variant, "blockcopy");
     bool subblocks = !strcmp(variant, "subblocks");
-    bool floating = !strcmp(variant, "float");
+    bool floating = !strcmp(variant, "float") || bc6_view;
     bool reduction = !strcmp(variant, "min") || !strcmp(variant, "max");
     bool reduce_max = !strcmp(variant, "max");
     floating |= reduction && (pattern_signed(format) || format == VK_FORMAT_BC6H_UFLOAT_BLOCK ||
@@ -372,7 +376,7 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
                     decode_block(block, sample_format, decoded);
                     if (floating) {
                         if (pattern_signed(format)) decode_signed_float(block, format, hdr);
-                        else decompress_rgb_float(4, 4, block, 16, hdr, 64, format == VK_FORMAT_BC6H_SFLOAT_BLOCK);
+                        else decompress_rgb_float(4, 4, block, 16, hdr, 64, sample_format == VK_FORMAT_BC6H_SFLOAT_BLOCK);
                     }
                     for (unsigned y = 0; y < 4; y++) {
                         for (unsigned x = 0; x < 4; x++) {
@@ -520,14 +524,16 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
             VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     finish(cb);
     if (swizzle || alias) {
-        vkDestroyImageView(dev, texture.view, NULL);
+        if (!bc6_view) vkDestroyImageView(dev, texture.view, NULL);
+        VkImageView original_view = texture.view;
         VkImageViewCreateInfo vi = {.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
             .image = texture.img, .viewType = VK_IMAGE_VIEW_TYPE_2D,
             .format = uncompressed_control ? VK_FORMAT_R8G8B8A8_UNORM : sample_format,
             .components = swizzle ? (VkComponentMapping){VK_COMPONENT_SWIZZLE_A, VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_G, VK_COMPONENT_SWIZZLE_B} : (VkComponentMapping){0},
             .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, levels, 0, 1}};
         VKC(vkCreateImageView(dev, &vi, NULL, &texture.view));
-        texture.sview = texture.view;
+        /* Keep both BC6H signedness views alive while sampling the alternate. */
+        texture.sview = bc6_view ? original_view : texture.view;
         for (size_t p = 0; swizzle && p < (size_t)w * h; p++) {
             uint8_t rgba[4];
             memcpy(rgba, expected + p * 4, 4);
@@ -778,7 +784,7 @@ int main(int argc, char **argv)
         VK_FORMAT_BC4_SNORM_BLOCK, VK_FORMAT_BC5_SNORM_BLOCK, VK_FORMAT_BC6H_UFLOAT_BLOCK,
         VK_FORMAT_BC6H_SFLOAT_BLOCK, VK_FORMAT_BC7_SRGB_BLOCK, VK_FORMAT_BC1_RGB_UNORM_BLOCK, VK_FORMAT_BC1_RGB_SRGB_BLOCK};
     if (argc != 5 && argc != 6) return 2;
-    bool extended = !strcmp(argv[4], "linear") || !strcmp(argv[4], "aniso") ||
+    bool extended = !strcmp(argv[4], "linear") || !strcmp(argv[4], "aniso") || !strcmp(argv[4], "floatview") ||
         !strcmp(argv[4], "min") || !strcmp(argv[4], "max") ||
         !strcmp(argv[4], "mipfilter") || !strcmp(argv[4], "viewalias") ||
         !strcmp(argv[4], "gather-r") || !strcmp(argv[4], "gather-g") || !strcmp(argv[4], "gather-b") ||

@@ -66,3 +66,6 @@ docs/reports/** -text whitespace=cr-at-eol
 
 # Preserve upstream license notice formatting.
 dist/THIRD_PARTY_NOTICES.txt -text -whitespace
+
+# LLVM profiles are binary and are verified by their raw SHA-256.
+*.profdata binary

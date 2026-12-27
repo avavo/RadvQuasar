@@ -25,9 +25,14 @@ quasar_xclipse_binner_policy_for_model(enum quasar_soc model)
       /* Retain Quasar's existing 940 cap, which was higher than the reference value. */
       [QUASAR_SOC_940] = {64, 128, 4, 32, 0x01ff00a9, 0x03e00000, 8192},
       [QUASAR_SOC_540] = {32, 64, 4, 32, 0x06ff0154, 0x03e00000, 0},
+      /* TRITON, GALILEO and JUNO values from JimVulkan 1fb017bd.
+       * These policies remain opt-in until tested on the respective devices. */
+      [QUASAR_SOC_550] = {64, 64, 4, 32, 0x01ff00a9, 0x03e00000, 0},
+      [QUASAR_SOC_950] = {128, 128, 4, 8, 0x01ff00a9, 0x03e00000, 4096},
+      [QUASAR_SOC_960] = {128, 128, 4, 32, 0x01ff00a9, 0x03e00000, 0},
    };
 
-   if (model < QUASAR_SOC_920 || model > QUASAR_SOC_540)
+   if (model < QUASAR_SOC_920 || model > QUASAR_SOC_960)
       return 0;
    return &policies[model];
 }

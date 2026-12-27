@@ -21,6 +21,7 @@ typedef struct {
    /* True if the mesh shader is linked with a task shader. */
    bool has_task_shader;
    enum amd_gfx_level gfx_level;
+   bool draw_indirect;
 } lower_tsms_io_state;
 
 static nir_def *
@@ -52,6 +53,11 @@ task_workgroup_index(nir_builder *b,
                      lower_tsms_io_state *s)
 {
    nir_def *id = nir_load_workgroup_id(b);
+
+   /* The emulated dispatch is linear and uses the ring-entry argument for
+    * the batch base. Ring indexing only needs the local linear index. */
+   if (s->draw_indirect)
+      return nir_channel(b, id, 0);
 
    nir_def *x = nir_channel(b, id, 0);
    nir_def *y = nir_channel(b, id, 1);
@@ -222,6 +228,18 @@ lower_task_launch_mesh_workgroups(nir_builder *b,
        */
       x = nir_bcsel(b, nir_ior(b, nir_ieq_imm(b, y, 0), nir_ieq_imm(b, z, 0)), nir_imm_int(b, 0), x);
 
+      if (s->draw_indirect) {
+         /* {vertexCount, instanceCount, firstVertex, firstInstance}: one vertex per mesh
+          * workgroup, the grid packed into the two words the CP copies to user data. */
+         nir_def *n = nir_imul(b, nir_imul(b, x, y), z);
+         nir_def *xy = nir_ior(b, x, nir_ishl_imm(b, y, 16));
+         task_write_draw_ring(b, nir_vec4(b, n, nir_imm_int(b, 1), xy, z), 0, 0, s);
+
+         task_invocation_query(b, s);
+         nir_pop_if(b, if_invocation_index_zero);
+         return NIR_LOWER_INSTR_PROGRESS_REPLACE;
+      }
+
       /* Dispatch dimensions of mesh shader workgroups. */
       task_write_draw_ring(b, nir_vec3(b, x, y, z), 0, 0, s);
 
@@ -328,9 +346,8 @@ lower_task_intrinsics(nir_builder *b,
 }
 
 bool
-ac_nir_lower_task_outputs_to_mem(nir_shader *shader,
-                                 bool has_query,
-                                 enum amd_gfx_level gfx_level)
+ac_nir_lower_task_outputs_to_mem(nir_shader *shader, bool has_query,
+                                 enum amd_gfx_level gfx_level, bool draw_indirect)
 {
    bool progress = false;
 
@@ -345,6 +362,7 @@ ac_nir_lower_task_outputs_to_mem(nir_shader *shader,
    lower_tsms_io_state state = {
       .has_query = has_query,
       .gfx_level = gfx_level,
+      .draw_indirect = draw_indirect,
    };
 
    progress |= nir_shader_lower_instructions(shader,

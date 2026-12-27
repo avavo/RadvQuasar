@@ -1,5 +1,17 @@
 # Changelog
 
+## Quasar 0.5.5
+
+- Add Xclipse graphics-stream task and mesh execution, including bounded indirect batches, variable draw counts and per-command-buffer scratch reuse.
+- Translate mesh-only indirect draws into packed graphics-stream records. Reserve the required shader ABI registers and preserve draw IDs.
+- Decode mutable BC6H signed and unsigned views into separate carriers. Prefer exact decoded storage on the 940 by default and keep lossy memory profiles opt-in.
+- Validate Android multi-plane YUV layouts and import distinct plane file descriptors where supplied.
+- Add source-derived Xclipse 550, 950 and 960 profiles and extend model policies. Hardware validation for these models remains pending.
+- Add host and device regression probes for task payloads, multidimensional grids, indirect counts, draw IDs and BC6H signedness.
+- Train a new Xclipse 940 PGO profile and retain ThinLTO for Android and glibc builds.
+
+See the [release notes](docs/releases/0.5.5.md) and [validation matrix](docs/releases/0.5.5-validation.md).
+
 ## Quasar 0.5.4
 
 - Invalidate push-constant register state across shader, pipeline, secondary, generated-command and meta boundaries.

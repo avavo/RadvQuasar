@@ -516,9 +516,11 @@ get_ahb_buffer_format_properties2(VkDevice device_h, const struct AHardwareBuffe
 
 static VkResult
 radv_get_xclipse_ahb_layout(struct AHardwareBuffer *buffer, VkImageDrmFormatModifierExplicitCreateInfoEXT *modifier,
-                           VkSubresourceLayout layouts[RADV_ANDROID_MAX_PLANES])
+                           VkSubresourceLayout layouts[RADV_ANDROID_MAX_PLANES], int *plane_fds)
 {
-   VkResult result = vk_android_get_ahb_layout(buffer, modifier, layouts, RADV_ANDROID_MAX_PLANES);
+   int local_fds[RADV_ANDROID_MAX_PLANES] = {0};
+   VkResult result = vk_android_get_ahb_layout_fds(buffer, modifier, layouts, RADV_ANDROID_MAX_PLANES,
+                                                  plane_fds ? plane_fds : local_fds);
    AHardwareBuffer_Desc desc;
    AHardwareBuffer_describe(buffer, &desc);
    const native_handle_t *handle = AHardwareBuffer_getNativeHandle(buffer);
@@ -586,14 +588,11 @@ radv_GetAndroidHardwareBufferPropertiesANDROID(VkDevice device_h, const struct A
 
    AHardwareBuffer_Desc desc;
    AHardwareBuffer_describe(buffer, &desc);
-   if (pdev->info.xclipse_model == AC_XCLIPSE_940 && desc.format == AHARDWAREBUFFER_FORMAT_YCbCr_P010 &&
-       !(desc.usage & (AHARDWAREBUFFER_USAGE_CPU_READ_MASK | AHARDWAREBUFFER_USAGE_CPU_WRITE_MASK)))
-      return VK_ERROR_INVALID_EXTERNAL_HANDLE;
    if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
        (desc.usage & (AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE | AHARDWAREBUFFER_USAGE_GPU_COLOR_OUTPUT))) {
       VkImageDrmFormatModifierExplicitCreateInfoEXT mod_info;
       VkSubresourceLayout layouts[RADV_ANDROID_MAX_PLANES];
-      VkResult result = radv_get_xclipse_ahb_layout((struct AHardwareBuffer *)buffer, &mod_info, layouts);
+      VkResult result = radv_get_xclipse_ahb_layout((struct AHardwareBuffer *)buffer, &mod_info, layouts, NULL);
       if (result != VK_SUCCESS) {
          RADV_ANDROID_TLOU_DIAG("AHB properties rejected: format=%u usage=0x%llx extent=%ux%u result=%d\n",
                                 desc.format, (unsigned long long)desc.usage, desc.width, desc.height, result);
@@ -739,11 +738,6 @@ radv_import_ahb_memory(struct radv_device *device, struct radv_device_memory *me
    struct AHardwareBuffer *buffer = mem->vk.ahardware_buffer;
    AHardwareBuffer_Desc desc;
    AHardwareBuffer_describe(buffer, &desc);
-   if (radv_device_physical(device)->info.xclipse_model == AC_XCLIPSE_940 &&
-       desc.format == AHARDWAREBUFFER_FORMAT_YCbCr_P010 &&
-       !(desc.usage & (AHARDWAREBUFFER_USAGE_CPU_READ_MASK | AHARDWAREBUFFER_USAGE_CPU_WRITE_MASK)))
-      return VK_ERROR_INVALID_EXTERNAL_HANDLE;
-
    const native_handle_t *handle = AHardwareBuffer_getNativeHandle(buffer);
    int dma_buf = (handle && handle->numFds) ? handle->data[0] : -1;
    if (dma_buf < 0)
@@ -770,10 +764,11 @@ radv_import_ahb_memory(struct radv_device *device, struct radv_device_memory *me
       VkImageDrmFormatModifierExplicitCreateInfoEXT *mod_info_p = NULL;
       VkImageDrmFormatModifierExplicitCreateInfoEXT mod_info;
       VkSubresourceLayout layouts[RADV_ANDROID_MAX_PLANES];
+      int plane_fds[RADV_ANDROID_MAX_PLANES] = {0};
       if (radv_device_physical(device)->info.xclipse_model == AC_XCLIPSE_940)
-         result = radv_get_xclipse_ahb_layout(buffer, &mod_info, layouts);
+         result = radv_get_xclipse_ahb_layout(buffer, &mod_info, layouts, plane_fds);
       else {
-         result = vk_android_get_ahb_layout(buffer, &mod_info, layouts, RADV_ANDROID_MAX_PLANES);
+         result = vk_android_get_ahb_layout_fds(buffer, &mod_info, layouts, RADV_ANDROID_MAX_PLANES, plane_fds);
          const enum quasar_soc model = radv_device_physical(device)->info.xclipse_model;
          if (result != VK_SUCCESS && (model == AC_XCLIPSE_530 || model == AC_XCLIPSE_920))
             result = radv_xclipse_legacy_ahb_linear_layout(&desc, handle, create_info.vk_info,
@@ -791,6 +786,25 @@ radv_import_ahb_memory(struct radv_device *device, struct radv_device_memory *me
          return VK_ERROR_INVALID_EXTERNAL_HANDLE;
       }
 
+      bool separate_planes = false;
+      uint64_t plane_sizes[RADV_ANDROID_MAX_PLANES] = {alloc_size};
+      if (mod_info_p && plane_fds[0] && plane_fds[0] != dma_buf)
+         return VK_ERROR_INVALID_EXTERNAL_HANDLE;
+      for (unsigned p = 1; mod_info_p && p < mod_info.drmFormatModifierPlaneCount; ++p) {
+         if (!plane_fds[p] || plane_fds[p] == dma_buf)
+            continue;
+         if (p > ARRAY_SIZE(mem->ahb_plane_bo))
+            return VK_ERROR_INVALID_EXTERNAL_HANDLE;
+         result = device->ws->buffer_from_fd(device->ws, plane_fds[p], 0, priority,
+                                             &mem->ahb_plane_bo[p - 1], &plane_sizes[p]);
+         if (result != VK_SUCCESS)
+            return result;
+         separate_planes = true;
+      }
+      /* Plane layouts and bindings must both use per-dma-buf offsets. */
+      if (separate_planes)
+         mem->image->disjoint = true;
+
       const uint64_t modifier = mod_info_p ? mod_info.drmFormatModifier : DRM_FORMAT_MOD_INVALID;
       result = radv_image_init_layout(device, create_info, modifier, mod_info_p, NULL, mem->image);
       if (result != VK_SUCCESS) {
@@ -799,7 +813,14 @@ radv_import_ahb_memory(struct radv_device *device, struct radv_device_memory *me
          return result;
       }
 
-      if (alloc_size < mem->image->size) {
+      if (separate_planes) {
+         for (unsigned p = 0; p < mem->image->plane_count; ++p) {
+            const uint64_t available = p && mem->ahb_plane_bo[p - 1] ? plane_sizes[p] : alloc_size;
+            const uint64_t offset = layouts[p].offset;
+            if (offset > available || mem->image->planes[p].surface.total_size > available - offset)
+               return VK_ERROR_INVALID_EXTERNAL_HANDLE;
+         }
+      } else if (alloc_size < mem->image->size) {
          radv_bo_destroy(device, NULL, mem->bo);
          mem->bo = NULL;
          return VK_ERROR_INVALID_EXTERNAL_HANDLE;

@@ -1,0 +1,9 @@
+#version 460
+#extension GL_EXT_mesh_shader : require
+layout(local_size_x=1) in;
+taskPayloadSharedEXT uint task_id;
+void main()
+{
+   task_id = gl_WorkGroupID.x;
+   EmitMeshTasksEXT(2, 2, 2);
+}

@@ -9,10 +9,13 @@ enum { QUASAR_DRM_FAMILY_SGPU = 0x93 };
 
 enum quasar_soc {
    QUASAR_SOC_OTHER = 0, QUASAR_SOC_920 = 1, QUASAR_SOC_530 = 2,
-   QUASAR_SOC_940 = 3, QUASAR_SOC_540 = 4, QUASAR_SOC_SGPU_UNKNOWN = 8,
+   QUASAR_SOC_940 = 3, QUASAR_SOC_540 = 4, QUASAR_SOC_550 = 5,
+   QUASAR_SOC_950 = 6, QUASAR_SOC_960 = 7, QUASAR_SOC_SGPU_UNKNOWN = 8,
    AC_XCLIPSE_NONE = QUASAR_SOC_OTHER, AC_XCLIPSE_940 = QUASAR_SOC_940,
    AC_XCLIPSE_540 = QUASAR_SOC_540, AC_XCLIPSE_920 = QUASAR_SOC_920,
    AC_XCLIPSE_530 = QUASAR_SOC_530,
+   AC_XCLIPSE_550 = QUASAR_SOC_550, AC_XCLIPSE_950 = QUASAR_SOC_950,
+   AC_XCLIPSE_960 = QUASAR_SOC_960,
    AC_XCLIPSE_UNKNOWN = QUASAR_SOC_SGPU_UNKNOWN,
 };
 
@@ -20,15 +23,8 @@ static inline bool
 quasar_soc_is_supported_xclipse(enum quasar_soc model)
 {
    return model == QUASAR_SOC_940 || model == QUASAR_SOC_540 ||
-          model == QUASAR_SOC_920 || model == QUASAR_SOC_530;
-}
-
-static inline bool
-quasar_task_shader_enabled(enum quasar_soc model, bool mesh_task_path_enabled,
-                           bool allow_xclipse_940_task_shader)
-{
-   return mesh_task_path_enabled &&
-          (model != QUASAR_SOC_940 || allow_xclipse_940_task_shader);
+          model == QUASAR_SOC_920 || model == QUASAR_SOC_530 ||
+          model == QUASAR_SOC_550 || model == QUASAR_SOC_950 || model == QUASAR_SOC_960;
 }
 
 /* Vulkan forbids nested maps. Some compatibility layers nevertheless do it.
@@ -73,6 +69,10 @@ quasar_soc_identify(uint32_t device, uint32_t revision, const char *soc)
       {0x73a0, 0xffff0000u, 0x02600000u, "s5e9945", QUASAR_SOC_940},
       /* JimVulkan/radv-xclipse 1fb017bd: Exynos 1580 / Xclipse 540 / ARIEL. */
       {0x73a0, 0xffff0000u, 0x02300000u, "s5e8855", QUASAR_SOC_540},
+      /* TRITON, GALILEO and JUNO revisions from JimVulkan 1fb017bd. */
+      {0x73a0, 0xffff0000u, 0x03300000u, "s5e8865", QUASAR_SOC_550},
+      {0x73a0, 0xffff0000u, 0x03600000u, "s5e9955", QUASAR_SOC_950},
+      {0x73a0, 0xffff0000u, 0x04600000u, "s5e9965", QUASAR_SOC_960},
    };
    if (device != 0x73a0)
       return QUASAR_SOC_OTHER;

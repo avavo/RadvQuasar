@@ -20,6 +20,8 @@ struct radv_device;
 struct radv_device_memory {
    struct vk_device_memory vk;
    struct radeon_winsys_bo *bo;
+   /* Additional AHardwareBuffer planes in separate dma-bufs. */
+   struct radeon_winsys_bo *ahb_plane_bo[2];
    /* for dedicated allocations */
    struct radv_image *image;
    struct radv_buffer *buffer;

@@ -345,6 +345,13 @@ radv_bc_target_format(const struct radv_physical_device *pdev, VkFormat format, 
    }
    VkFormat storage = radv_bc_emulation_format(format);
    const unsigned mode = quasar_cached_integer("QUASAR_BCN_COMPRESSED", "debug.quasar_bcn_compressed", 10, quasar_ram_enabled() ? 2 : 1);
+   /* Compact BC3/EAC carriers introduce rounding or endpoint errors. The
+    * 940 fidelity default keeps the decoded texels and the original blocks.
+    * Explicit ASTC and RAM profiles below remain available. */
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
+       quasar_cached_integer("QUASAR_940_BCN_EXACT", "debug.quasar_940_bcn_exact", 10, !quasar_ram_enabled()) &&
+       quasar_bc_decoded_format(format) != VK_FORMAT_UNDEFINED)
+      storage = quasar_bc_decoded_format(format);
    /* The mode-1 BC3 carrier is one byte per texel, like R8. On Xclipse 540,
     * use R8 directly so BC4 UNORM retains the exact scalar decode. */
    if ((pdev->info.xclipse_model == AC_XCLIPSE_540 || pdev->info.xclipse_model == AC_XCLIPSE_530 ||

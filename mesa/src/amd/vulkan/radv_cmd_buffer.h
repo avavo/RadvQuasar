@@ -554,6 +554,10 @@ struct radv_cmd_buffer {
 
    struct radv_linear_suballoc_buffer linear_suballocators[RADV_NUM_LINEAR_SUBALLOCATORS];
 
+   /* Scratch is reused after the preceding generated batch has completed. */
+   uint64_t xclipse_task_records_va, xclipse_task_ib_va;
+   unsigned xclipse_task_ib_size;
+
    struct radv_cmd_buffer_queue_state queue_state;
 
    uint64_t eop_fence_va;

@@ -88,6 +88,28 @@ radv_map_io_driver_location(unsigned semantic)
    }
 }
 
+/* The task shader sees the application's 3D workgroup coordinates while the
+ * graphics stream dispatches a bounded, linear batch. The ring-entry argument
+ * carries the batch's first linear index and is a multiple of the ring size. */
+static bool
+radv_lower_xclipse_task_workgroup_id(nir_builder *b, nir_intrinsic_instr *intrin, void *data)
+{
+   if (intrin->intrinsic != nir_intrinsic_load_workgroup_id)
+      return false;
+
+   b->cursor = nir_before_instr(&intrin->instr);
+   nir_def *native = nir_load_workgroup_id(b);
+   nir_def *linear = nir_iadd(b, nir_channel(b, native, 0), nir_load_task_ring_entry_amd(b));
+   nir_def *grid = nir_load_num_workgroups(b);
+   nir_def *width = nir_umax_imm(b, nir_channel(b, grid, 0), 1);
+   nir_def *height = nir_umax_imm(b, nir_channel(b, grid, 1), 1);
+   nir_def *row = nir_udiv(b, linear, width);
+   nir_def *id = nir_vec3(b, nir_umod(b, linear, width), nir_umod(b, row, height), nir_udiv(b, row, height));
+   nir_def_rewrite_uses(&intrin->def, id);
+   nir_instr_remove(&intrin->instr);
+   return true;
+}
+
 bool
 radv_nir_lower_io_to_mem(const struct radv_compiler_info *compiler_info, struct radv_shader_stage *stage)
 {
@@ -133,7 +155,10 @@ radv_nir_lower_io_to_mem(const struct radv_compiler_info *compiler_info, struct 
       NIR_PASS(_, nir, ac_nir_lower_gs_inputs_to_mem, map_input, compiler_info->ac->gfx_level, false);
       return true;
    } else if (nir->info.stage == MESA_SHADER_TASK) {
-      ac_nir_lower_task_outputs_to_mem(nir, info->cs.has_query, compiler_info->ac->gfx_level);
+      if (compiler_info->key.xclipse_taskmesh_emul)
+         nir_shader_intrinsics_pass(nir, radv_lower_xclipse_task_workgroup_id, nir_metadata_none, NULL);
+      ac_nir_lower_task_outputs_to_mem(nir, info->cs.has_query, compiler_info->ac->gfx_level,
+                                       compiler_info->key.xclipse_taskmesh_emul);
       return true;
    } else if (nir->info.stage == MESA_SHADER_MESH) {
       ac_nir_lower_mesh_inputs_to_mem(nir, stage->info.ms.has_task, compiler_info->ac->gfx_level);

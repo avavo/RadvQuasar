@@ -13,6 +13,7 @@ struct quasar_android_plane {
    uint64_t offset;
    uint64_t stride;
    uint64_t size;
+   uint32_t fd_index;
 };
 
 struct quasar_android_layout {
@@ -20,8 +21,13 @@ struct quasar_android_layout {
    uint32_t height;
    uint32_t hal_format;
    uint32_t plane_count;
-   struct quasar_android_plane planes[2];
+   struct quasar_android_plane planes[3];
 };
+
+/* Parse a linear Samsung YUV handle. Each size corresponds to one dma-buf. */
+int quasar_android_parse_samsung_yuv(const int32_t *words, size_t word_count,
+                                     unsigned fd_count, const uint64_t *fd_sizes,
+                                     struct quasar_android_layout *layout);
 
 int quasar_android_parse_samsung(const int32_t *words, size_t word_count,
                                 unsigned fd_count, uint64_t allocation_bytes,

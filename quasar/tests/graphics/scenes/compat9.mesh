@@ -1,0 +1,27 @@
+#version 460
+#extension GL_EXT_mesh_shader : require
+layout(local_size_x=1) in;
+layout(triangles, max_vertices=4, max_primitives=2) out;
+layout(location=0) flat out uint color_id[];
+#ifdef FROM_TASK
+struct Payload { uint draw_id; uvec3 grid; };
+taskPayloadSharedEXT Payload payload;
+#endif
+void main()
+{
+#ifdef FROM_TASK
+   uint id = payload.draw_id;
+#else
+   uint id = gl_DrawID;
+#endif
+   SetMeshOutputsEXT(4, 2);
+   float left = -1.0 + float(id) * (2.0 / 3.0);
+   float right = left + 2.0 / 3.0;
+   gl_MeshVerticesEXT[0].gl_Position = vec4(left, -1, 0.5, 1);
+   gl_MeshVerticesEXT[1].gl_Position = vec4(right, -1, 0.5, 1);
+   gl_MeshVerticesEXT[2].gl_Position = vec4(left, 1, 0.5, 1);
+   gl_MeshVerticesEXT[3].gl_Position = vec4(right, 1, 0.5, 1);
+   gl_PrimitiveTriangleIndicesEXT[0] = uvec3(0, 1, 2);
+   gl_PrimitiveTriangleIndicesEXT[1] = uvec3(2, 1, 3);
+   for (uint i = 0; i < 4; ++i) color_id[i] = id;
+}

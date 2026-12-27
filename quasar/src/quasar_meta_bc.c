@@ -244,11 +244,11 @@ quasar_bc_pipeline(struct radv_device *device, unsigned program, unsigned codec,
 
 static void
 quasar_bc_view(struct radv_image_view *view, struct radv_device *device, struct radv_image *image,
-               const VkImageSubresourceLayers *region, VkFormat format, bool destination)
+               const VkImageSubresourceLayers *region, VkFormat format, unsigned destination_plane)
 {
    VkImageViewUsage2CreateInfoKHR usage = {
       .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_2_CREATE_INFO_KHR,
-      .usage = destination ? VK_IMAGE_USAGE_2_STORAGE_BIT_KHR : VK_IMAGE_USAGE_2_SAMPLED_BIT_KHR,
+      .usage = destination_plane ? VK_IMAGE_USAGE_2_STORAGE_BIT_KHR : VK_IMAGE_USAGE_2_SAMPLED_BIT_KHR,
    };
    VkImageViewCreateInfo create = {
       .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO, .pNext = &usage,
@@ -256,7 +256,8 @@ quasar_bc_view(struct radv_image_view *view, struct radv_device *device, struct 
       .image = radv_image_to_handle(image), .format = format,
       .viewType = image->vk.image_type == VK_IMAGE_TYPE_3D ? VK_IMAGE_VIEW_TYPE_3D : VK_IMAGE_VIEW_TYPE_2D_ARRAY,
       .subresourceRange = {
-         .aspectMask = destination ? VK_IMAGE_ASPECT_PLANE_1_BIT : VK_IMAGE_ASPECT_COLOR_BIT,
+         .aspectMask = destination_plane == 2 ? VK_IMAGE_ASPECT_PLANE_2_BIT :
+                       destination_plane == 1 ? VK_IMAGE_ASPECT_PLANE_1_BIT : VK_IMAGE_ASPECT_COLOR_BIT,
          .baseMipLevel = region->mipLevel, .levelCount = 1,
          .layerCount = region->baseArrayLayer + vk_image_subresource_layer_count(&image->vk, region),
       },
@@ -267,12 +268,11 @@ quasar_bc_view(struct radv_image_view *view, struct radv_device *device, struct 
 static void
 quasar_bc_record(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
                  const VkImageSubresourceLayers *subresource, VkOffset3D offset, VkExtent3D extent,
-                 uint64_t address, uint32_t row_blocks, uint32_t slice_blocks)
+                 uint64_t address, uint32_t row_blocks, uint32_t slice_blocks, unsigned codec, unsigned plane)
 {
    QUASAR_CPU_BEGIN();
    struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
    VkFormat carrier = image->planes[1].format;
-   unsigned codec = quasar_bc_codec(image->vk.format);
    bool volume = image->vk.image_type == VK_IMAGE_TYPE_3D;
    bool compressed = vk_format_is_compressed(carrier);
    VkFormat target = vk_format_srgb_to_linear(carrier);
@@ -319,7 +319,7 @@ quasar_bc_record(struct radv_cmd_buffer *cmd_buffer, struct radv_image *image,
       quasar_bc_view(&views[0], device, image, subresource, target, true);
    else if (!address)
       quasar_bc_view(&views[0], device, image, subresource, block_format, false);
-   quasar_bc_view(&views[1], device, image, subresource, write_format, true);
+   quasar_bc_view(&views[1], device, image, subresource, write_format, plane);
    VkDescriptorImageInfo images[2] = {0};
    VkDescriptorGetInfoEXT descriptors[2] = {0};
    for (unsigned i = 0; i < 2; ++i) {
@@ -367,7 +367,11 @@ quasar_meta_decode_bc(struct radv_cmd_buffer *cmd_buffer, struct radv_image *ima
                       const VkImageSubresourceLayers *subresource, VkOffset3D offset, VkExtent3D extent)
 {
    (void)layout;
-   quasar_bc_record(cmd_buffer, image, subresource, offset, extent, 0, 0, 0);
+   quasar_bc_record(cmd_buffer, image, subresource, offset, extent, 0, 0, 0,
+                    quasar_bc_codec(image->vk.format), 1);
+   if (image->xclipse_bc6h_dual)
+      quasar_bc_record(cmd_buffer, image, subresource, offset, extent, 0, 0, 0,
+                       quasar_bc_codec(quasar_bc6h_other_format(image->vk.format)), 2);
 }
 
 void
@@ -377,7 +381,12 @@ quasar_meta_decode_bc_buffer(struct radv_cmd_buffer *cmd_buffer, struct radv_ima
 {
    (void)layout;
    uint32_t row = DIV_ROUND_UP(row_texels, 4);
-   quasar_bc_record(cmd_buffer, image, subresource, offset, extent, address, row, row * DIV_ROUND_UP(height_texels, 4));
+   uint32_t slice = row * DIV_ROUND_UP(height_texels, 4);
+   quasar_bc_record(cmd_buffer, image, subresource, offset, extent, address, row, slice,
+                    quasar_bc_codec(image->vk.format), 1);
+   if (image->xclipse_bc6h_dual)
+      quasar_bc_record(cmd_buffer, image, subresource, offset, extent, address, row, slice,
+                       quasar_bc_codec(quasar_bc6h_other_format(image->vk.format)), 2);
 }
 
 void

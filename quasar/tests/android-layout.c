@@ -9,6 +9,8 @@
 #define CHECK(x) do { if (!(x)) { fprintf(stderr,"FAIL line=%d expression=%s\n",__LINE__,#x);abort(); } } while (0)
 static unsigned cases;
 
+static void test_yuv_handles(void);
+
 static void set64(int32_t *words, unsigned index, uint64_t value)
 {
    words[index]=(uint32_t)value;words[index+1]=(uint32_t)(value>>32);
@@ -42,6 +44,7 @@ static int parse(const int32_t *words,size_t count,unsigned fds,uint64_t bytes,u
 
 int main(void)
 {
+   test_yuv_handles();
    int32_t words[128];struct quasar_android_layout layout;
    for(unsigned width=1;width<=128;width++)for(unsigned height=1;height<=64;height+=5){
       unsigned row=((width+15)/16)*64;uint64_t bytes=(uint64_t)row*height;
@@ -117,4 +120,38 @@ int main(void)
    }
    printf("PASS android_layout cases=%u malformed_handles=10000 ambiguous_stride=rejected output_on_error=preserved\n",cases);
    return 0;
+}
+
+static void test_yuv_handles(void)
+{
+   const unsigned schemas[][7] = {{5,30,37,38,39,40,41},{11,54,61,62,63,64,65}};
+   const uint32_t formats[] = {0x105, 0x36, 0x32315659u};
+   for (unsigned s = 0; s < 2; ++s) for (unsigned f = 0; f < 3; ++f) for (unsigned split = 0; split < 2; ++split) {
+      int32_t words[128] = {0};
+      unsigned planes = f == 2 ? 3 : 2, first = schemas[s][6];
+      words[schemas[s][0]] = 0x59700795;
+      words[schemas[s][1]] = 32; words[schemas[s][1]+1] = 16;
+      words[schemas[s][2]] = formats[f]; words[schemas[s][3]] = 1;
+      words[schemas[s][4]] = planes; words[schemas[s][5]] = split ? planes : 1;
+      uint64_t sizes[3] = {0}, offset = 0;
+      for (unsigned p = 0; p < planes; ++p) {
+         uint64_t stride = f == 1 ? 64 : f == 2 && p ? 16 : 32;
+         uint64_t size = stride * (p ? 8 : 16);
+         unsigned fd = split ? p : 0, field = first + p * 10;
+         set64(words, field, size); set64(words, field+2, split ? 0 : offset);
+         set64(words, field+4, stride);
+         sizes[fd] += size; offset += size;
+      }
+      struct quasar_android_layout layout, before;
+      CHECK(!quasar_android_parse_samsung_yuv(words,128,split ? planes : 1,sizes,&layout));
+      CHECK(layout.plane_count == planes && layout.planes[planes-1].fd_index == (split ? planes-1 : 0));
+      before = layout;
+      words[schemas[s][3]] = 2;
+      CHECK(quasar_android_parse_samsung_yuv(words,128,split ? planes : 1,sizes,&layout) == -EINVAL);
+      CHECK(!memcmp(&layout,&before,sizeof(layout)));
+      words[schemas[s][3]] = 1;
+      CHECK(quasar_android_parse_samsung_yuv(words,first+planes*10-1,split ? planes : 1,sizes,&layout) == -EINVAL);
+      --sizes[split ? planes-1 : 0];
+      CHECK(quasar_android_parse_samsung_yuv(words,128,split ? planes : 1,sizes,&layout) == -EINVAL);
+   }
 }

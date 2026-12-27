@@ -25,6 +25,63 @@ quasar_checked_product(uint64_t a, uint64_t b, uint64_t *result)
 }
 
 int
+quasar_android_parse_samsung_yuv(const int32_t *words, size_t count, unsigned fd_count,
+                                  const uint64_t *fd_sizes, struct quasar_android_layout *layout)
+{
+   if (!words || !fd_sizes || !layout || !fd_count || fd_count > 3 || count > 4096)
+      return -EINVAL;
+   /* Samsung's two observed native-handle revisions. Offsets are relative to
+    * the dma-buf containing the plane, including when that offset is zero. */
+   static const struct { unsigned magic, width, format, tiling, planes, buffers, first; } schemas[] = {
+      {5, 30, 37, 38, 39, 40, 41}, {11, 54, 61, 62, 63, 64, 65},
+   };
+   for (unsigned s = 0; s < sizeof(schemas) / sizeof(schemas[0]); ++s) {
+      const unsigned first = schemas[s].first;
+      if (count <= schemas[s].magic || (uint32_t)words[schemas[s].magic] != 0x59700795u)
+         continue;
+      if (count < first || words[schemas[s].tiling] != 1 ||
+          words[schemas[s].width] <= 0 || words[schemas[s].width + 1] <= 0)
+         return -EINVAL;
+      const uint32_t format = (uint32_t)words[schemas[s].format];
+      const unsigned planes = format == 0x105 || format == 0x36 ? 2 : format == 0x32315659u ? 3 : 0;
+      const int buffers = words[schemas[s].buffers];
+      if (!planes || words[schemas[s].planes] != (int)planes ||
+          (buffers != 1 && buffers != (int)planes) || (unsigned)buffers > fd_count ||
+          count < first + planes * 10)
+         return -EINVAL;
+      struct quasar_android_layout result = {.width = (uint32_t)words[schemas[s].width],
+         .height = (uint32_t)words[schemas[s].width + 1], .hal_format = format, .plane_count = planes};
+      if ((result.width | result.height) & 1)
+         return -EINVAL;
+      for (unsigned p = 0; p < planes; ++p) {
+         const unsigned field = first + p * 10, fd = buffers > 1 ? p : 0;
+         struct quasar_android_plane *dst = &result.planes[p];
+         dst->size = quasar_handle_u64(words, field);
+         dst->offset = quasar_handle_u64(words, field + 2);
+         dst->stride = quasar_handle_u64(words, field + 4);
+         dst->fd_index = fd;
+         const uint64_t rows = p ? result.height / 2 : result.height;
+         const uint64_t row_bytes = format == 0x36 ? (uint64_t)result.width * 2 :
+                                    format == 0x32315659u && p ? result.width / 2 : result.width;
+         uint64_t required;
+         if (!dst->stride || dst->stride < row_bytes || dst->stride > INT32_MAX || dst->offset > INT32_MAX ||
+             !quasar_checked_product(dst->stride, rows, &required) || dst->size < required ||
+             !fd_sizes[fd] || dst->offset > fd_sizes[fd] || dst->size > fd_sizes[fd] - dst->offset)
+            return -EINVAL;
+         for (unsigned prev = 0; prev < p; ++prev) {
+            const struct quasar_android_plane *other = &result.planes[prev];
+            if (other->fd_index == fd && dst->offset < other->offset + other->size &&
+                other->offset < dst->offset + dst->size)
+               return -EINVAL;
+         }
+      }
+      *layout = result;
+      return 0;
+   }
+   return -ENOENT;
+}
+
+int
 quasar_android_parse_samsung(const int32_t *words, size_t word_count,
                             unsigned fd_count, uint64_t allocation_bytes,
                             unsigned bytes_per_pixel,

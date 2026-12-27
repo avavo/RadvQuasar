@@ -1,0 +1,16 @@
+#version 460
+#extension GL_EXT_mesh_shader : require
+layout(local_size_x=1) in;
+struct Payload { uvec3 id; uvec3 grid; };
+taskPayloadSharedEXT Payload payload;
+void main()
+{
+   payload.id = gl_WorkGroupID;
+   payload.grid = gl_NumWorkGroups;
+   uint index = payload.id.x + payload.grid.x * (payload.id.y + payload.grid.y * payload.id.z);
+   uint total = payload.grid.x * payload.grid.y * payload.grid.z;
+   if (total > 4096u && index < 4096u)
+      EmitMeshTasksEXT(0, 1, 1);
+   else
+      EmitMeshTasksEXT(1, 1, 1);
+}

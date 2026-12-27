@@ -12,6 +12,7 @@
 #include "ac_nir_surface.h"
 #include "ac_surface.h"
 #include "nir_builder.h"
+#include "sid.h"
 
 nir_builder PRINTFLIKE(2, 3) radv_meta_nir_init_shader(mesa_shader_stage stage, const char *name, ...)
 {
@@ -1459,6 +1460,177 @@ radv_meta_nir_build_copy_memory_to_image_indirect_fs(VkImageAspectFlags aspect_m
                                        .dest_type = nir_type_uint32);
 
    nir_store_var(&b, fs_output, data, output_channels);
+
+   return b.shader;
+}
+
+/* Split a task grid into bounded linear batches. The first three words are an
+ * indirect dispatch, the fourth is the linear base, and the next three retain
+ * the application grid for shader system values. */
+nir_shader *
+radv_meta_nir_build_xclipse_mesh_tasks_cs(void)
+{
+   nir_builder b = radv_meta_nir_init_shader(MESA_SHADER_COMPUTE, "meta_xclipse_mesh_tasks_cs");
+   b.shader->info.workgroup_size[0] = 64;
+
+   nir_def *id = radv_meta_nir_get_global_ids(&b, 1);
+
+   nir_def *src_addr = nir_load_push_constant(&b, 1, 64, nir_imm_int(&b, 0), .base = 0, .range = 8);
+   nir_def *dst_addr = nir_load_push_constant(&b, 1, 64, nir_imm_int(&b, 0), .base = 8, .range = 8);
+   nir_def *count_addr = nir_load_push_constant(&b, 1, 64, nir_imm_int(&b, 0), .base = 16, .range = 8);
+   nir_def *draw_id = nir_load_push_constant(&b, 1, 32, nir_imm_int(&b, 0), .base = 24, .range = 4);
+   nir_def *capacity = nir_load_push_constant(&b, 1, 32, nir_imm_int(&b, 0), .base = 28, .range = 4);
+   nir_def *predicate_addr = nir_load_push_constant(&b, 1, 64, nir_imm_int(&b, 0), .base = 32, .range = 8);
+   nir_def *predicate_type = nir_load_push_constant(&b, 1, 32, nir_imm_int(&b, 0), .base = 40, .range = 4);
+   nir_def *template_va = nir_load_push_constant(&b, 1, 64, nir_imm_int(&b, 0), .base = 48, .range = 8);
+   nir_def *ib_va = nir_load_push_constant(&b, 1, 64, nir_imm_int(&b, 0), .base = 56, .range = 8);
+   nir_def *stride = nir_load_push_constant(&b, 1, 32, nir_imm_int(&b, 0), .base = 64, .range = 4);
+   nir_def *ring_patch = nir_load_push_constant(&b, 1, 32, nir_imm_int(&b, 0), .base = 68, .range = 4);
+   nir_def *grid_patch = nir_load_push_constant(&b, 1, 32, nir_imm_int(&b, 0), .base = 72, .range = 4);
+   nir_def *dispatch_patch = nir_load_push_constant(&b, 1, 32, nir_imm_int(&b, 0), .base = 76, .range = 4);
+   nir_def *task_draw_patch = nir_load_push_constant(&b, 1, 32, nir_imm_int(&b, 0), .base = 80, .range = 4);
+   nir_def *mesh_draw_patch = nir_load_push_constant(&b, 1, 32, nir_imm_int(&b, 0), .base = 84, .range = 4);
+   nir_def *max_count = nir_imm_int(&b, UINT32_MAX);
+
+   nir_def *count_mem;
+   nir_push_if(&b, nir_ine_imm(&b, count_addr, 0));
+   {
+      count_mem = nir_build_load_global(&b, 1, 32, count_addr, .align_mul = 4);
+   }
+   nir_pop_if(&b, NULL);
+   nir_def *count = nir_if_phi(&b, count_mem, max_count);
+
+   nir_def *predicate_mem;
+   nir_push_if(&b, nir_ine_imm(&b, predicate_addr, 0));
+   {
+      nir_def *value = nir_build_load_global(&b, 1, 32, predicate_addr, .align_mul = 4);
+      predicate_mem = nir_ixor(&b, nir_ine_imm(&b, value, 0), nir_ieq_imm(&b, predicate_type, 0));
+   }
+   nir_pop_if(&b, NULL);
+   nir_def *always = nir_imm_true(&b);
+   nir_def *predicate = nir_if_phi(&b, predicate_mem, always);
+
+   /* With capacity zero, translate ordinary indirect mesh draws into
+    * DRAW_INDIRECT records. Each record also supplies the packed grid. */
+   nir_push_if(&b, nir_ieq_imm(&b, capacity, 0));
+   {
+      nir_push_if(&b, nir_ult(&b, id, draw_id));
+      {
+         nir_def *mesh_grid_mem;
+         nir_push_if(&b, nir_iand(&b, predicate, nir_ult(&b, id, count)));
+         {
+            nir_def *addr = nir_iadd(&b, src_addr, nir_imul(&b, nir_u2u64(&b, id), nir_u2u64(&b, stride)));
+            mesh_grid_mem = nir_build_load_global(&b, 3, 32, addr, .align_mul = 4);
+         }
+         nir_pop_if(&b, NULL);
+         nir_def *mesh_grid = nir_if_phi(&b, mesh_grid_mem, nir_imm_zero(&b, 3, 32));
+         nir_def *mx = nir_channel(&b, mesh_grid, 0);
+         nir_def *my = nir_channel(&b, mesh_grid, 1);
+         nir_def *mz = nir_channel(&b, mesh_grid, 2);
+         nir_def *vertices = nir_imul(&b, nir_imul(&b, mx, my), mz);
+         nir_def *xy = nir_ior(&b, mx, nir_ishl_imm(&b, my, 16));
+         nir_def *addr = nir_iadd(&b, dst_addr, nir_u2u64(&b, nir_imul_imm(&b, id, 16)));
+         nir_build_store_global(&b, nir_vec4(&b, vertices, nir_imm_int(&b, 1), xy, mz), addr, .align_mul = 4);
+      }
+      nir_pop_if(&b, NULL);
+   }
+   nir_push_else(&b, NULL);
+   {
+   nir_def *grid_mem;
+   nir_push_if(&b, nir_iand(&b, predicate, nir_ult(&b, draw_id, count)));
+   {
+      grid_mem = nir_build_load_global(&b, 3, 32, src_addr, .align_mul = 4);
+   }
+   nir_pop_if(&b, NULL);
+   nir_def *grid = nir_if_phi(&b, grid_mem, nir_imm_zero(&b, 3, 32));
+
+   nir_def *x = nir_channel(&b, grid, 0);
+   nir_def *y = nir_channel(&b, grid, 1);
+   nir_def *z = nir_channel(&b, grid, 2);
+   nir_def *total = nir_imul(&b, nir_imul(&b, x, y), z);
+   nir_def *base = nir_imul(&b, id, capacity);
+   nir_def *count_in_batch = nir_bcsel(&b, nir_ult(&b, base, total),
+                                       nir_umin(&b, nir_isub(&b, total, base), capacity), nir_imm_int(&b, 0));
+   nir_def *record = nir_iadd(&b, dst_addr, nir_u2u64(&b, nir_imul_imm(&b, id, 32)));
+   nir_def *segment = nir_iadd(&b, ib_va, nir_u2u64(&b, nir_imul(&b, nir_imul_imm(&b, id, 4), stride)));
+
+   /* Generate only the segments used by this grid. The final segment returns
+    * to the caller. A zero grid executes a single NOP segment. */
+   nir_push_if(&b, nir_ult(&b, base, total));
+   {
+      nir_build_store_global(&b, nir_vec4(&b, count_in_batch, nir_imm_int(&b, 1), nir_imm_int(&b, 1), base),
+                             record, .align_mul = 4);
+      nir_build_store_global(&b, nir_vec4(&b, x, y, z, nir_imm_int(&b, 0)),
+                             nir_iadd_imm(&b, record, 16), .align_mul = 4);
+
+      nir_variable *offset = nir_variable_create(b.shader, nir_var_shader_temp, glsl_uint_type(), "word");
+      nir_store_var(&b, offset, nir_imm_int(&b, 0), 1);
+      nir_push_loop(&b);
+      {
+         nir_def *word = nir_load_var(&b, offset);
+         nir_break_if(&b, nir_uge(&b, word, stride));
+         nir_def *byte = nir_u2u64(&b, nir_imul_imm(&b, word, 4));
+         nir_def *value = nir_build_load_global(&b, 1, 32, nir_iadd(&b, template_va, byte), .align_mul = 4);
+         nir_build_store_global(&b, value, nir_iadd(&b, segment, byte), .align_mul = 4);
+         nir_store_var(&b, offset, nir_iadd_imm(&b, word, 1), 1);
+      }
+      nir_pop_loop(&b, NULL);
+
+      nir_push_if(&b, nir_ine_imm(&b, ring_patch, UINT32_MAX));
+      {
+         nir_def *addr = nir_iadd(&b, segment, nir_u2u64(&b, nir_imul_imm(&b, ring_patch, 4)));
+         nir_def *value = nir_iadd_imm(&b, record, 12);
+         nir_build_store_global(&b, nir_vec2(&b, nir_u2u32(&b, value),
+                                            nir_u2u32(&b, nir_ushr_imm(&b, value, 32))), addr, .align_mul = 4);
+      }
+      nir_pop_if(&b, NULL);
+      nir_push_if(&b, nir_ine_imm(&b, grid_patch, UINT32_MAX));
+      {
+         nir_def *addr = nir_iadd(&b, segment, nir_u2u64(&b, nir_imul_imm(&b, grid_patch, 4)));
+         nir_def *value = nir_iadd_imm(&b, record, 16);
+         nir_build_store_global(&b, nir_vec2(&b, nir_u2u32(&b, value),
+                                            nir_u2u32(&b, nir_ushr_imm(&b, value, 32))), addr, .align_mul = 4);
+      }
+      nir_pop_if(&b, NULL);
+      {
+         nir_def *addr = nir_iadd(&b, segment, nir_u2u64(&b, nir_imul_imm(&b, dispatch_patch, 4)));
+         nir_build_store_global(&b, nir_vec2(&b, nir_u2u32(&b, record),
+                                            nir_u2u32(&b, nir_ushr_imm(&b, record, 32))), addr, .align_mul = 4);
+      }
+      nir_def *draw_patches[2] = {task_draw_patch, mesh_draw_patch};
+      for (unsigned i = 0; i < 2; ++i) {
+         nir_push_if(&b, nir_ine_imm(&b, draw_patches[i], UINT32_MAX));
+         {
+            nir_def *addr = nir_iadd(&b, segment, nir_u2u64(&b, nir_imul_imm(&b, draw_patches[i], 4)));
+            nir_build_store_global(&b, draw_id, addr, .align_mul = 4);
+         }
+         nir_pop_if(&b, NULL);
+      }
+      nir_push_if(&b, nir_ult(&b, nir_iadd(&b, base, capacity), total));
+      {
+         nir_def *next = nir_iadd(&b, segment, nir_u2u64(&b, nir_imul_imm(&b, stride, 4)));
+         nir_def *tail = nir_iadd(&b, segment, nir_u2u64(&b, nir_imul_imm(&b, nir_iadd_imm(&b, stride, -4), 4)));
+         nir_build_store_global(&b, nir_vec4(&b, nir_imm_int(&b, PKT3(PKT3_INDIRECT_BUFFER, 2, 0)),
+                                            nir_u2u32(&b, next), nir_u2u32(&b, nir_ushr_imm(&b, next, 32)),
+                                            nir_ior_imm(&b, stride, S_3F3_CHAIN(1) | S_3F3_VALID(1))),
+                                tail, .align_mul = 4);
+      }
+      nir_pop_if(&b, NULL);
+   }
+   nir_push_else(&b, NULL);
+   {
+      nir_push_if(&b, nir_ieq_imm(&b, id, 0));
+      {
+         nir_def *nop = nir_ior_imm(&b, nir_ishl_imm(&b, nir_iadd_imm(&b, stride, -2), 16),
+                                    PKT_TYPE_S(3) | PKT3_IT_OPCODE_S(PKT3_NOP));
+         nir_build_store_global(&b, nop, ib_va, .align_mul = 4);
+      }
+      nir_pop_if(&b, NULL);
+   }
+   nir_pop_if(&b, NULL);
+
+   }
+   nir_pop_if(&b, NULL);
 
    return b.shader;
 }

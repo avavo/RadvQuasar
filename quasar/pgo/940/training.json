@@ -2,9 +2,13 @@
   "training": "Synthetic offscreen Vulkan scenes on physical hardware",
   "deviceModel": "SM-S926B",
   "soc": "s5e9945",
-  "sourceProfileSha256": "8346f5d67607754d61853b7b693202a6b4bccb3c6d35f9b8faafa0c1d409c55b",
-  "instrumentedLibrarySha256": "6293f7916e1958d135bd3b2b2110a0ddcd90793300693d3b9664153c5bdd7c2a",
-  "rawProfileCount": 38,
+  "probe": "icd_dlopen=PASS path=./instrumented.so\nicd_symbols gipa=1 negotiate=1\nicd_negotiate result=VK_SUCCESS version=5\ninstance_version=1.4.370\nvkCreateInstance result=VK_SUCCESS\nvkEnumeratePhysicalDevices result=VK_SUCCESS count=1\ndevice[0] name=\"Quasar Xclipse 940 MAGELLAN Mesa 27.0.0-devel-lto\" type=1 api=1.4.370 driver=0x6863063 vendor=0x1002 device_id=0x73a0\n  queue_family[0] flags=0x1f count=1\n  compute_family=0\n  memory_types=9 heaps=2\n  heap[0] size=8589934592 flags=0x1\n  heap[1] size=67108864 flags=0x1\n  vkCreateDevice result=VK_SUCCESS\n  compute_device=READY\nradv_icd_probe=DONE\n",
+  "sourceProfileSha256": "cceb69231ccf0771424c616bd4250487a9335c50e7f26dc9bff2b7b5db12bd87",
+  "instrumentedLibrarySha256": "8ff8c81a1505a6a711aac9b271b26ef74ca8c5289dca4d703579006dc574db55",
+  "profileSha256": "53a8a040079300c20cd42d6d6c8e66a4819f54159e5a1e87a2b33ed42142fba1",
+  "profileFormat": "quasar-portable-ir-v1",
+  "rebasedFunctionNames": 1487,
+  "rawProfileCount": 49,
   "rounds": 2,
   "scenes": [
     {
@@ -236,11 +240,81 @@
       "exitCode": 0
     }
   ],
+  "probes": [
+    {
+      "name": "mesh",
+      "exitCode": 0
+    },
+    {
+      "name": "mesh-stress",
+      "exitCode": 0
+    },
+    {
+      "name": "mesh-tiles",
+      "exitCode": 0
+    },
+    {
+      "name": "task-tiles",
+      "exitCode": 0
+    },
+    {
+      "name": "task-multi",
+      "exitCode": 0
+    },
+    {
+      "name": "task",
+      "exitCode": 0
+    },
+    {
+      "name": "task-stress",
+      "exitCode": 0
+    },
+    {
+      "name": "bc5",
+      "exitCode": 0
+    },
+    {
+      "name": "bc6u",
+      "exitCode": 0
+    },
+    {
+      "name": "bc6s",
+      "exitCode": 0
+    },
+    {
+      "name": "bc7",
+      "exitCode": 0
+    }
+  ],
+  "shaderCompileErrors": {
+    "bc5-astc-cooperative.comp": "SPIR-V is not generated for failed compile or link\n<source>\\quasar\\tests\\graphics\\scenes\\bc5-astc-cooperative.comp\nERROR: <source>\\quasar\\tests\\graphics\\scenes\\bc5-astc-cooperative.comp:3: '#include' : Could not process include directive for header name: quasar_bc_decode.h\nERROR: <source>\\quasar\\tests\\graphics\\scenes\\bc5-astc-cooperative.comp:4: '' : compilation terminated \nERROR: 2 compilation errors.  No code generated.\n\n\nERROR: Linking compute stage: Missing entry point: Each stage requires one entry point\n\n",
+    "bc5-astc-palette.comp": "SPIR-V is not generated for failed compile or link\n<source>\\quasar\\tests\\graphics\\scenes\\bc5-astc-palette.comp\nERROR: <source>\\quasar\\tests\\graphics\\scenes\\bc5-astc-palette.comp:3: '#include' : Could not process include directive for header name: quasar_astc_bc5.h\nERROR: <source>\\quasar\\tests\\graphics\\scenes\\bc5-astc-palette.comp:4: '' : compilation terminated \nERROR: 2 compilation errors.  No code generated.\n\n\nERROR: Linking compute stage: Missing entry point: Each stage requires one entry point\n\n",
+    "bc7-astc-cooperative.comp": "SPIR-V is not generated for failed compile or link\n<source>\\quasar\\tests\\graphics\\scenes\\bc7-astc-cooperative.comp\nERROR: <source>/quasar/tests/graphics/scenes/bc7-astc-structure.h:7: '#include' : Could not process include directive for header name: quasar_bc_decode.h\nERROR: <source>\\quasar\\tests\\graphics\\scenes\\bc7-astc-cooperative.comp:8: '' :  syntax error, unexpected IDENTIFIER, expecting COMMA or SEMICOLON\nERROR: 2 compilation errors.  No code generated.\n\n\nERROR: Linking compute stage: Missing entry point: Each stage requires one entry point\n\n",
+    "bc7-astc-deferred.comp": "SPIR-V is not generated for failed compile or link\n<source>\\quasar\\tests\\graphics\\scenes\\bc7-astc-deferred.comp\nERROR: <source>/quasar/tests/graphics/scenes/bc7-astc-structure.h:7: '#include' : Could not process include directive for header name: quasar_bc_decode.h\nERROR: <source>\\quasar\\tests\\graphics\\scenes\\bc7-astc-deferred.comp:15: 'quasar_bc7_state' : undeclared identifier \nERROR: <source>\\quasar\\tests\\graphics\\scenes\\bc7-astc-deferred.comp:15: '' : compilation terminated \nERROR: 3 compilation errors.  No code generated.\n\n\n",
+    "bc7-astc-multipart.comp": "SPIR-V is not generated for failed compile or link\n<source>\\quasar\\tests\\graphics\\scenes\\bc7-astc-multipart.comp\nERROR: <source>/quasar/tests/graphics/scenes/bc7-astc-structure.h:7: '#include' : Could not process include directive for header name: quasar_bc_decode.h\nERROR: <source>\\quasar\\tests\\graphics\\scenes\\bc7-astc-multipart.comp:17: 'quasar_bc7_state' : undeclared identifier \nERROR: <source>\\quasar\\tests\\graphics\\scenes\\bc7-astc-multipart.comp:17: '' : compilation terminated \nERROR: 3 compilation errors.  No code generated.\n\n\n",
+    "bc7-astc-part-parallel.comp": "SPIR-V is not generated for failed compile or link\n<source>\\quasar\\tests\\graphics\\scenes\\bc7-astc-part-parallel.comp\nERROR: <source>/quasar/tests/graphics/scenes/bc7-astc-structure.h:7: '#include' : Could not process include directive for header name: quasar_bc_decode.h\nERROR: <source>\\quasar\\tests\\graphics\\scenes\\bc7-astc-part-parallel.comp:8: '' :  syntax error, unexpected IDENTIFIER, expecting COMMA or SEMICOLON\nERROR: 2 compilation errors.  No code generated.\n\n\nERROR: Linking compute stage: Missing entry point: Each stage requires one entry point\n\n",
+    "bc7-astc-single5.comp": "SPIR-V is not generated for failed compile or link\n<source>\\quasar\\tests\\graphics\\scenes\\bc7-astc-single5.comp\nERROR: <source>/quasar/tests/graphics/scenes/bc7-astc-structure.h:7: '#include' : Could not process include directive for header name: quasar_bc_decode.h\nERROR: <source>\\quasar\\tests\\graphics\\scenes\\bc7-astc-single5.comp:14: 'quasar_bc7_state' : undeclared identifier \nERROR: <source>\\quasar\\tests\\graphics\\scenes\\bc7-astc-single5.comp:14: '' : compilation terminated \nERROR: 3 compilation errors.  No code generated.\n\n\n",
+    "texture-gather.frag": "SPIR-V is not generated for failed compile or link\n<source>\\quasar\\tests\\graphics\\scenes\\texture-gather.frag\nERROR: <source>\\quasar\\tests\\graphics\\scenes\\texture-gather.frag:29: 'COMPONENT' : undeclared identifier \nERROR: <source>\\quasar\\tests\\graphics\\scenes\\texture-gather.frag:29: 'textureGather' : no matching overloaded function found \nERROR: <source>\\quasar\\tests\\graphics\\scenes\\texture-gather.frag:29: '' : missing #endif \nERROR: <source>\\quasar\\tests\\graphics\\scenes\\texture-gather.frag:29: '' : compilation terminated \nERROR: 4 compilation errors.  No code generated.\n\n\n"
+  },
   "gameWorkloadTrained": false,
-  "profileFormat": "quasar-portable-ir-v1",
-  "profileSha256": "0ddac5153270a14f5375ae507b6e4fca323674875a9527e183814b3f3321c515",
-  "rebasedFunctionNames": 1329,
-  "deviceGpu": "Xclipse 940",
-  "llvmToolchain": "Android NDK r29",
-  "publicationNote": "Raw temperature snapshots and device captures are excluded from the public distribution."
+  "temperatureSamples": [
+    {
+      "phase": "before",
+      "utc": "2026-12-27T19:42:23.903002+00:00",
+      "battery": "temperature: 337",
+      "thermal": "Thermal Status: 0\nCached temperatures:\n\tTemperature{mValue=0.0, mType=2, mName=SUBBAT, mStatus=0}\n\tTemperature{mValue=65.1, mType=0, mName=AP, mStatus=0}\n\tTemperature{mValue=61.5, mType=12, mName=CP, mStatus=0}\n\tTemperature{mValue=61.2, mType=5, mName=PA, mStatus=0}\n\tTemperature{mValue=51.7, mType=2, mName=BAT, mStatus=0}\n\tTemperature{mValue=42.8, mType=4, mName=USB, mStatus=0}\n\tTemperature{mValue=37.9, mType=3, mName=SKIN, mStatus=0}\nCurrent temperatures from HAL:\n\tTemperature{mValue=39.7, mType=0, mName=AP, mStatus=0}\n\tTemperature{mValue=33.7, mType=2, mName=BAT, mStatus=0}\n\tTemperature{mValue=38.7, mType=12, mName=CP, mStatus=0}\n\tTemperature{mValue=39.1, mType=5, mName=PA, mStatus=0}\n\tTemperature{mValue=34.9, mType=3, mName=SKIN, mStatus=0}\n\tTemperature{mValue=0.0, mType=2, mName=SUBBAT, mStatus=0}\n\tTemperature{mValue=32.2, mType=4, mName=USB, mStatus=0}\nTemperature static thresholds from HAL:\n\tTemperatureThreshold{mType=2, mName=BAT, mHotThrottlingThresholds=[NaN, NaN, NaN, NaN, NaN, 55.0, 85.0], mColdThrottlingThresholds=[NaN, NaN, NaN, NaN, NaN, NaN, NaN]}\n\tTemperatureThreshold{mType=3, mName=SKIN, mHotThrottlingThresholds=[38.0, 40.0, 42.0, 45.0, 47.0, 60.0, 90.0], mColdThrottlingThresholds=[NaN, NaN, NaN, NaN, NaN, NaN, NaN]}\nTemperature headroom thresholds:"
+    },
+    {
+      "phase": "after-round-1",
+      "utc": "2026-12-27T19:42:37.026875+00:00",
+      "battery": "temperature: 336",
+      "thermal": "Thermal Status: 0\nCached temperatures:\n\tTemperature{mValue=0.0, mType=2, mName=SUBBAT, mStatus=0}\n\tTemperature{mValue=65.1, mType=0, mName=AP, mStatus=0}\n\tTemperature{mValue=61.5, mType=12, mName=CP, mStatus=0}\n\tTemperature{mValue=61.2, mType=5, mName=PA, mStatus=0}\n\tTemperature{mValue=51.7, mType=2, mName=BAT, mStatus=0}\n\tTemperature{mValue=42.8, mType=4, mName=USB, mStatus=0}\n\tTemperature{mValue=37.9, mType=3, mName=SKIN, mStatus=0}\nCurrent temperatures from HAL:\n\tTemperature{mValue=40.5, mType=0, mName=AP, mStatus=0}\n\tTemperature{mValue=33.6, mType=2, mName=BAT, mStatus=0}\n\tTemperature{mValue=38.2, mType=12, mName=CP, mStatus=0}\n\tTemperature{mValue=38.4, mType=5, mName=PA, mStatus=0}\n\tTemperature{mValue=34.8, mType=3, mName=SKIN, mStatus=0}\n\tTemperature{mValue=0.0, mType=2, mName=SUBBAT, mStatus=0}\n\tTemperature{mValue=32.2, mType=4, mName=USB, mStatus=0}\nTemperature static thresholds from HAL:\n\tTemperatureThreshold{mType=2, mName=BAT, mHotThrottlingThresholds=[NaN, NaN, NaN, NaN, NaN, 55.0, 85.0], mColdThrottlingThresholds=[NaN, NaN, NaN, NaN, NaN, NaN, NaN]}\n\tTemperatureThreshold{mType=3, mName=SKIN, mHotThrottlingThresholds=[38.0, 40.0, 42.0, 45.0, 47.0, 60.0, 90.0], mColdThrottlingThresholds=[NaN, NaN, NaN, NaN, NaN, NaN, NaN]}\nTemperature headroom thresholds:"
+    },
+    {
+      "phase": "after-round-2",
+      "utc": "2026-12-27T19:42:46.712021+00:00",
+      "battery": "temperature: 336",
+      "thermal": "Thermal Status: 0\nCached temperatures:\n\tTemperature{mValue=0.0, mType=2, mName=SUBBAT, mStatus=0}\n\tTemperature{mValue=65.1, mType=0, mName=AP, mStatus=0}\n\tTemperature{mValue=61.5, mType=12, mName=CP, mStatus=0}\n\tTemperature{mValue=61.2, mType=5, mName=PA, mStatus=0}\n\tTemperature{mValue=51.7, mType=2, mName=BAT, mStatus=0}\n\tTemperature{mValue=42.8, mType=4, mName=USB, mStatus=0}\n\tTemperature{mValue=37.9, mType=3, mName=SKIN, mStatus=0}\nCurrent temperatures from HAL:\n\tTemperature{mValue=40.2, mType=0, mName=AP, mStatus=0}\n\tTemperature{mValue=33.6, mType=2, mName=BAT, mStatus=0}\n\tTemperature{mValue=38.2, mType=12, mName=CP, mStatus=0}\n\tTemperature{mValue=38.3, mType=5, mName=PA, mStatus=0}\n\tTemperature{mValue=34.8, mType=3, mName=SKIN, mStatus=0}\n\tTemperature{mValue=0.0, mType=2, mName=SUBBAT, mStatus=0}\n\tTemperature{mValue=32.1, mType=4, mName=USB, mStatus=0}\nTemperature static thresholds from HAL:\n\tTemperatureThreshold{mType=2, mName=BAT, mHotThrottlingThresholds=[NaN, NaN, NaN, NaN, NaN, 55.0, 85.0], mColdThrottlingThresholds=[NaN, NaN, NaN, NaN, NaN, NaN, NaN]}\n\tTemperatureThreshold{mType=3, mName=SKIN, mHotThrottlingThresholds=[38.0, 40.0, 42.0, 45.0, 47.0, 60.0, 90.0], mColdThrottlingThresholds=[NaN, NaN, NaN, NaN, NaN, NaN, NaN]}\nTemperature headroom thresholds:"
+    }
+  ]
 }

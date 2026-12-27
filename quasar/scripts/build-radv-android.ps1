@@ -24,6 +24,17 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+function Get-QuasarFileSha256([string]$LiteralPath) {
+    $stream = [IO.File]::OpenRead($LiteralPath)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        return [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '')
+    } finally {
+        $sha.Dispose()
+        $stream.Dispose()
+    }
+}
 if ($GenerateProfile -and $ProfileData) { throw 'Select profile generation or an existing profile' }
 if ($PortableProfile -and !$ProfileData) { throw 'PortableProfile requires ProfileData' }
 $profileDataItem = if ($ProfileData) { Get-Item -LiteralPath $ProfileData }
@@ -135,7 +146,7 @@ if ($GlslangArchive) {
     if (Test-Path -LiteralPath $candidate) { $glslangArchiveItem = Get-Item -LiteralPath $candidate }
 }
 if ($glslangArchiveItem -and
-    (Get-FileHash -Algorithm SHA256 -LiteralPath $glslangArchiveItem.FullName).Hash -ne $ExpectedGlslangSha256) {
+    (Get-QuasarFileSha256 -LiteralPath $glslangArchiveItem.FullName) -ne $ExpectedGlslangSha256) {
     throw 'glslang release archive hash differs from the reviewed input'
 }
 
@@ -246,7 +257,7 @@ $artifactItem = Get-Item -LiteralPath $artifact
     source = $source
     sourceCommit = $sourceCommit
     sourceProfileSha256 = if ($SourceProfile) {
-        (Get-FileHash -Algorithm SHA256 -LiteralPath $profilePath).Hash.ToLowerInvariant()
+        (Get-QuasarFileSha256 -LiteralPath $profilePath).ToLowerInvariant()
     } else { $null }
     mesaVersion = $ExpectedMesaVersion
     ndk = $ndkRoot
@@ -256,12 +267,12 @@ $artifactItem = Get-Item -LiteralPath $artifact
     profileGeneration = [bool]$GenerateProfile
     portableProfile = [bool]$PortableProfile
     profileDataSha256 = if ($profileDataItem) {
-        (Get-FileHash -Algorithm SHA256 -LiteralPath $profileDataItem.FullName).Hash
+        (Get-QuasarFileSha256 -LiteralPath $profileDataItem.FullName)
     } else { $null }
     cArguments = $cArguments
     glslangVersion = $glslangVersion
     glslangArchiveSha256 = if ($glslangArchiveItem) {
-        (Get-FileHash -Algorithm SHA256 -LiteralPath $glslangArchiveItem.FullName).Hash
+        (Get-QuasarFileSha256 -LiteralPath $glslangArchiveItem.FullName)
     } else { $null }
     quasarSource = if ($QuasarSourceDirectory) { $quasarSource } else { $null }
     quasarShadowCompiled = [bool]$QuasarSourceDirectory
@@ -269,7 +280,7 @@ $artifactItem = Get-Item -LiteralPath $artifact
     xclipse940ProfileCompiled = [bool]$QuasarSourceDirectory
     artifact = $artifact
     artifactBytes = $artifactItem.Length
-    artifactSha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $artifact).Hash
+    artifactSha256 = (Get-QuasarFileSha256 -LiteralPath $artifact)
     gpuTested = $false
     safeForXclipse940 = $false
     requiresDeviceValidation = [bool]$QuasarSourceDirectory

@@ -129,6 +129,7 @@ enum radv_meta_object_key_type {
    RADV_META_OBJECT_KEY_QUERY_TIMESTAMP,
    RADV_META_OBJECT_KEY_QUERY_PRIMS_GEN,
    RADV_META_OBJECT_KEY_QUERY_MESH_PRIMS_GEN,
+   RADV_META_OBJECT_KEY_XCLIPSE_MESH_TASKS_CS,
    RADV_META_OBJECT_KEY_BVH_COPY,
    RADV_META_OBJECT_KEY_BVH_COPY_BLAS_ADDRS,
    RADV_META_OBJECT_KEY_BVH_ENCODE,
@@ -494,6 +495,15 @@ VkResult radv_meta_get_noop_pipeline_layout(struct radv_device *device, VkPipeli
 VkAddressCopyFlagsKHR radv_get_copy_flags_from_bo(const struct radeon_winsys_bo *bo);
 
 VkAddressCopyFlagsKHR radv_get_copy_flags_from_command_flags(VkAddressCommandFlagsKHR command_flags);
+
+struct radv_xclipse_task_ib {
+   uint64_t template_va, ib_va;
+   uint32_t stride_dw, ring_patch, grid_patch, dispatch_patch, task_draw_patch, mesh_draw_patch;
+};
+
+void radv_xclipse_prepare_task_batches(struct radv_cmd_buffer *cmd_buffer, uint64_t src_va, uint64_t count_va,
+                                      uint32_t draw_id, uint32_t capacity, uint64_t dst_va, uint32_t batches,
+                                      const struct radv_xclipse_task_ib *ib);
 
 void radv_compute_copy_memory_indirect(struct radv_cmd_buffer *cmd_buffer,
                                        const VkCopyMemoryIndirectInfoKHR *pCopyMemoryIndirectInfo);

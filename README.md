@@ -2,9 +2,25 @@
 
 ![Quasar logo](quasar/assets/quasar-logo.jpg)
 
-Quasar is an experimental Android Vulkan driver for Samsung Xclipse GPUs. It
+Quasar is a Vulkan driver for Samsung Xclipse GPUs on Android and Linux. It
 adapts Mesa RADV, NIR and ACO to the Samsung graphics kernel and compatible
-custom-driver loaders. The experimental profiles cover Xclipse 530, 540, 920 and 940.
+custom-driver loaders. The source includes profiles for Xclipse 530, 540, 550, 920, 940, 950 and 960.
+Hardware validation is recorded separately for each model.
+
+## Quasar 0.5.5
+
+Download the [v0.5.5 release assets](https://github.com/avavo/RadvQuasar/releases/tag/v0.5.5).
+The release includes Android ARM64 and Linux glibc ARM64 ICDs, X11 and Wayland
+support in the Linux package, compact source, manifests and SHA-256 checksums.
+
+This revision adds graphics-stream task and mesh execution on Xclipse,
+bounded GPU-generated indirect batches, dual BC6H signedness views and
+multi-plane Android image import handling. A fresh Xclipse 940 PGO profile
+is used with ThinLTO for both release targets. See the
+[release notes](docs/releases/0.5.5.md) and
+[comparison and validation matrix](docs/releases/0.5.5-validation.md) for
+measured coverage and remaining work. Tests on the 940 do not establish
+validation of the other models.
 
 ## Quasar 0.5.4
 

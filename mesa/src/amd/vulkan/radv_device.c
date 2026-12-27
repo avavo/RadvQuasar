@@ -1284,6 +1284,7 @@ radv_device_init_compiler_info(struct radv_device *device)
             .nggc_max_ps_params = nggc_max_ps_params,
             .no_ngg_gs = pdev->drirc.performance.disable_ngg_gs,
             .load_grid_size_from_user_sgpr = pdev->load_grid_size_from_user_sgpr,
+            .xclipse_taskmesh_emul = pdev->xclipse_taskmesh_emul,
             .emulate_ngg_gs_query_pipeline_stat = pdev->emulate_ngg_gs_query_pipeline_stat,
             .primitives_generated_query = primitives_generated_query,
             .mesh_shader_queries = mesh_shader_queries && pdev->emulate_mesh_shader_queries,
@@ -1519,6 +1520,9 @@ radv_destroy_device(struct radv_device *device, const VkAllocationCallbacks *pAl
       radv_queue_finish(device->private_sdma_queue);
       vk_free(&device->vk.alloc, device->private_sdma_queue);
    }
+
+   if (device->xclipse_task_bo)
+      radv_bo_destroy(device, NULL, device->xclipse_task_bo);
 
    _mesa_hash_table_destroy(device->rt_handles, NULL);
 

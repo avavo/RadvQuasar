@@ -191,8 +191,33 @@ samsung_gralloc_get_buffer_info(struct u_gralloc_buffer_handle *buffer,
 
    const int format = handle->data[layout->alloc_format];
    const int num_planes = handle->data[layout->num_planes];
-   if (num_planes != 1 || is_hal_format_yuv(format))
-      return -ENOENT; /* Keep the existing YUV path for multi-plane buffers. */
+   if (num_planes != 1 || is_hal_format_yuv(format) || format == 0x105 || format == 0x36) {
+      if (handle->numFds > 3)
+         return -EINVAL;
+      uint64_t sizes[3] = {0};
+      for (int i = 0; i < handle->numFds; ++i) {
+         struct stat st;
+         if (handle->data[i] < 0 || fstat(handle->data[i], &st) || st.st_size <= 0)
+            return -EINVAL;
+         sizes[i] = st.st_size;
+      }
+      struct quasar_android_layout yuv;
+      int ret = quasar_android_parse_samsung_yuv(handle->data, handle->numFds + handle->numInts,
+                                                handle->numFds, sizes, &yuv);
+      if (ret)
+         return ret == -ENOENT ? -EINVAL : ret;
+      const uint32_t fourcc = yuv.hal_format == 0x105 ? DRM_FORMAT_NV12 :
+                              yuv.hal_format == 0x36 ? DRM_FORMAT_P010 : DRM_FORMAT_YVU420;
+      out->drm_fourcc = fourcc;
+      out->modifier = DRM_FORMAT_MOD_LINEAR;
+      out->num_planes = yuv.plane_count;
+      for (unsigned i = 0; i < yuv.plane_count; ++i) {
+         out->fds[i] = handle->data[yuv.planes[i].fd_index];
+         out->offsets[i] = yuv.planes[i].offset;
+         out->strides[i] = yuv.planes[i].stride;
+      }
+      return 0;
+   }
 
    const int drm_fourcc = get_fourcc_from_hal_format(format);
    if (drm_fourcc == -1)
