@@ -44,7 +44,7 @@ def frame_summary(stdout, expected):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("adb", "candidate", "no-pgo", "previous", "jim", "bench", "scenes", "spv", "output"):
+    for name in ("adb", "candidate", "no-pgo", "previous", "reference", "bench", "scenes", "spv", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--serial", required=True)
     parser.add_argument("--frames", type=int, choices=range(30, 301), default=120)
@@ -68,7 +68,7 @@ def main():
     remote = "/data/local/tmp/quasar-055-compare-" + uuid.uuid4().hex[:12]
     shell(f"mkdir {remote}")
     libraries = {"v055-pgo": args.candidate, "v055-no-pgo": args.no_pgo,
-                 "v054": args.previous, "jim": args.jim}
+                 "v054": args.previous, "reference": args.reference}
     for name, path in libraries.items():
         run(["push", path, f"{remote}/{name}.so"])
     for path, name in ((args.bench, "bench"), (args.scenes, "vkscenes"), (args.spv, "spv")):

@@ -7,7 +7,7 @@
     "v055-pgo": "8dfba1f4a333f23c1c595f2635b1140c669b72bab80d3e4c716534a63b6920cf",
     "v055-no-pgo": "37b76b56c0d3e4fcd0db611aba805ad8db52938cda2a83086cbca7c3fa8ccc56",
     "v054": "6c0b61442b53c4a7f1eab70927574c53edb02db1a3dc5557252ad5b2b113b26e",
-    "jim": "2032574659edba04e759acef8c6cd7e94e8040eb0314b1d48756a93360274bfe"
+    "reference": "2032574659edba04e759acef8c6cd7e94e8040eb0314b1d48756a93360274bfe"
   },
   "method": "960x540, 10 warmup frames, 300 measured frames, five rotated rounds. Queue idle per frame. CPU is process time. GPU time uses Vulkan timestamp queries. 1% low is the reciprocal of the mean of the slowest 1% of wall times. Draw uses 256 small-viewport draws with changing push constants. Stable uses 256 draws with one push. Fill uses four full-screen draws. These are synthetic timings, not game FPS.",
   "temperatureSamples": [
@@ -95,7 +95,7 @@
     {
       "round": 1,
       "workload": "draw",
-      "driver": "jim",
+      "driver": "reference",
       "exitCode": 0,
       "recordMs": 0.04194767666666667,
       "submitMs": 0.03148113,
@@ -180,7 +180,7 @@
     {
       "round": 1,
       "workload": "stable",
-      "driver": "jim",
+      "driver": "reference",
       "exitCode": 0,
       "recordMs": 0.020313406666666665,
       "submitMs": 0.02378755,
@@ -265,7 +265,7 @@
     {
       "round": 1,
       "workload": "fill",
-      "driver": "jim",
+      "driver": "reference",
       "exitCode": 0,
       "recordMs": 0.03500764,
       "submitMs": 0.044703016666666665,
@@ -333,7 +333,7 @@
     {
       "round": 2,
       "workload": "draw",
-      "driver": "jim",
+      "driver": "reference",
       "exitCode": 0,
       "recordMs": 0.03817502,
       "submitMs": 0.026863686666666668,
@@ -418,7 +418,7 @@
     {
       "round": 2,
       "workload": "stable",
-      "driver": "jim",
+      "driver": "reference",
       "exitCode": 0,
       "recordMs": 0.0199478,
       "submitMs": 0.023884233333333334,
@@ -503,7 +503,7 @@
     {
       "round": 2,
       "workload": "fill",
-      "driver": "jim",
+      "driver": "reference",
       "exitCode": 0,
       "recordMs": 0.04062888333333333,
       "submitMs": 0.06459115333333333,
@@ -571,7 +571,7 @@
     {
       "round": 3,
       "workload": "draw",
-      "driver": "jim",
+      "driver": "reference",
       "exitCode": 0,
       "recordMs": 0.03515406,
       "submitMs": 0.02745024,
@@ -656,7 +656,7 @@
     {
       "round": 3,
       "workload": "stable",
-      "driver": "jim",
+      "driver": "reference",
       "exitCode": 0,
       "recordMs": 0.017616716666666667,
       "submitMs": 0.02252404,
@@ -741,7 +741,7 @@
     {
       "round": 3,
       "workload": "fill",
-      "driver": "jim",
+      "driver": "reference",
       "exitCode": 0,
       "recordMs": 0.04276903666666667,
       "submitMs": 0.05920989,
@@ -809,7 +809,7 @@
     {
       "round": 4,
       "workload": "draw",
-      "driver": "jim",
+      "driver": "reference",
       "exitCode": 0,
       "recordMs": 0.03952371,
       "submitMs": 0.03032018,
@@ -894,7 +894,7 @@
     {
       "round": 4,
       "workload": "stable",
-      "driver": "jim",
+      "driver": "reference",
       "exitCode": 0,
       "recordMs": 0.017324086666666665,
       "submitMs": 0.02278271,
@@ -979,7 +979,7 @@
     {
       "round": 4,
       "workload": "fill",
-      "driver": "jim",
+      "driver": "reference",
       "exitCode": 0,
       "recordMs": 0.048005313333333334,
       "submitMs": 0.06582422666666667,
@@ -1132,7 +1132,7 @@
     {
       "round": 5,
       "workload": "draw",
-      "driver": "jim",
+      "driver": "reference",
       "exitCode": 0,
       "recordMs": 0.03477421,
       "submitMs": 0.02594508,
@@ -1217,7 +1217,7 @@
     {
       "round": 5,
       "workload": "stable",
-      "driver": "jim",
+      "driver": "reference",
       "exitCode": 0,
       "recordMs": 0.01822616,
       "submitMs": 0.01971706,
@@ -1302,7 +1302,7 @@
     {
       "round": 5,
       "workload": "fill",
-      "driver": "jim",
+      "driver": "reference",
       "exitCode": 0,
       "recordMs": 0.027366956666666668,
       "submitMs": 0.04121207666666667,
@@ -1324,14 +1324,14 @@
         "v055-pgo": true,
         "v055-no-pgo": true,
         "v054": true,
-        "jim": true,
+        "reference": true,
         "stock": true
       },
       "exitCodes": {
         "v055-pgo": 0,
         "v055-no-pgo": 0,
         "v054": 0,
-        "jim": 0,
+        "reference": 0,
         "stock": 0
       }
     },
@@ -1341,14 +1341,14 @@
         "v055-pgo": true,
         "v055-no-pgo": true,
         "v054": true,
-        "jim": true,
+        "reference": true,
         "stock": true
       },
       "exitCodes": {
         "v055-pgo": 0,
         "v055-no-pgo": 0,
         "v054": 0,
-        "jim": 0,
+        "reference": 0,
         "stock": 0
       }
     },
@@ -1358,14 +1358,14 @@
         "v055-pgo": true,
         "v055-no-pgo": true,
         "v054": true,
-        "jim": true,
+        "reference": true,
         "stock": true
       },
       "exitCodes": {
         "v055-pgo": 0,
         "v055-no-pgo": 0,
         "v054": 0,
-        "jim": 0,
+        "reference": 0,
         "stock": 0
       }
     },
@@ -1375,14 +1375,14 @@
         "v055-pgo": true,
         "v055-no-pgo": true,
         "v054": false,
-        "jim": false,
+        "reference": false,
         "stock": false
       },
       "exitCodes": {
         "v055-pgo": 0,
         "v055-no-pgo": 0,
         "v054": 0,
-        "jim": 0,
+        "reference": 0,
         "stock": 0
       }
     },
@@ -1392,14 +1392,14 @@
         "v055-pgo": true,
         "v055-no-pgo": true,
         "v054": true,
-        "jim": true,
+        "reference": true,
         "stock": true
       },
       "exitCodes": {
         "v055-pgo": 0,
         "v055-no-pgo": 0,
         "v054": 0,
-        "jim": 0,
+        "reference": 0,
         "stock": 0
       }
     },
@@ -1409,14 +1409,14 @@
         "v055-pgo": true,
         "v055-no-pgo": true,
         "v054": true,
-        "jim": true,
+        "reference": true,
         "stock": true
       },
       "exitCodes": {
         "v055-pgo": 0,
         "v055-no-pgo": 0,
         "v054": 0,
-        "jim": 0,
+        "reference": 0,
         "stock": 0
       }
     },
@@ -1426,14 +1426,14 @@
         "v055-pgo": true,
         "v055-no-pgo": true,
         "v054": true,
-        "jim": true,
+        "reference": true,
         "stock": true
       },
       "exitCodes": {
         "v055-pgo": 0,
         "v055-no-pgo": 0,
         "v054": 0,
-        "jim": 0,
+        "reference": 0,
         "stock": 0
       }
     },
@@ -1443,14 +1443,14 @@
         "v055-pgo": true,
         "v055-no-pgo": true,
         "v054": true,
-        "jim": true,
+        "reference": true,
         "stock": true
       },
       "exitCodes": {
         "v055-pgo": 0,
         "v055-no-pgo": 0,
         "v054": 0,
-        "jim": 0,
+        "reference": 0,
         "stock": 0
       }
     },
@@ -1460,14 +1460,14 @@
         "v055-pgo": true,
         "v055-no-pgo": true,
         "v054": true,
-        "jim": true,
+        "reference": true,
         "stock": true
       },
       "exitCodes": {
         "v055-pgo": 0,
         "v055-no-pgo": 0,
         "v054": 0,
-        "jim": 0,
+        "reference": 0,
         "stock": 0
       }
     },
@@ -1477,14 +1477,14 @@
         "v055-pgo": true,
         "v055-no-pgo": true,
         "v054": true,
-        "jim": true,
+        "reference": true,
         "stock": true
       },
       "exitCodes": {
         "v055-pgo": 0,
         "v055-no-pgo": 0,
         "v054": 0,
-        "jim": 0,
+        "reference": 0,
         "stock": 0
       }
     },
@@ -1494,14 +1494,14 @@
         "v055-pgo": true,
         "v055-no-pgo": true,
         "v054": true,
-        "jim": true,
+        "reference": true,
         "stock": true
       },
       "exitCodes": {
         "v055-pgo": 0,
         "v055-no-pgo": 0,
         "v054": 0,
-        "jim": 0,
+        "reference": 0,
         "stock": 0
       }
     },
@@ -1511,14 +1511,14 @@
         "v055-pgo": true,
         "v055-no-pgo": true,
         "v054": true,
-        "jim": true,
+        "reference": true,
         "stock": true
       },
       "exitCodes": {
         "v055-pgo": 0,
         "v055-no-pgo": 0,
         "v054": 0,
-        "jim": 0,
+        "reference": 0,
         "stock": 0
       }
     },
@@ -1528,14 +1528,14 @@
         "v055-pgo": true,
         "v055-no-pgo": true,
         "v054": true,
-        "jim": true,
+        "reference": true,
         "stock": true
       },
       "exitCodes": {
         "v055-pgo": 0,
         "v055-no-pgo": 0,
         "v054": 0,
-        "jim": 0,
+        "reference": 0,
         "stock": 0
       }
     },
@@ -1545,14 +1545,14 @@
         "v055-pgo": true,
         "v055-no-pgo": true,
         "v054": true,
-        "jim": true,
+        "reference": true,
         "stock": true
       },
       "exitCodes": {
         "v055-pgo": 0,
         "v055-no-pgo": 0,
         "v054": 0,
-        "jim": 0,
+        "reference": 0,
         "stock": 0
       }
     },
@@ -1562,14 +1562,14 @@
         "v055-pgo": true,
         "v055-no-pgo": true,
         "v054": true,
-        "jim": true,
+        "reference": true,
         "stock": true
       },
       "exitCodes": {
         "v055-pgo": 0,
         "v055-no-pgo": 0,
         "v054": 0,
-        "jim": 0,
+        "reference": 0,
         "stock": 0
       }
     },
@@ -1579,14 +1579,14 @@
         "v055-pgo": true,
         "v055-no-pgo": true,
         "v054": true,
-        "jim": true,
+        "reference": true,
         "stock": true
       },
       "exitCodes": {
         "v055-pgo": 0,
         "v055-no-pgo": 0,
         "v054": 0,
-        "jim": 0,
+        "reference": 0,
         "stock": 0
       }
     },
@@ -1596,14 +1596,14 @@
         "v055-pgo": true,
         "v055-no-pgo": true,
         "v054": true,
-        "jim": true,
+        "reference": true,
         "stock": false
       },
       "exitCodes": {
         "v055-pgo": 0,
         "v055-no-pgo": 0,
         "v054": 0,
-        "jim": 0,
+        "reference": 0,
         "stock": 0
       }
     },
@@ -1613,14 +1613,14 @@
         "v055-pgo": true,
         "v055-no-pgo": true,
         "v054": true,
-        "jim": true,
+        "reference": true,
         "stock": true
       },
       "exitCodes": {
         "v055-pgo": 0,
         "v055-no-pgo": 0,
         "v054": 0,
-        "jim": 0,
+        "reference": 0,
         "stock": 0
       }
     },
@@ -1630,14 +1630,14 @@
         "v055-pgo": true,
         "v055-no-pgo": true,
         "v054": true,
-        "jim": true,
+        "reference": true,
         "stock": true
       },
       "exitCodes": {
         "v055-pgo": 0,
         "v055-no-pgo": 0,
         "v054": 0,
-        "jim": 0,
+        "reference": 0,
         "stock": 0
       }
     }
@@ -1648,7 +1648,7 @@
       "v055-pgo": 0,
       "v055-no-pgo": 0,
       "v054": 179,
-      "jim": 190
+      "reference": 190
     },
     "stock": "BC7 not supported in this scene"
   },
