@@ -1,6 +1,6 @@
 # Quasar packages
 
-Historical package metadata and installation notes are preserved here. Older binary packages are excluded from the public distribution. Current packages are in [dist](../dist/).
+Historical package metadata and installation notes are preserved here. The current binaries are available in the [v0.5.3 release](https://github.com/avavo/RadvQuasar/releases/tag/v0.5.3). Older binaries may be available from their matching releases.
 
 
 Android arm64 custom-driver packages record their library hash, source identity,
@@ -17,8 +17,8 @@ and [validation matrix](../docs/releases/0.5.3-validation.md).
 
 ## Quasar 0.5.2
 
-The [Android ARM64 package](../dist/Quasar_0.5.2.zip) contains the custom-driver
-library and metadata. The [Linux glibc package](../dist/Quasar_0.5.2_glibc_aarch64.zip)
+The [Android ARM64 package](https://github.com/avavo/RadvQuasar/releases/download/v0.5.2/Quasar_0.5.2.zip) contains the custom-driver
+library and metadata. The [Linux glibc package](https://github.com/avavo/RadvQuasar/releases/download/v0.5.2/Quasar_0.5.2_glibc_aarch64.zip)
 is a separate ICD with X11 and Wayland WSI. The
 [compact source package](https://github.com/avavo/RadvQuasar/releases/download/v0.5.2/Quasar_0.5.2_source.zip)
 contains the pinned Mesa source, Quasar modules, licenses and release docs.

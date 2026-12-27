@@ -1,4 +1,11 @@
-# Scripts ativos
+# Quasar build scripts
+
+The current release uses `ci-build-android.py`, `ci-build-glibc.py`,
+`mesa-source.py`, `verify-pgo-training.py` and `package-source-compact.py`.
+See the [build guide](../BUILDING.md) for current commands. Dated records
+below describe earlier source profiles and require their matching revisions.
+
+## Historical script records
 
 Sétima rodada de 19/10: `prepare-port-schema.py` fixa 13.034 entradas e duas
 remoções. `test-port-schema.py` compara tipos/corpos reais de cache, metadados,

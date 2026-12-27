@@ -1,7 +1,15 @@
 # Versions and legacy work
 
-Quasar v0.5.2 is the active integration target. It retains the Mesa 27.0.0-devel
-base, adds opt-in Xclipse binner/ZPP and per-draw VRS policies, bounded 530 NIR
+Quasar v0.5.3 retains Mesa 27.0.0-devel and the four experimental Xclipse
+profiles. Android and Linux glibc ARM64 builds passed with ThinLTO and the
+reused 940 PGO profile. Hardware and CTS validation remain pending. See the
+[release notes](../releases/0.5.3.md) and
+[validation matrix](../releases/0.5.3-validation.md).
+
+## Quasar v0.5.2
+
+Quasar v0.5.2 retained the Mesa 27.0.0-devel
+base, added opt-in Xclipse binner/ZPP and per-draw VRS policies, bounded 530 NIR
 unrolling, the glibc ARM64 WSI build and ThinLTO. The existing 940 PGO profile
 is reused but was not retrained. Android and Linux glibc ARM64 CI builds passed.
 Hardware validation remains pending. See the
