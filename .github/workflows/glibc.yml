@@ -32,7 +32,7 @@ jobs:
             libwayland-bin wayland-protocols libwayland-dev:arm64 libx11-dev:arm64 libx11-xcb-dev:arm64 \
             libxcb1-dev:arm64 libxcb-dri3-dev:arm64 libxcb-present-dev:arm64 \
             libxcb-randr0-dev:arm64 libxcb-xfixes0-dev:arm64 libxcb-sync-dev:arm64 \
-            libxcb-shm0-dev:arm64 libxshmfence-dev:arm64
+            libxcb-shm0-dev:arm64 libxshmfence-dev:arm64 libdrm-dev libelf-dev
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install 'meson>=1.4' mako pyyaml packaging
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
@@ -51,7 +51,7 @@ jobs:
       - name: NIR loop-unroll unit tests
         run: |
           meson setup "$RUNNER_TEMP/nir-host" mesa -Dbuild-tests=true -Dplatforms=[] \
-            -Dvulkan-drivers=[] -Dgallium-drivers=[] -Dtools=[] -Dllvm=disabled \
+            -Dvulkan-drivers=amd -Dgallium-drivers=[] -Dtools=[] -Dllvm=disabled \
             -Dglx=disabled -Dgbm=disabled -Degl=disabled -Dgles1=disabled -Dgles2=disabled \
             -Dlibunwind=disabled -Dvalgrind=disabled -Dzstd=disabled -Dperfetto=false \
             -Dquasar-source-dir="$GITHUB_WORKSPACE/quasar"
