@@ -12686,7 +12686,7 @@
     "quasar/tools/wrapper-gpu-trace.c": "f420a0ec6da0a25179f9ed14e796b5285406e33d2ee625517da661bd9f117a55",
     "quasar/tools/wrapper-gpu-trace.h": "e379270a31fc780539f78094d359858c5771e545746fdebcf21094e1c7f286d2",
     "quasar/tools/xclipse-sgpu-probe.c": "699ff532c2b31b33d6e5441e6432257db1805ae76ed9c5e588e4d76cda5f5211",
-    "quasar/scripts/validate-release-940.py": "b0417cb63268454c7fdf8587e3ca9d5e1e85968ece536cd45c215f91cdce658c"
+    "quasar/scripts/validate-release-940.py": "ca50a6d0ed6896bd1d58aefff3e0add2ec0d68b737c6b7c2071de948b0da219f"
   },
   "parent_profile": {
     "path": "quasar/radv-integration/vendored-mesa-v054/source.json",
