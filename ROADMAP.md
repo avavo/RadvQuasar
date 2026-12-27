@@ -15,8 +15,9 @@ The active release and validation limits are documented in
 - Reduce command-recording CPU time, especially Draw, against the measured
   reference baseline. Repeat the comparison with queue-idle and frames-in-flight
   modes and investigate the large run-to-run variation.
-- Complete the Linux glibc ARM64 CI package and run downstream installation
-  checks where a Linux Xclipse system is available.
+- Run downstream installation and rendering checks where a Linux Xclipse
+  system is available. The v0.5.6 glibc package passed CI build and packaging
+  checks, but has not been tested on Linux hardware.
 
 ## Earlier priorities
 

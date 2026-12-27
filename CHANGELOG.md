@@ -10,9 +10,8 @@
   higher recording cost. It is not part of the release candidate.
 - Train a source-matched Xclipse 940 PGO profile on offscreen scenes and
   command-recording workloads.
-- Provide Android ARM64 ThinLTO builds with PGO and without PGO. The Linux
-  glibc package and its final checks are tracked separately in the release
-  validation matrix.
+- Provide Android ARM64 ThinLTO builds with PGO and without PGO. Build and
+  package-check the Linux glibc ARM64 ICD with X11 and Wayland in CI.
 - Record five-round Draw, Stable, and Fill measurements. PGO lowers the median
   recording time for Stable and Fill relative to no-PGO and raises it for Draw.
 

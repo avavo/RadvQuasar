@@ -6,8 +6,8 @@ The v0.5.6 source includes GFX10.3 auto-index state reuse and command-recording
 measurements. Android ARM64 PGO and no-PGO ThinLTO builds, source-matched PGO
 training, and targeted Xclipse 940 Vulkan, mesh/task, and BCn probes passed.
 Five-round measurements show mixed PGO results and a remaining CPU gap to the
-reference. Linux glibc CI and validation on other Xclipse models remain
-separate. See the
+reference. Linux glibc built in CI, while Linux device validation and other
+Xclipse models remain untested. See the
 [release notes](../releases/0.5.6.md) and
 [validation matrix](../releases/0.5.6-validation.md).
 

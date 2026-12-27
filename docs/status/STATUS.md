@@ -3,11 +3,12 @@
 ## Quasar v0.5.6 status
 
 The source contains GFX10.3 auto-index state reuse and a single-evaluation
-Xclipse 940 post-draw policy check. Android ARM64 PGO and no-PGO ThinLTO builds,
-fresh 940 PGO training, Vulkan initialization, mesh/task probes, and BCn
-readbacks completed on the SM-S926B. The five-round CPU comparison shows a
-workload tradeoff and a remaining gap to the reference driver. Linux glibc
-packaging is pending CI. The last full host suite had 197 missing-evidence
+Xclipse 940 post-draw policy check. Android ARM64 PGO and no-PGO ThinLTO
+packages built in CI and passed exact-package Vulkan, mesh/task, BCn and scene
+execution probes on the SM-S926B. The five-round CPU comparison shows a
+workload tradeoff and a remaining gap to the reference driver. The Linux glibc
+package built and passed package checks in CI. Linux hardware rendering remains
+untested. The last full host suite had 197 missing-evidence
 errors and seven historical assertion failures. See the
 [release notes](../releases/0.5.6.md) and
 [validation matrix](../releases/0.5.6-validation.md).

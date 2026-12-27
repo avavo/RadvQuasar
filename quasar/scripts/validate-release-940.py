@@ -32,10 +32,14 @@ def main():
     for name in ("adb", "zip", "manifest", "harness", "reference-report", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--serial", required=True)
+    parser.add_argument("--no-pgo", action="store_true", help="Validate the no-PGO release package")
     args = parser.parse_args()
     archive = args.zip.read_bytes()
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
-    if sha(archive) != manifest["zipSha256"] or not manifest["pgoTrained"] or not manifest["thinLto"]:
+    expected_pgo = not args.no_pgo
+    if (sha(archive) != manifest["zipSha256"] or
+        bool(manifest["pgoEnabled"]) != expected_pgo or
+        bool(manifest["pgoTrained"]) != expected_pgo or not manifest["thinLto"]):
         raise ValueError("The archive or build configuration does not match the release manifest")
     with zipfile.ZipFile(args.zip) as z:
         library = z.read("vulkan.quasar.so")
@@ -104,10 +108,13 @@ def main():
                                  "match": match, "lines": lines,
                                  "baseline": "available" if expected is not None else "not-provided"})
         (args.output / f"scene-{scene}.log").write_text(result.stdout + result.stderr, encoding="utf-8")
-        print(f"scene {scene} {'MATCH' if match else 'DIFFERENT'}", flush=True)
+        outcome = "MATCH" if match is True else "DIFFERENT" if match is False else "NO BASELINE"
+        print(f"scene {scene} {outcome} rc={result.returncode}", flush=True)
         save()
     save()
-    if any(p["exitCode"] for p in report["probes"]) or any(s["match"] is False for s in report["scenes"]):
+    if (any(p["exitCode"] for p in report["probes"]) or
+        any(s["exitCode"] for s in report["scenes"]) or
+        any(s["match"] is False for s in report["scenes"])):
         raise SystemExit(1)
 
 
