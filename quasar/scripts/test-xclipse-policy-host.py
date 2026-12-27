@@ -24,11 +24,15 @@ end, depth = brace + 1, 1
 while depth:
     depth += (text[end] == "{") - (text[end] == "}")
     end += 1
+query_text = (root / "mesa/src/amd/vulkan/radv_query.c").read_text(encoding="utf-8")
+query_start = query_text.index("static enum ac_barrier_flags\nget_query_flush_bits(")
+query_end = query_text.index("\n}", query_start) + 2
 with tempfile.TemporaryDirectory(prefix="quasar-xclipse-test-") as temp:
     out = Path(temp)
     (out / "tested_taskmesh_count.inc").write_text(text[start:end] + "\n", encoding="utf-8")
+    (out / "tested_query_sync.inc").write_text(query_text[query_start:query_end] + "\n", encoding="utf-8")
     for name in ("xclipse-a56-policy-host", "taskmesh-count-guard-host", "zpp-model-policy-host",
-                 "vrs-model-policy-host", "render-regressions-host", "bc6h-view-policy-host"):
+                 "vrs-model-policy-host", "render-regressions-host", "bc6h-view-policy-host", "query-sync-host"):
         binary = out / (name + (".exe" if os.name == "nt" else ""))
         subprocess.run(compiler + ["-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                         "-I" + str(root / "quasar/include"), "-I" + str(root / "mesa/include"), "-I" + str(out),

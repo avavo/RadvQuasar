@@ -191,7 +191,7 @@
   "restricted_upstream_files_unchanged": true,
   "hash_normalization": "CRLF to LF unless bytes contain NUL; symlinks materialized on Windows",
   "pipeline_cache_abi": "quasar-0.5.4-v1",
-  "radv_build_id_override": "bcd40395d3cad3c575f37b6f684eef678ae89efc",
+  "radv_build_id_override": "a90b777a10bd983aba7ecf8179ea683a2f010eb3",
   "files_lf_sha256": {},
   "build_variants": {
     "re9-debug": {
@@ -2135,7 +2135,7 @@
     "mesa/src/amd/vulkan/radv_buffer.h": "d28052f8526968c8d32b74a14bf419c58293fde725170eba2317a95370160c8d",
     "mesa/src/amd/vulkan/radv_buffer_view.c": "932893339802af89d4b72f718384312db785f8ae58f394b9aa4353765dd91309",
     "mesa/src/amd/vulkan/radv_buffer_view.h": "95a92630e73aa0297e6d69006280a8ca8b7c2f815a776700d874d0a080d33836",
-    "mesa/src/amd/vulkan/radv_cmd_buffer.c": "6d2ef1ddaec26e52de9de57181e617b13a17da3f98760ca502156e1b07da58c6",
+    "mesa/src/amd/vulkan/radv_cmd_buffer.c": "18b3a7a46ebe3d1743835714b982a88510153ecda2883bb202ec240b5e6397cc",
     "mesa/src/amd/vulkan/radv_cmd_buffer.h": "579e53cc10af1e013e59416b407bdffef9e1fcd705c70a15004ce9ae524f595c",
     "mesa/src/amd/vulkan/radv_constants.h": "1e26e0e4506172db7f389a9f276f12f39d8daad623317e89384b5f3794dda6d8",
     "mesa/src/amd/vulkan/radv_cp_dma.c": "081e3c59a6e957a12217478a43e6595defb73b54d05a9f0baa46db3cab65cb69",
@@ -2197,7 +2197,7 @@
     "mesa/src/amd/vulkan/radv_pipeline_layout.h": "392ea922c59c43f77a0514792f6d809b76682265d9e739e1af5a62078ffcb978",
     "mesa/src/amd/vulkan/radv_pipeline_rt.c": "881535cc7e592ba8246699cc27cee8bbd0d502a7870974cb173e3c0122bf6e98",
     "mesa/src/amd/vulkan/radv_pipeline_rt.h": "6db85017e7be6552ee8d4cab4d985c02d49060c3f63362a03f84b24e2a650e4d",
-    "mesa/src/amd/vulkan/radv_query.c": "cb0eb2d9f42810e3fafa3950f2d788b26e94cd1d6dabef4ec3d65f3641b09df9",
+    "mesa/src/amd/vulkan/radv_query.c": "6b8354acd703f383961bc8b7b1fc67e579a01b6af9e8170481d5b90da8e8a802",
     "mesa/src/amd/vulkan/radv_query.h": "5275e7710c78139b766dfd0fd257d82ab0f738897c412a81861e0f7977bcb5bd",
     "mesa/src/amd/vulkan/radv_queue.c": "1f88c7d6672dca6418788b1d2574540101e5cfdd4fc29651c2238e666951a5e9",
     "mesa/src/amd/vulkan/radv_queue.h": "38da811c892592f599cc467a17b5820a0753128ec7d8604f690c7ad528be0bd9",
@@ -12110,7 +12110,7 @@
     "quasar/src/quasar_bo_pool.c": "d3a673403e256d0eb4d80a36a570b5566115425ea14cf7e3000b6ba4647e3b18",
     "quasar/src/quasar_cache_policy.c": "20c677be51f9b4fbb9eb8b969aa42584ce5f8a6f0702c467d6b3f78aed94362c",
     "quasar/src/quasar_diagnostics.c": "c8232fccae5224148776ab4518a9d527dbb910b00d8bf59f1b098b7a7dd11b56",
-    "quasar/src/quasar_meta_bc.c": "3695e8e6dcc72457142a7cc2ac0f7b2b9d847398f25718d1232ee795ab2a683f",
+    "quasar/src/quasar_meta_bc.c": "bf3abf0bcdba162c0ea8cd60e5cfc4951691f6cbf29f32238ae4363831ba0577",
     "quasar/src/quasar_nir_raster.c": "64ba495ee1d4b9e3f92067916e79d839a40318aba3a37aea7d43c3e790321f94",
     "quasar/src/quasar_options.c": "305584505eb3ce7f48b5531dea4905b4ab3d275fd413558712806c3d36b3c2c5",
     "quasar/src/quasar_radv_platform.c": "305d505cf353194d30f76f0de90171e7819d34c38c3645f929702b778db7c3e8",
@@ -12156,7 +12156,7 @@
     "sha256": "09da1d669a6317807a5b5c946784efc244b8de12148961511e3a8a629e1f448e"
   },
   "release": "Quasar v0.5.4",
-  "runtime_optimization": "Push constant invalidation and bounded compute loop unrolling on Xclipse 540 and 920.",
+  "runtime_optimization": "Push constant invalidation, Xclipse query synchronization, and bounded compute loop unrolling on Xclipse 540 and 920.",
   "source_profile_note": "The earlier Xclipse 940 profile is reused. No new hardware training was performed.",
   "upstream_source_method": "Git checkout of the official Mesa commit"
 }

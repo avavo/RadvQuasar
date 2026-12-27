@@ -10298,7 +10298,8 @@ radv_bind_rt_prolog(struct radv_cmd_buffer *cmd_buffer, struct radv_shader *rt_p
    descriptors_state->need_indirect_descriptors = radv_shader_need_indirect_descriptors(rt_prolog);
    pc_state->need_upload = radv_shader_need_push_constants_upload(rt_prolog);
    pc_state->size = align(rt_prolog->info.push_constant_size, 4);
-   cmd_buffer->push_constant_stages |= RADV_RT_STAGE_BITS;
+   quasar_push_constants_invalidate(&cmd_buffer->push_constant_stages, &cmd_buffer->push_constant_clean_stages,
+                                     RADV_RT_STAGE_BITS);
 
    cmd_buffer->queue_state.shader_upload_seq = MAX2(cmd_buffer->queue_state.shader_upload_seq, rt_prolog->upload_seq);
 
@@ -10365,6 +10366,12 @@ radv_bind_shader(struct radv_cmd_buffer *cmd_buffer, struct radv_shader *shader,
    const struct radv_physical_device *pdev = radv_device_physical(device);
    struct radv_cmd_stream *cs = radv_get_pm4_cs(cmd_buffer);
 
+   /* A shader binding can change the user SGPR layout even if the push
+    * constant bytes did not change. This also covers shader objects.
+    */
+   quasar_push_constants_invalidate(&cmd_buffer->push_constant_stages, &cmd_buffer->push_constant_clean_stages,
+                                     mesa_to_vk_shader_stage(stage));
+
    if (!shader) {
       cmd_buffer->state.shaders[stage] = NULL;
       cmd_buffer->state.active_stages &= ~mesa_to_vk_shader_stage(stage);
@@ -10426,7 +10433,8 @@ radv_bind_shader(struct radv_cmd_buffer *cmd_buffer, struct radv_shader *shader,
       descriptors_state->need_indirect_descriptors = radv_shader_need_indirect_descriptors(shader);
       pc_state->need_upload = radv_shader_need_push_constants_upload(shader);
       pc_state->size = align(shader->info.push_constant_size, 4);
-      cmd_buffer->push_constant_stages |= VK_SHADER_STAGE_COMPUTE_BIT;
+      quasar_push_constants_invalidate(&cmd_buffer->push_constant_stages, &cmd_buffer->push_constant_clean_stages,
+                                        VK_SHADER_STAGE_COMPUTE_BIT);
       break;
    }
    case MESA_SHADER_INTERSECTION:

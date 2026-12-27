@@ -65,10 +65,10 @@ get_query_flush_bits(const struct radv_physical_device *pdev, VkQueryType query_
    case VK_QUERY_TYPE_PRIMITIVES_GENERATED_EXT:
    case VK_QUERY_TYPE_ACCELERATION_STRUCTURE_SIZE_KHR:
    case VK_QUERY_TYPE_MESH_PRIMITIVES_GENERATED_EXT:
-      /* The 920 and 530 use the legacy Xclipse query synchronization sequence.
-       * JimVulkan reports A55 freezes with a bare bottom-of-pipe wait.
+      /* Xclipse uses the legacy query synchronization sequence. A bare
+       * bottom-of-pipe wait was associated with A55 freezes in the reference.
        */
-      if (pdev->info.xclipse_model == AC_XCLIPSE_530 || pdev->info.xclipse_model == AC_XCLIPSE_920)
+      if (quasar_soc_is_supported_xclipse(pdev->info.xclipse_model))
          return AC_BARRIER_SYNC_PS | AC_BARRIER_SYNC_CS | AC_BARRIER_INV_L2 |
                 AC_BARRIER_INV_VMEM | AC_BARRIER_SYNC_AND_INV_CB | AC_BARRIER_SYNC_AND_INV_DB;
       return AC_BARRIER_SYNC_BOTTOM_OF_PIPE;
