@@ -3,7 +3,6 @@
 import argparse
 import hashlib
 import json
-import os
 from pathlib import Path
 import re
 import shutil
@@ -58,6 +57,19 @@ def main():
     archive_command = [Path(sys.executable).as_posix(), ar.as_posix(), zig.as_posix()]
     def binary(command):
         return repr([str(x) for x in command])
+    pkg_config = shutil.which('pkg-config')
+    if not pkg_config:
+        parser.error('pkg-config is required for the glibc cross-build')
+    pkg_config_wrapper = output / 'pkg-config-zig-cross.py'
+    pkg_config_wrapper.write_text(
+        'import os, subprocess, sys\n'
+        'env = os.environ.copy()\n'
+        "env['PKG_CONFIG_ALLOW_SYSTEM_CFLAGS'] = '1'\n"
+        'result = subprocess.run([%r, *sys.argv[1:]], env=env, text=True, '
+        'stdout=subprocess.PIPE, stderr=subprocess.PIPE)\n' % pkg_config +
+        'sys.stderr.write(result.stderr)\n'
+        "sys.stdout.write(result.stdout.replace('-I/usr/include', '-idirafter /usr/include'))\n"
+        'sys.exit(result.returncode)\n', encoding='utf-8')
     cross = output / 'cross.ini'
     cross.write_text(
         '[binaries]\n'
@@ -65,7 +77,7 @@ def main():
         f'cpp = {binary([zig.as_posix(), "c++", "-target", "aarch64-linux-gnu.2.31"])}\n'
         f'ar = {binary(archive_command)}\nnm = {repr(nm.as_posix())}\n'
         f'strip = {repr(strip.as_posix())}\n'
-        "pkg-config = 'pkg-config'\n"
+        f'pkg-config = {binary([sys.executable, pkg_config_wrapper.as_posix()])}\n'
         "[properties]\nneeds_exe_wrapper = true\n"
         "pkg_config_libdir = ['/usr/lib/aarch64-linux-gnu/pkgconfig', '/usr/share/pkgconfig']\n"
         "[host_machine]\nsystem = 'linux'\ncpu_family = 'aarch64'\n"
@@ -102,9 +114,6 @@ def main():
             '--llvm-profdata', llvm_profdata, '--build', build,
             '--input', pgo, '--output', build / 'default.profdata')
         options += ['-Db_pgo=use']
-    # pkg-config suppresses system include paths by default. Zig's cross
-    # compiler does not search the host's /usr/include for target WSI headers.
-    os.environ.setdefault('PKG_CONFIG_ALLOW_SYSTEM_CFLAGS', '1')
     run(sys.executable, '-m', 'mesonbuild.mesonmain', 'setup', build, ROOT / 'mesa',
         '--cross-file', cross, '--native-file', native, *options)
     run('ninja', '-C', build, 'src/amd/vulkan/libvulkan_radeon.so', '-j', args.jobs)
