@@ -53,7 +53,8 @@ jobs:
           meson setup "$RUNNER_TEMP/nir-host" mesa -Dbuild-tests=true -Dplatforms=[] \
             -Dvulkan-drivers=[] -Dgallium-drivers=[] -Dtools=[] -Dllvm=disabled \
             -Dglx=disabled -Dgbm=disabled -Degl=disabled -Dgles1=disabled -Dgles2=disabled \
-            -Dlibunwind=disabled -Dvalgrind=disabled -Dzstd=disabled -Dperfetto=false
+            -Dlibunwind=disabled -Dvalgrind=disabled -Dzstd=disabled -Dperfetto=false \
+            -Dquasar-source-dir="$GITHUB_WORKSPACE/quasar"
           meson test -C "$RUNNER_TEMP/nir-host" nir_tests --print-errorlogs
       - name: Check Xclipse 540 SoC fallback
         run: |
