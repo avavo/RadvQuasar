@@ -7642,7 +7642,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
---- JimVulkan RADV Xclipse, raw access chain reference ---
+--- JimVulkan RADV Xclipse, reference for Quasar 0.5.3 and earlier ---
 Source: https://github.com/JimVulkan/radv-xclipse/commit/1fb017bd6fd0509b82f08463b89b53d05409b35f
 
 MIT License

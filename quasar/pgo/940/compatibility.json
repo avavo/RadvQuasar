@@ -1,6 +1,6 @@
 {
-  "sourceProfileSha256": "e095de1de9c608971bfdd0c49321f53ae91e579992a99c894a33c60ec6c5aabf",
+  "sourceProfileSha256": "09da1d669a6317807a5b5c946784efc244b8de12148961511e3a8a629e1f448e",
   "trainingSourceProfileSha256": "8346f5d67607754d61853b7b693202a6b4bccb3c6d35f9b8faafa0c1d409c55b",
   "profileSha256": "0ddac5153270a14f5375ae507b6e4fca323674875a9527e183814b3f3321c515",
-  "reason": "Reuse the existing Xclipse 940 profile from an earlier Quasar source revision. The v0.5.2 source was not retrained or validated on a device."
+  "reason": "Reuse the existing Xclipse 940 profile from an earlier Quasar source revision. v0.5.3 was not retrained or validated on a device."
 }

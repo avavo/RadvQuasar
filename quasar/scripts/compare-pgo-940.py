@@ -28,7 +28,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--zpp-limit", type=int, choices=range(1, 8193), default=4096)
     args = parser.parse_args()
-source = ROOT / "quasar/radv-integration/vendored-mesa-v052/source.json"
+    source = ROOT / "quasar/radv-integration/vendored-mesa-v053/source.json"
     libraries = []
     for build in (args.baseline_build, args.candidate_build):
         manifest = json.loads((build / "quasar-radv-build-manifest.json").read_text(encoding="utf-8-sig"))
@@ -50,7 +50,7 @@ source = ROOT / "quasar/radv-integration/vendored-mesa-v052/source.json"
 
     if shell("getprop ro.soc.model").stdout.strip().lower() != "s5e9945":
         parser.error("Expected an Exynos 2400 device")
-    remote = "/data/local/tmp/quasar-compare-051-" + uuid.uuid4().hex[:12]
+    remote = "/data/local/tmp/quasar-compare-053-" + uuid.uuid4().hex[:12]
     shell(f"mkdir {remote}")
     for local, name in ((libraries[0], "baseline.so"), (libraries[1], "candidate.so"),
                         (args.harness / "vkscenes", "vkscenes"), (args.harness / "spv", "spv")):

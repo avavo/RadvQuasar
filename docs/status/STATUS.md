@@ -1,5 +1,15 @@
 # Current status
 
+## Quasar v0.5.3
+
+The source extends Xclipse filtering, dynamic-state tracking, float atomics,
+bounded instanced ZPP and mutable BC6H view handling. MSAA color compression
+policies are conservative across the four target models. Both release targets
+retain ThinLTO and reuse an earlier 940 PGO profile. No new hardware training
+was performed. See the [release notes](../releases/0.5.3.md) and
+[validation matrix](../releases/0.5.3-validation.md) for unimplemented work
+and pending device, CTS and game tests.
+
 ## Quasar v0.5.2 — 27 December 2026
 
 The source adds Linux glibc X11/Wayland WSI, ThinLTO release builds, opt-in

@@ -529,7 +529,7 @@ radv_physical_device_get_native_format_properties(struct radv_physical_device *p
          VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_BIT | VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_FILTER_LINEAR_BIT |
          VK_FORMAT_FEATURE_2_TRANSFER_SRC_BIT | VK_FORMAT_FEATURE_2_TRANSFER_DST_BIT |
          VK_FORMAT_FEATURE_2_BLIT_SRC_BIT;
-      const VkFormatFeatureFlags2 features = pdev->info.xclipse_model == AC_XCLIPSE_940 ? sampled : 0;
+      const VkFormatFeatureFlags2 features = quasar_soc_is_supported_xclipse(pdev->info.xclipse_model) ? sampled : 0;
       out_properties->linearTilingFeatures = features;
       out_properties->optimalTilingFeatures = features;
       out_properties->bufferFeatures = 0;
@@ -1373,8 +1373,8 @@ radv_get_image_format_properties(struct radv_physical_device *pdev, const VkPhys
         (image_flags & VK_IMAGE_CREATE_2_MULTISAMPLED_RENDER_TO_SINGLE_SAMPLED_BIT_EXT)) &&
        !(image_usage & VK_IMAGE_USAGE_2_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR)) {
       sampleCounts |= VK_SAMPLE_COUNT_2_BIT | VK_SAMPLE_COUNT_4_BIT;
-      /* P7.0: no 8x on the Xclipse 940 (vendor ICD caps at 4x; 8x rendered garbage). */
-      if (pdev->info.xclipse_model != AC_XCLIPSE_940)
+      /* Xclipse 8x resolves can use an incompatible color layout. */
+      if (!quasar_soc_is_supported_xclipse(pdev->info.xclipse_model))
          sampleCounts |= VK_SAMPLE_COUNT_8_BIT;
    }
 

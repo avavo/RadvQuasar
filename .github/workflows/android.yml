@@ -34,25 +34,26 @@ jobs:
       - name: Xclipse policy and extension checks
         run: |
           python quasar/scripts/test-xclipse-policy-host.py
+          python quasar/scripts/test-command-state-host.py
           python -m unittest quasar.tests.test_xclipse_portable_extensions quasar.tests.test_pgo_reuse
-          python quasar/scripts/verify-pgo-training.py --profile quasar/pgo/940/quasar-940.profdata --report quasar/pgo/940/training.json --source-profile quasar/radv-integration/vendored-mesa-v052/source.json
+          python quasar/scripts/verify-pgo-training.py --profile quasar/pgo/940/quasar-940.profdata --report quasar/pgo/940/training.json --source-profile quasar/radv-integration/vendored-mesa-v053/source.json
       - name: Build Android driver
         run: |
           python quasar/scripts/ci-build-android.py --ndk "$ANDROID_HOME/ndk/29.0.14206865" --output "$RUNNER_TEMP/quasar-build" --jobs 4
-          python quasar/scripts/package-source-compact.py "$RUNNER_TEMP/Quasar_0.5.2_source.zip"
+          python quasar/scripts/package-source-compact.py "$RUNNER_TEMP/Quasar_0.5.3_source.zip"
       - uses: actions/upload-artifact@v4
         with:
-          name: Quasar_0.5.2-Android-arm64
+          name: Quasar_0.5.3-Android-arm64
           path: |
-            ${{ runner.temp }}/quasar-build/Quasar_0.5.2.zip
+            ${{ runner.temp }}/quasar-build/Quasar_0.5.3.zip
             ${{ runner.temp }}/quasar-build/SHA256SUMS.txt
             ${{ runner.temp }}/quasar-build/build-manifest.json
             ${{ runner.temp }}/xpc08.json
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: Quasar_0.5.2-source
-          path: ${{ runner.temp }}/Quasar_0.5.2_source.zip
+          name: Quasar_0.5.3-source
+          path: ${{ runner.temp }}/Quasar_0.5.3_source.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()

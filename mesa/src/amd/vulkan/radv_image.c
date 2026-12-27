@@ -1,4 +1,5 @@
 #include "quasar_bc_layout.h"
+#include "quasar_bc_format.h"
 #include "quasar_device_contract.h"
 #include "quasar_gpu_policy.h"
 /*
@@ -356,7 +357,9 @@ radv_use_dcc_for_image_early(struct radv_device *device, struct radv_image *imag
    if (pdev->drirc.debug.disable_dcc_stores && (image->vk.usage & VK_IMAGE_USAGE_2_STORAGE_BIT_KHR))
       return false;
 
-   if (pdev->info.xclipse_model == AC_XCLIPSE_940 && image->vk.samples > 1)
+   /* Xclipse MSAA DCC can hang the color block, including when FMASK is
+    * available. Keep single-sample DCC and non-Xclipse behavior unchanged. */
+   if (!quasar_gpu_xclipse_dcc_safe(quasar_soc_is_supported_xclipse(pdev->info.xclipse_model), image->vk.samples))
       return false;
 
    /* DCC MSAA can't work on GFX10.3 and earlier without FMASK. Test use_fmask, not only the
@@ -1606,6 +1609,11 @@ radv_destroy_image(struct radv_device *device, const VkAllocationCallbacks *pAll
    struct radv_physical_device *pdev = radv_device_physical(device);
    struct radv_instance *instance = radv_physical_device_instance(pdev);
 
+   if (image->xclipse_bc6h_alt) {
+      radv_destroy_image(device, NULL, image->xclipse_bc6h_alt);
+      radv_free_memory(device, NULL, radv_device_memory_from_handle(image->xclipse_bc6h_alt_memory));
+   }
+
    if (image->xclipse_rgb96_sample) {
       radv_destroy_image(device, NULL, image->xclipse_rgb96_sample);
       radv_free_memory(device, NULL, radv_device_memory_from_handle(image->xclipse_rgb96_memory));
@@ -2224,6 +2232,86 @@ radv_xclipse_rgb96_host_refresh(struct radv_device *device, struct radv_image *i
    }
 }
 
+/* Mutable BC6H views need a separate decode for the opposite sign. */
+static VkResult
+radv_xclipse_create_bc6h_alt(struct radv_device *device, struct radv_image *image,
+                             const VkImageCreateInfo *create)
+{
+   const struct radv_physical_device *pdev = radv_device_physical(device);
+   const VkFormat other = quasar_bc6h_other_format(create->format);
+   if (!quasar_soc_is_supported_xclipse(pdev->info.xclipse_model) || !radv_is_format_emulated(pdev, create->format) ||
+       other == VK_FORMAT_UNDEFINED || !(create->flags & VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT) ||
+       (create->flags & (VK_IMAGE_CREATE_SPARSE_BINDING_BIT | VK_IMAGE_CREATE_PROTECTED_BIT)) ||
+       (create->imageType != VK_IMAGE_TYPE_2D && create->imageType != VK_IMAGE_TYPE_3D))
+      return VK_SUCCESS;
+
+   const VkImageFormatListCreateInfo *list = vk_find_struct_const(create->pNext, IMAGE_FORMAT_LIST_CREATE_INFO);
+   if (list && list->viewFormatCount) {
+      bool found = false;
+      for (uint32_t i = 0; i < list->viewFormatCount; ++i)
+         found |= list->pViewFormats[i] == other;
+      if (!found)
+         return VK_SUCCESS;
+   }
+
+   const VkImageCreateInfo info = {
+      .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
+      .flags = create->flags & VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT,
+      .imageType = create->imageType,
+      .format = VK_FORMAT_R16G16B16A16_SFLOAT,
+      .extent = create->extent,
+      .mipLevels = create->mipLevels,
+      .arrayLayers = create->arrayLayers,
+      .samples = VK_SAMPLE_COUNT_1_BIT,
+      .tiling = VK_IMAGE_TILING_OPTIMAL,
+      .usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_STORAGE_BIT,
+      .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
+   };
+   const VkDevice handle = radv_device_to_handle(device);
+   VkImage shadow_handle = VK_NULL_HANDLE;
+   VkResult result = radv_image_create(handle,
+      &(struct radv_image_create_info){.vk_info = &info, .no_metadata_planes = true}, NULL, &shadow_handle, true);
+   if (result != VK_SUCCESS)
+      return result;
+
+   struct radv_image *shadow = radv_image_from_handle(shadow_handle);
+   VkMemoryRequirements2 requirements = {.sType = VK_STRUCTURE_TYPE_MEMORY_REQUIREMENTS_2};
+   radv_GetImageMemoryRequirements2(handle,
+      &(VkImageMemoryRequirementsInfo2){.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_REQUIREMENTS_INFO_2,
+                                        .image = shadow_handle}, &requirements);
+   uint32_t type = UINT32_MAX;
+   for (uint32_t i = 0; i < pdev->memory_properties.memoryTypeCount; ++i) {
+      if (!(requirements.memoryRequirements.memoryTypeBits & (1u << i)))
+         continue;
+      type = i;
+      if (pdev->memory_properties.memoryTypes[i].propertyFlags & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)
+         break;
+   }
+   VkDeviceMemory memory = VK_NULL_HANDLE;
+   if (type == UINT32_MAX) {
+      result = VK_ERROR_OUT_OF_DEVICE_MEMORY;
+   } else {
+      result = radv_alloc_memory(device,
+         &(VkMemoryAllocateInfo){.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
+                                  .allocationSize = requirements.memoryRequirements.size,
+                                  .memoryTypeIndex = type}, NULL, &memory, true);
+   }
+   if (result == VK_SUCCESS)
+      result = radv_BindImageMemory2(handle, 1,
+         &(VkBindImageMemoryInfo){.sType = VK_STRUCTURE_TYPE_BIND_IMAGE_MEMORY_INFO,
+                                 .image = shadow_handle, .memory = memory});
+   if (result != VK_SUCCESS) {
+      radv_destroy_image(device, NULL, shadow);
+      if (memory != VK_NULL_HANDLE)
+         radv_free_memory(device, NULL, radv_device_memory_from_handle(memory));
+      return result;
+   }
+   image->xclipse_bc6h_alt = shadow;
+   image->xclipse_bc6h_alt_memory = memory;
+   image->xclipse_bc6h_alt_format = other;
+   return VK_SUCCESS;
+}
+
 VKAPI_ATTR VkResult VKAPI_CALL
 radv_CreateImage(VkDevice _device, const VkImageCreateInfo *pCreateInfo, const VkAllocationCallbacks *pAllocator,
                  VkImage *pImage)
@@ -2269,6 +2357,12 @@ radv_CreateImage(VkDevice _device, const VkImageCreateInfo *pCreateInfo, const V
       return result;
 
    struct radv_image *image = radv_image_from_handle(*pImage);
+
+   result = radv_xclipse_create_bc6h_alt(device, image, pCreateInfo);
+   if (result != VK_SUCCESS) {
+      radv_destroy_image(device, pAllocator, image);
+      return result;
+   }
 
    result = radv_xclipse_create_rgb96_sample_image(device, image);
    if (result != VK_SUCCESS) {

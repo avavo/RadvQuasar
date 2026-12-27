@@ -608,7 +608,8 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
          quasar_cached_integer("RADV_XCLIPSE_EXP_VM", "debug.radv_xclipse_exp_vm", 10, 1) != 0;
       const int32_t color32_mode = radv_xclipse_color32_mode();
       const uint32_t xclipse_sampling =
-         pdev->info.xclipse_model == AC_XCLIPSE_940 && quasar_xclipse_sampling_enabled();
+         quasar_soc_is_supported_xclipse(pdev->info.xclipse_model) &&
+         pdev->info.compiler_info.descriptors.generation == GFX11 && quasar_xclipse_sampling_enabled();
       _mesa_blake3_update(&ctx, &ram_preset, sizeof(ram_preset));
       _mesa_blake3_update(&ctx, &xclipse_rgb_backing, sizeof(xclipse_rgb_backing));
       _mesa_blake3_update(&ctx, bc7_policy_abi, sizeof(bc7_policy_abi));
@@ -2575,13 +2576,11 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
       .shaderRoundingModeRTZFloat16 = has_fp16 && !pdev->use_llvm,
       .shaderSignedZeroInfNanPreserveFloat16 = has_fp16,
       .shaderDenormFlushToZeroFloat64 = !pdev->use_llvm &&
-         ((pdev->info.xclipse_model != AC_XCLIPSE_940 && pdev->info.xclipse_model != AC_XCLIPSE_920 && pdev->info.xclipse_model != AC_XCLIPSE_530) ||
-          !quasar_soft_fp64_enabled()),
+         (!quasar_soc_is_supported_xclipse(pdev->info.xclipse_model) || !quasar_soft_fp64_enabled()),
       .shaderDenormPreserveFloat64 = true,
       .shaderRoundingModeRTEFloat64 = true,
       .shaderRoundingModeRTZFloat64 = !pdev->use_llvm &&
-         ((pdev->info.xclipse_model != AC_XCLIPSE_940 && pdev->info.xclipse_model != AC_XCLIPSE_920 && pdev->info.xclipse_model != AC_XCLIPSE_530) ||
-          !quasar_soft_fp64_enabled()),
+         (!quasar_soc_is_supported_xclipse(pdev->info.xclipse_model) || !quasar_soft_fp64_enabled()),
       .shaderSignedZeroInfNanPreserveFloat64 = true,
       .maxUpdateAfterBindDescriptorsInAllPools = UINT32_MAX / 64,
       .shaderUniformBufferArrayNonUniformIndexingNative = false,

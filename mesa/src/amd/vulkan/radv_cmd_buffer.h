@@ -543,6 +543,7 @@ struct radv_cmd_buffer {
 
    uint8_t push_constants[MAX_PUSH_CONSTANTS_SIZE];
    VkShaderStageFlags push_constant_stages;
+   VkShaderStageFlags push_constant_clean_stages;
 
    struct radv_descriptor_state descriptors[MAX_BIND_POINTS];
 

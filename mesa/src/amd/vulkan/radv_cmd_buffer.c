@@ -3,6 +3,7 @@
 #include "quasar_device_contract.h"
 #include "quasar_options.h"
 #include "quasar_draw_policy.h"
+#include "quasar_push_constants.h"
 #include "quasar_zpp_policy.h"
 #include "quasar_vrs_policy.h"
 /*
@@ -107,6 +108,11 @@ radv_cmd_set_line_width(struct radv_cmd_buffer *cmd_buffer, float line_width)
 {
    struct radv_cmd_state *state = &cmd_buffer->state;
 
+   if ((state->recorded_dynamic & RADV_DYNAMIC(LINE_WIDTH)) &&
+       !memcmp(&state->dynamic.vk.rs.line.width, &line_width, sizeof(float)))
+      return;
+
+   state->recorded_dynamic |= RADV_DYNAMIC(LINE_WIDTH);
    state->dynamic.vk.rs.line.width = line_width;
 
    state->dirty_dynamic |= RADV_DYNAMIC(LINE_WIDTH);
@@ -221,6 +227,11 @@ radv_cmd_set_cull_mode(struct radv_cmd_buffer *cmd_buffer, VkCullModeFlags cull_
 {
    struct radv_cmd_state *state = &cmd_buffer->state;
 
+   if ((state->recorded_dynamic & RADV_DYNAMIC(CULL_MODE)) &&
+       state->dynamic.vk.rs.cull_mode == cull_mode)
+      return;
+
+   state->recorded_dynamic |= RADV_DYNAMIC(CULL_MODE);
    state->dynamic.vk.rs.cull_mode = cull_mode;
 
    state->dirty_dynamic |= RADV_DYNAMIC(CULL_MODE);
@@ -231,6 +242,11 @@ radv_cmd_set_front_face(struct radv_cmd_buffer *cmd_buffer, VkFrontFace front_fa
 {
    struct radv_cmd_state *state = &cmd_buffer->state;
 
+   if ((state->recorded_dynamic & RADV_DYNAMIC(FRONT_FACE)) &&
+       state->dynamic.vk.rs.front_face == front_face)
+      return;
+
+   state->recorded_dynamic |= RADV_DYNAMIC(FRONT_FACE);
    state->dynamic.vk.rs.front_face = front_face;
 
    state->dirty_dynamic |= RADV_DYNAMIC(FRONT_FACE);
@@ -657,6 +673,11 @@ radv_cmd_set_depth_test_enable(struct radv_cmd_buffer *cmd_buffer, bool depth_te
 {
    struct radv_cmd_state *state = &cmd_buffer->state;
 
+   if ((state->recorded_dynamic & RADV_DYNAMIC(DEPTH_TEST_ENABLE)) &&
+       state->dynamic.vk.ds.depth.test_enable == depth_test_enable)
+      return;
+
+   state->recorded_dynamic |= RADV_DYNAMIC(DEPTH_TEST_ENABLE);
    state->dynamic.vk.ds.depth.test_enable = depth_test_enable;
 
    state->dirty_dynamic |= RADV_DYNAMIC(DEPTH_TEST_ENABLE);
@@ -667,6 +688,11 @@ radv_cmd_set_depth_write_enable(struct radv_cmd_buffer *cmd_buffer, bool depth_w
 {
    struct radv_cmd_state *state = &cmd_buffer->state;
 
+   if ((state->recorded_dynamic & RADV_DYNAMIC(DEPTH_WRITE_ENABLE)) &&
+       state->dynamic.vk.ds.depth.write_enable == depth_write_enable)
+      return;
+
+   state->recorded_dynamic |= RADV_DYNAMIC(DEPTH_WRITE_ENABLE);
    state->dynamic.vk.ds.depth.write_enable = depth_write_enable;
 
    state->dirty_dynamic |= RADV_DYNAMIC(DEPTH_WRITE_ENABLE);
@@ -677,6 +703,11 @@ radv_cmd_set_depth_compare_op(struct radv_cmd_buffer *cmd_buffer, VkCompareOp de
 {
    struct radv_cmd_state *state = &cmd_buffer->state;
 
+   if ((state->recorded_dynamic & RADV_DYNAMIC(DEPTH_COMPARE_OP)) &&
+       state->dynamic.vk.ds.depth.compare_op == depth_compare_op)
+      return;
+
+   state->recorded_dynamic |= RADV_DYNAMIC(DEPTH_COMPARE_OP);
    state->dynamic.vk.ds.depth.compare_op = depth_compare_op;
 
    state->dirty_dynamic |= RADV_DYNAMIC(DEPTH_COMPARE_OP);
@@ -730,6 +761,11 @@ radv_cmd_set_viewport_with_count(struct radv_cmd_buffer *cmd_buffer, uint32_t vi
 {
    struct radv_cmd_state *state = &cmd_buffer->state;
 
+   if ((state->recorded_dynamic & RADV_DYNAMIC(VIEWPORT_WITH_COUNT)) &&
+       state->dynamic.vk.vp.viewport_count == viewport_count)
+      return;
+
+   state->recorded_dynamic |= RADV_DYNAMIC(VIEWPORT_WITH_COUNT);
    state->dynamic.vk.vp.viewport_count = viewport_count;
 
    state->dirty_dynamic |= RADV_DYNAMIC(VIEWPORT_WITH_COUNT);
@@ -761,6 +797,11 @@ radv_cmd_set_scissor_with_count(struct radv_cmd_buffer *cmd_buffer, uint32_t sci
 {
    struct radv_cmd_state *state = &cmd_buffer->state;
 
+   if ((state->recorded_dynamic & RADV_DYNAMIC(SCISSOR_WITH_COUNT)) &&
+       state->dynamic.vk.vp.scissor_count == scissor_count)
+      return;
+
+   state->recorded_dynamic |= RADV_DYNAMIC(SCISSOR_WITH_COUNT);
    state->dynamic.vk.vp.scissor_count = scissor_count;
 
    state->dirty_dynamic |= RADV_DYNAMIC(SCISSOR_WITH_COUNT);
@@ -1595,6 +1636,8 @@ radv_reset_cmd_buffer(struct vk_command_buffer *vk_cmd_buffer, VkCommandBufferRe
    radv_rra_accel_struct_buffers_unref(device, cmd_buffer->accel_struct_buffers);
 
    cmd_buffer->push_constant_stages = 0;
+   cmd_buffer->push_constant_clean_stages = 0;
+   memset(cmd_buffer->push_constants, 0, sizeof(cmd_buffer->push_constants));
    cmd_buffer->gang.flush_bits = 0;
    cmd_buffer->gang.sem.leader_value = 0;
    cmd_buffer->gang.sem.emitted_leader_value = 0;
@@ -7852,6 +7895,7 @@ radv_flush_constants(struct radv_cmd_buffer *cmd_buffer, VkShaderStageFlags stag
    }
 
    cmd_buffer->push_constant_stages &= ~stages;
+   cmd_buffer->push_constant_clean_stages |= stages;
 }
 
 static void
@@ -9686,9 +9730,10 @@ VKAPI_ATTR void VKAPI_CALL
 radv_CmdPushConstants2(VkCommandBuffer commandBuffer, const VkPushConstantsInfo *pPushConstantsInfo)
 {
    VK_FROM_HANDLE(radv_cmd_buffer, cmd_buffer, commandBuffer);
-   memcpy(cmd_buffer->push_constants + pPushConstantsInfo->offset, pPushConstantsInfo->pValues,
-          pPushConstantsInfo->size);
-   cmd_buffer->push_constant_stages |= pPushConstantsInfo->stageFlags;
+   quasar_push_constants_update(cmd_buffer->push_constants, pPushConstantsInfo->offset,
+                                 pPushConstantsInfo->size, pPushConstantsInfo->pValues,
+                                 pPushConstantsInfo->stageFlags, &cmd_buffer->push_constant_stages,
+                                 &cmd_buffer->push_constant_clean_stages);
 }
 
 VKAPI_ATTR VkResult VKAPI_CALL
@@ -16292,7 +16337,9 @@ radv_before_draw(struct radv_cmd_buffer *cmd_buffer, const struct radv_draw_info
       const enum quasar_soc model = pdev->info.xclipse_model;
       if (cmd_buffer->state.dynamic.vk.rs.conservative_mode == VK_CONSERVATIVE_RASTERIZATION_MODE_DISABLED_EXT) {
          const bool direct = drawCount == 1 && !info->indirect_va && !info->strmout_va;
-         const bool enabled = direct && quasar_zpp_for_draw(limit, info->count, info->instance_count, false,
+         const bool allow_instanced = model == AC_XCLIPSE_530 || model == AC_XCLIPSE_920;
+         const bool enabled = direct && quasar_zpp_for_draw(limit, info->count, info->instance_count,
+            allow_instanced, false,
             cmd_buffer->state.perfect_occlusion_queries_enabled || cmd_buffer->state.inherited_occlusion_queries);
          /* Preserve the other bits sharing this register with conservative
           * rasterization. State emission and secondary command buffers can
@@ -19946,9 +19993,10 @@ radv_CmdPushDataEXT(VkCommandBuffer commandBuffer, const VkPushDataInfoEXT *pPus
 {
    VK_FROM_HANDLE(radv_cmd_buffer, cmd_buffer, commandBuffer);
 
-   memcpy(cmd_buffer->push_constants + pPushDataInfo->offset, pPushDataInfo->data.address, pPushDataInfo->data.size);
-
-   cmd_buffer->push_constant_stages |= RADV_GRAPHICS_STAGE_BITS | RADV_RT_STAGE_BITS | VK_SHADER_STAGE_COMPUTE_BIT;
+   quasar_push_constants_update(cmd_buffer->push_constants, pPushDataInfo->offset, pPushDataInfo->data.size,
+                                 pPushDataInfo->data.address,
+                                 RADV_GRAPHICS_STAGE_BITS | RADV_RT_STAGE_BITS | VK_SHADER_STAGE_COMPUTE_BIT,
+                                 &cmd_buffer->push_constant_stages, &cmd_buffer->push_constant_clean_stages);
 }
 
 VKAPI_ATTR void VKAPI_CALL

@@ -48,11 +48,16 @@ main(void)
    assert(quasar_zpp_binner_cntl2_base(QUASAR_SOC_540) == 0);
    assert(quasar_zpp_binner_cntl2_base(QUASAR_SOC_940) == 0);
 
-   assert(quasar_zpp_for_draw(4096, 4096, 1, false, false));
-   assert(!quasar_zpp_for_draw(4096, 4097, 1, false, false));
-   assert(!quasar_zpp_for_draw(4096, 4096, 2, false, false));
-   assert(!quasar_zpp_for_draw(4096, 32, 1, true, false));
-   assert(!quasar_zpp_for_draw(4096, 32, 1, false, true));
+   assert(quasar_zpp_for_draw(4096, 4096, 1, false, false, false));
+   assert(!quasar_zpp_for_draw(4096, 4097, 1, false, false, false));
+   assert(!quasar_zpp_for_draw(4096, 4096, 2, true, false, false));
+   assert(quasar_zpp_for_draw(4096, 2048, 2, true, false, false));
+   assert(!quasar_zpp_for_draw(4096, 32, 2, false, false, false));
+   assert(!quasar_zpp_for_draw(4096, UINT32_MAX, UINT32_MAX, true, false, false));
+   assert(!quasar_zpp_for_draw(4096, 0, 1, true, false, false));
+   assert(!quasar_zpp_for_draw(4096, 32, 0, true, false, false));
+   assert(!quasar_zpp_for_draw(4096, 32, 1, true, true, false));
+   assert(!quasar_zpp_for_draw(4096, 32, 1, true, false, true));
 
    assert(quasar_index_type_needs_emit(true, false, 0, -1, false, false));
    assert(!quasar_index_type_needs_emit(true, false, 0, -2, false, false));

@@ -2,6 +2,7 @@
  * Copyright © 2015 Intel Corporation
  * Copyright © 2026 Valve Corporation
  *
+ * Copyright (c) 2026 JimVulkan
  * SPDX-License-Identifier: MIT
  */
 
@@ -18,6 +19,7 @@
 
 #include "ac_formats.h"
 #include "quasar_linear_clear.h"
+#include "quasar_device_contract.h"
 
 #define RANGES_INTERSECT(first1, last1, first2, last2) (MAX2(first1, first2) <= MIN2(last1, last2))
 
@@ -1737,7 +1739,8 @@ radv_can_fast_clear_color(struct radv_cmd_buffer *cmd_buffer, const struct radv_
 
    if (!iview || !(is_attachment ? iview->support_attachment_fast_clear : iview->support_image_fast_clear))
       return FAST_CLEAR_INVALID_OTHER;
-   if (pdev->info.xclipse_model == AC_XCLIPSE_940 && iview->image->vk.samples > 1)
+   /* Xclipse does not use CMASK fast clear for multisampled color targets. */
+   if (quasar_soc_is_supported_xclipse(pdev->info.xclipse_model) && iview->image->vk.samples > 1)
       return FAST_CLEAR_INVALID_OTHER;
 
    if (!radv_layout_can_fast_clear(device, iview->image, iview->vk.base_mip_level, image_layout,

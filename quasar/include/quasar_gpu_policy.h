@@ -4,6 +4,26 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+/* MSAA DCC can hang the Xclipse color block, even with FMASK. */
+static inline bool
+quasar_gpu_xclipse_dcc_safe(bool xclipse, unsigned samples)
+{
+   return !xclipse || samples <= 1;
+}
+
+static inline bool
+quasar_gpu_cpdma_metadata(bool xclipse530, int requested)
+{
+   return xclipse530 && (requested < 0 || requested == 1);
+}
+
+/* The reference descriptor path keeps small mip chains on exact filtering. */
+static inline bool
+quasar_gpu_exact_small_mips(bool xclipse, bool enabled, unsigned levels, unsigned width, unsigned height)
+{
+   return xclipse && enabled && levels > 1 && width > 0 && height > 0 && width <= 256 && height <= 256;
+}
+
 struct quasar_gpu_encoding {
    bool modern_core;
    unsigned descriptor_level;

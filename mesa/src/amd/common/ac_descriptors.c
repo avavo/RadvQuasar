@@ -2,6 +2,7 @@
  * Copyright 2015 Advanced Micro Devices, Inc.
  * Copyright 2024 Valve Corporation
  *
+ * Copyright (c) 2026 JimVulkan
  * SPDX-License-Identifier: MIT
  */
 
@@ -113,7 +114,10 @@ ac_map_swizzle(unsigned swizzle)
 void
 ac_build_sampler_descriptor(const enum amd_gfx_level gfx_level, const struct ac_sampler_state *state, uint32_t desc[4])
 {
-   const unsigned perf_mip = state->max_aniso_ratio ? state->max_aniso_ratio + 6 : 0;
+   /* Xclipse selects exact filtering in the image descriptor for small mip chains.
+    * Keep PERF_MIP available in the sampler for the other images. */
+   const unsigned perf_mip = state->xclipse_aniso ? 15 :
+                             state->max_aniso_ratio ? state->max_aniso_ratio + 6 : 0;
    const bool compat_mode = gfx_level == GFX8 || gfx_level == GFX9;
 
    desc[0] = S_008F30_CLAMP_X(state->address_mode_u) |
@@ -586,6 +590,13 @@ ac_get_gfx10_img_format(const enum amd_gfx_level gfx_level, const struct ac_text
 }
 
 DEBUG_GET_ONCE_NUM_OPTION(xclipse_perf_mod, "RADV_XCLIPSE_PERFMOD", 7)
+DEBUG_GET_ONCE_NUM_OPTION(xclipse_filter, "RADV_XCLIPSE_FILTER", 1)
+
+bool
+ac_xclipse_texture_filter_opt(void)
+{
+   return debug_get_option_xclipse_filter() != 0;
+}
 
 static void
 ac_build_gfx10_texture_descriptor(const struct radeon_info *info, const struct ac_texture_state *state, uint32_t desc[8])
@@ -697,10 +708,18 @@ ac_build_gfx10_texture_descriptor(const struct radeon_info *info, const struct a
     * - bit 1: reads are non-temporal
     */
    unsigned perf_mod = 4;
-   if (info->xclipse_model == AC_XCLIPSE_940 || info->xclipse_model == AC_XCLIPSE_530) {
+   /* The 530, 540 and 940 use PERF_MOD=7 for matching vendor anisotropic sampling.
+    * The 920 retains 4 because its descriptor behavior differs. */
+   if (info->xclipse_model == AC_XCLIPSE_940 || info->xclipse_model == AC_XCLIPSE_530 ||
+       info->xclipse_model == AC_XCLIPSE_540) {
       const long setting = debug_get_option_xclipse_perf_mod();
       perf_mod = setting >= 0 && setting <= 7 ? setting : 7;
    }
+   /* The reference driver disables PERF_MOD on small mip chains. This
+    * preserves exact filtering while retaining the fast path for larger images. */
+   if (quasar_gpu_exact_small_mips(quasar_soc_is_supported_xclipse(info->xclipse_model),
+                                    ac_xclipse_texture_filter_opt(), state->num_levels, state->width, state->height))
+      perf_mod = 0;
    desc[5] = S_00A014_ARRAY_PITCH(state->gfx10.uav3d) | S_00A014_PERF_MOD_GFX10(perf_mod);
    desc[6] = S_00A018_LLC_NOALLOC(info->gfx_level == GFX10_3 &&
                                   state->gfx10.gfx103_mall_non_temporal ? 0x3 : 0);

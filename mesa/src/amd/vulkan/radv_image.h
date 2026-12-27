@@ -50,6 +50,9 @@ struct radv_image {
    bool xclipse_bc7_astc_only;
    struct radv_image *xclipse_rgb96_sample;
    VkDeviceMemory xclipse_rgb96_memory;
+   struct radv_image *xclipse_bc6h_alt;
+   VkDeviceMemory xclipse_bc6h_alt_memory;
+   VkFormat xclipse_bc6h_alt_format;
 
    VkDeviceSize size;
    uint32_t alignment;

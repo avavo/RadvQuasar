@@ -1,5 +1,18 @@
 # Changelog
 
+## Quasar 0.5.3
+
+- Extended Xclipse texture descriptor filtering and R4G4 sampled-format support across the four supported models.
+- Suppressed redundant dynamic-state and push-constant updates while preserving pipeline-driven dirty state.
+- Added bounded instanced ZPP for the 530 and 920, and a 530 metadata CP DMA path for small fills.
+- Disabled Xclipse MSAA DCC and color fast clears, and limited advertised Xclipse sample counts to 1, 2 and 4.
+- Extended Xclipse float-atomic CAS lowering to all four models and bindless images, and enabled the existing software FP64 path for the 540.
+- Added separate decodes for opposite-sign mutable BC6H views and host policy tests for the changed paths.
+- Retained the existing Android and glibc ThinLTO builds, X11/Wayland WSI and earlier PGO data. No new hardware training was performed.
+- Added the comparison and validation matrix. Hardware, CTS and game testing remain pending.
+
+See the [release notes](docs/releases/0.5.3.md) and [validation matrix](docs/releases/0.5.3-validation.md).
+
 ## Quasar 0.5.2
 
 - Added a Linux glibc ARM64 ICD build with X11, Wayland and headless WSI.

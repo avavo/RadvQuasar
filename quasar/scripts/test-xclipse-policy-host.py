@@ -28,9 +28,9 @@ with tempfile.TemporaryDirectory(prefix="quasar-xclipse-test-") as temp:
     out = Path(temp)
     (out / "tested_taskmesh_count.inc").write_text(text[start:end] + "\n", encoding="utf-8")
     for name in ("xclipse-a56-policy-host", "taskmesh-count-guard-host", "zpp-model-policy-host",
-                 "vrs-model-policy-host"):
+                 "vrs-model-policy-host", "render-regressions-host", "bc6h-view-policy-host"):
         binary = out / (name + (".exe" if os.name == "nt" else ""))
         subprocess.run(compiler + ["-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
-                        "-I" + str(root / "quasar/include"), "-I" + str(out),
+                        "-I" + str(root / "quasar/include"), "-I" + str(root / "mesa/include"), "-I" + str(out),
                         str(root / "quasar/tests" / (name + ".c")), "-o", str(binary)], check=True)
         subprocess.run([str(binary)], check=True)

@@ -23,6 +23,15 @@ quasar_bc_decoded_format(VkFormat compressed)
    uint32_t index = (uint32_t)compressed - VK_FORMAT_BC4_UNORM_BLOCK;
    return index < 8 ? decoded[index] : VK_FORMAT_UNDEFINED;
 }
+/* Signed and unsigned BC6H views decode the same blocks differently. */
+static inline VkFormat
+quasar_bc6h_other_format(VkFormat format)
+{
+   if (format == VK_FORMAT_BC6H_UFLOAT_BLOCK) return VK_FORMAT_BC6H_SFLOAT_BLOCK;
+   if (format == VK_FORMAT_BC6H_SFLOAT_BLOCK) return VK_FORMAT_BC6H_UFLOAT_BLOCK;
+   return VK_FORMAT_UNDEFINED;
+}
+
 static inline unsigned
 quasar_bc_codec(VkFormat compressed)
 {

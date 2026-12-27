@@ -853,7 +853,8 @@ radv_shader_spirv_to_nir(const struct radv_compiler_info *compiler_info, struct 
           nir->info.stage == MESA_SHADER_GEOMETRY)
          nir_shader_gather_xfb_info(nir);
 
-      if ((compiler_info->hw.xclipse940 || compiler_info->hw.xclipse920 || compiler_info->hw.xclipse530) &&
+      if ((compiler_info->hw.xclipse940 || compiler_info->hw.xclipse540 ||
+           compiler_info->hw.xclipse920 || compiler_info->hw.xclipse530) &&
           !compiler_info->key.use_llvm && quasar_soft_fp64_enabled())
          radv_lower_xclipse_fp64(nir);
       else
@@ -3198,7 +3199,7 @@ static bool
 radv_xclipse_needs_atomic_cas(const nir_intrinsic_instr *intr)
 {
    if (intr->intrinsic != nir_intrinsic_ssbo_atomic && intr->intrinsic != nir_intrinsic_global_atomic &&
-       intr->intrinsic != nir_intrinsic_shared_atomic)
+       intr->intrinsic != nir_intrinsic_shared_atomic && intr->intrinsic != nir_intrinsic_bindless_image_atomic)
       return false;
 
    const nir_atomic_op op = nir_intrinsic_atomic_op(intr);
@@ -3386,8 +3387,9 @@ radv_postprocess_nir(const struct radv_compiler_info *compiler_info, const struc
     */
    NIR_PASS(_, stage->nir, radv_nir_lower_descriptors, compiler_info, stage);
 
-   if (compiler_info->hw.xclipse940 && !use_llvm) {
-      /* Helper lanes never commit the exchange, so keep them outside the CAS loop. */
+   if ((compiler_info->hw.xclipse940 || compiler_info->hw.xclipse540 ||
+        compiler_info->hw.xclipse920 || compiler_info->hw.xclipse530) && !use_llvm) {
+      /* Xclipse float atomics use CAS. Helper lanes cannot commit an exchange. */
       if (stage->stage == MESA_SHADER_FRAGMENT)
          NIR_PASS(_, stage->nir, nir_shader_intrinsics_pass, radv_xclipse_guard_helper_atomic, nir_metadata_none, NULL);
       NIR_PASS(_, stage->nir, nir_lower_atomics, radv_xclipse_atomic_is_native);

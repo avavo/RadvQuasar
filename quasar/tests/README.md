@@ -2,6 +2,14 @@
 
 The dated notes below are historical. Current CI runs XPC host analyzers, shader-cache failure-path tests and [Xclipse policy tests](xclipse-render-policy.c). See the [build record](../radv-integration/vendored-mesa-v050/build-validation.json) for the current results and limitations.
 
+## Quasar 0.5.3 host checks
+
+Run `python quasar/scripts/test-xclipse-policy-host.py` and
+`python quasar/scripts/test-command-state-host.py` with a host C compiler.
+These exercise policy decisions, extracted RADV setters and task/mesh packets.
+The Android and glibc workflows also compile the driver and run their
+existing checks. Hardware and CTS remain pending.
+
 ## Historical test notes
 
 # Testes ativos e auditorias

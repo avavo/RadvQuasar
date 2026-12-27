@@ -4,12 +4,15 @@
  * Copyright © 2016 Red Hat Inc.
  * Copyright © 2025 Valve Corporation
  *
+ * Copyright (c) 2026 JimVulkan
  * SPDX-License-Identifier: MIT
  */
 
 #include "nir/radv_meta_nir.h"
 #include "tools/radv_debug_hang.h"
 #include "radv_cp_dma.h"
+#include "quasar_gpu_policy.h"
+#include "quasar_options.h"
 #include "radv_meta.h"
 #include "radv_sdma.h"
 #include "radv_tracepoints.h"
@@ -203,8 +206,19 @@ radv_fill_memory_internal(struct radv_cmd_buffer *cmd_buffer, const struct radv_
    info.clear_value[0] = value;
    info.clear_value_size = sizeof(uint32_t);
 
-   const bool use_compute = radv_prepare_cs_clear_copy_buffer(cmd_buffer, &options, &info, &dispatch);
+   bool use_compute = radv_prepare_cs_clear_copy_buffer(cmd_buffer, &options, &info, &dispatch);
    uint32_t flush_bits = 0;
+
+   /* The 530 benefits from CP DMA for small image metadata fills. Preserve
+    * conditional rendering and explicit compute-path settings. */
+   if (use_compute && image && size && size <= 1024 * 1024 && dispatch.cpdma_supported &&
+       (!cmd_buffer->state.cond_render.enabled || cmd_buffer->state.cond_render.suspend_count)) {
+      const struct radv_physical_device *pdev = radv_device_physical(radv_cmd_buffer_device(cmd_buffer));
+      const int requested = quasar_cached_integer("RADV_XCLIPSE_CPDMA_META", "debug.radv_xclipse_cpdma_meta", 10, -1);
+      if (quasar_gpu_cpdma_metadata(pdev->info.xclipse_model == AC_XCLIPSE_530, requested) &&
+          !radv_buffer_meta_path_forces_compute(pdev->drirc.performance.buffer_meta_path))
+         use_compute = false;
+   }
 
    if (use_compute) {
       radv_compute_fill_memory(cmd_buffer, &options, &dispatch);

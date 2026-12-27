@@ -2,6 +2,7 @@
 
 ## Current guides
 
+- [Quasar v0.5.3 release notes](releases/0.5.3.md) and [validation matrix](releases/0.5.3-validation.md)
 - [Quasar v0.5.2 release notes](releases/0.5.2.md) and [validation matrix](releases/0.5.2-validation.md)
 - [Changelog](../CHANGELOG.md)
 - [Status](status/STATUS.md) and [port milestones](status/PORT_STATUS.md)

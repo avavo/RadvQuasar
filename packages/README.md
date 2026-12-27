@@ -7,6 +7,14 @@ Android arm64 custom-driver packages record their library hash, source identity,
 validation scope, and installation instructions. A ZIP in Download does not
 establish which library a launcher selected.
 
+## Quasar 0.5.3
+
+The [v0.5.3 release](https://github.com/avavo/RadvQuasar/releases/tag/v0.5.3)
+contains the Android ARM64 driver, Linux glibc ARM64 ICD with X11 and Wayland,
+compact source, build manifests and SHA-256 sums. The Linux package includes
+Wayland WSI in the same ICD. See the [installation guide](../docs/glibc.md)
+and [validation matrix](../docs/releases/0.5.3-validation.md).
+
 ## Quasar 0.5.2
 
 The [Android ARM64 package](../dist/Quasar_0.5.2.zip) contains the custom-driver

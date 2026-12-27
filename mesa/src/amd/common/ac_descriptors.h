@@ -360,12 +360,15 @@ struct ac_sampler_state {
    unsigned min_filter : 2;
    unsigned mip_filter : 2;
    unsigned aniso_single_level : 1;
+   unsigned xclipse_aniso : 1;
    unsigned border_color_type : 2;
    unsigned border_color_ptr : 12;
    float min_lod;
    float max_lod;
    float lod_bias;
 };
+
+bool ac_xclipse_texture_filter_opt(void);
 
 void
 ac_build_sampler_descriptor(const enum amd_gfx_level gfx_level,
