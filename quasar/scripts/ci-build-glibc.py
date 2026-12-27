@@ -84,8 +84,10 @@ def main():
         '-Dallow-fallback-for=libdrm,perfetto', '-Dlibdrm:default_library=static',
         '-Dexpat:default_library=static', '-Dzlib:default_library=static',
         '-Dwayland-protocols:tests=false',
-        '-Dc_args=-march=armv8.2-a -DRADV_XCLIPSE_MEM_LOG_DEFAULT=0',
-        '-Dcpp_args=-march=armv8.2-a', '--force-fallback-for=expat,libdrm,zlib,wayland-protocols',
+        # Zig 0.15.2 misparses -march=armv8.2-a alongside a versioned glibc
+        # target. The equivalent CPU feature spelling keeps the glibc 2.31 ABI.
+        '-Dc_args=-mcpu=generic+v8_2a -DRADV_XCLIPSE_MEM_LOG_DEFAULT=0',
+        '-Dcpp_args=-mcpu=generic+v8_2a', '--force-fallback-for=expat,libdrm,zlib,wayland-protocols',
         f'-Dquasar-source-dir={ROOT / "quasar"}',
         f'-Dradv-build-id={profile["radv_build_id_override"]}',
     ]
