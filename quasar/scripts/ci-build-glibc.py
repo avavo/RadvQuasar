@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -101,6 +102,9 @@ def main():
             '--llvm-profdata', llvm_profdata, '--build', build,
             '--input', pgo, '--output', build / 'default.profdata')
         options += ['-Db_pgo=use']
+    # pkg-config suppresses system include paths by default. Zig's cross
+    # compiler does not search the host's /usr/include for target WSI headers.
+    os.environ.setdefault('PKG_CONFIG_ALLOW_SYSTEM_CFLAGS', '1')
     run(sys.executable, '-m', 'mesonbuild.mesonmain', 'setup', build, ROOT / 'mesa',
         '--cross-file', cross, '--native-file', native, *options)
     run('ninja', '-C', build, 'src/amd/vulkan/libvulkan_radeon.so', '-j', args.jobs)
