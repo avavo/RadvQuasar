@@ -5,6 +5,8 @@
 #include "quasar_memory_layout.h"
 #include "quasar_memory_pressure.h"
 #include "quasar_options.h"
+#include "quasar_zpp_policy.h"
+#include "quasar_vrs_policy.h"
 /*
  * Copyright © 2016 Red Hat.
  * Copyright © 2016 Bas Nieuwenhuizen
@@ -184,6 +186,14 @@ radv_taskmesh_enabled(const struct radv_physical_device *pdev)
           (!pdev->info.has_taskmesh_indirect0_bug || quasar_soc_is_supported_xclipse(pdev->info.xclipse_model)) &&
           (pdev->info.xclipse_model != AC_XCLIPSE_940 ||
            debug_get_bool_option("RADV_XCLIPSE_TASKMESH", true));
+}
+
+static bool
+radv_task_shader_enabled(const struct radv_physical_device *pdev)
+{
+   return quasar_task_shader_enabled(
+      pdev->info.xclipse_model, radv_taskmesh_enabled(pdev),
+      quasar_cached_integer("RADV_XCLIPSE_940_TASK", "debug.radv_xclipse_940_task", 10, 0) == 1);
 }
 
 bool
@@ -1889,7 +1899,7 @@ radv_physical_device_get_features(const struct radv_physical_device *pdev, struc
 
       /* VK_EXT_mesh_shader */
       .meshShader = taskmesh_en,
-      .taskShader = taskmesh_en && pdev->info.xclipse_model != AC_XCLIPSE_940,
+      .taskShader = radv_task_shader_enabled(pdev),
       .multiviewMeshShader = taskmesh_en,
       .primitiveFragmentShadingRateMeshShader = taskmesh_en,
       .meshShaderQueries = false,
@@ -2354,7 +2364,8 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
    const bool enable_sparse = radv_sparse_enabled(pdev);
 
    VkShaderStageFlags taskmesh_stages =
-      radv_taskmesh_enabled(pdev) ? VK_SHADER_STAGE_MESH_BIT_EXT | VK_SHADER_STAGE_TASK_BIT_EXT : 0;
+      (radv_taskmesh_enabled(pdev) ? VK_SHADER_STAGE_MESH_BIT_EXT : 0) |
+      (radv_task_shader_enabled(pdev) ? VK_SHADER_STAGE_TASK_BIT_EXT : 0);
    VkShaderStageFlags rt_stages = radv_enable_rt(pdev) ? RADV_RT_STAGE_BITS : 0;
 
    bool accel_dot = pdev->info.compiler_info.has_accelerated_dot_product;
@@ -2936,7 +2947,7 @@ radv_get_physical_device_properties(struct radv_physical_device *pdev)
       .pipelineBinaryCompressedData = false,
 
       /* VK_KHR_compute_shader_derivatives */
-      .meshAndTaskShaderDerivatives = radv_taskmesh_enabled(pdev),
+      .meshAndTaskShaderDerivatives = radv_task_shader_enabled(pdev),
 
       /* VK_EXT_device_generated_commands */
       .maxIndirectPipelineCount = 4096,
@@ -3344,10 +3355,16 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
    }
 
    memcpy(&pdev->info, &winsys_info.base, sizeof(pdev->info));
-   if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
-      unsigned limit = quasar_cached_u32("QUASAR_ZPP_MAX_VERTICES", 10, 0);
-      pdev->quasar_zpp_limit = limit <= 8192 ? limit : 0;
-   }
+   const unsigned zpp_limit = quasar_cached_u32("QUASAR_ZPP_MAX_VERTICES", 10, 0);
+   pdev->quasar_zpp_limit = quasar_zpp_resolve_limit(pdev->info.xclipse_model, zpp_limit);
+   pdev->use_quasar_xclipse_binner = quasar_xclipse_vendor_binner_enabled(
+      pdev->info.xclipse_model,
+      quasar_cached_integer("RADV_XCLIPSE_PBB", "debug.radv_xclipse_pbb", 10, 0) == 1);
+   pdev->quasar_xclipse_vrs_rate = quasar_xclipse_vrs_rate(
+      pdev->info.xclipse_model,
+      quasar_cached_integer("RADV_XCLIPSE_VRS", "debug.radv_xclipse_vrs", 10, 0));
+   if (pdev->info.xclipse_model != AC_XCLIPSE_940 && !pdev->use_quasar_xclipse_binner)
+      pdev->quasar_zpp_limit = 0;
 #if DETECT_OS_ANDROID
    if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
        debug_get_bool_option("RADV_XCLIPSE_SECURE_HEAP", true)) {

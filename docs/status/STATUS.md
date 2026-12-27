@@ -1,5 +1,15 @@
 # Current status
 
+## Quasar v0.5.2 — 27 December 2026
+
+The source adds Linux glibc X11/Wayland WSI, ThinLTO release builds, opt-in
+per-model Xclipse binning/ZPP and safe per-draw VRS, bounded Xclipse 530 NIR
+unrolling, and fewer repeated GFX10.3 index-type writes. Xclipse 940 task
+shader exposure is opt-in. Android and glibc release artifacts are pending CI.
+The reused PGO profile was not retrained for this source. Hardware, CTS,
+DXVK/VKD3D-Proton gameplay and performance validation remain pending. See the
+[release notes](../releases/0.5.2.md) and [validation matrix](../releases/0.5.2-validation.md).
+
 ## Quasar v0.5.1 — 27 December 2026
 
 The release updates Xclipse 530 and 920 Android image import, context

@@ -41,7 +41,7 @@ def main():
     parser.add_argument("--rounds", type=int, choices=range(1, 6), default=2)
     args = parser.parse_args()
     manifest = json.loads((args.build / "quasar-radv-build-manifest.json").read_text(encoding="utf-8-sig"))
-    profile = ROOT / "quasar/radv-integration/vendored-mesa-v051/source.json"
+profile = ROOT / "quasar/radv-integration/vendored-mesa-v052/source.json"
     artifact = args.build / "src/amd/vulkan/libvulkan_radeon.so"
     if not manifest["profileGeneration"] or not manifest["thinLto"]:
         parser.error("The build must use PGO generation and ThinLTO")

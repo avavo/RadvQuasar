@@ -84,6 +84,8 @@ struct radv_physical_device {
 
    struct radeon_info info;
    unsigned quasar_zpp_limit;
+   bool use_quasar_xclipse_binner;
+   uint8_t quasar_xclipse_vrs_rate;
    char name[VK_MAX_PHYSICAL_DEVICE_NAME_SIZE];
    char marketing_name[VK_MAX_PHYSICAL_DEVICE_NAME_SIZE];
    uint8_t driver_uuid[VK_UUID_SIZE];

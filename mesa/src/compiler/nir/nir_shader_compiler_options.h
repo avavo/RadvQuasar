@@ -798,6 +798,9 @@ typedef struct nir_shader_compiler_options {
    unsigned max_unroll_iterations_fp64;
    unsigned partial_unroll_factor;
 
+   /** Maximum cost for exact-trip-count partial loop unrolling. 0 disables it. */
+   unsigned loop_unroll_factor_max_cost;
+
    /** Register pressure a loop can be under before nir_opt_gcm stops moving
     * instructions out of it for free.
     *

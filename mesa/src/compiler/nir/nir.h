@@ -3993,6 +3993,8 @@ typedef struct nir_loop {
    nir_loop_info *info;
    nir_loop_control control;
    bool partially_unrolled;
+   /* Set after exact-factor unrolling so the loop is not transformed twice. */
+   bool factor_unrolled;
    bool do_while;
 
    /**

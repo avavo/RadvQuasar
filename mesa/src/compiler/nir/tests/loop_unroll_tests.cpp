@@ -275,6 +275,23 @@ UNROLL_TEST_INSERT(ushr,     int,   64,    4,    1,
 UNROLL_TEST_INSERT(ushr_rev, int,   64,    4,    1,
                    ige,      ushr,  true,  TRUE, 4, 0)
 
+TEST_F(nir_loop_unroll_test, exact_factor_unroll)
+{
+   nir_shader_compiler_options options = *bld.shader->options;
+   options.loop_unroll_factor_max_cost = 64;
+   bld.shader->options = &options;
+
+   nir_def *init = nir_imm_int(&bld, 0);
+   nir_def *limit = nir_imm_int(&bld, 128);
+   nir_def *step = nir_imm_int(&bld, 1);
+   loop_unroll_test_helper(&bld, init, limit, step, &nir_ige, &nir_iadd, false);
+
+   ASSERT_TRUE(nir_opt_loop_unroll(bld.shader));
+   EXPECT_EQ(8, count_instr(nir_op_iadd));
+   EXPECT_EQ(1, count_loops());
+   nir_validate_shader(bld.shader, NULL);
+}
+
 UNROLL_TEST_INSERT(lshl_neg,     int,  0xf0f0f0f0, 0,    1,
                    ige,          ishl, false,      TRUE, 4, 0)
 UNROLL_TEST_INSERT(lshl_neg_rev, int,  0xf0f0f0f0, 0,    1,

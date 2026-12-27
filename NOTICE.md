@@ -1,7 +1,7 @@
 # Provenance and notices
 
 Quasar builds on Mesa RADV, NIR and ACO. The vendored Mesa source retains its
-upstream copyright and license notices. The [source manifest](quasar/radv-integration/vendored-mesa-v051/source.json)
+upstream copyright and license notices. The [source manifest](quasar/radv-integration/vendored-mesa-v052/source.json)
 records the base and local changes.
 
 The Xclipse port has historical contributions from JimVulkan's RADV Xclipse

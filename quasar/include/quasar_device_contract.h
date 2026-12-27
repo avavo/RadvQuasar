@@ -23,6 +23,14 @@ quasar_soc_is_supported_xclipse(enum quasar_soc model)
           model == QUASAR_SOC_920 || model == QUASAR_SOC_530;
 }
 
+static inline bool
+quasar_task_shader_enabled(enum quasar_soc model, bool mesh_task_path_enabled,
+                           bool allow_xclipse_940_task_shader)
+{
+   return mesh_task_path_enabled &&
+          (model != QUASAR_SOC_940 || allow_xclipse_940_task_shader);
+}
+
 /* Vulkan forbids nested maps. Some compatibility layers nevertheless do it.
  * Keep the backing mapping alive until the final matching unmap on Xclipse.
  */

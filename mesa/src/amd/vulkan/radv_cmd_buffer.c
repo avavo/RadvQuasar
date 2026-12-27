@@ -3,6 +3,8 @@
 #include "quasar_device_contract.h"
 #include "quasar_options.h"
 #include "quasar_draw_policy.h"
+#include "quasar_zpp_policy.h"
+#include "quasar_vrs_policy.h"
 /*
  * Copyright Â© 2016 Red Hat.
  * Copyright Â© 2016 Bas Nieuwenhuizen
@@ -3012,6 +3014,17 @@ radv_gfx10_compute_bin_size(struct radv_cmd_buffer *cmd_buffer)
          extent = db_extent;
    }
 
+   if (pdev->use_quasar_xclipse_binner) {
+      const struct quasar_xclipse_binner_policy *policy =
+         quasar_xclipse_binner_policy_for_model(pdev->info.xclipse_model);
+      if (policy->bin_width)
+         return (VkExtent2D){policy->bin_width, policy->bin_height};
+
+      extent.width = MAX2(extent.width, 32);
+      extent.height = MAX2(extent.height, 32);
+      return extent;
+   }
+
    extent.width = MAX2(extent.width, 128);
    extent.height = MAX2(extent.height, pdev->info.gfx_level >= GFX12 ? 128 : 64);
 
@@ -3381,14 +3394,18 @@ radv_get_binning_state(struct radv_cmd_buffer *cmd_buffer)
 
    if (bin_size.width && bin_size.height) {
       const struct radv_binning_settings *settings = &pdev->binning_settings;
+      const struct quasar_xclipse_binner_policy *xclipse_policy =
+         pdev->use_quasar_xclipse_binner ? quasar_xclipse_binner_policy_for_model(pdev->info.xclipse_model) : NULL;
+      const unsigned context_states = xclipse_policy ? xclipse_policy->context_states : settings->context_states_per_bin;
+      const unsigned persistent_states = xclipse_policy ? xclipse_policy->persistent_states : settings->persistent_states_per_bin;
 
       pa_sc_binner_cntl_0 =
          S_028C44_BINNING_MODE(V_028C44_BINNING_ALLOWED) | S_028C44_BIN_SIZE_X(bin_size.width == 16) |
          S_028C44_BIN_SIZE_Y(bin_size.height == 16) |
          S_028C44_BIN_SIZE_X_EXTEND(util_logbase2(MAX2(bin_size.width, 32)) - 5) |
          S_028C44_BIN_SIZE_Y_EXTEND(util_logbase2(MAX2(bin_size.height, 32)) - 5) |
-         S_028C44_CONTEXT_STATES_PER_BIN(settings->context_states_per_bin - 1) |
-         S_028C44_PERSISTENT_STATES_PER_BIN(settings->persistent_states_per_bin - 1) |
+         S_028C44_CONTEXT_STATES_PER_BIN(context_states - 1) |
+         S_028C44_PERSISTENT_STATES_PER_BIN(persistent_states - 1) |
          S_028C44_DISABLE_START_OF_PRIM(1) | S_028C44_FPOVS_PER_BATCH(settings->fpovs_per_batch) |
          S_028C44_OPTIMAL_BIN_SELECTION(1) |
          S_028C44_FLUSH_ON_BINNING_TRANSITION(pdev->info.family == CHIP_VEGA12 || pdev->info.family == CHIP_VEGA20 ||
@@ -5160,6 +5177,9 @@ radv_emit_fsr_state(struct radv_cmd_buffer *cmd_buffer)
                            d->vk.fsr.combiner_ops[0] == VK_FRAGMENT_SHADING_RATE_COMBINER_OP_KEEP_KHR &&
                            d->vk.fsr.combiner_ops[1] == VK_FRAGMENT_SHADING_RATE_COMBINER_OP_KEEP_KHR;
 
+   /* API FSR state below supersedes any per-draw Quasar VRS rate. */
+   cmd_buffer->state.xclipse_vrs = 0;
+
    if (api_vrs_disabled && cmd_buffer->state.force_vrs_per_vertex && ps && !ps->info.ps.disallow_force_vrs_per_vertex) {
       assert(device->force_vrs_enabled);
 
@@ -5286,6 +5306,42 @@ radv_emit_fsr_state(struct radv_cmd_buffer *cmd_buffer)
    radeon_opt_set_context_reg(R_028848_PA_CL_VRS_CNTL, AC_TRACKED_PA_CL_VRS_CNTL, pa_cl_vrs_cntl);
 
    radeon_end();
+}
+
+/* Coarse shading is opt-in. Only depth-tested, single-sample draws with a
+ * fragment shader classified as safe may receive the override. */
+ALWAYS_INLINE static void
+radv_emit_xclipse_vrs(struct radv_cmd_buffer *cmd_buffer, const struct radv_physical_device *pdev)
+{
+   const struct radv_dynamic_state *d = &cmd_buffer->state.dynamic;
+   const struct radv_rendering_state *render = &cmd_buffer->state.render;
+   const struct radv_shader *ps = cmd_buffer->state.shaders[MESA_SHADER_FRAGMENT];
+   const bool api_vrs_disabled =
+      d->vk.fsr.fragment_size.width == 1 && d->vk.fsr.fragment_size.height == 1 &&
+      d->vk.fsr.combiner_ops[0] == VK_FRAGMENT_SHADING_RATE_COMBINER_OP_KEEP_KHR &&
+      d->vk.fsr.combiner_ops[1] == VK_FRAGMENT_SHADING_RATE_COMBINER_OP_KEEP_KHR;
+   const uint8_t rate = pdev->quasar_xclipse_vrs_rate;
+   const bool on = quasar_xclipse_vrs_draw_enabled(
+      pdev->info.xclipse_model, rate, api_vrs_disabled, !!render->vrs_att.iview,
+      ps && ps->info.ps.xclipse_vrs_safe,
+      !!(render->ds_att_aspects & VK_IMAGE_ASPECT_DEPTH_BIT), d->vk.ds.depth.test_enable,
+      radv_get_rasterization_samples(cmd_buffer), radv_is_sample_shading_enabled(cmd_buffer, NULL));
+   const uint8_t want = on ? rate : 0;
+
+   if (want == cmd_buffer->state.xclipse_vrs)
+      return;
+   if (!want) {
+      radv_emit_fsr_state(cmd_buffer);
+      return;
+   }
+
+   struct radv_cmd_stream *cs = cmd_buffer->cs;
+   radeon_begin(cs);
+   radeon_opt_set_uconfig_reg(R_03098C_GE_VRS_RATE, AC_TRACKED_GE_VRS_RATE,
+                              S_03098C_RATE_X(want & 1) | S_03098C_RATE_Y(want >> 1));
+   radeon_opt_set_context_reg(R_028848_PA_CL_VRS_CNTL, AC_TRACKED_PA_CL_VRS_CNTL, 0);
+   radeon_end();
+   cmd_buffer->state.xclipse_vrs = want;
 }
 
 static void
@@ -8569,10 +8625,11 @@ radv_emit_draw_registers(struct radv_cmd_buffer *cmd_buffer, bool indexed_draw, 
       disable_instance_packing = true;
    }
 
-   if ((indexed_draw && state->index_buffer.index_type != state->last_index_type) ||
-       (gpu_info->gfx_level == GFX10_3 &&
-        (state->last_index_type == -1 ||
-         disable_instance_packing != G_028A7C_DISABLE_INSTANCE_PACKING(state->last_index_type)))) {
+   const bool last_disable_instance_packing =
+      state->last_index_type >= 0 && G_028A7C_DISABLE_INSTANCE_PACKING(state->last_index_type);
+   if (quasar_index_type_needs_emit(gpu_info->gfx_level == GFX10_3, indexed_draw,
+                                    state->index_buffer.index_type, state->last_index_type,
+                                    disable_instance_packing, last_disable_instance_packing)) {
       uint32_t index_type =
          state->index_buffer.index_type | S_028A7C_DISABLE_INSTANCE_PACKING(disable_instance_packing);
 
@@ -8587,7 +8644,9 @@ radv_emit_draw_registers(struct radv_cmd_buffer *cmd_buffer, bool indexed_draw, 
 
       radeon_end();
 
-      state->last_index_type = index_type;
+      /* Auto-index draws clobber the register. Retain only the state needed
+       * for deciding whether a following draw must rewrite it. */
+      state->last_index_type = indexed_draw ? index_type : (disable_instance_packing ? -1 : -2);
    }
 
    if (radv_primitive_restart_state_changed(cmd_buffer, indexed_draw)) {
@@ -8595,6 +8654,8 @@ radv_emit_draw_registers(struct radv_cmd_buffer *cmd_buffer, bool indexed_draw, 
       state->last_primitive_restart_en = primitive_restart_en;
       state->last_primitive_restart_index = state->primitive_restart_index;
    }
+
+   radv_emit_xclipse_vrs(cmd_buffer, pdev);
 }
 
 static void
@@ -16226,12 +16287,10 @@ radv_before_draw(struct radv_cmd_buffer *cmd_buffer, const struct radv_draw_info
     * is to minimize the time when the CUs are idle.
     */
    radv_emit_graphics_states(cmd_buffer, info);
-   if (unlikely(pdev->info.xclipse_model == AC_XCLIPSE_940 && pdev->info.gfx_level >= GFX12)) {
+   if (unlikely(pdev->quasar_zpp_limit)) {
       const unsigned limit = pdev->quasar_zpp_limit;
-      /* Bit 11 has a conservative-rasterization meaning on the GFX12
-       * register map. Leave that state entirely to the normal emitter.
-       */
-      if (limit && cmd_buffer->state.dynamic.vk.rs.conservative_mode == VK_CONSERVATIVE_RASTERIZATION_MODE_DISABLED_EXT) {
+      const enum quasar_soc model = pdev->info.xclipse_model;
+      if (cmd_buffer->state.dynamic.vk.rs.conservative_mode == VK_CONSERVATIVE_RASTERIZATION_MODE_DISABLED_EXT) {
          const bool direct = drawCount == 1 && !info->indirect_va && !info->strmout_va;
          const bool enabled = direct && quasar_zpp_for_draw(limit, info->count, info->instance_count, false,
             cmd_buffer->state.perfect_occlusion_queries_enabled || cmd_buffer->state.inherited_occlusion_queries);
@@ -16240,8 +16299,10 @@ radv_before_draw(struct radv_cmd_buffer *cmd_buffer, const struct radv_draw_info
           * change it between draws, so use the tracked register value.
           */
          const unsigned reg = AC_TRACKED_PA_SC_CONSERVATIVE_RASTERIZATION_CNTL;
-         const uint32_t base = BITSET_TEST(cs->tracked_regs.reg_saved_mask, reg) ?
+         const uint32_t tracked_base = BITSET_TEST(cs->tracked_regs.reg_saved_mask, reg) ?
             cs->tracked_regs.reg_value[reg] : S_028C4C_NULL_SQUAD_AA_MASK_ENABLE(1);
+         const uint32_t base = model == AC_XCLIPSE_530 || model == AC_XCLIPSE_920 ?
+            quasar_zpp_binner_cntl2_base(model) : tracked_base;
          const uint32_t value = (base & ~(1u << 11)) | (enabled ? (1u << 11) : 0);
          radeon_begin(cs);
          radeon_opt_set_context_reg(R_028C54_PA_SC_BINNER_CNTL_2, reg, value);

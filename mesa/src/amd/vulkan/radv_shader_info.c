@@ -976,6 +976,17 @@ gather_shader_info_fs(const struct radv_compiler_info *compiler_info, const nir_
           BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_PIXEL_COORD) ||
           BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_FULLY_COVERED) ||
           disallow_due_to_sample_coverage);
+
+      info->ps.xclipse_vrs_safe =
+         !info->ps.force_disable_vrs && !info->ps.can_discard && !info->ps.writes_z &&
+         !info->ps.writes_stencil && !info->ps.writes_sample_mask && !nir->info.writes_memory &&
+         !info->ps.uses_sample_shading && !info->ps.reads_sample_mask_in &&
+         !info->ps.reads_sample_id && !info->ps.reads_frag_shading_rate &&
+         !info->ps.reads_fully_covered && !nir->info.fs.uses_fbfetch_output &&
+         !BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_FRAG_COORD_XY) &&
+         !BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_FRAG_COORD_Z) &&
+         !BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_FRAG_COORD_W_RCP) &&
+         !BITSET_TEST(nir->info.system_values_read, SYSTEM_VALUE_PIXEL_COORD);
    }
 }
 

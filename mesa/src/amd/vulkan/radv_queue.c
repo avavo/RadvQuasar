@@ -1,5 +1,6 @@
 #include "quasar_gpu_policy.h"
 #include "quasar_options.h"
+#include "quasar_zpp_policy.h"
 /*
  * Copyright © 2016 Red Hat.
  * Copyright © 2016 Bas Nieuwenhuizen
@@ -830,6 +831,13 @@ radv_emit_graphics(struct radv_device *device, struct radv_cmd_stream *cs)
    };
 
    ac_init_graphics_preamble_state(&preamble_state, pm4);
+
+   if (pdev->use_quasar_xclipse_binner) {
+      const struct quasar_xclipse_binner_policy *policy =
+         quasar_xclipse_binner_policy_for_model(pdev->info.xclipse_model);
+      ac_pm4_set_reg(pm4, R_028C48_PA_SC_BINNER_CNTL_1, policy->cntl_1);
+      ac_pm4_set_reg(pm4, R_028C54_PA_SC_BINNER_CNTL_2, policy->cntl_2);
+   }
 
    if (!has_clear_state) {
       for (i = 0; i < 16; i++) {

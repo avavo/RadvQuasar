@@ -1,5 +1,12 @@
 # Versions and legacy work
 
+Quasar v0.5.2 is the active integration target. It retains the Mesa 27.0.0-devel
+base, adds opt-in Xclipse binner/ZPP and per-draw VRS policies, bounded 530 NIR
+unrolling, the glibc ARM64 WSI build and ThinLTO. The existing 940 PGO profile
+is reused but was not retrained. Hardware validation remains pending. See the
+[release notes](../releases/0.5.2.md) and
+[validation matrix](../releases/0.5.2-validation.md).
+
 Quasar v0.5.0 integrates RE4 V4, CPU V7.4 and XPC-08 with Mesa commit
 `83f308a58e9c16c5730690944be77f639149bb1d`. See the
 [source manifest](../../quasar/radv-integration/vendored-mesa-v050/source.json) and

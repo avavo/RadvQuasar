@@ -458,6 +458,7 @@ struct radv_cmd_state {
    uint32_t last_primitive_restart_index;
    int32_t last_index_type;
    int32_t last_primitive_restart_en;
+   uint8_t xclipse_vrs; /* Rate last forced by Quasar, 0 when no override is active. */
    bool last_vertex_offset_valid;
 
    /* SQTT related state. */

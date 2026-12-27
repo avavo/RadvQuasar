@@ -1,11 +1,18 @@
 # Building Quasar for Android arm64
 
-The active source profile is Quasar v0.5.1 on Mesa
+The active source profile is Quasar v0.5.2 on Mesa
 `83f308a58e9c16c5730690944be77f639149bb1d` (**27.0.0-devel**).
-The [0.5.1 manifest](radv-integration/vendored-mesa-v051/source.json) pins
+The [0.5.2 manifest](radv-integration/vendored-mesa-v052/source.json) pins
 the source inputs and build settings. Android release builds use ThinLTO
-and the reused Xclipse 940 PGO profile. The [Linux glibc guide](../docs/glibc.md)
-covers the separate ARM64 ICD. Hardware validation remains pending.
+and the reused Xclipse 940 PGO profile. Linux glibc builds use X11 and Wayland
+WSI, ThinLTO, and the same reused profile. The profile was not retrained for
+0.5.2. The [Linux glibc guide](../docs/glibc.md) covers the separate ARM64 ICD.
+Hardware validation remains pending.
+
+For glibc, use `quasar/scripts/ci-build-glibc.py` on a Linux build host. Its
+release defaults enable ThinLTO and reuse the existing Xclipse 940 profile.
+Use `--no-thin-lto` or `--no-pgo` only for controlled comparison builds.
+For experimental Xclipse controls, see the [release notes](../docs/releases/0.5.2.md).
 
 Prerequisites include Git, Python with Meson/Mako/PyYAML, Ninja, Android NDK r29,
 glslang 16.6.0, Flex and Bison. On Windows, install WinFlexBison and add its directory to PATH. From the repository root, use a fresh output directory.

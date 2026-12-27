@@ -10,8 +10,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install dependencies
         run: |
+          sudo dpkg --add-architecture arm64
           sudo apt-get update
-          sudo apt-get install -y ninja-build pkg-config bison flex cmake git binutils-aarch64-linux-gnu python3-venv
+          sudo apt-get install -y ninja-build pkg-config bison flex cmake git libgtest-dev binutils-aarch64-linux-gnu python3-venv \
+            libwayland-bin wayland-protocols libwayland-dev:arm64 libx11-dev:arm64 libx11-xcb-dev:arm64 \
+            libxcb1-dev:arm64 libxcb-dri3-dev:arm64 libxcb-present-dev:arm64 \
+            libxcb-randr0-dev:arm64 libxcb-xfixes0-dev:arm64 libxcb-sync-dev:arm64 \
+            libxcb-shm0-dev:arm64 libxshmfence-dev:arm64
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install 'meson>=1.4' mako pyyaml packaging
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
@@ -26,18 +31,34 @@ jobs:
           tar -xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/glslang"
           test -x "$RUNNER_TEMP/glslang/bin/glslangValidator"
           echo "$RUNNER_TEMP/glslang/bin" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;29.0.14206865'
+      - name: NIR loop-unroll unit tests
+        run: |
+          meson setup "$RUNNER_TEMP/nir-host" mesa -Dbuild-tests=true -Dplatforms=[] \
+            -Dvulkan-drivers=[] -Dgallium-drivers=[] -Dtools=[] -Dllvm=disabled \
+            -Dglx=disabled -Dgbm=disabled -Degl=disabled -Dgles1=disabled -Dgles2=disabled \
+            -Dlibunwind=disabled -Dvalgrind=disabled -Dzstd=disabled -Dperfetto=false
+          meson test -C "$RUNNER_TEMP/nir-host" nir_tests --print-errorlogs
       - name: Check Xclipse 540 SoC fallback
         run: |
           cc -std=c11 -Wall -Wextra -Werror -Iquasar/include quasar/tests/glibc-soc-policy.c quasar/src/quasar_options.c quasar/src/xclipse_profile.c -o "$RUNNER_TEMP/soc-policy"
           "$RUNNER_TEMP/soc-policy"
       - name: Build Linux glibc ICD
         run: |
-          python quasar/scripts/ci-build-glibc.py --zig "$RUNNER_TEMP/zig/zig" --nm /usr/bin/aarch64-linux-gnu-nm --strip /usr/bin/aarch64-linux-gnu-strip --output "$RUNNER_TEMP/quasar-glibc" --jobs 4
+          python quasar/scripts/ci-build-glibc.py \
+            --zig "$RUNNER_TEMP/zig/zig" \
+            --nm /usr/bin/aarch64-linux-gnu-nm \
+            --strip /usr/bin/aarch64-linux-gnu-strip \
+            --readelf /usr/bin/aarch64-linux-gnu-readelf \
+            --llvm-profdata "$ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-profdata" \
+            --output "$RUNNER_TEMP/quasar-glibc" --jobs 4
+          python quasar/scripts/package-source-compact.py "$RUNNER_TEMP/Quasar_0.5.2_source.zip"
       - uses: actions/upload-artifact@v4
         with:
-          name: Quasar_0.5.1-glibc-aarch64
+          name: Quasar_0.5.2-glibc-aarch64
           path: |
-            ${{ runner.temp }}/quasar-glibc/Quasar_0.5.1_glibc_aarch64.zip
+            ${{ runner.temp }}/quasar-glibc/Quasar_0.5.2_glibc_aarch64.zip
             ${{ runner.temp }}/quasar-glibc/SHA256SUMS.txt
             ${{ runner.temp }}/quasar-glibc/build-manifest.json
+            ${{ runner.temp }}/Quasar_0.5.2_source.zip
           if-no-files-found: error

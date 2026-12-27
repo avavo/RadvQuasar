@@ -7,12 +7,14 @@ Android arm64 custom-driver packages record their library hash, source identity,
 validation scope, and installation instructions. A ZIP in Download does not
 establish which library a launcher selected.
 
-## Quasar 0.5.1
+## Quasar 0.5.2
 
-The [Android ARM64 package](../dist/Quasar_0.5.1.zip) contains the custom-driver
-library and metadata. The [Linux glibc package](../dist/Quasar_0.5.1_glibc_aarch64.zip)
-is a separate ICD. See the [glibc guide](../docs/glibc.md), the
-[Android build record](../quasar/radv-integration/vendored-mesa-v051/build-validation.json)
+The [Android ARM64 package](../dist/Quasar_0.5.2.zip) contains the custom-driver
+library and metadata. The [Linux glibc package](../dist/Quasar_0.5.2_glibc_aarch64.zip)
+is a separate ICD. The [compact source package](../dist/Quasar_0.5.2_source.zip)
+contains the pinned Mesa source, Quasar modules, licenses and release docs.
+See the [glibc guide](../docs/glibc.md), the
+[Android build record](../quasar/radv-integration/vendored-mesa-v052/build-validation.json)
 and [checksums](../dist/SHA256SUMS.txt). Device validation remains pending.
 
 ## Quasar 0.5.0

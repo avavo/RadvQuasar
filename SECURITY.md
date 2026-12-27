@@ -1,6 +1,6 @@
 # Security policy
 
-Quasar 0.5.0 is experimental. GPU driver defects can affect device stability and
+Quasar 0.5.2 is experimental. GPU driver defects can affect device stability and
 data confidentiality. Use compatible custom-driver loaders and keep device
 recovery available during testing.
 

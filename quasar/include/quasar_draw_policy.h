@@ -14,4 +14,24 @@ quasar_zpp_for_draw(uint32_t limit, uint32_t vertices, uint32_t instances,
    return limit > 0 && limit <= 8192 && vertices > 0 && vertices <= limit &&
           instances == 1 && !unknown_or_multi && !occlusion_query;
 }
+
+/* GFX10.3 clobbers VGT_INDEX_TYPE after auto-index draws. Remember the
+ * relevant instance-packing state so repeated non-indexed draws can skip the
+ * same redundant register write. -1 means a later draw must write, -2 means
+ * the previous auto-index draw left instance packing enabled. */
+static inline bool
+quasar_index_type_needs_emit(bool gfx10_3, bool indexed_draw, uint32_t index_type,
+                             int32_t last_index_type, bool disable_instance_packing,
+                             bool last_disable_instance_packing)
+{
+   if (indexed_draw && index_type != (uint32_t)last_index_type)
+      return true;
+   if (!gfx10_3)
+      return false;
+   if (last_index_type == -1)
+      return true;
+   if (last_index_type == -2)
+      return disable_instance_packing;
+   return disable_instance_packing != last_disable_instance_packing;
+}
 #endif

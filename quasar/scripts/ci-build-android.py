@@ -12,7 +12,7 @@ import zipfile
 from pgo_profile import verify_training
 
 ROOT = Path(__file__).resolve().parents[2]
-PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-v051/source.json'
+PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-v052/source.json'
 
 
 def run(*args, **kwargs):
@@ -86,23 +86,15 @@ def main():
     variant = None if use_pgo else ('NoThinLTO' if args.no_thin_lto else 'NoPGO')
     if variant:
         meta = json.loads((ROOT / 'meta.json').read_text(encoding='utf-8-sig'))
-        meta['name'] = meta['packageVersion'] = f'Quasar-v0.5.1-dev-{variant}'
-        meta['description'] = f'Experimental Quasar 0.5.1 Android ARM64 {variant} for A/B testing.'
+        meta['name'] = meta['packageVersion'] = f'Quasar-v0.5.2-dev-{variant}'
+        meta['description'] = f'Experimental Quasar 0.5.2 Android ARM64 {variant} for A/B testing.'
         (package / 'meta.json').write_text(json.dumps(meta, indent=2) + '\n', encoding='utf-8')
     else:
         shutil.copyfile(ROOT / 'meta.json', package / 'meta.json')
     digest = hashlib.sha256(library.read_bytes()).hexdigest()
-    (out / 'SHA256SUMS.txt').write_text(f'{digest}  vulkan.quasar.so\n', encoding='utf-8')
-    (out / 'build-manifest.json').write_text(json.dumps({'mesaCommit': profile['base'],
-        'sourceProfileSha256': hashlib.sha256(PROFILE.read_bytes()).hexdigest(),
-        'librarySha256': digest, 'target': 'aarch64-linux-android34',
-        'thinLto': not args.no_thin_lto, 'pgoEnabled': use_pgo,
-        'pgoTrained': bool(training and training['sourceProfileSha256'] == hashlib.sha256(PROFILE.read_bytes()).hexdigest()),
-        'pgoReused': bool(training and training['sourceProfileSha256'] != hashlib.sha256(PROFILE.read_bytes()).hexdigest()),
-        'pgoTrainingSourceProfileSha256': training['sourceProfileSha256'] if training else None,
-        'deviceValidated': False}, indent=2) + '\n', encoding='utf-8')
     suffix = f'_{variant}' if variant else ''
-    with zipfile.ZipFile(out / f'Quasar_0.5.1{suffix}.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+    package_archive = out / f'Quasar_0.5.2{suffix}.zip'
+    with zipfile.ZipFile(package_archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for name, source in (('meta.json', package / 'meta.json'),
                              ('vulkan.quasar.so', library), ('LICENSE', ROOT / 'LICENSE'),
                              ('THIRD_PARTY_NOTICES.txt', ROOT / 'dist/THIRD_PARTY_NOTICES.txt')):
@@ -110,6 +102,18 @@ def main():
             entry.compress_type = zipfile.ZIP_DEFLATED
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, source.read_bytes(), compresslevel=9)
+    zip_digest = hashlib.sha256(package_archive.read_bytes()).hexdigest()
+    (out / 'SHA256SUMS.txt').write_text(
+        f'{digest}  vulkan.quasar.so\n{zip_digest}  {package_archive.name}\n', encoding='utf-8')
+    profile_digest = hashlib.sha256(PROFILE.read_bytes()).hexdigest()
+    (out / 'build-manifest.json').write_text(json.dumps({'mesaCommit': profile['base'],
+        'sourceProfileSha256': profile_digest, 'librarySha256': digest, 'zipSha256': zip_digest,
+        'target': 'aarch64-linux-android34', 'thinLto': not args.no_thin_lto,
+        'pgoEnabled': use_pgo,
+        'pgoTrained': bool(training and training['sourceProfileSha256'] == profile_digest),
+        'pgoReused': bool(training and training['sourceProfileSha256'] != profile_digest),
+        'pgoTrainingSourceProfileSha256': training['sourceProfileSha256'] if training else None,
+        'deviceValidated': False}, indent=2) + '\n', encoding='utf-8')
 
 
 if __name__ == '__main__':

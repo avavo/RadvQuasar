@@ -1,9 +1,10 @@
 # Linux ARM64 glibc build
 
-The `Quasar_0.5.1_glibc_aarch64.zip` package contains a Linux AArch64 Vulkan
-ICD built against the glibc 2.31 ABI. It targets Linux display and headless WSI.
-It does not provide Android native-window WSI or replace the Android Bionic
-driver in a custom-driver loader. Device and Vulkan CTS validation remain pending.
+The `Quasar_0.5.2_glibc_aarch64.zip` package contains a Linux AArch64 Vulkan
+ICD built against the glibc 2.31 ABI. It includes X11/XCB, Wayland, and headless
+WSI in one ICD. A separate Wayland archive is not required. It does not provide
+Android native-window WSI or replace the Android Bionic driver in a
+custom-driver loader. Device and Vulkan CTS validation remain pending.
 
 Extract the archive into one directory. With a Linux Vulkan loader, point
 `VK_DRIVER_FILES` at the absolute path of `quasar_icd.json`. The process needs
@@ -17,4 +18,8 @@ the required tool paths and a new output directory. The build verifies the
 source profile, ELF architecture, glibc symbol versions and ZIP integrity.
 The [workflow](../.github/workflows/glibc.yml) records the tool download checksum.
 
-The [glibc build record](../quasar/radv-integration/vendored-mesa-v051/build-validation-glibc.json) pins the library and ZIP hashes.
+The build enables ThinLTO and reuses the existing Xclipse 940 PGO profile. The
+profile was trained on an earlier source version, so this is not 0.5.2 PGO
+training.
+
+The [glibc build record](../quasar/radv-integration/vendored-mesa-v052/build-validation-glibc.json) pins the library and ZIP hashes.
