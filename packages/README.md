@@ -11,11 +11,14 @@ establish which library a launcher selected.
 
 The [Android ARM64 package](../dist/Quasar_0.5.2.zip) contains the custom-driver
 library and metadata. The [Linux glibc package](../dist/Quasar_0.5.2_glibc_aarch64.zip)
-is a separate ICD. The [compact source package](../dist/Quasar_0.5.2_source.zip)
+is a separate ICD with X11 and Wayland WSI. The
+[compact source package](https://github.com/avavo/RadvQuasar/releases/download/v0.5.2/Quasar_0.5.2_source.zip)
 contains the pinned Mesa source, Quasar modules, licenses and release docs.
 See the [glibc guide](../docs/glibc.md), the
-[Android build record](../quasar/radv-integration/vendored-mesa-v052/build-validation.json)
-and [checksums](../dist/SHA256SUMS.txt). Device validation remains pending.
+[Android build record](../quasar/radv-integration/vendored-mesa-v052/build-manifest-android-arm64.json),
+the [glibc build record](../quasar/radv-integration/vendored-mesa-v052/build-manifest-glibc-arm64.json)
+and the [v0.5.2 release checksums](https://github.com/avavo/RadvQuasar/releases/download/v0.5.2/SHA256SUMS.txt).
+Device validation remains pending.
 
 ## Quasar 0.5.0
 

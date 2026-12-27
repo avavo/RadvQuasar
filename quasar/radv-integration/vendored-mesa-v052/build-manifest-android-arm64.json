@@ -1,0 +1,13 @@
+{
+  "mesaCommit": "83f308a58e9c16c5730690944be77f639149bb1d",
+  "sourceProfileSha256": "e095de1de9c608971bfdd0c49321f53ae91e579992a99c894a33c60ec6c5aabf",
+  "librarySha256": "9b64bcc901f7f5925024f922d8087c0ab23fe4d1a3d0c17004ae903cb7f511f7",
+  "zipSha256": "6556776b7acb0de12d176e0a4c2e4480c7b939b5a776e40743b7112ce64d8d33",
+  "target": "aarch64-linux-android34",
+  "thinLto": true,
+  "pgoEnabled": true,
+  "pgoTrained": false,
+  "pgoReused": true,
+  "pgoTrainingSourceProfileSha256": "8346f5d67607754d61853b7b693202a6b4bccb3c6d35f9b8faafa0c1d409c55b",
+  "deviceValidated": false
+}

@@ -135,3 +135,5 @@ vendor/SM-S926B-opensource/SM-S926B_16_Opensource/Kernel/kernel/include/soc/arc/
 # Published Quasar release archives
 !/dist/Quasar_0.5.0.zip
 !/dist/Quasar_0.5.0_glibc_aarch64.zip
+!/dist/Quasar_0.5.2.zip
+!/dist/Quasar_0.5.2_glibc_aarch64.zip

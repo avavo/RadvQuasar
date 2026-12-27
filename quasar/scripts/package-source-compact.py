@@ -24,7 +24,10 @@ EXTRA_FILES = {
     "docs/releases/0.5.2.md", "docs/releases/0.5.2-validation.md", "packages/README.md",
     "quasar/BUILDING.md", "quasar/README.md", "quasar/meson.build",
     "quasar/meson_options.txt", "dist/THIRD_PARTY_NOTICES.txt",
+    "quasar/assets/quasar-logo.jpg",
     "quasar/radv-integration/vendored-mesa-v052/source.json",
+    "quasar/radv-integration/vendored-mesa-v052/build-manifest-android-arm64.json",
+    "quasar/radv-integration/vendored-mesa-v052/build-manifest-glibc-arm64.json",
     "quasar/docs/xclipse-920-530-review.md",
 }
 

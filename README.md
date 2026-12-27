@@ -8,6 +8,8 @@ custom-driver loaders. The experimental profiles cover Xclipse 530, 540, 920 and
 
 ## Quasar 0.5.2
 
+Download the [v0.5.2 release assets](https://github.com/avavo/RadvQuasar/releases/tag/v0.5.2).
+
 Release assets include Android ARM64, Linux glibc ARM64 with X11 and Wayland WSI,
 and a compact source archive. The source remains based on
 [Mesa 27.0.0-devel](https://gitlab.freedesktop.org/mesa/mesa/-/commit/83f308a58e9c16c5730690944be77f639149bb1d).
@@ -16,9 +18,9 @@ matrix](docs/releases/0.5.2-validation.md), and [glibc installation guide](docs/
 
 Android and glibc release builds enable ThinLTO and reuse the existing Xclipse
 940 PGO training profile. That profile was trained on an earlier Quasar source
-version and was not retrained for 0.5.2. Neither build record represents new
-training or validation on the current release. Hardware testing and Vulkan CTS
-remain pending.
+version and was not retrained for 0.5.2. The build records confirm compilation
+and packaging only. They do not represent new PGO training or hardware
+validation on this release. Hardware testing and Vulkan CTS remain pending.
 
 Vendor binner and ZPP paths for Xclipse 530, 540 and 920 are opt-in. VRS and
 Xclipse 940 task shader exposure are also opt-in. See the [release notes](docs/releases/0.5.2.md)
