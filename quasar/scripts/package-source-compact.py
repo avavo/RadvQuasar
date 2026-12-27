@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PROFILE = ROOT / "quasar/radv-integration/vendored-mesa-v052/source.json"
 PREFIX = "Quasar_0.5.2_source/"
 EXTRA_PREFIXES = (
+    ".github/workflows/",
     "quasar/include/", "quasar/src/", "quasar/shaders/", "quasar/scripts/",
     "quasar/tools/", "quasar/tests/", "quasar/extensions/", "quasar/pgo/940/",
     "quasar/third_party/", "quasar/compat/", "quasar/wine-integration/",
