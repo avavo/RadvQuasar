@@ -1,0 +1,6 @@
+{
+  "sourceProfileSha256": "362746be309c98a738dcc2cb16dc2f65cb9816df5f7b51ce058a9ed0b83e9fc5",
+  "trainingSourceProfileSha256": "1358ba31baa5bb819f072ebb6585a1a206dacd7c606f5072476f73d05e624948",
+  "profileSha256": "9668448a0481c731c22700358d67c360f3ed1ab7177511ee35e7fcb5323f51e0",
+  "reason": "Reuse the v0.5.6 Xclipse 940 profile for the BC7 carrier-default and cache-identity update. No v0.5.7 PGO training or hardware validation was performed."
+}

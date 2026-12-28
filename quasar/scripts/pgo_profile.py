@@ -29,16 +29,19 @@ def verify_training(profile, report, source_profile):
         raise ValueError("The training report has no successful Exynos 2400 scenes")
     source_hash = digest(source_profile)
     if data["sourceProfileSha256"] != source_hash:
-        compatibility = report.with_name("compatibility.json")
-        if not compatibility.is_file():
-            raise ValueError("The source profile has no approved PGO reuse record")
-        current = report.with_name("compatibility-v054.json")
-        if current.is_file() and json.loads(current.read_text(encoding="utf-8"))["sourceProfileSha256"] == source_hash:
-            compatibility = current
-        reuse = json.loads(compatibility.read_text(encoding="utf-8"))
-        if (reuse["sourceProfileSha256"] != source_hash or
-            reuse["trainingSourceProfileSha256"] != data["sourceProfileSha256"] or
-            reuse["profileSha256"] != data["profileSha256"]):
+        candidates = [report.with_name("compatibility.json"), *sorted(
+            report.parent.glob("compatibility-v*.json"), reverse=True)]
+        reuse = None
+        for candidate in candidates:
+            if not candidate.is_file():
+                continue
+            record = json.loads(candidate.read_text(encoding="utf-8"))
+            if (record.get("sourceProfileSha256") == source_hash and
+                record.get("trainingSourceProfileSha256") == data["sourceProfileSha256"] and
+                record.get("profileSha256") == data["profileSha256"]):
+                reuse = record
+                break
+        if reuse is None:
             raise ValueError("The PGO reuse record does not match these exact inputs")
     return data
 

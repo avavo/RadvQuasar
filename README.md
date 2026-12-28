@@ -7,6 +7,19 @@ adapts Mesa RADV, NIR and ACO to the Samsung graphics kernel and compatible
 custom-driver loaders. The source includes profiles for Xclipse 530, 540, 550, 920, 940, 950 and 960.
 Hardware validation is recorded separately for each model.
 
+## Quasar 0.5.7
+
+The Xclipse 940 default now keeps BC7 in a compact BC3 carrier to reduce
+texture backing memory. This carrier is lossy. Exact decoded BC4-BC7 storage
+remains available with `QUASAR_940_BCN_EXACT=1`. The change is independent of
+PGO, and the existing PGO profile was reused rather than retrained.
+
+See the [release notes](docs/releases/0.5.7.md) and
+[validation matrix](docs/releases/0.5.7-validation.md). Device validation of
+this revision is reported separately and is not inferred from earlier builds.
+
+Download the [v0.5.7 release assets](https://github.com/avavo/RadvQuasar/releases/tag/v0.5.7).
+
 ## Quasar 0.5.6
 
 The release provides Android ARM64 PGO and no-PGO builds with ThinLTO, a Linux

@@ -28,7 +28,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--zpp-limit", type=int, choices=range(1, 8193), default=4096)
     args = parser.parse_args()
-    source = ROOT / "quasar/radv-integration/vendored-mesa-v055/source.json"
+    source = ROOT / "quasar/radv-integration/vendored-mesa-v057/source.json"
     libraries = []
     for build in (args.baseline_build, args.candidate_build):
         manifest = json.loads((build / "quasar-radv-build-manifest.json").read_text(encoding="utf-8-sig"))

@@ -7,8 +7,17 @@ are read when the process initializes Vulkan.
 | --- | --- | --- |
 | `QUASAR_BCN=1` | Unset | Compatibility alias for the standard Quasar BCn policy; that policy is already the default. |
 | `QUASAR_RAM=1` | `0` | Enables the existing RAM profile. It changes the BC4/BC5 memory carriers and the reported heap preset. |
+| `QUASAR_940_BCN_EXACT=1` | `0` on Xclipse 940 | Opts into decoded BC4-BC7 carriers. BC7 exact storage can use substantially more memory than the compact carrier. |
 | `QUASAR_ASTC_12=1` | `0` | Selects ASTC 12×12 for eligible BC7 2D images. Eligible BC7 3D images fall back to ASTC 8×8; 1D images retain the standard carrier. |
 | `QUASAR_BC7_BC3=1` | `0` on Xclipse 540; `1` otherwise | Opts into the smaller, lossy BC7-to-BC3 memory carrier. Xclipse 540 defaults to decoded RGBA for BC7 fidelity; set `0` explicitly for the decoded carrier on other profiles. |
+
+On Xclipse 940, BC7 uses the compact BC3 carrier by default, matching the
+v0.4.9T storage policy. When the layouts match, the original BC7 blocks and
+sampled BC3 carrier share the same allocation. `QUASAR_940_BCN_EXACT=1`
+selects decoded RGBA8 and keeps the original blocks separately for raw copies.
+That exact path can use roughly five times the backing storage for BC7 images
+before tiling and mip overhead. BC3 is lossy, so applications that prefer
+exact decoded texels can opt back into the exact path.
 
 `QUASAR_RAM=1` does not enable ASTC 12×12. Set `QUASAR_ASTC_12=1` separately
 to opt into that lossy BC7 carrier. Its roughly one-ninth backing-storage

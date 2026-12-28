@@ -1,5 +1,14 @@
 # Current status
 
+## Quasar v0.5.7 status
+
+The Xclipse 940 BC7 default uses the compact BC3 carrier to reduce texture
+backing memory. Exact decoded storage remains an opt-in. The v0.5.7 source
+reuses the v0.5.6 PGO profile and does not claim new hardware validation.
+Android and Linux build evidence is pending CI. See the
+[release notes](../releases/0.5.7.md) and
+[validation matrix](../releases/0.5.7-validation.md).
+
 ## Quasar v0.5.6 status
 
 The source contains GFX10.3 auto-index state reuse and a single-evaluation

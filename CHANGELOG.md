@@ -1,5 +1,19 @@
 # Changelog
 
+## Quasar 0.5.7
+
+- Restore the compact BC7-to-BC3 carrier as the default on Xclipse 940 to reduce
+  texture backing memory. Keep decoded BC4-BC7 storage available with
+  `QUASAR_940_BCN_EXACT=1`.
+- Include the BC7 storage policy in the 940 pipeline-cache identity and add a
+  selector regression test for the default and exact opt-in.
+- Build Android ARM64 PGO and no-PGO packages and Linux glibc ARM64 packages
+  with X11 and Wayland in CI. The existing PGO profile is reused and was not
+  retrained on this source revision.
+
+See the [release notes](docs/releases/0.5.7.md) and
+[validation matrix](docs/releases/0.5.7-validation.md).
+
 ## Quasar 0.5.6
 
 - Preserve valid GFX10.3 auto-index state across repeated non-indexed draws.

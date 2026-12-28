@@ -46,6 +46,14 @@ class TrainingVerificationTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_training(self.profile, self.report, self.source)
 
+    def test_versioned_reuse_record(self):
+        self.source.write_bytes(b"new source")
+        record = {"sourceProfileSha256": digest(self.source),
+                  "trainingSourceProfileSha256": self.data["sourceProfileSha256"],
+                  "profileSha256": self.data["profileSha256"]}
+        (self.report.parent / "compatibility-v057.json").write_text(json.dumps(record), encoding="utf-8")
+        self.assertEqual(verify_training(self.profile, self.report, self.source), self.data)
+
     def test_profile_mismatch(self):
         self.profile.write_bytes(b"changed counters")
         with self.assertRaises(ValueError):

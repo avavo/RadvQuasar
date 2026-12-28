@@ -1,5 +1,13 @@
 # Versions and legacy work
 
+## Quasar v0.5.7 status
+
+The Xclipse 940 default BC7 carrier is compact BC3 storage to reduce texture
+backing memory. Exact decoded BCn storage remains available as an opt-in. The
+source includes a pipeline-cache identity update and selector regression test.
+Android and Linux builds, PGO reuse status, and hardware validation are tracked
+in the [release matrix](../releases/0.5.7-validation.md).
+
 ## Quasar v0.5.6 status
 
 The v0.5.6 source includes GFX10.3 auto-index state reuse and command-recording

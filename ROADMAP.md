@@ -2,7 +2,7 @@
 
 The active release and validation limits are documented in
 [current status](docs/status/STATUS.md) and the
-[0.5.6 validation matrix](docs/releases/0.5.6-validation.md).
+[0.5.7 validation matrix](docs/releases/0.5.7-validation.md).
 
 ## Current priorities
 
@@ -26,7 +26,8 @@ The active release and validation limits are documented in
    use Quasar modules; hardware/ABI requirements, shared context and required
    notices remain. Textual similarity counts are not authorship certificates.
 2. Improve optional compressed-encoder quality and prove actual aliased-surface
-   activation separately. BC6H/BC7 decoded storage is the default; BC4/BC5 retain their documented compressed policies.
+   activation separately. Xclipse 940 defaults BC7 to a compact carrier while
+   exact decoded storage remains available as an opt-in.
 3. Investigate native sRGB, anisotropy, and view-alias oracle discrepancies
    preserved in the comparative test records.
 4. Resolve the remaining OIT performance observations with stable-clock and

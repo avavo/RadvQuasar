@@ -585,6 +585,11 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
    _mesa_blake3_update(&ctx, &wave64_fallback, sizeof(wave64_fallback));
    const uint32_t bcn_compressed = quasar_cached_integer("QUASAR_BCN_COMPRESSED", "debug.quasar_bcn_compressed", 10, quasar_ram_enabled() ? 2 : 1);
    _mesa_blake3_update(&ctx, &bcn_compressed, sizeof(bcn_compressed));
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
+      const uint32_t bcn_exact_940 =
+         quasar_cached_integer("QUASAR_940_BCN_EXACT", "debug.quasar_940_bcn_exact", 10, 0) != 0;
+      _mesa_blake3_update(&ctx, &bcn_exact_940, sizeof(bcn_exact_940));
+   }
    const uint32_t bcn_carriers[3] = {
       quasar_cached_integer("QUASAR_BC5_ASTC", "debug.quasar_bc5_astc", 10, 1) != 0,
       quasar_cached_integer("QUASAR_BC6H_RGB9E5", "debug.quasar_bc6h_rgb9e5", 10, quasar_ram_enabled()) != 0,
