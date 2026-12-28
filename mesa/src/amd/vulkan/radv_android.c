@@ -744,6 +744,7 @@ radv_import_ahb_memory(struct radv_device *device, struct radv_device_memory *me
       return VK_ERROR_INVALID_EXTERNAL_HANDLE;
 
    uint64_t alloc_size = 0;
+   /* The allocation caller releases imported BOs on failure. */
    VkResult result = radv_bo_from_fd(device, dma_buf, 0, priority, mem, &alloc_size);
    if (result != VK_SUCCESS)
       return result;
@@ -781,8 +782,6 @@ radv_import_ahb_memory(struct radv_device *device, struct radv_device_memory *me
          mod_info_p = &mod_info;
       const enum quasar_soc model = radv_device_physical(device)->info.xclipse_model;
       if (result != VK_SUCCESS && (model == AC_XCLIPSE_940 || model == AC_XCLIPSE_530 || model == AC_XCLIPSE_920)) {
-         radv_bo_destroy(device, NULL, mem->bo);
-         mem->bo = NULL;
          return VK_ERROR_INVALID_EXTERNAL_HANDLE;
       }
 
@@ -807,11 +806,8 @@ radv_import_ahb_memory(struct radv_device *device, struct radv_device_memory *me
 
       const uint64_t modifier = mod_info_p ? mod_info.drmFormatModifier : DRM_FORMAT_MOD_INVALID;
       result = radv_image_init_layout(device, create_info, modifier, mod_info_p, NULL, mem->image);
-      if (result != VK_SUCCESS) {
-         radv_bo_destroy(device, NULL, mem->bo);
-         mem->bo = NULL;
+      if (result != VK_SUCCESS)
          return result;
-      }
 
       if (separate_planes) {
          for (unsigned p = 0; p < mem->image->plane_count; ++p) {
@@ -821,16 +817,11 @@ radv_import_ahb_memory(struct radv_device *device, struct radv_device_memory *me
                return VK_ERROR_INVALID_EXTERNAL_HANDLE;
          }
       } else if (alloc_size < mem->image->size) {
-         radv_bo_destroy(device, NULL, mem->bo);
-         mem->bo = NULL;
          return VK_ERROR_INVALID_EXTERNAL_HANDLE;
       }
    } else if (mem->buffer) {
-      if (alloc_size < mem->buffer->vk.size) {
-         radv_bo_destroy(device, NULL, mem->bo);
-         mem->bo = NULL;
+      if (alloc_size < mem->buffer->vk.size)
          return VK_ERROR_INVALID_EXTERNAL_HANDLE;
-      }
    }
 
    /* No AHardwareBuffer_acquire()/store here — ownership lives in
