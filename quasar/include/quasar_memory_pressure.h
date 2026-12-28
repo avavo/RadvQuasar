@@ -101,6 +101,21 @@ quasar_memory_release_upload(struct quasar_memory_snapshot memory, uint64_t byte
           (quasar_memory_under_pressure(memory) || (memory.total && memory.total <= (UINT64_C(9) << 30))));
 }
 
+/* Reset is a safe point to discard command-buffer upload/scratch BOs. Limit
+ * retained capacity even on larger phones, where MemTotal does not reflect a
+ * Wine container's memory budget. Small BOs can still be reused. */
+static inline bool
+quasar_memory_release_suballoc(struct quasar_memory_snapshot memory, uint64_t bytes,
+                               bool release_resources, bool xclipse_940)
+{
+   if (release_resources)
+      return true;
+   if (!xclipse_940)
+      return false;
+   return bytes > (UINT64_C(256) << 10) ||
+          (bytes > (UINT64_C(64) << 10) && quasar_memory_under_pressure(memory));
+}
+
 struct quasar_memory_snapshot quasar_memory_snapshot(void);
 bool quasar_memory_parse_snapshot(const char *text, struct quasar_memory_snapshot *memory);
 #endif

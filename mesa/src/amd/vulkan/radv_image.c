@@ -1208,10 +1208,10 @@ radv_image_use_comp_to_single(const struct radv_device *device, const struct rad
 }
 
 static unsigned
-radv_get_internal_plane_count(const struct radv_physical_device *pdev, VkFormat fmt, bool mutable_format)
+radv_get_internal_plane_count(const struct radv_physical_device *pdev, VkFormat fmt, bool dual_bc6h)
 {
    if (radv_is_format_emulated(pdev, fmt)) {
-      if (quasar_bc6h_needs_dual(fmt, mutable_format))
+      if (dual_bc6h)
          return 3;
       return 2;
    }
@@ -1228,8 +1228,7 @@ radv_image_reset_layout(const struct radv_physical_device *pdev, struct radv_ima
    image->fce_pred_offset = image->dcc_pred_offset = 0;
    image->clear_value_offset = image->tc_compat_zrange_offset = 0;
 
-   unsigned plane_count = radv_get_internal_plane_count(pdev, image->vk.format,
-      !!(image->vk.create_flags & VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR));
+   unsigned plane_count = radv_get_internal_plane_count(pdev, image->vk.format, image->xclipse_bc6h_dual);
    for (unsigned i = 0; i < plane_count; ++i) {
       VkFormat format = radv_image_get_plane_format(pdev, image, i);
       if (vk_format_has_depth(format))
@@ -1461,8 +1460,7 @@ radv_image_create_layout(struct radv_device *device, struct radv_image_create_in
       }
    }
 
-   unsigned plane_count = radv_get_internal_plane_count(pdev, image->vk.format,
-      !!(image->vk.create_flags & VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR));
+   unsigned plane_count = radv_get_internal_plane_count(pdev, image->vk.format, image->xclipse_bc6h_dual);
    for (unsigned plane = 0; plane < plane_count; ++plane) {
       struct ac_surf_info info = image_info;
       uint64_t offset;
@@ -1723,8 +1721,7 @@ radv_image_init_layout(struct radv_device *device, struct radv_image_create_info
    const struct radv_physical_device *pdev = radv_device_physical(device);
    const VkImageCreateInfo *pCreateInfo = create_info.vk_info;
    VkFormat format = radv_select_android_external_format(pCreateInfo->pNext, pCreateInfo->format);
-   unsigned plane_count = radv_get_internal_plane_count(pdev, format,
-      !!(image->vk.create_flags & VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR));
+   unsigned plane_count = radv_get_internal_plane_count(pdev, format, image->xclipse_bc6h_dual);
 
    for (unsigned plane = 0; plane < plane_count; ++plane) {
       image->planes[plane].surface.flags = radv_get_surface_flags(device, image, plane, pCreateInfo, format);
@@ -1779,8 +1776,13 @@ radv_image_create(VkDevice _device, const struct radv_image_create_info *create_
       vk_find_struct_const(pCreateInfo->pNext, VIDEO_PROFILE_LIST_INFO_KHR);
    VkResult result;
 
-   unsigned plane_count = radv_get_internal_plane_count(pdev, format,
-      !!(vk_image_create_flags(pCreateInfo) & VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR));
+   const VkImageFormatListCreateInfo *view_formats =
+      vk_find_struct_const(pCreateInfo->pNext, IMAGE_FORMAT_LIST_CREATE_INFO);
+   const bool dual_bc6h = radv_is_format_emulated(pdev, format) &&
+      quasar_bc6h_needs_dual_for_views(format,
+         !!(vk_image_create_flags(pCreateInfo) & VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR),
+         view_formats ? view_formats->viewFormatCount : 0, view_formats ? view_formats->pViewFormats : NULL);
+   unsigned plane_count = radv_get_internal_plane_count(pdev, format, dual_bc6h);
 
    const size_t image_struct_size = sizeof(*image) + sizeof(struct radv_image_plane) * plane_count;
 
@@ -1789,8 +1791,7 @@ radv_image_create(VkDevice _device, const struct radv_image_create_info *create_
       return vk_error(device, VK_ERROR_OUT_OF_HOST_MEMORY);
 
    vk_image_init(&device->vk, &image->vk, pCreateInfo);
-   image->xclipse_bc6h_dual = radv_is_format_emulated(pdev, format) &&
-      quasar_bc6h_needs_dual(format, !!(image->vk.create_flags & VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR));
+   image->xclipse_bc6h_dual = dual_bc6h;
 
    image->plane_count = vk_format_get_plane_count(format);
    image->disjoint = image->plane_count > 1 && image->vk.create_flags & VK_IMAGE_CREATE_2_DISJOINT_BIT_KHR;
@@ -1862,8 +1863,7 @@ radv_image_create(VkDevice _device, const struct radv_image_create_info *create_
     * shader instrumentation, readbacks, extra allocations, or draw-time work. */
    if (pdev->xclipse_memory_trace && !is_internal) {
       image->xclipse_memory_traced = true;
-      const unsigned nplanes = radv_get_internal_plane_count(pdev, image->vk.format,
-         !!(image->vk.create_flags & VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR));
+      const unsigned nplanes = radv_get_internal_plane_count(pdev, image->vk.format, image->xclipse_bc6h_dual);
       radv_xclipse_memory_trace_log(pdev,
                           "create image=%p format=%u extent=%ux%ux%u mips=%u layers=%u size=%llu "
                           "planes=%u p0=%llu p1=%llu target=%u usage=0x%llx\n",

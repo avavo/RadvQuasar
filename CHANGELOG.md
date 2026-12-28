@@ -1,6 +1,15 @@
 # Changelog
 
-## Quasar 0.5.8
+## Quasar 0.5.8 candidate
+
+- Update the vendored Mesa base to `0a4f0972f5525da54036064696faa2a91cf161e1`.
+- Release oversized command-buffer suballocations and copy scratch on Xclipse
+  940 when resetting a command buffer. Honor the release-resources reset flag
+  for both upload and scratch allocations.
+- Avoid allocating a second BC6H decoded plane when a nonempty image format
+  list excludes the other signedness.
+- Keep the release unpublished pending a representative RE3 memory comparison
+  against v0.4.9T and stability testing.
 
 - Restore live Android memory-headroom reporting through `VK_EXT_memory_budget`
   and the existing large-BO admission guard by default on Xclipse 940. The

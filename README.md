@@ -7,23 +7,17 @@ adapts Mesa RADV, NIR and ACO to the Samsung graphics kernel and compatible
 custom-driver loaders. The source includes profiles for Xclipse 530, 540, 550, 920, 940, 950 and 960.
 Hardware validation is recorded separately for each model.
 
-## Quasar 0.5.8
+## Quasar 0.5.8 candidate
 
-Xclipse 940 now reports a live Vulkan memory budget derived from Android's
-available RAM by default and enables the existing large-BO admission guard.
-The budget lets Winlator/DXVK respond to system pressure. The guard can reject
-new large allocations after its fixed memory/GTT caps are reached. Neither
-policy reclaims already allocated memory or guarantees a specific game RAM
-footprint. Set `QUASAR_MEMORY_LIMITS=0` to disable both and restore RADV's
-estimate.
-The compact BC7 carrier default is unchanged and remains lossy.
+The current candidate updates Mesa and releases oversized command-buffer
+uploads and copy scratch when command buffers are reset. Mutable BC6H images
+with a restricted format list avoid a second decoded plane when the other
+signedness is unavailable. The compact BC7 carrier remains unchanged.
 
-See the [release notes](docs/releases/0.5.8.md) and
-[validation matrix](docs/releases/0.5.8-validation.md). A short S24+ RE3
-session reached the game menu, but showed a similarly high graphics footprint
-to v0.5.7. Reduced memory use and long-session stability are not established.
-
-Download the [v0.5.8 release assets](https://github.com/avavo/RadvQuasar/releases/tag/v0.5.8).
+The earlier candidate showed high memory use in RE3 on the S24+. The new
+changes have host policy tests, and device validation remains pending. No
+v0.5.8 release has been published. See the [candidate notes](docs/releases/0.5.8.md)
+and [validation matrix](docs/releases/0.5.8-validation.md).
 
 ## Quasar 0.5.7
 

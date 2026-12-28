@@ -40,6 +40,23 @@ quasar_bc6h_needs_dual(VkFormat format, bool mutable_format)
    return mutable_format && quasar_bc6h_other_format(format) != VK_FORMAT_UNDEFINED;
 }
 
+/* A nonempty image format list restricts the formats that may be used for
+ * views. Without a list, either BC6H signedness can be requested later. */
+static inline bool
+quasar_bc6h_needs_dual_for_views(VkFormat format, bool mutable_format,
+                                  uint32_t count, const VkFormat *formats)
+{
+   if (!quasar_bc6h_needs_dual(format, mutable_format))
+      return false;
+   if (!count || !formats)
+      return true;
+   const VkFormat other = quasar_bc6h_other_format(format);
+   for (uint32_t i = 0; i < count; ++i)
+      if (formats[i] == other)
+         return true;
+   return false;
+}
+
 static inline unsigned
 quasar_bc_codec(VkFormat compressed)
 {

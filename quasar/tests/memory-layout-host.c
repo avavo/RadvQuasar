@@ -1,10 +1,25 @@
 /* SPDX-License-Identifier: MIT */
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
 #include "quasar_memory_layout.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
 int main(void)
 {
+   {
+      struct quasar_memory_snapshot normal = {.total = UINT64_C(12) << 30,
+         .available = UINT64_C(3) << 30, .available_valid = true};
+      struct quasar_memory_snapshot pressure = normal;
+      pressure.available = UINT64_C(512) << 20;
+      assert(!quasar_memory_release_suballoc(normal, UINT64_C(256) << 10, false, true));
+      assert(quasar_memory_release_suballoc(normal, (UINT64_C(256) << 10) + 1, false, true));
+      assert(!quasar_memory_release_suballoc(pressure, UINT64_C(64) << 10, false, true));
+      assert(quasar_memory_release_suballoc(pressure, (UINT64_C(64) << 10) + 1, false, true));
+      assert(!quasar_memory_release_suballoc(normal, UINT64_C(8) << 20, false, false));
+      assert(quasar_memory_release_suballoc(normal, 4096, true, false));
+   }
    assert(quasar_530_heap_preset_mb(0) == 0);
    assert(quasar_530_heap_preset_mb(UINT64_C(8) << 30) == 2048);
    assert(quasar_530_heap_preset_mb(UINT64_C(9) << 30) == 2048);

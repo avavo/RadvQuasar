@@ -1652,13 +1652,28 @@ radv_reset_cmd_buffer(struct vk_command_buffer *vk_cmd_buffer, VkCommandBufferRe
    memset(&cmd_buffer->state, 0, sizeof(cmd_buffer->state));
    radv_xclipse_copy_epoch_reset(cmd_buffer);
 
+   const bool release_resources = flags & VK_COMMAND_BUFFER_RESET_RELEASE_RESOURCES_BIT;
+   const bool xclipse_940 = radv_device_physical(device)->info.xclipse_model == AC_XCLIPSE_940;
+   /* These scratch BOs are added to the new stream on demand. A reset has
+    * already discarded the old stream, so its resources can be released. */
+   if (release_resources || xclipse_940) {
+      if (cmd_buffer->xclipse_bc7_copy_temp) {
+         radv_bo_destroy(device, &cmd_buffer->vk.base, cmd_buffer->xclipse_bc7_copy_temp);
+         cmd_buffer->xclipse_bc7_copy_temp = NULL;
+      }
+      if (cmd_buffer->transfer.copy_temp) {
+         radv_bo_destroy(device, &cmd_buffer->vk.base, cmd_buffer->transfer.copy_temp);
+         cmd_buffer->transfer.copy_temp = NULL;
+      }
+   }
+
    for (unsigned i = 0; i < ARRAY_SIZE(cmd_buffer->linear_suballocators); i++) {
       struct radv_linear_suballoc_buffer *suballoc = &cmd_buffer->linear_suballocators[i];
-      if (i == RADV_SUBALLOCATOR_CPU_UPLOAD && suballoc->bo &&
-          ((flags & VK_COMMAND_BUFFER_RESET_RELEASE_RESOURCES_BIT) ||
-           (radv_device_physical(device)->info.xclipse_model == AC_XCLIPSE_940 &&
-            suballoc->size > (1u << 20) &&
-            quasar_memory_release_upload(quasar_memory_snapshot(), suballoc->size, false)))) {
+      if (suballoc->bo &&
+          quasar_memory_release_suballoc(xclipse_940 && suballoc->size > (64u << 10) &&
+                                          suballoc->size <= (256u << 10) && !release_resources ?
+                                          quasar_memory_snapshot() : (struct quasar_memory_snapshot){0},
+                                        suballoc->size, release_resources, xclipse_940)) {
          radv_rmv_log_command_buffer_bo_destroy(device, suballoc->bo);
          radv_bo_destroy(device, &cmd_buffer->vk.base, suballoc->bo);
          suballoc->bo = NULL;
