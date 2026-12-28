@@ -12,7 +12,7 @@ import zipfile
 from pgo_profile import verify_training
 
 ROOT = Path(__file__).resolve().parents[2]
-PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-v058-r2/source.json'
+PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-v058-r3/source.json'
 
 
 def run(*args, **kwargs):
@@ -26,9 +26,12 @@ def main():
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--no-thin-lto', action='store_true', help='Disable experimental ThinLTO')
     parser.add_argument('--no-pgo', action='store_true', help='Disable the bundled Xclipse 940 profile')
+    parser.add_argument('--bc5-compact', action='store_true', help='Build the lossy Xclipse 940 BC5 ASTC comparison variant')
     args = parser.parse_args()
     if sys.platform != 'linux' or args.jobs < 1:
         parser.error('Use a Linux host and a positive job count')
+    if args.bc5_compact and (args.no_pgo or args.no_thin_lto):
+        parser.error('The BC5 compact comparison build requires PGO and ThinLTO')
     out = args.output.resolve()
     if out.exists():
         parser.error('The output directory must be new')
@@ -57,7 +60,8 @@ def main():
                '-Degl=disabled', '-Dgles1=disabled', '-Dgles2=disabled',
                '-Dallow-fallback-for=libdrm,perfetto', '-Dlibdrm:default_library=static',
                '-Dexpat:default_library=static', '-Dzlib:default_library=static',
-               '-Dc_args=-march=armv8.2-a -DRADV_XCLIPSE_MEM_LOG_DEFAULT=0',
+               '-Dc_args=-march=armv8.2-a -DRADV_XCLIPSE_MEM_LOG_DEFAULT=0' +
+               (' -DQUASAR_940_BC5_ASTC_DEFAULT=1' if args.bc5_compact else ''),
                '-Dcpp_args=-march=armv8.2-a', '--force-fallback-for=expat,libdrm,zlib',
                f'-Dquasar-source-dir={ROOT / "quasar"}', f'-Dradv-build-id={profile["radv_build_id_override"]}']
     if not args.no_thin_lto:
@@ -83,17 +87,18 @@ def main():
     if 'AArch64' not in header or 'DYN' not in header:
         raise RuntimeError('Output is not an AArch64 shared object')
     run(tools['strip'], '--strip-unneeded', library)
-    variant = None if use_pgo else ('NoThinLTO' if args.no_thin_lto else 'NoPGO')
+    variant = 'BC5Compact' if args.bc5_compact else (None if use_pgo else ('NoThinLTO' if args.no_thin_lto else 'NoPGO'))
     if variant:
         meta = json.loads((ROOT / 'meta.json').read_text(encoding='utf-8-sig'))
-        meta['name'] = meta['packageVersion'] = f'Quasar-v0.5.8-rc2-{variant}'
-        meta['description'] = f'Quasar 0.5.8 Android ARM64 {variant} build.'
+        meta['name'] = meta['packageVersion'] = f'Quasar-v0.5.8-rc3-{variant}'
+        meta['description'] = ('Quasar 0.5.8 Xclipse 940 BC5 ASTC comparison build; lossy texture conversion.'
+                               if args.bc5_compact else f'Quasar 0.5.8 Android ARM64 {variant} build.')
         (package / 'meta.json').write_text(json.dumps(meta, indent=2) + '\n', encoding='utf-8')
     else:
         shutil.copyfile(ROOT / 'meta.json', package / 'meta.json')
     digest = hashlib.sha256(library.read_bytes()).hexdigest()
     suffix = f'_{variant}' if variant else ''
-    package_archive = out / f'Quasar_0.5.8_rc2{suffix}.zip'
+    package_archive = out / f'Quasar_0.5.8_rc3{suffix}.zip'
     with zipfile.ZipFile(package_archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for name, source in (('meta.json', package / 'meta.json'),
                              ('vulkan.quasar.so', library), ('LICENSE', ROOT / 'LICENSE'),
@@ -109,7 +114,7 @@ def main():
     (out / 'build-manifest.json').write_text(json.dumps({'mesaCommit': profile['base'],
         'sourceProfileSha256': profile_digest, 'librarySha256': digest, 'zipSha256': zip_digest,
         'target': 'aarch64-linux-android34', 'thinLto': not args.no_thin_lto,
-        'pgoEnabled': use_pgo,
+        'pgoEnabled': use_pgo, 'bc5CompactDefaultOverride': args.bc5_compact,
         'pgoTrained': bool(training and training['sourceProfileSha256'] == profile_digest),
         'pgoReused': bool(training and training['sourceProfileSha256'] != profile_digest),
         'pgoTrainingSourceProfileSha256': training['sourceProfileSha256'] if training else None,

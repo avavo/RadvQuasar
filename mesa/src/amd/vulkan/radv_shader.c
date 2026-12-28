@@ -1409,8 +1409,8 @@ radv_alloc_shader_memory(struct radv_device *device, uint32_t size, bool replaya
    return alloc;
 
 fail:
-   mtx_unlock(&device->shader_arenas.mutex);
-   free(alloc);
+   /* A failed split leaves the arena hole linked. Keep the mutex held while
+    * removing it from the shared free list and block pool. */
    if (arena) {
       union radv_shader_arena_block *hole =
          list_first_entry(&arena->entries, union radv_shader_arena_block, list);

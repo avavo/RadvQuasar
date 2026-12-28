@@ -1,0 +1,6 @@
+{
+  "sourceProfileSha256": "231516c8b2624a81a1b7ef3aa5bb105ab05f5447ad4552b5718ce42d2ff8e2d6",
+  "trainingSourceProfileSha256": "1358ba31baa5bb819f072ebb6585a1a206dacd7c606f5072476f73d05e624948",
+  "profileSha256": "9668448a0481c731c22700358d67c360f3ed1ab7177511ee35e7fcb5323f51e0",
+  "reason": "Reuse the existing Exynos 2400 profile for the Mesa refresh, shader-arena error recovery and effective BCn cache keys. No training was performed on this source revision or the BC5Compact variant."
+}

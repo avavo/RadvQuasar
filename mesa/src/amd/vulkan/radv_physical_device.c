@@ -7,6 +7,10 @@
 #include "quasar_options.h"
 #include "quasar_zpp_policy.h"
 #include "quasar_vrs_policy.h"
+
+#ifndef QUASAR_940_BC5_ASTC_DEFAULT
+#define QUASAR_940_BC5_ASTC_DEFAULT 0
+#endif
 /*
  * Copyright © 2016 Red Hat.
  * Copyright © 2016 Bas Nieuwenhuizen
@@ -591,7 +595,7 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
       _mesa_blake3_update(&ctx, &bcn_exact_940, sizeof(bcn_exact_940));
    }
    const uint32_t bcn_carriers[3] = {
-      quasar_cached_integer("QUASAR_BC5_ASTC", "debug.quasar_bc5_astc", 10, 1) != 0,
+      pdev->xclipse_bc_astc,
       quasar_cached_integer("QUASAR_BC6H_RGB9E5", "debug.quasar_bc6h_rgb9e5", 10, quasar_ram_enabled()) != 0,
       quasar_cached_integer("QUASAR_BC7_BC3", "debug.quasar_bc7_bc3", 10,
                             pdev->info.xclipse_model != AC_XCLIPSE_540 &&
@@ -599,6 +603,18 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
                             pdev->info.xclipse_model != AC_XCLIPSE_920) != 0,
    };
    _mesa_blake3_update(&ctx, bcn_carriers, sizeof(bcn_carriers));
+   if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
+      /* Hash the effective storage policy. Raw options can be unset, and the
+       * BC5 default differs from the old cache-key fallback. Layout and
+       * shader caches must not collide across carrier or alias choices. */
+      static const char storage_abi[] = "quasar-940-bcn-storage-key-v2";
+      const uint32_t storage[] = {
+         pdev->xclipse_bc5_astc_3d, pdev->xclipse_bc5_alias, pdev->xclipse_bc7_alias,
+         pdev->xclipse_bc7_astc8, pdev->xclipse_native_astc, pdev->info.xclipse_astc_ldr,
+      };
+      _mesa_blake3_update(&ctx, storage_abi, sizeof(storage_abi));
+      _mesa_blake3_update(&ctx, storage, sizeof(storage));
+   }
    if (pdev->info.xclipse_model == AC_XCLIPSE_940 &&
        quasar_cached_integer("QUASAR_BC7_ASTC_8X8", "debug.quasar_bc7_astc_8x8", 10, 0) != 0) {
       static const char astc8_abi[] = "quasar-bc7-astc8-v1";
@@ -3510,10 +3526,10 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
       if (!quasar_xclipse_sampling_enabled())
          fprintf(stderr, "radv: Xclipse 940 NIR sampling lowerings disabled (RADV_XCLIPSE_SAMPLING)\n");
       const unsigned native = quasar_cached_integer("RADV_XCLIPSE_NATIVE_ASTC", "debug.radv_xclipse_native_astc", 10, 1);
-      /* ASTC transcoding is lossy. Keep it available as an explicit memory
-       * tradeoff and use the decoded carrier for the default fidelity path. */
+      /* ASTC transcoding is lossy. Only the separately labeled compact test
+       * build changes this default; the normal build retains decoded BC5. */
       pdev->xclipse_bc_astc = quasar_cached_integer("QUASAR_BC5_ASTC", "debug.quasar_bc5_astc", 10,
-                                                     quasar_ram_enabled()) != 0;
+                                                     quasar_ram_enabled() || QUASAR_940_BC5_ASTC_DEFAULT) != 0;
       pdev->xclipse_bc7_astc = false;
       if (quasar_bcn_memory_profile_explicit()) {
          const unsigned profile = quasar_bcn_memory_profile();

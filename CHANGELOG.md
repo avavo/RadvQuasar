@@ -2,6 +2,13 @@
 
 ## Quasar 0.5.8 candidate
 
+- Update Mesa to `2492e146dd0c5260a7180ae1cfcd73e09ebc69bc`.
+- Fix shader-arena failure cleanup under the allocator mutex and include
+  effective BCn storage policy in the Xclipse 940 pipeline-cache identity.
+- Add host regression tests and a separately labeled, lossy BC5Compact
+  Android comparison build. The normal texture policy is unchanged.
+- Document the 0.4.9T-era BC5 carrier difference and the pending RE3
+  device comparison in the [memory comparison](docs/releases/0.5.8-memory-comparison.md).
 - Update the vendored Mesa base to `0a4f0972f5525da54036064696faa2a91cf161e1`.
 - Release oversized command-buffer suballocations and copy scratch on Xclipse
   940 when resetting a command buffer. Honor the release-resources reset flag
