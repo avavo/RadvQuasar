@@ -128,6 +128,19 @@ radv_amdgpu_bo_va_op(struct radv_amdgpu_winsys *ws, uint32_t bo_handle, uint64_t
    return r;
 }
 
+/* Unmap the main and padding mappings separately, using the same ranges
+ * as the corresponding maps. The device's VA alignment may exceed 4 KiB. */
+static void
+radv_amdgpu_bo_unmap_va(struct radv_amdgpu_winsys *ws, uint32_t handle, uint64_t va,
+                       uint64_t size, bool main_mapped, bool padding_mapped)
+{
+   const uint64_t padding = ws->info.virtual_address_alignment;
+   if (padding_mapped)
+      radv_amdgpu_bo_va_op(ws, handle, 0, padding, va + align64(size, padding), 0, 0, AMDGPU_VA_OP_UNMAP);
+   if (main_mapped)
+      radv_amdgpu_bo_va_op(ws, handle, 0, size, va, 0, 0, AMDGPU_VA_OP_UNMAP);
+}
+
 static uint64_t
 radv_amdgpu_canonicalize_va(uint64_t va)
 {
@@ -619,17 +632,8 @@ radv_amdgpu_winsys_bo_destroy(struct radeon_winsys *_ws, struct radeon_winsys_bo
    if (ws->debug_all_bos)
       radv_amdgpu_global_bo_list_del(ws, bo);
 
-   const uint64_t va_size = radv_amdgpu_bo_va_size(ws, bo->base.size, bo->flags);
-
-   if (bo->flags & RADEON_FLAG_VM_PAD_1PAGE) {
-      const uint64_t va_padding = ws->info.virtual_address_alignment;
-
-      /* Unmap the VM padding separately because the ioctl can only unmap one mapping at a time. */
-      radv_amdgpu_bo_va_op(ws, bo->bo_handle, 0, va_padding, bo->base.va + align64(bo->base.size, va_padding), 0, 0,
-                           AMDGPU_VA_OP_UNMAP);
-   }
-
-   radv_amdgpu_bo_va_op(ws, bo->bo_handle, 0, va_size, bo->base.va, 0, 0, AMDGPU_VA_OP_UNMAP);
+   radv_amdgpu_bo_unmap_va(ws, bo->bo_handle, bo->base.va, bo->base.size, true,
+                            bo->flags & RADEON_FLAG_VM_PAD_1PAGE);
    ac_drm_bo_free(ws->dev, bo->bo);
 
    if (bo->base.initial_domain & RADEON_DOMAIN_VRAM) {
@@ -1019,7 +1023,7 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned 
    r = radv_amdgpu_bo_va_op(ws, kms_handle, 0, size, va, flags, 0, AMDGPU_VA_OP_MAP);
    if (r) {
       result = VK_ERROR_OUT_OF_DEVICE_MEMORY;
-      goto error_va_map;
+      goto error_unmap_va;
    }
    main_mapped = true;
 
@@ -1031,13 +1035,10 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned 
                                flags | RADEON_FLAG_READ_ONLY, 0, AMDGPU_VA_OP_MAP);
       if (r) {
          result = VK_ERROR_OUT_OF_DEVICE_MEMORY;
-         goto error_pad_map;
+         goto error_unmap_va;
       }
       padding_mapped = true;
    }
-
-   quasar_memory_track(size, true);
-   bo->quasar_tracked_alloc = true;
 
    bo->bo = buf_handle;
    bo->bo_handle = kms_handle;
@@ -1052,8 +1053,11 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned 
    if (ws->debug_all_bos) {
       result = radv_amdgpu_global_bo_list_add(ws, bo);
       if (result != VK_SUCCESS)
-         goto error_global_list;
+         goto error_unmap_va;
    }
+
+   quasar_memory_track(size, true);
+   bo->quasar_tracked_alloc = true;
 
    if (initial_domain & RADEON_DOMAIN_VRAM) {
       /* Buffers allocated in VRAM with the NO_CPU_ACCESS flag
@@ -1088,22 +1092,8 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned 
    *out_bo = (struct radeon_winsys_bo *)bo;
    return VK_SUCCESS;
 
-error_global_list:
-   if (flags & RADEON_FLAG_VM_PAD_1PAGE) {
-      const uint64_t va_padding = ws->info.virtual_address_alignment;
-
-      radv_amdgpu_bo_va_op(ws, kms_handle, 0, va_padding, va + align64(size, va_padding), 0, 0,
-                           AMDGPU_VA_OP_UNMAP);
-   }
-
-error_pad_map:
-   radv_amdgpu_bo_va_op(ws, kms_handle, 0, size, va, 0, 0, AMDGPU_VA_OP_UNMAP);
-
-error_va_map:
-   if (padding_mapped)
-      radv_amdgpu_bo_va_op(ws, kms_handle, 0, 4096, va + align64(size, 4096), 0, 0, AMDGPU_VA_OP_UNMAP);
-   if (main_mapped)
-      radv_amdgpu_bo_va_op(ws, kms_handle, 0, size, va, 0, 0, AMDGPU_VA_OP_UNMAP);
+error_unmap_va:
+   radv_amdgpu_bo_unmap_va(ws, kms_handle, va, size, main_mapped, padding_mapped);
    ac_drm_bo_free(ws->dev, buf_handle);
 
 error_bo_alloc:

@@ -44,46 +44,47 @@ jobs:
           python quasar/scripts/test-bc7-default-policy.py --host-cc cc --output "$RUNNER_TEMP/bc7-default-policy"
           python quasar/scripts/test-command-state-host.py
           python quasar/scripts/test-shader-arena-oom.py
+          python quasar/scripts/test-bo-va-rollback.py
           python quasar/scripts/test-bcn-cache-key.py
           python quasar/scripts/test-bc5-compact-default.py
           python quasar/tests/bc6h-carrier-precision.py
           python -m unittest quasar.tests.test_xclipse_portable_extensions quasar.tests.test_pgo_reuse quasar.tests.test_push_constant_invalidation
-          python quasar/scripts/verify-pgo-training.py --profile quasar/pgo/940/quasar-940.profdata --report quasar/pgo/940/training.json --source-profile quasar/radv-integration/vendored-mesa-v058-r7/source.json
+          python quasar/scripts/verify-pgo-training.py --profile quasar/pgo/940/quasar-940.profdata --report quasar/pgo/940/training.json --source-profile quasar/radv-integration/vendored-mesa-v058-r8/source.json
       - name: Build Android driver
         run: |
           python quasar/scripts/ci-build-android.py --ndk "$ANDROID_HOME/ndk/29.0.14206865" --output "$RUNNER_TEMP/quasar-build-pgo" --jobs 4
           python quasar/scripts/ci-build-android.py --ndk "$ANDROID_HOME/ndk/29.0.14206865" --no-pgo --output "$RUNNER_TEMP/quasar-build-nopgo" --jobs 4
           python quasar/scripts/ci-build-android.py --ndk "$ANDROID_HOME/ndk/29.0.14206865" --bc5-compact --output "$RUNNER_TEMP/quasar-build-bc5-compact" --jobs 4
-          python quasar/scripts/package-source-compact.py "$RUNNER_TEMP/Quasar_0.5.8_rc7_source.zip"
+          python quasar/scripts/package-source-compact.py "$RUNNER_TEMP/Quasar_0.5.8_rc8_source.zip"
       - uses: actions/upload-artifact@v4
         with:
-          name: Quasar_0.5.8-rc7-Android-arm64-PGO
+          name: Quasar_0.5.8-rc8-Android-arm64-PGO
           path: |
-            ${{ runner.temp }}/quasar-build-pgo/Quasar_0.5.8_rc7.zip
+            ${{ runner.temp }}/quasar-build-pgo/Quasar_0.5.8_rc8.zip
             ${{ runner.temp }}/quasar-build-pgo/SHA256SUMS.txt
             ${{ runner.temp }}/quasar-build-pgo/build-manifest.json
             ${{ runner.temp }}/xpc08.json
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: Quasar_0.5.8-rc7-Android-arm64-NoPGO
+          name: Quasar_0.5.8-rc8-Android-arm64-NoPGO
           path: |
-            ${{ runner.temp }}/quasar-build-nopgo/Quasar_0.5.8_rc7_NoPGO.zip
+            ${{ runner.temp }}/quasar-build-nopgo/Quasar_0.5.8_rc8_NoPGO.zip
             ${{ runner.temp }}/quasar-build-nopgo/SHA256SUMS.txt
             ${{ runner.temp }}/quasar-build-nopgo/build-manifest.json
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: Quasar_0.5.8-rc7-Android-arm64-BC5Compact
+          name: Quasar_0.5.8-rc8-Android-arm64-BC5Compact
           path: |
-            ${{ runner.temp }}/quasar-build-bc5-compact/Quasar_0.5.8_rc7_BC5Compact.zip
+            ${{ runner.temp }}/quasar-build-bc5-compact/Quasar_0.5.8_rc8_BC5Compact.zip
             ${{ runner.temp }}/quasar-build-bc5-compact/SHA256SUMS.txt
             ${{ runner.temp }}/quasar-build-bc5-compact/build-manifest.json
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: Quasar_0.5.8-rc7-source
-          path: ${{ runner.temp }}/Quasar_0.5.8_rc7_source.zip
+          name: Quasar_0.5.8-rc8-source
+          path: ${{ runner.temp }}/Quasar_0.5.8_rc8_source.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()

@@ -9,7 +9,10 @@ Hardware validation is recorded separately for each model.
 
 ## Quasar 0.5.8 candidate
 
-The current rc7 candidate preserves raw BCn blocks when an image may be read,
+The current rc8 candidate corrects BO VA unmapping and allocation rollback.
+The reported system reboot remains under investigation. See the
+[reboot investigation](docs/investigations/system-reboots-20261228.md).
+The candidate preserves raw BCn blocks when an image may be read,
 reinterpreted or aliased. It can share matching BC5 and ASTC backing storage
 when ASTC is already selected, including mutable images whose view list
 contains only the original format.

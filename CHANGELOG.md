@@ -2,6 +2,10 @@
 
 ## Quasar 0.5.8 candidate
 
+- Correct BO VA rollback and destruction to unmap each mapping with its original range.
+  Track allocations only after global-list insertion succeeds. Add host regression tests.
+- Investigate reported system reboots. The cause remains unconfirmed.
+
 - Use checked 64-bit offsets for command-buffer linear suballocations. Avoid
   doubling a BO beyond its 32-bit address space and test boundary cases.
 
