@@ -1,4 +1,5 @@
 #include "quasar_cache_policy.h"
+#include "quasar_bc_layout.h"
 #include "quasar_xclipse530_abi.h"
 #include "quasar_device_contract.h"
 #include "quasar_gpu_policy.h"
@@ -609,7 +610,7 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
        * shader caches must not collide across carrier or alias choices. */
       static const char storage_abi[] = "quasar-940-bcn-storage-key-v2";
       const uint32_t storage[] = {
-         pdev->xclipse_bc5_astc_3d, pdev->xclipse_bc5_alias, pdev->xclipse_bc7_alias,
+         pdev->xclipse_bc5_astc_3d, pdev->xclipse_bc5_alias, pdev->xclipse_bc5_astc_alias, pdev->xclipse_bc7_alias,
          pdev->xclipse_bc7_astc8, pdev->xclipse_native_astc, pdev->info.xclipse_astc_ldr,
       };
       _mesa_blake3_update(&ctx, storage_abi, sizeof(storage_abi));
@@ -3592,6 +3593,9 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
    if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
       pdev->xclipse_bc5_alias = pdev->emulate_bc &&
          quasar_cached_integer("RADV_XCLIPSE_BC5_ALIAS", "debug.radv_xclipse_bc5_alias", 10, quasar_ram_enabled());
+      pdev->xclipse_bc5_astc_alias = pdev->emulate_bc &&
+         quasar_cached_integer("RADV_XCLIPSE_BC5_ALIAS", "debug.radv_xclipse_bc5_alias", 10,
+                               quasar_bc5_alias_default(quasar_ram_enabled(), pdev->xclipse_bc_astc));
       pdev->xclipse_bc7_alias = pdev->emulate_bc && !pdev->xclipse_bc7_astc8 &&
          quasar_cached_integer("RADV_XCLIPSE_BC7_ALIAS", "debug.radv_xclipse_bc7_alias", 10, 1);
    }

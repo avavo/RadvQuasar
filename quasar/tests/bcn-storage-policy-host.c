@@ -9,6 +9,7 @@ main(void)
    const VkImageUsageFlags2KHR sampled = VK_IMAGE_USAGE_2_SAMPLED_BIT_KHR;
    const VkImageUsageFlags2KHR upload = sampled | VK_IMAGE_USAGE_2_TRANSFER_DST_BIT_KHR;
    const VkImageCreateFlags2KHR raw_flags[] = {
+      VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR,
       VK_IMAGE_CREATE_2_BLOCK_TEXEL_VIEW_COMPATIBLE_BIT_KHR,
       VK_IMAGE_CREATE_2_ALIAS_BIT_KHR,
       VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR,
@@ -20,6 +21,14 @@ main(void)
       VK_IMAGE_USAGE_2_HOST_TRANSFER_BIT_KHR,
       VK_IMAGE_USAGE_2_STORAGE_BIT_KHR,
    };
+
+   assert(!quasar_bc5_alias_default(false, false));
+   assert(quasar_bc5_alias_default(false, true));
+   assert(quasar_bc5_alias_default(true, false));
+   assert(quasar_bc5_alias_default(true, true));
+   assert(quasar_bc_alias_format(VK_FORMAT_BC5_UNORM_BLOCK, VK_FORMAT_ASTC_4x4_UNORM_BLOCK, false, false, true));
+   assert(!quasar_bc_alias_format(VK_FORMAT_BC5_UNORM_BLOCK, VK_FORMAT_ASTC_4x4_UNORM_BLOCK, true, false, false));
+   assert(!quasar_bc_alias_format(VK_FORMAT_BC5_UNORM_BLOCK, VK_FORMAT_EAC_R11G11_UNORM_BLOCK, false, false, true));
 
    assert(quasar_bc_can_discard_raw(VK_IMAGE_TILING_OPTIMAL, upload, 0, 0));
    for (unsigned i = 0; i < sizeof(raw_usage) / sizeof(raw_usage[0]); ++i)

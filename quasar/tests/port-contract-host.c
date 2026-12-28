@@ -29,12 +29,13 @@ int main(void)
       assert(untouched.r == app.r && untouched.g == app.g && untouched.b == app.b && untouched.a == app.a);
       ++mappings;
    }
-   for (unsigned flags = 0; flags < 4; ++flags) {
-      assert(quasar_bc_alias_format(VK_FORMAT_BC5_UNORM_BLOCK, VK_FORMAT_EAC_R11G11_UNORM_BLOCK, flags & 1, flags & 2) == !!(flags & 1));
-      assert(quasar_bc_alias_format(VK_FORMAT_BC7_SRGB_BLOCK, VK_FORMAT_BC3_SRGB_BLOCK, flags & 1, flags & 2) == !!(flags & 2));
-      assert(!quasar_bc_alias_format(VK_FORMAT_BC7_UNORM_BLOCK, VK_FORMAT_ASTC_4x4_UNORM_BLOCK, flags & 1, flags & 2));
-      assert(!quasar_bc_alias_format(VK_FORMAT_BC7_SRGB_BLOCK, VK_FORMAT_BC3_UNORM_BLOCK, flags & 1, flags & 2));
-      assert(!quasar_bc_alias_format(VK_FORMAT_BC5_UNORM_BLOCK, VK_FORMAT_R8G8_UNORM, flags & 1, flags & 2));
+   for (unsigned flags = 0; flags < 8; ++flags) {
+      assert(quasar_bc_alias_format(VK_FORMAT_BC5_UNORM_BLOCK, VK_FORMAT_EAC_R11G11_UNORM_BLOCK, flags & 1, flags & 2, flags & 4) == !!(flags & 1));
+      assert(quasar_bc_alias_format(VK_FORMAT_BC7_SRGB_BLOCK, VK_FORMAT_BC3_SRGB_BLOCK, flags & 1, flags & 2, flags & 4) == !!(flags & 2));
+      assert(quasar_bc_alias_format(VK_FORMAT_BC5_UNORM_BLOCK, VK_FORMAT_ASTC_4x4_UNORM_BLOCK, flags & 1, flags & 2, flags & 4) == !!(flags & 4));
+      assert(!quasar_bc_alias_format(VK_FORMAT_BC7_UNORM_BLOCK, VK_FORMAT_ASTC_4x4_UNORM_BLOCK, flags & 1, flags & 2, flags & 4));
+      assert(!quasar_bc_alias_format(VK_FORMAT_BC7_SRGB_BLOCK, VK_FORMAT_BC3_UNORM_BLOCK, flags & 1, flags & 2, flags & 4));
+      assert(!quasar_bc_alias_format(VK_FORMAT_BC5_UNORM_BLOCK, VK_FORMAT_R8G8_UNORM, flags & 1, flags & 2, flags & 4));
    }
    uint64_t offsets[16] = {0, 2048, 3072}; uint32_t pitches[16] = {64, 32, 16};
    struct quasar_bc_layout layout = {.allocation=8192, .surface=8192, .slice=4096, .block_bytes=16,

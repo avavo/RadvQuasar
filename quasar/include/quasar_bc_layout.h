@@ -14,22 +14,31 @@ struct quasar_bc_layout {
    const uint32_t *mip_pitches;
 };
 
-/* A transcoded carrier cannot also contain the original BC blocks. Only
- * discard those blocks when no API path can read or alias them later. */
+/* An already selected ASTC carrier can share matching BC5 storage without
+ * changing the transcode policy. Image usage and layout checks still apply. */
+static inline bool
+quasar_bc5_alias_default(bool ram_mode, bool astc_carrier)
+{
+   return ram_mode || astc_carrier;
+}
+
+/* A transcoded carrier cannot also contain the original BC blocks. Mutable
+ * images may reinterpret those blocks through a different compatible view. */
 static inline bool
 quasar_bc_can_discard_raw(VkImageTiling tiling, VkImageUsageFlags2KHR usage,
                          VkImageCreateFlags2KHR flags, VkExternalMemoryHandleTypeFlags external)
 {
    const VkImageUsageFlags2KHR raw_usage = VK_IMAGE_USAGE_2_TRANSFER_SRC_BIT_KHR |
       VK_IMAGE_USAGE_2_HOST_TRANSFER_BIT_KHR | VK_IMAGE_USAGE_2_STORAGE_BIT_KHR;
-   const VkImageCreateFlags2KHR raw_flags = VK_IMAGE_CREATE_2_BLOCK_TEXEL_VIEW_COMPATIBLE_BIT_KHR |
+   const VkImageCreateFlags2KHR raw_flags = VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR |
+      VK_IMAGE_CREATE_2_BLOCK_TEXEL_VIEW_COMPATIBLE_BIT_KHR |
       VK_IMAGE_CREATE_2_ALIAS_BIT_KHR | VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR |
       VK_IMAGE_CREATE_2_SPARSE_RESIDENCY_BIT_KHR | VK_IMAGE_CREATE_2_SPARSE_ALIASED_BIT_KHR;
    return tiling == VK_IMAGE_TILING_OPTIMAL && !(usage & raw_usage) && !(flags & raw_flags) && !external;
 }
 
 static inline bool
-quasar_bc_alias_format(VkFormat source, VkFormat storage, bool rgtc, bool bptc)
+quasar_bc_alias_format(VkFormat source, VkFormat storage, bool rgtc, bool bptc, bool bc5_astc)
 {
    static const struct { VkFormat source, storage; bool bptc; } pairs[] = {
       {VK_FORMAT_BC4_UNORM_BLOCK, VK_FORMAT_EAC_R11_UNORM_BLOCK, false},
@@ -43,7 +52,7 @@ quasar_bc_alias_format(VkFormat source, VkFormat storage, bool rgtc, bool bptc)
    };
    for (unsigned i = 0; i < sizeof(pairs) / sizeof(pairs[0]); ++i)
       if (source == pairs[i].source && storage == pairs[i].storage)
-         return pairs[i].bptc ? bptc : rgtc;
+         return storage == VK_FORMAT_ASTC_4x4_UNORM_BLOCK ? bc5_astc : pairs[i].bptc ? bptc : rgtc;
    return false;
 }
 

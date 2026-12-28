@@ -171,6 +171,7 @@ struct radv_physical_device {
    bool xclipse_rgb8;
    bool xclipse_pvrtc1;
    bool xclipse_bc5_alias;
+   bool xclipse_bc5_astc_alias;
    bool xclipse_bc7_alias;
    bool xclipse_bc_astc;
    bool xclipse_bc5_astc_3d;

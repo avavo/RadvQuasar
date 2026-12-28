@@ -11,7 +11,7 @@
 enum { AC_XCLIPSE_530, AC_XCLIPSE_540, AC_XCLIPSE_920, AC_XCLIPSE_940 };
 struct radv_physical_device {
    struct { unsigned xclipse_model; bool xclipse_astc_ldr; } info;
-   bool xclipse_bc_astc, xclipse_bc5_astc_3d, xclipse_bc5_alias, xclipse_bc7_alias;
+   bool xclipse_bc_astc, xclipse_bc5_astc_3d, xclipse_bc5_alias, xclipse_bc5_astc_alias, xclipse_bc7_alias;
    bool xclipse_bc7_astc8, xclipse_native_astc;
 };
 struct digest { unsigned char data[512]; size_t size; };
@@ -37,6 +37,7 @@ int main(void)
    CHECK_FLAG(xclipse_bc_astc);
    CHECK_FLAG(xclipse_bc5_astc_3d);
    CHECK_FLAG(xclipse_bc5_alias);
+   CHECK_FLAG(xclipse_bc5_astc_alias);
    CHECK_FLAG(xclipse_bc7_alias);
    CHECK_FLAG(xclipse_bc7_astc8);
    CHECK_FLAG(xclipse_native_astc);

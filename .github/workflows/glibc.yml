@@ -79,17 +79,17 @@ jobs:
             --readelf /usr/bin/aarch64-linux-gnu-readelf \
             --llvm-profdata "$ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-profdata" \
             --output "$RUNNER_TEMP/quasar-glibc" --jobs 4
-          python quasar/scripts/package-source-compact.py "$RUNNER_TEMP/Quasar_0.5.8_rc4_source.zip"
+          python quasar/scripts/package-source-compact.py "$RUNNER_TEMP/Quasar_0.5.8_rc5_source.zip"
       - uses: actions/upload-artifact@v4
         with:
-          name: Quasar_0.5.8-rc4-glibc-aarch64
+          name: Quasar_0.5.8-rc5-glibc-aarch64
           path: |
-            ${{ runner.temp }}/quasar-glibc/Quasar_0.5.8_rc4_glibc_aarch64.zip
+            ${{ runner.temp }}/quasar-glibc/Quasar_0.5.8_rc5_glibc_aarch64.zip
             ${{ runner.temp }}/quasar-glibc/SHA256SUMS.txt
             ${{ runner.temp }}/quasar-glibc/build-manifest.json
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: Quasar_0.5.8-rc4-source
-          path: ${{ runner.temp }}/Quasar_0.5.8_rc4_source.zip
+          name: Quasar_0.5.8-rc5-source
+          path: ${{ runner.temp }}/Quasar_0.5.8_rc5_source.zip
           if-no-files-found: error

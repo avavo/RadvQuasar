@@ -2,6 +2,12 @@
 
 ## Quasar 0.5.8 candidate
 
+- Share compatible BC5 and ASTC backing storage by default when the ASTC
+  carrier is selected. Keep the existing EAC alias default separate and
+  preserve raw blocks for mutable images. The normal carrier policy is unchanged.
+- Extend host tests for independent BC5 alias policies and mutable images.
+  The rc5 builds reuse the previous PGO profile and need RE3 device testing.
+
 - Preserve original BCn blocks for images used as transfer sources, host
   transfers, storage, block views, aliases, sparse bindings or external memory.
 - Remove the image-wide carrier-copy epoch, which could incorrectly skip
