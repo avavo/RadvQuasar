@@ -37,8 +37,9 @@ unreleased 0.5.8 candidates.
 The host regression test exercises the production unmap helper with 4 KiB
 and 64 KiB VA alignment and injected ioctl recording. It also checks the
 creation and destruction call sites. This does not run the kernel or GPU.
-No current device was connected during this review. No reboot, game, or
-stress workload was induced. No new PGO training was performed.
+Android and Linux builds passed CI and their archive and ICD hashes were
+checked locally. No current device was connected during this review. No reboot,
+game, or stress workload was induced. No new PGO training was performed.
 
 Keep the reported stable 0.4.9T build for normal use while investigating.
 After reconnecting ADB, collect existing boot reasons and available pstore
