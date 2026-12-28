@@ -2,6 +2,9 @@
 
 ## Quasar 0.5.8 candidate
 
+- Use checked 64-bit offsets for command-buffer linear suballocations. Avoid
+  doubling a BO beyond its 32-bit address space and test boundary cases.
+
 - Allow BCn storage sharing for mutable images with a nonempty view-format
   list containing only the original format. Keep separate raw blocks for
   unrestricted or mixed-format views.

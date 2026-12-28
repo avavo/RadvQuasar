@@ -1,0 +1,6 @@
+{
+  "sourceProfileSha256": "3419068a54661f946967d2de587984c47d67cb4a5e1b7371c964822a7a0c7b46",
+  "trainingSourceProfileSha256": "1358ba31baa5bb819f072ebb6585a1a206dacd7c606f5072476f73d05e624948",
+  "profileSha256": "9668448a0481c731c22700358d67c360f3ed1ab7177511ee35e7fcb5323f51e0",
+  "reason": "Reuse the existing Exynos 2400 profile for restricted mutable BCn views and checked linear suballocation. No new training was performed."
+}

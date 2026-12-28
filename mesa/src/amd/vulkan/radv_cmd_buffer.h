@@ -490,7 +490,7 @@ struct radv_enc_state {
 
 struct radv_linear_suballoc_buffer {
    uint8_t *cpu_map;
-   unsigned offset;
+   uint64_t offset;
    uint64_t size;
    struct radeon_winsys_bo *bo;
    struct list_head list;

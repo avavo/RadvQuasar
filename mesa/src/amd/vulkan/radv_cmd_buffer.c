@@ -2,6 +2,7 @@
 #include "quasar_gpu_policy.h"
 #include "quasar_device_contract.h"
 #include "quasar_options.h"
+#include "quasar_linear_suballoc.h"
 #include "quasar_draw_policy.h"
 #include "quasar_push_constants.h"
 #include "quasar_zpp_policy.h"
@@ -1730,7 +1731,7 @@ radv_cmd_buffer_resize_linear_suballoc_buf(struct radv_cmd_buffer *cmd_buffer,
       UNREACHABLE("invalid enum");
    }
 
-   new_size = MAX2(new_size, 2 * suballoc->size);
+   new_size = quasar_linear_suballoc_growth(new_size, suballoc->size);
 
    VkResult result =
       radv_bo_create(device, &cmd_buffer->vk.base, new_size, 4096, bo_domain, bo_flags, bo_priority, 0, true, &bo);
@@ -1803,20 +1804,11 @@ radv_cmd_buffer_linear_suballoc(struct radv_cmd_buffer *cmd_buffer, enum radv_li
    }
 
    struct radv_linear_suballoc_buffer *suballoc = &cmd_buffer->linear_suballocators[suballocator];
-   unsigned offset = suballoc->offset;
-   unsigned line_size = pdev->info.smem_cache_line_size;
-
-   /* Align to the scalar cache line size if it results in this allocation
-    * being placed in less of them.
-    */
-   unsigned gap = align(offset, line_size) - offset;
-   if ((size & (line_size - 1)) > gap)
-      offset = align(offset, line_size);
-
+   uint64_t offset;
    assert(alignment);
-   offset = align(offset, alignment);
-
-   if (offset + size > suballoc->size) {
+   if (!suballoc->bo ||
+       !quasar_linear_suballoc_offset(suballoc->offset, suballoc->size, size, alignment,
+                                       pdev->info.smem_cache_line_size, &offset)) {
       if (!radv_cmd_buffer_resize_linear_suballoc_buf(cmd_buffer, suballocator, size, must_use_vram))
          return false;
       offset = 0;
