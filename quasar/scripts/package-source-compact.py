@@ -9,8 +9,8 @@ import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-PROFILE = ROOT / "quasar/radv-integration/vendored-mesa-v057/source.json"
-PREFIX = "Quasar_0.5.7_source/"
+PROFILE = ROOT / "quasar/radv-integration/vendored-mesa-v058/source.json"
+PREFIX = "Quasar_0.5.8_source/"
 EXTRA_PREFIXES = (
     ".github/workflows/",
     "docs/releases/", "docs/status/", "docs/architecture/",
@@ -25,6 +25,7 @@ EXTRA_FILES = {
     "docs/bcn-configuration.md", "docs/repository-layout.md", "docs/validation-and-evidence.md",
     "CODE_OF_CONDUCT.md", "CONTRIBUTING.md", "SECURITY.md", "meta.json",
     "CHANGELOG.md", "docs/README.md", "docs/glibc.md", "docs/status/STATUS.md",
+    "docs/releases/0.5.8.md", "docs/releases/0.5.8-validation.md",
     "docs/releases/0.5.7.md", "docs/releases/0.5.7-validation.md",
     "docs/releases/0.5.6.md", "docs/releases/0.5.6-validation.md",
     "docs/releases/0.5.6-940-benchmarks.md", "docs/releases/0.5.6-940-benchmarks.json",
@@ -36,6 +37,7 @@ EXTRA_FILES = {
     "quasar/BUILDING.md", "quasar/README.md", "quasar/meson.build",
     "quasar/meson_options.txt", "dist/THIRD_PARTY_NOTICES.txt",
     "quasar/assets/quasar-logo.jpg",
+    "quasar/radv-integration/vendored-mesa-v058/source.json",
     "quasar/radv-integration/vendored-mesa-v057/source.json",
     "quasar/radv-integration/vendored-mesa-v055/source.json",
     "quasar/radv-integration/vendored-mesa-v054/source.json",

@@ -5,6 +5,7 @@ This timeline records milestones rather than cumulative support guarantees.
 
 | Date | Milestone and scope |
 | --- | --- |
+| 2026-12-28 | v0.5.8 re-enables Xclipse 940 live Android Vulkan memory-budget reporting and the existing large-BO admission guard by default after the v0.5.7 S24+ RE3 session reached 4.27 GB process PSS and 2.64 GB graphics tracking. Device validation of the new build remains pending. [Validation matrix](../releases/0.5.8-validation.md). |
 | 2026-12-27 | v0.5.7 restores the compact BC7 carrier as the Xclipse 940 default and leaves exact decoded storage opt-in. PGO is reused, not retrained. Hardware validation is pending. [Validation matrix](../releases/0.5.7-validation.md). |
 | 2026-12-27 | v0.5.6 adds GFX10.3 auto-index state reuse, source-matched 940 PGO training and five-round command-recording comparisons. Android PGO/no-PGO ThinLTO packages passed exact-package 940 probes; glibc built and passed package checks in CI. Linux hardware and other-GPU validation remain pending. [Validation matrix](../releases/0.5.6-validation.md). |
 | 2026-12-27 | v0.5.5 adds graphics-stream task and mesh execution, dual BC6H signedness carriers, multi-plane Android imports and a fresh 940 PGO profile. Targeted 940 Android probes passed. [Validation matrix](../releases/0.5.5-validation.md). |

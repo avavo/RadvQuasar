@@ -7,6 +7,7 @@ are read when the process initializes Vulkan.
 | --- | --- | --- |
 | `QUASAR_BCN=1` | Unset | Compatibility alias for the standard Quasar BCn policy; that policy is already the default. |
 | `QUASAR_RAM=1` | `0` | Enables the existing RAM profile. It changes the BC4/BC5 memory carriers and the reported heap preset. |
+| `QUASAR_MEMORY_LIMITS=0` | `1` on Xclipse 940 | Disables the live Android headroom estimate returned through `VK_EXT_memory_budget` and the existing large-BO admission guard. New BO requests of at least 2 MiB can be rejected beyond the total-memory-derived cap (maximum 8 GiB) or 8 GiB GTT ceiling. Existing BOs are not reclaimed. |
 | `QUASAR_940_BCN_EXACT=1` | `0` on Xclipse 940 | Opts into decoded BC4-BC7 carriers. BC7 exact storage can use substantially more memory than the compact carrier. |
 | `QUASAR_ASTC_12=1` | `0` | Selects ASTC 12×12 for eligible BC7 2D images. Eligible BC7 3D images fall back to ASTC 8×8; 1D images retain the standard carrier. |
 | `QUASAR_BC7_BC3=1` | `0` on Xclipse 540; `1` otherwise | Opts into the smaller, lossy BC7-to-BC3 memory carrier. Xclipse 540 defaults to decoded RGBA for BC7 fidelity; set `0` explicitly for the decoded carrier on other profiles. |

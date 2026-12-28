@@ -1,5 +1,20 @@
 # Changelog
 
+## Quasar 0.5.8
+
+- Restore live Android memory-headroom reporting through `VK_EXT_memory_budget`
+  and the existing large-BO admission guard by default on Xclipse 940. The
+  budget is advisory. The guard may reject new allocations beyond its fixed
+  memory/GTT caps. Neither policy reclaims existing BOs. `QUASAR_MEMORY_LIMITS=0`
+  disables both and restores the RADV estimate.
+- Keep the existing compact, lossy BC7 carrier policy and exact-decoding opt-in.
+- Add host regression coverage for the default and explicit memory-budget
+  override, and run it in Android and Linux CI.
+- Reuse the prior Xclipse 940 PGO profile. No new training is claimed.
+
+See the [release notes](docs/releases/0.5.8.md) and
+[validation matrix](docs/releases/0.5.8-validation.md).
+
 ## Quasar 0.5.7
 
 - Restore the compact BC7-to-BC3 carrier as the default on Xclipse 940 to reduce

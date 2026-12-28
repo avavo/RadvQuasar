@@ -1,11 +1,24 @@
 # Current status
 
+## Quasar v0.5.8 status
+
+Xclipse 940 enables live Android memory-headroom reporting through
+`VK_EXT_memory_budget` and the existing large-BO admission guard by default,
+with `QUASAR_MEMORY_LIMITS=0` as an opt-out. The guard can reject new
+allocations beyond fixed memory/GTT caps. Neither behavior reclaims existing
+BOs or guarantees a specific process footprint. The
+v0.5.7 S24+ baseline observed high process and graphics memory use. v0.5.8
+hardware validation is pending. See the
+[release notes](../releases/0.5.8.md) and
+[validation matrix](../releases/0.5.8-validation.md).
+
 ## Quasar v0.5.7 status
 
 The Xclipse 940 BC7 default uses the compact BC3 carrier to reduce texture
 backing memory. Exact decoded storage remains an opt-in. The v0.5.7 source
 reuses the v0.5.6 PGO profile and does not claim new hardware validation.
-Android and Linux build evidence is pending CI. See the
+Android ARM64 and Linux glibc ARM64 CI builds passed in runs `52205322617`
+and `52205322688`. See the
 [release notes](../releases/0.5.7.md) and
 [validation matrix](../releases/0.5.7-validation.md).
 

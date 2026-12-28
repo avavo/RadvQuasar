@@ -22,13 +22,16 @@ quasar_ram_enabled(void)
    return quasar_cached_integer("QUASAR_RAM", NULL, 10, 0) == 1;
 }
 
-/* The extra 940 allocation cap and budget redistribution are diagnostic
- * options. By default let RADV and the kernel report and allocate memory.
+/* Xclipse 940 shares system RAM with Android. Enable both live
+ * VK_EXT_memory_budget reporting and the existing large-BO admission guard.
+ * The budget is advisory, while the guard can reject new allocations beyond
+ * the memory/GTT caps. Neither policy reclaims already allocated BOs.
+ * Set QUASAR_MEMORY_LIMITS=0 to disable both policies.
  */
 static inline bool
 quasar_memory_limits_enabled(void)
 {
-   return quasar_cached_integer("QUASAR_MEMORY_LIMITS", "debug.quasar_memory_limits", 10, 0) == 1;
+   return quasar_cached_integer("QUASAR_MEMORY_LIMITS", "debug.quasar_memory_limits", 10, 1) == 1;
 }
 
 enum quasar_bcn_memory_profile {
