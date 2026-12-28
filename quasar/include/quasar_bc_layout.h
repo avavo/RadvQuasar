@@ -22,12 +22,27 @@ quasar_bc5_alias_default(bool ram_mode, bool astc_carrier)
    return ram_mode || astc_carrier;
 }
 
+/* A nonempty format list restricts mutable views to these formats. */
+static inline bool
+quasar_bc_single_format_views(VkFormat format, uint32_t count, const VkFormat *views)
+{
+   if (!count || !views)
+      return false;
+   for (uint32_t i = 0; i < count; ++i)
+      if (views[i] != format)
+         return false;
+   return true;
+}
+
 /* A transcoded carrier cannot also contain the original BC blocks. Mutable
  * images may reinterpret those blocks through a different compatible view. */
 static inline bool
 quasar_bc_can_discard_raw(VkImageTiling tiling, VkImageUsageFlags2KHR usage,
-                         VkImageCreateFlags2KHR flags, VkExternalMemoryHandleTypeFlags external)
+                         VkImageCreateFlags2KHR flags, VkExternalMemoryHandleTypeFlags external,
+                         bool single_format_views)
 {
+   if (single_format_views)
+      flags &= ~VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR;
    const VkImageUsageFlags2KHR raw_usage = VK_IMAGE_USAGE_2_TRANSFER_SRC_BIT_KHR |
       VK_IMAGE_USAGE_2_HOST_TRANSFER_BIT_KHR | VK_IMAGE_USAGE_2_STORAGE_BIT_KHR;
    const VkImageCreateFlags2KHR raw_flags = VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR |

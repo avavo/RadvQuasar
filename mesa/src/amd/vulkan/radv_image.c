@@ -1380,7 +1380,7 @@ quasar_image_share_bc_storage(const struct radv_physical_device *pdev, const str
 {
    if (image->disjoint || create->bo_metadata ||
        !quasar_bc_can_discard_raw(image->vk.tiling, image->vk.usage, image->vk.create_flags,
-                                  image->vk.external_handle_types) ||
+                                  image->vk.external_handle_types, image->xclipse_bc_single_format_views) ||
        !radv_is_format_emulated(pdev, image->vk.format))
       return false;
    /* planes[1].format is assigned only after this plane's layout is built; derive it here. */
@@ -1423,7 +1423,7 @@ radv_image_create_layout(struct radv_device *device, struct radv_image_create_in
       (image->vk.format == VK_FORMAT_BC7_UNORM_BLOCK || image->vk.format == VK_FORMAT_BC7_SRGB_BLOCK) &&
       image->vk.image_type == VK_IMAGE_TYPE_2D && image->vk.samples == 1 &&
       quasar_bc_can_discard_raw(image->vk.tiling, image->vk.usage, image->vk.create_flags,
-                                image->vk.external_handle_types) &&
+                                image->vk.external_handle_types, image->xclipse_bc_single_format_views) &&
       radv_image_get_plane_format(pdev, image, 1) == quasar_bc7_astc_format(image->vk.format, pdev->xclipse_bc7_astc_block);
 
    /*
@@ -1784,6 +1784,8 @@ radv_image_create(VkDevice _device, const struct radv_image_create_info *create_
 
    vk_image_init(&device->vk, &image->vk, pCreateInfo);
    image->xclipse_bc6h_dual = dual_bc6h;
+   image->xclipse_bc_single_format_views = view_formats &&
+      quasar_bc_single_format_views(format, view_formats->viewFormatCount, view_formats->pViewFormats);
 
    image->plane_count = vk_format_get_plane_count(format);
    image->disjoint = image->plane_count > 1 && image->vk.create_flags & VK_IMAGE_CREATE_2_DISJOINT_BIT_KHR;

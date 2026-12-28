@@ -98,12 +98,12 @@ int main(void) {
    assert(radv_bc_target_format(&x940, VK_FORMAT_BC7_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_BC3_UNORM_BLOCK);
    assert(radv_bc_target_format(&x940, VK_FORMAT_BC7_SRGB_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_BC3_SRGB_BLOCK);
    assert(quasar_bc_alias_format(VK_FORMAT_BC7_UNORM_BLOCK, VK_FORMAT_BC3_UNORM_BLOCK, false,
-                                 x940.xclipse_bc7_alias));
+                                 x940.xclipse_bc7_alias, false));
    exact_override = 1;
    assert(radv_bc_target_format(&x940, VK_FORMAT_BC7_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_R8G8B8A8_UNORM);
    assert(!quasar_bc_alias_format(VK_FORMAT_BC7_UNORM_BLOCK,
                                   radv_bc_target_format(&x940, VK_FORMAT_BC7_UNORM_BLOCK, VK_IMAGE_TYPE_2D),
-                                  false, x940.xclipse_bc7_alias));
+                                  false, x940.xclipse_bc7_alias, false));
    exact_override = 0;
    mode = 2;
    exact_srgb = false;

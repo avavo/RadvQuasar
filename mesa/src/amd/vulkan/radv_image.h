@@ -48,6 +48,7 @@ struct radv_image {
    struct vk_image vk;
    bool xclipse_bc_alias;
    bool xclipse_bc6h_dual;
+   bool xclipse_bc_single_format_views;
    bool xclipse_bc7_astc_only;
    struct radv_image *xclipse_rgb96_sample;
    VkDeviceMemory xclipse_rgb96_memory;

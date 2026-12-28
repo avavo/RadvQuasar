@@ -9,9 +9,10 @@ Hardware validation is recorded separately for each model.
 
 ## Quasar 0.5.8 candidate
 
-The current rc5 candidate preserves raw BCn blocks when an image may be read,
+The current rc6 candidate preserves raw BCn blocks when an image may be read,
 reinterpreted or aliased. It can share matching BC5 and ASTC backing storage
-when the ASTC carrier is already selected.
+when ASTC is already selected, including mutable images whose view list
+contains only the original format.
 It retains the command-buffer reset, BC6H storage and shader-arena fixes.
 A separate Android BC5Compact comparison build uses lossy ASTC for eligible
 BC5 UNORM textures. The normal build keeps the existing texture policy.

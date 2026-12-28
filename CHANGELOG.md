@@ -2,6 +2,12 @@
 
 ## Quasar 0.5.8 candidate
 
+- Allow BCn storage sharing for mutable images with a nonempty view-format
+  list containing only the original format. Keep separate raw blocks for
+  unrestricted or mixed-format views.
+- Update the BC7 policy test for the independent BC5 alias flag. The rc5
+  Android workflow stopped at this host test before building the driver.
+
 - Share compatible BC5 and ASTC backing storage by default when the ASTC
   carrier is selected. Keep the existing EAC alias default separate and
   preserve raw blocks for mutable images. The normal carrier policy is unchanged.
