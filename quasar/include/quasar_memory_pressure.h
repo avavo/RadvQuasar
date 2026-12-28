@@ -94,6 +94,15 @@ quasar_memory_reject(struct quasar_memory_snapshot memory, uint64_t used, uint64
           (memory.gtt_valid && (requested > (UINT64_C(8) << 30) || memory.gtt_used > (UINT64_C(8) << 30) - requested));
 }
 
+/* Cached command BOs count toward the allocation guard. Give their memory
+ * back before rejecting a new allocation, then recheck the live counters. */
+static inline bool
+quasar_memory_trim_before_reject(struct quasar_memory_snapshot memory, uint64_t used,
+                                 uint64_t requested, uint64_t cached)
+{
+   return cached && quasar_memory_reject(memory, used, requested);
+}
+
 static inline bool
 quasar_memory_release_upload(struct quasar_memory_snapshot memory, uint64_t bytes, bool release_resources)
 {

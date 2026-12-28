@@ -9,14 +9,14 @@ Hardware validation is recorded separately for each model.
 
 ## Quasar 0.5.8 candidate
 
-The current candidate updates Mesa and fixes shader-arena failure cleanup and
-the Xclipse 940 BCn cache identity. It retains the command-buffer reset and
-BC6H memory changes. A separate Android BC5Compact comparison build uses
-lossy ASTC for eligible BC5 UNORM textures. The normal build retains the
-existing fidelity policy.
+The current rc4 candidate preserves raw BCn blocks when an image may be read
+or aliased, and trims cached command BOs before rejecting an allocation.
+It retains the command-buffer reset, BC6H storage and shader-arena fixes.
+A separate Android BC5Compact comparison build uses lossy ASTC for eligible
+BC5 UNORM textures. The normal build keeps the existing texture policy.
 
 The earlier candidate showed high memory use in RE3 on the S24+. The new
-changes have host policy tests, and device validation remains pending. See the
+changes have host policy tests, and RE3 device validation remains pending. See the
 [memory comparison](docs/releases/0.5.8-memory-comparison.md). No
 v0.5.8 release has been published. See the [candidate notes](docs/releases/0.5.8.md)
 and [validation matrix](docs/releases/0.5.8-validation.md).

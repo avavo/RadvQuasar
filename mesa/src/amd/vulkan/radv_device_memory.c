@@ -14,6 +14,7 @@
 #include "radv_android.h"
 #include "radv_buffer.h"
 #include "radv_entrypoints.h"
+#include "radv_formats.h"
 #include "radv_image.h"
 #include "quasar_device_contract.h"
 #include "quasar_memory_pressure.h"
@@ -108,6 +109,16 @@ radv_xclipse_mem_created(struct radv_device *device, const struct radv_image *im
                              image->size >> 20, image->vk.format, image->vk.extent.width, image->vk.extent.height,
                              image->vk.extent.depth, image->vk.mip_levels, image->vk.array_layers,
                              (uint64_t)image->vk.usage, radv_xclipse_mem_is_bcn(image->vk.format));
+   if (image && image->size >= (16ull << 20) && radv_xclipse_mem_is_bcn(image->vk.format) &&
+       radv_is_format_emulated(radv_device_physical(device), image->vk.format)) {
+      RADV_XCLIPSE_MEM_PRINT("BCn backing fmt=%s carrier=%s raw_layout=%" PRIu64 " carrier_layout=%" PRIu64
+                             " alternate_layout=%" PRIu64 " allocation=%" PRIu64 " alias=%d carrier_only=%d dual=%d",
+                             vk_Format_to_str(image->vk.format), vk_Format_to_str(image->planes[1].format),
+                             (uint64_t)image->planes[0].surface.total_size, (uint64_t)image->planes[1].surface.total_size,
+                             image->xclipse_bc6h_dual ? (uint64_t)image->planes[2].surface.total_size : 0,
+                             (uint64_t)image->size, image->xclipse_bc_alias,
+                             image->xclipse_bc7_astc_only, image->xclipse_bc6h_dual);
+   }
    if (buffer && buffer->vk.size >= (16ull << 20))
       RADV_XCLIPSE_MEM_PRINT("create buffer %" PRIu64 " MiB usage=0x%" PRIx64, (uint64_t)buffer->vk.size >> 20,
                              (uint64_t)buffer->vk.usage);

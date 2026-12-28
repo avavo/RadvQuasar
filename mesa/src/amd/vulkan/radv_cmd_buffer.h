@@ -372,8 +372,6 @@ struct radv_cmd_state {
    enum ac_pws_acquire_point pws_acquire_point;
    bool bc_decode_pending;
    unsigned bc_decode_active;
-   /* Unique per recording (global base) and bumped by every draw, dispatch, clear and render pass. */
-   uint64_t xclipse_copy_epoch;
    /* RADV_XCLIPSE_WRITER_TRACE: recording serial (0 until the first record) and op counter. */
    uint32_t xclipse_wt_serial;
    uint32_t xclipse_wt_op;
@@ -969,7 +967,6 @@ struct radv_dispatch_info {
 
 void radv_compute_dispatch(struct radv_cmd_buffer *cmd_buffer, const struct radv_dispatch_info *info);
 
-void radv_xclipse_copy_epoch_reset(struct radv_cmd_buffer *cmd_buffer);
 
 enum radv_xclipse_wt_op {
    RADV_XCLIPSE_WT_DISPATCH = 1,

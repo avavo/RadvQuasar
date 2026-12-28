@@ -14,6 +14,20 @@ struct quasar_bc_layout {
    const uint32_t *mip_pitches;
 };
 
+/* A transcoded carrier cannot also contain the original BC blocks. Only
+ * discard those blocks when no API path can read or alias them later. */
+static inline bool
+quasar_bc_can_discard_raw(VkImageTiling tiling, VkImageUsageFlags2KHR usage,
+                         VkImageCreateFlags2KHR flags, VkExternalMemoryHandleTypeFlags external)
+{
+   const VkImageUsageFlags2KHR raw_usage = VK_IMAGE_USAGE_2_TRANSFER_SRC_BIT_KHR |
+      VK_IMAGE_USAGE_2_HOST_TRANSFER_BIT_KHR | VK_IMAGE_USAGE_2_STORAGE_BIT_KHR;
+   const VkImageCreateFlags2KHR raw_flags = VK_IMAGE_CREATE_2_BLOCK_TEXEL_VIEW_COMPATIBLE_BIT_KHR |
+      VK_IMAGE_CREATE_2_ALIAS_BIT_KHR | VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR |
+      VK_IMAGE_CREATE_2_SPARSE_RESIDENCY_BIT_KHR | VK_IMAGE_CREATE_2_SPARSE_ALIASED_BIT_KHR;
+   return tiling == VK_IMAGE_TILING_OPTIMAL && !(usage & raw_usage) && !(flags & raw_flags) && !external;
+}
+
 static inline bool
 quasar_bc_alias_format(VkFormat source, VkFormat storage, bool rgtc, bool bptc)
 {

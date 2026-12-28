@@ -1588,14 +1588,6 @@ radv_cmd_buffer_reset_rendering(struct radv_cmd_buffer *cmd_buffer)
    memset(&cmd_buffer->state.render, 0, sizeof(cmd_buffer->state.render));
 }
 
-void
-radv_xclipse_copy_epoch_reset(struct radv_cmd_buffer *cmd_buffer)
-{
-   /* The upper 32 bits identify the recording, so epochs never repeat across command buffers. */
-   static uint64_t recordings;
-   cmd_buffer->state.xclipse_copy_epoch = p_atomic_add_return(&recordings, UINT64_C(1) << 32);
-}
-
 static void
 radv_reset_cmd_buffer(struct vk_command_buffer *vk_cmd_buffer, VkCommandBufferResetFlags flags)
 {
@@ -1650,7 +1642,6 @@ radv_reset_cmd_buffer(struct vk_command_buffer *vk_cmd_buffer, VkCommandBufferRe
    cmd_buffer->gang.sem.va = 0;
    memset(&cmd_buffer->queue_state, 0, sizeof(cmd_buffer->queue_state));
    memset(&cmd_buffer->state, 0, sizeof(cmd_buffer->state));
-   radv_xclipse_copy_epoch_reset(cmd_buffer);
 
    const bool release_resources = flags & VK_COMMAND_BUFFER_RESET_RELEASE_RESOURCES_BIT;
    const bool xclipse_940 = radv_device_physical(device)->info.xclipse_model == AC_XCLIPSE_940;
@@ -9195,7 +9186,6 @@ radv_BeginCommandBuffer(VkCommandBuffer commandBuffer, const VkCommandBufferBegi
    cmd_buffer->usage_flags = pBeginInfo->flags;
 
    radv_init_default_state(cmd_buffer);
-   radv_xclipse_copy_epoch_reset(cmd_buffer);
 
    if (device->xclipse_query_bo) {
       cmd_buffer->state.shader_query_buf_va = radv_buffer_get_va(device->xclipse_query_bo);
@@ -11460,7 +11450,6 @@ radv_invalidate_state(struct radv_cmd_buffer *cmd_buffer)
     * in the secondary command buffer.
     */
    memset(&cmd_buffer->state, 0, sizeof(cmd_buffer->state));
-   radv_xclipse_copy_epoch_reset(cmd_buffer);
 
    cmd_buffer->state.render = render_save;
    cmd_buffer->state.active_pipeline_queries = active_pipeline_queries_save;
@@ -12565,7 +12554,6 @@ static void
 radv_CmdBeginRendering_impl(VkCommandBuffer commandBuffer, const VkRenderingInfo *pRenderingInfo)
 {
    VK_FROM_HANDLE(radv_cmd_buffer, cmd_buffer, commandBuffer);
-   cmd_buffer->state.xclipse_copy_epoch++;
 
    radv_suspend_conditional_rendering(cmd_buffer);
 
@@ -16357,7 +16345,6 @@ ALWAYS_INLINE static bool
 radv_before_draw(struct radv_cmd_buffer *cmd_buffer, const struct radv_draw_info *info, uint32_t drawCount,
                  uint32_t max_indirect_draw_count, bool dgc)
 {
-   cmd_buffer->state.xclipse_copy_epoch++;
    const struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
    const struct radv_physical_device *pdev = radv_device_physical(device);
    struct radv_cmd_stream *cs = cmd_buffer->cs;
@@ -18092,7 +18079,6 @@ static void
 radv_before_dispatch(struct radv_cmd_buffer *cmd_buffer, struct radv_compute_pipeline *pipeline,
                      const struct radv_dispatch_info *info, const struct radv_dispatch_params *params)
 {
-   cmd_buffer->state.xclipse_copy_epoch++;
    const struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
    struct radv_cmd_stream *cs = radv_get_pm4_cs(cmd_buffer);
    const bool pipeline_is_dirty = !!(cmd_buffer->state.dirty & RADV_CMD_DIRTY(COMPUTE_PIPELINE));
@@ -18178,7 +18164,6 @@ static void
 radv_before_trace_rays(struct radv_cmd_buffer *cmd_buffer, struct radv_ray_tracing_pipeline *pipeline,
                        const struct radv_dispatch_info *info, const struct radv_dispatch_params *params)
 {
-   cmd_buffer->state.xclipse_copy_epoch++;
    const struct radv_device *device = radv_cmd_buffer_device(cmd_buffer);
    const bool pipeline_is_dirty = !!(cmd_buffer->state.dirty & RADV_CMD_DIRTY(RAY_TRACING_PIPELINE));
    const struct radv_shader *rt_prolog = cmd_buffer->state.rt_prolog;

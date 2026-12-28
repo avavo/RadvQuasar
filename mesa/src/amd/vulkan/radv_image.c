@@ -1378,7 +1378,9 @@ static bool
 quasar_image_share_bc_storage(const struct radv_physical_device *pdev, const struct radv_image *image,
                               const struct radv_image_create_info *create)
 {
-   if (image->disjoint || create->bo_metadata || image->vk.create_flags & VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR ||
+   if (image->disjoint || create->bo_metadata ||
+       !quasar_bc_can_discard_raw(image->vk.tiling, image->vk.usage, image->vk.create_flags,
+                                  image->vk.external_handle_types) ||
        !radv_is_format_emulated(pdev, image->vk.format))
       return false;
    /* planes[1].format is assigned only after this plane's layout is built; derive it here. */
@@ -1419,12 +1421,9 @@ radv_image_create_layout(struct radv_device *device, struct radv_image_create_in
     * Host, external, sparse and 1D/3D images retain the existing two-plane path. */
    image->xclipse_bc7_astc_only = pdev->xclipse_bc7_astc_only && pdev->emulate_bc &&
       (image->vk.format == VK_FORMAT_BC7_UNORM_BLOCK || image->vk.format == VK_FORMAT_BC7_SRGB_BLOCK) &&
-      image->vk.image_type == VK_IMAGE_TYPE_2D && image->vk.tiling == VK_IMAGE_TILING_OPTIMAL &&
-      image->vk.samples == 1 && !image->vk.external_handle_types &&
-      !(image->vk.usage & (VK_IMAGE_USAGE_2_HOST_TRANSFER_BIT_KHR | VK_IMAGE_USAGE_2_STORAGE_BIT_KHR)) &&
-      !(image->vk.create_flags & (VK_IMAGE_CREATE_2_BLOCK_TEXEL_VIEW_COMPATIBLE_BIT_KHR |
-         VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR |
-         VK_IMAGE_CREATE_2_SPARSE_RESIDENCY_BIT_KHR | VK_IMAGE_CREATE_2_SPARSE_ALIASED_BIT_KHR)) &&
+      image->vk.image_type == VK_IMAGE_TYPE_2D && image->vk.samples == 1 &&
+      quasar_bc_can_discard_raw(image->vk.tiling, image->vk.usage, image->vk.create_flags,
+                                image->vk.external_handle_types) &&
       radv_image_get_plane_format(pdev, image, 1) == quasar_bc7_astc_format(image->vk.format, pdev->xclipse_bc7_astc_block);
 
    /*

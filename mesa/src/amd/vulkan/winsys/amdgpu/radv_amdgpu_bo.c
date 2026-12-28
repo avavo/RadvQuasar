@@ -868,9 +868,21 @@ radv_amdgpu_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned 
       return VK_SUCCESS;
 
    if (ws->info.gfx11_shader_core &&
-       (ws->info.xclipse_model != AC_XCLIPSE_940 || quasar_memory_limits_enabled()) &&
-       quasar_memory_guard(p_atomic_read(&ws->alloc_tracker->allocated_gtt), size))
-      return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+       (ws->info.xclipse_model != AC_XCLIPSE_940 || quasar_memory_limits_enabled())) {
+      uint64_t used = p_atomic_read(&ws->alloc_tracker->allocated_gtt);
+      /* Parked BOs still count against the guard. Release them before a
+       * rejection, and use the updated counter rather than assuming the
+       * kernel has already reclaimed the memory. */
+      if (size >= (UINT64_C(2) << 20)) {
+         const uint64_t cached = quasar_bo_pool_bytes(ws->quasar_pool);
+         if (cached && quasar_memory_trim_before_reject(quasar_memory_snapshot(), used, size, cached)) {
+            quasar_bo_pool_trim(ws->quasar_pool, 0, radv_quasar_release_cached_bo, ws);
+            used = p_atomic_read(&ws->alloc_tracker->allocated_gtt);
+         }
+      }
+      if (quasar_memory_guard(used, size))
+         return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+   }
 
    bo = CALLOC_STRUCT(radv_amdgpu_winsys_bo);
    if (!bo) {

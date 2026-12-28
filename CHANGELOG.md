@@ -2,6 +2,15 @@
 
 ## Quasar 0.5.8 candidate
 
+- Preserve original BCn blocks for images used as transfer sources, host
+  transfers, storage, block views, aliases, sparse bindings or external memory.
+- Remove the image-wide carrier-copy epoch, which could incorrectly skip
+  decoding after partial copies and added work to every draw and dispatch.
+- Trim parked command BOs and recheck allocation accounting before rejecting
+  a guarded allocation. Add opt-in BCn backing details to memory logs.
+- Add host regression tests for raw-block preservation and cache trimming.
+  The rc4 builds reuse the previous PGO profile and still need RE3 testing.
+
 - Update Mesa to `2492e146dd0c5260a7180ae1cfcd73e09ebc69bc`.
 - Fix shader-arena failure cleanup under the allocator mutex and include
   effective BCn storage policy in the Xclipse 940 pipeline-cache identity.

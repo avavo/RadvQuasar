@@ -63,11 +63,6 @@ struct radv_image {
    bool support_attachment_fast_clear;
    bool support_comp_to_single;
    bool xclipse_memory_traced;
-   /* Set when a copy filled this (non-BCn) image with raw carrier blocks read from an aliased BCn
-    * image. Valid while the recording's copy epoch is unchanged: any draw, dispatch, clear or
-    * render pass in between may have rewritten the image. */
-   uint64_t xclipse_carrier_epoch;
-   VkFormat xclipse_carrier_format;
    uint64_t pvrtc_mip_offsets[32];
    uint64_t pvrtc_layer_stride;
 

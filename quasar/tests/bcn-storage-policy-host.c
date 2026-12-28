@@ -1,0 +1,35 @@
+/* SPDX-License-Identifier: MIT */
+#include <assert.h>
+#include <stdio.h>
+#include "quasar_bc_layout.h"
+
+int
+main(void)
+{
+   const VkImageUsageFlags2KHR sampled = VK_IMAGE_USAGE_2_SAMPLED_BIT_KHR;
+   const VkImageUsageFlags2KHR upload = sampled | VK_IMAGE_USAGE_2_TRANSFER_DST_BIT_KHR;
+   const VkImageCreateFlags2KHR raw_flags[] = {
+      VK_IMAGE_CREATE_2_BLOCK_TEXEL_VIEW_COMPATIBLE_BIT_KHR,
+      VK_IMAGE_CREATE_2_ALIAS_BIT_KHR,
+      VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR,
+      VK_IMAGE_CREATE_2_SPARSE_RESIDENCY_BIT_KHR,
+      VK_IMAGE_CREATE_2_SPARSE_ALIASED_BIT_KHR,
+   };
+   const VkImageUsageFlags2KHR raw_usage[] = {
+      VK_IMAGE_USAGE_2_TRANSFER_SRC_BIT_KHR,
+      VK_IMAGE_USAGE_2_HOST_TRANSFER_BIT_KHR,
+      VK_IMAGE_USAGE_2_STORAGE_BIT_KHR,
+   };
+
+   assert(quasar_bc_can_discard_raw(VK_IMAGE_TILING_OPTIMAL, upload, 0, 0));
+   for (unsigned i = 0; i < sizeof(raw_usage) / sizeof(raw_usage[0]); ++i)
+      assert(!quasar_bc_can_discard_raw(VK_IMAGE_TILING_OPTIMAL, upload | raw_usage[i], 0, 0));
+   for (unsigned i = 0; i < sizeof(raw_flags) / sizeof(raw_flags[0]); ++i)
+      assert(!quasar_bc_can_discard_raw(VK_IMAGE_TILING_OPTIMAL, upload, raw_flags[i], 0));
+   assert(!quasar_bc_can_discard_raw(VK_IMAGE_TILING_LINEAR, upload, 0, 0));
+   assert(!quasar_bc_can_discard_raw(VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT, upload, 0, 0));
+   assert(!quasar_bc_can_discard_raw(VK_IMAGE_TILING_OPTIMAL, upload, 0,
+                                     VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD_BIT));
+   puts("bcn_storage_policy=PASS");
+   return 0;
+}

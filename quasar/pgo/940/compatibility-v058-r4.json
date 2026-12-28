@@ -1,0 +1,6 @@
+{
+  "sourceProfileSha256": "70be07ef69628cf28afce88b538555bfbc20b79d11a6a5e5bc70671c5232fdfc",
+  "trainingSourceProfileSha256": "1358ba31baa5bb819f072ebb6585a1a206dacd7c606f5072476f73d05e624948",
+  "profileSha256": "9668448a0481c731c22700358d67c360f3ed1ab7177511ee35e7fcb5323f51e0",
+  "reason": "Reuse the existing Exynos 2400 profile for BCn raw-block preservation and command BO cache trimming. No training was performed on this revision or the BC5Compact variant."
+}

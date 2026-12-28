@@ -19,6 +19,14 @@ int main(void)
       assert(quasar_memory_release_suballoc(pressure, (UINT64_C(64) << 10) + 1, false, true));
       assert(!quasar_memory_release_suballoc(normal, UINT64_C(8) << 20, false, false));
       assert(quasar_memory_release_suballoc(normal, 4096, true, false));
+      const uint64_t limit = quasar_memory_allocation_limit(normal.total);
+      const uint64_t request = UINT64_C(2) << 20;
+      const uint64_t cached = UINT64_C(4) << 20;
+      const uint64_t used = limit - request + cached;
+      assert(quasar_memory_trim_before_reject(normal, used, request, cached));
+      assert(!quasar_memory_trim_before_reject(normal, used, request, 0));
+      assert(!quasar_memory_reject(normal, used - cached, request));
+      assert(!quasar_memory_trim_before_reject(normal, limit - request, request, cached));
    }
    assert(quasar_530_heap_preset_mb(0) == 0);
    assert(quasar_530_heap_preset_mb(UINT64_C(8) << 30) == 2048);
