@@ -2,6 +2,7 @@
 
 ## Current review
 
+- [Ludashi 5.0 Hotfix graphics review](ludashi-5-hotfix-graphics.md)
 - [Quasar 0.5.0 Xclipse R3 and R12 review](quasar-050-xclipse-r3.md)
 - [Quasar 0.5.0 integration and device log review](quasar-050-integration.md)
 
