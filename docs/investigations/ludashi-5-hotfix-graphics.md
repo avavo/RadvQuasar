@@ -18,7 +18,7 @@ Confirm the selection in the app before treating that identification as certain.
 | --- | ---: | ---: | --- |
 | maxComputeSharedMemorySize | 32768 | 65536 | B advertises 64 KiB per workgroup. Validate large shared-memory shaders on the device. |
 | maxComputeWorkGroupCount X | 65535 | 4294967295 | B advertises a much larger X dispatch limit. This is not a throughput figure. |
-| maxPerStageResources | 4294967295 | 8388606 | Descriptor resource limit; it does not reserve this many resources. |
+| maxPerStageResources | 4294967295 | 8388606 | Descriptor resource limit. It does not reserve this many resources. |
 | maxPushConstantsSize | 128 | 256 | B advertises 256 bytes. |
 | maxSamplerAllocationCount | 1048576 | 65536 | A lower sampler count can matter for applications creating many samplers. |
 | maxTexelBufferElements | 4294967295 | 536870912 | Element limits depend on format and buffer size. |
@@ -61,7 +61,43 @@ an upload pointer and unknown bindings retain the conservative invalidation path
 The host regression test checks overlapping, partial and high-word updates and
 10,000 deterministic randomized updates. The change may reduce redundant PM4
 emission in workloads with changing vertex constants and stable fragment
-constants. It has not been measured on a device and no FPS gain is claimed.
+constants. It has been tested on one Xclipse 940 with a synthetic offscreen
+workload. No game FPS gain is claimed.
+
+The rc9 and rc10 stable and changed fragment-constant readbacks matched the
+system driver byte for byte on the SM-S926B. Eight alternating rounds of 600
+frames with three frames in flight measured the following median paired changes
+for rc10 relative to rc9. Each round used 256 draws for the draw workload and
+four draws for the stable control. GPU time used Vulkan timestamps and CPU
+recording time used the process CPU clock.
+
+| Workload | GPU time | CPU recording time |
+| --- | ---: | ---: |
+| Changing vertex constants | -6.13% | +3.55% |
+| Stable constants | +0.05% | -0.59% |
+
+The changing-constant GPU time decreased in all eight pairs. CPU recording
+time increased in six pairs. The absolute median recording times across runs
+were 0.02033 ms for rc9 and 0.02105 ms for rc10. The control did not show a
+consistent GPU improvement. Device clocks were not locked. Per-round summaries
+and binary hashes are in the [measurement record](../../data/devices/SM-S926B/2026-12-28-ludashi-graphics/benchmark.json).
+
+The next candidate compares a contiguous span of inline dwords in one operation
+and bypasses shader inspection for unchanged updates. Gaps in a sparse mask
+are compared conservatively. Host regression tests cover partial updates and
+randomized sequences. The candidate requires a fresh device comparison.
+
+The offscreen probe and benchmark are in `quasar/tests/vk-inline-fragment-probe.c`
+and `quasar/tests/vk-inline-fragment-bench.c`. Compile them with the Android NDK
+and the include paths used by `train-pgo-940.py`. Compile
+`quasar/tests/graphics/inline-fragment-state.vert` and `.frag` with glslang for
+Vulkan 1.1. Stage the benchmark as `bench`, the SPIR-V files as
+`inline-fragment-state.vert.spv` and `inline-fragment-state.frag.spv`, and the
+two libraries as `rc9.so` and `rc10.so` in a new
+`/data/local/tmp/quasar-inline-<10 hex digits>` directory. Run
+`quasar/scripts/run-inline-fragment-bench.py` with `--serial`, `--remote`,
+`--output` and either `--mode draw` or `--mode stable`. The runner writes logs
+to the new host output directory.
 
 For a useful A/B test, repeat all profiles in alternating driver order and
 record the app version, driver package hashes, device, median and P95 GPU times,

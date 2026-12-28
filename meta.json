@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "name": "Quasar-v0.5.8-rc10",
+  "name": "Quasar-v0.5.8-rc11",
   "description": "Mesa RADV Vulkan driver for Samsung Xclipse 530, 540, 550, 920, 940, 950 and 960. Device validation varies by model.",
   "author": "Quasar contributors",
-  "packageVersion": "Quasar-v0.5.8-rc10",
+  "packageVersion": "Quasar-v0.5.8-rc11",
   "vendor": "AMD",
   "driverVersion": "27.0.0-devel; Vulkan 1.4",
   "minApi": 34,

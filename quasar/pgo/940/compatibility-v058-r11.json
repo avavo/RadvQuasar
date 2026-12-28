@@ -1,0 +1,6 @@
+{
+  "sourceProfileSha256": "3f260d8194426cb9c352fdfae5a8a83588ffc47497b814fc5fd07a477123a34b",
+  "trainingSourceProfileSha256": "1358ba31baa5bb819f072ebb6585a1a206dacd7c606f5072476f73d05e624948",
+  "profileSha256": "9668448a0481c731c22700358d67c360f3ed1ab7177511ee35e7fcb5323f51e0",
+  "reason": "Reuse the existing Exynos 2400 profile after reducing inline push-constant comparison overhead. No new training was performed."
+}

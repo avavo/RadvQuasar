@@ -31,34 +31,49 @@ quasar_push_constants_update(uint8_t *values, unsigned offset, unsigned size,
    *dirty |= stages & ~*clean;
 }
 
-/* Only an inline-only shader can retain its register values when unrelated
- * bytes change. The mask describes the dwords emitted for that shader.
+/* Compare the span of inline dwords. Gaps are included conservatively so the
+ * common contiguous vector case needs only one comparison.
  */
 static inline bool
 quasar_push_constants_inline_unchanged(const uint8_t *values, unsigned offset,
                                        unsigned size, const void *data, uint64_t mask)
 {
-   const uint8_t *bytes = data;
-   const unsigned end = offset + size;
    const unsigned first_word = offset / 4;
-   if (!size || first_word >= 64)
+   if (!size || !mask || first_word >= 64)
       return true;
-   mask >>= first_word;
+   mask &= UINT64_MAX << first_word;
+   if (!mask)
+      return true;
 
-   for (unsigned word = first_word; mask && word * 4 < end; word++, mask >>= 1) {
-      if (!(mask & 1))
-         continue;
+   unsigned low = 0, high = 63;
+#if defined(__GNUC__) || defined(__clang__)
+   low = __builtin_ctzll(mask);
+   high = 63 - __builtin_clzll(mask);
+#else
+   while (!(mask & (UINT64_C(1) << low)))
+      low++;
+   while (!(mask & (UINT64_C(1) << high)))
+      high--;
+#endif
+   unsigned first = low * 4;
+   unsigned last = (high + 1) * 4;
+   if (first < offset)
+      first = offset;
+   if (last > offset + size)
+      last = offset + size;
+   return first >= last || !memcmp(values + first, (const uint8_t *)data + first - offset, last - first);
+}
 
-      unsigned first = word * 4;
-      unsigned last = first + 4;
-      if (first < offset)
-         first = offset;
-      if (last > end)
-         last = end;
-      if (first < last && memcmp(values + first, bytes + first - offset, last - first))
-         return false;
-   }
-   return true;
+static inline void
+quasar_push_constants_update_inline_changed(uint8_t *values, unsigned offset, unsigned size,
+                                            const void *data, uint32_t stages, uint32_t *dirty,
+                                            uint32_t *clean, uint32_t inline_stage, uint64_t inline_mask)
+{
+   const bool preserve = (*clean & inline_stage) &&
+      quasar_push_constants_inline_unchanged(values, offset, size, data, inline_mask);
+   memcpy(values + offset, data, size);
+   *clean = preserve ? (*clean & inline_stage) : 0;
+   *dirty |= stages & ~*clean;
 }
 
 static inline void
@@ -66,13 +81,11 @@ quasar_push_constants_update_inline(uint8_t *values, unsigned offset, unsigned s
                                     const void *data, uint32_t stages, uint32_t *dirty,
                                     uint32_t *clean, uint32_t inline_stage, uint64_t inline_mask)
 {
-   if (memcmp(values + offset, data, size)) {
-      const bool preserve = (*clean & inline_stage) &&
-         quasar_push_constants_inline_unchanged(values, offset, size, data, inline_mask);
-      memcpy(values + offset, data, size);
-      *clean = preserve ? (*clean & inline_stage) : 0;
-   }
-   *dirty |= stages & ~*clean;
+   if (memcmp(values + offset, data, size))
+      quasar_push_constants_update_inline_changed(values, offset, size, data, stages, dirty, clean,
+                                                   inline_stage, inline_mask);
+   else
+      *dirty |= stages & ~*clean;
 }
 
 #endif

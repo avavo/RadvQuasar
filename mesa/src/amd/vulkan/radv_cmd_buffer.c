@@ -9735,6 +9735,12 @@ VKAPI_ATTR void VKAPI_CALL
 radv_CmdPushConstants2(VkCommandBuffer commandBuffer, const VkPushConstantsInfo *pPushConstantsInfo)
 {
    VK_FROM_HANDLE(radv_cmd_buffer, cmd_buffer, commandBuffer);
+   if (!memcmp(cmd_buffer->push_constants + pPushConstantsInfo->offset,
+               pPushConstantsInfo->pValues, pPushConstantsInfo->size)) {
+      cmd_buffer->push_constant_stages |= pPushConstantsInfo->stageFlags & ~cmd_buffer->push_constant_clean_stages;
+      return;
+   }
+
    const struct radv_shader *fs = cmd_buffer->state.shaders[MESA_SHADER_FRAGMENT];
    uint32_t inline_stage = 0;
    uint64_t inline_mask = 0;
@@ -9748,10 +9754,10 @@ radv_CmdPushConstants2(VkCommandBuffer commandBuffer, const VkPushConstantsInfo 
       inline_stage = VK_SHADER_STAGE_FRAGMENT_BIT;
       inline_mask = fs->info.inline_push_constant_mask;
    }
-   quasar_push_constants_update_inline(cmd_buffer->push_constants, pPushConstantsInfo->offset,
-                                       pPushConstantsInfo->size, pPushConstantsInfo->pValues,
-                                       pPushConstantsInfo->stageFlags, &cmd_buffer->push_constant_stages,
-                                       &cmd_buffer->push_constant_clean_stages, inline_stage, inline_mask);
+   quasar_push_constants_update_inline_changed(cmd_buffer->push_constants, pPushConstantsInfo->offset,
+                                               pPushConstantsInfo->size, pPushConstantsInfo->pValues,
+                                               pPushConstantsInfo->stageFlags, &cmd_buffer->push_constant_stages,
+                                               &cmd_buffer->push_constant_clean_stages, inline_stage, inline_mask);
 }
 
 VKAPI_ATTR VkResult VKAPI_CALL

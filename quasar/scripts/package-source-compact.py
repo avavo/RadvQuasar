@@ -9,8 +9,8 @@ import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-PROFILE = ROOT / "quasar/radv-integration/vendored-mesa-v058-r10/source.json"
-PREFIX = "Quasar_0.5.8_rc10_source/"
+PROFILE = ROOT / "quasar/radv-integration/vendored-mesa-v058-r11/source.json"
+PREFIX = "Quasar_0.5.8_rc11_source/"
 EXTRA_PREFIXES = (
     ".github/workflows/",
     "docs/releases/", "docs/status/", "docs/architecture/",
@@ -44,6 +44,7 @@ EXTRA_FILES = {
     "quasar/radv-integration/vendored-mesa-v058-r4/source.json",
     "quasar/radv-integration/vendored-mesa-v058-r5/source.json",
     "quasar/radv-integration/vendored-mesa-v058-r6/source.json",
+    "quasar/radv-integration/vendored-mesa-v058-r11/source.json",
     "quasar/radv-integration/vendored-mesa-v058-r10/source.json",
     "quasar/radv-integration/vendored-mesa-v058-r9/source.json",
     "quasar/radv-integration/vendored-mesa-v058-r8/source.json",
