@@ -6,7 +6,8 @@ The Xclipse 940 memory policy now enables live Android memory-budget reporting
 and the existing large-BO admission guard by default. The guard can reject new
 allocations past fixed memory/GTT caps but does not reclaim existing BOs. See
 the [release matrix](../releases/0.5.8-validation.md) for build evidence, the
-v0.5.7 S24+ memory baseline, and pending device validation.
+v0.5.7 S24+ baseline, a limited v0.5.8 RE3 menu session with no measured
+memory reduction, and pending long-session validation.
 
 ## Quasar v0.5.7 status
 

@@ -19,9 +19,9 @@ estimate.
 The compact BC7 carrier default is unchanged and remains lossy.
 
 See the [release notes](docs/releases/0.5.8.md) and
-[validation matrix](docs/releases/0.5.8-validation.md). The S24+ v0.5.7
-baseline showed high memory growth. The v0.5.8 device test will be recorded
-separately.
+[validation matrix](docs/releases/0.5.8-validation.md). A short S24+ RE3
+session reached the game menu, but showed a similarly high graphics footprint
+to v0.5.7. Reduced memory use and long-session stability are not established.
 
 Download the [v0.5.8 release assets](https://github.com/avavo/RadvQuasar/releases/tag/v0.5.8).
 

@@ -6,9 +6,9 @@ Xclipse 940 enables live Android memory-headroom reporting through
 `VK_EXT_memory_budget` and the existing large-BO admission guard by default,
 with `QUASAR_MEMORY_LIMITS=0` as an opt-out. The guard can reject new
 allocations beyond fixed memory/GTT caps. Neither behavior reclaims existing
-BOs or guarantees a specific process footprint. The
-v0.5.7 S24+ baseline observed high process and graphics memory use. v0.5.8
-hardware validation is pending. See the
+BOs or guarantees a specific process footprint. A short v0.5.8 RE3 session
+reached the in-game menu with a stable, high footprint similar to the v0.5.7
+baseline. Reduced memory use and long-session stability remain unproven. See the
 [release notes](../releases/0.5.8.md) and
 [validation matrix](../releases/0.5.8-validation.md).
 
