@@ -53,53 +53,47 @@ uses a runtime-controlled loop. The large System shading advantage warrants
 repeated runs and image comparison. The screenshot alone cannot distinguish
 shader compilation, clock behavior, timestamp behavior or rendering differences.
 
-## Change and validation
+## Changes and validation
 
-RADV now retains the fragment stage's inline push-constant registers when an
-update changes no dword consumed by that bound fragment shader. Shaders needing
-an upload pointer and unknown bindings retain the conservative invalidation path.
-The host regression test checks overlapping, partial and high-word updates and
-10,000 deterministic randomized updates. The change may reduce redundant PM4
-emission in workloads with changing vertex constants and stable fragment
-constants. It has been tested on one Xclipse 940 with a synthetic offscreen
-workload. No game FPS gain is claimed.
+The default driver now skips recalculating the viewport transform for an
+identical, previously recorded set of viewport slots. A first set and any
+changed slot still follow the original path. This targets CPU recording cost
+when applications repeat viewport commands. It does not change the shader
+arithmetic or make the shading score match the system driver.
 
-The rc9 and rc10 stable and changed fragment-constant readbacks matched the
-system driver byte for byte on the SM-S926B. Eight alternating rounds of 600
-frames with three frames in flight measured the following median paired changes
-for rc10 relative to rc9. Each round used 256 draws for the draw workload and
-four draws for the stable control. GPU time used Vulkan timestamps and CPU
-recording time used the process CPU clock.
+Two earlier candidates retained fragment push-constant registers when only
+other stages' inline values changed. A short run suggested a GPU benefit, but
+a longer nine-round comparison did not reproduce it. The default path was
+restored. On the changing-constant test, rc11 versus rc9 had a median paired
+thread recording time change of +0.94% and GPU time change of +1.81%. The rc11
+readback matched the system for the two tested images. This is not a general
+conformance result. The original eight-round results and the longer comparison
+are in the [short record](../../data/devices/SM-S926B/2026-12-28-ludashi-graphics/benchmark.json)
+and [extended record](../../data/devices/SM-S926B/2026-12-28-ludashi-graphics/benchmark-rc9-rc11.json).
 
-| Workload | GPU time | CPU recording time |
-| --- | ---: | ---: |
-| Changing vertex constants | -6.13% | +3.55% |
-| Stable constants | +0.05% | -0.59% |
+An independent offscreen harness reproduced the Ludashi draw counts and
+shader workload using separately compiled upstream shaders. Across three runs,
+the system's median shading score was 2798.9, versus 1555.9 for rc9 and 1581.7
+for rc10. The result varied substantially across runs. Neither forcing
+`pswave32` nor marking the fragment loop `dont_unroll` gave a consistent
+improvement in additional tests. No global shader policy was changed. The
+[raw summaries](../../data/devices/SM-S926B/2026-12-28-ludashi-graphics/cube-reproduction.json)
+record the tested variants. The remaining shading gap needs further profiling.
 
-The changing-constant GPU time decreased in all eight pairs. CPU recording
-time increased in six pairs. The absolute median recording times across runs
-were 0.02033 ms for rc9 and 0.02105 ms for rc10. The control did not show a
-consistent GPU improvement. Device clocks were not locked. Per-round summaries
-and binary hashes are in the [measurement record](../../data/devices/SM-S926B/2026-12-28-ludashi-graphics/benchmark.json).
-
-The next candidate compares a contiguous span of inline dwords in one operation
-and bypasses shader inspection for unchanged updates. Gaps in a sparse mask
-are compared conservatively. Host regression tests cover partial updates and
-randomized sequences. The candidate requires a fresh device comparison.
-
-The offscreen probe and benchmark are in `quasar/tests/vk-inline-fragment-probe.c`
-and `quasar/tests/vk-inline-fragment-bench.c`. Compile them with the Android NDK
-and the include paths used by `train-pgo-940.py`. Compile
-`quasar/tests/graphics/inline-fragment-state.vert` and `.frag` with glslang for
-Vulkan 1.1. Stage the benchmark as `bench`, the SPIR-V files as
-`inline-fragment-state.vert.spv` and `inline-fragment-state.frag.spv`, and the
-two libraries as `rc9.so` and `rc10.so` in a new
+The viewport probe and benchmark are in `quasar/tests/vk-viewport-probe.c`
+and `quasar/tests/vk-inline-fragment-bench.c`. Compile with the Android NDK and
+`mesa/include`. Compile `quasar/tests/graphics/inline-fragment-state.vert` and
+`.frag` with glslang for Vulkan 1.1. Stage the benchmark as `bench`, the SPIR-V
+files as `inline-fragment-state.vert.spv` and `inline-fragment-state.frag.spv`,
+and the libraries as `rc9.so` and `rc12.so` in a new
 `/data/local/tmp/quasar-inline-<10 hex digits>` directory. Run
 `quasar/scripts/run-inline-fragment-bench.py` with `--serial`, `--remote`,
-`--output` and either `--mode draw` or `--mode stable`. The runner writes logs
-to the new host output directory.
+`--output`, `--drivers rc9 rc12` and `--mode viewport` or `--mode viewport-change`.
+The probe compares readbacks after repeated and changed viewports.
 
-For a useful A/B test, repeat all profiles in alternating driver order and
-record the app version, driver package hashes, device, median and P95 GPU times,
-and temperatures. Check rendered output and run a separate game benchmark
-with CPU recording and GPU frame timings. Keep device protections unchanged.
+To reproduce the cube comparison, compile `quasar/tests/vk-ludashi-cube-probe.c`
+and supply the linked upstream `labs_cube.vert` and `labs_cube.frag` compiled
+as `ludashi-cube.vert.spv` and `ludashi-cube.frag.spv`. This independent harness
+approximates the app's pipeline setup. It is not the app binary. Record medians
+and P95 across alternating runs. Device clocks were not locked, thermal
+protections were unchanged, and game FPS has not been measured.

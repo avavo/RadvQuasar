@@ -9,9 +9,10 @@ import subprocess
 
 FRAME = re.compile(
     r"BENCH_FRAME (\d+) wall_ms=([\d.]+) cpu_ms=([\d.]+) gpu_ms=([\d.]+) "
-    r"record_ms=([\d.]+) record_cpu_ms=([\d.]+) submit_ms=([\d.]+) wait_ms=([-\d.]+)"
+    r"record_ms=([\d.]+) record_cpu_ms=([\d.]+) submit_ms=([\d.]+) wait_ms=([-\d.]+) "
+    r"record_thread_cpu_ms=([\d.]+)"
 )
-METRICS = ("wall_ms", "cpu_ms", "gpu_ms", "record_ms", "record_cpu_ms", "submit_ms", "wait_ms")
+METRICS = ("wall_ms", "cpu_ms", "gpu_ms", "record_ms", "record_cpu_ms", "submit_ms", "wait_ms", "record_thread_cpu_ms")
 
 
 def main():
@@ -20,7 +21,9 @@ def main():
     parser.add_argument("--serial", required=True)
     parser.add_argument("--remote", required=True, help="Staged /data/local/tmp/quasar-inline-<10 hex> directory")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--mode", choices=("draw", "stable"), default="draw")
+    parser.add_argument("--mode", choices=("draw", "stable", "viewport", "viewport-change"), default="draw")
+    parser.add_argument("--drivers", nargs="+", default=["rc9", "rc10"],
+                        help="Staged library names without .so, in rotation order")
     parser.add_argument("--rounds", type=int, default=8)
     parser.add_argument("--frames", type=int, default=600)
     args = parser.parse_args()
@@ -28,6 +31,9 @@ def main():
         parser.error("Invalid staged directory")
     if not 1 <= args.rounds <= 20 or not 1 <= args.frames <= 10000:
         parser.error("Rounds or frames outside supported bounds")
+    if (not 2 <= len(args.drivers) <= 4 or len(set(args.drivers)) != len(args.drivers)
+            or any(not re.fullmatch(r"rc[0-9]+", driver) for driver in args.drivers)):
+        parser.error("Provide two to four distinct rc<number> driver names")
     args.output.mkdir(parents=True, exist_ok=False)
     adb = [args.adb, "-s", args.serial, "shell"]
 
@@ -37,7 +43,9 @@ def main():
 
     results = []
     for number in range(args.rounds):
-        for driver in (("rc9", "rc10") if number % 2 == 0 else ("rc10", "rc9")):
+        start = number % len(args.drivers)
+        order = args.drivers[start:] + args.drivers[:start]
+        for driver in order:
             command = (f"cd {args.remote} && timeout 45 ./bench ./{driver}.so . "
                        f"{args.mode} {args.frames} 3")
             run = shell(command)
@@ -54,7 +62,7 @@ def main():
                                  "p95": series[round(0.95 * (len(series) - 1))]}
             results.append({"round": number + 1, "driver": driver, "metrics": metrics})
     report = {"mode": args.mode, "framesPerRun": args.frames, "rounds": args.rounds,
-              "framesInFlight": 3, "results": results}
+              "framesInFlight": 3, "drivers": args.drivers, "results": results}
     (args.output / "benchmark.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
 

@@ -1,6 +1,0 @@
-{
-  "sourceProfileSha256": "3b810fdfd64492eb4bff8bc98fda59670a7dce235bf8077cd6a0618dabca89eb",
-  "trainingSourceProfileSha256": "1358ba31baa5bb819f072ebb6585a1a206dacd7c606f5072476f73d05e624948",
-  "profileSha256": "9668448a0481c731c22700358d67c360f3ed1ab7177511ee35e7fcb5323f51e0",
-  "reason": "Reuse the existing Exynos 2400 profile after changing inline fragment push-constant state tracking. No new training was performed."
-}

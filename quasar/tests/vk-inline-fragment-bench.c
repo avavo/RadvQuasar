@@ -26,6 +26,7 @@ typedef struct BenchSlot {
 
 typedef struct BenchResult {
     double wall_ms, cpu_ms, record_ms, record_cpu_ms, submit_ms, wait_ms;
+    double record_thread_cpu_ms;
 } BenchResult;
 
 static double clock_ms(clockid_t clock_id)
@@ -40,8 +41,9 @@ static double clock_ms(clockid_t clock_id)
 
 int main(int argc, char **argv)
 {
-    if (argc < 5 || argc > 8 || (strcmp(argv[3], "draw") && strcmp(argv[3], "stable") && strcmp(argv[3], "fill"))) {
-        fprintf(stderr, "usage: bench <icd.so|system> <spv_dir> <draw|stable|fill> <frames> [frames_in_flight 1-4] [profile_hold_ms] [quiet 0|1]\n");
+    if (argc < 5 || argc > 8 || (strcmp(argv[3], "draw") && strcmp(argv[3], "stable") && strcmp(argv[3], "fill") &&
+                                 strcmp(argv[3], "viewport") && strcmp(argv[3], "viewport-change"))) {
+        fprintf(stderr, "usage: bench <icd.so|system> <spv_dir> <draw|stable|fill|viewport|viewport-change> <frames> [frames_in_flight 1-4] [profile_hold_ms] [quiet 0|1]\n");
         return 2;
     }
     int frames = atoi(argv[4]);
@@ -91,6 +93,8 @@ int main(int argc, char **argv)
     }
     bool draw = strcmp(argv[3], "fill") != 0;
     bool changing = !strcmp(argv[3], "draw");
+    bool viewport = !strncmp(argv[3], "viewport", 8);
+    bool viewport_change = !strcmp(argv[3], "viewport-change");
     PipeDesc pd = pipe_defaults(rp, draw ? "inline-fragment-state.vert" : "fstri.vert", draw ? "inline-fragment-state.frag" : "src.frag", 1);
     VkPipeline pipeline = pipe_new(&pd);
     VkClearValue clear = {.color = {{0, 0, 0, 1}}};
@@ -124,6 +128,7 @@ int main(int argc, char **argv)
         }
         double record_start = clock_ms(CLOCK_MONOTONIC);
         double record_cpu_start = clock_ms(CLOCK_PROCESS_CPUTIME_ID);
+        double record_thread_start = clock_ms(CLOCK_THREAD_CPUTIME_ID);
         double cpu_start = clock_ms(CLOCK_PROCESS_CPUTIME_ID);
         VkCommandBuffer cb = cb_begin();
         slot->cb = cb;
@@ -136,6 +141,10 @@ int main(int argc, char **argv)
         rect(cb, 0, 0, draw ? 32 : w, draw ? 32 : h);
         vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
         for (unsigned j = 0; j < (draw ? 256u : 4u); j++) {
+            if (viewport) {
+                VkViewport vp = {0, 0, viewport_change && (j & 1) ? 31.0f : 32.0f, 32, 0, 1};
+                vkCmdSetViewport(cb, 0, 1, &vp);
+            }
             if (changing) inline_push_color(cb, (j & 3) * 0.25f, 0.5f, 0.75f, 1.0f, 0.5f);
             else if (!j) inline_push_color(cb, 0.25f, 0.5f, 0.75f, 1.0f, 0.5f);
             vkCmdDraw(cb, 3, 1, 0, 0);
@@ -143,6 +152,7 @@ int main(int argc, char **argv)
         vkCmdEndRenderPass(cb);
         if (pool) vkCmdWriteTimestamp(cb, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, pool, query + 1);
         VKC(vkEndCommandBuffer(cb));
+        double record_thread_cpu = clock_ms(CLOCK_THREAD_CPUTIME_ID) - record_thread_start;
         double record_cpu = clock_ms(CLOCK_PROCESS_CPUTIME_ID) - record_cpu_start;
         double recorded = clock_ms(CLOCK_MONOTONIC);
         VkSubmitInfo submit = {.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
@@ -173,6 +183,7 @@ int main(int argc, char **argv)
         result->cpu_ms = cpu;
         result->record_ms = recorded - record_start;
         result->record_cpu_ms = record_cpu;
+        result->record_thread_cpu_ms = record_thread_cpu;
         result->submit_ms = submitted - recorded;
         result->wait_ms = waited - wait_start - result->record_ms - result->submit_ms;
         slot->frame_index = i;
@@ -203,8 +214,9 @@ int main(int argc, char **argv)
         }
         BenchResult *r = &results[i + 10];
         printf("BENCH_FRAME %d wall_ms=%.6f cpu_ms=%.6f gpu_ms=%.6f "
-               "record_ms=%.6f record_cpu_ms=%.6f submit_ms=%.6f wait_ms=%.6f\n",
-               i, r->wall_ms, r->cpu_ms, gpu, r->record_ms, r->record_cpu_ms, r->submit_ms, r->wait_ms);
+               "record_ms=%.6f record_cpu_ms=%.6f submit_ms=%.6f wait_ms=%.6f record_thread_cpu_ms=%.6f\n",
+               i, r->wall_ms, r->cpu_ms, gpu, r->record_ms, r->record_cpu_ms, r->submit_ms, r->wait_ms,
+               r->record_thread_cpu_ms);
     }
     free(timestamps);
     free(timestamp_valid);
