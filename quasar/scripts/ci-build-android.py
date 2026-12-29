@@ -12,7 +12,7 @@ import zipfile
 from pgo_profile import verify_training
 
 ROOT = Path(__file__).resolve().parents[2]
-PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-v058-r12/source.json'
+PROFILE = ROOT / 'quasar/radv-integration/vendored-mesa-v058-r13/source.json'
 
 
 def run(*args, **kwargs):
@@ -90,7 +90,7 @@ def main():
     variant = 'BC5Compact' if args.bc5_compact else (None if use_pgo else ('NoThinLTO' if args.no_thin_lto else 'NoPGO'))
     if variant:
         meta = json.loads((ROOT / 'meta.json').read_text(encoding='utf-8-sig'))
-        meta['name'] = meta['packageVersion'] = f'Quasar-v0.5.8-rc12-{variant}'
+        meta['name'] = meta['packageVersion'] = f'Quasar-v0.5.8-rc13-{variant}'
         meta['description'] = ('Quasar 0.5.8 Xclipse 940 BC5 ASTC comparison build; lossy texture conversion.'
                                if args.bc5_compact else f'Quasar 0.5.8 Android ARM64 {variant} build.')
         (package / 'meta.json').write_text(json.dumps(meta, indent=2) + '\n', encoding='utf-8')
@@ -98,7 +98,7 @@ def main():
         shutil.copyfile(ROOT / 'meta.json', package / 'meta.json')
     digest = hashlib.sha256(library.read_bytes()).hexdigest()
     suffix = f'_{variant}' if variant else ''
-    package_archive = out / f'Quasar_0.5.8_rc12{suffix}.zip'
+    package_archive = out / f'Quasar_0.5.8_rc13{suffix}.zip'
     with zipfile.ZipFile(package_archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for name, source in (('meta.json', package / 'meta.json'),
                              ('vulkan.quasar.so', library), ('LICENSE', ROOT / 'LICENSE'),

@@ -75,6 +75,15 @@ get_nir_options_for_stage(struct radv_compiler_info *compiler_info, mesa_shader_
 
    ac_nir_set_options(compiler_info->ac, compiler_info->key.use_llvm, options);
 
+   /* Match RadeonSI's FP32 contraction policy on the Xclipse 940 ACO pixel path.
+    * NIR's contract rule excludes NoContraction and precise operations.
+    */
+   if (compiler_info->hw.xclipse940 && compiler_info->hw.gfx11_isa &&
+       stage == MESA_SHADER_FRAGMENT && !compiler_info->key.use_llvm &&
+       (options->float_mul_add32 & nir_float_muladd_support_has_ffma) &&
+       !(options->float_mul_add32 & nir_float_muladd_support_prefers_split))
+      options->float_mul_add32 |= nir_float_muladd_support_fuse;
+
    /* 0036: Xclipse runs a GFX11 shader core behind a GFX10.3 command processor, and ACO emits GFX11
     * ISA for it, but ac_nir_set_options() picks the ALU ops from gfx_level (GFX10_3). GFX11 dropped
     * v_dot2_i32_i16/v_dot2_u32_u16 (no GFX11 encoding in aco_opcodes.py), so keeping has_dot_2x16
