@@ -51,6 +51,7 @@ jobs:
           python quasar/tests/bc6h-carrier-precision.py
           python -m unittest quasar.tests.test_xclipse_portable_extensions quasar.tests.test_pgo_reuse quasar.tests.test_push_constant_invalidation
           python quasar/scripts/verify-pgo-training.py --profile quasar/pgo/940/quasar-940.profdata --report quasar/pgo/940/training.json --source-profile quasar/radv-integration/vendored-mesa-v058-r14/source.json
+          python quasar/scripts/merge-pgo-540-940.py --verify
       - name: Build Android driver
         run: |
           python quasar/scripts/ci-build-android.py --ndk "$ANDROID_HOME/ndk/29.0.14206865" --output "$RUNNER_TEMP/quasar-build-pgo" --jobs 4

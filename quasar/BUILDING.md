@@ -1,14 +1,30 @@
 # Building Quasar for Android arm64
 
-The active source profile is the Quasar v0.5.8 candidate on Mesa
-`0a4f0972f5525da54036064696faa2a91cf161e1` (27.0.0-devel).
-The [source manifest](radv-integration/vendored-mesa-v058-r2/source.json) pins
-the inputs and build settings. Candidate builds use ThinLTO and the reused
-Xclipse 940 PGO profile. The Linux build uses the same Android-trained
-profile with X11 and Wayland WSI. See the [Linux guide](../docs/glibc.md).
+The active source profile is
+[vendored-mesa-v058-r14](radv-integration/vendored-mesa-v058-r14/source.json)
+on Mesa 2492e146dd0c5260a7180ae1cfcd73e09ebc69bc. The standard release
+wrapper defaults to the existing Xclipse 940 profile. For one Android ICD
+using the combined 540 and 940 profile, use the MultiPGO wrapper.
 
-The [validation matrix](../docs/releases/0.5.6-validation.md) distinguishes
-host tests, selected 940 device tests and outstanding coverage. Historical
+~~~powershell
+python quasar/scripts/merge-pgo-540-940.py --verify
+./quasar/scripts/build-multi-pgo.ps1 `
+  -OutputDirectory C:/work/quasar-multi-pgo `
+  -GlslangDirectory C:/tools/glslang-16.6.0/bin `
+  -Python C:/tools/python/python.exe `
+  -PythonPackages C:/tools/python-packages `
+  -Ninja C:/tools/python-packages/bin/ninja.exe
+~~~
+
+The wrapper requires Android NDK r29, a fresh output directory and the
+usual build dependencies. It verifies the input profiles, then builds with
+ThinLTO and the merged LLVM profile. PGO is applied at compile time.
+See the [MultiPGO report](../docs/releases/0.5.8-multi-pgo.md) for weights,
+training and validation limits. The Linux build guide is
+[here](../docs/glibc.md).
+
+The [MultiPGO report](../docs/releases/0.5.8-multi-pgo.md) distinguishes
+synthetic 540 and 940 device checks from outstanding coverage. Historical
 profiles require their matching source revisions.
 
 For glibc, use `quasar/scripts/ci-build-glibc.py` on a Linux build host.

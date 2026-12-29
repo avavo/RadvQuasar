@@ -1,0 +1,11 @@
+{
+  "profileSha256": "b83b1a360d4b93af670389e7f5cfad08c3154efe03c5e9ca5a5ae443a4fdff09",
+  "instrumentedLibrarySha256": "fb08459c212aa9ed5ee288bc025aff35f413b42d6f71b3d2ea2558d5a93de49a",
+  "sourceProfileSha256": "1f948731d21d27fb5fd880f5af2020d8c74276e8b5ee242a876c0e84ffa40645",
+  "supplementalInstrumentedProbes": {
+    "bc5": "PASS",
+    "bc7": "PASS"
+  },
+  "note": "The initial BC5 and BC7 probes could not write output into the shell TMPDIR because pre-existing files were owned by root. The supplemental probes used the isolated training directory and passed. Supplemental counters were not merged into this profile.",
+  "gameValidated": false
+}

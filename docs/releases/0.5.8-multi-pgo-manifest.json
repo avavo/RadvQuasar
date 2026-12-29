@@ -1,0 +1,29 @@
+{
+  "target": "aarch64-linux-android34",
+  "thinLto": true,
+  "sourceProfileSha256": "1f948731d21d27fb5fd880f5af2020d8c74276e8b5ee242a876c0e84ffa40645",
+  "pgoProfileSha256": "9cd088adc66eaf9bbb9c6025262a097271052ab13605ce528851f6e6a74a71f9",
+  "trainingGpus": [
+    "Xclipse 540",
+    "Xclipse 940"
+  ],
+  "librarySha256": "5bfd3746481c0353329c0cf3316d9d01f78f82e361869488ed99f1e72db8599e",
+  "zipSha256": "bfb1b5737dde33d890c204b8091bc4bbe79d2c218a5ddacd81a3ab63ded3365c",
+  "validation": {
+    "540": {
+      "passed": 29,
+      "total": 29,
+      "failed": [],
+      "gameValidated": false
+    },
+    "940": {
+      "passed": 29,
+      "total": 30,
+      "failed": [
+        "bc7"
+      ],
+      "gameValidated": false
+    }
+  },
+  "gameValidated": false
+}

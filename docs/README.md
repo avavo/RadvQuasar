@@ -1,5 +1,10 @@
 # Quasar documentation
 
+## Current release candidate
+
+- [Quasar rc14 MultiPGO](releases/0.5.8-multi-pgo.md) and
+  [candidate validation matrix](releases/0.5.8-validation.md)
+
 ## Current v0.5.6 status
 
 - [Quasar v0.5.6 release notes](releases/0.5.6.md) and [validation matrix](releases/0.5.6-validation.md)

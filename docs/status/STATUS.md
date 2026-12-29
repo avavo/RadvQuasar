@@ -1,5 +1,10 @@
 # Current status
 
+The [rc14 MultiPGO Android package](../releases/0.5.8-multi-pgo.md) combines
+profiles trained on the Xclipse 540 and 940 for the same source revision.
+Targeted synthetic checks do not establish game stability or validation on
+other Xclipse models.
+
 ## Quasar v0.5.8 status
 
 Xclipse 940 enables live Android memory-headroom reporting through

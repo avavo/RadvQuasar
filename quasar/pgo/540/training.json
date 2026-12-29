@@ -1,0 +1,457 @@
+{
+  "training": "Synthetic offscreen Vulkan scenes on physical hardware",
+  "deviceModel": "SM-A566E",
+  "soc": "s5e8855",
+  "probe": "icd_dlopen=PASS path=./instrumented.so\nicd_symbols gipa=1 negotiate=1\nicd_negotiate result=VK_SUCCESS version=5\ninstance_version=1.4.370\nvkCreateInstance result=VK_SUCCESS\nvkEnumeratePhysicalDevices result=VK_SUCCESS count=1\ndevice[0] name=\"Quasar Xclipse 540 ARIEL Mesa 27.0.0-devel-lto\" type=1 api=1.4.370 driver=0x6863063 vendor=0x1002 device_id=0x73a0\n  queue_family[0] flags=0x1f count=1\n  queue_family[1] flags=0xe count=3\n  queue_family[2] flags=0x8 count=1\n  compute_family=0\n  memory_types=9 heaps=1\n  heap[0] size=6817673216 flags=0x1\n  vkCreateDevice result=VK_SUCCESS\n  compute_device=READY\nradv_icd_probe=DONE\n",
+  "remoteDirectory": "/data/local/tmp/quasar-pgo-540-afbd40dd605f",
+  "sourceProfileSha256": "1f948731d21d27fb5fd880f5af2020d8c74276e8b5ee242a876c0e84ffa40645",
+  "instrumentedLibrarySha256": "fb08459c212aa9ed5ee288bc025aff35f413b42d6f71b3d2ea2558d5a93de49a",
+  "profileSha256": "b83b1a360d4b93af670389e7f5cfad08c3154efe03c5e9ca5a5ae443a4fdff09",
+  "profileFormat": "quasar-portable-ir-v1",
+  "rebasedFunctionNames": 1435,
+  "rawProfileCount": 69,
+  "rounds": 3,
+  "scenes": [
+    {
+      "round": 1,
+      "scene": "tex_sampling",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "tex_mip",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "tex_formats",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "tex_bc",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "tex_int",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "tex_dims",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "depth_ops",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "blend_factors_rgba8",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "blend_ops_rgba8",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "msaa_4x",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "draw_indexed16",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "draw_restart",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "draw_instanced",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "draw_indirect",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "draw_topology",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "mrt4",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "clear_rp",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "copy_img",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 1,
+      "scene": "mipgen",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "tex_sampling",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "tex_mip",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "tex_formats",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "tex_bc",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "tex_int",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "tex_dims",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "depth_ops",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "blend_factors_rgba8",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "blend_ops_rgba8",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "msaa_4x",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "draw_indexed16",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "draw_restart",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "draw_instanced",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "draw_indirect",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "draw_topology",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "mrt4",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "clear_rp",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "copy_img",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "scene": "mipgen",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 3,
+      "scene": "tex_sampling",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 3,
+      "scene": "tex_mip",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 3,
+      "scene": "tex_formats",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 3,
+      "scene": "tex_bc",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 3,
+      "scene": "tex_int",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 3,
+      "scene": "tex_dims",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 3,
+      "scene": "depth_ops",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 3,
+      "scene": "blend_factors_rgba8",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 3,
+      "scene": "blend_ops_rgba8",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 3,
+      "scene": "msaa_4x",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 3,
+      "scene": "draw_indexed16",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 3,
+      "scene": "draw_restart",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 3,
+      "scene": "draw_instanced",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 3,
+      "scene": "draw_indirect",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 3,
+      "scene": "draw_topology",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 3,
+      "scene": "mrt4",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 3,
+      "scene": "clear_rp",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 3,
+      "scene": "copy_img",
+      "status": "DONE",
+      "exitCode": 0
+    },
+    {
+      "round": 3,
+      "scene": "mipgen",
+      "status": "DONE",
+      "exitCode": 0
+    }
+  ],
+  "probes": [
+    {
+      "name": "mesh",
+      "exitCode": 0
+    },
+    {
+      "name": "task",
+      "exitCode": 0
+    },
+    {
+      "name": "bc5",
+      "exitCode": 1
+    },
+    {
+      "name": "bc6u",
+      "exitCode": 0
+    },
+    {
+      "name": "bc6s",
+      "exitCode": 0
+    },
+    {
+      "name": "bc7",
+      "exitCode": 1
+    }
+  ],
+  "shaderCompileErrors": {},
+  "shaderCompileCount": 98,
+  "commandRecordingTraining": {
+    "workloads": [
+      "draw",
+      "stable",
+      "fill"
+    ],
+    "framesPerRun": 120,
+    "runs": [
+      {
+        "name": "record-draw-f1",
+        "workload": "draw",
+        "framesInFlight": 1,
+        "frames": 120,
+        "status": "DONE",
+        "exitCode": 0
+      },
+      {
+        "name": "record-draw-f3",
+        "workload": "draw",
+        "framesInFlight": 3,
+        "frames": 120,
+        "status": "DONE",
+        "exitCode": 0
+      },
+      {
+        "name": "record-stable-f1",
+        "workload": "stable",
+        "framesInFlight": 1,
+        "frames": 120,
+        "status": "DONE",
+        "exitCode": 0
+      },
+      {
+        "name": "record-stable-f3",
+        "workload": "stable",
+        "framesInFlight": 3,
+        "frames": 120,
+        "status": "DONE",
+        "exitCode": 0
+      },
+      {
+        "name": "record-fill-f1",
+        "workload": "fill",
+        "framesInFlight": 1,
+        "frames": 120,
+        "status": "DONE",
+        "exitCode": 0
+      },
+      {
+        "name": "record-fill-f3",
+        "workload": "fill",
+        "framesInFlight": 3,
+        "frames": 120,
+        "status": "DONE",
+        "exitCode": 0
+      }
+    ],
+    "status": "DONE"
+  },
+  "gameWorkloadTrained": false,
+  "thermalSnapshots": {
+    "before": {
+      "batteryStatus": "AC powered: true\n  USB powered: false\n  level: 17\n  temperature: 321",
+      "exitCode": 0
+    },
+    "after": {
+      "batteryStatus": "AC powered: true\n  USB powered: false\n  level: 17\n  temperature: 318",
+      "exitCode": 0
+    }
+  },
+  "thermalControlsChanged": false
+}

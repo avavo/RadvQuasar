@@ -1,0 +1,158 @@
+{
+  "deviceModel": "SM-A566E",
+  "soc": "s5e8855",
+  "gpu": "Xclipse 540",
+  "librarySha256": "5bfd3746481c0353329c0cf3316d9d01f78f82e361869488ed99f1e72db8599e",
+  "profileSha256": "9cd088adc66eaf9bbb9c6025262a097271052ab13605ce528851f6e6a74a71f9",
+  "results": [
+    {
+      "name": "icd",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "scene-tex_sampling",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "scene-tex_mip",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "scene-tex_formats",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "scene-tex_bc",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "scene-tex_int",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "scene-tex_dims",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "scene-depth_ops",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "scene-blend_factors_rgba8",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "scene-blend_ops_rgba8",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "scene-msaa_4x",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "scene-draw_indexed16",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "scene-draw_restart",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "scene-draw_instanced",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "scene-draw_indirect",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "scene-draw_topology",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "scene-mrt4",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "scene-clear_rp",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "scene-copy_img",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "scene-mipgen",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "mesh",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "task",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "bc5",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "bc6u",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "bc6s",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "bc7",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "record-draw",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "record-stable",
+      "exitCode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "record-fill",
+      "exitCode": 0,
+      "status": "PASS"
+    }
+  ],
+  "gameValidated": false,
+  "thermalControlsChanged": false,
+  "batterySnapshotBefore": "AC powered: true\n  USB powered: false\n  level: 35\n  temperature: 339",
+  "batterySnapshotAfter": "AC powered: true\n  USB powered: false\n  level: 36\n  temperature: 334"
+}

@@ -2,6 +2,10 @@
 
 ## Quasar 0.5.8-rc14
 
+- Add a single Android ARM64 MultiPGO package combining freshly trained
+  Xclipse 540 and 940 profiles with ThinLTO. Record exact-binary device checks
+  and the default BC7 accuracy limitation in the MultiPGO report.
+
 - Skip redundant viewport transform computation and avoid comparing changed
   viewports twice when recording commands.
 - Retain conservative FP32 contraction behavior after an Xclipse 940 shading

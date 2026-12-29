@@ -1,0 +1,27 @@
+{
+  "sourceProfileSha256": "1f948731d21d27fb5fd880f5af2020d8c74276e8b5ee242a876c0e84ffa40645",
+  "inputs": [
+    {
+      "gpu": "Xclipse 540",
+      "sha256": "b83b1a360d4b93af670389e7f5cfad08c3154efe03c5e9ca5a5ae443a4fdff09",
+      "weight": 5,
+      "trainingSourceProfileSha256": "1f948731d21d27fb5fd880f5af2020d8c74276e8b5ee242a876c0e84ffa40645",
+      "trainedForTargetSource": true
+    },
+    {
+      "gpu": "Xclipse 940",
+      "sha256": "9c9f74bffd941eec60af74f687b7a27b1fbfca3a3ba9ef8e59d3f51e91ba15de",
+      "weight": 8,
+      "trainingSourceProfileSha256": "1f948731d21d27fb5fd880f5af2020d8c74276e8b5ee242a876c0e84ffa40645",
+      "trainedForTargetSource": true
+    }
+  ],
+  "profileSha256": "9cd088adc66eaf9bbb9c6025262a097271052ab13605ce528851f6e6a74a71f9",
+  "format": "quasar-portable-ir-v1",
+  "inputTotalCounts": [
+    11180329544,
+    7007114882
+  ],
+  "weightRationale": "Approximate total-counter balance for two profiles trained on the same source revision.",
+  "llvmProfdataVersion": "LLVM (http://llvm.org/): / LLVM version 21.0.0 / Optimized build."
+}

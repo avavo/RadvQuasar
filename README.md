@@ -10,17 +10,19 @@ Hardware validation is recorded separately for each model.
 ## Quasar 0.5.8 release candidate
 
 The [rc14 prerelease](https://github.com/avavo/RadvQuasar/releases/tag/v0.5.8-rc14)
-provides Android ARM64 and Linux glibc ARM64 packages. It reduces repeated
-viewport recording work and retains the candidate's BO cleanup, memory
-accounting and BCn storage changes. The Android package reuses the existing
-Xclipse 940 PGO profile with ThinLTO.
+includes an Android ARM64 driver built with one combined Xclipse 540 and 940
+PGO profile and ThinLTO. The original 940-profile package remains available
+for comparison. The combined package is a single ICD for supported GPUs.
 
-The RE3 memory issue and reported system reboots remain unconfirmed on rc14.
-The stable 0.5.8 release is pending a sustained RE3 comparison with 0.4.9T
-and stability testing. See the [candidate notes](docs/releases/0.5.8.md),
-[validation matrix](docs/releases/0.5.8-validation.md),
-[memory comparison](docs/releases/0.5.8-memory-comparison.md), and
-[Ludashi graphics review](docs/investigations/ludashi-5-hotfix-graphics.md).
+Both profiles were trained on the rc14 source using synthetic workloads.
+The combined driver has targeted device checks on the Galaxy A56 and S24+.
+See the [MultiPGO report](docs/releases/0.5.8-multi-pgo.md) for results,
+the BC7 limitation and reproduction steps. RE3 memory use and reported
+system reboots remain unverified. A stable release is still pending.
+
+See the [candidate notes](docs/releases/0.5.8.md),
+[validation matrix](docs/releases/0.5.8-validation.md) and
+[memory comparison](docs/releases/0.5.8-memory-comparison.md).
 
 ## Quasar 0.5.7
 
