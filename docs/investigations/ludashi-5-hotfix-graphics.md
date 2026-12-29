@@ -55,45 +55,61 @@ shader compilation, clock behavior, timestamp behavior or rendering differences.
 
 ## Changes and validation
 
-The default driver now skips recalculating the viewport transform for an
-identical, previously recorded set of viewport slots. A first set and any
-changed slot still follow the original path. This targets CPU recording cost
-when applications repeat viewport commands. It does not change the shader
-arithmetic or make the shading score match the system driver.
+The rc14 driver skips recalculating the viewport transform when all requested
+slots were previously recorded with identical values. Changed slots are
+recorded without a second comparison. Pipeline-provided viewport state retains
+its original comparison path.
 
-Two earlier candidates retained fragment push-constant registers when only
-other stages' inline values changed. A short run suggested a GPU benefit, but
-a longer nine-round comparison did not reproduce it. The default path was
-restored. On the changing-constant test, rc11 versus rc9 had a median paired
-thread recording time change of +0.94% and GPU time change of +1.81%. The rc11
-readback matched the system for the two tested images. This is not a general
-conformance result. The original eight-round results and the longer comparison
-are in the [short record](../../data/devices/SM-S926B/2026-12-28-ludashi-graphics/benchmark.json)
-and [extended record](../../data/devices/SM-S926B/2026-12-28-ludashi-graphics/benchmark-rc9-rc11.json).
+On the S24+ Xclipse 940, repeated and changed viewport readbacks matched rc9
+and the system probe. Eight alternating pairs of 2,500 frames used three
+frames in flight and four viewport updates per frame. The median paired
+recording-thread CPU time changed by -4.39% for repeated values and -2.71%
+for changing values. The ranges were -17.41% to +10.74% and -46.87% to +31.06%,
+respectively. Six of eight repeated-value pairs and five of eight changing-value
+pairs were faster. These noisy microbenchmarks do not establish a game FPS gain.
+The [benchmark record](../../data/devices/SM-S926B/2026-12-28-ludashi-graphics/benchmark-rc9-rc11.json)
+includes per-run medians and P95 values.
+
+Earlier candidates retained fragment push-constant registers when only other
+stages' inline values changed. A short run suggested a benefit, but a longer
+nine-round comparison did not reproduce it. The default path was restored.
+The changing-constant test measured +0.94% recording-thread CPU time and +1.81%
+GPU time for rc11 versus rc9. The rc11 readback matched the system for the two
+tested images.
 
 An independent offscreen harness reproduced the Ludashi draw counts and
-shader workload using separately compiled upstream shaders. Across three runs,
-the system's median shading score was 2798.9, versus 1555.9 for rc9 and 1581.7
-for rc10. The result varied substantially across runs. Neither forcing
-`pswave32` nor marking the fragment loop `dont_unroll` gave a consistent
-improvement in additional tests. No global shader policy was changed. The
-[raw summaries](../../data/devices/SM-S926B/2026-12-28-ludashi-graphics/cube-reproduction.json)
-record the tested variants. The remaining shading gap needs further profiling.
+shader workload using separately compiled upstream shaders. Six alternating
+runs gave median shading GPU times of 0.71624 ms for rc9, 0.71725 ms for rc12,
+0.71881 ms for rc13 and 0.43481 ms for System. The rc13 FP32 contraction
+experiment respected NoContraction in the probe but did not close the shading
+gap. It was reverted for rc14. Forcing wave32 or disabling loop unrolling also
+showed no consistent benefit. The rc13 cube readback differed from System by
+zero geometry pixels, four shading pixels and one balanced pixel out of
+409,600 per profile. These checks cover the synthetic cube only.
 
-The viewport probe and benchmark are in `quasar/tests/vk-viewport-probe.c`
-and `quasar/tests/vk-inline-fragment-bench.c`. Compile with the Android NDK and
-`mesa/include`. Compile `quasar/tests/graphics/inline-fragment-state.vert` and
-`.frag` with glslang for Vulkan 1.1. Stage the benchmark as `bench`, the SPIR-V
-files as `inline-fragment-state.vert.spv` and `inline-fragment-state.frag.spv`,
-and the libraries as `rc9.so` and `rc12.so` in a new
+The [raw summaries](../../data/devices/SM-S926B/2026-12-28-ludashi-graphics/cube-reproduction.json)
+record the tested variants. A read-only SGPU residency counter reported
+252000 kHz in sampled runs. It does not establish instantaneous frequency.
+Clocks were not locked and thermal protections were unchanged. The system
+shading advantage remains unresolved. RE3 memory, reboot stability and game
+FPS have not been validated on rc14.
+
+## Reproduction
+
+Compile `quasar/tests/vk-viewport-probe.c` and
+`quasar/tests/vk-inline-fragment-bench.c` with the Android NDK and
+`mesa/include`. Compile the inline-fragment-state vertex and fragment shaders
+with glslang for Vulkan 1.1. Stage the benchmark as `bench`, the SPIR-V files
+as `inline-fragment-state.vert.spv` and `inline-fragment-state.frag.spv`,
+and the libraries as `rc9.so` and `rc14.so` in a new
 `/data/local/tmp/quasar-inline-<10 hex digits>` directory. Run
 `quasar/scripts/run-inline-fragment-bench.py` with `--serial`, `--remote`,
-`--output`, `--drivers rc9 rc12` and `--mode viewport` or `--mode viewport-change`.
-The probe compares readbacks after repeated and changed viewports.
+`--output`, `--drivers rc9 rc14` and `--mode viewport` or
+`--mode viewport-change`. The probe compares readbacks after repeated and
+changed viewports.
 
-To reproduce the cube comparison, compile `quasar/tests/vk-ludashi-cube-probe.c`
-and supply the linked upstream `labs_cube.vert` and `labs_cube.frag` compiled
-as `ludashi-cube.vert.spv` and `ludashi-cube.frag.spv`. This independent harness
-approximates the app's pipeline setup. It is not the app binary. Record medians
-and P95 across alternating runs. Device clocks were not locked, thermal
-protections were unchanged, and game FPS has not been measured.
+To reproduce the cube comparison, compile
+`quasar/tests/vk-ludashi-cube-image.c` and supply the linked upstream
+`labs_cube.vert` and `labs_cube.frag` compiled as
+`ludashi-cube.vert.spv` and `ludashi-cube.frag.spv`. This independent
+harness approximates the app's pipeline setup.

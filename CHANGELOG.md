@@ -1,5 +1,16 @@
 # Changelog
 
+## Quasar 0.5.8-rc14
+
+- Skip redundant viewport transform computation and avoid comparing changed
+  viewports twice when recording commands.
+- Retain conservative FP32 contraction behavior after an Xclipse 940 shading
+  experiment showed no consistent benefit.
+- Record Ludashi limit, image readback and paired CPU benchmark results.
+- Publish a release candidate for testing. RE3 memory stability and the
+  reported system reboot remain under investigation.
+
+
 ## Quasar 0.5.8 candidate
 
 - Correct BO VA rollback and destruction to unmap each mapping with its original range.

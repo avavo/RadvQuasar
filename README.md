@@ -7,25 +7,20 @@ adapts Mesa RADV, NIR and ACO to the Samsung graphics kernel and compatible
 custom-driver loaders. The source includes profiles for Xclipse 530, 540, 550, 920, 940, 950 and 960.
 Hardware validation is recorded separately for each model.
 
-## Quasar 0.5.8 candidate
+## Quasar 0.5.8 release candidate
 
-The current rc8 candidate corrects BO VA unmapping and allocation rollback.
-The reported system reboot remains under investigation. See the
-[reboot investigation](docs/investigations/system-reboots-20261228.md).
-The candidate preserves raw BCn blocks when an image may be read,
-reinterpreted or aliased. It can share matching BC5 and ASTC backing storage
-when ASTC is already selected, including mutable images whose view list
-contains only the original format.
-It also checks linear command-buffer allocation ranges with 64-bit offsets.
-It retains the command-buffer reset, BC6H storage and shader-arena fixes.
-A separate Android BC5Compact comparison build uses lossy ASTC for eligible
-BC5 UNORM textures. The normal build keeps the existing texture policy.
+The [rc14 prerelease](https://github.com/avavo/RadvQuasar/releases/tag/v0.5.8-rc14)
+provides Android ARM64 and Linux glibc ARM64 packages. It reduces repeated
+viewport recording work and retains the candidate's BO cleanup, memory
+accounting and BCn storage changes. The Android package reuses the existing
+Xclipse 940 PGO profile with ThinLTO.
 
-The earlier candidate showed high memory use in RE3 on the S24+. The new
-changes have host policy tests, and RE3 device validation remains pending. See the
-[memory comparison](docs/releases/0.5.8-memory-comparison.md). No
-v0.5.8 release has been published. See the [candidate notes](docs/releases/0.5.8.md)
-and [validation matrix](docs/releases/0.5.8-validation.md).
+The RE3 memory issue and reported system reboots remain unconfirmed on rc14.
+The stable 0.5.8 release is pending a sustained RE3 comparison with 0.4.9T
+and stability testing. See the [candidate notes](docs/releases/0.5.8.md),
+[validation matrix](docs/releases/0.5.8-validation.md),
+[memory comparison](docs/releases/0.5.8-memory-comparison.md), and
+[Ludashi graphics review](docs/investigations/ludashi-5-hotfix-graphics.md).
 
 ## Quasar 0.5.7
 

@@ -391,5 +391,409 @@
     "thermalControlsChanged": false,
     "clockLock": false
   },
-  "limitations": "Clock variability is substantial. The wave32 option was set only in individual test processes."
+  "limitations": "Clock variability is substantial. The wave32 option was set only in individual test processes.",
+  "followup": {
+    "method": "Six alternating runs of the independently compiled Ludashi shading profile on SM-S926B, with 32 warmups, 140 measured frames and 16 ms pacing. GPU timestamps exclude submission and waits.",
+    "shadingRuns": [
+      {
+        "round": 1,
+        "driver": "rc9",
+        "profile": [
+          "1",
+          "0.715977",
+          "0.736289",
+          "1396.7"
+        ]
+      },
+      {
+        "round": 1,
+        "driver": "rc12",
+        "profile": [
+          "1",
+          "0.716855",
+          "0.738125",
+          "1395.0"
+        ]
+      },
+      {
+        "round": 1,
+        "driver": "rc13",
+        "profile": [
+          "1",
+          "0.718477",
+          "0.744219",
+          "1391.8"
+        ]
+      },
+      {
+        "round": 1,
+        "driver": "system",
+        "profile": [
+          "1",
+          "0.433984",
+          "0.451758",
+          "2304.2"
+        ]
+      },
+      {
+        "round": 2,
+        "driver": "rc12",
+        "profile": [
+          "1",
+          "0.714082",
+          "0.738477",
+          "1400.4"
+        ]
+      },
+      {
+        "round": 2,
+        "driver": "rc13",
+        "profile": [
+          "1",
+          "0.385332",
+          "0.394297",
+          "2595.2"
+        ]
+      },
+      {
+        "round": 2,
+        "driver": "system",
+        "profile": [
+          "1",
+          "0.134004",
+          "0.385156",
+          "7462.5"
+        ]
+      },
+      {
+        "round": 2,
+        "driver": "rc9",
+        "profile": [
+          "1",
+          "0.713789",
+          "0.732891",
+          "1401.0"
+        ]
+      },
+      {
+        "round": 3,
+        "driver": "rc13",
+        "profile": [
+          "1",
+          "0.723750",
+          "0.750586",
+          "1381.7"
+        ]
+      },
+      {
+        "round": 3,
+        "driver": "system",
+        "profile": [
+          "1",
+          "0.435957",
+          "0.460273",
+          "2293.8"
+        ]
+      },
+      {
+        "round": 3,
+        "driver": "rc9",
+        "profile": [
+          "1",
+          "0.718437",
+          "0.732344",
+          "1391.9"
+        ]
+      },
+      {
+        "round": 3,
+        "driver": "rc12",
+        "profile": [
+          "1",
+          "0.720859",
+          "0.739102",
+          "1387.2"
+        ]
+      },
+      {
+        "round": 4,
+        "driver": "system",
+        "profile": [
+          "1",
+          "0.437891",
+          "0.463281",
+          "2283.7"
+        ]
+      },
+      {
+        "round": 4,
+        "driver": "rc9",
+        "profile": [
+          "1",
+          "0.717246",
+          "0.736289",
+          "1394.2"
+        ]
+      },
+      {
+        "round": 4,
+        "driver": "rc12",
+        "profile": [
+          "1",
+          "0.715371",
+          "0.741836",
+          "1397.9"
+        ]
+      },
+      {
+        "round": 4,
+        "driver": "rc13",
+        "profile": [
+          "1",
+          "0.720273",
+          "0.741250",
+          "1388.4"
+        ]
+      },
+      {
+        "round": 5,
+        "driver": "rc9",
+        "profile": [
+          "1",
+          "0.713301",
+          "0.731406",
+          "1401.9"
+        ]
+      },
+      {
+        "round": 5,
+        "driver": "rc12",
+        "profile": [
+          "1",
+          "0.717637",
+          "0.738555",
+          "1393.5"
+        ]
+      },
+      {
+        "round": 5,
+        "driver": "rc13",
+        "profile": [
+          "1",
+          "0.717656",
+          "0.736758",
+          "1393.4"
+        ]
+      },
+      {
+        "round": 5,
+        "driver": "system",
+        "profile": [
+          "1",
+          "0.435098",
+          "0.457305",
+          "2298.3"
+        ]
+      },
+      {
+        "round": 6,
+        "driver": "rc12",
+        "profile": [
+          "1",
+          "0.719023",
+          "0.742969",
+          "1390.8"
+        ]
+      },
+      {
+        "round": 6,
+        "driver": "rc13",
+        "profile": [
+          "1",
+          "0.719141",
+          "0.739961",
+          "1390.5"
+        ]
+      },
+      {
+        "round": 6,
+        "driver": "system",
+        "profile": [
+          "1",
+          "0.434512",
+          "0.466094",
+          "2301.4"
+        ]
+      },
+      {
+        "round": 6,
+        "driver": "rc9",
+        "profile": [
+          "1",
+          "0.716504",
+          "0.736328",
+          "1395.7"
+        ]
+      }
+    ],
+    "readbackRc13": {
+      "rc9": {
+        "geometry": {
+          "differentPixels": 0,
+          "pixels": 409600,
+          "meanAbsChannelDelta": 0.0,
+          "maxChannelDelta": 0,
+          "pixelsDeltaOver2": 0,
+          "pixelsDeltaOver8": 0
+        },
+        "shading": {
+          "differentPixels": 2,
+          "pixels": 409600,
+          "meanAbsChannelDelta": 2.13623046875e-05,
+          "maxChannelDelta": 20,
+          "pixelsDeltaOver2": 1,
+          "pixelsDeltaOver8": 1
+        },
+        "balanced": {
+          "differentPixels": 1,
+          "pixels": 409600,
+          "meanAbsChannelDelta": 6.103515625e-07,
+          "maxChannelDelta": 1,
+          "pixelsDeltaOver2": 0,
+          "pixelsDeltaOver8": 0
+        }
+      },
+      "system": {
+        "geometry": {
+          "differentPixels": 0,
+          "pixels": 409600,
+          "meanAbsChannelDelta": 0.0,
+          "maxChannelDelta": 0,
+          "pixelsDeltaOver2": 0,
+          "pixelsDeltaOver8": 0
+        },
+        "shading": {
+          "differentPixels": 4,
+          "pixels": 409600,
+          "meanAbsChannelDelta": 4.94384765625e-05,
+          "maxChannelDelta": 22,
+          "pixelsDeltaOver2": 3,
+          "pixelsDeltaOver8": 2
+        },
+        "balanced": {
+          "differentPixels": 1,
+          "pixels": 409600,
+          "meanAbsChannelDelta": 6.103515625e-07,
+          "maxChannelDelta": 1,
+          "pixelsDeltaOver2": 0,
+          "pixelsDeltaOver8": 0
+        }
+      }
+    },
+    "clockSamples": [
+      {
+        "round": 1,
+        "driver": "rc9",
+        "medianMs": 0.715703,
+        "p95Ms": 0.739727,
+        "residencyMs": {
+          "252000": 3484
+        }
+      },
+      {
+        "round": 1,
+        "driver": "rc13",
+        "medianMs": 0.71998,
+        "p95Ms": 0.7425,
+        "residencyMs": {
+          "252000": 3524
+        }
+      },
+      {
+        "round": 1,
+        "driver": "system",
+        "medianMs": 0.433008,
+        "p95Ms": 0.459141,
+        "residencyMs": {
+          "252000": 3400
+        }
+      },
+      {
+        "round": 2,
+        "driver": "rc13",
+        "medianMs": 0.722246,
+        "p95Ms": 0.737969,
+        "residencyMs": {
+          "252000": 3536
+        }
+      },
+      {
+        "round": 2,
+        "driver": "system",
+        "medianMs": 0.433184,
+        "p95Ms": 0.452969,
+        "residencyMs": {
+          "252000": 3400
+        }
+      },
+      {
+        "round": 2,
+        "driver": "rc9",
+        "medianMs": 0.719023,
+        "p95Ms": 0.741641,
+        "residencyMs": {
+          "252000": 3500
+        }
+      },
+      {
+        "round": 3,
+        "driver": "system",
+        "medianMs": 0.431328,
+        "p95Ms": 0.458281,
+        "residencyMs": {
+          "252000": 3336
+        }
+      },
+      {
+        "round": 3,
+        "driver": "rc9",
+        "medianMs": 0.719473,
+        "p95Ms": 0.735742,
+        "residencyMs": {
+          "252000": 3560
+        }
+      },
+      {
+        "round": 3,
+        "driver": "rc13",
+        "medianMs": 0.71832,
+        "p95Ms": 0.739414,
+        "residencyMs": {
+          "252000": 3540
+        }
+      }
+    ],
+    "clockNote": "The read-only SGPU residency counter reported 252000 kHz during sampled runs. Residency does not establish instantaneous frequency.",
+    "fmaProbe": {
+      "precise": "0x33800000",
+      "relaxed": "0x337ffffc",
+      "result": "NoContraction respected on rc13; rc13 did not improve the shading time and the FP32 policy was reverted."
+    },
+    "librarySha256": {
+      "rc9": "74bf01ed240309ccb2a373e839547e27aa63c17c487c93946e46f5b85c63ad9b",
+      "rc12": "952f7b6fccfa15db7a7ac4ac96c6bd77d09656881c232aa385fa005326397ad9",
+      "rc13": "152a242ed89570afa973d1c83f0b65a46bae0993119d9d2b1dfa121c45f77750"
+    }
+  },
+  "followupRc14": {
+    "librarySha256": "4d670e293103daf540102ba2ae02c5285d3884a94bf8ec5b6536e8837ef49efa",
+    "viewportReadbackSha256": "74dc18bf76f2d518d0af585b1ceee1ee8c8946244d96ecf961b70d4d4952d8c0",
+    "viewportReadback": "Identical for repeated and changed viewports, and identical to rc9 and system in this probe.",
+    "fmaProbe": {
+      "precise": "0x33800000",
+      "relaxed": "0x33800000"
+    },
+    "pgo": "Reused, not retrained.",
+    "limitations": "No RE3 memory, long-session stability, or game FPS validation was performed on rc14."
+  }
 }
