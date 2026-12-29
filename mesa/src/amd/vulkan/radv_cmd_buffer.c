@@ -775,23 +775,29 @@ radv_cmd_set_viewport_with_count(struct radv_cmd_buffer *cmd_buffer, uint32_t vi
 }
 
 ALWAYS_INLINE static void
-radv_cmd_set_viewport(struct radv_cmd_buffer *cmd_buffer, uint32_t first, uint32_t count, const VkViewport *viewports,
-                      const struct radv_viewport_xform_state *vp_xform)
+radv_cmd_record_viewport(struct radv_cmd_state *state, uint32_t slots, uint32_t first, uint32_t count,
+                         const VkViewport *viewports, const struct radv_viewport_xform_state *vp_xform)
 {
-   struct radv_cmd_state *state = &cmd_buffer->state;
-
-   const uint32_t slots = BITFIELD_RANGE(first, count);
-   if ((state->recorded_viewports & slots) == slots &&
-       !memcmp(state->dynamic.vk.vp.viewports + first, viewports, count * sizeof(*viewports)) &&
-       !memcmp(state->dynamic.vp_xform + first, vp_xform, count * sizeof(*vp_xform)))
-      return;
-
    state->recorded_viewports |= slots;
    memcpy(state->dynamic.vk.vp.viewports + first, viewports, count * sizeof(*viewports));
    memcpy(state->dynamic.vp_xform + first, vp_xform, count * sizeof(*vp_xform));
 
    state->dirty_dynamic |= RADV_DYNAMIC(VIEWPORT);
    state->dirty |= RADV_CMD_DIRTY(GUARDBAND);
+}
+
+ALWAYS_INLINE static void
+radv_cmd_set_viewport(struct radv_cmd_buffer *cmd_buffer, uint32_t first, uint32_t count, const VkViewport *viewports,
+                      const struct radv_viewport_xform_state *vp_xform)
+{
+   struct radv_cmd_state *state = &cmd_buffer->state;
+   const uint32_t slots = BITFIELD_RANGE(first, count);
+   if ((state->recorded_viewports & slots) == slots &&
+       !memcmp(state->dynamic.vk.vp.viewports + first, viewports, count * sizeof(*viewports)) &&
+       !memcmp(state->dynamic.vp_xform + first, vp_xform, count * sizeof(*vp_xform)))
+      return;
+
+   radv_cmd_record_viewport(state, slots, first, count, viewports, vp_xform);
 }
 
 ALWAYS_INLINE static void
@@ -10683,7 +10689,10 @@ radv_CmdSetViewport(VkCommandBuffer commandBuffer, uint32_t firstViewport, uint3
       radv_get_viewport_xform(&pViewports[i], vp_xform[i].scale, vp_xform[i].translate);
    }
 
-   radv_cmd_set_viewport(cmd_buffer, firstViewport, viewportCount, pViewports, vp_xform);
+   /* The raw viewport comparison above already established that at least
+    * one slot needs recording. Avoid comparing it a second time.
+    */
+   radv_cmd_record_viewport(state, slots, firstViewport, viewportCount, pViewports, vp_xform);
 }
 
 VKAPI_ATTR void VKAPI_CALL
