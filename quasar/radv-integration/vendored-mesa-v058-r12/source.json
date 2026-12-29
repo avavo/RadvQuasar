@@ -12353,7 +12353,7 @@
     "quasar/scripts/package-quasar4-winlator.py": "9447471bfbbd87f448de49677adc7345596152f39e69f683b7ba72ed4a29438e",
     "quasar/scripts/package-r4-reengine.py": "798dec8248ef5bf103530dd74adb4143429ececdf66004e10e5d744d7639d0fd",
     "quasar/scripts/package-re4-auto-profile.py": "a87a5fc4248a810a2461a51a62fc0c0b817ea4d11d6494f7abe81a2c965c14fc",
-    "quasar/scripts/package-source-compact.py": "bc2ee90e8b7ec06f08f58682b7c580cf077425df6e1fdb72325962d5162dffbe",
+    "quasar/scripts/package-source-compact.py": "d24f925f04ed95606ea94eea899630bb203e81038a2bed7607947fb2ee4d32dd",
     "quasar/scripts/package-swapchain-fix.py": "e4a9d89a3dcafbae53013bf74722dccf97532ea883c2449357407792c3988ef2",
     "quasar/scripts/package-swapchain-usage.py": "e28507f9ef47df2986ae71800749ba9b4437a395255158cbd2c02d1473031939",
     "quasar/scripts/package-v045.py": "9f282d1d3a065ef78d6df8f13507e29034fa4070b2cc02c14734bfc00e2ed4e1",
