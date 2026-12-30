@@ -1,0 +1,109 @@
+name: Quasar DroidDeck pair
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [android, linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build pkg-config bison flex cmake git
+          python -m pip install 'meson>=1.4' mako pyyaml packaging
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;29.0.14206865'
+          asset=glslang-16.6.0-linux-x86_64-release.tar.gz
+          curl --fail --location --retry 3 "https://github.com/KhronosGroup/glslang/releases/download/16.6.0/$asset" -o "$RUNNER_TEMP/$asset"
+          echo "2c34071f56ecf39d16233294d3739cf43f981fd39080f2fd9dccb782101191ce  $RUNNER_TEMP/$asset" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/glslang"
+          tar -xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/glslang"
+          echo "$RUNNER_TEMP/glslang/bin" >> "$GITHUB_PATH"
+      - name: Install Linux cross-build dependencies
+        if: matrix.target == 'linux'
+        run: |
+          sudo dpkg --add-architecture arm64
+          sudo sed -i '/^Types: deb$/a Architectures: amd64' /etc/apt/sources.list.d/ubuntu.sources
+          sudo tee /etc/apt/sources.list.d/ubuntu-arm64.sources > /dev/null <<'EOF'
+          Types: deb
+          URIs: http://ports.ubuntu.com/ubuntu-ports
+          Suites: noble noble-updates noble-backports
+          Components: main restricted universe multiverse
+          Architectures: arm64
+          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+
+          Types: deb
+          URIs: http://ports.ubuntu.com/ubuntu-ports
+          Suites: noble-security
+          Components: main restricted universe multiverse
+          Architectures: arm64
+          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+          EOF
+          sudo apt-get update
+          sudo apt-get install -y binutils-aarch64-linux-gnu libwayland-bin wayland-protocols \
+            libwayland-dev libwayland-dev:arm64 libx11-dev:arm64 libx11-xcb-dev:arm64 \
+            libxcb1-dev:arm64 libxcb-dri3-dev:arm64 libxcb-present-dev:arm64 \
+            libxcb-randr0-dev:arm64 libxcb-xfixes0-dev:arm64 libxcb-sync-dev:arm64 \
+            libxcb-shm0-dev:arm64 libxshmfence-dev:arm64 libxrandr-dev:arm64 \
+            libdrm-dev libelf-dev libelf-dev:arm64
+          curl --fail --location --retry 3 https://ziglang.org/download/0.15.2/zig-x86_64-linux-0.15.2.tar.xz -o "$RUNNER_TEMP/zig.tar.xz"
+          echo "02aa270f183da276e5b5920b1dac44a63f1a49e55050ebde3aecc9eb82f93239  $RUNNER_TEMP/zig.tar.xz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/zig"
+          tar -xJf "$RUNNER_TEMP/zig.tar.xz" --strip-components=1 -C "$RUNNER_TEMP/zig"
+      - name: Build ICD
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          extra=()
+          if [ "$TARGET" = linux ]; then extra=(--zig "$RUNNER_TEMP/zig/zig"); fi
+          python tools/droiddeck/build.py --target "$TARGET" --ndk "$ANDROID_HOME/ndk/29.0.14206865" \
+            --output "$RUNNER_TEMP/$TARGET" --jobs 4 "${extra[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: droiddeck-${{ matrix.target }}
+          path: |
+            ${{ runner.temp }}/${{ matrix.target }}/vulkan.quasar.so
+            ${{ runner.temp }}/${{ matrix.target }}/libvulkan_radeon.so
+            ${{ runner.temp }}/${{ matrix.target }}/build-manifest.json
+          if-no-files-found: error
+  package:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: droiddeck-android
+          path: artifacts/android
+      - uses: actions/download-artifact@v4
+        with:
+          name: droiddeck-linux
+          path: artifacts/linux
+      - name: Test and package
+        run: |
+          python -m unittest discover -s tools/droiddeck -p 'test_*.py'
+          python tools/droiddeck/package.py --android artifacts/android --linux artifacts/linux \
+            --output dist/RADV-Xclipse-Quasar-0.5.9-Pair.zip
+          cd dist
+          sha256sum RADV-Xclipse-Quasar-0.5.9-Pair.zip > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Quasar-0.5.9-DroidDeck-Pair
+          path: |
+            dist/RADV-Xclipse-Quasar-0.5.9-Pair.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error

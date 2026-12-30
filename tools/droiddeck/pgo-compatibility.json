@@ -1,0 +1,5 @@
+{
+  "mergedForSourceSha256": "c32537cc7edf085e968347cc213e21039cfc6b6ec3cc91d1a836e008c4071209",
+  "buildSourceSha256": "3cc5d7b1e1e85cc19e1af04336c772c6de89e8cba2d86d80f9a3e7fe26235659",
+  "reason": "The final 0.5.9 source manifest was regenerated after whitespace cleanup in two Python files. The combined profile was reused without new training."
+}
