@@ -1,5 +1,7 @@
 # Quasar documentation
 
+- [QAS-07 Round 16 closure](migration/qas07/README.md)
+
 ## Current release candidate
 
 - [Quasar rc14 MultiPGO](releases/0.5.8-multi-pgo.md) and

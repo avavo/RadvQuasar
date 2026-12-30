@@ -29,6 +29,7 @@
 #include "radv_formats.h"
 #include "radv_image_view.h"
 #include "quasar_diagnostics.h"
+#include "quasar_native.h"
 #include "radv_radeon_winsys.h"
 #include "radv_video.h"
 #include "radv_wsi.h"
@@ -663,9 +664,31 @@ radv_image_get_plane_format(const struct radv_physical_device *pdev, const struc
       case QUASAR_DECODE_BC:
          /* Mutable BC6H views need both signed and unsigned decodes. A
           * shared-exponent carrier cannot represent the signed view. */
+         if (image->xclipse_bc6h_dual_split)
+            return plane & 1 ? VK_FORMAT_R16G16_SFLOAT : VK_FORMAT_R16_SFLOAT;
+         if (image->xclipse_bc6h_split)
+            return plane == 1 ? VK_FORMAT_R16G16_SFLOAT : VK_FORMAT_R16_SFLOAT;
          if (image->xclipse_bc6h_dual)
             return quasar_bc_decoded_format(image->vk.format);
-         return radv_bc_target_format(pdev, image->vk.format, image->vk.image_type);
+         {
+            const VkFormat carrier = radv_bc_target_format(pdev, image->vk.format, image->vk.image_type);
+            /* Optional lower-quality carrier for readback-capable BC7 images.
+             * Retain the original blocks and keep the ordinary BC7 policy unchanged. */
+            const VkImageUsageFlags2KHR allowed = VK_IMAGE_USAGE_2_SAMPLED_BIT_KHR |
+               VK_IMAGE_USAGE_2_TRANSFER_SRC_BIT_KHR | VK_IMAGE_USAGE_2_TRANSFER_DST_BIT_KHR;
+            if (pdev->info.xclipse_model == AC_XCLIPSE_940 && image->vk.image_type == VK_IMAGE_TYPE_2D &&
+                (image->vk.format == VK_FORMAT_BC7_UNORM_BLOCK || image->vk.format == VK_FORMAT_BC7_SRGB_BLOCK) &&
+                image->vk.tiling == VK_IMAGE_TILING_OPTIMAL && image->vk.samples == VK_SAMPLE_COUNT_1_BIT &&
+                !image->vk.create_flags && !image->vk.external_handle_types &&
+                (image->vk.usage & VK_IMAGE_USAGE_2_TRANSFER_SRC_BIT_KHR) && !(image->vk.usage & ~allowed) &&
+                (carrier == VK_FORMAT_ASTC_4x4_UNORM_BLOCK || carrier == VK_FORMAT_ASTC_4x4_SRGB_BLOCK) &&
+                quasar_cached_integer("QUASAR_BC7_READBACK_ASTC8", "debug.quasar_bc7_readback_astc8", 10, 0)) {
+               const VkFormat compact = quasar_bc7_astc_format(image->vk.format, 8);
+               if (radv_xclipse_is_native_astc(pdev, compact))
+                  return compact;
+            }
+            return carrier;
+         }
       case QUASAR_DECODE_ETC:
          return vk_texcompress_etc2_emulation_format(image->vk.format);
       }
@@ -1208,14 +1231,22 @@ radv_image_use_comp_to_single(const struct radv_device *device, const struct rad
 }
 
 static unsigned
-radv_get_internal_plane_count(const struct radv_physical_device *pdev, VkFormat fmt, bool dual_bc6h)
+radv_get_internal_plane_count(const struct radv_physical_device *pdev, VkFormat fmt, unsigned bc6h_planes)
 {
    if (radv_is_format_emulated(pdev, fmt)) {
-      if (dual_bc6h)
-         return 3;
+      if (bc6h_planes)
+         return bc6h_planes;
       return 2;
    }
    return vk_format_get_plane_count(fmt);
+}
+
+static unsigned
+radv_get_image_internal_plane_count(const struct radv_physical_device *pdev, const struct radv_image *image)
+{
+   unsigned bc6h_planes = image->xclipse_bc6h_dual_split ? 5 :
+                          image->xclipse_bc6h_dual || image->xclipse_bc6h_split ? 3 : 0;
+   return radv_get_internal_plane_count(pdev, image->vk.format, bc6h_planes);
 }
 
 static void
@@ -1228,7 +1259,7 @@ radv_image_reset_layout(const struct radv_physical_device *pdev, struct radv_ima
    image->fce_pred_offset = image->dcc_pred_offset = 0;
    image->clear_value_offset = image->tc_compat_zrange_offset = 0;
 
-   unsigned plane_count = radv_get_internal_plane_count(pdev, image->vk.format, image->xclipse_bc6h_dual);
+   unsigned plane_count = radv_get_image_internal_plane_count(pdev, image);
    for (unsigned i = 0; i < plane_count; ++i) {
       VkFormat format = radv_image_get_plane_format(pdev, image, i);
       if (vk_format_has_depth(format))
@@ -1416,10 +1447,11 @@ radv_image_create_layout(struct radv_device *device, struct radv_image_create_in
    assert(!mod_info || mod_info->drmFormatModifierPlaneCount >= image->plane_count);
 
    image->xclipse_bc_alias = false;
-   /* Experimental lossy storage: keep the layout description for plane 0, but
-    * allocate only plane 1. Every raw copy must go through the BC7 transcoders.
-    * Host, external, sparse and 1D/3D images retain the existing two-plane path. */
+   /* Keep the layout description for plane 0 but allocate only the ASTC
+    * carrier when raw blocks cannot be read. Images requiring raw access,
+    * transfer queues or external memory retain the two-plane layout. */
    image->xclipse_bc7_astc_only = pdev->xclipse_bc7_astc_only && pdev->emulate_bc &&
+      !radv_transfer_queue_enabled(pdev) &&
       (image->vk.format == VK_FORMAT_BC7_UNORM_BLOCK || image->vk.format == VK_FORMAT_BC7_SRGB_BLOCK) &&
       image->vk.image_type == VK_IMAGE_TYPE_2D && image->vk.samples == 1 &&
       quasar_bc_can_discard_raw(image->vk.tiling, image->vk.usage, image->vk.create_flags,
@@ -1459,7 +1491,7 @@ radv_image_create_layout(struct radv_device *device, struct radv_image_create_in
       }
    }
 
-   unsigned plane_count = radv_get_internal_plane_count(pdev, image->vk.format, image->xclipse_bc6h_dual);
+   unsigned plane_count = radv_get_image_internal_plane_count(pdev, image);
    for (unsigned plane = 0; plane < plane_count; ++plane) {
       struct ac_surf_info info = image_info;
       uint64_t offset;
@@ -1647,6 +1679,8 @@ radv_destroy_image(struct radv_device *device, const VkAllocationCallbacks *pAll
    }
 
    radv_rmv_log_resource_destroy(device, (uint64_t)radv_image_to_handle(image));
+   if (image->quasar_id)
+      quasar_native_resource_destroy(&device->quasar_native, image->quasar_id);
    vk_image_destroy(&device->vk, pAllocator, &image->vk);
 }
 
@@ -1713,7 +1747,8 @@ radv_image_init_layout(struct radv_device *device, struct radv_image_create_info
    const struct radv_physical_device *pdev = radv_device_physical(device);
    const VkImageCreateInfo *pCreateInfo = create_info.vk_info;
    VkFormat format = radv_select_android_external_format(pCreateInfo->pNext, pCreateInfo->format);
-   unsigned plane_count = radv_get_internal_plane_count(pdev, format, image->xclipse_bc6h_dual);
+   unsigned plane_count = radv_get_internal_plane_count(pdev, format, image->xclipse_bc6h_dual_split ? 5 :
+      image->xclipse_bc6h_dual || image->xclipse_bc6h_split ? 3 : 0);
 
    for (unsigned plane = 0; plane < plane_count; ++plane) {
       image->planes[plane].surface.flags = radv_get_surface_flags(device, image, plane, pCreateInfo, format);
@@ -1774,7 +1809,29 @@ radv_image_create(VkDevice _device, const struct radv_image_create_info *create_
       quasar_bc6h_needs_dual_for_views(format,
          !!(vk_image_create_flags(pCreateInfo) & VK_IMAGE_CREATE_2_MUTABLE_FORMAT_BIT_KHR),
          view_formats ? view_formats->viewFormatCount : 0, view_formats ? view_formats->pViewFormats : NULL);
-   unsigned plane_count = radv_get_internal_plane_count(pdev, format, dual_bc6h);
+   const VkExternalMemoryImageCreateInfo *external =
+      vk_find_struct_const(pCreateInfo->pNext, EXTERNAL_MEMORY_IMAGE_CREATE_INFO);
+   const VkImageCreateFlags2KHR create_flags = vk_image_create_flags(pCreateInfo);
+   /* Split carriers need ordinary optimal images. Keep the previous layout
+    * for imported, sparse, aliased and host-transfer images. */
+   const bool split_eligible = quasar_bc6h_other_format(format) != VK_FORMAT_UNDEFINED &&
+      radv_is_format_emulated(pdev, format) &&
+      pCreateInfo->tiling == VK_IMAGE_TILING_OPTIMAL &&
+      quasar_bc6h_split_size_eligible(pCreateInfo->extent.width, pCreateInfo->extent.height) &&
+      !(external && external->handleTypes) &&
+      !(create_flags & (VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR | VK_IMAGE_CREATE_2_SPARSE_RESIDENCY_BIT_KHR |
+                        VK_IMAGE_CREATE_2_SPARSE_ALIASED_BIT_KHR | VK_IMAGE_CREATE_2_ALIAS_BIT_KHR |
+                        VK_IMAGE_CREATE_2_BLOCK_TEXEL_VIEW_COMPATIBLE_BIT_KHR)) &&
+      !(vk_image_usage_flags(pCreateInfo) & VK_IMAGE_USAGE_2_HOST_TRANSFER_BIT_KHR);
+   const bool split_bc6h = split_eligible && pdev->xclipse_bc6h_split && !dual_bc6h;
+   /* Each signedness needs RGB16F, but RGBA16F wastes a channel. Use the
+    * existing RG16F + R16F sampling and decode path for both views. */
+   const bool dual_split_bc6h = split_eligible && dual_bc6h && pdev->xclipse_bc6h_dual_split;
+   if (quasar_bc6h_other_format(format) != VK_FORMAT_UNDEFINED &&
+       quasar_cached_integer("QUASAR_BC6H_TRACE", "debug.quasar_bc6h_trace", 10, 0))
+      fprintf(stderr, "quasar: BC6H format=%u split=%u dual=%u tiling=%u\n",
+              format, split_bc6h, dual_bc6h, pCreateInfo->tiling);
+   unsigned plane_count = radv_get_internal_plane_count(pdev, format, dual_split_bc6h ? 5 : dual_bc6h || split_bc6h ? 3 : 0);
 
    const size_t image_struct_size = sizeof(*image) + sizeof(struct radv_image_plane) * plane_count;
 
@@ -1784,6 +1841,8 @@ radv_image_create(VkDevice _device, const struct radv_image_create_info *create_
 
    vk_image_init(&device->vk, &image->vk, pCreateInfo);
    image->xclipse_bc6h_dual = dual_bc6h;
+   image->xclipse_bc6h_split = split_bc6h;
+   image->xclipse_bc6h_dual_split = dual_split_bc6h;
    image->xclipse_bc_single_format_views = view_formats &&
       quasar_bc_single_format_views(format, view_formats->viewFormatCount, view_formats->pViewFormats);
 
@@ -1827,6 +1886,9 @@ radv_image_create(VkDevice _device, const struct radv_image_create_info *create_
 
       *pImage = radv_image_to_handle(image);
       assert(!(image->vk.create_flags & VK_IMAGE_CREATE_2_SPARSE_BINDING_BIT_KHR));
+      image->quasar_id = quasar_resource_id_next();
+      quasar_native_resource_create(&device->quasar_native, image->quasar_id,
+                                    pCreateInfo->extent.width, pCreateInfo->extent.height);
       return VK_SUCCESS;
    }
 
@@ -1857,7 +1919,7 @@ radv_image_create(VkDevice _device, const struct radv_image_create_info *create_
     * shader instrumentation, readbacks, extra allocations, or draw-time work. */
    if (pdev->xclipse_memory_trace && !is_internal) {
       image->xclipse_memory_traced = true;
-      const unsigned nplanes = radv_get_internal_plane_count(pdev, image->vk.format, image->xclipse_bc6h_dual);
+      const unsigned nplanes = radv_get_image_internal_plane_count(pdev, image);
       radv_xclipse_memory_trace_log(pdev,
                           "create image=%p format=%u extent=%ux%ux%u mips=%u layers=%u size=%llu "
                           "planes=%u p0=%llu p1=%llu target=%u usage=0x%llx\n",
@@ -1869,6 +1931,9 @@ radv_image_create(VkDevice _device, const struct radv_image_create_info *create_
                           image->planes[nplanes - 1].format, (unsigned long long)image->vk.usage);
    }
 #endif
+   image->quasar_id = quasar_resource_id_next();
+   quasar_native_resource_create(&device->quasar_native, image->quasar_id,
+                                 pCreateInfo->extent.width, pCreateInfo->extent.height);
    return VK_SUCCESS;
 }
 
@@ -2295,6 +2360,11 @@ radv_CreateImage(VkDevice _device, const VkImageCreateInfo *pCreateInfo, const V
       }
    }
 
+   QUASAR_DIAG(5, "QAS07_RESOURCE",
+               "image_create width=%u height=%u depth=%u format=%u usage=%u flags=%u mips=%u layers=%u samples=%u",
+               image->vk.extent.width, image->vk.extent.height, image->vk.extent.depth,
+               (uint32_t)image->vk.format, (uint32_t)image->vk.usage, (uint32_t)image->vk.create_flags,
+               image->vk.mip_levels, image->vk.array_layers, image->vk.samples);
    return VK_SUCCESS;
 }
 
@@ -2307,6 +2377,11 @@ radv_DestroyImage(VkDevice _device, VkImage _image, const VkAllocationCallbacks 
    if (!image)
       return;
 
+   QUASAR_DIAG(5, "QAS07_RESOURCE",
+               "image_destroy width=%u height=%u depth=%u format=%u usage=%u flags=%u mips=%u layers=%u resource_id=%" PRIu64,
+               image->vk.extent.width, image->vk.extent.height, image->vk.extent.depth,
+               (uint32_t)image->vk.format, (uint32_t)image->vk.usage, (uint32_t)image->vk.create_flags,
+               image->vk.mip_levels, image->vk.array_layers, image->quasar_id);
 #if DETECT_OS_ANDROID
    if (image->xclipse_memory_traced)
       radv_xclipse_memory_trace_log(radv_device_physical(device), "destroy image=%p\n", (void *)image);
@@ -2316,7 +2391,7 @@ radv_DestroyImage(VkDevice _device, VkImage _image, const VkAllocationCallbacks 
 
 static void
 radv_bind_image_memory(struct radv_device *device, struct radv_image *image, uint32_t bind_idx,
-                       struct radeon_winsys_bo *bo, uint64_t addr, uint64_t offset, uint64_t range)
+                       struct radv_device_memory *mem, struct radeon_winsys_bo *bo, uint64_t addr, uint64_t offset, uint64_t range)
 {
    struct radv_physical_device *pdev = radv_device_physical(device);
    struct radv_instance *instance = radv_physical_device_instance(pdev);
@@ -2328,6 +2403,10 @@ radv_bind_image_memory(struct radv_device *device, struct radv_image *image, uin
    image->bindings[bind_idx].bo = bo;
    image->bindings[bind_idx].addr = addr + offset;
    image->bindings[bind_idx].range = range;
+   image->bindings[bind_idx].quasar_memory_id = mem->quasar_id;
+   image->bindings[bind_idx].quasar_memory_offset = offset;
+   if (image->quasar_id && mem->quasar_id)
+      quasar_native_resource_bind(&device->quasar_native, image->quasar_id, mem->quasar_id, offset, range);
    radv_xclipse_mem_image_bound(device, image, 1, range);
 
    if (image->vk.usage & VK_IMAGE_USAGE_2_HOST_TRANSFER_BIT_KHR)
@@ -2391,7 +2470,7 @@ radv_BindImageMemory2(VkDevice _device, uint32_t bindInfoCount, const VkBindImag
           !vk_find_struct_const(pBindInfos[i].pNext, BIND_IMAGE_PLANE_MEMORY_INFO)) {
          for (unsigned p = 0; p < image->plane_count; ++p) {
             struct radeon_winsys_bo *bo = p && mem->ahb_plane_bo[p - 1] ? mem->ahb_plane_bo[p - 1] : mem->bo;
-            radv_bind_image_memory(device, image, p, bo, radv_buffer_get_va(bo), 0,
+            radv_bind_image_memory(device, image, p, mem, bo, radv_buffer_get_va(bo), 0,
                                    image->planes[p].surface.total_size);
          }
          continue;
@@ -2427,7 +2506,17 @@ radv_BindImageMemory2(VkDevice _device, uint32_t bindInfoCount, const VkBindImag
 
       const uint64_t addr = radv_buffer_get_va(mem->bo);
 
-      radv_bind_image_memory(device, image, bind_idx, mem->bo, addr, offset, reqs.memoryRequirements.size);
+      radv_bind_image_memory(device, image, bind_idx, mem, mem->bo, addr, offset, reqs.memoryRequirements.size);
+
+      /* QAS-07: retain the committed per-plane suballocation coordinates.
+       * RADV/winsys continue to own allocation, residency and synchronization.
+       */
+      QUASAR_DIAG(5, "QAS07_RESOURCE",
+                  "image_bind plane=%u offset=%llu range=%llu bo_size=%llu type=%u heap=%u disjoint=%u image_id=%" PRIu64 " memory_id=%" PRIu64,
+                  bind_idx, (unsigned long long)offset,
+                  (unsigned long long)reqs.memoryRequirements.size,
+                  (unsigned long long)mem->bo->size, mem->quasar_memory_type_index, mem->heap_index,
+                  image->disjoint, image->quasar_id, mem->quasar_id);
 
       const struct radv_physical_device *pdev = radv_device_physical(device);
       if (quasar_image_needs_metadata(pdev->info.gfx_level, GFX9, GFX12, bind_idx,

@@ -5,6 +5,8 @@
  */
 
 #include "radv_pipeline_cache.h"
+#include "quasar_diagnostics.h"
+#include "quasar_native.h"
 #include "util/macros.h"
 #include "util/mesa-blake3.h"
 #include "util/os_time.h"
@@ -245,6 +247,16 @@ radv_shader_create(struct radv_device *device, struct vk_pipeline_cache *cache, 
    shader_obj =
       vk_pipeline_cache_create_and_insert_object(cache, hash, sizeof(hash), blob.data, blob.size, &radv_shader_ops);
 
+   /* QAS-07 Round 04: correlate a successfully resolved compiled shader with
+    * RADV's existing native vk_pipeline_cache object. The key prefix is only
+    * an opaque correlation token; binary ownership, validation, serialization,
+    * locking and invalidation remain in Mesa/RADV. This is not a second cache.
+    */
+   if (shader_obj)
+      QUASAR_DIAG(5, "QAS07_CACHE",
+                  "shader_artifact_resolve key=%02x%02x%02x%02x%02x%02x%02x%02x binary_bytes=%u cache=native_radv",
+                  hash[0], hash[1], hash[2], hash[3], hash[4], hash[5], hash[6], hash[7], binary->total_size);
+
    blob_finish(&blob);
 
    return shader_obj ? container_of(shader_obj, struct radv_shader, base) : NULL;
@@ -422,6 +434,19 @@ radv_pipeline_cache_object_search(struct radv_device *device, struct vk_pipeline
       vk_pipeline_cache_lookup_object(cache, pipeline->blake3, BLAKE3_KEY_LEN, &radv_pipeline_ops, found);
 
    radv_report_pso_cache_stats(device, pipeline, !!object);
+   uint64_t qnil_key_tag = 0;
+   memcpy(&qnil_key_tag, pipeline->blake3, sizeof(qnil_key_tag));
+   quasar_native_artifact_lookup(&device->quasar_native, object != NULL, qnil_key_tag);
+
+   /* QAS-07 observes the real RADV/Vulkan pipeline-cache lookup path.
+    * This is telemetry only: cache ownership, locking, serialization and
+    * invalidation remain entirely in vk_pipeline_cache/RADV.
+    */
+   QUASAR_DIAG(5, "QAS07_CACHE",
+               "pipeline_lookup result=%s type=%u internal=%u app_cache=%u key=%02x%02x%02x%02x%02x%02x%02x%02x",
+               object ? "hit" : "miss", pipeline->type, pipeline->is_internal, cache != device->mem_cache,
+               pipeline->blake3[0], pipeline->blake3[1], pipeline->blake3[2], pipeline->blake3[3],
+               pipeline->blake3[4], pipeline->blake3[5], pipeline->blake3[6], pipeline->blake3[7]);
 
    if (!object)
       return NULL;
@@ -503,8 +528,16 @@ radv_pipeline_cache_insert(struct radv_device *device, struct vk_pipeline_cache 
 
    assert(idx == num_shaders);
 
-   /* Add the object to the cache */
+   /* Add the object to the native RADV/Vulkan cache. */
    pipeline->cache_object = vk_pipeline_cache_add_object(cache, &pipeline_obj->base);
+   uint64_t qnil_key_tag = 0;
+   memcpy(&qnil_key_tag, pipeline->blake3, sizeof(qnil_key_tag));
+   quasar_native_artifact_insert(&device->quasar_native, pipeline->cache_object != NULL, qnil_key_tag);
+   QUASAR_DIAG(5, "QAS07_CACHE",
+               "pipeline_insert type=%u shaders=%u inserted=%u key=%02x%02x%02x%02x%02x%02x%02x%02x",
+               pipeline->type, num_shaders, pipeline->cache_object != NULL,
+               pipeline->blake3[0], pipeline->blake3[1], pipeline->blake3[2], pipeline->blake3[3],
+               pipeline->blake3[4], pipeline->blake3[5], pipeline->blake3[6], pipeline->blake3[7]);
 }
 
 struct radv_ray_tracing_group_cache_data {

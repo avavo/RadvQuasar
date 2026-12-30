@@ -2276,13 +2276,22 @@ radv_queue_submit(struct vk_queue *vqueue, struct vk_queue_submit *submission)
    struct radv_queue *queue = (struct radv_queue *)vqueue;
    struct radv_device *device = radv_queue_device(queue);
    const uint64_t prof_start = radv_xclipse_submit_prof_begin();
+   const uint64_t qas07_submit_start_ns = quasar_diag_level() >= 1 ? quasar_time_ns() : 0;
+
+   QUASAR_DIAG(5, "QAS07_SCHED", "queue_submit_begin family=%u queue=%u command_buffers=%u waits=%u signals=%u",
+               queue->state.qf, queue->vk.index_in_family, submission->command_buffer_count,
+               submission->wait_count, submission->signal_count);
 
    VkResult result = radv_queue_submit_bind_sparse_memory(device, submission);
    if (result != VK_SUCCESS)
       goto fail;
 
-   if (!submission->command_buffer_count && !submission->wait_count && !submission->signal_count)
+   if (!submission->command_buffer_count && !submission->wait_count && !submission->signal_count) {
+      QUASAR_DIAG(5, "QAS07_SCHED", "queue_submit_end family=%u queue=%u result=%d cpu_submit_ns=%" PRIu64,
+                  queue->state.qf, queue->vk.index_in_family, VK_SUCCESS,
+                  quasar_time_ns() - qas07_submit_start_ns);
       return VK_SUCCESS;
+   }
 
    if (!submission->command_buffer_count) {
       result = radv_queue_submit_empty(queue, submission);
@@ -2349,6 +2358,9 @@ radv_queue_submit(struct vk_queue *vqueue, struct vk_queue_submit *submission)
    radv_xclipse_submit_prof_end(5, prof_post);
    radv_xclipse_submit_prof_end(0, prof_start);
 fail:
+   QUASAR_DIAG(5, "QAS07_SCHED", "queue_submit_end family=%u queue=%u result=%d cpu_submit_ns=%" PRIu64,
+               queue->state.qf, queue->vk.index_in_family, result,
+               quasar_time_ns() - qas07_submit_start_ns);
    if (result != VK_SUCCESS) {
       /* When something bad happened during the submission, such as
        * an out of memory issue, it might be hard to recover from

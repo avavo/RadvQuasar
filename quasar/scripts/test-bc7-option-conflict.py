@@ -31,9 +31,12 @@ source = r'''
 #include <assert.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <string.h>
 #include "quasar_bc_format.h"
 #include "quasar_bc_layout.h"
+#include "quasar_device_contract.h"
 struct radv_physical_device {
+   struct { unsigned xclipse_model; } info;
    bool xclipse_bc7_astc8, xclipse_bc7_alias, xclipse_bc_astc;
    bool xclipse_bc5_astc_3d, xclipse_bc6h_rgb9e5, native_astc;
    bool xclipse_bc7_astc_only;
@@ -41,6 +44,13 @@ struct radv_physical_device {
 };
 static unsigned mode;
 static bool exact_srgb;
+static bool quasar_ram_enabled(void) { return false; }
+static bool quasar_bcn_memory_profile_explicit(void) { return false; }
+static int quasar_cached_integer(const char *name, const char *property, int base, int fallback) {
+   (void)property; (void)base;
+   if (!strcmp(name, "QUASAR_BCN_COMPRESSED")) return mode;
+   return fallback;
+}
 static VkFormat radv_bc_emulation_format(VkFormat f) {
    return mode == 2 && exact_srgb && f == VK_FORMAT_BC7_SRGB_BLOCK ?
       VK_FORMAT_R8G8B8A8_SRGB : quasar_bc_storage(f, mode);
@@ -54,7 +64,7 @@ static bool radv_xclipse_is_native_astc(const struct radv_physical_device *pdev,
 @PRIOR@
 @CURRENT@
 int main(void) {
-   unsigned cases = 0, differences = 0;
+   unsigned cases = 0, differences = 0, bc5_overrides = 0;
    for (mode = 0; mode < 4; ++mode)
    for (unsigned bits = 0; bits < 512; ++bits)
    for (unsigned type = VK_IMAGE_TYPE_1D; type <= VK_IMAGE_TYPE_3D; ++type)
@@ -72,7 +82,10 @@ int main(void) {
       bool compact12 = pdev.xclipse_bc7_astc8 && pdev.xclipse_bc7_astc_only &&
          pdev.xclipse_bc7_astc_block == 12 && pdev.native_astc && type == VK_IMAGE_TYPE_2D &&
          (format == VK_FORMAT_BC7_UNORM_BLOCK || format == VK_FORMAT_BC7_SRGB_BLOCK);
-      if (compact12) {
+      if (format == VK_FORMAT_BC5_UNORM_BLOCK && old == VK_FORMAT_ASTC_4x4_UNORM_BLOCK && actual != old) {
+         assert(actual == quasar_bc_storage(format, mode));
+         ++bc5_overrides;
+      } else if (compact12) {
          assert(actual == (format == VK_FORMAT_BC7_SRGB_BLOCK ? VK_FORMAT_ASTC_12x12_SRGB_BLOCK : VK_FORMAT_ASTC_12x12_UNORM_BLOCK));
          assert(old == (format == VK_FORMAT_BC7_SRGB_BLOCK ? VK_FORMAT_ASTC_8x8_SRGB_BLOCK : VK_FORMAT_ASTC_8x8_UNORM_BLOCK));
          ++differences;
@@ -81,8 +94,9 @@ int main(void) {
       }
       ++cases;
    }
-   assert(cases == 49152 && differences == 256);
-   printf("bc7_memory_target=PASS cases=%u compact12=%u baseline_compatible=%u\n", cases, differences, cases - differences);
+   assert(cases == 49152 && differences == 256 && bc5_overrides == 768);
+   printf("bc7_memory_target=PASS cases=%u compact12=%u bc5_overrides=%u baseline_compatible=%u\n",
+          cases, differences, bc5_overrides, cases - differences - bc5_overrides);
    return 0;
 }
 '''

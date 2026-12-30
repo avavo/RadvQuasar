@@ -127,8 +127,11 @@ quasar_bo_residency(bool virtual_bo, bool kernel_resident)
 static inline bool
 quasar_import_kernel_resident(enum quasar_soc model, bool existing)
 {
-   /* This BO residency shortcut was measured on the 940 path only. */
-   return existing || model == QUASAR_SOC_940;
+   /* A GPU model does not establish residency for an imported FD.
+    * Preserve residency only when the caller has already established it.
+    */
+   (void)model;
+   return existing;
 }
 
 static inline bool

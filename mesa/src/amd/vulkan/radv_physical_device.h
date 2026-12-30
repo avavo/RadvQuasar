@@ -180,6 +180,8 @@ struct radv_physical_device {
    bool xclipse_bc7_astc_only;
    unsigned xclipse_bc7_astc_block;
    bool xclipse_bc6h_rgb9e5;
+   bool xclipse_bc6h_split;
+   bool xclipse_bc6h_dual_split;
    bool xclipse_memory_trace;
    int xclipse_memory_trace_fd;
 

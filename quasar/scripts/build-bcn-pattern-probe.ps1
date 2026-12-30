@@ -16,17 +16,30 @@ $flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror',
 $source=Join-Path $repo 'quasar\tools\vk-bcn-pattern-probe.c'
 & $compiler @flags $source -ldl -lm -o (Join-Path $Output 'vk-bcn-pattern-probe')
 if ($LASTEXITCODE) { throw 'BCn pattern probe compilation failed' }
-foreach ($shader in @('fstri.vert','tex.frag','tex-material.frag','bcn-state.comp','bcn-array.frag','bcn-volume.frag')) {
-    & $Glslang '--target-env' 'vulkan1.1' '-V' (Join-Path $repo "quasar\tests\graphics\scenes\$shader") '-o' (Join-Path $Output "$shader.spv")
+$nonuniformSource=Join-Path $repo 'quasar\tools\vk-nonuniform-filter-probe.c'
+& $compiler @flags $nonuniformSource -ldl -lm -o (Join-Path $Output 'vk-nonuniform-filter-probe')
+if ($LASTEXITCODE) { throw 'Nonuniform filter probe compilation failed' }
+foreach ($probe in @('vk-bcn-raw-roundtrip-probe','vk-bcn-image-budget-probe')) {
+    & $compiler @flags (Join-Path $repo "quasar\tools\$probe.c") -ldl -lm -o (Join-Path $Output $probe)
+    if ($LASTEXITCODE) { throw "$probe compilation failed" }
+}
+foreach ($shader in @('fstri.vert','tex.frag','tex-material.frag','bcn-state.comp','bcn-array.frag','bcn-volume.frag','nonuniform-bc6h.frag','nonuniform-filter.frag')) {
+    $shaderDirectory=if ($shader -eq 'nonuniform-filter.frag') { 'quasar\tests\graphics' } else { 'quasar\tests\graphics\scenes' }
+    & $Glslang '--target-env' 'vulkan1.1' '-V' (Join-Path $repo "$shaderDirectory\$shader") '-o' (Join-Path $Output "$shader.spv")
     if ($LASTEXITCODE) { throw 'Shader compilation failed' }
 }
-$inputs=@($PSCommandPath,$source,(Join-Path $repo 'quasar\tools\vk-scenes.c'),
+$inputs=@($PSCommandPath,$source,$nonuniformSource,(Join-Path $repo 'quasar\tools\vk-scenes.c'),
+    (Join-Path $repo 'quasar\tools\vk-bcn-raw-roundtrip-probe.c'),
+    (Join-Path $repo 'quasar\tools\vk-bcn-image-budget-probe.c'),
+    (Join-Path $repo 'quasar\tools\vk-image-memory-probe.c'),
     (Join-Path $repo 'quasar\tools\vk-async-upload.inc'),
     (Join-Path $repo 'quasar\tools\vk-bcn-state.inc'),
     (Join-Path $repo 'quasar\tools\vk-bcn-bench.inc'),
     (Join-Path $repo 'quasar\tests\graphics\scenes\bcn-state.comp'),
     (Join-Path $repo 'quasar\tests\graphics\scenes\bcn-array.frag'),
     (Join-Path $repo 'quasar\tests\graphics\scenes\bcn-volume.frag'),
+    (Join-Path $repo 'quasar\tests\graphics\scenes\nonuniform-bc6h.frag'),
+    (Join-Path $repo 'quasar\tests\graphics\nonuniform-filter.frag'),
     (Join-Path $repo 'quasar\tools\vk-image-memory-probe.c'),
     (Join-Path $repo 'quasar\tests\graphics\scenes\fstri.vert'),
     (Join-Path $repo 'quasar\tests\graphics\scenes\tex.frag'),
@@ -38,6 +51,6 @@ $inputs=@($PSCommandPath,$source,(Join-Path $repo 'quasar\tools\vk-scenes.c'),
     target='aarch64-linux-android34'; flags=$flags
     compiler=(& $compiler --version | Out-String).Trim()
     inputs=@($inputs | ForEach-Object {[ordered]@{path=$_; sha256=(Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant()}})
-    outputs=@('vk-bcn-pattern-probe','fstri.vert.spv','tex.frag.spv','tex-material.frag.spv','bcn-state.comp.spv','bcn-array.frag.spv','bcn-volume.frag.spv' | ForEach-Object {[ordered]@{name=$_; sha256=(Get-FileHash -LiteralPath (Join-Path $Output $_) -Algorithm SHA256).Hash.ToLowerInvariant()}})
+    outputs=@('vk-bcn-pattern-probe','vk-nonuniform-filter-probe','vk-bcn-raw-roundtrip-probe','vk-bcn-image-budget-probe','nonuniform-bc6h.frag.spv','nonuniform-filter.frag.spv','fstri.vert.spv','tex.frag.spv','tex-material.frag.spv','bcn-state.comp.spv','bcn-array.frag.spv','bcn-volume.frag.spv' | ForEach-Object {[ordered]@{name=$_; sha256=(Get-FileHash -LiteralPath (Join-Path $Output $_) -Algorithm SHA256).Hash.ToLowerInvariant()}})
 } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $Output 'build-manifest.json') -Encoding utf8
 Write-Output "bcn_pattern_build=PASS output=$Output"

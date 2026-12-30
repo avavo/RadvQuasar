@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "quasar_bc_layout.h"
+#include "quasar_bc_format.h"
 #include "quasar_device_contract.h"
 #undef NDEBUG
 #include <assert.h>
@@ -16,6 +17,25 @@ sample(VkComponentSwizzle swizzle, unsigned identity, const unsigned rgba[4])
 int main(void)
 {
    unsigned mappings = 0, addresses = 0, mutations = 0;
+   for (unsigned type = 0; type < 3; ++type) {
+      for (unsigned native = 0; native < 2; ++native) {
+         assert(quasar_bc_preferred_storage(VK_FORMAT_BC4_UNORM_BLOCK, type, native) == VK_FORMAT_BC3_UNORM_BLOCK);
+         assert(quasar_bc_preferred_storage(VK_FORMAT_BC4_SNORM_BLOCK, type, native) == VK_FORMAT_UNDEFINED);
+         assert(quasar_bc_preferred_storage(VK_FORMAT_BC5_UNORM_BLOCK, type, native) ==
+                (native && type != VK_IMAGE_TYPE_1D ? VK_FORMAT_ASTC_4x4_UNORM_BLOCK : VK_FORMAT_UNDEFINED));
+         assert(quasar_bc_preferred_storage(VK_FORMAT_BC5_SNORM_BLOCK, type, native) == VK_FORMAT_UNDEFINED);
+         assert(quasar_bc_preferred_storage(VK_FORMAT_BC7_UNORM_BLOCK, type, native) ==
+                (native && type != VK_IMAGE_TYPE_1D ? VK_FORMAT_ASTC_4x4_UNORM_BLOCK : VK_FORMAT_UNDEFINED));
+         assert(quasar_bc_preferred_storage(VK_FORMAT_BC7_SRGB_BLOCK, type, native) ==
+                (native && type != VK_IMAGE_TYPE_1D ? VK_FORMAT_ASTC_4x4_SRGB_BLOCK : VK_FORMAT_UNDEFINED));
+         assert(quasar_bc_preferred_storage(VK_FORMAT_BC6H_SFLOAT_BLOCK, type, native) == VK_FORMAT_UNDEFINED);
+         assert(quasar_bc_preferred_storage(VK_FORMAT_BC6H_UFLOAT_BLOCK, type, native) == VK_FORMAT_UNDEFINED);
+      }
+   }
+   assert(!quasar_bc6h_split_size_eligible(0, 4096));
+   assert(!quasar_bc6h_split_size_eligible(63, 64));
+   assert(quasar_bc6h_split_size_eligible(64, 64));
+   assert(quasar_bc6h_split_size_eligible(UINT32_MAX, UINT32_MAX));
    const unsigned logical[4] = {73, 0, 0, 255}, carrier[4] = {29, 41, 97, 73};
    for (unsigned r = 0; r < 7; ++r)
    for (unsigned g = 0; g < 7; ++g)
@@ -25,6 +45,13 @@ int main(void)
       VkComponentMapping result = quasar_bc_view_mapping(VK_FORMAT_BC4_UNORM_BLOCK, VK_FORMAT_BC3_UNORM_BLOCK, app);
       VkComponentSwizzle in[4] = {app.r, app.g, app.b, app.a}, out[4] = {result.r, result.g, result.b, result.a};
       for (unsigned c = 0; c < 4; ++c) assert(sample(in[c], c, logical) == sample(out[c], c, carrier));
+      const unsigned rgba[4] = {73, 41, 97, 255}, rg[4] = {73, 41, 0, 255}, blue[4] = {97, 0, 0, 0};
+      VkComponentMapping split_rg = quasar_bc6h_split_mapping(app, false);
+      VkComponentMapping split_b = quasar_bc6h_split_mapping(app, true);
+      VkComponentSwizzle out_rg[] = {split_rg.r, split_rg.g, split_rg.b, split_rg.a};
+      VkComponentSwizzle out_b[] = {split_b.r, split_b.g, split_b.b, split_b.a};
+      for (unsigned c = 0; c < 4; ++c)
+         assert(sample(in[c], c, rgba) == (sample(out_rg[c], c, rg) | sample(out_b[c], c, blue)));
       VkComponentMapping untouched = quasar_bc_view_mapping(VK_FORMAT_BC4_UNORM_BLOCK, VK_FORMAT_R8_UNORM, app);
       assert(untouched.r == app.r && untouched.g == app.g && untouched.b == app.b && untouched.a == app.a);
       ++mappings;
@@ -103,6 +130,10 @@ int main(void)
    assert(quasar_bo_residency(false, false) == QUASAR_BO_SUBMIT);
    assert(quasar_bo_residency(false, true) == QUASAR_BO_KERNEL);
    assert(quasar_bo_residency(true, true) == QUASAR_BO_VIRTUAL);
+   for (unsigned soc = QUASAR_SOC_OTHER; soc <= QUASAR_SOC_SGPU_UNKNOWN; ++soc) {
+      assert(!quasar_import_kernel_resident((enum quasar_soc)soc, false));
+      assert(quasar_import_kernel_resident((enum quasar_soc)soc, true));
+   }
    assert(quasar_isa_level(103, 110, true) == 110 && quasar_isa_level(103, 110, false) == 103);
    assert(quasar_image_needs_metadata(103, 90, 120, 0, false));
    assert(!quasar_image_needs_metadata(103, 90, 120, 0, true));

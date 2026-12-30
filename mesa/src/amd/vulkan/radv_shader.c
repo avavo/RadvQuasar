@@ -3650,8 +3650,9 @@ radv_shader_nir_to_asm(const struct radv_compiler_info *compiler_info, struct ra
                        struct nir_shader *const *shaders, int shader_count,
                        const struct radv_graphics_state_key *gfx_state)
 {
-   bool compile_entered = radv_magellan_compile_begin(compiler_info->hw.xclipse940);
    mesa_shader_stage stage = shaders[shader_count - 1]->info.stage;
+   bool compile_entered = radv_magellan_compile_begin(compiler_info->hw.xclipse940, compiler_info->quasar_native,
+                                                       (uint32_t)stage);
    struct radv_shader_info *info = &pl_stage->info;
    const struct radv_shader_args *args = &pl_stage->args;
 
@@ -3723,7 +3724,7 @@ radv_shader_nir_to_asm(const struct radv_compiler_info *compiler_info, struct ra
       }
    }
 
-   radv_magellan_compile_end(compile_entered);
+   radv_magellan_compile_end(compile_entered, compiler_info->quasar_native);
 
    if (!binary)
       return NULL;

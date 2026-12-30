@@ -33,15 +33,18 @@ source = r'''
 #include <stdio.h>
 #include <string.h>
 #include "quasar_bc_format.h"
+#include "quasar_device_contract.h"
 #define QUASAR_BCN_COMPRESSED_DEFAULT 1
 struct radv_physical_device {
+   struct { unsigned xclipse_model; bool xclipse_astc_ldr; } info;
    bool xclipse_bc7_astc8, xclipse_bc7_astc_only, xclipse_bc7_alias, xclipse_bc_astc;
    bool xclipse_bc5_astc_3d, xclipse_bc6h_rgb9e5;
    unsigned xclipse_native_astc, xclipse_bc7_astc_block;
-   struct { bool xclipse_astc_ldr; } info;
 };
 static unsigned mode;
 static bool exact_srgb, exact_signed, bc3;
+static bool quasar_ram_enabled(void) { return false; }
+static bool quasar_bcn_memory_profile_explicit(void) { return false; }
 static int quasar_cached_integer(const char *name, const char *property, int base, int fallback) {
    (void)property; (void)base;
    if (!strcmp(name, "QUASAR_BCN_COMPRESSED")) return mode;
@@ -76,7 +79,9 @@ int main(void) {
       VkFormat actual = radv_bc_target_format(&d, format, (VkImageType)type);
       bool changed = !bc3 && (format == VK_FORMAT_BC7_UNORM_BLOCK || format == VK_FORMAT_BC7_SRGB_BLOCK) &&
          (old == VK_FORMAT_BC3_UNORM_BLOCK || old == VK_FORMAT_BC3_SRGB_BLOCK);
-      if (changed) { assert(actual == quasar_bc_decoded_format(format)); changes++; }
+      if (changed && actual != old) { assert(actual == quasar_bc_decoded_format(format)); changes++; }
+      else if (format == VK_FORMAT_BC5_UNORM_BLOCK && old == VK_FORMAT_ASTC_4x4_UNORM_BLOCK)
+         assert(actual == quasar_bc_storage(format, mode));
       else assert(actual == old);
       cases++;
    }
@@ -89,7 +94,7 @@ int main(void) {
    assert(TARGET(BC6H_UFLOAT_BLOCK) == VK_FORMAT_R16G16B16A16_SFLOAT);
    assert(TARGET(BC6H_SFLOAT_BLOCK) == VK_FORMAT_R16G16B16A16_SFLOAT);
    assert(TARGET(BC4_UNORM_BLOCK) == VK_FORMAT_EAC_R11_UNORM_BLOCK);
-   assert(TARGET(BC5_UNORM_BLOCK) == VK_FORMAT_ASTC_4x4_UNORM_BLOCK);
+   assert(TARGET(BC5_UNORM_BLOCK) == VK_FORMAT_EAC_R11G11_UNORM_BLOCK);
    d.xclipse_bc7_astc8 = d.xclipse_bc7_astc_only = true;
    d.xclipse_bc7_astc_block = 8;
    assert(TARGET(BC7_UNORM_BLOCK) == VK_FORMAT_ASTC_8x8_UNORM_BLOCK);
@@ -101,7 +106,7 @@ int main(void) {
    d.xclipse_bc6h_rgb9e5 = true;
    assert(TARGET(BC6H_UFLOAT_BLOCK) == VK_FORMAT_E5B9G9R9_UFLOAT_PACK32);
    assert(TARGET(BC6H_SFLOAT_BLOCK) == VK_FORMAT_R16G16B16A16_SFLOAT);
-   puts("defaults=PASS BC6H=RGBA16F BC7=RGBA8 BC4_BC5_unchanged=PASS optin_astc8_astc12_rgb9e5=PASS");
+   puts("explicit_compression=PASS BC6H=RGBA16F BC7=RGBA8 BC5=EAC optin_astc8_astc12_rgb9e5=PASS");
    printf("normal_bcn_policy=PASS cases=%u intentional_BC7_changes=%u\n", cases, changes);
 }
 '''
@@ -111,13 +116,13 @@ command = [str(a.zig), 'cc', '-std=c11', '-O2', '-UNDEBUG', '-Wall', '-Wextra', 
            '-I' + str(root / 'quasar/include'), '-I' + str(root / 'mesa/include'), str(generated), '-o', str(binary)]
 subprocess.run(command, check=True)
 run = subprocess.run([str(binary)], capture_output=True, text=True, check=True)
-profile_path = root / 'quasar/radv-integration/vendored-mesa-refresh-20261102/source.json'
+profile_path = root / 'quasar/radv-integration/vendored-mesa-v058-r18/source.json'
 profile = json.loads(profile_path.read_bytes())
 physical = (root / 'mesa/src/amd/vulkan/radv_physical_device.c').read_text(encoding='utf-8')
-for macro in ['QUASAR_BC7_ASTC_ONLY_DEFAULT', 'QUASAR_BC6H_RGB9E5_DEFAULT']:
-    assert re.search(r'^#define ' + macro + r' 0$', physical, re.M), macro
-    for variant in profile['build_variants'].values():
-        assert macro + '=0' in variant['c_definitions'], (macro, variant)
+assert re.search(r'^#define QUASAR_BC5_ASTC_DEFAULT 1$', physical, re.M)
+assert '"QUASAR_BC7_ASTC4", "debug.quasar_bc7_astc4", 10, 1' in current
+assert '"QUASAR_BC6H_RGB9E5", "debug.quasar_bc6h_rgb9e5", 10, 1' in physical
+assert profile['profile'] == 'vendored-mesa-v058-r18'
 files = [name, 'quasar/include/quasar_bc_format.h', 'mesa/src/amd/vulkan/radv_physical_device.c',
          'quasar/scripts/test-normal-bcn-defaults.py']
 result = dict(status='PASS', result=run.stdout.strip(), baseline_commit=baseline, gpu_tested=False,

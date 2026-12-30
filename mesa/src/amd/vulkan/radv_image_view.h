@@ -83,6 +83,9 @@ struct radv_image_view_extra_create_info {
    bool gfx6_bc_1d_workaround;
    bool gfx103_mall_non_temporal;
    bool from_client; /**< Set only if this came from vkCreateImage */
+   /* Internal BC decoding can address planes beyond Vulkan's YCbCr aspects. */
+   bool override_plane;
+   unsigned plane_id;
 };
 
 void radv_image_view_init(struct radv_image_view *view, struct radv_device *device,

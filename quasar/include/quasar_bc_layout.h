@@ -89,6 +89,35 @@ quasar_bc_layout_equal(const struct quasar_bc_layout *a, const struct quasar_bc_
    return true;
 }
 
+/* Small images can occupy an additional aligned surface without saving texels.
+ * The cutoff avoids the measured 940 allocation increase for small textures. */
+static inline bool
+quasar_bc6h_split_size_eligible(uint32_t width, uint32_t height)
+{
+   return (uint64_t)width * height >= 4096;
+}
+
+/* Split BC6H samples are combined with bitwise OR. Each output channel is
+ * supplied by exactly one plane. Resolve application swizzles before splitting. */
+static inline VkComponentMapping
+quasar_bc6h_split_mapping(VkComponentMapping app, bool blue)
+{
+   const VkComponentSwizzle rg[] = {VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_G,
+      VK_COMPONENT_SWIZZLE_ZERO, VK_COMPONENT_SWIZZLE_ONE};
+   const VkComponentSwizzle b[] = {VK_COMPONENT_SWIZZLE_ZERO, VK_COMPONENT_SWIZZLE_ZERO,
+      VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_ZERO};
+   VkComponentSwizzle channels[] = {app.r, app.g, app.b, app.a};
+   for (unsigned i = 0; i < 4; ++i) {
+      unsigned selector = channels[i] == VK_COMPONENT_SWIZZLE_IDENTITY ?
+         VK_COMPONENT_SWIZZLE_R + i : (unsigned)channels[i];
+      if (selector >= VK_COMPONENT_SWIZZLE_R && selector <= VK_COMPONENT_SWIZZLE_A)
+         channels[i] = blue ? b[selector - VK_COMPONENT_SWIZZLE_R] : rg[selector - VK_COMPONENT_SWIZZLE_R];
+      else if (blue)
+         channels[i] = VK_COMPONENT_SWIZZLE_ZERO;
+   }
+   return (VkComponentMapping){channels[0], channels[1], channels[2], channels[3]};
+}
+
 static inline VkComponentMapping
 quasar_bc_view_mapping(VkFormat source, VkFormat storage, VkComponentMapping app)
 {

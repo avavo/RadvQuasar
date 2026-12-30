@@ -57,3 +57,13 @@ if sgpu_uapi_dir != ''
     include_directories: sgpu_inc, dependencies: dl_dep)
   executable('sgpu-sync-probe', 'tools/sgpu-sync-probe.c', include_directories: sgpu_inc)
 endif
+
+# QAS host analysis and native integration.
+subdir('qas01')
+subdir('qas02')
+subdir('qas03')
+subdir('qas04')
+subdir('qas05')
+subdir('qas06')
+subdir('qas07')
+subdir('native')

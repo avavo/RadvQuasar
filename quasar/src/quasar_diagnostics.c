@@ -359,3 +359,12 @@ quasar_profile_flush(void)
     if (samples.started)
         report(quasar_time_ns());
 }
+
+/* Process-local identity for QAS resource lifecycle correlation. */
+static atomic_uint_fast64_t quasar_resource_id_counter = ATOMIC_VAR_INIT(1);
+
+uint64_t
+quasar_resource_id_next(void)
+{
+   return atomic_fetch_add_explicit(&quasar_resource_id_counter, 1, memory_order_relaxed);
+}

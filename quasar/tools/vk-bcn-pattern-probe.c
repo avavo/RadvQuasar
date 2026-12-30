@@ -222,14 +222,20 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
     bool imagecopy = !strcmp(variant, "imagecopy");
     bool blockcopy = !strcmp(variant, "blockcopy");
     bool subblocks = !strcmp(variant, "subblocks");
-    bool floating = !strcmp(variant, "float") || bc6_view;
+    const bool paired_bc6h = getenv("BCN_PAIRED_BC6H") != NULL;
+    if (paired_bc6h && (!getenv("TMPDIR") ||
+        (format != VK_FORMAT_BC6H_UFLOAT_BLOCK && format != VK_FORMAT_BC6H_SFLOAT_BLOCK))) exit(2);
+    bool floating = !strcmp(variant, "float") || bc6_view || paired_bc6h;
     bool reduction = !strcmp(variant, "min") || !strcmp(variant, "max");
     bool reduce_max = !strcmp(variant, "max");
     floating |= reduction && (pattern_signed(format) || format == VK_FORMAT_BC6H_UFLOAT_BLOCK ||
                               format == VK_FORMAT_BC6H_SFLOAT_BLOCK);
     bool arraycase = !strcmp(variant, "array");
     bool volumecase = !strcmp(variant, "volume");
-    bool swizzle = !strcmp(variant, "swizzle") || material == 5;
+    const bool border_white = !strcmp(variant, "border-white") || !strcmp(variant, "border-swizzle");
+    const bool border_black = !strcmp(variant, "border-black");
+    const bool border = border_white || border_black;
+    bool swizzle = !strcmp(variant, "swizzle") || material == 5 || !strcmp(variant, "border-swizzle");
     bool cuphead_size = !strcmp(variant, "cuphead");
     const bool dump_tiled = getenv("BCN_DUMP_TILED") != NULL;
     if (dump_tiled && (!cuphead_size || format != VK_FORMAT_BC3_UNORM_BLOCK)) exit(2);
@@ -310,7 +316,7 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
     VkImageUsageFlags extra_usage = 0;
     const char *extra_text = getenv("BCN_IMAGE_TRANSFER_SRC");
     if (extra_text) {
-        if (!cuphead_size || strcmp(extra_text, "1")) exit(2);
+        if (strcmp(extra_text, "1")) exit(2);
         extra_usage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
     }
     unsigned batch_count = 1;
@@ -534,14 +540,17 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
         VKC(vkCreateImageView(dev, &vi, NULL, &texture.view));
         /* Keep both BC6H signedness views alive while sampling the alternate. */
         texture.sview = bc6_view ? original_view : texture.view;
-        for (size_t p = 0; swizzle && p < (size_t)w * h; p++) {
+        for (size_t p = 0; swizzle && !paired_bc6h && p < (size_t)w * h; p++) {
             uint8_t rgba[4];
             memcpy(rgba, expected + p * 4, 4);
             expected[p * 4] = rgba[3]; expected[p * 4 + 1] = rgba[0];
             expected[p * 4 + 2] = rgba[1]; expected[p * 4 + 3] = rgba[2];
         }
     }
-    VkSampler sampler = anisotropic ? smp_new((SmpDesc){.filter=VK_FILTER_LINEAR,
+    VkSampler sampler = border ? smp_new((SmpDesc){.filter=VK_FILTER_LINEAR,
+        .mip=VK_SAMPLER_MIPMAP_MODE_NEAREST, .addr=VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER,
+        .border=border_white ? VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE : VK_BORDER_COLOR_FLOAT_OPAQUE_BLACK}) :
+        anisotropic ? smp_new((SmpDesc){.filter=VK_FILTER_LINEAR,
         .mip=VK_SAMPLER_MIPMAP_MODE_LINEAR, .addr=VK_SAMPLER_ADDRESS_MODE_REPEAT, .aniso=16.0f}) :
         filtered_mip ? smp_new((SmpDesc){.filter=VK_FILTER_LINEAR,
             .mip=VK_SAMPLER_MIPMAP_MODE_LINEAR, .addr=VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE}) :
@@ -573,6 +582,7 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
                    filtered_mip ? (float)selected - 0.5f : (float)selected, anisotropic ? 2 : 1};
     pc[8] = volumecase ? ((float)selected_slice + 0.5f) / slices : (float)selected_slice;
     if (reduction) { pc[4] = 0.5f / w; pc[5] = 0.5f / h; }
+    if (border) { pc[4] = -0.125f; pc[5] = 0.125f; }
     if (material) pc[7] = (float)material;
     if (material >= 1 && material <= 5) {
         pc[4] = 0.375f / w;
@@ -620,7 +630,7 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
      * footprint is applied in linear space as the sampler does; the 8-bit
      * quantization of those texels stays within the one-level tolerance.
      * Trilinear and signed/HDR filtering need another reference. */
-    if (linear && !stock_oracle) {
+    if (linear && !stock_oracle && !paired_bc6h) {
         if (filtered_mip || floating || pattern_signed(format) ||
             format == VK_FORMAT_BC6H_UFLOAT_BLOCK || format == VK_FORMAT_BC6H_SFLOAT_BLOCK)
             exit(2);
@@ -678,7 +688,7 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
     }
     float max_float_delta = 0;
     uint32_t first_expected = 0, first_actual = 0;
-    for (size_t p = 0; p < (size_t)w * h; p++) {
+    for (size_t p = 0; !paired_bc6h && p < (size_t)w * h; p++) {
         bool bad = false, difference = false;
         for (unsigned ch = 0; ch < 4; ch++) {
             if (floating) {
@@ -728,7 +738,10 @@ static void pattern_case(VkFormat format, const char *name, const char *variant)
             if (!file || fwrite(expected, 1, pixel_bytes, file) != pixel_bytes || fclose(file)) exit(1);
         }
     }
-    printf("bcn_pattern=%s format=%s variant=%s size=%ux%u wrong=%u exact_diff=%u max_delta=%u tolerance=%u guard_violations=%u first=%u expected=0x%08x actual=0x%08x hdr_above_one=%u hdr_negative=%u max_float_delta=%.9g oracle=%s gpu_tested=1 game_tested=0\n",
+    if (paired_bc6h) {
+        printf("bcn_capture=%s format=%s variant=%s size=%ux%u guard_violations=%u oracle=paired_gpu\n",
+               guards ? "FAIL" : "READY", name, variant, w, h, guards);
+    } else printf("bcn_pattern=%s format=%s variant=%s size=%ux%u wrong=%u exact_diff=%u max_delta=%u tolerance=%u guard_violations=%u first=%u expected=0x%08x actual=0x%08x hdr_above_one=%u hdr_negative=%u max_float_delta=%.9g oracle=%s gpu_tested=1 game_tested=0\n",
            wrong || guards ? "FAIL" : "PASS", name, variant, w, h, wrong, exact_diff, max_delta,
            floating ? 0 : native_tolerance, guards, first, first_expected, first_actual, hdr_above_one, hdr_negative,
            max_float_delta, stock_oracle ? "stock" : "cpu");
@@ -791,7 +804,9 @@ int main(int argc, char **argv)
         !strcmp(argv[4], "gather-a") || !strcmp(argv[4], "gather-swizzle") || !strcmp(argv[4], "alpha-test") ||
         !strcmp(argv[4], "alpha-blend") || !strcmp(argv[4], "alpha-derivative") ||
         !strcmp(argv[4], "sample-grad") || !strcmp(argv[4], "sample-bias") ||
-        !strcmp(argv[4], "mipbatch") || !strcmp(argv[4], "multiregion");
+        !strcmp(argv[4], "mipbatch") || !strcmp(argv[4], "multiregion") ||
+        !strcmp(argv[4], "border-white") || !strcmp(argv[4], "border-black") ||
+        !strcmp(argv[4], "border-swizzle");
     if (!extended && (strcmp(argv[4], "tight") && strcmp(argv[4], "padded") && strcmp(argv[4], "mip") && strcmp(argv[4], "state") && strcmp(argv[4], "unaligned") && strcmp(argv[4], "tiny") && strcmp(argv[4], "imagecopy") && strcmp(argv[4], "blockcopy") && strcmp(argv[4], "subblocks") && strcmp(argv[4], "float") && strcmp(argv[4], "array") && strcmp(argv[4], "volume") && strcmp(argv[4], "swizzle") && strcmp(argv[4], "bench") && strcmp(argv[4], "drawbench") && strcmp(argv[4], "cuphead"))) return 2;
     if (argc == 6) {
         upload_api = argv[5];

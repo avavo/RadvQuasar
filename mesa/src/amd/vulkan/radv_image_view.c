@@ -589,6 +589,7 @@ radv_image_view_init(struct radv_image_view *iview, struct radv_device *device,
    VK_FROM_HANDLE(radv_image, image, pCreateInfo->image);
    const struct radv_physical_device *pdev = radv_device_physical(device);
    uint32_t plane_count = 1;
+   bool split_bc6h_view = false;
    VkComponentMapping components = pCreateInfo->components;
 
    const struct VkImageViewSlicedCreateInfoEXT *sliced_3d =
@@ -601,7 +602,8 @@ radv_image_view_init(struct radv_image_view *iview, struct radv_device *device,
    vk_image_view_init(&device->vk, &iview->vk, pCreateInfo);
 
    iview->image = image;
-   iview->plane_id = radv_plane_from_aspect(pCreateInfo->subresourceRange.aspectMask);
+   iview->plane_id = extra_create_info && extra_create_info->override_plane ? extra_create_info->plane_id :
+                     radv_plane_from_aspect(pCreateInfo->subresourceRange.aspectMask);
    iview->nbc_view.valid = false;
 
    if (image->xclipse_rgb96_sample && !(pCreateInfo->flags & VK_IMAGE_VIEW_CREATE_DRIVER_INTERNAL_BIT_MESA)) {
@@ -643,12 +645,19 @@ radv_image_view_init(struct radv_image_view *iview, struct radv_device *device,
       assert(radv_is_format_emulated(pdev, image->vk.format));
       /* BC6H signedness changes the decoded texels. Select the matching
        * carrier for each view, including simultaneous views of one image. */
-      iview->plane_id = image->xclipse_bc6h_dual && requested != image->vk.format ? 2 : 1;
+      iview->plane_id = image->xclipse_bc6h_dual && requested != image->vk.format ?
+                        (image->xclipse_bc6h_dual_split ? 3 : 2) : 1;
       iview->vk.view_format = image->planes[iview->plane_id].format;
       iview->vk.view_format = quasar_bc7_view_format(requested, iview->vk.view_format);
       iview->vk.format = iview->vk.view_format;
-      components = quasar_bc_view_mapping(requested, iview->vk.view_format, components);
-      plane_count = 1;
+      split_bc6h_view = image->xclipse_bc6h_split || image->xclipse_bc6h_dual_split;
+      if (split_bc6h_view) {
+         components = quasar_bc6h_split_mapping(components, false);
+         plane_count = 2;
+      } else {
+         components = quasar_bc_view_mapping(requested, iview->vk.view_format, components);
+         plane_count = 1;
+      }
    }
 
    if (pdev->info.gfx_level >= GFX9) {
@@ -754,11 +763,14 @@ radv_image_view_init(struct radv_image_view *iview, struct radv_device *device,
    bool gfx103_mall_non_temporal = extra_create_info ? extra_create_info->gfx103_mall_non_temporal : false;
 
    for (unsigned i = 0; i < plane_count; ++i) {
-      VkFormat format = vk_format_get_plane_format(iview->vk.view_format, i);
-      radv_image_view_make_descriptor(iview, device, format, &components, false, disable_compression,
+      VkFormat format = split_bc6h_view ? image->planes[iview->plane_id + i].format :
+                                        vk_format_get_plane_format(iview->vk.view_format, i);
+      const VkComponentMapping plane_components = split_bc6h_view && i ?
+         quasar_bc6h_split_mapping(pCreateInfo->components, true) : components;
+      radv_image_view_make_descriptor(iview, device, format, &plane_components, false, disable_compression,
                                       enable_compression, iview->plane_id + i, i, NULL, false, false,
                                       gfx103_mall_non_temporal);
-      radv_image_view_make_descriptor(iview, device, format, &components, true, disable_compression,
+      radv_image_view_make_descriptor(iview, device, format, &plane_components, true, disable_compression,
                                       enable_compression, iview->plane_id + i, i, sliced_3d, fmask_as_storage_image,
                                       gfx6_bc_1d_workaround, gfx103_mall_non_temporal);
    }

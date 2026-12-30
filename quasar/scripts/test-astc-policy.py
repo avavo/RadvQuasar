@@ -26,15 +26,14 @@ def main():
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     formats = (args.source / 'src/amd/vulkan/radv_formats.c').read_text()
-    views = (args.source / 'src/amd/vulkan/radv_image_view.c').read_text()
     actual = '\n\n'.join(function(formats, n) for n in (
         'radv_bc_emulation_format', 'radv_bc_target_format', 'radv_xclipse_is_native_astc'))
-    actual += '\n\n' + function(views, 'radv_bc_astc_component')
     (args.output / 'astc_policy_actual.h').write_text(actual, encoding='utf-8')
     executable = args.output.resolve() / 'astc-policy-host.exe'
     test = Path(__file__).resolve().parents[1] / 'tests/astc_policy_host.c'
-    subprocess.run([str(args.zig), 'cc', '-O2', '-Wall', '-Wextra', '-Werror',
-                    '-I', str(args.source / 'include'), '-I', str(args.output.resolve()),
+    subprocess.run([str(args.zig), 'cc', '-O2', '-UNDEBUG', '-Wall', '-Wextra', '-Werror',
+                    '-I', str(args.source / 'include'),
+                    '-I', str(Path(__file__).resolve().parents[1] / 'include'), '-I', str(args.output.resolve()),
                     str(test), '-o', str(executable)], check=True)
     subprocess.run([str(executable)], check=True)
 

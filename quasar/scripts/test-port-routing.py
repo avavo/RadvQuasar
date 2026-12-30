@@ -39,7 +39,7 @@ for prior, label in [(True, 'baseline'), (False, 'candidate')]:
     image = read('mesa/src/amd/vulkan/radv_image.c', prior)
     views = read('mesa/src/amd/vulkan/radv_image_view.c', prior)
     copy = read('mesa/src/amd/vulkan/meta/radv_meta_copy.c', prior)
-    copy = block(copy, 'radv_CmdCopyImage2(')
+    copy = block(copy, 'radv_CmdCopyImage2_impl(')
     cmd = read('mesa/src/amd/vulkan/radv_cmd_buffer.c', prior)
     parts[label + '_emulated'] = block(formats, 'bool\nradv_is_format_emulated(').replace('radv_is_format_emulated(', label + '_emulated(', 1)
     parts[label + '_plane'] = block(image, 'static VkFormat\nradv_image_get_plane_format(').replace('radv_image_get_plane_format(', label + '_plane(', 1).replace('radv_is_format_emulated(', label + '_emulated(')
@@ -47,8 +47,8 @@ for prior, label in [(True, 'baseline'), (False, 'candidate')]:
     init = block(views, 'void\nradv_image_view_init(')
     tail = init[init.index('bool enable_compression ='):]
     loop = block(tail, 'for (unsigned i = 0; i < plane_count; ++i)')
-    parts[label + '_views'] = 'static void ' + label + '_views(struct radv_image_view *iview, struct radv_device *device, VkComponentMapping components, unsigned plane_count, bool disable_compression, bool enable_compression, const VkImageViewSlicedCreateInfoEXT *sliced_3d) {\n' + loop + '\n}'
-    if prior:
+    parts[label + '_views'] = 'static void ' + label + '_views(struct radv_image_view *iview, struct radv_device *device, VkComponentMapping components, unsigned plane_count, bool disable_compression, bool enable_compression, const VkImageViewSlicedCreateInfoEXT *sliced_3d) {\n' + 'bool gfx103_mall_non_temporal=false, fmask_as_storage_image=false, gfx6_bc_1d_workaround=false;\n' + loop + '\n}'
+    if prior and 'switch (decoder)' not in copy:
         dispatch = block(copy, 'if (format_layout == UTIL_FORMAT_LAYOUT_ASTC)')
         remaining = copy[copy.index(dispatch) + len(dispatch):]
         dispatch += ' ' + block(remaining, 'else')
@@ -62,7 +62,7 @@ for prior, label in [(True, 'baseline'), (False, 'candidate')]:
     parts[label + '_copy'] = 'static void ' + label + '_copy(VkFormat format, unsigned flags) {\n' + '''
        struct radv_image src={.xclipse_bc_alias=flags&1}, dst={.vk={.format=format},.xclipse_bc_alias=flags&2};
        struct radv_image *src_image=&src,*dst_image=&dst;
-       bool carrier_blocks=flags&4; void *cmd_buffer=NULL;
+       bool carrier_blocks=flags&4; void *cmd_buffer=NULL; (void)src_image; (void)carrier_blocks;
        VkImageCopy2 region={.dstOffset={7,11,13},.dstSubresource={.aspectMask=VK_IMAGE_ASPECT_COLOR_BIT,.mipLevel=3,.baseArrayLayer=5,.layerCount=2}};
        VkCopyImageInfo2 copy={.dstImageLayout=VK_IMAGE_LAYOUT_GENERAL,.regionCount=1,.pRegions=&region};
        const VkCopyImageInfo2 *pCopyImageInfo=&copy; unsigned r=0;
@@ -70,11 +70,14 @@ for prior, label in [(True, 'baseline'), (False, 'candidate')]:
     ''' + decl + '\n' + dispatch + '\n' + finish + '\n}'
 
 common = []
-for name in ['radv_bc_emulation_format', 'radv_bc_target_format']:
+for name in ['radv_bc_emulation_format']:
     body = block(current_formats, 'VkFormat\n' + name + '(')
     assert body == block(read(format_path, True), 'VkFormat\n' + name + '(')
     common.append(body)
+# Carrier selection intentionally differs from the baseline and has separate policy tests.
+common.append(block(current_formats, 'VkFormat\nradv_bc_target_format('))
 common.append(block(current_formats, 'bool\nradv_xclipse_is_native_astc('))
+common.append(block(current_formats, 'static bool\nradv_xclipse_is_native_etc2('))
 common.append(block(current_formats, 'enum quasar_texture_decoder\nradv_format_decoder('))
 for path, name in [('mesa/src/vulkan/runtime/vk_texcompress_astc.h','vk_texcompress_astc_emulation_format'),
                    ('mesa/src/vulkan/runtime/vk_texcompress_etc2.h','vk_texcompress_etc2_emulation_format')]:
@@ -106,11 +109,12 @@ print(run.stdout.strip(), flush=True)
 
 canonical = read('mesa/include/android_stub/android/sync.h')
 prior = read('mesa/include/android_stub/sync/sync.h', True)
-assert prior == canonical
+baseline_forwarded = prior.strip() == '#include "../android/sync.h"'
+assert baseline_forwarded or prior == canonical
 assert read('mesa/include/android_stub/sync/sync.h').strip() == '#include "../android/sync.h"'
 compiler = a.ndk / 'toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe'
 old = a.output / 'baseline-sync.h'
-old.write_text(prior.replace('"../ndk/sync.h"', '"' + (root / 'mesa/include/android_stub/ndk/sync.h').as_posix() + '"'), newline='\n')
+old.write_text((canonical if baseline_forwarded else prior).replace('"../ndk/sync.h"', '"' + (root / 'mesa/include/android_stub/ndk/sync.h').as_posix() + '"'), newline='\n')
 records = []
 for language in ['c', 'c++']:
     outputs = []

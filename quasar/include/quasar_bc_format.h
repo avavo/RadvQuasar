@@ -64,6 +64,23 @@ quasar_bc_codec(VkFormat compressed)
    return index < 6 ? index : 6;
 }
 
+/* Preferred sampled carriers. A missing carrier leaves the caller's existing
+ * policy in control. ASTC 4x4 uses a per-slice encoder for 3D images. */
+static inline VkFormat
+quasar_bc_preferred_storage(VkFormat compressed, VkImageType type, bool native_astc4)
+{
+   if (compressed == VK_FORMAT_BC4_UNORM_BLOCK)
+      return VK_FORMAT_BC3_UNORM_BLOCK;
+   if (native_astc4 && compressed == VK_FORMAT_BC5_UNORM_BLOCK &&
+       (type == VK_IMAGE_TYPE_2D || type == VK_IMAGE_TYPE_3D))
+      return VK_FORMAT_ASTC_4x4_UNORM_BLOCK;
+   if (native_astc4 && (type == VK_IMAGE_TYPE_2D || type == VK_IMAGE_TYPE_3D)) {
+      if (compressed == VK_FORMAT_BC7_UNORM_BLOCK) return VK_FORMAT_ASTC_4x4_UNORM_BLOCK;
+      if (compressed == VK_FORMAT_BC7_SRGB_BLOCK) return VK_FORMAT_ASTC_4x4_SRGB_BLOCK;
+   }
+   return VK_FORMAT_UNDEFINED;
+}
+
 static inline VkFormat
 quasar_bc_storage(VkFormat compressed, unsigned mode)
 {
@@ -129,6 +146,8 @@ quasar_bc7_astc8_format(VkFormat format, bool enabled)
 static inline VkFormat
 quasar_bc7_astc_format(VkFormat format, unsigned block)
 {
+   if (block == 4 && format == VK_FORMAT_BC7_UNORM_BLOCK) return VK_FORMAT_ASTC_4x4_UNORM_BLOCK;
+   if (block == 4 && format == VK_FORMAT_BC7_SRGB_BLOCK) return VK_FORMAT_ASTC_4x4_SRGB_BLOCK;
    if (block == 12 && format == VK_FORMAT_BC7_UNORM_BLOCK) return VK_FORMAT_ASTC_12x12_UNORM_BLOCK;
    if (block == 12 && format == VK_FORMAT_BC7_SRGB_BLOCK) return VK_FORMAT_ASTC_12x12_SRGB_BLOCK;
    return quasar_bc7_astc8_format(format, true);

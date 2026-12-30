@@ -3,6 +3,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "amdgfxregs.h"
 #include "ac_descriptors.h"
 #include "ac_shader_util.h"
 #include "aco_nir_call_attribs.h"
@@ -26,6 +27,7 @@ typedef struct {
    bool enable_custom_border_on_compute_queue;
    bool gfx10_descriptor_alias_robust;
    bool identity_fmask;
+   bool bc6h_split;
    bool use_llvm;
 
    const struct radv_shader_args *args;
@@ -659,6 +661,24 @@ lower_descriptors_intrin(nir_builder *b, lower_descriptors_state *state, nir_int
 }
 
 static bool
+quasar_bc6h_sample_op(const nir_tex_instr *tex)
+{
+   if (nir_alu_type_get_base_type(tex->dest_type) != nir_type_float || tex->is_shadow)
+      return false;
+   switch (tex->op) {
+   case nir_texop_tex:
+   case nir_texop_txb:
+   case nir_texop_txl:
+   case nir_texop_txd:
+   case nir_texop_txf:
+   case nir_texop_tg4:
+      return true;
+   default:
+      return false;
+   }
+}
+
+static bool
 lower_descriptors_tex(nir_builder *b, lower_descriptors_state *state, nir_tex_instr *tex)
 {
    b->cursor = nir_before_instr(&tex->instr);
@@ -783,6 +803,72 @@ lower_descriptors_tex(nir_builder *b, lower_descriptors_state *state, nir_tex_in
       }
    }
 
+   /* Keep the second descriptor attached until the control-flow pass. Plane
+    * sources already identify YCbCr descriptors and must retain their meaning. */
+   if (state->bc6h_split && plane < 0 && tex->sampler_dim != GLSL_SAMPLER_DIM_BUF &&
+       tex->sampler_dim != GLSL_SAMPLER_DIM_MS && tex->sampler_dim != GLSL_SAMPLER_DIM_SUBPASS &&
+       tex->sampler_dim != GLSL_SAMPLER_DIM_SUBPASS_MS && quasar_bc6h_sample_op(tex) &&
+       nir_tex_instr_src_index(tex, nir_tex_src_backend1) < 0 &&
+       nir_tex_instr_src_index(tex, nir_tex_src_backend2) < 0) {
+      nir_def *second = get_sampler_desc(b, state, texture_deref_instr, texture_heap_offset,
+                                         AC_DESC_FMASK, tex->texture_non_uniform, tex, false);
+      nir_def *tag;
+      if (tex->texture_non_uniform) {
+         nir_def *addr = nir_iadd_imm(b, convert_pointer_to_64_bit(b, state, second), 12);
+         tag = nir_load_global(b, 1, 32, addr, .access = ACCESS_NON_WRITEABLE | ACCESS_CAN_REORDER, .align_mul = 4);
+      } else {
+         tag = nir_channel(b, second, 3);
+      }
+      nir_tex_instr_add_src(tex, nir_tex_src_backend1, tag);
+      nir_tex_instr_add_src(tex, nir_tex_src_backend2, second);
+   }
+
+   return true;
+}
+
+/* A valid second image descriptor marks a split BC6H view. Ordinary
+ * single-sampled GFX11 views have a zero FMASK slot. Keep implicit-LOD samples
+ * in uniform control flow even when the texture index is non-uniform. */
+static bool
+lower_quasar_bc6h_split(nir_builder *b, nir_tex_instr *tex, void *unused)
+{
+   nir_def *tag = nir_get_tex_src(tex, nir_tex_src_backend1);
+   nir_def *second = nir_get_tex_src(tex, nir_tex_src_backend2);
+   nir_def *primary = nir_get_tex_src(tex, nir_tex_src_texture_handle);
+   if (!tag || !second || !primary)
+      return false;
+
+   b->cursor = nir_before_instr(&tex->instr);
+   /* Rewriting after a phi in a different block would also rewrite the
+    * incoming values. Use a temporary definition while building the branch. */
+   nir_def *old_result = nir_undef(b, tex->def.num_components, tex->def.bit_size);
+   nir_def_rewrite_uses(&tex->def, old_result);
+   nir_def *split = nir_test_mask(b, tag, (uint32_t)~C_008F1C_TYPE);
+   nir_def *other = tex->texture_non_uniform ? nir_bcsel(b, split, second, primary) : second;
+   int index = nir_tex_instr_src_index(tex, nir_tex_src_backend1);
+   nir_tex_instr_remove_src(tex, index);
+   index = nir_tex_instr_src_index(tex, nir_tex_src_backend2);
+   nir_tex_instr_remove_src(tex, index);
+
+   b->cursor = nir_after_instr(&tex->instr);
+   nir_def *take = tex->texture_non_uniform ? nir_inot(b, nir_vote_all(b, 1, nir_inot(b, split))) : split;
+   nir_if *branch = nir_push_if(b, take);
+   nir_tex_instr *copy = nir_instr_as_tex(nir_instr_clone(b->shader, &tex->instr));
+   index = nir_tex_instr_src_index(copy, nir_tex_src_texture_handle);
+   nir_builder_instr_insert(b, &copy->instr);
+   nir_src_rewrite(&copy->src[index].src, other);
+   nir_def *combined = nir_ior(b, &tex->def, &copy->def);
+   /* The final sparse component is a residency code, not a color channel.
+    * Split images cannot be sparse, so the primary plane's code is sufficient. */
+   if (tex->is_sparse)
+      combined = nir_vector_insert_imm(b, combined, nir_channel(b, &tex->def, tex->def.num_components - 1),
+                                       tex->def.num_components - 1);
+   nir_push_else(b, branch);
+   nir_pop_if(b, branch);
+   nir_def *result = nir_if_phi(b, combined, &tex->def);
+   if (tex->texture_non_uniform)
+      result = nir_bcsel(b, split, result, &tex->def);
+   nir_def_replace(old_result, result);
    return true;
 }
 
@@ -894,6 +980,10 @@ radv_nir_lower_descriptors(nir_shader *shader, const struct radv_compiler_info *
       .identity_fmask = !compiler_info->key.use_fmask &&
                         (compiler_info->hw.xclipse940 || compiler_info->hw.xclipse540 ||
                          compiler_info->hw.xclipse920 || compiler_info->hw.xclipse530),
+      .bc6h_split = compiler_info->sampled_image_desc_size == 64 &&
+                     compiler_info->ac->descriptors.generation == GFX11 &&
+                     (compiler_info->hw.xclipse530 || compiler_info->hw.xclipse540 ||
+                      compiler_info->hw.xclipse920 || compiler_info->hw.xclipse940),
       .use_llvm = compiler_info->key.use_llvm,
       .args = &stage->args,
       .info = &stage->info,
@@ -906,6 +996,8 @@ radv_nir_lower_descriptors(nir_shader *shader, const struct radv_compiler_info *
     */
    progress |= nir_shader_intrinsics_pass(shader, lower_descriptors_early_intrin, nir_metadata_control_flow, &state);
    progress |= nir_shader_instructions_pass(shader, lower_descriptors_instr, nir_metadata_control_flow, &state);
+   if (state.bc6h_split)
+      progress |= nir_shader_tex_pass(shader, lower_quasar_bc6h_split, nir_metadata_none, NULL);
 
    /* All four Xclipse models use the same GFX11 image descriptor layout.
     * Keep the lowering off for other descriptor encodings. */

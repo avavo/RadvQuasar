@@ -1,46 +1,103 @@
 # BCn and memory profiles
 
-Quasar RADV uses its own BCn policy by default. These environment variables
-are read when the process initializes Vulkan.
+The driver selects a preferred carrier for emulated BC textures when the
+required hardware path is available. Original BC blocks are retained for raw
+copies except where a separately enabled, eligible alias policy applies.
 
-| Variable | Default | Effect |
-| --- | --- | --- |
-| `QUASAR_BCN=1` | Unset | Compatibility alias for the standard Quasar BCn policy; that policy is already the default. |
-| `QUASAR_RAM=1` | `0` | Enables the existing RAM profile. It changes the BC4/BC5 memory carriers and the reported heap preset. |
-| `QUASAR_MEMORY_LIMITS=0` | `1` on Xclipse 940 | Disables the live Android headroom estimate returned through `VK_EXT_memory_budget` and the existing large-BO admission guard. New BO requests of at least 2 MiB can be rejected beyond the total-memory-derived cap (maximum 8 GiB) or 8 GiB GTT ceiling. Existing BOs are not reclaimed. |
-| `QUASAR_940_BCN_EXACT=1` | `0` on Xclipse 940 | Opts into decoded BC4-BC7 carriers. BC7 exact storage can use substantially more memory than the compact carrier. |
-| `QUASAR_ASTC_12=1` | `0` | Selects ASTC 12×12 for eligible BC7 2D images. Eligible BC7 3D images fall back to ASTC 8×8; 1D images retain the standard carrier. |
-| `QUASAR_BC7_BC3=1` | `0` on Xclipse 540; `1` otherwise | Opts into the smaller, lossy BC7-to-BC3 memory carrier. Xclipse 540 defaults to decoded RGBA for BC7 fidelity; set `0` explicitly for the decoded carrier on other profiles. |
+| Source | Default selection |
+| --- | --- |
+| BC4 UNORM | BC3 alpha. The image view maps the alpha channel to red. |
+| BC5 UNORM | ASTC 4×4 for 2D and 3D images when native sampling is available. Signed BC5 keeps the signed fallback. |
+| BC7 UNORM and sRGB | ASTC 4×4 for 2D and 3D images with native ASTC 4×4 support. 1D uses the existing fallback policy. |
+| BC6H unsigned | RGB9E5 on Xclipse 940. Other supported GPUs retain their existing split or RGBA16F path. |
+| BC6H signed | RG16F + R16F on eligible Xclipse 530/540/920 images. Xclipse 940 uses RGBA16F while RGB9E5 is enabled. |
 
-On Xclipse 940, BC7 uses the compact BC3 carrier by default, matching the
-v0.4.9T storage policy. When the layouts match, the original BC7 blocks and
-sampled BC3 carrier share the same allocation. `QUASAR_940_BCN_EXACT=1`
-selects decoded RGBA8 and keeps the original blocks separately for raw copies.
-That exact path can use roughly five times the backing storage for BC7 images
-before tiling and mip overhead. BC3 is lossy, so applications that prefer
-exact decoded texels can opt back into the exact path.
+BC3 alpha can differ slightly from the BC4 reference. BC5 and BC7 to ASTC are lossy
+and can produce visible errors. BC7 2D images can retain only the ASTC carrier
+when their usage permits discarding raw blocks. Images requiring raw copies,
+mutable views, external memory or a transfer queue retain the original blocks.
+The BC6H RGB9E5 path loses precision and cannot represent negative values.
+Signed BC6H and mutable signedness pairs retain floating-point carriers.
+Validate representative textures before distributing a build.
 
-`QUASAR_RAM=1` does not enable ASTC 12×12. Set `QUASAR_ASTC_12=1` separately
-to opt into that lossy BC7 carrier. Its roughly one-ninth backing-storage
-ratio applies only to eligible BC7 images; it does not predict total game
-memory use. Native Xclipse 940 ASTC support is required.
+## Overrides
 
-On Xclipse 540, the standard mode-1 profile stores BC4 UNORM as exact R8 and
-BC7 as decoded RGBA. R8 and BC3 use the same one byte per texel in this path;
-the BC7 change uses more memory than BC3. `QUASAR_BC7_BC3=1` opts back into the
-lossy BC7 carrier. RAM mode 2 retains its EAC BC4 carrier and its documented
-small channel differences.
+- `QUASAR_BC4_BC3=0` removes the BC4 preference and uses the legacy policy.
+- `QUASAR_BC5_ASTC=0` disables the BC5 ASTC preference.
+  `QUASAR_BC5_ASTC_3D=0` disables it for volume images only.
+- `QUASAR_BC7_BC3=1` selects BC3 for BC7. Both BC3 and ASTC are lossy.
+- `QUASAR_XCLIPSE_ASTC4=0` disables native ASTC 4×4 on Xclipse 540 and 920.
+  `QUASAR_530_BC7_ASTC=0` disables it on Xclipse 530.
+- `QUASAR_BC7_ASTC4=0` removes the ASTC 4×4 preference.
+- `QUASAR_BC7_ASTC_ONLY=0` retains the raw BC7 plane. The default allows
+  single-plane storage for eligible 2D images on Xclipse 530/540/920/940.
+- `QUASAR_BCN_COMPRESSED=0` selects the legacy decoded carriers.
+  Values 1 and 2 select the corresponding legacy policies.
+- `QUASAR_940_BCN_EXACT=1` selects decoded carriers on Xclipse 940.
+- `QUASAR_ASTC_12=1` selects the existing ASTC memory profile where supported.
+  Explicit BC7 carrier settings take precedence over the new preference.
+- `QUASAR_BC6H_SPLIT=0` disables split BC6H. Set `QUASAR_BC6H_RGB9E5=0`
+  as well to use RGBA16F for unsigned BC6H on Xclipse 940.
+- `QUASAR_BC6H_TRACE=1` logs the BC6H image layout decision.
+- `QUASAR_BC6H_RGB9E5=0` disables the default RGB9E5 path for unsigned BC6H
+  on Xclipse 940. Signed BC6H and mixed signedness views retain floating-point
+  storage. `QUASAR_940_BCN_EXACT=1` also disables RGB9E5.
+- `QUASAR_RAM=1` enables the existing RAM profile and reported heap preset.
+- `QUASAR_MEMORY_LIMITS=0` disables the existing Xclipse 940 memory-budget
+  estimate and large-BO admission guard.
 
-`QUASAR_BCN_COMPRESSED=0` remains available as an advanced override to disable
-Quasar's compressed carriers. The existing mode `1` and mode `2` storage
-policies remain unchanged.
+## BC6H split storage
 
-The unvalidated RAM adaptive and recycling previews based on v0.4.9T are not
-enabled in v0.4.9V. The earlier memory pressure and upload-release policy is
-retained; command-stream IBs and CPU-upload BOs are not newly marked for
-the preview's reuse pool. `QUASAR_RAM` remains a separate, opt-in texture and
-heap profile as described above.
+Eligible optimal-tiled images with at least 4096 texels in the base 2D
+footprint keep the original BC6H blocks and decode RGB into RG16F and R16F.
+Sampling and gathers reconstruct the view's component mapping. Mutable images
+that need both signed and unsigned views retain the dual RGBA16F layout.
+External, sparse, aliased, block-texel-compatible and host-transfer images use
+the established fallback. The threshold avoids the extra surface alignment cost
+observed for small images on Xclipse 940.
 
-Maximum GPU clock, minimum CPU clock and scheduler wakeup priority are
-Samsung/kernel controls. They are not implemented by these driver variables
-and are not changed by the Quasar package.
+The split requires GFX11 image descriptors without FMASK and is disabled when
+RGB9E5 is selected for unsigned BC6H. It is enabled for
+Xclipse 530, 540, 920 and 940 when those conditions hold. The 530, 540 and 920
+paths have host-side policy coverage and still need device validation.
+RGB9E5 opt-in disables the split. The split does not reduce channel precision.
+
+
+## Validation on Xclipse 940
+
+The Android ARM64 build without PGO or ThinLTO was tested on an SM-S926B.
+The library SHA-256 was
+`c0b0cb5a38fc86b829649705cfcd633e920a6ea98d04ab2cb589e81b5ea0e2a1`.
+
+Thirty synthetic readback cases covered tight uploads, mipmaps, volumes,
+component swizzles, image copies and block copies. BC4 UNORM differed by at
+most two 8-bit levels, exceeding the probe's one-level tolerance. BC7 cases
+exceeded that tolerance, with maximum differences of 226 for UNORM and 251
+for sRGB across the tested paths. Volume cases used the legacy fallback.
+Both BC6H signedness cases passed the existing RGBA16F readback checks.
+
+No readback guard violations or changes in the observed GPU fault counters
+occurred. These checks do not cover games, CTS, other Xclipse GPUs or the
+release PGO binary.
+
+## BC6H split validation
+
+On an SM-S926B with Xclipse 940, the Android ARM64 build without PGO or
+ThinLTO was compared against its RGBA16F fallback. The 38 primary signed and
+unsigned readbacks matched exactly, including filtering, mipmaps, volume images,
+swizzles, gathers, border colors and copies. The mixed BC6H/ordinary-texture
+nonuniform descriptor test also matched. These are synthetic GPU readbacks,
+not CTS or game validation.
+
+The allocation sweep measured 144 MiB for RGBA16F and 112 MiB for the split
+on a 4096×4096 single-mip image, including the retained BC6H blocks. This is a
+22.2% reduction in the reported allocation. The tested 3D allocations were
+equal, and small images used the fallback. Allocation requirements do not
+measure total application RAM or prove game stability.
+
+Build the probes with `quasar/scripts/build-bcn-pattern-probe.ps1`. Run
+`quasar/scripts/compare-bc6h-split.py` with `--adb`, `--serial`,
+`--driver`, `--probe-dir`, `--output` and `--nonuniform` to
+reproduce the paired readbacks. Optional `--cases aniso array padded unaligned
+multiregion min max` adds further coverage. Unsupported format features are
+reported as skips. The script checks GPU fault counters and limits probe RSS.

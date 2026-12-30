@@ -1,0 +1,37 @@
+name: QAS and QNIL contracts
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: python -m pip install pytest
+      - name: Run QAS contracts
+        env:
+          PYTHONPATH: '.:quasar'
+        run: python -m pytest -q quasar/qas0{1,2,3,4,5,6,7}/tests
+      - name: Run native contracts
+        run: |
+          set -eu
+          common="quasar/native/quasar_native.c"
+          bridge="quasar/native/bridge/quasar_native_exporter.c quasar/native/bridge/quasar_native_ipc.c quasar/native/bridge/quasar_native_policy.c"
+          cc -std=c11 -O2 -pthread -Iquasar/native -Iquasar/native/bridge $common quasar/native/tests/test_qnil.c -o /tmp/test-qnil
+          cc -std=c11 -O2 -pthread -Iquasar/native -Iquasar/native/bridge $common $bridge quasar/native/bridge/tests/test_exporter.c -o /tmp/test-exporter
+          cc -std=c11 -O2 -pthread -Iquasar/native -Iquasar/native/bridge $common $bridge quasar/native/bridge/tests/test_policy.c -o /tmp/test-policy
+          cc -std=c11 -O2 -pthread -Iquasar/native -Iquasar/native/bridge $common $bridge quasar/native/bridge/tests/policy_daemon.c -o /tmp/policy-daemon
+          /tmp/test-qnil
+          /tmp/test-exporter
+          /tmp/test-policy
+          PYTHONPATH=.:quasar QNIL_POLICY_DAEMON=/tmp/policy-daemon python quasar/native/bridge/tests/test_native_policy_client.py

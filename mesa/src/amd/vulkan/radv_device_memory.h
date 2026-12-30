@@ -19,6 +19,10 @@ struct radv_device;
 
 struct radv_device_memory {
    struct vk_device_memory vk;
+
+   /* QUASAR process-local identity; never used for Vulkan handle semantics. */
+   uint64_t quasar_id;
+   uint32_t quasar_memory_type_index;
    struct radeon_winsys_bo *bo;
    /* Additional AHardwareBuffer planes in separate dma-bufs. */
    struct radeon_winsys_bo *ahb_plane_bo[2];

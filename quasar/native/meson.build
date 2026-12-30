@@ -1,0 +1,5 @@
+native_inc = include_directories('.')
+qnil_lib = static_library('quasar_native', 'quasar_native.c', include_directories: native_inc)
+qnil_test = executable('quasar-native-test', 'tests/test_qnil.c', link_with: qnil_lib, include_directories: native_inc, dependencies: dependency('threads'))
+test('quasar-native-contracts', qnil_test)
+subdir('bridge')

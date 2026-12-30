@@ -7,6 +7,20 @@ adapts Mesa RADV, NIR and ACO to the Samsung graphics kernel and compatible
 custom-driver loaders. The source includes profiles for Xclipse 530, 540, 550, 920, 940, 950 and 960.
 Hardware validation is recorded separately for each model.
 
+## Quasar 0.5.9
+
+[QAS-07 Round 16 closure](docs/migration/qas07/README.md) records the
+upstream evidence and its validation limits.
+
+The Android ARM64 package combines the Xclipse 540 and 940 PGO profiles with
+ThinLTO. The existing profiles were reused. QAS-01 through QAS-07 analysis
+modules and native QNIL event hooks are integrated with the 14:28 source
+baseline. The QNIL policy endpoint controls observation modules only.
+
+See the [release notes](docs/releases/0.5.9.md) for configuration, RDR2
+investigation and validation limits. RDR2 gameplay on the packaged binary has
+not been validated.
+
 ## Quasar 0.5.8 release candidate
 
 The [rc14 prerelease](https://github.com/avavo/RadvQuasar/releases/tag/v0.5.8-rc14)

@@ -16,6 +16,8 @@
 #include "radv_entrypoints.h"
 #include "radv_instance.h"
 #include "radv_physical_device.h"
+#include "quasar_diagnostics.h"
+#include "quasar_native.h"
 
 #include "vk_common_entrypoints.h"
 #include "vk_debug_utils.h"
@@ -57,6 +59,8 @@ radv_destroy_buffer(struct radv_device *device, const VkAllocationCallbacks *pAl
                                 VK_DEVICE_ADDRESS_BINDING_TYPE_UNBIND_EXT);
 
    radv_rmv_log_resource_destroy(device, (uint64_t)radv_buffer_to_handle(buffer));
+   if (buffer->quasar_id)
+      quasar_native_resource_destroy(&device->quasar_native, buffer->quasar_id);
    vk_buffer_finish(&buffer->vk);
    vk_free2(&device->vk.alloc, pAllocator, buffer);
 }
@@ -140,9 +144,17 @@ radv_create_buffer(struct radv_device *device, const VkBufferCreateInfo *pCreate
       buffer->vk.device_address = radv_buffer_get_va(buffer->bo);
    }
 
+   buffer->quasar_id = quasar_resource_id_next();
+   quasar_native_resource_create(&device->quasar_native, buffer->quasar_id, pCreateInfo->size, pCreateInfo->usage);
+
    *pBuffer = radv_buffer_to_handle(buffer);
-   if (!is_internal)
+   if (!is_internal) {
       radv_xclipse_mem_created(device, NULL, buffer);
+      QUASAR_DIAG(5, "QAS07_RESOURCE",
+                  "buffer_create size=%" PRIu64 " usage=%u flags=%u sparse=%u has_bo=%u resource_id=%" PRIu64,
+                  buffer->vk.size, (uint32_t)buffer->vk.usage, (uint32_t)buffer->vk.create_flags,
+                  !!(buffer->vk.create_flags & VK_BUFFER_CREATE_SPARSE_BINDING_BIT), buffer->bo != NULL, buffer->quasar_id);
+   }
    vk_rmv_log_buffer_create(&device->vk, false, *pBuffer);
    if (buffer->bo)
       radv_rmv_log_buffer_bind(device, *pBuffer);
@@ -166,6 +178,12 @@ radv_DestroyBuffer(VkDevice _device, VkBuffer _buffer, const VkAllocationCallbac
    if (!buffer)
       return;
 
+   QUASAR_DIAG(5, "QAS07_RESOURCE",
+               "buffer_destroy size=%" PRIu64 " usage=%u flags=%u resource_id=%" PRIu64
+               " memory_id=%" PRIu64 " offset=%" PRIu64 " range=%" PRIu64,
+               buffer->vk.size, (uint32_t)buffer->vk.usage, (uint32_t)buffer->vk.create_flags,
+               buffer->quasar_id, buffer->quasar_memory_id, buffer->quasar_memory_offset,
+               buffer->quasar_memory_range);
    radv_destroy_buffer(device, pAllocator, buffer);
 }
 
@@ -205,6 +223,21 @@ radv_BindBufferMemory2(VkDevice _device, uint32_t bindInfoCount, const VkBindBuf
       buffer->bo = mem->bo;
       buffer->vk.device_address = radv_buffer_get_va(mem->bo) + pBindInfos[i].memoryOffset;
       buffer->range = reqs.memoryRequirements.size;
+      buffer->quasar_memory_id = mem->quasar_id;
+      buffer->quasar_memory_offset = pBindInfos[i].memoryOffset;
+      buffer->quasar_memory_range = reqs.memoryRequirements.size;
+      quasar_native_resource_bind(&device->quasar_native, buffer->quasar_id, mem->quasar_id,
+                                  pBindInfos[i].memoryOffset, reqs.memoryRequirements.size);
+
+      /* QAS-07: retain the committed Vulkan suballocation coordinates on
+       * the buffer object. RADV still owns BO lifetime and synchronization.
+       */
+      QUASAR_DIAG(5, "QAS07_RESOURCE",
+                  "buffer_bind offset=%llu range=%llu bo_size=%llu type=%u heap=%u buffer_id=%" PRIu64 " memory_id=%" PRIu64,
+                  (unsigned long long)pBindInfos[i].memoryOffset,
+                  (unsigned long long)reqs.memoryRequirements.size,
+                  (unsigned long long)mem->bo->size, mem->quasar_memory_type_index, mem->heap_index,
+                  buffer->quasar_id, mem->quasar_id);
 
       radv_rmv_log_buffer_bind(device, pBindInfos[i].buffer);
 

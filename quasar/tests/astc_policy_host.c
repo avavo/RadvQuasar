@@ -1,52 +1,97 @@
-#include <stdio.h>
+/* SPDX-License-Identifier: MIT */
+#include <assert.h>
 #include <stdbool.h>
-#include <vulkan/vulkan_core.h>
-struct radv_physical_device { bool xclipse_bc_astc, xclipse_native_astc; };
+#include <stdio.h>
+#include <string.h>
+#include "quasar_bc_format.h"
+
+enum { AC_XCLIPSE_530 = 530, AC_XCLIPSE_540 = 540, AC_XCLIPSE_920 = 920, AC_XCLIPSE_940 = 940 };
+struct radv_physical_device {
+   struct { unsigned xclipse_model; bool xclipse_astc_ldr; } info;
+   bool xclipse_native_astc, xclipse_bc7_astc8, xclipse_bc7_astc_only;
+   bool xclipse_bc_astc, xclipse_bc5_astc_3d, xclipse_bc6h_rgb9e5;
+   unsigned xclipse_bc7_astc_block;
+};
+
+static const char *option;
+static int value;
+static bool quasar_ram_enabled(void) { return false; }
+static bool quasar_bcn_memory_profile_explicit(void)
+{
+   return option && !strcmp(option, "QUASAR_ASTC_12") && value == 1;
+}
+static int
+quasar_cached_integer(const char *name, const char *property, int base, int fallback)
+{
+   (void)property;
+   (void)base;
+   return option && !strcmp(option, name) ? value : fallback;
+}
+bool radv_xclipse_is_native_astc(const struct radv_physical_device *, VkFormat);
 #include "astc_policy_actual.h"
 
 int main(void)
 {
-    const VkFormat source[] = {VK_FORMAT_BC1_RGBA_UNORM_BLOCK, VK_FORMAT_BC3_UNORM_BLOCK,
-        VK_FORMAT_BC4_UNORM_BLOCK, VK_FORMAT_BC4_SNORM_BLOCK, VK_FORMAT_BC5_UNORM_BLOCK,
-        VK_FORMAT_BC5_SNORM_BLOCK, VK_FORMAT_BC6H_UFLOAT_BLOCK, VK_FORMAT_BC6H_SFLOAT_BLOCK,
-        VK_FORMAT_BC7_UNORM_BLOCK, VK_FORMAT_BC7_SRGB_BLOCK};
-    const VkFormat fallback[] = {VK_FORMAT_UNDEFINED, VK_FORMAT_UNDEFINED, VK_FORMAT_R8_UNORM,
-        VK_FORMAT_R8_SNORM, VK_FORMAT_R8G8_UNORM, VK_FORMAT_R8G8_SNORM,
-        VK_FORMAT_R16G16B16A16_SFLOAT, VK_FORMAT_R16G16B16A16_SFLOAT,
-        VK_FORMAT_R8G8B8A8_UNORM, VK_FORMAT_R8G8B8A8_SRGB};
-    unsigned cases = 0, wrong = 0;
-    for (unsigned flags = 0; flags < 4; flags++) {
-        struct radv_physical_device pdev = {flags & 1, flags & 2};
-        for (unsigned type = 0; type < 3; type++) {
-            for (unsigned f = 0; f < 10; f++) {
-                VkFormat expected = fallback[f];
-                if (flags == 3 && type == VK_IMAGE_TYPE_2D && (f == 2 || f == 4 || f == 8 || f == 9))
-                    expected = f == 9 ? VK_FORMAT_ASTC_4x4_SRGB_BLOCK : VK_FORMAT_ASTC_4x4_UNORM_BLOCK;
-                wrong += radv_bc_target_format(&pdev, source[f], type) != expected;
-                cases++;
+   unsigned cases = 0;
+   const unsigned models[] = {530, 540, 920, 940};
+   for (unsigned m = 0; m < 4; ++m) {
+      for (unsigned native = 0; native < 2; ++native) {
+         struct radv_physical_device p = {.info.xclipse_model = models[m], .xclipse_native_astc = native,
+            .xclipse_bc_astc = true, .xclipse_bc5_astc_3d = true};
+         for (unsigned type = 0; type < 3; ++type) {
+            assert(radv_bc_target_format(&p, VK_FORMAT_BC4_UNORM_BLOCK, type) == VK_FORMAT_BC3_UNORM_BLOCK);
+            ++cases;
+            assert((radv_bc_target_format(&p, VK_FORMAT_BC5_UNORM_BLOCK, type) ==
+                    VK_FORMAT_ASTC_4x4_UNORM_BLOCK) == (native && type != VK_IMAGE_TYPE_1D));
+            assert(radv_bc_target_format(&p, VK_FORMAT_BC5_SNORM_BLOCK, type) != VK_FORMAT_ASTC_4x4_UNORM_BLOCK);
+            cases += 2;
+            for (unsigned srgb = 0; srgb < 2; ++srgb) {
+               VkFormat source = srgb ? VK_FORMAT_BC7_SRGB_BLOCK : VK_FORMAT_BC7_UNORM_BLOCK;
+               VkFormat astc = srgb ? VK_FORMAT_ASTC_4x4_SRGB_BLOCK : VK_FORMAT_ASTC_4x4_UNORM_BLOCK;
+               bool supported = native && type != VK_IMAGE_TYPE_1D;
+               VkFormat result = radv_bc_target_format(&p, source, type);
+               assert((result == astc) == supported);
+               ++cases;
             }
-        }
-        for (VkFormat f = VK_FORMAT_ASTC_4x4_UNORM_BLOCK; f <= VK_FORMAT_ASTC_12x12_SRGB_BLOCK; f++) {
-            bool expected = (flags & 2) && (f == VK_FORMAT_ASTC_4x4_UNORM_BLOCK || f == VK_FORMAT_ASTC_4x4_SRGB_BLOCK);
-            wrong += radv_xclipse_is_native_astc(&pdev, f) != expected;
-            cases++;
-        }
-        wrong += radv_xclipse_is_native_astc(&pdev, VK_FORMAT_ASTC_4x4_SFLOAT_BLOCK);
-        cases++;
-    }
-    for (unsigned dual = 0; dual < 2; dual++) {
-        const VkComponentSwizzle semantic[4] = {VK_COMPONENT_SWIZZLE_R,VK_COMPONENT_SWIZZLE_G,VK_COMPONENT_SWIZZLE_B,VK_COMPONENT_SWIZZLE_A};
-        const VkComponentSwizzle mapped[4] = {VK_COMPONENT_SWIZZLE_R,dual ? VK_COMPONENT_SWIZZLE_A : VK_COMPONENT_SWIZZLE_ZERO,VK_COMPONENT_SWIZZLE_ZERO,VK_COMPONENT_SWIZZLE_ONE};
-        for (unsigned c = 0; c < 4; c++) {
-            for (VkComponentSwizzle s = VK_COMPONENT_SWIZZLE_IDENTITY; s <= VK_COMPONENT_SWIZZLE_A; s++) {
-                VkComponentSwizzle expected = s;
-                if (s == VK_COMPONENT_SWIZZLE_IDENTITY) expected = mapped[c];
-                else for (unsigned x = 0; x < 4; x++) if (s == semantic[x]) expected = mapped[x];
-                wrong += radv_bc_astc_component(s, semantic[c], dual) != expected;
-                cases++;
-            }
-        }
-    }
-    printf("astc_policy=%s cases=%u wrong=%u gpu_tested=0\n", wrong ? "FAIL" : "PASS", cases, wrong);
-    return wrong ? 1 : 0;
+         }
+      }
+   }
+   struct radv_physical_device p = {.info.xclipse_model = AC_XCLIPSE_940, .xclipse_native_astc = true};
+   option = "QUASAR_940_BCN_EXACT"; value = 1;
+   assert(radv_bc_target_format(&p, VK_FORMAT_BC7_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_R8G8B8A8_UNORM);
+   assert(radv_bc_target_format(&p, VK_FORMAT_BC4_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_R8_UNORM);
+   option = "QUASAR_BCN_COMPRESSED"; value = 0;
+   assert(radv_bc_target_format(&p, VK_FORMAT_BC7_SRGB_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_R8G8B8A8_SRGB);
+   assert(radv_bc_target_format(&p, VK_FORMAT_BC4_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_R8_UNORM);
+   option = "QUASAR_BC7_ASTC4"; value = 0;
+   assert(radv_bc_target_format(&p, VK_FORMAT_BC7_UNORM_BLOCK, VK_IMAGE_TYPE_2D) != VK_FORMAT_ASTC_4x4_UNORM_BLOCK);
+   option = "QUASAR_BC7_BC3"; value = 1;
+   for (unsigned m = 0; m < 4; ++m) {
+      p.info.xclipse_model = models[m];
+      assert(radv_bc_target_format(&p, VK_FORMAT_BC7_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_BC3_UNORM_BLOCK);
+      assert(radv_bc_target_format(&p, VK_FORMAT_BC7_SRGB_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_BC3_SRGB_BLOCK);
+      cases += 2;
+   }
+   p.info.xclipse_model = AC_XCLIPSE_940;
+   p.xclipse_bc7_astc8 = true;
+   p.xclipse_bc7_astc_block = 8;
+   option = "QUASAR_BC7_BC3"; value = 1;
+   assert(radv_bc_target_format(&p, VK_FORMAT_BC7_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_ASTC_8x8_UNORM_BLOCK);
+   option = "QUASAR_940_BCN_EXACT"; value = 1;
+   assert(radv_bc_target_format(&p, VK_FORMAT_BC7_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_R8G8B8A8_UNORM);
+   p.xclipse_bc7_astc8 = false;
+   option = "QUASAR_BCN_COMPRESSED"; value = 0;
+   p.xclipse_bc_astc = true;
+   assert(radv_bc_target_format(&p, VK_FORMAT_BC5_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_R8G8_UNORM);
+   option = NULL;
+   p.xclipse_bc5_astc_3d = false;
+   assert(radv_bc_target_format(&p, VK_FORMAT_BC5_UNORM_BLOCK, VK_IMAGE_TYPE_3D) != VK_FORMAT_ASTC_4x4_UNORM_BLOCK);
+   option = "QUASAR_ASTC_12"; value = 1;
+   assert(radv_bc_target_format(&p, VK_FORMAT_BC7_UNORM_BLOCK, VK_IMAGE_TYPE_2D) != VK_FORMAT_ASTC_4x4_UNORM_BLOCK);
+   p.info.xclipse_model = AC_XCLIPSE_530;
+   option = "QUASAR_530_BCN_EXACT"; value = 1;
+   assert(radv_bc_target_format(&p, VK_FORMAT_BC5_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_R8G8_UNORM);
+   assert(radv_bc_target_format(&p, VK_FORMAT_BC7_UNORM_BLOCK, VK_IMAGE_TYPE_2D) == VK_FORMAT_R8G8B8A8_UNORM);
+   printf("PASS bcn_default_policy cases=%u overrides=8 gpu_tested=0\n", cases);
+   return 0;
 }

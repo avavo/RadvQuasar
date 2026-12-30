@@ -547,7 +547,10 @@ struct radv_ps_epilog_format_info {
    bool is_float32;
 };
 
+struct quasar_native_context;
+
 struct radv_compiler_info {
+   struct quasar_native_context *quasar_native;
    /* Hardware info */
    const struct ac_compiler_info *ac;
 

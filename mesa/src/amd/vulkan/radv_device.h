@@ -24,6 +24,9 @@
 #include "radv_queue.h"
 #include "radv_radeon_winsys.h"
 #include "radv_shader.h"
+#include "quasar_native.h"
+#include "bridge/quasar_native_ipc.h"
+#include "bridge/quasar_native_policy.h"
 
 #include "vk_acceleration_structure.h"
 #include "vk_device.h"
@@ -159,7 +162,11 @@ struct radv_shader_abort_data {
 };
 
 struct radv_device {
+   /* The Vulkan base object must remain at offset zero. */
    struct vk_device vk;
+   struct quasar_native_context quasar_native;
+   struct quasar_native_ipc quasar_native_ipc;
+   struct quasar_native_policy_server quasar_native_policy;
    PFN_vkGetInstanceProcAddr android_loader_gipa;
 
    struct radeon_winsys *ws;

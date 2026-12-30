@@ -22,6 +22,7 @@ enum quasar_cpu_scope {
     QUASAR_CPU_SCOPE_COUNT
 };
 
+uint64_t quasar_resource_id_next(void);
 int quasar_diag_level(void);
 void quasar_diag_write(int priority, const char *tag, const char *format, ...)
     __attribute__((format(printf, 3, 4)));

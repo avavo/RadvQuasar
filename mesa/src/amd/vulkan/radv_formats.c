@@ -329,14 +329,42 @@ radv_bc_emulation_format(VkFormat format)
 VkFormat
 radv_bc_target_format(const struct radv_physical_device *pdev, VkFormat format, VkImageType type)
 {
-   /* TITAN: retain the original BC7 plane for exact raw copies and sample a
-    * 4x4 ASTC carrier. This reduces residency at the cost of lossy encoding. */
-   if (pdev->info.xclipse_model == AC_XCLIPSE_530 && pdev->xclipse_native_astc && type == VK_IMAGE_TYPE_2D &&
-       (format == VK_FORMAT_BC7_UNORM_BLOCK || format == VK_FORMAT_BC7_SRGB_BLOCK))
-      return format == VK_FORMAT_BC7_SRGB_BLOCK ? VK_FORMAT_ASTC_4x4_SRGB_BLOCK : VK_FORMAT_ASTC_4x4_UNORM_BLOCK;
-   /* TITAN's compact BC carriers can lose precision. Keep the decoded
-    * representation for BC4-BC7 unless explicitly testing the old policy.
-    * The original compressed plane is still retained for raw copies. */
+   /* Prefer the selected carriers while retaining the original BC blocks for
+    * raw copies. Explicit compression and memory profiles take precedence.
+    * ASTC 4x4 requires native sampling support.
+    */
+   const bool explicit_compression =
+      quasar_cached_integer("QUASAR_BCN_COMPRESSED", "debug.quasar_bcn_compressed", 10, -1) != -1;
+   const bool bc7 = format == VK_FORMAT_BC7_UNORM_BLOCK || format == VK_FORMAT_BC7_SRGB_BLOCK;
+   const bool exact_940 = pdev->info.xclipse_model == AC_XCLIPSE_940 &&
+      quasar_cached_integer("QUASAR_940_BCN_EXACT", "debug.quasar_940_bcn_exact", 10, 0);
+   const bool exact_530 = pdev->info.xclipse_model == AC_XCLIPSE_530 &&
+      quasar_cached_integer("QUASAR_530_BCN_EXACT", "debug.quasar_530_bcn_exact", 10, -1) == 1;
+   const bool exact = exact_530 || exact_940;
+   const bool bc7_bc3 = quasar_cached_integer("QUASAR_BC7_BC3", "debug.quasar_bc7_bc3", 10, -1) == 1;
+   if (bc7 && bc7_bc3 && !explicit_compression && !pdev->xclipse_bc7_astc8 &&
+       !quasar_bcn_memory_profile_explicit() && !exact)
+      return format == VK_FORMAT_BC7_SRGB_BLOCK ? VK_FORMAT_BC3_SRGB_BLOCK : VK_FORMAT_BC3_UNORM_BLOCK;
+   const bool use_preferred_bc4 = format == VK_FORMAT_BC4_UNORM_BLOCK && !explicit_compression &&
+      quasar_cached_integer("QUASAR_BC4_BC3", "debug.quasar_bc4_bc3", 10, 1) &&
+      !exact;
+   const bool use_preferred_bc5 = format == VK_FORMAT_BC5_UNORM_BLOCK && pdev->xclipse_bc_astc &&
+      !explicit_compression && !exact &&
+      (type == VK_IMAGE_TYPE_2D || (type == VK_IMAGE_TYPE_3D && pdev->xclipse_bc5_astc_3d));
+   const bool use_preferred_bc7 = bc7 && !explicit_compression && !pdev->xclipse_bc7_astc8 &&
+      !quasar_bcn_memory_profile_explicit() &&
+      quasar_cached_integer("QUASAR_BC7_ASTC4", "debug.quasar_bc7_astc4", 10, 1) &&
+      quasar_cached_integer("QUASAR_BC7_BC3", "debug.quasar_bc7_bc3", 10, -1) == -1 &&
+      !exact;
+   if (use_preferred_bc4 || use_preferred_bc5 || use_preferred_bc7) {
+      const VkFormat preferred = quasar_bc_preferred_storage(
+         format, type, (use_preferred_bc5 || use_preferred_bc7) &&
+                       radv_xclipse_is_native_astc(pdev, VK_FORMAT_ASTC_4x4_UNORM_BLOCK));
+      if (preferred != VK_FORMAT_UNDEFINED)
+         return preferred;
+   }
+   /* Preserve the legacy fallback policy for formats without a preferred
+    * carrier and for explicit overrides. */
    if (pdev->info.xclipse_model == AC_XCLIPSE_530 &&
        quasar_cached_integer("QUASAR_530_BCN_EXACT", "debug.quasar_530_bcn_exact", 10, 1)) {
       const VkFormat decoded = quasar_bc_decoded_format(format);
@@ -368,20 +396,14 @@ radv_bc_target_format(const struct radv_physical_device *pdev, VkFormat format, 
       storage = quasar_bc_decoded_format(format);
    const VkFormat astc8 = quasar_bc7_astc8_format(format,
       pdev->xclipse_bc7_astc8 && type != VK_IMAGE_TYPE_1D);
-   if (astc8 != VK_FORMAT_UNDEFINED && radv_xclipse_is_native_astc(pdev, astc8)) {
+   if (!exact && astc8 != VK_FORMAT_UNDEFINED && radv_xclipse_is_native_astc(pdev, astc8)) {
       if (pdev->xclipse_bc7_astc_only && type == VK_IMAGE_TYPE_2D) {
          const VkFormat compact = quasar_bc7_astc_format(format, pdev->xclipse_bc7_astc_block);
          if (radv_xclipse_is_native_astc(pdev, compact)) return compact;
       }
       return astc8;
    }
-   /* BC5 keeps the ASTC carrier in every BCn mode; EAC RG11 (mode 2) is used only with QUASAR_BC5_ASTC=0. */
-   if (pdev->xclipse_bc_astc && format == VK_FORMAT_BC5_UNORM_BLOCK &&
-       (storage == VK_FORMAT_R8G8_UNORM || storage == VK_FORMAT_EAC_R11G11_UNORM_BLOCK) &&
-       (type == VK_IMAGE_TYPE_2D || (type == VK_IMAGE_TYPE_3D && pdev->xclipse_bc5_astc_3d)) &&
-       radv_xclipse_is_native_astc(pdev, VK_FORMAT_ASTC_4x4_UNORM_BLOCK))
-      return VK_FORMAT_ASTC_4x4_UNORM_BLOCK;
-   if (pdev->xclipse_bc6h_rgb9e5 && format == VK_FORMAT_BC6H_UFLOAT_BLOCK &&
+   if (!exact && pdev->xclipse_bc6h_rgb9e5 && format == VK_FORMAT_BC6H_UFLOAT_BLOCK &&
        storage == VK_FORMAT_R16G16B16A16_SFLOAT)
       return VK_FORMAT_E5B9G9R9_UFLOAT_PACK32;
    return storage;
@@ -390,7 +412,9 @@ radv_bc_target_format(const struct radv_physical_device *pdev, VkFormat format, 
 bool
 radv_xclipse_is_native_astc(const struct radv_physical_device *pdev, VkFormat format)
 {
-   if (pdev->info.xclipse_model == AC_XCLIPSE_530)
+   if (pdev->info.xclipse_model == AC_XCLIPSE_530 ||
+       pdev->info.xclipse_model == AC_XCLIPSE_540 ||
+       pdev->info.xclipse_model == AC_XCLIPSE_920)
       return pdev->xclipse_native_astc &&
          (format == VK_FORMAT_ASTC_4x4_UNORM_BLOCK || format == VK_FORMAT_ASTC_4x4_SRGB_BLOCK);
    const bool compact12 = pdev->xclipse_native_astc && pdev->xclipse_bc7_astc_only &&

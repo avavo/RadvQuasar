@@ -1,5 +1,15 @@
 # Changelog
 
+## Quasar 0.5.9
+
+- Record QAS-07 Round 16 closure and validation limits. The round adds documentation only.
+
+- Integrate QAS-01 through QAS-07 and native per-device event and policy endpoints.
+- Adapt native resource hooks to successful Vulkan operations and preserve
+  disjoint image-plane binding and existing Xclipse memory policies.
+- Package one Android ARM64 ThinLTO build with the reused 540/940 MultiPGO profile.
+- Add Linux contract CI and record the limits of the RDR2 diagnosis and device validation.
+
 ## Quasar 0.5.8-rc14
 
 - Add a single Android ARM64 MultiPGO package combining freshly trained

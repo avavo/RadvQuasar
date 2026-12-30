@@ -124,15 +124,48 @@ radv_xclipse_mem_created(struct radv_device *device, const struct radv_image *im
                              (uint64_t)buffer->vk.usage);
 }
 
-/* Called at submit: one summary line every 10 s. */
+/* QAS-03 emits opt-in, read-only AMDGPU memory activity samples. The
+ * bytes-moved and eviction counters are device-wide cumulative counters;
+ * they are not per-process DRAM read/write bandwidth or cache statistics. */
+static bool
+radv_qas03_bandwidth_trace_enabled(void)
+{
+   return quasar_cached_integer("RADV_XCLIPSE_BANDWIDTH_TRACE", "debug.radv_xclipse_bandwidth_trace", 10, 0) == 1;
+}
+
+static void
+radv_qas03_emit_bandwidth_sample(struct radv_device *device, uint64_t timestamp_ns)
+{
+   struct radeon_winsys *ws = device->ws;
+   const uint64_t bytes_moved = ws->query_value(ws, RADEON_NUM_BYTES_MOVED);
+   const uint64_t evictions = ws->query_value(ws, RADEON_NUM_EVICTIONS);
+   const uint64_t vram_usage = ws->query_value(ws, RADEON_VRAM_USAGE);
+   const uint64_t gtt_usage = ws->query_value(ws, RADEON_GTT_USAGE);
+   const uint64_t allocated_vram = ws->query_value(ws, RADEON_ALLOCATED_VRAM);
+   const uint64_t allocated_gtt = ws->query_value(ws, RADEON_ALLOCATED_GTT);
+
+   RADV_XCLIPSE_MEM_PRINT("QAS03_SAMPLE timestamp_ns=%" PRIu64 " bytes_moved_total=%" PRIu64
+                          " evictions_total=%" PRIu64 " vram_usage_bytes=%" PRIu64
+                          " gtt_usage_bytes=%" PRIu64 " allocated_vram_bytes=%" PRIu64
+                          " allocated_gtt_bytes=%" PRIu64,
+                          timestamp_ns, bytes_moved, evictions, vram_usage, gtt_usage,
+                          allocated_vram, allocated_gtt);
+}
+
+/* Called at submit: one summary/sample interval every 10 s. */
 void
 radv_xclipse_mem_tick(struct radv_device *device)
 {
-   if (!device->xclipse_mem_log)
+   const bool qas03_trace = radv_qas03_bandwidth_trace_enabled();
+   if (!device->xclipse_mem_log && !qas03_trace)
       return;
    const uint64_t now = os_time_get_nano();
    const uint64_t last = p_atomic_read(&device->xclipse_mem_last_ns);
    if (now - last < 10ull * 1000000000ull || p_atomic_cmpxchg(&device->xclipse_mem_last_ns, last, now) != last)
+      return;
+   if (qas03_trace)
+      radv_qas03_emit_bandwidth_sample(device, now);
+   if (!device->xclipse_mem_log)
       return;
    const uint64_t *m = device->xclipse_mem;
    const enum quasar_soc model = radv_device_physical(device)->info.xclipse_model;
@@ -349,6 +382,9 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
    mem = vk_device_memory_create(&device->vk, pAllocateInfo, pAllocator, sizeof(*mem));
    if (mem == NULL)
       return vk_error(device, VK_ERROR_OUT_OF_HOST_MEMORY);
+
+   mem->quasar_id = quasar_resource_id_next();
+   mem->quasar_memory_type_index = pAllocateInfo->memoryTypeIndex;
 
    if (dedicate_info) {
       mem->image = radv_image_from_handle(dedicate_info->image);
@@ -589,6 +625,11 @@ radv_alloc_memory(struct radv_device *device, const VkMemoryAllocateInfo *pAlloc
    }
 
    *pMem = radv_device_memory_to_handle(mem);
+   QUASAR_DIAG(5, "QAS07_RESOURCE",
+               "memory_alloc_success size=%" PRIu64 " bo_size=%" PRIu64 " type=%u heap=%u internal=%u resource_id=%" PRIu64,
+               pAllocateInfo->allocationSize, mem->bo->size, mem->quasar_memory_type_index, mem->heap_index,
+               is_internal, mem->quasar_id);
+   quasar_native_resource_alloc(&device->quasar_native, mem->quasar_id, pAllocateInfo->allocationSize, mem->quasar_memory_type_index);
    radv_rmv_log_heap_create(device, *pMem, is_internal, mem->vk.alloc_flags);
 
    vk_device_memory_report_emit(&device->vk, result, /* is_alloc */ true, mem->vk.import_handle_type != 0,
@@ -634,10 +675,14 @@ radv_FreeMemory(VkDevice _device, VkDeviceMemory _mem, const VkAllocationCallbac
    if (mem && radv_device_physical(device)->xclipse_memory_trace)
       radv_xclipse_memory_trace_log(radv_device_physical(device), "free memory=%p\n", (void *)mem);
 #endif
-   if (mem)
+   if (mem) {
+      quasar_native_resource_free(&device->quasar_native, mem->quasar_id, mem->alloc_size);
+      QUASAR_DIAG(5, "QAS07_RESOURCE", "memory_free size=%" PRIu64 " bo_size=%" PRIu64 " heap=%u resource_id=%" PRIu64,
+                  mem->alloc_size, mem->bo->size, mem->heap_index, mem->quasar_id);
       vk_device_memory_report_emit(&device->vk, VK_SUCCESS, /* is_alloc */ false, mem->vk.import_handle_type != 0,
                                    mem->bo->obj_id, mem->bo->size, VK_OBJECT_TYPE_DEVICE_MEMORY, (uintptr_t)mem,
                                    mem->heap_index);
+   }
 
    radv_free_memory(device, pAllocator, mem);
 }
@@ -669,6 +714,9 @@ radv_MapMemory2(VkDevice _device, const VkMemoryMapInfo *pMemoryMapInfo, void **
          ++mem->xclipse_map_count;
       vk_rmv_log_cpu_map(&device->vk, radv_buffer_get_va(mem->bo), false);
       *ppData = (uint8_t *)*ppData + pMemoryMapInfo->offset;
+      QUASAR_DIAG(5, "QAS07_RESOURCE",
+                  "memory_map_success offset=%" PRIu64 " size=%" PRIu64 " heap=%u flags=%u resource_id=%" PRIu64,
+                  pMemoryMapInfo->offset, pMemoryMapInfo->size, mem->heap_index, pMemoryMapInfo->flags, mem->quasar_id);
       return VK_SUCCESS;
    }
 
@@ -681,14 +729,19 @@ radv_UnmapMemory2(VkDevice _device, const VkMemoryUnmapInfo *pMemoryUnmapInfo)
    VK_FROM_HANDLE(radv_device, device, _device);
    VK_FROM_HANDLE(radv_device_memory, mem, pMemoryUnmapInfo->memory);
 
-   if (!quasar_xclipse_map_release(radv_device_physical(device)->info.xclipse_model, &mem->xclipse_map_count))
+   if (!quasar_xclipse_map_release(radv_device_physical(device)->info.xclipse_model, &mem->xclipse_map_count)) {
+      QUASAR_DIAG(5, "QAS07_RESOURCE", "memory_unmap_success heap=%u nested_map=1 resource_id=%" PRIu64,
+                  mem->heap_index, mem->quasar_id);
       return VK_SUCCESS;
+   }
    vk_rmv_log_cpu_map(&device->vk, radv_buffer_get_va(mem->bo), true);
    if (mem->vk.host_ptr == NULL) {
       if (!device->ws->buffer_unmap(device->ws, mem->bo, (pMemoryUnmapInfo->flags & VK_MEMORY_UNMAP_RESERVE_BIT_EXT)))
          return vk_error(device, VK_ERROR_MEMORY_MAP_FAILED);
    }
 
+   QUASAR_DIAG(5, "QAS07_RESOURCE", "memory_unmap_success heap=%u nested_map=0 resource_id=%" PRIu64,
+               mem->heap_index, mem->quasar_id);
    return VK_SUCCESS;
 }
 

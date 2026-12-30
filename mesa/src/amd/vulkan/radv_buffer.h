@@ -21,6 +21,14 @@ struct radv_device_memory;
 struct radv_buffer {
    struct vk_buffer vk;
 
+   /* QUASAR process-local identity; never used for Vulkan handle semantics. */
+   uint64_t quasar_id;
+   /* Native Vulkan suballocation correlation; IDs are process-local and do
+    * not replace VkDeviceMemory ownership or synchronization. */
+   uint64_t quasar_memory_id;
+   uint64_t quasar_memory_offset;
+   uint64_t quasar_memory_range;
+
    /* Set when bound */
    struct radeon_winsys_bo *bo;
    uint64_t range;

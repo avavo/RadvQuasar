@@ -540,7 +540,12 @@ radv_device_finish_perf_counter(struct radv_device *device)
 static VkResult
 radv_device_init_memory_cache(struct radv_device *device)
 {
-   struct vk_pipeline_cache_create_info info = {.weak_ref = true};
+   struct vk_pipeline_cache_create_info info = {
+      .weak_ref = true,
+      /* Keep RADV/Mesa as the sole owner of artifact serialization and
+       * compatibility. QUASAR controls only native disk persistence. */
+      .skip_disk_cache = !quasar_artifact_cache_native_disk_enabled(),
+   };
 
    device->mem_cache = vk_pipeline_cache_create(&device->vk, &info, NULL);
    if (!device->mem_cache)
@@ -1390,6 +1395,7 @@ radv_device_init_compiler_info(struct radv_device *device)
    radv_init_ps_epilog_format_infos(&info);
 
    device->compiler_info = info;
+   device->compiler_info.quasar_native = &device->quasar_native;
 }
 
 #ifndef _WIN32
@@ -1476,9 +1482,58 @@ radv_create_winsys(struct radv_device *device)
 #endif
 }
 
+static bool
+radv_quasar_socket_path(const char *template, uint64_t device_id, char *out, size_t out_size)
+{
+   if (!template || !template[0] || !out || out_size == 0)
+      return false;
+
+   const char *token = strstr(template, "%d");
+   if (!token) {
+      size_t len = strlen(template);
+      if (len >= out_size)
+         return false;
+      memcpy(out, template, len + 1);
+      return true;
+   }
+
+   char suffix[QUASAR_NATIVE_IPC_PATH_MAX + 1];
+   int id_len = snprintf(suffix, sizeof(suffix), "%016llx", (unsigned long long)device_id);
+   if (id_len < 0 || (size_t)id_len >= sizeof(suffix))
+      return false;
+   size_t prefix_len = (size_t)(token - template);
+   const char *tail = token + 2;
+   size_t tail_len = strlen(tail);
+   if (prefix_len + (size_t)id_len + tail_len >= out_size)
+      return false;
+   memcpy(out, template, prefix_len);
+   memcpy(out + prefix_len, suffix, (size_t)id_len);
+   memcpy(out + prefix_len + (size_t)id_len, tail, tail_len + 1);
+   return true;
+}
+
+static uint64_t
+radv_quasar_device_id(const struct radv_physical_device *pdev)
+{
+   /* FNV-1a over the full Vulkan device UUID gives each physical device a
+    * stable namespace without relying on a model-wide PCI device ID. */
+   uint64_t id = UINT64_C(1469598103934665603);
+   for (unsigned i = 0; i < VK_UUID_SIZE; ++i) {
+      id ^= pdev->device_uuid[i];
+      id *= UINT64_C(1099511628211);
+   }
+   return id ? id : UINT64_C(1);
+}
+
 static void
 radv_destroy_device(struct radv_device *device, const VkAllocationCallbacks *pAllocator)
 {
+   /* Stop external workers before tearing down any RADV-owned state. The policy
+    * worker may still be serving a bounded request against the QNIL context. */
+   quasar_native_policy_stop(&device->quasar_native_policy);
+   quasar_native_ipc_stop(&device->quasar_native_ipc);
+   quasar_native_finish(&device->quasar_native);
+
    radv_device_finish_utrace(device);
    radv_device_finish_anti_lag(device);
    radv_device_finish_perf_counter(device);
@@ -1605,6 +1660,51 @@ radv_CreateDevice(VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *pCr
    if (result != VK_SUCCESS) {
       vk_free(&device->vk.alloc, device);
       return result;
+   }
+
+   const uint64_t qnil_device_id = radv_quasar_device_id(pdev);
+   const struct quasar_native_config qnil_config = {
+      .api_version = QUASAR_NATIVE_API_VERSION,
+      .struct_size = sizeof(struct quasar_native_config),
+      .enabled_modules = QUASAR_NATIVE_MODULE_ARTIFACT | QUASAR_NATIVE_MODULE_SCHEDULER |
+                         QUASAR_NATIVE_MODULE_RESOURCE | QUASAR_NATIVE_MODULE_CONTROLLER,
+      .event_capacity = QUASAR_NATIVE_EVENT_CAPACITY,
+      /* Stable per-physical-device namespace derived from the Vulkan UUID. */
+      .device_id = qnil_device_id,
+      .capabilities = QUASAR_NATIVE_CAP_CACHE_OBSERVE | QUASAR_NATIVE_CAP_COMPILE_ADMISSION_OBSERVE |
+                      QUASAR_NATIVE_CAP_RESOURCE_CORRELATION | QUASAR_NATIVE_CAP_ADVISORY_CONTROLLER,
+      .enabled = quasar_cached_integer("QUASAR_NATIVE_INTEGRATION", NULL, 10, 1) != 0,
+   };
+   if (quasar_native_init(&device->quasar_native, &qnil_config) != QUASAR_NATIVE_OK) {
+      QUASAR_DIAG(4, "QNIL", "native integration initialization failed; QNIL disabled");
+   } else {
+      const char *ipc_template = quasar_cached_environment("QUASAR_NATIVE_IPC_SOCKET");
+      char ipc_path[QUASAR_NATIVE_IPC_PATH_MAX + 1];
+      if (qnil_config.enabled && ipc_template &&
+          radv_quasar_socket_path(ipc_template, qnil_device_id, ipc_path, sizeof(ipc_path))) {
+         const struct quasar_native_ipc_config ipc_config = {
+            .struct_size = sizeof(struct quasar_native_ipc_config),
+            .socket_kind = quasar_cached_integer("QUASAR_NATIVE_IPC_SOCKET_KIND", NULL, 10, 1) == 2 ?
+               QUASAR_NATIVE_IPC_STREAM : QUASAR_NATIVE_IPC_SEQPACKET,
+            .batch_size = QUASAR_NATIVE_EXPORT_DEFAULT_BATCH,
+            .connect_timeout_ms = 100,
+            .io_timeout_ms = 100,
+            .reconnect_initial_ms = 100,
+            .reconnect_max_ms = 2000,
+            .session_id = 0,
+            .socket_path = ipc_path,
+         };
+         if (quasar_native_ipc_start(&device->quasar_native_ipc, &device->quasar_native, &ipc_config) != QUASAR_NATIVE_OK)
+            QUASAR_DIAG(4, "QNIL", "native IPC worker initialization failed; event ring remains local");
+      }
+      const char *policy_template = quasar_cached_environment("QUASAR_NATIVE_POLICY_SOCKET");
+      char policy_path[QUASAR_NATIVE_POLICY_PATH_MAX + 1];
+      if (qnil_config.enabled && device->quasar_native_ipc.initialized && policy_template &&
+          radv_quasar_socket_path(policy_template, qnil_device_id, policy_path, sizeof(policy_path))) {
+         if (quasar_native_policy_start(&device->quasar_native_policy, &device->quasar_native,
+                                        policy_path, device->quasar_native_ipc.session_id) != QUASAR_NATIVE_OK)
+            QUASAR_DIAG(4, "QNIL", "native policy endpoint unavailable; runtime policies remain unsupported");
+      }
    }
 
    result = radv_create_winsys(device);

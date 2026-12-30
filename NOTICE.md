@@ -36,3 +36,11 @@ are established. Trademarks belong to their respective owners. See the
 [license inventory](docs/provenance/license-inventory.md).
 
 Binary packages include the project license and [third-party notices](dist/THIRD_PARTY_NOTICES.txt). The notices cover source compilation units and bundled license texts.
+
+## Quasar 0.5.9
+
+The supplied QAS-07 Round 15 source archive was integrated with the existing
+Quasar source. Its root MIT license matches this repository's LICENSE. Existing
+Mesa and third-party notices remain in place. The
+[0.5.9 source manifest](quasar/radv-integration/vendored-mesa-v059-qas07/source.json)
+records the build inputs.

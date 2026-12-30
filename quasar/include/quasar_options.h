@@ -15,6 +15,13 @@ int quasar_option_integer(const char *environment, const char *property, int bas
                           int fallback, const char **source);
 int quasar_cached_integer(const char *environment, const char *property, int base,
                            int fallback);
+/* Keep RADV as the owner of its native disk cache. */
+static inline bool
+quasar_artifact_cache_native_disk_enabled(void)
+{
+   return quasar_cached_integer("QUASAR_ARTIFACT_CACHE_DISK", "debug.quasar_artifact_cache_disk", 10, 1) != 0;
+}
+
 /* One texture and memory preset per driver process. */
 static inline bool
 quasar_ram_enabled(void)

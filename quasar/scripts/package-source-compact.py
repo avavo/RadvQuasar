@@ -9,13 +9,14 @@ import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-PROFILE = ROOT / "quasar/radv-integration/vendored-mesa-v058-r14/source.json"
-PREFIX = "Quasar_0.5.8_rc14_source/"
+PROFILE = ROOT / "quasar/radv-integration/vendored-mesa-v058-r18/source.json"
+PREFIX = "Quasar_0.5.8_rc18_source/"
 EXTRA_PREFIXES = (
     ".github/workflows/",
     "docs/releases/", "docs/status/", "docs/architecture/",
     "quasar/include/", "quasar/src/", "quasar/shaders/", "quasar/scripts/",
     "quasar/tools/", "quasar/tests/", "quasar/extensions/", "quasar/pgo/940/",
+    "quasar/pgo/540/", "quasar/pgo/940-r14/", "quasar/pgo/combined-540-940/",
     "quasar/third_party/", "quasar/compat/", "quasar/wine-integration/",
     "quasar/wrapper-integration/",
 )
@@ -48,6 +49,10 @@ EXTRA_FILES = {
     "quasar/radv-integration/vendored-mesa-v058-r4/source.json",
     "quasar/radv-integration/vendored-mesa-v058-r5/source.json",
     "quasar/radv-integration/vendored-mesa-v058-r6/source.json",
+    "quasar/radv-integration/vendored-mesa-v058-r17/source.json",
+    "quasar/radv-integration/vendored-mesa-v058-r18/source.json",
+    "quasar/radv-integration/vendored-mesa-v058-r16/source.json",
+    "quasar/radv-integration/vendored-mesa-v058-r15/source.json",
     "quasar/radv-integration/vendored-mesa-v058-r14/source.json",
     "quasar/radv-integration/vendored-mesa-v058-r13/source.json",
     "quasar/radv-integration/vendored-mesa-v058-r12/source.json",
@@ -86,6 +91,8 @@ def main():
             files.add(name)
     files.update({
         "quasar/scripts/package-source-compact.py",
+        "quasar/tests/memory-policy-compare.c",
+        "quasar/docs/memory-policy-comparison.md",
         "quasar/scripts/compare-device-extensions.py",
         "quasar/tests/test_compare_device_extensions.py",
     "quasar/tests/test_push_constant_invalidation.py",

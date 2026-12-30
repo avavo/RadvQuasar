@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "quasar_bc_format.h"
+#include "quasar_device_contract.h"
 #include "quasar_register_policy.h"
 #include "amd_family.h"
 #include "amdgfxregs.h"
@@ -17,18 +18,21 @@ static const struct util_format_description *radv_format_description(VkFormat fo
    for(unsigned i=0;i<sizeof(astc_formats)/sizeof(astc_formats[0]);++i) if(format==astc_formats[i]) return &desc[1];
    return &desc[0];
 }
-struct radv_physical_device { struct { unsigned gfx_level; bool xclipse_astc_ldr; } info;
+struct radv_physical_device { struct { unsigned gfx_level, xclipse_model; bool xclipse_astc_ldr; } info;
    bool emulate_etc2,emulate_astc,emulate_bc,xclipse_native_bc4,xclipse_bc_astc,xclipse_bc5_astc_3d,xclipse_bc6h_rgb9e5;
-   unsigned xclipse_native_astc; };
+   unsigned xclipse_native_astc, xclipse_bc7_astc_block, xclipse_texture_features; bool xclipse_bc7_astc8, xclipse_bc7_astc_only; };
 struct vk_image { VkFormat format; VkImageType image_type; };
-struct radv_image { struct vk_image vk; bool xclipse_bc_alias; };
+struct radv_image { struct vk_image vk; bool xclipse_bc_alias, xclipse_bc6h_dual; };
 static unsigned mode; static bool exact_signed,exact_srgb,rgb,pvrtc;
+enum { QUASAR_TEXTURE_LINEAR_FORMATS = 1 << 3, MESA_SHADER_GEOMETRY = 0, MESA_SHADER_MESH = 1 };
+static bool quasar_ram_enabled(void){return false;}
 static int quasar_cached_integer(const char *name,const char *property,int base,int fallback)
 {
-   (void)property;(void)base;(void)fallback;
-   if(!strcmp(name,"QUASAR_BCN_COMPRESSED"))return mode;
+   (void)property;(void)base;
+   if(!strcmp(name,"QUASAR_BCN_COMPRESSED"))return fallback == -1 ? -1 : (int)mode;
    if(!strcmp(name,"RADV_XCLIPSE_BCSNORM_EXACT"))return exact_signed;
-   assert(!strcmp(name,"RADV_XCLIPSE_BC7SRGB_RGBA8"));return exact_srgb;
+   if(!strcmp(name,"RADV_XCLIPSE_BC7SRGB_RGBA8"))return exact_srgb;
+   return fallback;
 }
 static bool radv_xclipse_rgb_image(const struct radv_physical_device *p,const struct vk_image *i){(void)p;(void)i;return rgb;}
 static VkFormat radv_xclipse_rgb8_backing_format(VkFormat f){(void)f;return VK_FORMAT_R8G8B8A8_UNORM;}
@@ -40,22 +44,24 @@ static uint32_t trace[128],trace_count;
 static void record(uint32_t n){assert(trace_count<128);trace[trace_count++]=n;}
 struct radv_device { struct radv_physical_device *physical; };
 struct radv_cmd_stream { int ignored; };
-struct radv_cmd_buffer { struct radv_device *device; struct radv_cmd_stream *cs; };
+struct radv_cmd_buffer { struct radv_device *device; struct radv_cmd_stream *cs; struct { void *shaders[2]; } state; };
 static uint32_t primitive_override,ac_mgfx2_regmap_level;
 static uint32_t quasar_cached_u32(const char *name,int base,uint32_t fallback){(void)name;(void)base;return primitive_override==UINT32_MAX?fallback:primitive_override;}
 static const struct radv_device *radv_cmd_buffer_device(struct radv_cmd_buffer *c){return c->device;}
 static const struct radv_physical_device *radv_device_physical(const struct radv_device *d){return d->physical;}
 #define AC_TRACKED_VGT_GS_OUT_PRIM_TYPE 37
+#define AC_TRACKED_VGT_GS_OUT_PRIM_TYPE_UCONFIG 38
 #define radeon_begin(cs) do{(void)(cs);}while(0)
 #define radeon_end() do{}while(0)
 #define radeon_set_uconfig_reg(a,v) do{record(1);record(a);record(v);}while(0)
+#define radeon_opt_set_uconfig_reg(a,t,v) do{record(3);record(a);record(t);record(v);}while(0)
 #define radeon_opt_set_context_reg(a,t,v) do{record(2);record(a);record(t);record(v);}while(0)
 struct radv_image_view { struct { VkFormat view_format; } vk; unsigned plane_id; };
 static void radv_image_view_make_descriptor(struct radv_image_view *iv,struct radv_device *d,VkFormat f,
    const VkComponentMapping *components,bool storage,bool disable,bool enable,unsigned plane,unsigned descriptor,
-   const VkImageViewSlicedCreateInfoEXT *sliced)
+   const VkImageViewSlicedCreateInfoEXT *sliced, bool fmask, bool bc_workaround, bool non_temporal)
 {
-   (void)iv;(void)d;record(f);record(components->r);record(components->g);record(components->b);record(components->a);
+   (void)iv;(void)d;(void)fmask;(void)bc_workaround;(void)non_temporal;record(f);record(components->r);record(components->g);record(components->b);record(components->a);
    record(storage);record(disable);record(enable);record(plane);record(descriptor);record(sliced!=NULL);
    if(sliced){record(sliced->sliceOffset);record(sliced->sliceCount);}
 }
@@ -100,7 +106,7 @@ int main(void)
       uint32_t expected[128];trace_count=0;baseline_copy(formats[i],flags);unsigned n=trace_count;memcpy(expected,trace,n*4);
       trace_count=0;candidate_copy(formats[i],flags);assert(n==trace_count&&!memcmp(expected,trace,n*4));++copy_cases;
    }
-   struct radv_physical_device p={0};struct radv_device device={&p};struct radv_cmd_stream cs={0};struct radv_cmd_buffer cb={&device,&cs};
+   struct radv_physical_device p={0};struct radv_device device={&p};struct radv_cmd_stream cs={0};struct radv_cmd_buffer cb={.device=&device,.cs=&cs};
    const unsigned mappings[]={0,1,4,5,6,10,UINT_MAX};
    for(unsigned gfx=0;gfx<256;++gfx)for(unsigned m=0;m<7;++m)for(unsigned v=0;v<16;++v){
       p.info.gfx_level=gfx;ac_mgfx2_regmap_level=mappings[m];primitive_override=v&1?UINT32_MAX:v*0x12345678u;

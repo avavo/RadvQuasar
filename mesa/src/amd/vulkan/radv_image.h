@@ -39,6 +39,9 @@ struct radv_image_binding {
    void *host_ptr;
    uint64_t addr;
    uint64_t range;
+   /* QUASAR binding correlation for this image plane. */
+   uint64_t quasar_memory_id;
+   uint64_t quasar_memory_offset;
 };
 
 struct radv_image;
@@ -46,8 +49,13 @@ void radv_xclipse_rgb96_host_refresh(struct radv_device *device, struct radv_ima
 
 struct radv_image {
    struct vk_image vk;
+
+   /* QUASAR process-local identity; never used for Vulkan handle semantics. */
+   uint64_t quasar_id;
    bool xclipse_bc_alias;
    bool xclipse_bc6h_dual;
+   bool xclipse_bc6h_split;
+   bool xclipse_bc6h_dual_split;
    bool xclipse_bc_single_format_views;
    bool xclipse_bc7_astc_only;
    struct radv_image *xclipse_rgb96_sample;

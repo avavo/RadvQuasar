@@ -9,9 +9,10 @@
 #include "quasar_zpp_policy.h"
 #include "quasar_vrs_policy.h"
 
-#ifndef QUASAR_940_BC5_ASTC_DEFAULT
-#define QUASAR_940_BC5_ASTC_DEFAULT 0
+#ifndef QUASAR_BC5_ASTC_DEFAULT
+#define QUASAR_BC5_ASTC_DEFAULT 1
 #endif
+
 /*
  * Copyright © 2016 Red Hat.
  * Copyright © 2016 Bas Nieuwenhuizen
@@ -502,11 +503,13 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
                                          quasar_uuid_options, &ctx))
       return -1;
 
-   static const char format_abi[] = "quasar-re9-bc7-astc-only-v2-footprint";
+   static const char format_abi[] = "quasar-bc7-astc-only-v4-readback";
    const uint32_t astc_only = pdev->xclipse_bc7_astc_only;
    _mesa_blake3_update(&ctx, &astc_only, sizeof(astc_only));
    const uint32_t astc_block = pdev->xclipse_bc7_astc_block;
    _mesa_blake3_update(&ctx, &astc_block, sizeof(astc_block));
+   const uint32_t readback_astc8 = quasar_cached_integer("QUASAR_BC7_READBACK_ASTC8", "debug.quasar_bc7_readback_astc8", 10, 0) != 0;
+   _mesa_blake3_update(&ctx, &readback_astc8, sizeof(readback_astc8));
    _mesa_blake3_update(&ctx, format_abi, sizeof(format_abi));
    if (pdev->info.xclipse_model == AC_XCLIPSE_530) {
       static const char titan_abi[] = QUASAR_XCLIPSE530_ABI;
@@ -597,13 +600,36 @@ radv_device_get_cache_uuid(struct radv_physical_device *pdev, void *uuid)
    }
    const uint32_t bcn_carriers[3] = {
       pdev->xclipse_bc_astc,
-      quasar_cached_integer("QUASAR_BC6H_RGB9E5", "debug.quasar_bc6h_rgb9e5", 10, quasar_ram_enabled()) != 0,
+      pdev->xclipse_bc6h_rgb9e5,
       quasar_cached_integer("QUASAR_BC7_BC3", "debug.quasar_bc7_bc3", 10,
                             pdev->info.xclipse_model != AC_XCLIPSE_540 &&
                             pdev->info.xclipse_model != AC_XCLIPSE_530 &&
                             pdev->info.xclipse_model != AC_XCLIPSE_920) != 0,
    };
    _mesa_blake3_update(&ctx, bcn_carriers, sizeof(bcn_carriers));
+   /* Split sampling changes the descriptor layout and shader lowering. */
+   static const char bc6h_abi[] = "quasar-bc6h-split-v2";
+   const uint32_t bc6h_policy[] = {
+      quasar_cached_integer("QUASAR_BC6H_SPLIT", "debug.quasar_bc6h_split", 10, 1) != 0,
+      quasar_cached_integer("QUASAR_BC6H_DUAL_SPLIT", "debug.quasar_bc6h_dual_split", 10, 1) != 0,
+      quasar_cached_integer("QUASAR_BC4_BC3", "debug.quasar_bc4_bc3", 10, 1) != 0,
+      quasar_cached_integer("QUASAR_BC7_ASTC4", "debug.quasar_bc7_astc4", 10, 1) != 0,
+   };
+   _mesa_blake3_update(&ctx, bc6h_abi, sizeof(bc6h_abi));
+   _mesa_blake3_update(&ctx, bc6h_policy, sizeof(bc6h_policy));
+   /* An unset BC7_BC3 selects ASTC, while an explicit 1 selects BC3.
+    * Include the option's three states and the effective ASTC policy.
+    */
+   static const char astc4_abi[] = "quasar-bcn-astc4-default-v2";
+   const uint32_t astc4_policy[] = {
+      (uint32_t)quasar_cached_integer("QUASAR_BC7_BC3", "debug.quasar_bc7_bc3", 10, -1),
+      (uint32_t)quasar_cached_integer("QUASAR_530_BCN_EXACT", "debug.quasar_530_bcn_exact", 10, -1),
+      pdev->xclipse_bc_astc, pdev->xclipse_bc5_astc_3d,
+      pdev->xclipse_native_astc, pdev->info.xclipse_astc_4x4,
+      quasar_bcn_memory_profile_explicit(),
+   };
+   _mesa_blake3_update(&ctx, astc4_abi, sizeof(astc4_abi));
+   _mesa_blake3_update(&ctx, astc4_policy, sizeof(astc4_policy));
    if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
       /* Hash the effective storage policy. Raw options can be unset, and the
        * BC5 default differs from the old cache-key fallback. Layout and
@@ -3503,12 +3529,17 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
 #endif
 
    if (pdev->info.xclipse_model == AC_XCLIPSE_530) {
-      /* Jim's TITAN profile reports native ASTC support. Limit this experiment
-       * to 4x4 blocks; preserve the raw BC7 plane for copy/readback. */
+      /* Limit native sampling to 4x4 blocks on this core. */
       pdev->xclipse_native_astc =
-         quasar_cached_integer("QUASAR_530_BC7_ASTC", "debug.quasar_530_bc7_astc", 10, 0) != 0;
+         quasar_cached_integer("QUASAR_530_BC7_ASTC", "debug.quasar_530_bc7_astc", 10, 1) != 0;
       pdev->info.xclipse_astc_4x4 = pdev->xclipse_native_astc;
-      fprintf(stderr, "quasar: Xclipse 530 BC7 ASTC 4x4=%d (QUASAR_530_BC7_ASTC)\n", pdev->xclipse_native_astc);
+   }
+   if ((pdev->info.xclipse_model == AC_XCLIPSE_540 || pdev->info.xclipse_model == AC_XCLIPSE_920) &&
+       pdev->info.gfx11_shader_core) {
+      /* Only expose the 4x4 descriptor path for these cores. */
+      pdev->xclipse_native_astc =
+         quasar_cached_integer("QUASAR_XCLIPSE_ASTC4", "debug.quasar_xclipse_astc4", 10, 1) != 0;
+      pdev->info.xclipse_astc_4x4 = pdev->xclipse_native_astc;
    }
    if (pdev->info.xclipse_model == AC_XCLIPSE_550 || pdev->info.xclipse_model == AC_XCLIPSE_950 ||
        pdev->info.xclipse_model == AC_XCLIPSE_960) {
@@ -3527,10 +3558,6 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
       if (!quasar_xclipse_sampling_enabled())
          fprintf(stderr, "radv: Xclipse 940 NIR sampling lowerings disabled (RADV_XCLIPSE_SAMPLING)\n");
       const unsigned native = quasar_cached_integer("RADV_XCLIPSE_NATIVE_ASTC", "debug.radv_xclipse_native_astc", 10, 1);
-      /* ASTC transcoding is lossy. Only the separately labeled compact test
-       * build changes this default; the normal build retains decoded BC5. */
-      pdev->xclipse_bc_astc = quasar_cached_integer("QUASAR_BC5_ASTC", "debug.quasar_bc5_astc", 10,
-                                                     quasar_ram_enabled() || QUASAR_940_BC5_ASTC_DEFAULT) != 0;
       pdev->xclipse_bc7_astc = false;
       if (quasar_bcn_memory_profile_explicit()) {
          const unsigned profile = quasar_bcn_memory_profile();
@@ -3540,17 +3567,19 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
       } else {
          /* QUASAR_RAM keeps its BC4/BC5 memory carriers, but no longer forces
           * BC7 through lossy ASTC 12x12 by default. */
-         pdev->xclipse_bc7_astc_only = quasar_cached_integer("QUASAR_BC7_ASTC_ONLY", "debug.quasar_bc7_astc_only", 10, 0) != 0;
-         const unsigned astc_block = quasar_cached_integer("QUASAR_BC7_ASTC_BLOCK", "debug.quasar_bc7_astc_block", 10, quasar_ram_enabled() ? 12 : 8);
-         pdev->xclipse_bc7_astc_block = astc_block == 12 ? 12 : 8;
-         pdev->xclipse_bc7_astc8 = pdev->xclipse_bc7_astc_only ||
-            quasar_cached_integer("QUASAR_BC7_ASTC_8X8", "debug.quasar_bc7_astc_8x8", 10, 0) != 0;
+         pdev->xclipse_bc7_astc_only = quasar_cached_integer("QUASAR_BC7_ASTC_ONLY", "debug.quasar_bc7_astc_only", 10, 1) != 0;
+         const unsigned astc_block = quasar_cached_integer("QUASAR_BC7_ASTC_BLOCK", "debug.quasar_bc7_astc_block", 10, 4);
+         pdev->xclipse_bc7_astc_block = astc_block == 12 ? 12 : astc_block == 8 ? 8 : 4;
+         const bool astc8 = quasar_cached_integer("QUASAR_BC7_ASTC_8X8", "debug.quasar_bc7_astc_8x8", 10, 0) != 0;
+         if (astc8 && pdev->xclipse_bc7_astc_block == 4)
+            pdev->xclipse_bc7_astc_block = 8;
+         pdev->xclipse_bc7_astc8 = astc8 ||
+            (pdev->xclipse_bc7_astc_only && pdev->xclipse_bc7_astc_block != 4);
       }
-      /* BC5 volumes use the same ASTC carrier; the volume probe matched the 2D array error profile. */
-      pdev->xclipse_bc5_astc_3d = pdev->xclipse_bc_astc &&
-         quasar_cached_integer("QUASAR_BC5_ASTC_3D", "debug.quasar_bc5_astc_3d", 10, 1) != 0;
+      /* RGB9E5 is used only for unsigned BC6H. Signed and mutable signedness
+       * views retain their floating-point carriers. */
       pdev->xclipse_bc6h_rgb9e5 =
-         quasar_cached_integer("QUASAR_BC6H_RGB9E5", "debug.quasar_bc6h_rgb9e5", 10, quasar_ram_enabled()) != 0;
+         quasar_cached_integer("QUASAR_BC6H_RGB9E5", "debug.quasar_bc6h_rgb9e5", 10, 1) != 0;
 #if DETECT_OS_ANDROID
       pdev->xclipse_memory_trace_fd = -1;
       if (memory_trace && !strcmp(memory_trace, "1")) {
@@ -3585,9 +3614,24 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
       }
 #endif
       pdev->emulate_bc = bc != 0;
+      if (quasar_soc_is_supported_xclipse(pdev->info.xclipse_model)) {
+         pdev->xclipse_bc_astc =
+            quasar_cached_integer("QUASAR_BC5_ASTC", "debug.quasar_bc5_astc", 10, QUASAR_BC5_ASTC_DEFAULT) != 0;
+         pdev->xclipse_bc5_astc_3d = pdev->xclipse_bc_astc &&
+            quasar_cached_integer("QUASAR_BC5_ASTC_3D", "debug.quasar_bc5_astc_3d", 10, 1) != 0;
+      }
       if (pdev->info.xclipse_model == AC_XCLIPSE_540)
          fprintf(stderr, "radv: Xclipse 540 BC image emulation %s (RADV_XCLIPSE_BC_EMULATION)\n",
                  pdev->emulate_bc ? "on" : "off");
+   }
+   /* The 4x4 carrier is the only native ASTC footprint on these cores.
+    * Compact 2D images can omit raw blocks when their usage permits it. */
+   if (pdev->emulate_bc && pdev->xclipse_native_astc &&
+       (pdev->info.xclipse_model == AC_XCLIPSE_530 || pdev->info.xclipse_model == AC_XCLIPSE_540 ||
+        pdev->info.xclipse_model == AC_XCLIPSE_920) && !quasar_bcn_memory_profile_explicit()) {
+      pdev->xclipse_bc7_astc_only =
+         quasar_cached_integer("QUASAR_BC7_ASTC_ONLY", "debug.quasar_bc7_astc_only", 10, 1) != 0;
+      pdev->xclipse_bc7_astc_block = 4;
    }
    /* Storage aliasing depends on emulate_bc, which is only known here. */
    if (pdev->info.xclipse_model == AC_XCLIPSE_940) {
@@ -3635,7 +3679,19 @@ radv_physical_device_try_create(struct radv_instance *instance, drmDevicePtr drm
 
    pdev->use_fmask = pdev->info.compiler_info.has_fmask && !(RADV_DEBUG(instance, NO_FMASK));
 
-   pdev->force_64_byte_sampled_image = !pdev->use_fmask && pdev->drirc.debug.force_64_byte_sampled_image;
+   /* The second sampled descriptor carries the BC6H blue plane on GFX11.
+    * FMASK and the split plane cannot share the same descriptor slot. */
+   pdev->xclipse_bc6h_split = !pdev->use_fmask && !pdev->xclipse_bc6h_rgb9e5 &&
+      pdev->info.compiler_info.descriptors.generation == GFX11 &&
+      (pdev->info.xclipse_model == AC_XCLIPSE_530 || pdev->info.xclipse_model == AC_XCLIPSE_540 ||
+       pdev->info.xclipse_model == AC_XCLIPSE_920 || pdev->info.xclipse_model == AC_XCLIPSE_940) &&
+      quasar_cached_integer("QUASAR_BC6H_SPLIT", "debug.quasar_bc6h_split", 10, 1) != 0;
+   pdev->xclipse_bc6h_dual_split = !pdev->use_fmask &&
+      pdev->info.compiler_info.descriptors.generation == GFX11 &&
+      pdev->info.xclipse_model == AC_XCLIPSE_940 &&
+      quasar_cached_integer("QUASAR_BC6H_DUAL_SPLIT", "debug.quasar_bc6h_dual_split", 10, 1) != 0;
+   pdev->force_64_byte_sampled_image = !pdev->use_fmask &&
+      (pdev->drirc.debug.force_64_byte_sampled_image || pdev->xclipse_bc6h_split || pdev->xclipse_bc6h_dual_split);
 
    pdev->use_hiz = !(RADV_DEBUG(instance, NO_HIZ));
 

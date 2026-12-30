@@ -283,8 +283,17 @@ endforeach
 libradv_files += files(
   get_option('quasar-source-dir') / 'src/quasar_meta_bc.c',
   get_option('quasar-source-dir') / 'src/quasar_radv_platform.c',
+  # Native QUASAR runtime support used by RADV translation units. Keep these
+  # in libradv_files so QUASAR_DIAG/quasar_time_ns and option helpers resolve
+  # in the actual RADV link, rather than only in host-side tests.
+  # quasar_diagnostics.c is linked by vulkan_lite_runtime.
+  get_option('quasar-source-dir') / 'src/quasar_options.c',
+  get_option('quasar-source-dir') / 'native/quasar_native.c',
+  get_option('quasar-source-dir') / 'native/bridge/quasar_native_exporter.c',
+  get_option('quasar-source-dir') / 'native/bridge/quasar_native_ipc.c',
+  get_option('quasar-source-dir') / 'native/bridge/quasar_native_policy.c',
 )
-foreach v : [['rgba8', 'QBPTC_RGBA8', []], ['f16', 'QBPTC_F16', ['-O']], ['rgb9e5', 'QBPTC_RGB9E5', ['-O']]]
+foreach v : [['rgba8', 'QBPTC_RGBA8', []], ['f16', 'QBPTC_F16', ['-O']], ['rgb9e5', 'QBPTC_RGB9E5', ['-O']], ['split', 'QBPTC_SPLIT', ['-O', '-DQBPTC_F16']]]
   foreach dim : [2, 3]
     name = 'quasar_bptc_@0@_@1@d_spv.h'.format(v[0], dim)
     libradv_files += custom_target(
@@ -360,20 +369,22 @@ foreach dim : [2, 3]
   )
 endforeach
 
-foreach source : ['image', 'buffer']
-  name = 'quasar_bc7_astc4_' + source + '_spv.h'
-  libradv_files += custom_target(
-    name,
-    input : get_option('quasar-source-dir') / 'shaders/quasar_bc_carrier.comp',
-    output : name,
-    command : [prog_glslang, '-V', '-O', '-S', 'comp', '-x',
-               '-I' + get_option('quasar-source-dir') / 'include',
-               '-I' + meson.project_source_root() / 'src/compiler/glsl',
-               '-DQCARRIER_BC7_ASTC4', '-DQCARRIER_2D',
-               source == 'buffer' ? '-DQCARRIER_BUFFER' : '-DQCARRIER_IMAGE',
-               '-o', '@OUTPUT@', '@INPUT@', glslang_quiet, glslang_depfile],
-    depfile : name + '.d',
-  )
+foreach dim : [2, 3]
+  foreach source : ['image', 'buffer']
+    name = 'quasar_bc7_astc4_' + (dim == 3 ? '3d_' : '') + source + '_spv.h'
+    libradv_files += custom_target(
+      name,
+      input : get_option('quasar-source-dir') / 'shaders/quasar_bc_carrier.comp',
+      output : name,
+      command : [prog_glslang, '-V', '-O', '-S', 'comp', '-x',
+                 '-I' + get_option('quasar-source-dir') / 'include',
+                 '-I' + meson.project_source_root() / 'src/compiler/glsl',
+                 '-DQCARRIER_BC7_ASTC4', dim == 3 ? '-DQCARRIER_3D' : '-DQCARRIER_2D',
+                 source == 'buffer' ? '-DQCARRIER_BUFFER' : '-DQCARRIER_IMAGE',
+                 '-o', '@OUTPUT@', '@INPUT@', glslang_quiet, glslang_depfile],
+      depfile : name + '.d',
+    )
+  endforeach
 endforeach
 
 foreach dim : [2, 3]
@@ -447,7 +458,7 @@ if quasar_source_dir != ''
     quasar_source_dir / 'src/sgpu_config.c',
     quasar_source_dir / 'src/quasar_nir_raster.c',
   )
-  radv_include_dirs += include_directories(quasar_source_dir / 'include')
+  radv_include_dirs += include_directories(quasar_source_dir / 'include', quasar_source_dir / 'native')
   radv_flags += ['-DRADV_QUASAR_SHADOW=1', '-DSGPU_MESA_MAJOR=27']
 endif
 radv_flags += '-DRADV_LLVM_BACKEND=@0@'.format(radv_with_llvm_backend.to_int())

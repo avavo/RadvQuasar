@@ -23,8 +23,8 @@ See the [MultiPGO report](../docs/releases/0.5.8-multi-pgo.md) for weights,
 training and validation limits. The Linux build guide is
 [here](../docs/glibc.md).
 
-The [MultiPGO report](../docs/releases/0.5.8-multi-pgo.md) distinguishes
-synthetic 540 and 940 device checks from outstanding coverage. Historical
+The [validation matrix](../docs/releases/0.5.6-validation.md) distinguishes
+host tests, selected 940 device tests and outstanding coverage. Historical
 profiles require their matching source revisions.
 
 For glibc, use `quasar/scripts/ci-build-glibc.py` on a Linux build host.
